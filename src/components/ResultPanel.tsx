@@ -135,8 +135,7 @@ interface ResultPanelProps {
   menuEntries?: MenuEntryNotice | null;
   /** B案 Phase 3b (shop model only): what the stage this round opened brings (`stageOpeningView`), listed under the promotion line. */
   stageOpening?: StageOpeningView | null;
-  /** B案 Phase 2a (shop model only): 「次の注文へ」 -- the next service order. When wired it is the primary CTA and the retry
-   *  becomes secondary; absent (legacy), the CTAs are as before. */
+  /** B案 Phase 2a (shop model only): 「次の注文へ」 -- the primary CTA on service order results when wired. */
   onNextOrder?: () => void;
   /** B案 Phase 2b (shop model only, design §6 Q7): this round was practice (Pizza Select / a retry) -- it earned no Pitz and no
    *  reputation. RESULT says so, offers no 「次の注文へ」, and shows no reputation line. Absent / `false`: as before. */
@@ -322,7 +321,7 @@ export function ResultPanel({
   const backLabel = freeCook ? "レシピを選んで作る" : SHOP_COPY_ACTIVE ? "メニューから選んで練習する" : "別のピザを作る";
   const actions = (
     <div className="action-row action-row--column result-panel__actions">
-      {onNextOrder && (
+      {!freeCook && onNextOrder && (
         <button type="button" className="cta-button cta-button--primary" onClick={onNextOrder}>
           {"\u{1F9FE}"} 次の注文へ
         </button>
