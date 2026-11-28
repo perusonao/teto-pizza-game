@@ -4199,20 +4199,26 @@
   padding-right: 12px;
 }
 
+.cta-button--primary:is(.home-action--order, .home-action--research) {
+  /* Paint the P1 stroke without changing the primary CTA's border box. */
+  box-shadow: inset 0 0 0 2px var(--teto-ink-brown), 0 4px 10px rgba(228, 87, 46, 0.4);
+}
+
+.cta-button--secondary:is(.home-action--research, .home-action--lunch) {
+  border-color: var(--teto-ink-brown);
+}
+
 .home-action--order {
-  border: 2px solid var(--teto-ink-brown);
   background: var(--teto-action-order);
   color: var(--teto-ink-brown);
 }
 
 .home-action--research {
-  border: 2px solid var(--teto-ink-brown);
   background: var(--teto-action-research);
   color: var(--teto-ink-brown);
 }
 
 .home-action--lunch {
-  border: 2px solid var(--teto-ink-brown);
   background: var(--teto-action-lunch);
   color: var(--teto-ink-brown);
 }

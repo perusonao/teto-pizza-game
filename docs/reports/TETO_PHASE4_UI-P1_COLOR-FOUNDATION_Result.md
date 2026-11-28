@@ -49,3 +49,9 @@ Windows checkout では `src/logic/prepareDock.test.ts` の LF 固定文字列�
 収録内容: HOME → 図鑑 → ショップ → 在庫 → 設定 → ランチラッシュ → メニュー開発。各画面を静止して配色を確認できる。MP4 変換に必要な `ffmpeg` / `ffprobe` が環境にないため、HV ポリシーの許容形式である WebM のまま提出する。
 
 Video Verification: PASS（存在、非0サイズ、WebM / VP8、390×844、23.04秒、Chromium で末尾まで再生完了、エラーなし）。これは Chromium のレビュー素材であり、iPhone Safari 実機 HV の PASS を主張しない。共有 Preview は更新していない。
+
+## PR #928 の Layout Contract 修正
+
+- 初回 CI の LC-4 は HOME Dex 0 の「レシピ発見」CTA を全7プロファイルで 65.3 px と計測した。L-H の上限は 64 px。Layout Contract Gate は `layout-chromium` の失敗を受けて失敗した。
+- 主 CTA に追加していた焦げ茶の枠線を内側の `box-shadow` に移し、配色変更前のボックス寸法を復元した。副 CTA は既存の枠幅を維持して色だけを変更する。配色検証は Chromium の 390×844 で 7 件通過。
+- 390×844 の [修正前](screenshots/p1-color-foundation/layout-contract/before-home-dex0-390x844.png) と [修正後](screenshots/p1-color-foundation/layout-contract/after-home-dex0-390x844.png) では、ローカル Chromium の同じ HOME Dex 0 で 68.3 px から 64.3 px へ 4 px 縮んだ。
