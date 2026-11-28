@@ -132,7 +132,7 @@ test.describe("Free Cooking (Issue #194)", () => {
     // F. HOME, then restart: no stale result/discovery survives.
     await page.getByRole("button", { name: /ホーム/ }).click();
     await expect(page.locator(".home-screen")).toBeVisible();
-    await expect(page.locator(".app-header__dex-pill")).toHaveText(/レシピ 1\//);
+    await expect(page.locator(".app-header__dex-pill")).toHaveText(/メニュー 1\//);
     await startFreeCook(page);
     await expect(page.locator(".result-panel")).toHaveCount(0);
     await expect(page.locator(".discovered-banner")).toHaveCount(0);
