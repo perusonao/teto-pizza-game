@@ -52,3 +52,29 @@ Video Verification: PASS（ffprobe: h264, 390×844, 35.52 s, 819,607 bytes。全
 - マルゲリータを選ぶと会話を挟まず調理開始 → 結果画面に「条件『調理 60 秒以内』：達成！ +40 Pitz・評判 +1」、内訳に「手際ボーナス：時間条件に置き換え」「条件ボーナス（達成）+40」
 - 「次の注文へ」でボードに戻り、マルゲリータの枠だけがマリナーラに差し替わっている
 - 録画は Math.random を固定シードにして、条件付きカードと不足カードが同時に出る盤面にしている（ゲームの計算には手を入れていない）
+
+## フォローアップ（2026-11-29、Owner 判断の確定・ボードの保存・CI 修正）
+
+### Owner 判断（確定、実装の変更なし）
+段階係数 = 注文レシピの段階、条件の出現率 = プレイヤーの段階、初回マルゲリータ誘導の終了 = `timesMade ≥ 1`、R8 ジャーナルからの完了 = 段階係数あり・条件ボーナスなし。設計書 §7 を「確定」に更新した。
+
+### 追加実装: ボード状態の保存
+- セーブ（キー `teto-pizza-save-v1`、不変・スキーマ番号も不変）の top-level 任意項目 `orderBoard` = `{ v: 1, orders: [{ id, recipeId, condition }], nextSeq }`。3 枠の注文・各注文の条件・抽選の状態（次の id 連番）を保存する。詳細は設計書 §5.1。
+- 書き込みは最新が勝つ。ボードを持たない保存（legacy・未抽選）は保存済みの値に触れない。内容が同じなら書かない。セーブ保護と同じ書き込み経路。
+- 読み込みは fail-soft: 型違い・版違いは「ボードなし」→ 次に開いたときに新規抽選。壊れた注文だけを捨て、空いた枠は開いたときに補充（詰み防止も通常どおり）。
+- 変更: `src/state/orderBoard.ts`（`serializeOrderBoard` / `sanitizeStoredOrderBoard`）、`src/state/persistence.ts`、`src/state/startup.ts`、`src/state/roundCommit.ts`、`src/state/gameReducer.ts`（`createInitialGameState` に復元するボードの引数を追加）、`src/App.tsx`（保存のきっかけに追加）。
+- 既知の挙動（設計書 §5）: R8 ジャーナルから完了したボード注文は、ジャーナルが注文を記録しないためボードに残る（二重払いはない）。
+- テスト: `src/state/persistence.orderBoard.test.ts`（13 件: 保存 → startup で同一の 3 枠・条件・抽選状態、開き直し・5 回連続リロードで引き直さない、最新が勝つ、ボードを持たない保存は触れない、キーを作らない・読んだものの書き戻しは書き込みなし、壊れた値 6 種で落ちず新規抽選、壊れた注文だけ捨てて補充、他項目に影響しない）。`e2e/order-board.spec.ts` に 2 件（実ブラウザで 3 回リロードして同じボード、壊れた保存値でもボードが開く）。
+
+### CI 修正（head `fc98adb` で失敗していたチェック）
+
+| チェック | 失敗したテスト | 原因 | 判定 |
+|---|---|---|---|
+| layout-chromium / Layout Contract Gate | `layout-contract.spec.ts` LC-S guided margherita・LC-S Lunch Rush（PREPARE の生地直径が下限未満。例 S390 で 221 < 272） | ボードのカードに付けた CSS クラス `.order-card*` が、調理画面の既存の注文行 `.order-card`（GameScreen）と同じ名前だった。末尾に追加した `.order-card { padding / border / flex }` などが既存の注文行に効き、注文行が高くなって生地が縮んだ | 製品側の不具合 |
+| webkit-360x800 2/3・webkit-390x844 2/3 | 上と同じ LC-S 2 件 | 同上 | 製品側（フレークではない） |
+| webkit-360x800 3/3 | `stage-size-stability.spec.ts` pointer smoke 360x640（CHEESE で生地直径が変わる） | 同上（注文行の高さが工程で変わり、生地の大きさが揺れた） | 製品側（フレークではない）。修正前の CSS では Chromium 360 でも同じく失敗することを確認した |
+
+- 修正: ボードのクラス名を `board-order-card*` に変更した（`src/App.css` の追加ブロックと `src/screens/OrderBoardScreen.tsx`）。既存の `.order-card` 規則には触れていない。`data-testid` は変えていない。
+- 切り分け: main（`2895bec`）のワークツリーで同じテストは PASS。main に本ブランチの `App.css` だけを入れると同じ失敗が出て、セレクタ追加の 1 行だけでは出ない。追加ブロックだけが原因と特定した。
+- WebKit は手元に無いため、Chromium の 390×844・360×800・layout-chromium で確認した（layout-contract 12/12、stage-size-stability の対象 6 件、影響する e2e 合計 86 件 PASS）。最終判定は GitHub CI の WebKit シャード。
+- テストの削除・スキップ・制限の緩和はしていない。

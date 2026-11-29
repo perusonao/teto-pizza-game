@@ -491,6 +491,8 @@ function App() {
     state.discoveredTechniqueIds,
     state.dinnerMissionRecordsState,
     state.shop,
+    // 注文ボード: saved so a reload restores the same board (no manual reroll).
+    state.orderBoard,
     state.unservedConsumption,
     state.pendingRound,
     settledRound,

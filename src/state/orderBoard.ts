@@ -452,3 +452,84 @@ export function orderBoardCardView(order: BoardOrder, inputs: OrderBoardInputs, 
     conditionBonusPitz: order.condition ? orderConditionBonusPitz(order.condition) : 0,
   };
 }
+
+// ---------------------------------------------------------------------------------------------
+// 保存（セーブの top-level キー `orderBoard`。Owner 2026-11-29: リロードで引き直せると「手動リロールなし」が崩れるため）
+// ---------------------------------------------------------------------------------------------
+
+/** セーブの top-level キー（セーブキー `teto-pizza-save-v1` の中の 1 項目。スキーマ番号は上げない）。 */
+export const ORDER_BOARD_SAVE_KEY = "orderBoard";
+export const ORDER_BOARD_SAVE_VERSION = 1;
+/** 時間条件として受け付ける上限（壊れた値で極端な条件が復元されないように）。 */
+const MAX_STORED_TIME_LIMIT_MS = 10 * 60 * 1000;
+const MAX_STORED_ORDER_ENTRIES = 32;
+const BOARD_ORDER_ID_PATTERN = /^board-(\d{1,9})$/;
+
+/** 保存する形: 3 枠の注文（id・レシピ・条件）と、抽選の状態（次の id の連番）。 */
+export interface StoredOrderBoard {
+  v: typeof ORDER_BOARD_SAVE_VERSION;
+  orders: { id: string; recipeId: string; condition: OrderCondition | null }[];
+  nextSeq: number;
+}
+
+export function serializeOrderBoard(board: OrderBoard): StoredOrderBoard {
+  return {
+    v: ORDER_BOARD_SAVE_VERSION,
+    orders: board.orders.map((o) => ({ id: o.id, recipeId: o.recipeId, condition: o.condition ? { ...o.condition } : null })),
+    nextSeq: board.nextSeq,
+  };
+}
+
+function sanitizeStoredCondition(raw: unknown): OrderCondition | null | undefined {
+  if (raw === null) return null;
+  if (!raw || typeof raw !== "object") return undefined;
+  const c = raw as Record<string, unknown>;
+  if (c.kind === "QUALITY" && (c.minStars === 3 || c.minStars === 4)) return { kind: "QUALITY", minStars: c.minStars };
+  if (
+    c.kind === "TIME" &&
+    typeof c.limitMs === "number" &&
+    Number.isInteger(c.limitMs) &&
+    c.limitMs > 0 &&
+    c.limitMs <= MAX_STORED_TIME_LIMIT_MS
+  ) {
+    return { kind: "TIME", limitMs: c.limitMs };
+  }
+  return undefined;
+}
+
+/**
+ * fail-soft な読み込み（既存フィールドと同じ考え方）: 読めない値・版の違う値・型の合わない値は `null`（＝次に開いたときに新規抽選）。
+ * 個々の注文が壊れていれば（未知のレシピ・注文文の無いレシピ・壊れた条件・id の重複・レシピの重複）その注文だけを捨てる。捨てた枠は
+ * 次に開いたときの `ensureOrderBoard` が埋める（詰み防止も同じ所で確かめる）。例外は投げない。
+ */
+export function sanitizeStoredOrderBoard(raw: unknown): OrderBoard | null {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return null;
+  const r = raw as Record<string, unknown>;
+  if (r.v !== ORDER_BOARD_SAVE_VERSION || !Array.isArray(r.orders)) return null;
+  const orders: BoardOrder[] = [];
+  let maxSeq = 0;
+  // Bounded scan (a huge stored array is not walked), but enough that broken entries never hide valid ones behind them.
+  for (const entry of r.orders.slice(0, MAX_STORED_ORDER_ENTRIES)) {
+    if (orders.length >= ORDER_BOARD_SIZE) break;
+    if (!entry || typeof entry !== "object") continue;
+    const e = entry as Record<string, unknown>;
+    if (typeof e.id !== "string" || typeof e.recipeId !== "string") continue;
+    const seq = BOARD_ORDER_ID_PATTERN.exec(e.id);
+    if (!seq) continue;
+    const recipeId = e.recipeId as RecipeId;
+    if (!getRecipe(recipeId) || !findOrderForRecipe(recipeId)) continue;
+    const condition = sanitizeStoredCondition(e.condition ?? null);
+    if (condition === undefined) continue;
+    if (orders.some((o) => o.id === e.id || o.recipeId === recipeId)) continue;
+    orders.push({ id: e.id, recipeId, condition });
+    maxSeq = Math.max(maxSeq, Number(seq[1]));
+  }
+  const storedSeq = typeof r.nextSeq === "number" && Number.isInteger(r.nextSeq) && r.nextSeq > 0 ? r.nextSeq : 1;
+  return { orders, nextSeq: Math.max(storedSeq, maxSeq + 1) };
+}
+
+/** 2 つのボードが保存上同じか（不要な書き込みを避ける）。 */
+export function sameStoredOrderBoard(a: OrderBoard | null | undefined, b: OrderBoard | null | undefined): boolean {
+  if (!a || !b) return !a && !b;
+  return JSON.stringify(serializeOrderBoard(a)) === JSON.stringify(serializeOrderBoard(b));
+}

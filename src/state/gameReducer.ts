@@ -1069,6 +1069,7 @@ export function createInitialGameState(
   discoveredTechniqueIds: readonly TechniqueId[] = [],
   researchExclusions: ResearchExclusions = {},
   shop: ShopProgressState = EMPTY_SHOP_PROGRESS,
+  orderBoard: OrderBoard | null = null,
 ): GameState {
   return nextOrderState(
     {
@@ -1090,7 +1091,7 @@ export function createInitialGameState(
       trialNotebook: createTrialNotebook(),
       researchExclusions,
       shop,
-      orderBoard: null,
+      orderBoard,
     },
     { preferFirst: true },
   );
