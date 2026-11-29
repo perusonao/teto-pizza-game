@@ -9058,3 +9058,36 @@ p.hint-sheet__step {
   font-size: 14px;
   font-weight: 800;
 }
+
+/* 2x2 actions: grid slots override the legacy 2+1 flex sizing; the hint and the practice link span both columns. */
+.home-cta-row--grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.home-cta-row--grid .cta-button {
+  flex: none;
+  min-width: 0;
+  min-height: 64px;
+  padding-left: 8px;
+  padding-right: 8px;
+  font-size: 16px;
+  font-weight: 800;
+  white-space: nowrap;
+  border-radius: 16px;
+}
+
+.home-cta-row--grid .home-lunch-rush-hint,
+.home-cta-row--grid .home-select-link {
+  grid-column: 1 / -1;
+}
+
+.cta-button--secondary.home-action--shop {
+  border-color: var(--teto-ink-brown);
+}
+
+.home-action--shop {
+  background: var(--teto-action-shop);
+  color: var(--teto-ink-brown);
+}

@@ -244,6 +244,58 @@ export function HomeScreen({
         </div>
       </section>
 
+      {onTakeOrder ? (
+        /* Phase 4 UI P3 (shop model): the mock's 2x2 actions, row-major in DOM so focus/reading order = visual order:
+           注文を受ける（橙）/ メニュー開発（水色） then お店（緑）/ ランチラッシュ（黄）. Before the first menu is developed
+           only the emphasis moves (メニュー開発 becomes primary); the four slots never move. Legacy keeps the block below (Q12). */
+        <div className="home-cta-row home-cta-row--grid" data-testid="home-actions">
+          <button type="button" className="cta-button cta-button--primary cta-button--home home-action--order" onClick={onTakeOrder}>
+            {"\u{1F9FE}"} 注文を受ける
+          </button>
+          {onStartFreeCook && (
+            <button
+              type="button"
+              className={
+                lunchRushLocked
+                  ? "cta-button cta-button--primary cta-button--home cta-button--free-cook cta-button--free-cook-lead home-action--research"
+                  : "cta-button cta-button--secondary cta-button--home-secondary cta-button--free-cook home-action--research"
+              }
+              onClick={onStartFreeCook}
+            >
+              {"\u{1F3A8}"} メニュー開発
+            </button>
+          )}
+          <button
+            type="button"
+            className="cta-button cta-button--secondary cta-button--home-secondary home-action--shop"
+            onClick={onOpenShop}
+          >
+            {"\u{1F3EA}"} お店
+          </button>
+          <button
+            type="button"
+            className="cta-button cta-button--secondary cta-button--home-secondary home-action--lunch"
+            onClick={onStartLunchRush}
+            disabled={lunchRushLocked || lunchRushNoCookable}
+            aria-disabled={lunchRushLocked || lunchRushNoCookable}
+          >
+            {"\u{23F1}\u{FE0F}"} ランチラッシュ
+          </button>
+          {lunchRushLocked && (
+            <p className="home-lunch-rush-hint">
+              {"\u{1F512}"} まずメニューを1品開発しよう
+            </p>
+          )}
+          {!lunchRushLocked && lunchRushNoCookable && (
+            <p className="home-lunch-rush-hint home-lunch-rush-hint--no-stock">
+              {"\u{1F6D2}"} 材料不足でランチラッシュできません
+            </p>
+          )}
+          <button type="button" className="home-select-link" onClick={onStartFreePlay}>
+            {"\u{1F355}"} メニューから選んで練習する
+          </button>
+        </div>
+      ) : (
       <div className="home-cta-row">
         {/* Progression 2.0 Phase 3-3 (Issue #198, Recipe Select design option C) + W1 I5b-4: the
             HOME CTAs always keep the same 2+1 skeleton -- 「ピザを作る」 / 「ランチラッシュ」 on the top
@@ -317,6 +369,7 @@ export function HomeScreen({
           </button>
         )}
       </div>
+      )}
 
       <section className="home-menu" aria-label="メニュー">
         {/* Dinner Mission DM-3 (Issue #242): a wide card at the head of the menu, below the

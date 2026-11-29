@@ -169,6 +169,16 @@ describe("HomeScreen under the shop model", () => {
     expect(screen.getByTestId("home-info-menu")).toHaveTextContent(/\d+\/\d+/);
   });
 
+  it("P3: the 2x2 actions are 注文を受ける / お店 / ランチラッシュ in their colour slots, and お店 opens the shop", () => {
+    home({ onTakeOrder: vi.fn(), shopStatus: status(12) });
+    const grid = screen.getByTestId("home-actions");
+    const labels = Array.from(grid.querySelectorAll(".cta-button")).map((b) => b.textContent);
+    expect(labels).toEqual(["\u{1F9FE} 注文を受ける", "\u{1F3EA} お店", "\u{23F1}\u{FE0F} ランチラッシュ"]);
+    expect(grid.querySelector(".home-action--order")).not.toBeNull();
+    expect(grid.querySelector(".home-action--shop")).not.toBeNull();
+    expect(grid.querySelector(".home-action--lunch")).not.toBeNull();
+  });
+
   it("P3: legacy HOME has no title sign (Q12)", () => {
     home();
     expect(screen.queryByTestId("home-sign")).toBeNull();
