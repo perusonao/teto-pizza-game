@@ -1,9 +1,9 @@
 # Issue #880 — ダイアログの多重重なり Result Report
 
-Status: **実装・自動テスト完了。Draft PR の CI と MUSE による Preview 検証は PR 作成後に確認する。Owner 承認前は merge しない。**
+Status: **実装・関連自動テスト完了。Draft PR の全 CI と MUSE による Preview 検証は PR 作成後に確認する。Owner 承認前は merge しない。**
 
 - Branch: `codex/fix-880-dialog-stacking`
-- Base: `main` `35eac357`
+- Base: `main` `2895bec8`
 - Scope: App 共通のグローバルオーバーレイ開閉制御と、その回帰テスト
 - Non-goal: デザイン、各ダイアログ固有の ESC／フォーカストラップ仕様、意図的な確認ダイアログの重ね表示
 
@@ -63,7 +63,7 @@ App 共通のグローバルオーバーレイを `GlobalOverlay` という単�
 |---|---|
 | 修正前の新規回帰テスト | **RED** — Dex → Shop で `.dex-overlay` が 2 個 |
 | 関連 Vitest（新規 + Inventory + shell sizing + Settings + Ranking） | **54 passed / 0 failed** |
-| 全 Vitest | 実行中（完了後に更新） |
+| 全 Vitest（ローカル） | 長時間シミュレーション群を含むため 40 分超で終了（exit 130）。終了まで assertion failure なし。正式な全件判定は PR の3分割 CI |
 | `npm run lint` | **exit 0**（既存 warning のみ） |
 | `npm run build` | **成功**（既存の chunk-size warning のみ） |
 | Draft PR CI | PR 作成後に更新 |
