@@ -395,14 +395,16 @@ export function HomeScreen({
             {shopCopy("発見", "メニュー")} {discoveredCount}/{totalRecipes}
           </span>
         </button>
-        <button type="button" className="home-menu__card home-menu__card--shop" onClick={onOpenShop}>
-          <span className="home-menu__icon">{"\u{1F3EA}"}</span>
-          <span className="home-menu__label">
-            お店
-            {newShopMaterialCount > 0 && <span className="home-menu__badge">NEW {newShopMaterialCount}</span>}
-          </span>
-          <span className="home-menu__sub">所持 Pitz {pitzBalance}</span>
-        </button>
+        {!onTakeOrder && (
+          <button type="button" className="home-menu__card home-menu__card--shop" onClick={onOpenShop}>
+            <span className="home-menu__icon">{"\u{1F3EA}"}</span>
+            <span className="home-menu__label">
+              お店
+              {newShopMaterialCount > 0 && <span className="home-menu__badge">NEW {newShopMaterialCount}</span>}
+            </span>
+            <span className="home-menu__sub">所持 Pitz {pitzBalance}</span>
+          </button>
+        )}
         <button type="button" className="home-menu__card" onClick={onOpenInventory}>
           <span className="home-menu__icon">{"\u{1F9FA}"}</span>
           <span className="home-menu__label">材料</span>

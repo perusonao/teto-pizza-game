@@ -21,3 +21,9 @@
 ## 証跡
 - before/after: `docs/reports/screenshots/ui-p3-home-skeleton/{before,after}/home-shop-fresh-390x844.png`（`?progression=shop`、新しいセーブ）
 - HV 動画（390×844）: ユーザーへ直接送付（リポジトリには置かない）
+
+## CI follow-up（2026-11-29）
+- shop モードの旧下段「お店」カードを外し、お店への入口を P3 の 2×2 行動ボタンに一本化した。legacy ホームでは旧「お店」カードを維持し、その他の旧入口には触れていない。
+- `e2e/ui-color-foundation.spec.ts` の 02-dex は下段の「ピザ図鑑」情報カード、03-shop は 2×2 の `.home-action--shop` から開くよう追随した。シート背景色の検証内容は変更せず、HOME のお店色も削除した旧カードではなく同じ 2×2 カードで確認する。
+- 上記「既知の失敗」に記載した 02-dex / 03-shop のセレクタ不一致は、この follow-up で解消した。
+- ローカル確認: 対象 Vitest 36件、重量級の `gameReducer.dinner.test.ts` / `HintSheet.hint5.test.tsx` 56件、Chromium 390×844 の対象 Playwright 9件が PASS。`npm run lint` と `npm run build` も PASS（既存 warning のみ）。

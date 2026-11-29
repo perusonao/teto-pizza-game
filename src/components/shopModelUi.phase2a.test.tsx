@@ -116,6 +116,7 @@ describe("ResultPanel under the shop model", () => {
 
 function home(extra: { onTakeOrder?: () => void; shopStatus?: ShopReputationStatus | null } = {}) {
   const onStartFreePlay = vi.fn();
+  const onOpenShop = vi.fn();
   render(
     <HomeScreen
       pitzBalance={0}
@@ -125,7 +126,7 @@ function home(extra: { onTakeOrder?: () => void; shopStatus?: ShopReputationStat
       onStartFreePlay={onStartFreePlay}
       onStartLunchRush={vi.fn()}
       onOpenDex={vi.fn()}
-      onOpenShop={vi.fn()}
+      onOpenShop={onOpenShop}
       onOpenInventory={vi.fn()}
       onOpenSettings={vi.fn()}
       onOpenRanking={vi.fn()}
@@ -133,7 +134,7 @@ function home(extra: { onTakeOrder?: () => void; shopStatus?: ShopReputationStat
       shopStatus={extra.shopStatus}
     />,
   );
-  return { onStartFreePlay };
+  return { onStartFreePlay, onOpenShop };
 }
 
 describe("HomeScreen under the shop model", () => {
@@ -170,13 +171,17 @@ describe("HomeScreen under the shop model", () => {
   });
 
   it("P3: the 2x2 actions are 注文を受ける / お店 / ランチラッシュ in their colour slots, and お店 opens the shop", () => {
-    home({ onTakeOrder: vi.fn(), shopStatus: status(12) });
+    const { onOpenShop } = home({ onTakeOrder: vi.fn(), shopStatus: status(12) });
     const grid = screen.getByTestId("home-actions");
     const labels = Array.from(grid.querySelectorAll(".cta-button")).map((b) => b.textContent);
     expect(labels).toEqual(["\u{1F9FE} 注文を受ける", "\u{1F3EA} お店", "\u{23F1}\u{FE0F} ランチラッシュ"]);
     expect(grid.querySelector(".home-action--order")).not.toBeNull();
     expect(grid.querySelector(".home-action--shop")).not.toBeNull();
     expect(grid.querySelector(".home-action--lunch")).not.toBeNull();
+    const shopButtons = screen.getAllByRole("button", { name: /お店/ });
+    expect(shopButtons).toHaveLength(1);
+    fireEvent.click(shopButtons[0]);
+    expect(onOpenShop).toHaveBeenCalledTimes(1);
   });
 
   it("P3: legacy HOME has no title sign (Q12)", () => {
@@ -189,6 +194,7 @@ describe("HomeScreen under the shop model", () => {
     expect(screen.queryByTestId("home-reputation")).toBeNull();
     expect(screen.queryByRole("button", { name: /注文を受ける/ })).toBeNull();
     expect(screen.getByRole("button", { name: /ピザを作る/ })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /お店/ })).toHaveClass("home-menu__card--shop");
   });
 });
 
