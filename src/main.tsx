@@ -27,22 +27,28 @@ const postLayerBenchRequested =
   (import.meta.env.DEV || import.meta.env.VITE_PREVIEW_MODE) &&
   new URLSearchParams(window.location.search).get('dev') === 'postlayer'
 
-// An Inspector / DEV State Editor / post-layer bench request never seeds: both are read-only on open, and a seed would reset / write the Preview save.
+// Dough Lab (生地作りの見直し 試作, docs/design/TETO_DOUGH-SHAPING-2.0_DESIGN.md §8): DEV / Preview only, opened with `?dev=dough` (same static gate).
+// It replaces <App />, never loads or writes the save, and no in-game link leads here.
+const doughLabRequested =
+  (import.meta.env.DEV || import.meta.env.VITE_PREVIEW_MODE) &&
+  new URLSearchParams(window.location.search).get('dev') === 'dough'
+
+// An Inspector / DEV State Editor / post-layer bench / Dough Lab request never seeds: both are read-only on open, and a seed would reset / write the Preview save.
 // Discovery Hint 5.0 H5-5: Preview builds only. `?hv=<scenario>` seeds the Preview save before the
 // app loads it. `import.meta.env.VITE_PREVIEW_MODE` is set only by the Preview build pipeline and is
 // replaced statically, so a production build drops this call and ./preview/hvSeeds.ts with it.
 // Cooking Prep HV entry (`?cookPrepHv=1`): DEV / Preview only, same static gate; swaps in a disposable in-memory save, never touching the real one.
 if ((import.meta.env.DEV || import.meta.env.VITE_PREVIEW_MODE) && !inspectorRequested && !devStateRequested && !postLayerBenchRequested) {
   try {
-    // The two HV entries are exclusive: the 炒める one wins when both are asked for.
-    if (!activateCookPrepHv(window)) activateCookSearHv(window)
+    // The two HV entries are exclusive: the 炒める one wins when both are asked for. The Dough Lab takes neither.
+    if (!doughLabRequested && !activateCookPrepHv(window)) activateCookSearHv(window)
   } catch {
     // A failing entry must never stop the game from starting.
   }
 }
 if (import.meta.env.VITE_PREVIEW_MODE && !inspectorRequested && !devStateRequested && !postLayerBenchRequested) {
   try {
-    applyPreviewHvSeed(window.location.search, window.localStorage)
+    if (!doughLabRequested) applyPreviewHvSeed(window.location.search, window.localStorage)
   } catch {
     // A failing seed must never stop the game from starting.
   }
@@ -71,6 +77,14 @@ if (inspectorRequested) {
     root.render(
       <StrictMode>
         <PostLayerBench />
+      </StrictMode>,
+    )
+  })
+} else if (doughLabRequested) {
+  void import('./dev/doughLab/DoughLab').then(({ DoughLab }) => {
+    root.render(
+      <StrictMode>
+        <DoughLab />
       </StrictMode>,
     )
   })
