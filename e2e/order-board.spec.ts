@@ -1,0 +1,119 @@
+import { test, expect, type Page } from "@playwright/test";
+import { LEGACY_PROGRESSION_QUERY } from "./support/legacyProgression";
+import { bakeToTarget, completeDoughStep, cutThreeLines, paintSauceRing, tapDoughPercent } from "./gestures";
+
+/**
+ * 注文ボード（Owner 2026-11-29, shop model only; docs/design/TETO_ORDER-BOARD_1.0_DESIGN_2026-11-29.md) through the real UI:
+ * 「注文を受ける」 -> the board -> a short card's 「お店で買う」 -> the Shop highlights the material -> buy -> back on the board the card can
+ * start -> serve an order -> RESULT -> 「次の注文へ」 opens the board again with only the served slot refilled.
+ */
+
+const MARGHERITA_BAKE = { start: 60, end: 80 }; // src/data/recipes.ts
+
+const entry = (recipeId: string) => ({ recipeId, discovered: true, bestScore: 60, bestStars: 2, timesMade: 1 });
+
+/** The first order (margherita) is already served; the menu is margherita / funghi / bismarck (stage 1). */
+const SAVE = {
+  schemaVersion: 2,
+  dex: [entry("margherita"), entry("funghi"), entry("bismarck")],
+  pitzBalance: 200,
+  ownedIngredientIds: ["tomato-sauce", "mozzarella", "basil"],
+  missionBest: {},
+  shopProgress: { reputation: 5, grantedMenuRecipeIds: [] },
+};
+
+async function open(page: Page, query: string, save: object | null) {
+  await page.goto("/");
+  await page.evaluate((text) => {
+    localStorage.clear();
+    if (text) localStorage.setItem("teto-pizza-save-v1", text);
+  }, save ? JSON.stringify(save) : null);
+  await page.goto(`/${query}`);
+  await page.waitForSelector(".app-frame");
+}
+
+async function cookMargherita(page: Page) {
+  await completeDoughStep(page);
+  await page.getByRole("button", { name: /次へ/ }).click();
+  await page.getByRole("button", { name: /トマトソース/ }).click();
+  await paintSauceRing(page, 25, 16);
+  await page.getByRole("button", { name: /次へ/ }).click();
+  await page.getByRole("button", { name: /モッツァレラ/ }).click();
+  for (const [x, y] of [
+    [40, 50],
+    [60, 50],
+    [50, 30],
+  ] as const)
+    await tapDoughPercent(page, x, y);
+  await page.getByRole("button", { name: /次へ/ }).click();
+  await page.getByRole("button", { name: /バジル/ }).click();
+  await tapDoughPercent(page, 45, 60);
+  await tapDoughPercent(page, 58, 42);
+  await bakeToTarget(page, MARGHERITA_BAKE);
+  if (await page.getByRole("button", { name: /切り終わる/ }).count()) {
+    await cutThreeLines(page);
+    await page.getByRole("button", { name: /切り終わる/ }).click();
+  }
+}
+
+const card = (page: Page, recipeId: string) => page.locator(`[data-testid="order-card"][data-recipe-id="${recipeId}"]`);
+
+test.describe("注文ボード (shop model)", () => {
+  test("legacy: 「注文を受ける」 は無く、ボードも出ない", async ({ page }) => {
+    await open(page, LEGACY_PROGRESSION_QUERY, SAVE);
+    await expect(page.getByRole("button", { name: /注文を受ける/ })).toHaveCount(0);
+    await expect(page.getByTestId("order-board")).toHaveCount(0);
+  });
+
+  test("a new save keeps the margherita guidance (no board for the first order)", async ({ page }) => {
+    await open(page, "?progression=shop", null);
+    await page.getByRole("button", { name: /注文を受ける/ }).click();
+    await expect(page.locator(".dialogue-area")).toBeVisible();
+    await expect(page.getByTestId("order-board")).toHaveCount(0);
+  });
+
+  test("board -> buy the missing material -> start -> serve -> the served slot alone is refilled", async ({ page }) => {
+    test.setTimeout(150_000);
+    await open(page, "?progression=shop", SAVE);
+    await page.getByRole("button", { name: /注文を受ける/ }).click();
+    await expect(page.getByTestId("order-board")).toBeVisible();
+    await expect(page.getByTestId("order-card")).toHaveCount(3);
+
+    // funghi lacks mushroom: no start button, the shortage and its cost, and a Shop link.
+    const funghi = card(page, "funghi");
+    await expect(funghi).toHaveAttribute("data-readiness", "BUYABLE");
+    await expect(funghi.getByRole("button", { name: /この注文を作る/ })).toHaveCount(0);
+    await expect(funghi.getByTestId("order-card-shortage")).toContainText("マッシュルーム");
+    await expect(funghi.getByTestId("order-card-shortage")).toContainText("合計 60 Pitz");
+    await funghi.getByRole("button", { name: /お店で買う/ }).click();
+
+    // The Shop puts the order's material first and marks it.
+    await expect(page.getByTestId("shop-order-need")).toContainText("マッシュルーム");
+    const first = page.locator(".shop-item").first();
+    await expect(first).toHaveAttribute("data-ingredient-id", "mushroom");
+    await expect(first).toHaveAttribute("data-order-need", "true");
+    await first.getByRole("button", { name: "仕入れる" }).click();
+    await page.getByRole("button", { name: "閉じる" }).click();
+
+    // Back on the board, funghi can start now.
+    await expect(card(page, "funghi")).toHaveAttribute("data-readiness", "READY");
+    await expect(card(page, "funghi").getByRole("button", { name: /この注文を作る/ })).toBeVisible();
+
+    const idsBefore = await page.getByTestId("order-card").evaluateAll((els) => els.map((el) => `${el.dataset.recipeId}:${el.dataset.orderId}`));
+    const margheritaId = await card(page, "margherita").getAttribute("data-order-id");
+    await card(page, "margherita").getByRole("button", { name: /この注文を作る/ }).click();
+    await cookMargherita(page);
+
+    await expect(page.locator(".pitz-credit-summary__headline")).toContainText("Pitz");
+    await page.getByRole("button", { name: /次の注文へ/ }).click();
+    await expect(page.getByTestId("order-board")).toBeVisible();
+    const idsAfter = await page.getByTestId("order-card").evaluateAll((els) => els.map((el) => `${el.dataset.recipeId}:${el.dataset.orderId}`));
+    expect(idsAfter).toHaveLength(3);
+    // Only the served slot changed (same position, a new order id); the other two orders are still there.
+    const servedIndex = idsBefore.findIndex((x) => x.endsWith(`:${margheritaId}`));
+    idsBefore.forEach((x, i) => {
+      if (i === servedIndex) expect(idsAfter[i]).not.toBe(x);
+      else expect(idsAfter[i]).toBe(x);
+    });
+  });
+});

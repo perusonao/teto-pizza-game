@@ -1,4 +1,5 @@
 import { LEGACY_PROGRESSION_QUERY } from "./support/legacyProgression";
+import { startBoardOrder } from "./support/orderBoard";
 import { test, expect, type Page } from "@playwright/test";
 import { bakeToTarget, completeDoughStep, cutThreeLines, paintSauceRing, tapDoughPercent } from "./gestures";
 
@@ -94,7 +95,7 @@ test.describe("B案 Phase 2b: Pizza Select is practice (shop model)", () => {
     await page.getByRole("button", { name: /ホーム/ }).first().click();
     await expect(page.getByTestId("home-reputation")).toContainText("評判 20");
     await page.getByRole("button", { name: /注文を受ける/ }).click();
-    await page.getByRole("button", { name: /ピザを作る/ }).click();
+    await startBoardOrder(page);
     await cookMargherita(page);
     await expect(page.getByTestId("result-practice")).toHaveCount(0);
     await expect(page.getByTestId("result-reputation")).toContainText(/評判 \+\d/);

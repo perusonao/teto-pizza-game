@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from "react";
 import { HomeScreen } from "./screens/HomeScreen";
 import { PizzaSelectScreen } from "./screens/PizzaSelectScreen";
+import { OrderBoardScreen } from "./screens/OrderBoardScreen";
+import { isOrderBoardUnlocked } from "./state/orderBoard";
 import { DinnerMissionScreen } from "./screens/DinnerMissionScreen";
 import { PreviewBadge } from "./components/PreviewBadge";
 import { CookPrepHvStarter } from "./preview/CookPrepHvStarter";
@@ -212,7 +214,7 @@ function findPrimarySauceId(recipe: GameState["recipe"]): string | null {
  *  HomeScreen/PizzaSelectScreen/GameScreen are all pure views over the one GameState/
  *  MissionState this component owns, so which of the three is on screen is itself just more
  *  App-level UI state, the same way `isDexOpen`/`isShopOpen` already were pre-split. */
-type Screen = "HOME" | "PIZZA_SELECT" | "GAME" | "DINNER";
+type Screen = "HOME" | "PIZZA_SELECT" | "GAME" | "DINNER" | "ORDER_BOARD";
 
 const GO_HOME_CONFIRM_MESSAGE =
   "ピザ作りを中断してホームに戻りますか？作りかけのピザは失われます。";
@@ -286,6 +288,8 @@ function App() {
   const [handSession] = useState<HandSession>(emptyHandSession);
   const [isDexOpen, setDexOpen] = useState(false);
   const [isShopOpen, setShopOpen] = useState(false);
+  // 注文ボードの「お店で買う」: the order's missing materials, highlighted in the Shop (cleared on every other entry).
+  const [shopHighlightIds, setShopHighlightIds] = useState<readonly string[]>([]);
   const [isInventoryOpen, setInventoryOpen] = useState(false);
   const [isSettingsOpen, setSettingsOpen] = useState(false);
   // 更新情報 overlay: session-only open flag, nothing persisted.
@@ -1037,6 +1041,14 @@ function App() {
   // purchases and refills during Dinner too; this keeps the overlay closed).
   function openShop() {
     if (dinnerRuntime.active) return;
+    setShopHighlightIds([]);
+    setShopOpen(true);
+  }
+
+  /** 注文ボード: the Shop with the order's missing materials highlighted. Closing it returns to the board. */
+  function openShopForOrder(ingredientIds: readonly string[]) {
+    if (dinnerRuntime.active) return;
+    setShopHighlightIds(ingredientIds);
     setShopOpen(true);
   }
 
@@ -1174,9 +1186,24 @@ function App() {
 
   // B案 Phase 2a (shop model, Preview only): 「注文を受ける」 / RESULT's 「次の注文へ」 -- a service order. The FREE Mito order
   // (the ORDER phase) drawn from the menu ∩ cookable by PLAY_AGAIN's `nextOrderState`; a FREE ORDER already waiting is kept.
+  // 注文ボード (Owner 2026-11-29): once the save's first order (the margherita guidance) has been served, 「注文を受ける」 /
+  // 「次の注文へ」 open the board instead (shop model only; legacy never reaches this handler's board branch).
   function handleTakeOrder() {
+    if (SHOP_MODEL_ACTIVE && mission.mode === "FREE" && state.dinner === null && isOrderBoardUnlocked(state.dex)) {
+      dispatch({ type: "OPEN_ORDER_BOARD" });
+      setScreen("ORDER_BOARD");
+      return;
+    }
     const waitingOrder = state.phase === "ORDER" && !state.isMissionRound && state.dinner === null && mission.mode === "FREE";
     if (!waitingOrder) dispatch({ type: "PLAY_AGAIN" });
+    setScreen("GAME");
+  }
+
+  // 注文ボード: a card's 「この注文を作る」. GAME is entered only when the reducer accepts the pick (the same LK-8 authority).
+  function handleTakeBoardOrder(orderId: string) {
+    const entry = state.orderBoard?.orders.find((o) => o.id === orderId);
+    if (!entry || !canStartGuidedRound(entry.recipeId, state)) return;
+    dispatch({ type: "TAKE_BOARD_ORDER", orderId, now: Date.now() });
     setScreen("GAME");
   }
 
@@ -1464,6 +1491,16 @@ function App() {
         />
       )}
 
+      {screen === "ORDER_BOARD" && (
+        <OrderBoardScreen
+          board={state.orderBoard}
+          inputs={state}
+          onTakeOrder={handleTakeBoardOrder}
+          onOpenShop={openShopForOrder}
+          onBack={() => setScreen("HOME")}
+        />
+      )}
+
       {screen === "GAME" && (
         <GameScreen
           dinner={{
@@ -1596,8 +1633,12 @@ function App() {
           inventory={state.inventory}
           onPurchase={handlePurchaseIngredient}
           onRestock={handleRestockIngredient}
-          onClose={() => setShopOpen(false)}
+          onClose={() => {
+            setShopOpen(false);
+            setShopHighlightIds([]);
+          }}
           shopStatus={SHOP_MODEL_ACTIVE ? shopReputationStatus(state.shop) : null}
+          highlightIngredientIds={shopHighlightIds}
         />
       )}
 
