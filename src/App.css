@@ -8961,3 +8961,133 @@ p.hint-sheet__step {
   overflow-x: auto;
   scrollbar-width: none;
 }
+
+/* ---------- Phase 4 UI P3: shop-model HOME skeleton (title sign / info card / 2x2 actions) ---------- */
+.app-header__title--compact {
+  font-size: 22px;
+}
+
+.home-sign {
+  margin: 10px 16px 0;
+  padding: 10px 12px;
+  border: 3px solid var(--teto-ink-brown);
+  border-radius: 16px;
+  background: linear-gradient(180deg, #8a5a33 0%, #6a3f1f 100%);
+  box-shadow: 0 4px 0 #3a210d;
+  text-align: center;
+}
+
+.home-sign__name {
+  margin: 0;
+  color: var(--teto-ground-cream);
+  font-size: 24px;
+  font-weight: 900;
+  letter-spacing: 0.06em;
+  line-height: 1.25;
+  text-shadow: 0 2px 0 #3a210d;
+}
+
+.home-info-card.home-reputation {
+  display: block;
+  margin: 10px 16px 0;
+  padding: 10px 12px;
+  background: var(--teto-ground-cream);
+  border: 2px solid var(--teto-ink-brown);
+  border-radius: 16px;
+  color: var(--teto-ink-brown);
+}
+
+.home-info-card__top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.home-info-card__rep {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 4px;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.home-info-card__star {
+  font-size: 20px;
+}
+
+.home-info-card__rep strong {
+  font-size: 14px;
+}
+
+.home-info-card__title-tag.home-reputation__chapter {
+  padding: 2px 10px;
+  font-size: 13px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.home-info-card__next.home-reputation__next {
+  margin: 4px 0 0;
+  font-size: 12px;
+}
+
+.home-info-card__stats {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+  margin: 8px 0 0;
+}
+
+.home-info-card__stat {
+  padding: 4px 6px;
+  border-radius: 10px;
+  background: #fff;
+  border: 1px solid #e6cfa8;
+  text-align: center;
+}
+
+.home-info-card__stat dt {
+  font-size: 10px;
+  font-weight: 700;
+  color: #a1662f;
+}
+
+.home-info-card__stat dd {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 800;
+}
+
+/* 2x2 actions: grid slots override the legacy 2+1 flex sizing; the hint and the practice link span both columns. */
+.home-cta-row--grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.home-cta-row--grid .cta-button {
+  flex: none;
+  min-width: 0;
+  min-height: 64px;
+  padding-left: 8px;
+  padding-right: 8px;
+  font-size: 16px;
+  font-weight: 800;
+  white-space: nowrap;
+  border-radius: 16px;
+}
+
+.home-cta-row--grid .home-lunch-rush-hint,
+.home-cta-row--grid .home-select-link {
+  grid-column: 1 / -1;
+}
+
+.cta-button--secondary.home-action--shop {
+  border-color: var(--teto-ink-brown);
+}
+
+.home-action--shop {
+  background: var(--teto-action-shop);
+  color: var(--teto-ink-brown);
+}
