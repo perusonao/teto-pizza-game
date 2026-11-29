@@ -1,6 +1,7 @@
 import "@testing-library/jest-dom/vitest";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import type { PizzaCompletionResult } from "../logic/completionGate";
 import type { ReputationGain } from "../logic/progression/shopProgression";
 import { isReputationTableComplete, REPUTATION_TABLE } from "../logic/progression/reputationTable";
 import { buildShopReputationStatus, type ShopReputationStatus } from "../logic/progression/shopStatus";
@@ -26,10 +27,17 @@ afterEach(cleanup);
 
 const SCORE = { total: 80, stars: 3 as const, matchScore: 80, ingredientScore: 80, placementScore: 80, bakeScore: 80 };
 
-function result(extra: { reputationGain?: ReputationGain | null; onNextOrder?: () => void; onRetry?: () => void } = {}) {
+function result(extra: {
+  reputationGain?: ReputationGain | null;
+  onNextOrder?: () => void;
+  onRetry?: () => void;
+  completion?: PizzaCompletionResult;
+  freeCook?: boolean;
+  researchLabelJa?: string;
+} = {}) {
   return render(
     <ResultPanel
-      completion={{ status: "PASS" }}
+      completion={extra.completion ?? { status: "PASS" }}
       score={SCORE}
       bakeState="perfect"
       sauceScore={null}
@@ -42,6 +50,8 @@ function result(extra: { reputationGain?: ReputationGain | null; onNextOrder?: (
       onBackToPizzaSelect={vi.fn()}
       reputationGain={extra.reputationGain}
       onNextOrder={extra.onNextOrder}
+      freeCook={extra.freeCook}
+      researchLabelJa={extra.researchLabelJa}
     />,
   );
 }
@@ -67,6 +77,28 @@ describe("ResultPanel under the shop model", () => {
     expect(screen.getByRole("button", { name: "練習でもう一度つくる" })).toHaveClass("cta-button--secondary");
     fireEvent.click(next);
     expect(onNextOrder).toHaveBeenCalledTimes(1);
+  });
+
+  describe.each<{ outcome: string; completion: PizzaCompletionResult }>([
+    { outcome: "successful", completion: { status: "PASS" } },
+    { outcome: "failed", completion: { status: "FAILED", reason: "UNDERBAKED", failures: [{ reason: "UNDERBAKED" }] } },
+  ])("next order on a $outcome result", ({ completion }) => {
+    it.each([
+      { trial: "targetless", researchLabelJa: undefined },
+      { trial: "targeted", researchLabelJa: "？？？ピザ A（バジル）" },
+    ])("is absent for a $trial menu development trial", ({ researchLabelJa }) => {
+      result({ completion, freeCook: true, researchLabelJa, onNextOrder: vi.fn() });
+      expect(screen.queryByRole("button", { name: /次の注文へ/ })).not.toBeInTheDocument();
+      expect(screen.getByRole("button", { name: "もう一度試す" })).toBeInTheDocument();
+      expect(screen.getByRole("button", { name: "レシピを選んで作る" })).toBeInTheDocument();
+    });
+
+    it("starts another order from a service order", () => {
+      const onNextOrder = vi.fn();
+      result({ completion, onNextOrder });
+      fireEvent.click(screen.getByRole("button", { name: /次の注文へ/ }));
+      expect(onNextOrder).toHaveBeenCalledTimes(1);
+    });
   });
 
   it("without the props (legacy) nothing is added and the retry stays primary", () => {
