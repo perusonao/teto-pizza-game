@@ -174,7 +174,7 @@ test.describe("B案 Phase 3b: a recipe waits for its stage (shop model)", () => 
     if (STRICT) {
       await expect(card).toContainText("判明");
       await expect(card).toContainText("小さな店でメニュー入り");
-      await expect(page.locator(".dex-overlay__progress-count")).toContainText(`開発 ${MENU_AT_39} / 60`);
+      await expect(page.locator(".dex-overlay__progress-count")).toContainText(`メニュー ${MENU_AT_39} / 60`);
       await noOverflow(page, "Dex identified");
     }
     await capture(page, "03-dex-identified");
@@ -216,7 +216,7 @@ test.describe("B案 Phase 3b: a recipe waits for its stage (shop model)", () => 
     const after = await openDexAt(page, "ミートラヴァーズ");
     if (STRICT) {
       await expect(after).not.toContainText("判明");
-      await expect(page.locator(".dex-overlay__progress-count")).toContainText(`開発 ${MENU_AT_39 + 1} / 60`);
+      await expect(page.locator(".dex-overlay__progress-count")).toContainText(`メニュー ${MENU_AT_39 + 1} / 60`);
     }
     await capture(page, "05-dex-on-menu");
     await hold(page, 2000);
