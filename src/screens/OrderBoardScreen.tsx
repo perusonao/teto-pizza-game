@@ -44,73 +44,73 @@ function OrderCard({
   const shortNames = feasibility.shortages.map((s) => card.ingredients.find((i) => i.ingredientId === s.ingredientId)?.nameJa ?? s.ingredientId);
   return (
     <article
-      className={`order-card${ready ? "" : " order-card--short"}`}
+      className={`board-order-card${ready ? "" : " board-order-card--short"}`}
       data-testid="order-card"
       data-order-id={order.id}
       data-recipe-id={recipe.id}
       data-readiness={feasibility.readiness}
       aria-label={`${recipe.nameJa}の注文${ready ? "" : "、材料が足りません"}`}
     >
-      <div className="order-card__head">
+      <div className="board-order-card__head">
         <PizzaThumbnail recipe={recipe} />
-        <div className="order-card__title">
-          <p className="order-card__name">{recipe.nameJa}</p>
-          <p className="order-card__stage">
+        <div className="board-order-card__title">
+          <p className="board-order-card__name">{recipe.nameJa}</p>
+          <p className="board-order-card__stage">
             第{card.recipeStage}段階（{stageShopForm(card.recipeStage)}）
           </p>
         </div>
       </div>
 
-      <p className="order-card__line">「{card.lineJa}」</p>
+      <p className="board-order-card__line">「{card.lineJa}」</p>
 
-      <ul className="order-card__ingredients" aria-label="必要な材料">
+      <ul className="board-order-card__ingredients" aria-label="必要な材料">
         {card.ingredients.map((ing) => (
           <li
             key={ing.ingredientId}
-            className={`order-card__ingredient order-card__ingredient--${ing.ok ? "ok" : "short"}`}
+            className={`board-order-card__ingredient board-order-card__ingredient--${ing.ok ? "ok" : "short"}`}
             data-ingredient-id={ing.ingredientId}
           >
             <span aria-hidden="true">{ing.ok ? "✓" : "✗"}</span> {ing.nameJa}
             {ing.ok ? (
-              ing.unlimited ? null : <span className="order-card__stock"> 在庫{ing.have}</span>
+              ing.unlimited ? null : <span className="board-order-card__stock"> 在庫{ing.have}</span>
             ) : (
-              <span className="order-card__stock"> 不足 ×{ing.need - (ing.have ?? 0)}</span>
+              <span className="board-order-card__stock"> 不足 ×{ing.need - (ing.have ?? 0)}</span>
             )}
           </li>
         ))}
       </ul>
 
       {card.conditionLabelJa && (
-        <p className="order-card__condition" data-testid="order-card-condition">
+        <p className="board-order-card__condition" data-testid="order-card-condition">
           {"\u{1F3AF}"} 条件：{card.conditionLabelJa}
-          <span className="order-card__condition-bonus">（達成で +{card.conditionBonusPitz} Pitz・評判 +1）</span>
+          <span className="board-order-card__condition-bonus">（達成で +{card.conditionBonusPitz} Pitz・評判 +1）</span>
         </p>
       )}
 
-      <p className="order-card__reward" data-testid="order-card-reward">
+      <p className="board-order-card__reward" data-testid="order-card-reward">
         {"\u{1FA99}"} 報酬の見込み 約 <strong>{card.rewardEstimatePitz}</strong> Pitz
-        <span className="order-card__reward-note">（出来栄えで増減）</span>
+        <span className="board-order-card__reward-note">（出来栄えで増減）</span>
       </p>
 
       {ready ? (
-        <button type="button" className="cta-button cta-button--primary order-card__cta" onClick={onTakeOrder}>
+        <button type="button" className="cta-button cta-button--primary board-order-card__cta" onClick={onTakeOrder}>
           {"\u{1F355}"} この注文を作る
         </button>
       ) : (
-        <div className="order-card__shortage" data-testid="order-card-shortage">
+        <div className="board-order-card__shortage" data-testid="order-card-shortage">
           {feasibility.totalCost === null ? (
-            <p className="order-card__shortage-text">まだお店に入荷していない材料があります（{shortNames.join("・")}）</p>
+            <p className="board-order-card__shortage-text">まだお店に入荷していない材料があります（{shortNames.join("・")}）</p>
           ) : (
             <>
-              <p className="order-card__shortage-text">
+              <p className="board-order-card__shortage-text">
                 不足：{shortNames.join("・")}　合計 <strong>{feasibility.totalCost}</strong> Pitz
               </p>
               {feasibility.readiness === "SHORT_OF_PITZ" && (
-                <p className="order-card__shortage-text order-card__shortage-text--warn">
+                <p className="board-order-card__shortage-text board-order-card__shortage-text--warn">
                   あと {feasibility.totalCost - pitzBalance} Pitz たりません
                 </p>
               )}
-              <button type="button" className="cta-button cta-button--secondary order-card__shop" onClick={onOpenShop}>
+              <button type="button" className="cta-button cta-button--secondary board-order-card__shop" onClick={onOpenShop}>
                 {"\u{1F6D2}"} お店で買う
               </button>
             </>

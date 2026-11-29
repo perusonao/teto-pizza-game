@@ -9137,7 +9137,7 @@ p.hint-sheet__step {
   color: var(--teto-ink-brown);
 }
 
-.order-card {
+.board-order-card {
   display: flex;
   flex-direction: column;
   gap: 6px;
@@ -9149,52 +9149,52 @@ p.hint-sheet__step {
   color: var(--teto-ink-brown);
 }
 
-.order-card--short {
+.board-order-card--short {
   border-color: rgba(107, 66, 38, 0.3);
   border-style: dashed;
 }
 
-.order-card__head {
+.board-order-card__head {
   display: flex;
   align-items: center;
   gap: 10px;
 }
 
-.order-card__head .pizza-thumbnail {
+.board-order-card__head .pizza-thumbnail {
   width: 56px;
   height: 56px;
   flex-shrink: 0;
   --thumb-piece-scale: 0.3;
 }
 
-.order-card__title {
+.board-order-card__title {
   display: flex;
   flex-direction: column;
   min-width: 0;
 }
 
-.order-card__name {
+.board-order-card__name {
   margin: 0;
   font-size: 16px;
   font-weight: 800;
   line-height: 1.2;
 }
 
-.order-card__stage {
+.board-order-card__stage {
   margin: 2px 0 0;
   font-size: 11px;
   font-weight: 700;
   color: #8a5a35;
 }
 
-.order-card__line {
+.board-order-card__line {
   margin: 0;
   font-size: 12px;
   line-height: 1.45;
   color: #5c3b22;
 }
 
-.order-card__ingredients {
+.board-order-card__ingredients {
   display: flex;
   flex-wrap: wrap;
   gap: 4px;
@@ -9203,7 +9203,7 @@ p.hint-sheet__step {
   list-style: none;
 }
 
-.order-card__ingredient {
+.board-order-card__ingredient {
   font-size: 11.5px;
   font-weight: 700;
   border-radius: 999px;
@@ -9211,21 +9211,21 @@ p.hint-sheet__step {
   white-space: nowrap;
 }
 
-.order-card__ingredient--ok {
+.board-order-card__ingredient--ok {
   background: #e8f3d6;
   color: #2f5a14;
 }
 
-.order-card__ingredient--short {
+.board-order-card__ingredient--short {
   background: #fbe0d8;
   color: #9a2f17;
 }
 
-.order-card__stock {
+.board-order-card__stock {
   font-weight: 600;
 }
 
-.order-card__condition {
+.board-order-card__condition {
   margin: 0;
   font-size: 12.5px;
   font-weight: 800;
@@ -9235,42 +9235,42 @@ p.hint-sheet__step {
   padding: 5px 8px;
 }
 
-.order-card__condition-bonus {
+.board-order-card__condition-bonus {
   font-weight: 600;
 }
 
-.order-card__reward {
+.board-order-card__reward {
   margin: 0;
   font-size: 12.5px;
   font-weight: 700;
 }
 
-.order-card__reward-note {
+.board-order-card__reward-note {
   font-size: 11px;
   font-weight: 600;
   color: #8a5a35;
 }
 
-.order-card__cta,
-.order-card__shop {
+.board-order-card__cta,
+.board-order-card__shop {
   align-self: stretch;
   min-height: 44px;
 }
 
-.order-card__shortage {
+.board-order-card__shortage {
   display: flex;
   flex-direction: column;
   gap: 6px;
 }
 
-.order-card__shortage-text {
+.board-order-card__shortage-text {
   margin: 0;
   font-size: 12px;
   font-weight: 700;
   color: #9a2f17;
 }
 
-.order-card__shortage-text--warn {
+.board-order-card__shortage-text--warn {
   color: #b4432f;
 }
 
