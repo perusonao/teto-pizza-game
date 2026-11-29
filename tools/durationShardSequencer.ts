@@ -4,48 +4,75 @@ import { BaseSequencer, type TestSpecification, type Vitest } from "vitest/node"
 /**
  * Approximate isolated wall-clock cost, in milliseconds.
  *
- * These are the per-file durations from PR #905's first Linux CI run. Exact
- * values need not be perfect: LPT only needs the large files to be recognisable
- * instead of treating every file as equal, which is what Vitest's stock sharder
- * does. Unknown files get a small, non-zero weight and remain evenly spread.
+ * Snapshot source: PR #932 CI run 46230811935 (2026-11-29), all three Ubuntu
+ * Vitest shard job logs. The table records every suite at or above 5,000 ms,
+ * plus the previously weighted suites so drift remains visible even when one
+ * drops below that threshold. `scripts/ci/vitest-duration-report.mjs` parses the
+ * same reporter lines and compares a future run with this snapshot.
+ *
+ * Exact values need not be perfect: LPT only needs the large files to be
+ * recognisable instead of treating every file as equal. Unknown files get a
+ * small, non-zero weight and remain evenly spread.
  */
 export const DURATION_WEIGHTS_MS: Readonly<Record<string, number>> = Object.freeze({
-  "src/state/gameReducer.selectableHint.test.ts": 57_214,
-  "src/state/gameReducer.deductionHint.test.ts": 22_317,
-  "src/state/gameReducer.hint5.test.ts": 33_000,
-  "src/components/HintSheet.hint5.test.tsx": 5_255,
-  "src/components/HintSheet.test.tsx": 21_624,
-  "src/logic/researchAttempt.sim.test.ts": 434_368,
-  "src/logic/researchAttempt.sim.mainOne.test.ts": 414_760,
-  "src/logic/researchAttempt.sim.sweepFull.test.ts": 696_940,
-  "src/logic/researchAttempt.sim.sweepOne.test.ts": 663_689,
-  "src/logic/researchAttempt.replayAudit.test.ts": 627_676,
-  "src/logic/hint5Economy.sim.test.ts": 6_694,
-  "src/logic/discoveryHintEconomy.sim.test.ts": 74_638,
+  "src/logic/researchAttempt.replayAudit.test.ts": 831_095,
+  "src/logic/researchAttempt.sim.sweepOne.test.ts": 710_285,
+  "src/logic/researchAttempt.sim.sweepFull.test.ts": 692_697,
+  "src/logic/researchAttempt.sim.test.ts": 544_295,
+  "src/logic/researchAttempt.sim.mainOne.test.ts": 445_220,
+  "src/logic/discovery/deductionGuard.gate.test.ts": 219_251,
+  "src/logic/discovery/deductionProduction.gate.test.ts": 212_606,
+  "src/logic/discoveryHintEconomy.sim.test.ts": 58_670,
+  "src/data/staged/stagedWhatIf.research.test.ts": 58_034,
+  "src/state/gameReducer.selectableHint.test.ts": 57_281,
+  "src/state/gameReducer.hint5.test.ts": 49_795,
+  "src/components/DexOverlay.discovery.test.tsx": 35_902,
+  "src/screens/PizzaSelectScreen.test.tsx": 34_424,
+  "src/components/ShopOverlay.test.tsx": 23_514,
+  "src/state/gameReducer.deductionHint.test.ts": 23_242,
+  "src/components/HintSheet.test.tsx": 22_569,
+  "src/state/resultNearMiss.p2.test.ts": 18_949,
+  "src/logic/discovery/hint5Production.gate.test.ts": 13_930,
+  "src/logic/w1Reachability.test.ts": 13_533,
+  "src/App.test.tsx": 12_529,
+  "src/components/HintSheet.hint5.test.tsx": 12_392,
+  "src/dev/DiscoveryProgressionInspector.test.tsx": 11_971,
+  "src/logic/cheesePool.test.ts": 11_234,
+  "src/logic/discovery/deductionGuard.timing.test.ts": 8_647,
+  "src/App.cookingTimingBackground.test.tsx": 8_486,
+  "src/data/staged/stagedWhatIf.research19.test.ts": 7_781,
+  "src/components/DexOverlay.hint.test.tsx": 6_904,
+  "src/devtools/StateEditor.test.tsx": 6_903,
+  "src/data/expansionBatch23b.test.ts": 6_242,
+  "src/App.hintSheet.test.tsx": 5_462,
+  "src/state/gameReducer.dinner.test.ts": 5_445,
+  "src/data/expansionBatch22.test.ts": 5_214,
+  "src/logic/hint5Economy.sim.test.ts": 4_588,
 });
 
 export const DEFAULT_SPEC_WEIGHT_MS = 1_000;
 
 /**
  * The measured hot files need an affinity as well as a weight. Pure LPT can
- * still put multiple long-running simulations on one shard because
- * they overlap under Vitest's worker pool. Affinity seeds the three bins using
- * their observed Linux wall-clock cost; the six files named in #855 remain
- * spread across all three shards. All remaining specs are placed by LPT. It
- * applies only to the CI's three-shard topology; other shard counts use
- * unpinned LPT.
+ * still put multiple long-running simulations on one shard because they
+ * overlap under Vitest's worker pool. The five simulation/replay suites seed
+ * the bins near their measured 2026-11-29 totals. The short-timeout Hint suites
+ * that have previously failed under contention are then kept on separate
+ * shards. All remaining specs are placed by LPT. It applies only to the CI's
+ * three-shard topology; other shard counts use unpinned LPT.
  */
 export const DURATION_SHARD_3_AFFINITY: Readonly<Record<string, 1 | 2 | 3>> = Object.freeze({
-  "src/logic/researchAttempt.sim.test.ts": 1,
   "src/logic/researchAttempt.replayAudit.test.ts": 1,
-  "src/components/HintSheet.hint5.test.tsx": 1,
+  "src/state/gameReducer.dinner.test.ts": 1,
+  "src/state/gameReducer.deductionHint.test.ts": 1,
   "src/logic/researchAttempt.sim.mainOne.test.ts": 2,
   "src/logic/researchAttempt.sim.sweepOne.test.ts": 2,
-  "src/logic/hint5Economy.sim.test.ts": 2,
+  "src/components/HintSheet.hint5.test.tsx": 2,
+  "src/logic/discoveryHintEconomy.sim.test.ts": 2,
   "src/logic/researchAttempt.sim.sweepFull.test.ts": 3,
-  "src/logic/discoveryHintEconomy.sim.test.ts": 3,
+  "src/logic/researchAttempt.sim.test.ts": 3,
   "src/state/gameReducer.selectableHint.test.ts": 3,
-  "src/state/gameReducer.deductionHint.test.ts": 3,
+  "src/state/gameReducer.hint5.test.ts": 3,
 });
 
 export interface DurationShardItem<T> {
