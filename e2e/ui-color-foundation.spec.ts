@@ -66,8 +66,8 @@ test("P1 palette reaches HOME and keeps Dinner purple outside the four-action sy
 });
 
 const screens = [
-  { opener: /ピザ図鑑 開発/, shot: "02-dex-390x844", panel: ".dex-overlay__panel" },
-  { opener: /ショップ NEW/, shot: "03-shop-390x844", panel: ".shop-overlay__panel" },
+  { opener: /ピザ図鑑/, shot: "02-dex-390x844", panel: ".dex-overlay__panel" },
+  { opener: /お店/, shot: "03-shop-390x844", panel: ".shop-overlay__panel" },
   { opener: /^🧺 材料/, shot: "04-inventory-390x844", panel: ".inventory-overlay__panel" },
   { opener: /^設定$/, shot: "05-settings-390x844", panel: ".settings-overlay__panel" },
 ] as const;
