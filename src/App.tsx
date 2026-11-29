@@ -290,6 +290,9 @@ function App() {
   // writer was the pantry's pin editing, which is gone with the pantry (All-Owned Cooking Tray): the pins stay empty.
   const [handSession] = useState<HandSession>(emptyHandSession);
   const [globalOverlay, setGlobalOverlay] = useState<GlobalOverlay>(null);
+  // Dex -> Shop is a navigation round trip, not an intentional DOM stack. Remember the return
+  // destination without keeping the Dex mounted behind the Shop (#378 / #880).
+  const shopReturnOverlayRef = useRef<"DEX" | null>(null);
   const isDexOpen = globalOverlay === "DEX";
   const isShopOpen = globalOverlay === "SHOP";
   const isInventoryOpen = globalOverlay === "INVENTORY";
@@ -1043,7 +1046,14 @@ function App() {
   // purchases and refills during Dinner too; this keeps the overlay closed).
   function openShop() {
     if (dinnerRuntime.active) return;
+    shopReturnOverlayRef.current = globalOverlay === "DEX" ? "DEX" : null;
     setGlobalOverlay("SHOP");
+  }
+
+  function closeShop() {
+    const returnTo = shopReturnOverlayRef.current;
+    shopReturnOverlayRef.current = null;
+    setGlobalOverlay(returnTo);
   }
 
   // --- Dinner Mission (DM-3 #242 / DM-3R-2 #250) -----------------------------------------------
@@ -1077,6 +1087,7 @@ function App() {
   /** Every navigation to HOME clears the App-level modal slot first, so an overlay that was
    * opened over a result screen can never survive the underlying screen transition (#880). */
   function showHome() {
+    shopReturnOverlayRef.current = null;
     setGlobalOverlay(null);
     setScreen("HOME");
   }
@@ -1609,7 +1620,7 @@ function App() {
           inventory={state.inventory}
           onPurchase={handlePurchaseIngredient}
           onRestock={handleRestockIngredient}
-          onClose={() => setGlobalOverlay(null)}
+          onClose={closeShop}
           shopStatus={SHOP_MODEL_ACTIVE ? shopReputationStatus(state.shop) : null}
         />
       )}

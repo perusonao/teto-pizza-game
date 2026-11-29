@@ -35,6 +35,7 @@ App 共通のグローバルオーバーレイを `GlobalOverlay` という単�
 
 - 値は `DEX | SHOP | INVENTORY | SETTINGS | CHANGELOG | RANKING | null` のいずれか 1 つだけ。
 - 別のオーバーレイを開く操作は同じ state を置き換えるため、前のものを unmount してから次のものだけを表示する。
+- Dex の在庫切れ Research カードから Shop を開く既存導線は、Dex を背面に残す代わりに戻り先を明示的に記憶する。Shop を閉じると Dex を新たに mount し直すため、既存の往復操作と「同時に1つ」を両立する。
 - HOME へ戻る共通処理 `showHome()` は、画面遷移前にこの state を `null` にする。
 - Lunch Rush／Dinner 開始、Dex から Research／Hint へ進む経路も、画面遷移前にグローバルオーバーレイを閉じる。
 - CSS、z-index、見た目は変更していない。
@@ -53,6 +54,7 @@ App 共通のグローバルオーバーレイを `GlobalOverlay` という単�
 | ケース | 期待結果 |
 |---|---|
 | HOME → ピザ図鑑 → お店を見る | Dex が閉じ、Shop だけが mount される。`.dex-overlay` は常に 1 個 |
+| ピザ図鑑 → お店を見る → 閉じる | Shop が閉じた後に Dex を mount し直す。背面 Dex を残さず既存の戻り導線を維持 |
 | HOME → お店を閉じる → 材料を開く | 閉じた後に次のオーバーレイが正常に 1 個だけ開く |
 
 既存テストの削除、skip、期待値の緩和は行っていない。

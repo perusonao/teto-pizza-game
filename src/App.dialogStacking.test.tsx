@@ -74,6 +74,12 @@ describe("Issue #880 global dialog stacking", () => {
     expect(document.querySelectorAll(".dex-overlay")).toHaveLength(1);
     expect(screen.queryByRole("heading", { name: "ピザ図鑑" })).not.toBeInTheDocument();
     expect(screen.getByRole("heading", { name: /お店/ })).toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: "閉じる" }));
+
+    expect(document.querySelectorAll(".dex-overlay")).toHaveLength(1);
+    expect(screen.queryByRole("heading", { name: /お店/ })).not.toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "ピザ図鑑" })).toBeInTheDocument();
   });
 
   it("opens another overlay normally after the current overlay is closed", async () => {
