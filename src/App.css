@@ -7753,28 +7753,59 @@ p.hint-sheet__step {
   padding: 4px 10px;
 }
 
-/* Issue #489 stage 1: Sauce Remaining Gauge. Owner Decision on PR #494: the fill takes the selected sauce's colour
-   (--sauce-gauge-color, set inline; the stage-1 red is the fallback) and the track is a darker tint with a firm outline, so a pale
-   sauce such as olive oil is still visible on the cream stage. */
+/* Issue #489 / #885 P6: Sauce Remaining Gauge. The explicit label, wider light track, and
+   quarter ticks make this read as a gauge instead of an unexplained line. Owner Decision on
+   PR #494 remains: the fill takes the selected sauce's colour and keeps a firm outline, so a
+   pale sauce such as olive oil stays visible. */
+.sauce-remaining-gauge-group {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  pointer-events: none;
+}
+
+.sauce-remaining-gauge__label {
+  padding: 4px 3px;
+  border: 1.5px solid rgba(92, 56, 24, 0.62);
+  border-radius: 8px;
+  background: #fff8e5;
+  box-shadow: 0 2px 5px rgba(72, 39, 18, 0.16);
+  color: #6b4226;
+  font-size: 11px;
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: 0.08em;
+  writing-mode: vertical-rl;
+  text-orientation: upright;
+}
+
 .sauce-remaining-gauge {
-  width: 14px;
-  height: 96px;
+  position: relative;
+  width: 22px;
+  height: 104px;
   box-sizing: border-box;
   display: flex;
   flex-direction: column-reverse; /* fill at the bottom, the cap hatch (when any) stacked above it */
   overflow: hidden;
-  border: 1.5px solid rgba(40, 25, 10, 0.55);
-  border-radius: 7px;
-  background: rgba(60, 40, 20, 0.2);
+  border: 2px solid rgba(92, 56, 24, 0.72);
+  border-radius: 8px;
+  background: #fff8e5;
+  box-shadow: 0 2px 7px rgba(72, 39, 18, 0.2), inset 0 0 0 1px rgba(255, 255, 255, 0.62);
   pointer-events: none;
 }
 
-/* Issue #489 Phase 2: out of flow (absolute), so the pizza's size/centre and its pointer math are
-   untouched; sits in the stage's right gutter, never over the dough's hit area. */
+/* Keep the selected-state pizza and labelled gauge visibly separate. The modifier only exists
+   while the gauge is present; quantity changes therefore never move the pizza or its pointer
+   geometry. */
+.pizza-stage--sauce-gauge {
+  padding-inline: 8px 28px;
+}
+
 .pizza-stage__sauce-gauge {
   position: absolute;
   top: 50%;
-  right: 4px;
+  right: 12px;
   transform: translateY(-50%);
   pointer-events: none;
 }
@@ -7801,14 +7832,34 @@ p.hint-sheet__step {
 }
 
 .sauce-remaining-gauge__fill {
+  position: relative;
+  z-index: 1;
   width: 100%;
   flex: none;
-  background: var(--sauce-gauge-color, #c8412b);
+  background: var(--sauce-gauge-color, #c9b99b);
   box-shadow: inset 0 0 0 1px rgba(40, 25, 10, 0.4);
+}
+
+/* Four quiet quarter marks remain visible over both an empty track and a coloured fill. */
+.sauce-remaining-gauge::after {
+  position: absolute;
+  z-index: 3;
+  inset: 0;
+  content: "";
+  background: repeating-linear-gradient(
+    to top,
+    transparent 0,
+    transparent 23px,
+    rgba(92, 56, 24, 0.42) 23px,
+    rgba(92, 56, 24, 0.42) 25px
+  );
+  pointer-events: none;
 }
 
 /* The part of this sauce's bottle that the pizza-wide cap (provisional 200%) will not let out: a quiet diagonal hatch. */
 .sauce-remaining-gauge__cap {
+  position: relative;
+  z-index: 2;
   width: 100%;
   flex: none;
   background: repeating-linear-gradient(135deg, rgba(40, 25, 10, 0.5) 0 2px, transparent 2px 5px);

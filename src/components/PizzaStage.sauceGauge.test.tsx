@@ -76,9 +76,17 @@ afterEach(() => {
 });
 
 describe("PizzaStage sauce remaining gauge", () => {
-  it("shows a full gauge on the SAUCE step before any sauce", () => {
+  it("shows a full labelled gauge on the SAUCE step after a sauce is selected", () => {
     renderStage("SAUCE");
     expect(screen.getByRole("meter", { name: "ソースの残り" })).toHaveAttribute("aria-valuenow", "100");
+    expect(screen.getByText("ソース")).toBeInTheDocument();
+  });
+
+  it("hides the gauge before a sauce is selected", () => {
+    const pizza = createEmptyPizza();
+    const { container } = render(<PizzaStage {...stageProps(pizza)} activeIngredient={null} />);
+    expect(screen.queryByRole("meter")).toBeNull();
+    expect(container.querySelector(".pizza-stage--sauce-gauge")).toBeNull();
   });
 
   it("reflects committed deposits", () => {
@@ -120,5 +128,6 @@ describe("PizzaStage sauce remaining gauge", () => {
     const { container } = renderStage("SAUCE");
     const gauge = container.querySelector(".pizza-stage__sauce-gauge")!;
     expect(gauge.closest('[data-pizza-drop-target="true"]')).toBeNull();
+    expect(container.querySelector(".pizza-stage")!).toHaveClass("pizza-stage--sauce-gauge");
   });
 });
