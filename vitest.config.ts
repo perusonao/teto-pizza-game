@@ -94,10 +94,12 @@ const NODE_ENV_TESTS = readFileSync(new URL("./tools/nodeEnvTests.txt", import.m
 /**
  * Explicit pool / parallelism (Task 1). `forks` is Vitest's default and is kept on purpose: each file gets a process-level isolation, which the suites that mutate
  * module state / `localStorage` / fake timers rely on; `threads` would only add risk for a small gain. Worker count = (logical CPUs - 1) capped at 8: the same as the
- * default on a 4-vCPU CI runner (3 workers; one CPU stays free for the main process and the reporter) and bounded on big developer machines, where more workers mostly
- * add memory pressure (jsdom per worker) and CPU contention for the timing-sensitive tests. Not an aggressive tuning: it makes the implicit default readable.
+ * default on developer machines and bounded on big machines, where more workers mostly add memory pressure (jsdom per worker) and CPU contention for the
+ * timing-sensitive tests. CI is capped at 2 workers: #855's measured 4-vCPU runs showed that 3 simultaneous CPU-heavy forks can starve a 60-second suite even after
+ * the shard totals are balanced. Two forks leave capacity for Vitest/the OS without changing the three-shard topology, timeout policy, or test selection.
  */
-const MAX_WORKERS = Math.min(8, Math.max(1, availableParallelism() - 1));
+export const CI_MAX_WORKERS = 2;
+const MAX_WORKERS = Math.min(process.env.CI ? CI_MAX_WORKERS : 8, Math.max(1, availableParallelism() - 1));
 
 export default defineConfig({
   // #377: the test-only targetless-start hook (tools/testHooksPlugin.ts); Vitest only, never `vite build`.

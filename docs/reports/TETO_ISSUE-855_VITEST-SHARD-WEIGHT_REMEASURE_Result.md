@@ -8,13 +8,14 @@ Branch: `codex/855-shard-weight-remeasure`
 
 ## Scope and constraints
 
-This change refreshes only the Vitest shard duration snapshot and its test/tooling support. It does not change application code, test bodies, assertions, test selection, skips, retries, or timeout values. The three-shard CI topology and `Vitest Gate` are unchanged.
+This change refreshes only the Vitest shard duration snapshot and its test/tooling support. It does not change application code, test bodies, assertions, test selection, skips, retries, or timeout values. The three-shard CI topology and `Vitest Gate` are unchanged. Vitest's CI-local worker cap changes from the 4-vCPU runner's computed 3 forks to 2 forks after the balanced shards still reproduced CPU-contention timeouts.
 
 The relevant files are:
 
 - `tools/durationShardSequencer.ts`: duration weights, three-shard affinities, and LPT partitioning.
 - `scripts/ci/test-vitest-shards.mjs`: exact-union, affinity, contention-sensitive placement, and estimated-spread checks.
 - `scripts/ci/vitest-duration-report.mjs`: log parser and drift report for future refreshes.
+- `vitest.config.ts`: CI-only two-worker cap; developer machines retain the existing dynamic cap.
 
 ## Measurement method
 
@@ -26,6 +27,7 @@ npx vitest run --shard <1|2|3>/3
 
 1. PR #932 CI run [46230811935](https://github.com/perusonao/teto-pizza-game/actions/runs/46230811935), head `0cb8c7172766d1c50fa465b33dffddf2e09f2763`, supplied the initial remeasurement. Its two failures were 5,000 ms timeouts in `gameReducer.dinner.test.ts` and `HintSheet.hint5.test.tsx`, not assertion failures.
 2. The first PR #933 unit/build run [46238079764](https://github.com/perusonao/teto-pizza-game/actions/runs/46238079764) supplied the final calibration snapshot. Applying the first sample's weights exposed a remaining affinity problem: shard 3 co-located `researchAttempt.sim.sweepFull`, `researchAttempt.sim`, `gameReducer.selectableHint`, and `gameReducer.hint5`; the latter two each timed out one 60,000 ms test. This same-run evidence is the reason for the final affinity change below.
+3. PR #933 validation run [46321302431](https://github.com/perusonao/teto-pizza-game/actions/runs/46321302431) tested equal estimated shard totals but still ran 3 forks per 4-vCPU runner. Shards 2 and 3 passed; shard 1 timed out only `gameReducer.selectableHint` while it began alongside `replayAudit` and another CPU-heavy suite. This isolated concurrency, rather than remaining total-weight skew, as the final failure mode and motivated the CI-only two-worker cap.
 
 The measurement is the per-file duration printed by Vitest's normal reporter, for example `src/example.test.ts (...) 5445ms`. The final snapshot records every suite measured at 5,000 ms or above in run 46238079764, plus every previously weighted suite even when its new value was below 5,000 ms. The explicit table therefore grows from 12 to 36 files. It is one concurrent CI sample, so the values are scheduling estimates, not stable isolated benchmarks. The added parser accepts multiple run logs and uses the per-path median when more than one sample is supplied.
 
@@ -83,17 +85,17 @@ The last four entries are retained below the 5-second threshold because they had
 
 ## Affinity rebalance
 
-The initial PR #933 layout still placed two very long simulations and two 60-second contention-sensitive reducer suites on shard 3. The final seed uses the observed run 46238079764 behaviour:
+The initial PR #933 layout placed two very long simulations and two 60-second contention-sensitive reducer suites on shard 3. The next layout equalized total weights but placed all three 60-second suites on shard 1; run 46321302431 showed that three simultaneously active CPU-heavy forks could still starve `gameReducer.selectableHint`. The final seed distributes the 60-second suites one per shard:
 
-| shard | pinned long simulations / replay | contention-sensitive suites and buffer work |
+| shard | pinned long simulations / replay | contention-sensitive suites |
 | --- | --- | --- |
-| 1 | `replayAudit` | `gameReducer.selectableHint`, `discoveryHintEconomy`, `gameReducer.hint5`, `gameReducer.deductionHint`, `gameReducer.dinner` |
-| 2 | `sweepOne`, `mainOne` | `stagedWhatIf.research`, `HintSheet.hint5` |
-| 3 | `sweepFull`, `researchAttempt.sim` | none |
+| 1 | `replayAudit` | `gameReducer.selectableHint`, `gameReducer.dinner` |
+| 2 | `sweepOne`, `mainOne` | `gameReducer.hint5`, `HintSheet.hint5` |
+| 3 | `sweepFull`, `researchAttempt.sim` | `gameReducer.deductionHint` |
 
-This intentionally keeps every 60-second contention-sensitive suite with only one long simulation/replay suite. `discoveryHintEconomy` is pinned between the first two such reducers as non-timeout buffer work. The two 5,000 ms suites (`gameReducer.dinner` and `HintSheet.hint5`) are on different shards, and `HintSheet.hint5` follows non-timeout staged work rather than starting beside the two shard-2 simulations. Shard 3 carries two simulations but no tight-timeout suite.
+The two 5,000 ms suites (`gameReducer.dinner` and `HintSheet.hint5`) remain on different shards. The CI worker cap is 2, so a 60-second suite placed after two pinned simulations cannot begin until one simulation has completed; no suite can again start beside two CPU-heavy forks as it did in both failed PR #933 layouts. Developer machines retain the existing dynamic worker count because the cap is conditional on `CI`.
 
-The union check now also fails if an affinity-pinned file is missing or moves, if either 5-second suite shares a shard with the other, if a 60-second suite shares a shard with more than one long simulation/replay suite, or if the estimated spread exceeds 2 seconds.
+The union check now also fails if the CI worker cap changes from 2, if an affinity-pinned file is missing or moves, if either 5-second suite shares a shard with the other, if the three 60-second suites are not one per shard or are ordered before every long simulation/replay, or if the estimated spread exceeds 2 seconds.
 
 ## Shard totals outlook
 
@@ -119,7 +121,7 @@ The old committed estimates were almost equal at 1257.299 / 1257.143 / 1257.733 
 
 The first weight refresh improved the model but its affinity seed still created a 568.625-second measured spread. Shard 3's failures were `gameReducer.selectableHint` (84.756 s file duration) and `gameReducer.hint5` (74.505 s), co-located with the 868.705-second `sweepFull` and 510.079-second `researchAttempt.sim` suites.
 
-### Replay of run 46238079764 with the final snapshot and affinity
+### Replay of run 46238079764 with the second affinity
 
 | shard | assigned timed files | modeled measured sum | partitioner's estimated load |
 | --- | ---: | ---: | ---: |
@@ -127,9 +129,27 @@ The first weight refresh improved the model but its affinity seed still created 
 | 2/3 | 266 | 1397.003 s | 1563.266 s |
 | 3/3 | 187 | 1430.005 s | 1563.784 s |
 
-The final deterministic replay reduces the measured-sum spread to 33.002 seconds (2.3% of the mean); the estimated-load spread is 0.547 seconds. This is a replay of the same 723 timing lines, not a substitute for a new CI run.
+This deterministic replay reduced the measured-sum spread to 33.002 seconds (2.3% of the mean); the estimated-load spread was 0.547 seconds. Run 46321302431 then showed why balanced totals alone were insufficient: with 3 workers, shard 1 still started three CPU-heavy forks together.
 
-On the branch's current 726-spec local collection, the production partitioner reports 271 / 267 / 188 specs and estimated loads of 1564.8 / 1564.3 / 1564.8 seconds (0.5-second displayed spread), with an exact 726/726 union.
+### Observed with the second affinity (PR #933 run 46321302431)
+
+| shard | job duration | result |
+| --- | ---: | --- |
+| 1/3 | 20m 18s | failed: `gameReducer.selectableHint` 60,000 ms timeout |
+| 2/3 | 15m 47s | passed |
+| 3/3 | 16m 48s | passed |
+
+The suite that failed on shard 1 had already failed on shard 3 in run 46238079764. Moving it away from the two-simulation shard changed the location but did not remove three-fork CPU contention, so the final change controls both placement and concurrency.
+
+### Final outlook with one 60-second suite per shard and 2 CI workers
+
+| shard | current specs | estimated file-duration sum | two-worker critical-path floor |
+| --- | ---: | ---: | ---: |
+| 1/3 | 282 | 1565.1 s | 782.6 s |
+| 2/3 | 279 | 1564.1 s | 782.1 s |
+| 3/3 | 165 | 1564.6 s | 868.7 s (`sweepFull`) |
+
+The current 726-spec collection has a 1.0-second estimated-sum spread and an exact 726/726 union. The critical-path floor is `max(total / 2, largest file)` and excludes startup/reporter overhead; it is an outlook, not a wall-time guarantee. The important contention change is that at most two test forks run at once, while the three shard jobs still run in parallel.
 
 ## Future refresh / drift check
 
@@ -159,8 +179,10 @@ This is intentionally an on-demand maintenance tool. It does not change the CI t
 ## Verification
 
 - `node scripts/ci/vitest-duration-report.mjs --self-test`: PASS.
-- `node scripts/ci/test-vitest-shards.mjs`: PASS, exact 726/726 union; estimated loads 1564.8 / 1564.3 / 1564.8 seconds; both 5-second suites separated; every 60-second suite shares a shard with at most one long simulation/replay suite.
-- `npm run lint`: PASS with pre-existing warnings only; no warning in the changed files (initial implementation revision).
-- `npm run build`: PASS (`tsc -b` and Vite production build; initial implementation revision).
+- `CI=true node scripts/ci/test-vitest-shards.mjs`: PASS, exact 726/726 union; estimated loads 1565.1 / 1564.1 / 1564.6 seconds; both 5-second suites separated; three 60-second suites distributed one per shard; CI worker cap asserted as 2.
+- `CI=true npx vitest run <five timeout-sensitive suites>`: PASS, 5 files / 184 tests in 77.45 seconds with the CI worker cap.
+- `npm run lint`: PASS with pre-existing warnings only; no warning in the changed files.
+- `npm run build`: PASS (`tsc -b` and Vite production build).
 - `git diff --check`: PASS.
-- Full CI: pending after the final calibration update; the Draft PR is not to be merged without Owner approval.
+- WebKit run [46321302352](https://github.com/perusonao/teto-pizza-game/actions/runs/46321302352): PASS, including all six shards, Layout Contract Gate, and WebKit Gate.
+- Full unit/build CI: pending after the final worker-cap and affinity update; the Draft PR is not to be merged without Owner approval.

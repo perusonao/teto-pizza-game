@@ -60,25 +60,24 @@ export const DEFAULT_SPEC_WEIGHT_MS = 1_000;
  * The measured hot files need an affinity as well as a weight. Pure LPT can
  * still put multiple long-running simulations on one shard because they
  * overlap under Vitest's worker pool. The five simulation/replay suites seed
- * the bins from the measured 2026-11-29 wall-time behaviour. The 60-second Hint
- * suites stay with only one long replay suite, while the two 5-second suites
- * are separated and scheduled behind non-timeout work. All remaining specs are
+ * the bins from the measured 2026-11-29 wall-time behaviour. Each 60-second
+ * suite is assigned to a different shard, and the two 5-second suites are kept
+ * apart. With CI's two-worker cap, a 60-second suite on a two-simulation shard
+ * cannot start until one simulation has completed. All remaining specs are
  * placed by LPT. It applies only to the CI's three-shard topology; other shard
  * counts use unpinned LPT.
  */
 export const DURATION_SHARD_3_AFFINITY: Readonly<Record<string, 1 | 2 | 3>> = Object.freeze({
   "src/logic/researchAttempt.replayAudit.test.ts": 1,
   "src/state/gameReducer.selectableHint.test.ts": 1,
-  "src/logic/discoveryHintEconomy.sim.test.ts": 1,
-  "src/state/gameReducer.hint5.test.ts": 1,
-  "src/state/gameReducer.deductionHint.test.ts": 1,
   "src/state/gameReducer.dinner.test.ts": 1,
   "src/logic/researchAttempt.sim.mainOne.test.ts": 2,
   "src/logic/researchAttempt.sim.sweepOne.test.ts": 2,
-  "src/data/staged/stagedWhatIf.research.test.ts": 2,
+  "src/state/gameReducer.hint5.test.ts": 2,
   "src/components/HintSheet.hint5.test.tsx": 2,
   "src/logic/researchAttempt.sim.sweepFull.test.ts": 3,
   "src/logic/researchAttempt.sim.test.ts": 3,
+  "src/state/gameReducer.deductionHint.test.ts": 3,
 });
 
 export interface DurationShardItem<T> {
