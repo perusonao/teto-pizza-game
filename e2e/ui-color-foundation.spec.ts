@@ -61,21 +61,37 @@ test("P1 palette reaches HOME and keeps Dinner purple outside the four-action sy
     await expect.poll(() => css(page.locator(".home-action--order"), "background-color")).toBe("rgb(246, 173, 85)");
     await expect.poll(() => css(page.locator(".home-action--research"), "background-color")).toBe("rgb(143, 211, 232)");
     await expect.poll(() => css(page.locator(".home-action--lunch"), "background-color")).toBe("rgb(255, 214, 107)");
-    await expect.poll(() => css(page.locator(".home-menu__card--shop"), "background-color")).toBe("rgb(184, 217, 134)");
+    await expect.poll(() => css(page.locator(".home-action--shop"), "background-color")).toBe("rgb(184, 217, 134)");
   }
 });
 
 const screens = [
-  { opener: /ピザ図鑑/, shot: "02-dex-390x844", panel: ".dex-overlay__panel" },
-  { opener: /お店/, shot: "03-shop-390x844", panel: ".shop-overlay__panel" },
-  { opener: /^🧺 材料/, shot: "04-inventory-390x844", panel: ".inventory-overlay__panel" },
-  { opener: /^設定$/, shot: "05-settings-390x844", panel: ".settings-overlay__panel" },
+  {
+    open: (page: Page) => page.locator(".home-menu__card").filter({ hasText: "ピザ図鑑" }).click(),
+    shot: "02-dex-390x844",
+    panel: ".dex-overlay__panel",
+  },
+  {
+    open: (page: Page) => page.locator(".home-action--shop").click(),
+    shot: "03-shop-390x844",
+    panel: ".shop-overlay__panel",
+  },
+  {
+    open: (page: Page) => page.getByRole("button", { name: /^🧺 材料/ }).click(),
+    shot: "04-inventory-390x844",
+    panel: ".inventory-overlay__panel",
+  },
+  {
+    open: (page: Page) => page.getByRole("button", { name: /^設定$/ }).click(),
+    shot: "05-settings-390x844",
+    panel: ".settings-overlay__panel",
+  },
 ] as const;
 
 for (const screen of screens) {
   test(`${screen.shot} uses the shared cream sheet ground`, async ({ page }) => {
     await open(page);
-    await page.getByRole("button", { name: screen.opener }).click();
+    await screen.open(page);
     await expect(page.locator(screen.panel)).toBeVisible();
     if (!before) {
       await expect.poll(() => css(page.locator(screen.panel), "background-color")).toBe("rgb(255, 247, 232)");

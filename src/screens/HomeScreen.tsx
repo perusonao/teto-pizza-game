@@ -135,7 +135,14 @@ export function HomeScreen({
   return (
     <div className="home-screen">
       <header className="app-header app-header--shop-sign">
-        <h1 className="app-header__title">{"\u{1F355}"} てっちゃんのピザ屋さん</h1>
+        {/* Phase 4 UI P3 (shop model): the shop name moves out of the header bar onto the title sign below. */}
+        {onTakeOrder ? (
+          <span className="app-header__title app-header__title--compact" aria-hidden="true">
+            {"\u{1F355}"}
+          </span>
+        ) : (
+          <h1 className="app-header__title">{"\u{1F355}"} てっちゃんのピザ屋さん</h1>
+        )}
         <div className="app-header__actions">
           <span className="app-header__pitz" aria-label={`Pitz残高 ${pitzBalance}`}>
             {"\u{1FA99}"} {pitzBalance}
@@ -173,25 +180,56 @@ export function HomeScreen({
 
       {roundNotices}
 
+      {onTakeOrder && (
+        <div className="home-sign" data-testid="home-sign">
+          <h1 className="home-sign__name">てっちゃんのピザ屋さん</h1>
+        </div>
+      )}
+
       {shopStatus && (
-        <p
-          className="home-reputation"
+        <section
+          className="home-info-card home-reputation"
           data-testid="home-reputation"
           aria-label={`評判 ${shopStatus.reputation}、${rankLabel(shopStatus.rank)}${
             shopStatus.nextRank !== null ? `、次のランクまであと${shopStatus.nextRank.floor - shopStatus.reputation}` : ""
           }`}
         >
-          {/* B案 Phase 2b (Owner 2026-11-26): the owner's title replaces 「第○章」 (./shopRank.ts). */}
-          <span className="home-reputation__value">
-            {"\u{2B50}"} 評判 <strong>{shopStatus.reputation}</strong>
-          </span>
-          <span className="home-reputation__chapter" data-shop-rank={shopStatus.rank.level}>
-            {rankLabel(shopStatus.rank)}
-          </span>
-          <span className="home-reputation__next">
-            {shopStatus.nextRank !== null ? `次のランクまで あと ${shopStatus.nextRank.floor - shopStatus.reputation}` : "最高ランク"}
-          </span>
-        </p>
+          {/* Phase 4 UI P3 (Q3(c)): ★ plus a small number. The ★ is the reputation's mark, not a star count: how
+              many ★ each title is worth is not fixed by the design doc, so no 1-5 star meter is drawn here. */}
+          <div className="home-info-card__top">
+            <span className="home-info-card__rep home-reputation__value">
+              <span className="home-info-card__star" aria-hidden="true">
+                {"\u{2B50}"}
+              </span>
+              <span className="home-info-card__rep-label">評判</span> <strong>{shopStatus.reputation}</strong>
+            </span>
+            {/* B案 Phase 2b (Owner 2026-11-26): the owner's title replaces 「第○章」 (./shopRank.ts). */}
+            <span className="home-info-card__title-tag home-reputation__chapter" data-shop-rank={shopStatus.rank.level}>
+              {rankLabel(shopStatus.rank)}
+            </span>
+          </div>
+          <p className="home-info-card__next home-reputation__next">
+            {shopStatus.nextRank !== null
+              ? `次のランクまで あと ${shopStatus.nextRank.floor - shopStatus.reputation}（${shopStatus.nextRank.title}）`
+              : "最高ランク"}
+          </p>
+          <dl className="home-info-card__stats">
+            <div className="home-info-card__stat" data-testid="home-info-undeveloped">
+              <dt>未開発</dt>
+              <dd>あと {Math.max(0, totalRecipes - discoveredCount)}品</dd>
+            </div>
+            <div className="home-info-card__stat" data-testid="home-info-pitz">
+              <dt>Pitz</dt>
+              <dd>{"\u{1FA99}"} {pitzBalance}</dd>
+            </div>
+            <div className="home-info-card__stat" data-testid="home-info-menu">
+              <dt>メニュー</dt>
+              <dd>
+                {discoveredCount}/{totalRecipes}
+              </dd>
+            </div>
+          </dl>
+        </section>
       )}
 
       <section className="home-hero">
@@ -206,6 +244,58 @@ export function HomeScreen({
         </div>
       </section>
 
+      {onTakeOrder ? (
+        /* Phase 4 UI P3 (shop model): the mock's 2x2 actions, row-major in DOM so focus/reading order = visual order:
+           注文を受ける（橙）/ メニュー開発（水色） then お店（緑）/ ランチラッシュ（黄）. Before the first menu is developed
+           only the emphasis moves (メニュー開発 becomes primary); the four slots never move. Legacy keeps the block below (Q12). */
+        <div className="home-cta-row home-cta-row--grid" data-testid="home-actions">
+          <button type="button" className="cta-button cta-button--primary cta-button--home home-action--order" onClick={onTakeOrder}>
+            {"\u{1F9FE}"} 注文を受ける
+          </button>
+          {onStartFreeCook && (
+            <button
+              type="button"
+              className={
+                lunchRushLocked
+                  ? "cta-button cta-button--primary cta-button--home cta-button--free-cook cta-button--free-cook-lead home-action--research"
+                  : "cta-button cta-button--secondary cta-button--home-secondary cta-button--free-cook home-action--research"
+              }
+              onClick={onStartFreeCook}
+            >
+              {"\u{1F3A8}"} メニュー開発
+            </button>
+          )}
+          <button
+            type="button"
+            className="cta-button cta-button--secondary cta-button--home-secondary home-action--shop"
+            onClick={onOpenShop}
+          >
+            {"\u{1F3EA}"} お店
+          </button>
+          <button
+            type="button"
+            className="cta-button cta-button--secondary cta-button--home-secondary home-action--lunch"
+            onClick={onStartLunchRush}
+            disabled={lunchRushLocked || lunchRushNoCookable}
+            aria-disabled={lunchRushLocked || lunchRushNoCookable}
+          >
+            {"\u{23F1}\u{FE0F}"} ランチラッシュ
+          </button>
+          {lunchRushLocked && (
+            <p className="home-lunch-rush-hint">
+              {"\u{1F512}"} まずメニューを1品開発しよう
+            </p>
+          )}
+          {!lunchRushLocked && lunchRushNoCookable && (
+            <p className="home-lunch-rush-hint home-lunch-rush-hint--no-stock">
+              {"\u{1F6D2}"} 材料不足でランチラッシュできません
+            </p>
+          )}
+          <button type="button" className="home-select-link" onClick={onStartFreePlay}>
+            {"\u{1F355}"} メニューから選んで練習する
+          </button>
+        </div>
+      ) : (
       <div className="home-cta-row">
         {/* Progression 2.0 Phase 3-3 (Issue #198, Recipe Select design option C) + W1 I5b-4: the
             HOME CTAs always keep the same 2+1 skeleton -- 「ピザを作る」 / 「ランチラッシュ」 on the top
@@ -279,6 +369,7 @@ export function HomeScreen({
           </button>
         )}
       </div>
+      )}
 
       <section className="home-menu" aria-label="メニュー">
         {/* Dinner Mission DM-3 (Issue #242): a wide card at the head of the menu, below the
@@ -304,14 +395,16 @@ export function HomeScreen({
             {shopCopy("発見", "メニュー")} {discoveredCount}/{totalRecipes}
           </span>
         </button>
-        <button type="button" className="home-menu__card home-menu__card--shop" onClick={onOpenShop}>
-          <span className="home-menu__icon">{"\u{1F3EA}"}</span>
-          <span className="home-menu__label">
-            お店
-            {newShopMaterialCount > 0 && <span className="home-menu__badge">NEW {newShopMaterialCount}</span>}
-          </span>
-          <span className="home-menu__sub">所持 Pitz {pitzBalance}</span>
-        </button>
+        {!onTakeOrder && (
+          <button type="button" className="home-menu__card home-menu__card--shop" onClick={onOpenShop}>
+            <span className="home-menu__icon">{"\u{1F3EA}"}</span>
+            <span className="home-menu__label">
+              お店
+              {newShopMaterialCount > 0 && <span className="home-menu__badge">NEW {newShopMaterialCount}</span>}
+            </span>
+            <span className="home-menu__sub">所持 Pitz {pitzBalance}</span>
+          </button>
+        )}
         <button type="button" className="home-menu__card" onClick={onOpenInventory}>
           <span className="home-menu__icon">{"\u{1F9FA}"}</span>
           <span className="home-menu__label">材料</span>
