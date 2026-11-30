@@ -1,0 +1,186 @@
+import "@testing-library/jest-dom/vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { STARTER_INGREDIENT_IDS } from "../data/ingredients";
+import type { RecipeId } from "../data/recipes";
+import { applyPitzCredit } from "../logic/pitzReward";
+import { OrderBoardScreen } from "../screens/OrderBoardScreen";
+import type { OrderBoard, OrderBoardInputs, OrderCredit } from "../state/orderBoard";
+import { ResultPanel } from "./ResultPanel";
+import { ShopOverlay } from "./ShopOverlay";
+
+/** 注文ボード（Owner 2026-11-29）の画面: ボード・ショップの強調・結果画面の条件行。 */
+
+afterEach(cleanup);
+
+const BOARD: OrderBoard = {
+  orders: [
+    { id: "board-1", recipeId: "margherita" as RecipeId, condition: { kind: "QUALITY", minStars: 3 } },
+    { id: "board-2", recipeId: "funghi" as RecipeId, condition: null },
+    { id: "board-3", recipeId: "marinara" as RecipeId, condition: { kind: "TIME", limitMs: 60_000 } },
+  ],
+  nextSeq: 4,
+};
+
+const INPUTS: OrderBoardInputs = {
+  dex: [],
+  ownedIngredientIds: STARTER_INGREDIENT_IDS,
+  unlockedForShopIngredientIds: ["mushroom"],
+  inventory: {},
+  pitzBalance: 70,
+};
+
+function board(onTake = vi.fn(), onShop = vi.fn()) {
+  render(<OrderBoardScreen board={BOARD} inputs={INPUTS} onTakeOrder={onTake} onOpenShop={onShop} onBack={vi.fn()} />);
+  return screen.getAllByTestId("order-card");
+}
+
+describe("OrderBoardScreen", () => {
+  it("3 枚のカード: 名前・注文文・必要材料（✓／✗）・条件・報酬の見込み", () => {
+    const cards = board();
+    expect(cards).toHaveLength(3);
+    const [margherita, funghi, marinara] = cards;
+    expect(within(margherita).getByText("マルゲリータ")).toBeInTheDocument();
+    expect(within(margherita).getByText(/マルゲリータが食べたいな/)).toBeInTheDocument();
+    expect(within(margherita).getByTestId("order-card-condition")).toHaveTextContent("★3 以上で提供（達成で +30 Pitz・評判 +1）");
+    expect(within(margherita).getByTestId("order-card-reward")).toHaveTextContent("約 100 Pitz");
+    expect(funghi.querySelector('li[data-ingredient-id="mushroom"]')).toHaveTextContent("✗ マッシュルーム 不足 ×3");
+    expect(funghi.querySelector('li[data-ingredient-id="mozzarella"]')).toHaveTextContent("✓ モッツァレラ");
+    expect(within(funghi).queryByTestId("order-card-condition")).toBeNull();
+    expect(within(marinara).getByTestId("order-card-condition")).toHaveTextContent("調理 60 秒以内");
+  });
+
+  it("材料がそろった注文は「この注文を作る」で開始", () => {
+    const onTake = vi.fn();
+    const [margherita] = board(onTake);
+    expect(margherita).toHaveAttribute("data-readiness", "READY");
+    fireEvent.click(within(margherita).getByRole("button", { name: /この注文を作る/ }));
+    expect(onTake).toHaveBeenCalledWith("board-1");
+  });
+
+  it("不足がある注文は開始ボタンが無く、不足材料・合計購入額と「お店で買う」が出る", () => {
+    const onShop = vi.fn();
+    const [, funghi, marinara] = board(vi.fn(), onShop);
+    expect(within(funghi).queryByRole("button", { name: /この注文を作る/ })).toBeNull();
+    expect(within(funghi).getByTestId("order-card-shortage")).toHaveTextContent(/不足：マッシュルーム\s*合計 60 Pitz/);
+    fireEvent.click(within(funghi).getByRole("button", { name: /お店で買う/ }));
+    expect(onShop).toHaveBeenCalledWith(["mushroom"]);
+    // にんにく・オレガノは未入荷: 買えない
+    expect(within(marinara).getByTestId("order-card-shortage")).toHaveTextContent("まだお店に入荷していない材料があります");
+    expect(within(marinara).queryByRole("button", { name: /お店で買う/ })).toBeNull();
+  });
+
+  it("残高が足りなければ、あと何 Pitz かを出す（お店への導線は残す）", () => {
+    render(
+      <OrderBoardScreen board={BOARD} inputs={{ ...INPUTS, pitzBalance: 20 }} onTakeOrder={vi.fn()} onOpenShop={vi.fn()} onBack={vi.fn()} />,
+    );
+    const funghi = screen.getAllByTestId("order-card")[1];
+    expect(funghi).toHaveAttribute("data-readiness", "SHORT_OF_PITZ");
+    expect(within(funghi).getByText("あと 40 Pitz たりません")).toBeInTheDocument();
+    expect(within(funghi).getByRole("button", { name: /お店で買う/ })).toBeInTheDocument();
+  });
+});
+
+describe("ShopOverlay: 注文に必要な材料を目立たせる", () => {
+  function shop(highlight?: readonly string[]) {
+    render(
+      <ShopOverlay
+        dex={[]}
+        ownedIngredientIds={STARTER_INGREDIENT_IDS}
+        unlockedForShopIngredientIds={["egg", "mushroom", "bacon"]}
+        pitzBalance={100}
+        inventory={{}}
+        onPurchase={vi.fn()}
+        onRestock={vi.fn()}
+        onClose={vi.fn()}
+        highlightIngredientIds={highlight}
+      />,
+    );
+    return Array.from(document.querySelectorAll<HTMLElement>(".shop-item")).map((el) => el.dataset.ingredientId);
+  }
+
+  it("該当材料を先頭に並べ、バッジと見出しを出す", () => {
+    const order = shop(["mushroom"]);
+    expect(order[0]).toBe("mushroom");
+    expect(document.querySelector('[data-ingredient-id="mushroom"]')).toHaveAttribute("data-order-need", "true");
+    expect(screen.getByTestId("shop-order-need")).toHaveTextContent("注文に必要な材料：マッシュルーム");
+    expect(screen.getAllByText("注文に必要")).toHaveLength(1);
+  });
+
+  it("ボード以外から開いたときは従来どおり", () => {
+    const order = shop();
+    expect(screen.queryByTestId("shop-order-need")).toBeNull();
+    expect(document.querySelector("[data-order-need]")).toBeNull();
+    expect(order).toEqual(shop([]).slice(0, order.length));
+  });
+});
+
+describe("ResultPanel: 条件の達成／未達と条件ボーナスの行", () => {
+  const SCORE = { total: 80, stars: 4 as const, matchScore: 80, ingredientScore: 80, placementScore: 80, bakeScore: 80 };
+  function result(orderCredit: OrderCredit | null, efficiency = { tier: "GOOD" as const, bonusRate: 0.06, bonusPitz: 6, cookingTimeMs: 30_000 }) {
+    return render(
+      <ResultPanel
+        completion={{ status: "PASS" }}
+        score={SCORE}
+        bakeState="perfect"
+        sauceScore={null}
+        headingJa="おいしい！"
+        recipeNameJa="ナポリ"
+        justDiscovered={false}
+        justGotNewBest={false}
+        pitzCredit={applyPitzCredit(100, 80, 0)}
+        efficiencyCredit={efficiency}
+        orderCredit={orderCredit}
+        onRetrySameRecipe={vi.fn()}
+        onBackToPizzaSelect={vi.fn()}
+      />,
+    );
+  }
+  const credit = (over: Partial<OrderCredit>): OrderCredit => ({
+    recipeStage: 2,
+    stageMultiplier: 1.1,
+    stageBonusPitz: 10,
+    condition: { kind: "QUALITY", minStars: 3 },
+    conditionMet: true,
+    conditionBonusPitz: 30,
+    conditionReputation: 1,
+    ...over,
+  });
+
+  it("達成: 条件行・段階ボーナス・条件ボーナスの内訳、合計に含める", () => {
+    result(credit({}));
+    expect(screen.getByTestId("result-order-condition")).toHaveTextContent("条件「★3 以上で提供」：達成！ +30 Pitz・評判 +1");
+    expect(screen.getByTestId("pitz-row-stage")).toHaveTextContent("段階ボーナス（第2段階 ×1.10）+10 Pitz");
+    expect(screen.getByTestId("pitz-row-condition")).toHaveTextContent("条件ボーナス（達成）+30 Pitz");
+    expect(screen.getByText(/今回の獲得/)).toHaveTextContent("+146 Pitz"); // 100 + 6 + 10 + 30
+    expect(screen.getByText("0 → 146")).toBeInTheDocument();
+  });
+
+  it("未達: 基本報酬は入ったことを示し、条件ボーナスは +0", () => {
+    result(credit({ conditionMet: false, conditionBonusPitz: 0, conditionReputation: 0 }));
+    expect(screen.getByTestId("result-order-condition")).toHaveTextContent("未達（基本報酬は入りました）");
+    expect(screen.getByTestId("pitz-row-condition")).toHaveTextContent("条件ボーナス（未達）+0 Pitz");
+  });
+
+  it("時間条件: 手際ボーナスは条件に置き換え", () => {
+    result(credit({ condition: { kind: "TIME", limitMs: 60_000 }, conditionBonusPitz: 40 }), {
+      tier: "GOOD",
+      bonusRate: 0,
+      bonusPitz: 0,
+      cookingTimeMs: 30_000,
+      replacedByTimeCondition: true,
+    } as never);
+    expect(screen.getByTestId("pitz-row-efficiency-replaced")).toHaveTextContent("時間条件に置き換え");
+  });
+
+  it("条件なし・orderCredit なし（legacy 等）は従来どおり", () => {
+    result(null);
+    expect(screen.queryByTestId("result-order-condition")).toBeNull();
+    expect(screen.queryByTestId("pitz-row-stage")).toBeNull();
+    expect(screen.queryByTestId("pitz-row-condition")).toBeNull();
+    cleanup();
+    result(credit({ recipeStage: 1, stageMultiplier: 1, stageBonusPitz: 0, condition: null, conditionMet: null, conditionBonusPitz: 0, conditionReputation: 0 }));
+    expect(screen.queryByTestId("result-order-condition")).toBeNull();
+    expect(screen.queryByTestId("pitz-row-stage")).toBeNull();
+  });
+});

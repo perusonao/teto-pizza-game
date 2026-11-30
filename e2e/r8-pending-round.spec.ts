@@ -1,4 +1,5 @@
 import { legacyProgressionUrl } from "./support/legacyProgression";
+import { startBoardOrder } from "./support/orderBoard";
 import { mkdirSync } from "node:fs";
 import { expect, test, type Page } from "@playwright/test";
 import {
@@ -145,8 +146,9 @@ for (const [origin, destination] of [["legacy", "shop"], ["shop", "legacy"]] as 
     };
     await open(origin);
     if (origin === "shop") {
+      // 注文ボード: the save has served margherita, so the order entry opens the board.
       await page.getByRole("button", { name: /注文を受ける/ }).click();
-      await page.getByRole("button", { name: /ピザを作る/ }).click();
+      await startBoardOrder(page);
     } else {
       await page.getByRole("button", { name: /ピザを作る/ }).click();
       await page.getByRole("button", { name: /マルゲリータ、/ }).click();
