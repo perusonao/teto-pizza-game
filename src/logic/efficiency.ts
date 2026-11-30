@@ -138,6 +138,8 @@ export function calculateEfficiencyBonus(
  *  (same discipline `PitzCredit` already follows). */
 export interface CookingEfficiencyCredit extends EfficiencyBonusResult {
   cookingTimeMs: number;
+  /** 注文ボード（shop）: a time-conditioned order pays the condition bonus instead, so this round's 手際 bonus is 0. */
+  replacedByTimeCondition?: true;
 }
 
 /** The one function `REGISTER_TO_DEX` calls to derive the full CT2 display+reward snapshot from

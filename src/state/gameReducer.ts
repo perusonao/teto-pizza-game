@@ -14,6 +14,7 @@ import {
   activeShopCatalog,
   addReputation,
   catalogChapterOf,
+  chapterForReputation,
   markAwaitingMenu,
   settleAwaitingMenu,
   type ReputationGain,
@@ -57,6 +58,17 @@ import {
 import { purchaseFirstPack, refillPack } from "../logic/materialShop";
 import { applyPitzCredit, PITZ_FIRST_DISCOVERY_BONUS, type PitzCredit } from "../logic/pitzReward";
 import { evaluateCookingEfficiency, type CookingEfficiencyCredit } from "../logic/efficiency";
+import {
+  ensureOrderBoard,
+  evaluateOrderCredit,
+  isOrderBoardUnlocked,
+  orderStageBonusPitz,
+  replaceServedOrder,
+  type ActiveBoardOrder,
+  type OrderBoard,
+  type OrderBoardContext,
+  type OrderCredit,
+} from "./orderBoard";
 import { discoveredRecipeIds, isDiscovered, registerScoreToDex, EMPTY_DEX, type DexState } from "./dex";
 import { RECIPE_DISCOVERY_CATALOG } from "../data/discoveryCatalog";
 import { evaluateDiscovery, type DiscoveryOutcome } from "../logic/discovery/matcher";
@@ -454,6 +466,14 @@ export interface GameState {
   /** B案 Phase 2a (Issue #901): what this round added to the reputation (shop model only; RESULT shows it once). `null` for
    *  the legacy model, a Lunch Rush / Dinner round, and every fresh round. Never saved: the reputation itself is `shop`. */
   lastReputationGain: ReputationGain | null;
+  /** 注文ボード（shop モードのみ、./orderBoard.ts）: 並んでいる注文。セッション内だけ（保存しない。再読込で引き直す）。
+   *  `ProgressionCarry` で全ラウンドをまたいで残る。legacy モードと、最初の注文を提供する前は `null`。 */
+  orderBoard: OrderBoard | null;
+  /** 進行中のラウンドがボードから選んだ注文なら、その id と条件。それ以外（legacy・最初の誘導注文・練習・メニュー開発・
+   *  ランチラッシュ・特別注文・R8 ジャーナルからの完了）は `null`。新しいラウンドごとにリセット。 */
+  activeBoardOrder: ActiveBoardOrder | null;
+  /** shop の注文（GUIDED・練習以外）1 件の段階係数と条件の精算結果。RESULT が表示する。それ以外は `null`。保存しない。 */
+  lastOrderCredit: OrderCredit | null;
   /** B案 Phase 3b (shop model only): this round's pizza is an exact match for an adopted recipe whose stage is not open yet --
    *  identified (判明), recorded in the Dex, kept off the menu until the stage opens. `firstTime` = identified by this round.
    *  `null` otherwise and for every fresh round; never saved (the ledger is `shop.awaitingMenuRecipeIds`). */
@@ -528,6 +548,10 @@ export interface GameState {
 }
 
 export type GameAction =
+  /** 注文ボード（shop のみ）: ボードを用意する（空き枠の補充と詰み防止）。legacy・最初の注文の前は何もしない。 */
+  | { type: "OPEN_ORDER_BOARD" }
+  /** 注文ボード（shop のみ）: 並んでいる注文を 1 件選んで調理を始める（いま作れるときだけ。PREPARE へ直行）。 */
+  | { type: "TAKE_BOARD_ORDER"; orderId: string; now?: number }
   /** HOME menu entries whose balance, reputation and paid ledger have been written and verified. */
   | { type: "APPLY_HOME_MENU_SETTLEMENT"; progress: Pick<GameState, "shop" | "pitzBalance" | "unlockedForShopIngredientIds"> }
   // Cooking Time CT1: `now` is optional so every pre-existing call site (production and the
@@ -769,6 +793,8 @@ interface ProgressionCarry {
   researchExclusions: ResearchExclusions;
   /** B案 Phase 1b: the shop progression state survives every round transition like the Dex. */
   shop: ShopProgressState;
+  /** 注文ボード: 全ラウンドをまたいで残る（セッション内のみ）。 */
+  orderBoard: OrderBoard | null;
 }
 
 /** Builds a fresh ORDER-phase state around an already-picked `order` -- the one place that
@@ -879,6 +905,8 @@ function buildOrderState(
     missionMaterialUnlockIds: isMissionRound ? carry.missionMaterialUnlockIds : [],
     lastEfficiencyCredit: null,
     lastReputationGain: null,
+    activeBoardOrder: null,
+    lastOrderCredit: null,
     lastIdentifiedAwaiting: null,
     lastMenuEntries: null,
     lastResearchPointGain: null,
@@ -913,6 +941,25 @@ function guidedRecipeIds(carry: Pick<ProgressionCarry, "dex" | "ownedIngredientI
   return activeProgressionModel()
     .menuRecipeIds(carry)
     .filter((id) => canStartGuidedRound(id, carry)) as RecipeId[];
+}
+
+/** 注文ボードの文脈（shop model only; `null` for the legacy model or an incomplete table). */
+function orderBoardContextOf(
+  inputs: Pick<
+    GameState,
+    "dex" | "shop" | "ownedIngredientIds" | "unlockedForShopIngredientIds" | "inventory" | "pitzBalance"
+  >,
+  lastServedRecipeId: string | null,
+  progression: ProgressionModel,
+): OrderBoardContext | null {
+  const table = completeReputationTable();
+  if (progression.id !== "shop" || !table) return null;
+  return {
+    menuRecipeIds: progression.menuRecipeIds(inputs),
+    inputs,
+    playerStage: chapterForReputation(inputs.shop.reputation, table.chapterFloors),
+    lastServedRecipeId,
+  };
 }
 
 /** Picks a fresh Mission order (see ../mission/lunchRush.ts's `pickMissionOrder`) and builds
@@ -1022,6 +1069,7 @@ export function createInitialGameState(
   discoveredTechniqueIds: readonly TechniqueId[] = [],
   researchExclusions: ResearchExclusions = {},
   shop: ShopProgressState = EMPTY_SHOP_PROGRESS,
+  orderBoard: OrderBoard | null = null,
 ): GameState {
   return nextOrderState(
     {
@@ -1043,6 +1091,7 @@ export function createInitialGameState(
       trialNotebook: createTrialNotebook(),
       researchExclusions,
       shop,
+      orderBoard,
     },
     { preferFirst: true },
   );
@@ -1897,12 +1946,28 @@ function baseGameReducer(state: GameState, action: GameAction, registrationModel
       // a chapter reached by this order opens its materials in this same transition (and RESULT announces them).
       // B案 Phase 2b (Q7): a practice round (shop model only) earns neither -- no reputation here, no Pitz below.
       const practice = isPracticeRound(state);
+      // 注文ボード（Owner 2026-11-29, shop model only）: a served order (GUIDED, not practice / Lunch Rush / menu development)
+      // pays its recipe stage's coefficient on the base Pitz, and -- for a board order with a condition -- the condition bonus
+      // when met (bonus type: the base reward is paid either way). The stage bonus is filled in once the base credit exists.
+      const serviceOrder = progression.id === "shop" && !state.isMissionRound && !practice && !state.freeCook;
+      const boardCondition = serviceOrder ? (state.activeBoardOrder?.condition ?? null) : null;
+      const orderCreditBase = serviceOrder
+        ? evaluateOrderCredit({
+            recipeStage: catalogChapterOf(state.recipe.id, activeShopCatalog()) ?? 1,
+            earnedPitz: 0,
+            condition: boardCondition,
+            stars: quality.stars,
+            completedMs: state.cookingTiming?.completedMs ?? null,
+          })
+        : null;
       const reputationTable =
         progression.id === "shop" && !state.isMissionRound && !practice ? completeReputationTable() : null;
       const reputation = reputationTable
         ? addReputation(
             state.shop,
-            (!state.freeCook && !guidedIdOnly ? orderReputationGain(quality, reputationTable) : 0) +
+            (!state.freeCook && !guidedIdOnly
+              ? orderReputationGain(quality, reputationTable) + (orderCreditBase?.conditionReputation ?? 0)
+              : 0) +
               (wasNewDiscovery ? reputationTable.menuDevelopmentBonus : 0),
             reputationTable,
           )
@@ -1952,7 +2017,7 @@ function baseGameReducer(state: GameState, action: GameAction, registrationModel
       // requires `cookingTiming.completedMs` to have actually finalized (should always be true
       // for a FREE round that reached RESULT via START_BAKE, but a defensive `null` check all the
       // same rather than asserting).
-      const lastEfficiencyCredit =
+      const evaluatedEfficiency =
         !state.isMissionRound && !practice && state.cookingTiming?.completedMs != null
           ? evaluateCookingEfficiency(
               state.recipe,
@@ -1961,7 +2026,41 @@ function baseGameReducer(state: GameState, action: GameAction, registrationModel
               state.recipe.baseRewardPitz,
             )
           : null;
+      // 注文ボード: a time-conditioned order pays the condition bonus instead of the 手際 bonus (no double pay). The cooking time
+      // and its tier are still shown.
+      const lastEfficiencyCredit: CookingEfficiencyCredit | null =
+        evaluatedEfficiency && boardCondition?.kind === "TIME"
+          ? { ...evaluatedEfficiency, bonusRate: 0, bonusPitz: 0, replacedByTimeCondition: true }
+          : evaluatedEfficiency;
+      const lastOrderCredit: OrderCredit | null =
+        orderCreditBase && lastPitzCredit
+          ? { ...orderCreditBase, stageBonusPitz: orderStageBonusPitz(lastPitzCredit.earnedPitz, orderCreditBase.recipeStage) }
+          : null;
+      const orderBonusPitz = lastOrderCredit ? lastOrderCredit.stageBonusPitz + lastOrderCredit.conditionBonusPitz : 0;
       const pitzBalanceAfterQuality = lastPitzCredit ? lastPitzCredit.balanceAfter : state.pitzBalance;
+      const pitzBalance =
+        pitzBalanceAfterQuality + (lastEfficiencyCredit?.bonusPitz ?? 0) + menuEntryBonusPitz + orderBonusPitz;
+      // 注文ボード: the served order's slot alone is refilled (the board reads this transition's stock, Pitz and menu).
+      const servedBoardOrderId = serviceOrder ? (state.activeBoardOrder?.orderId ?? null) : null;
+      const boardCtx =
+        servedBoardOrderId && state.orderBoard
+          ? orderBoardContextOf(
+              {
+                dex,
+                shop,
+                ownedIngredientIds: state.ownedIngredientIds,
+                unlockedForShopIngredientIds: entitlement.unlockedForShopIngredientIds,
+                inventory: state.inventory,
+                pitzBalance,
+              },
+              state.recipe.id,
+              progression,
+            )
+          : null;
+      const orderBoard =
+        boardCtx && servedBoardOrderId && state.orderBoard
+          ? replaceServedOrder(state.orderBoard, servedBoardOrderId, boardCtx)
+          : state.orderBoard;
       return {
         ...state,
         dex,
@@ -1975,9 +2074,12 @@ function baseGameReducer(state: GameState, action: GameAction, registrationModel
         // what `applyPitzCredit` computed, so its own display keeps meaning "quality reward
         // only"; ResultPanel adds `lastEfficiencyCredit.bonusPitz` back in for the final
         // displayed balance arrow -- see its own comment).
-        pitzBalance: pitzBalanceAfterQuality + (lastEfficiencyCredit?.bonusPitz ?? 0) + menuEntryBonusPitz,
+        pitzBalance,
         lastPitzCredit,
         lastEfficiencyCredit,
+        lastOrderCredit,
+        orderBoard,
+        activeBoardOrder: servedBoardOrderId ? null : state.activeBoardOrder,
         shop,
         lastReputationGain: reputationGain,
         lastIdentifiedAwaiting: identifiedAwaiting,
@@ -1991,6 +2093,28 @@ function baseGameReducer(state: GameState, action: GameAction, registrationModel
 
     case "ADOPT_STATE":
       return action.state;
+
+    case "OPEN_ORDER_BOARD": {
+      if (!isOrderBoardUnlocked(state.dex) || isDinnerRound(state)) return state;
+      // "Just served" only when this round is a served order sitting at DISCOVERED (the idle ORDER round a page load builds is not).
+      const justServed = state.phase === "DISCOVERED" && state.roundKind === "GUIDED" && !state.isMissionRound ? state.recipe.id : null;
+      const ctx = orderBoardContextOf(state, justServed, activeProgressionModel());
+      if (!ctx) return state;
+      const orderBoard = ensureOrderBoard(state.orderBoard, ctx);
+      return orderBoard === state.orderBoard ? state : { ...state, orderBoard };
+    }
+
+    case "TAKE_BOARD_ORDER": {
+      // The board's own pick: only an order on the board whose recipe can be cooked right now (the same LK-8 authority as every
+      // guided round). It starts like the order round it replaces -- a service order (GUIDED, paid), straight at PREPARE.
+      if (activeProgressionModel().id !== "shop" || !state.orderBoard || isDinnerRound(state)) return state;
+      const entry = state.orderBoard.orders.find((o) => o.id === action.orderId);
+      if (!entry || !canStartGuidedRound(entry.recipeId, state)) return state;
+      const order = findOrderForRecipe(entry.recipeId);
+      if (!order) return state;
+      const round = buildOrderState(order, carryOf(state), false);
+      return startPreparing({ ...round, activeBoardOrder: { orderId: entry.id, condition: entry.condition } }, action.now);
+    }
 
     case "PLAY_AGAIN":
       return nextOrderState(
@@ -2457,6 +2581,7 @@ function carryOf(state: GameState): ProgressionCarry {
     trialNotebook: state.trialNotebook,
     researchExclusions: state.researchExclusions,
     shop: state.shop,
+    orderBoard: state.orderBoard,
   };
 }
 
@@ -2567,6 +2692,8 @@ function dinnerActionReducer(state: GameState, action: DinnerAction): GameState 
  *  OD-DM-8). DM-3R-2 adds SHOW_HINT: a Dinner round has no hint sheet or explicit hint line. */
 const DINNER_BLOCKED_ACTIONS: ReadonlySet<GameAction["type"]> = new Set<GameAction["type"]>([
   "BEGIN_PREPARE",
+  "OPEN_ORDER_BOARD",
+  "TAKE_BOARD_ORDER",
   "SELECT_RECIPE",
   "START_FREE_COOK",
   "RETRY_SAME_RECIPE",

@@ -4,14 +4,15 @@ import { SauceRemainingGauge } from "./SauceRemainingGauge";
 
 afterEach(cleanup);
 
-describe("SauceRemainingGauge (#489)", () => {
-  it("is a meter reporting the remaining percentage, with no visible text", () => {
+describe("SauceRemainingGauge (#489 / #885)", () => {
+  it("is a labelled meter reporting the remaining percentage without a visible number", () => {
     const { container } = render(<SauceRemainingGauge committedTotal={0.3} pendingTotal={0.2} />);
     const meter = screen.getByRole("meter");
     expect(meter).toHaveAttribute("aria-valuenow", "50");
     expect(meter).toHaveAttribute("aria-valuemin", "0");
     expect(meter).toHaveAttribute("aria-valuemax", "100");
-    expect(container.textContent).toBe("");
+    expect(container.textContent).toBe("ソース");
+    expect(screen.queryByText("50%")).toBeNull();
   });
   it("is full at 100 and empty at 0 (clamped)", () => {
     const { rerender } = render(<SauceRemainingGauge committedTotal={0} pendingTotal={0} />);
@@ -21,7 +22,7 @@ describe("SauceRemainingGauge (#489)", () => {
     expect(screen.getByRole("meter")).toHaveAttribute("data-empty", "true");
   });
 
-  it("takes the selected sauce's colour, and keeps the stage-1 red when none is given", () => {
+  it("takes the selected sauce's colour, without installing the old red fallback when none is given", () => {
     const { container, rerender } = render(<SauceRemainingGauge committedTotal={0.2} pendingTotal={0} color="#6b8e3d" />);
     expect(container.querySelector<HTMLElement>(".sauce-remaining-gauge")!.style.getPropertyValue("--sauce-gauge-color")).toBe("#6b8e3d");
     rerender(<SauceRemainingGauge committedTotal={0.2} pendingTotal={0} />);
@@ -37,7 +38,7 @@ describe("SauceRemainingGauge (#489)", () => {
     expect(screen.getByRole("meter")).toHaveAttribute("data-limit", "total");
     expect(screen.getByRole("meter")).toHaveAttribute("aria-valuetext", "ピザ全体の上限に達しました");
     expect(container.querySelector<HTMLElement>(".sauce-remaining-gauge__cap")!.style.height).toBe("60%");
-    expect(container.textContent).toBe("");
+    expect(container.textContent).toBe("ソース");
   });
 
   it("a partly usable sauce with the cap in the way shows both the fill and the hatch", () => {

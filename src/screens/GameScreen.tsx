@@ -1374,6 +1374,7 @@ export function GameScreen({
           justGotNewBest={state.justGotNewBest}
           pitzCredit={state.lastPitzCredit}
           efficiencyCredit={state.lastEfficiencyCredit}
+          orderCredit={state.lastOrderCredit}
           stepTimingRows={stepTimingRows(state.cookingProfile.steps, state.cookingTiming?.perStepElapsedMs)}
           materialUnlockNotice={state.lastMaterialUnlockNotice}
           onOpenShop={onOpenShop}

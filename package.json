@@ -10,6 +10,7 @@
     "lint": "oxlint",
     "preview": "vite preview",
     "test": "vitest run",
+    "test:shard-durations": "node scripts/ci/vitest-duration-report.mjs",
     "test:pinsa-off": "TETO_PINSA_OFF=1 vitest run",
     "test:e2e": "playwright test"
   },

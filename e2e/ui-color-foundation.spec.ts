@@ -1,5 +1,6 @@
 import { mkdirSync } from "node:fs";
 import { expect, test, type Locator, type Page } from "@playwright/test";
+import { startBoardOrder } from "./support/orderBoard";
 
 const evidenceDir = process.env.HV_SCREENSHOT_DIR;
 const recordVideo = Boolean(process.env.HV_VIDEO);
@@ -114,6 +115,9 @@ test("Lunch Rush uses the yellow action color", async ({ page }) => {
 test("Order and menu-development screens carry their action accents", async ({ page }) => {
   await open(page);
   await page.getByRole("button", { name: /注文を受ける/ }).click();
+  // 注文ボード: the board carries the order accent too, then the order itself.
+  await expect.poll(() => css(page.locator(".order-board-screen > .app-header"), "box-shadow")).toContain("rgb(246, 173, 85)");
+  await startBoardOrder(page);
   await expect(page.locator(".game-screen--order")).toBeVisible();
   await expect.poll(() => css(page.locator(".game-screen--order > .app-header"), "box-shadow")).toContain("rgb(246, 173, 85)");
 

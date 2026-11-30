@@ -485,6 +485,9 @@ describe("runtime wiring boundary (I4b-3/4)", () => {
       "../preview/t25i7HvSeeds.ts",
       "../state/gameReducer.ts",
       "../state/materialEntitlement.ts",
+      // 注文ボード (Owner 2026-11-29): an order's missing-material cost reads the same `materialOffer` / `materialShopState` the Shop
+      // charges by (read-only, no numbers of its own), so the card's total and the Shop's prices can never disagree.
+      "../state/orderBoard.ts",
       "../state/recipeChapters.ts",
     ];
     const importers = Object.entries(sources)
