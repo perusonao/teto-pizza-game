@@ -1,4 +1,5 @@
 import { LEGACY_PROGRESSION_QUERY } from "./support/legacyProgression";
+import { startBoardOrder } from "./support/orderBoard";
 import { legacyStartupSave } from "./support/legacyStartupSave";
 import { test, expect, type Page } from "@playwright/test";
 import { bakeToTarget, completeDoughStep, cutThreeLines, paintSauceRing, tapDoughPercent } from "./gestures";
@@ -75,8 +76,9 @@ test.describe("B案 Phase 2a: service orders (shop model)", () => {
       keys: expect.arrayContaining(["teto-pizza-save-v1", "teto-pizza-preview-progression-model"]),
     });
 
+    // 注文ボード: the save has served margherita already, so the order entry opens the board.
     await page.getByRole("button", { name: /注文を受ける/ }).click();
-    await expect(page.locator(".dialogue-area")).toBeVisible();
+    await expect(page.getByTestId("order-board")).toBeVisible();
   });
 
   test("a new save: take margherita's order, serve it, earn reputation, take the next order", async ({ page }) => {
@@ -96,8 +98,9 @@ test.describe("B案 Phase 2a: service orders (shop model)", () => {
     const reputation = (await savedShop(page))?.reputation ?? 0;
     expect(reputation).toBeGreaterThan(0);
 
+    // 注文ボード: from the second order on, 「次の注文へ」 opens the board.
     await page.getByRole("button", { name: /次の注文へ/ }).click();
-    await expect(page.locator(".dialogue-area")).toBeVisible();
+    await expect(page.getByTestId("order-board")).toBeVisible();
     await page.getByRole("button", { name: /ホーム/ }).first().click();
     await expect(page.getByTestId("home-reputation")).toContainText(`評判 ${reputation}`);
   });
@@ -114,7 +117,7 @@ test.describe("B案 Phase 2a: service orders (shop model)", () => {
     });
     await expect(page.getByTestId("home-reputation")).toContainText("次のランクまで あと 1");
     await page.getByRole("button", { name: /注文を受ける/ }).click();
-    await page.getByRole("button", { name: /ピザを作る/ }).click();
+    await startBoardOrder(page);
     await cookMargherita(page);
     await expect(page.getByTestId("result-reputation")).toContainText("一人前（小さな店）に昇格しました！");
     await expect(page.locator(".material-unlock-notice")).toBeVisible();

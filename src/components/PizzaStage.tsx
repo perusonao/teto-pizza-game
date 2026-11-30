@@ -1227,7 +1227,9 @@ export function PizzaStage({
   // (`sauceHeadroom`: the active kind's own 100% and the pizza-wide total, whichever binds), so gauge and cap cannot
   // disagree. Per kind: switching to a kind not yet used shows that kind's own bottle; the pizza-wide cap can still drain it.
   // pendingTotalRef is re-read on every pendingVersion bump, like pendingDepositsRef above.
-  const showSauceGauge = makingStep === "SAUCE" && interactive && !resultCompact;
+  // #885 P6: before a sauce is selected there is no resource to identify. Hiding the gauge in
+  // that state avoids presenting its old red fallback as an unexplained bar at the screen edge.
+  const showSauceGauge = makingStep === "SAUCE" && interactive && !resultCompact && activeIngredient?.category === "sauce";
   const sauceGaugeCommitted = sauceGaugeUsed(pizza, activeIngredient?.id ?? sauceId ?? "");
   // Sauce B2 (layered painting): with two or more sauce kinds on the pizza (committed, or one in progress over another) each
   // kind is drawn as its own layer, the first laid at the bottom. `null` (fewer than two kinds) keeps the single heatmap below
@@ -1713,7 +1715,7 @@ export function PizzaStage({
     );
 
   const showSquareDough = isDoughStep && squareDough !== undefined;
-  const stageClassName = `pizza-stage ${roomy ? "pizza-stage--roomy" : ""} ${compact ? "pizza-stage--compact" : ""} ${resultCompact ? "pizza-stage--result" : ""}${separatePostLayer ? " pizza-stage--post-layer" : ""}`;
+  const stageClassName = `pizza-stage ${roomy ? "pizza-stage--roomy" : ""} ${compact ? "pizza-stage--compact" : ""} ${resultCompact ? "pizza-stage--result" : ""}${separatePostLayer ? " pizza-stage--post-layer" : ""}${showSauceGauge ? " pizza-stage--sauce-gauge" : ""}`;
 
   return (
     <div className={stageClassName}>

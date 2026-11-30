@@ -60,6 +60,9 @@ export function settlePendingRound(base: GameState, round: PendingRound): Settle
     pendingRound: null,
     unservedConsumption: null,
     cookingTiming: null,
+    // 注文ボード (design §5, Owner 2026-11-29): a journal records no board order, so a completion from it pays no condition bonus and
+    // leaves the board as it is -- whether it runs at startup or when the player leaves for HOME (whose live state still holds one).
+    activeBoardOrder: null,
     lastResearchPointGain: null,
     researchTargetId: round.research ? round.research.targetId : base.researchTargetId,
     researchTargetValidAtStart: round.research ? round.research.validAtStart : false,

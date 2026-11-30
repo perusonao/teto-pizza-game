@@ -1,4 +1,5 @@
 import { LEGACY_PROGRESSION_QUERY } from "./support/legacyProgression";
+import { startBoardOrder } from "./support/orderBoard";
 import { mkdirSync } from "node:fs";
 import { test, expect, type Page } from "@playwright/test";
 import { bakeToTarget, completeDoughStep, completeEmptyFinishIfOffered, cutThreeLines, paintSauceRing, tapDoughPercent } from "./gestures";
@@ -110,8 +111,8 @@ async function cookMeatLoversFreely(page: Page) {
 /** The FREE Mito order for margherita, from HOME. */
 async function serveMargheritaOrder(page: Page) {
   await page.getByRole("button", { name: /注文を受ける/ }).click();
-  await expect(page.locator(".dialogue-area")).toBeVisible();
-  await page.getByRole("button", { name: /ピザを作る/ }).click();
+  // 注文ボード: the save has served margherita, so the order entry opens the board.
+  await startBoardOrder(page);
   await completeDoughStep(page);
   await page.getByRole("button", { name: /次へ/ }).click();
   await page.getByRole("button", { name: /トマトソース/ }).click();

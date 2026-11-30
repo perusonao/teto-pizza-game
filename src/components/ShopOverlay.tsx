@@ -47,6 +47,8 @@ interface ShopOverlayProps {
    *  chapter's reputation instead of a discovery count, and the star-gate line is not shown (R2: absorbed into the
    *  reputation). Absent / `null` (legacy): both lines are as before. */
   shopStatus?: ShopReputationStatus | null;
+  /** 注文ボード（shop）の「お店で買う」から開いたとき: その注文に足りない材料。該当行を先頭に並べて目立たせる。 */
+  highlightIngredientIds?: readonly string[];
 }
 
 /**
@@ -131,8 +133,21 @@ export function ShopOverlay({
   onRestock,
   onClose,
   shopStatus = null,
+  highlightIngredientIds = [],
 }: ShopOverlayProps) {
-  const rows = shopRows(ownedIngredientIds, unlockedForShopIngredientIds);
+  const highlighted = new Set(highlightIngredientIds);
+  const baseRows = shopRows(ownedIngredientIds, unlockedForShopIngredientIds);
+  // 注文ボード: the order's missing materials first (in the order the order lists them), then everything else as before.
+  const rows =
+    highlighted.size === 0
+      ? baseRows
+      : [
+          ...highlightIngredientIds
+            .map((id) => baseRows.find((r) => r.ingredient.id === id))
+            .filter((r): r is ShopRow => r !== undefined),
+          ...baseRows.filter((r) => !highlighted.has(r.ingredient.id)),
+        ];
+  const highlightedNames = rows.filter((r) => highlighted.has(r.ingredient.id)).map((r) => r.ingredient.nameJa);
   const lockedCount = lockedMaterialCount(ownedIngredientIds, unlockedForShopIngredientIds);
   const progress = nextMaterialHint(
     discoveredRecipeCount(dex, countsTowardLadder),
@@ -215,6 +230,12 @@ export function ShopOverlay({
             </p>
           )}
 
+          {highlightedNames.length > 0 && (
+            <p className="shop-overlay__order-need" data-testid="shop-order-need">
+              {"\u{1F9FE}"} 注文に必要な材料：{highlightedNames.join("・")}
+            </p>
+          )}
+
           {shopStatus
             ? shopStatus.nextFloor !== null &&
               shopStatus.nextMaterialRank !== null && (
@@ -268,13 +289,16 @@ export function ShopOverlay({
                     // #378 Option 1 (OD-378-2): the same zero-stock mark for EVERY owned material -- never filtered,
                     // sorted or highlighted by what any Research Entry needs.
                     const outOfStock = state === "OWNED" && (inventory[ingredient.id] ?? 0) <= 0;
+                    // 注文ボードの「お店で買う」: the order's missing materials only (never a Research Entry's, #378).
+                    const orderNeed = highlighted.has(ingredient.id);
                     return (
                       <div
                         key={ingredient.id}
-                        className={`shop-item${state === "NEW" ? " shop-item--new" : ""}${outOfStock ? " shop-item--empty" : ""}`}
+                        className={`shop-item${state === "NEW" ? " shop-item--new" : ""}${outOfStock ? " shop-item--empty" : ""}${orderNeed ? " shop-item--order-need" : ""}`}
                         data-ingredient-id={ingredient.id}
                         data-shop-state={state}
                         data-stock-state={outOfStock ? "EMPTY" : undefined}
+                        data-order-need={orderNeed ? "true" : undefined}
                       >
                         <div className="shop-item__row">
                           <div className="shop-item__info">
@@ -282,6 +306,7 @@ export function ShopOverlay({
                               <IngredientGlyph ingredient={ingredient} />
                             </span>
                             <span className="shop-item__name">{ingredient.nameJa}</span>
+                            {orderNeed && <span className="shop-item__badge shop-item__badge--order">注文に必要</span>}
                             {state === "NEW" && <span className="shop-item__badge">NEW 入荷</span>}
                             {outOfStock && <span className="shop-item__badge shop-item__badge--empty">在庫なし</span>}
                           </div>

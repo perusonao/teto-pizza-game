@@ -32,6 +32,13 @@ import {
   type PendingRound,
   type StoredPendingRound,
 } from "./pendingRound";
+import {
+  ORDER_BOARD_SAVE_KEY,
+  sameStoredOrderBoard,
+  sanitizeStoredOrderBoard,
+  serializeOrderBoard,
+  type OrderBoard,
+} from "./orderBoard";
 import { classifyStoredSave } from "./saveRootClassification";
 import { MAX_QUARANTINE_RAW_LENGTH, quarantineRaw } from "./saveQuarantine";
 import { beginSaveSession, checkSaveSession, noteSaveReset, noteSaveWritten } from "./saveSession";
@@ -233,6 +240,12 @@ export interface PersistentSaveV2 {
    *  session). Merged on write: reputation max, granted recipes union; unknown sub-keys, well-formed unknown recipe ids
    *  and a non-object value a newer build stored are all kept. No migration of older saves (pre-release: Owner 2026-11-26). */
   shopProgress?: ShopProgressState;
+  /** 注文ボード（Owner 2026-11-29, ./orderBoard.ts）: the shop model's board -- its orders, their conditions and the draw state
+   *  (`nextSeq`). Top-level key `orderBoard`, save v2, no schema bump. OPTIONAL in memory: present only when the stored value
+   *  reads (fail-soft: a missing / non-object / other-version value reads as absent, so the board is drawn afresh; a broken
+   *  order inside it is dropped and refilled). Latest wins on write -- not a ledger -- and a write that does not carry a board
+   *  leaves the stored value (any shape) as it is. Kept so a reload cannot redraw the board (there is no manual reroll). */
+  orderBoard?: OrderBoard;
 }
 
 /** TQ-1A: upper bound of stored technique ids (known + unknown). The registry is far smaller. */
@@ -971,7 +984,13 @@ function guardStoredRoot(storage: StorageLike): WriteGuard {
 function writeSave(
   storage: StorageLike,
   next: PersistentSaveV2,
-  options: { requireDinnerRecords?: boolean; pendingRound?: PendingRound | null; verify?: boolean } = {},
+  options: {
+    requireDinnerRecords?: boolean;
+    pendingRound?: PendingRound | null;
+    verify?: boolean;
+    /** 注文ボード: `undefined` leaves whatever storage holds (it rides through `extras.topLevel`); a board replaces it. */
+    orderBoard?: OrderBoard;
+  } = {},
 ): {
   refusedDinnerMissionIds: string[];
   blocked?: SaveWriteBlock;
@@ -995,7 +1014,14 @@ function writeSave(
   // DM-4-2: the Dinner records are merged into what storage holds -- never serialized from
   // `next` -- so a broken record, a future mission id or an unknown field is never dropped or
   // overwritten, and a save that never had a record stays without the key.
-  const { dinnerMissionRecordsState, researchExclusions: nextExclusions, shopProgress: nextShop, ...nextFields } = next;
+  // 注文ボード: never serialized from `next` (its in-memory copy is the parsed one); written only from `options.orderBoard`.
+  const {
+    dinnerMissionRecordsState,
+    researchExclusions: nextExclusions,
+    shopProgress: nextShop,
+    orderBoard: _parsedBoard,
+    ...nextFields
+  } = next;
   const dinner = mergeDinnerMissionRecordsForWrite(extras?.dinnerMissionRecordsRaw, dinnerMissionRecordsState.records);
   // DM-4-3: the all-or-nothing check again, against what storage holds *at this write* (another tab
   // may have broken the record since the caller's read). Refused -> nothing is stored.
@@ -1022,7 +1048,10 @@ function writeSave(
   if (options.pendingRound !== undefined && !journalMayChange(storedJournal, options.pendingRound)) {
     return { refusedDinnerMissionIds: [], journalOccupied: true };
   }
-  const withJournal = <T extends object>(value: T): object => {
+  const withBoard = <T extends object>(value: T): T =>
+    options.orderBoard === undefined ? value : { ...value, [ORDER_BOARD_SAVE_KEY]: serializeOrderBoard(options.orderBoard) };
+  const withJournal = <T extends object>(raw: T): object => {
+    const value = withBoard(raw);
     if (options.pendingRound === undefined) return value;
     if (options.pendingRound === null) {
       const { [PENDING_ROUND_KEY]: _removed, ...rest } = value as Record<string, unknown>;
@@ -1131,7 +1160,14 @@ function sanitizeSave(raw: unknown): PersistentSaveV2 | null {
     // B案 Phase 1b: read from the stored root; the key is added only when a readable object is stored, so every save
     // without one loads exactly as before.
     ...shopProgressFieldOf(r.shopProgress),
+    // 注文ボード: fail-soft (see `PersistentSaveV2.orderBoard`); the key is added only when the stored value reads.
+    ...orderBoardFieldOf(r[ORDER_BOARD_SAVE_KEY]),
   };
+}
+
+function orderBoardFieldOf(raw: unknown): { orderBoard?: OrderBoard } {
+  const orderBoard = sanitizeStoredOrderBoard(raw);
+  return orderBoard === null ? {} : { orderBoard };
 }
 
 function shopProgressFieldOf(raw: unknown): { shopProgress?: ShopProgressState } {
@@ -1361,6 +1397,9 @@ export interface ProgressionSnapshot {
    *  does not own one); a journal is written together with the rest of this snapshot in the same `setItem`; `null` removes it.
    *  A stored journal this build cannot act on (held) or that belongs to another round is never replaced or removed. */
   pendingRound?: PendingRound | null;
+  /** 注文ボード（shop model only）: the board to store, replacing the stored one (latest wins). `undefined` (legacy, or no board
+   *  drawn yet this session) and `null` (a `GameState` passed as a snapshot) leave the stored value as it is. */
+  orderBoard?: OrderBoard | null;
 }
 
 /** What `persistProgress` reports back (DM-4-2). Every other outcome stays silent as before
@@ -1565,6 +1604,8 @@ function persistProgressImpl(
     const nextShopProgress = nextShopProgressOf(current.shopProgress, snapshot.shopProgress);
     const shopUnchanged = sameShopProgress(nextShopProgress, current.shopProgress);
     const journalUnchanged = pendingRoundUnchanged(snapshot.pendingRound, storage);
+    const boardToWrite = snapshot.orderBoard ?? undefined;
+    const boardUnchanged = boardToWrite === undefined || sameStoredOrderBoard(boardToWrite, current.orderBoard);
     if (
       dexUnchanged &&
       pitzUnchanged &&
@@ -1578,7 +1619,8 @@ function persistProgressImpl(
       dinnerUnchanged &&
       exclusionsUnchanged &&
       shopUnchanged &&
-      journalUnchanged
+      journalUnchanged &&
+      boardUnchanged
     ) {
       return { refusedDinnerMissionIds };
     }
@@ -1602,6 +1644,7 @@ function persistProgressImpl(
       requireDinnerRecords: snapshot.requireDinnerRecords,
       pendingRound: snapshot.pendingRound,
       verify: strict,
+      orderBoard: boardToWrite,
     });
     if (written.refusedDinnerMissionIds.length > 0) {
       refusedDinnerMissionIds = [...new Set([...refusedDinnerMissionIds, ...written.refusedDinnerMissionIds])];

@@ -63,6 +63,8 @@ export function buildStartup(storage?: StorageLike | null): Startup {
     // Research 2.0 Phase 2: the persisted negative ledger (known recipe ids).
     save.researchExclusions,
     shop,
+    // 注文ボード: the stored board (fail-soft; absent -> drawn afresh when first opened). OPEN_ORDER_BOARD re-checks it.
+    save.orderBoard ?? null,
   );
   if (pendingRound.kind === "held") return { state: initial, settled: null, held: pendingRound.reason };
   if (pendingRound.kind === "none") return { state: initial, settled: null, held: null };

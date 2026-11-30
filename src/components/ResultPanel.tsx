@@ -2,6 +2,7 @@ import type { ScoreBreakdown } from "../logic/scoring";
 import { BAKE_LEVEL5_LABEL, BAKE_STATE_LABEL, isNearMiss, type BakeLevel5, type BakeState } from "../logic/bake";
 import type { PitzCredit } from "../logic/pitzReward";
 import { EFFICIENCY_TIER_LABEL_JA, formatCookingTime, type CookingEfficiencyCredit } from "../logic/efficiency";
+import { orderConditionLabelJa, type OrderCredit } from "../state/orderBoard";
 import type { StepTimingRow } from "../logic/cookingTimingDisplay";
 import { MATERIAL_UNLOCK_NOTICE_LEAD_JA, type MaterialUnlockNotice } from "../state/materialEntitlement";
 import type { PizzaCompletionResult } from "../logic/completionGate";
@@ -124,6 +125,9 @@ interface ResultPanelProps {
   /** B案 Phase 2a (shop model only): what this round added to the reputation (`state.lastReputationGain`). A zero gain or
    *  `null` renders nothing, so the legacy model's RESULT is unchanged. */
   reputationGain?: ReputationGain | null;
+  /** 注文ボード（shop の注文のみ、`state.lastOrderCredit`）: 段階係数の上乗せと、条件の達成／未達・条件ボーナス。`null` /
+   *  省略なら何も描かない（legacy・練習・メニュー開発・ランチラッシュは従来どおり）。 */
+  orderCredit?: OrderCredit | null;
   /** B案 Phase 3c (shop model only): the research points this Free Cooking trial earned (`state.lastResearchPointGain`), shown
    *  on every Free Cooking card (matched, original, failed). `null` / absent: nothing renders (legacy, orders, practice). */
   researchPointGain?: ResearchPointGain | null;
@@ -256,6 +260,7 @@ export function ResultPanel({
   justGotNewBest,
   pitzCredit,
   efficiencyCredit,
+  orderCredit = null,
   stepTimingRows = [],
   materialUnlockNotice = null,
   onOpenShop,
@@ -556,8 +561,9 @@ export function ResultPanel({
   const primaryLeadsElsewhere =
     (postDiscovery?.kind === "RESEARCH_NEXT" && !!onResearchNext) ||
     (postDiscovery?.kind === "SHOP_NEW_MATERIAL" && !!onOpenShop);
+  const orderBonusPitz = orderCredit ? orderCredit.stageBonusPitz + orderCredit.conditionBonusPitz : 0;
   const totalPitz = pitzCredit
-    ? pitzCredit.earnedPitz + pitzCredit.discoveryBonusPitz + (efficiencyCredit?.bonusPitz ?? 0) + menuEntryBonusPitz
+    ? pitzCredit.earnedPitz + pitzCredit.discoveryBonusPitz + (efficiencyCredit?.bonusPitz ?? 0) + menuEntryBonusPitz + orderBonusPitz
     : null;
 
   return (
@@ -745,6 +751,24 @@ export function ResultPanel({
         </div>
       )}
 
+      {/* 注文ボード: the order's condition, met or not (bonus type: the base reward is paid either way). */}
+      {orderCredit?.condition && (
+        <p
+          className={`result-order-condition result-order-condition--${orderCredit.conditionMet ? "met" : "missed"}`}
+          data-testid="result-order-condition"
+          data-condition-met={orderCredit.conditionMet ? "true" : "false"}
+        >
+          {"\u{1F3AF}"} 条件「{orderConditionLabelJa(orderCredit.condition)}」
+          {orderCredit.conditionMet ? (
+            <>
+              ：<strong>達成！</strong> +{orderCredit.conditionBonusPitz} Pitz・評判 +{orderCredit.conditionReputation}
+            </>
+          ) : (
+            <>：未達（基本報酬は入りました）</>
+          )}
+        </p>
+      )}
+
       {researchPointGain && <ResearchPointsResultLine gain={researchPointGain} />}
 
       {/* B案 Phase 3b: when a stage opened, the promotion banner above already lists the materials; only the Shop CTA stays. */}
@@ -822,16 +846,37 @@ export function ResultPanel({
                   <dd>+{menuEntryBonusPitz} Pitz</dd>
                 </div>
               )}
+              {orderCredit && orderCredit.stageBonusPitz > 0 && (
+                <div className="pitz-credit-summary__row" data-testid="pitz-row-stage">
+                  <dt>
+                    段階ボーナス（第{orderCredit.recipeStage}段階 ×{orderCredit.stageMultiplier.toFixed(2)}）
+                  </dt>
+                  <dd>+{orderCredit.stageBonusPitz} Pitz</dd>
+                </div>
+              )}
               {efficiencyCredit && efficiencyCredit.bonusPitz > 0 && (
                 <div className="pitz-credit-summary__row">
                   <dt>手際ボーナス</dt>
                   <dd>+{efficiencyCredit.bonusPitz} Pitz</dd>
                 </div>
               )}
+              {efficiencyCredit?.replacedByTimeCondition && (
+                <div className="pitz-credit-summary__row" data-testid="pitz-row-efficiency-replaced">
+                  <dt>手際ボーナス</dt>
+                  <dd>時間条件に置き換え</dd>
+                </div>
+              )}
+              {orderCredit?.condition && (
+                <div className="pitz-credit-summary__row" data-testid="pitz-row-condition">
+                  <dt>条件ボーナス（{orderCredit.conditionMet ? "達成" : "未達"}）</dt>
+                  <dd>+{orderCredit.conditionBonusPitz} Pitz</dd>
+                </div>
+              )}
               <div className="pitz-credit-summary__row">
                 <dt>所持Pitz</dt>
                 <dd>
-                  {pitzCredit.balanceBefore} {"→"} {pitzCredit.balanceAfter + (efficiencyCredit?.bonusPitz ?? 0) + menuEntryBonusPitz}
+                  {pitzCredit.balanceBefore} {"→"}{" "}
+                  {pitzCredit.balanceAfter + (efficiencyCredit?.bonusPitz ?? 0) + menuEntryBonusPitz + orderBonusPitz}
                 </dd>
               </div>
             </dl>
