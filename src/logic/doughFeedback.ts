@@ -18,7 +18,8 @@ export const DOUGH_SIZE_STATUS_TEXT: Record<DoughSizeStatus, string> = {
   LARGE: "大きめでもOK。縮めて整えてもいいよ",
 };
 
-export function doughSizeStatus(shape: DoughShape): DoughSizeStatus {
-  if (!isDoughShapeComplete(shape)) return "SMALL";
+/** `threshold`: the completion size (Dough Shaping 2.0 passes its own, Q3); absent, the legacy DOUGH_COMPLETION_THRESHOLD. */
+export function doughSizeStatus(shape: DoughShape, threshold?: number): DoughSizeStatus {
+  if (!isDoughShapeComplete(shape, threshold)) return "SMALL";
   return doughSizeProgress(shape) > 1 ? "LARGE" : "READY";
 }

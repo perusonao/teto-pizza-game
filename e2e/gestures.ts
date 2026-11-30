@@ -308,6 +308,11 @@ export async function squeezeDoughPath(page: Page, waypoints: readonly [number, 
 }
 
 export async function completeDoughStep(page: Page) {
+  // Dough Shaping 2.0 (shop model): the press / spread step has its own canvas; the radial taps below are the legacy model's.
+  if ((await page.locator('[data-testid="dough2-canvas"]').count()) > 0) {
+    await completeDough2Step(page);
+    return;
+  }
   const mouse = diagMouse(page, "dough");
   const { cx, cy, r, box } = await doughBox(page);
   // An oval dough (3:2) keeps the circular percent space, so the ring is an ellipse with the box's own aspect; a round dough has ry === r.
@@ -319,6 +324,41 @@ export async function completeDoughStep(page: Page) {
     await waitUntilDoughReady(page, { x, y });
     await mouse.move(x, y);
     await mouse.down();
+    await mouse.up();
+  }
+}
+
+/**
+ * Dough Shaping 2.0 (docs/design/TETO_DOUGH-SHAPING-2.0_DESIGN.md): finishes the shop model's DOUGH step the way a player does --
+ * a few taps in the middle (press), then outward strokes all round (spread) until 「次へ」 opens. Taps and strokes only (no long press),
+ * so it also works under a faked page clock. A square pan's strokes reach for the corners.
+ */
+export async function completeDough2Step(page: Page) {
+  const mouse = diagMouse(page, "dough");
+  const { box } = await doughBox(page);
+  const square = (await page.locator(".pizza-dough--square-pan").count()) > 0;
+  const at = (x: number, y: number) => ({ x: box.x + (box.width * x) / 100, y: box.y + (box.height * y) / 100 });
+  const next = page.getByRole("button", { name: /^次へ/ });
+  for (let i = 0; i < 5; i += 1) {
+    const p = at(50 + (i % 2), 50);
+    await waitUntilDoughReady(page, p);
+    await mouse.move(p.x, p.y);
+    await mouse.down();
+    await mouse.up();
+  }
+  const reach = square ? 62 : 46;
+  for (let k = 0; k < 48; k += 1) {
+    if (await next.isEnabled()) return;
+    const angle = (k / 8) * Math.PI * 2 + Math.floor(k / 8) * 0.39;
+    const from = at(50 + Math.cos(angle) * 8, 50 + Math.sin(angle) * 8);
+    await waitUntilDoughReady(page, from);
+    await mouse.move(from.x, from.y);
+    await mouse.down();
+    for (let i = 1; i <= 10; i += 1) {
+      const r = 8 + ((reach - 8) * i) / 10;
+      const p = at(50 + Math.cos(angle) * r, 50 + Math.sin(angle) * r);
+      await mouse.move(p.x, p.y);
+    }
     await mouse.up();
   }
 }

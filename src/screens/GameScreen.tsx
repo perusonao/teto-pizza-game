@@ -1,5 +1,9 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type MutableRefObject, type ReactNode } from "react";
 import { SHOP_MODEL_ACTIVE } from "../logic/progression/shopStatus";
+import { DOUGH2_ACTIVE } from "../logic/dough2/dough2Flag";
+import { isSquareDough2Complete } from "../logic/dough2/doughModel";
+import { Dough2Gauge } from "../components/dough2/Dough2Gauge";
+import { useDough2StatusText } from "../components/dough2/useDough2StatusText";
 import { researchPointBalanceOf } from "../logic/progression/shopProgress";
 import type { ShopHintItemKind } from "../logic/progression/shopHints";
 import { shopHintBoardFor } from "../state/shopHintState";
@@ -84,7 +88,7 @@ import type { PieceReferenceMetrics } from "../logic/referenceMatching";
 import type { DoughPoint } from "../logic/pizzaCoordinates";
 import { createInitialSquareDough, type SquareDough } from "../logic/pan/squareDough";
 import { squareDoughProgress } from "../logic/pan/squareDoughProgress";
-import { DOUGH_HINT } from "../data/hints";
+import { DOUGH2_HINT, DOUGH2_HINT_EXPLICIT, DOUGH_HINT, DOUGH_HINT_EXPLICIT } from "../data/hints";
 import { SquareDoughGauge } from "../components/SquareDoughGauge";
 import { SquareDoughNext, SquareDoughSteps } from "../components/SquareDoughGuide";
 import { createLumpySquareDough } from "../logic/pan/squareDoughFixtures";
@@ -270,7 +274,14 @@ function usedIngredientIds(pizza: GameState["pizza"]): string[] {
 
 /** Square-Pan Dough B2: provisional one-line guide under the square pan (final wording is the Owner's). */
 /** The order card's line for a square-pan DOUGH step (the round pizza's "のばしたり縮めたり" does not describe it); only the default DOUGH line is replaced, never a hint the player asked for. */
-const SQUARE_DOUGH_ORDER_TEXT = "四隅まで伸ばして、厚みをそろえよう";
+/** Dough Shaping 2.0: in a shop-model DOUGH step the dough hints read the new step's copy (the game state keeps the legacy lines). */
+function dough2HintText(text: string | undefined): string | undefined {
+  if (!DOUGH2_ACTIVE) return undefined;
+  if (text === DOUGH_HINT) return DOUGH2_HINT;
+  if (text === DOUGH_HINT_EXPLICIT) return DOUGH2_HINT_EXPLICIT;
+  return undefined;
+}
+const SQUARE_DOUGH_ORDER_TEXT = DOUGH2_ACTIVE ? "四すみまで生地を広げよう" : "四隅まで伸ばして、厚みをそろえよう";
 const SQUARE_DOUGH_OPERATION_TEXT = {
   1: "メイン：なぞる＝のばす／タップ・長おしもOK",
   2: "メイン：タップ＝おす・長おし＝ならす／なぞるもOK",
@@ -471,7 +482,11 @@ export function GameScreen({
   );
   // Square-Pan Dough C (#536): the step and the finish are derived from the committed dough alone; 「次へ」 follows the finish.
   const squareProgress = useMemo(() => squareDoughProgress(squareDoughStart), [squareDoughStart]);
-  const nextStepReady = state.makingStep !== "DOUGH" || (squareDoughRound ? squareProgress.complete : doughShapeComplete);
+  // Dough Shaping 2.0 (Q1 / Q3): the shop model's square dough is done when every corner is reached and the pan is covered; a round one
+  // when it is big enough (App's `doughShapeComplete`, at the 2.0 threshold). Legacy keeps the square STEP 1 / 2 finish.
+  const squareDoughComplete = DOUGH2_ACTIVE ? isSquareDough2Complete(squareDoughStart) : squareProgress.complete;
+  const nextStepReady = state.makingStep !== "DOUGH" || (squareDoughRound ? squareDoughComplete : doughShapeComplete);
+  const dough2StatusText = useDough2StatusText(squareDoughRound ? squareDoughComplete : doughShapeComplete);
   // Issue #474 A-1: the status line must agree with the CTA above, so an unavailable 次へ always
   // reads SMALL whatever the (optional) prop says.
   const doughStatus: DoughSizeStatus = !doughShapeComplete ? "SMALL" : doughSizeStatusProp === "LARGE" ? "LARGE" : "READY";
@@ -833,7 +848,7 @@ export function GameScreen({
             <span className="order-card__hint" data-testid="order-card-hint">
               {state.makingStep === "DOUGH" && squareDoughRound && (state.hint === null || state.hint.textJa === DOUGH_HINT)
                 ? SQUARE_DOUGH_ORDER_TEXT
-                : (state.hint?.textJa ?? state.recipe.description)}
+                : dough2HintText(state.hint?.textJa) ?? state.hint?.textJa ?? state.recipe.description}
             </span>
           </div>
           <button
@@ -1137,7 +1152,7 @@ export function GameScreen({
             {/* Issue #474 A-1: DOUGH's one fixed-height status line (inside the dock's own reserved,
                 otherwise-empty DOUGH space, so nothing moves). Words only: no number, no score. */}
             {/* Square-Pan Dough B2 (#535): STEP 1/2 strip + the goal sentence, above the operation line. Square rounds only. */}
-            {state.makingStep === "DOUGH" && squareDoughRound && <SquareDoughSteps fallbackDough={squareDoughStart} />}
+            {state.makingStep === "DOUGH" && squareDoughRound && !DOUGH2_ACTIVE && <SquareDoughSteps fallbackDough={squareDoughStart} />}
             {state.makingStep === "DOUGH" && (
               <div
                 id="dough-size-status"
@@ -1147,12 +1162,14 @@ export function GameScreen({
                 data-testid="dough-size-status"
                 data-status={squareDoughRound ? "SQUARE" : doughStatus}
               >
-                {squareDoughRound ? SQUARE_DOUGH_OPERATION_TEXT[squareProgress.step] : DOUGH_SIZE_STATUS_TEXT[doughStatus]}
+                {DOUGH2_ACTIVE ? dough2StatusText : squareDoughRound ? SQUARE_DOUGH_OPERATION_TEXT[squareProgress.step] : DOUGH_SIZE_STATUS_TEXT[doughStatus]}
               </div>
             )}
             {/* Square-Pan Dough B2 (#535): the smoothness gauge -- the dough's real evenness, and what each gesture changed. Square rounds only. */}
-            {state.makingStep === "DOUGH" && squareDoughRound && <SquareDoughGauge fallbackDough={squareDoughStart} />}
-            {state.makingStep === "DOUGH" && squareDoughRound && <SquareDoughNext fallbackDough={squareDoughStart} />}
+            {state.makingStep === "DOUGH" && squareDoughRound && !DOUGH2_ACTIVE && <SquareDoughGauge fallbackDough={squareDoughStart} />}
+            {state.makingStep === "DOUGH" && squareDoughRound && !DOUGH2_ACTIVE && <SquareDoughNext fallbackDough={squareDoughStart} />}
+            {/* Dough Shaping 2.0 (Q7): two bars with words, never a number. */}
+            {state.makingStep === "DOUGH" && DOUGH2_ACTIVE && <Dough2Gauge />}
             {/* Dough Kind P2 (#577): the ○/□ switch and the dough-kind chips are separate radiogroups. When BOTH are open they share one row
                 (a second row would grow the dock and shrink the pizza); when only one is open the DOM is exactly what it was. */}
             {(() => {
@@ -1285,7 +1302,7 @@ export function GameScreen({
               onBuyShopHint={onBuyShopHint}
               freeCookNote={
                 state.freeCook && !researchResult
-                  ? { titleJa: shopCopy("\u{1F3A8} レシピ発見の試作", "\u{1F3A8} メニュー開発の試作"), bodyJa: state.hint?.textJa ?? state.recipe.description }
+                  ? { titleJa: shopCopy("\u{1F3A8} レシピ発見の試作", "\u{1F3A8} メニュー開発の試作"), bodyJa: dough2HintText(state.hint?.textJa) ?? state.hint?.textJa ?? state.recipe.description }
                   : null
               }
               researchDetails={

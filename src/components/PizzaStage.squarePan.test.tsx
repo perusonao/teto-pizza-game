@@ -1,3 +1,5 @@
+// Dough Shaping 2.0: this suite pins the LEGACY model's DOUGH step (the shop model has its own, src/components/PizzaStage.dough2.test.tsx).
+import "../test/legacyProgression";
 import "@testing-library/jest-dom/vitest";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render } from "@testing-library/react";

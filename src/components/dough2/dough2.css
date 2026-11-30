@@ -1,0 +1,126 @@
+/* Dough Shaping 2.0 (docs/design/TETO_DOUGH-SHAPING-2.0_DESIGN.md §6): the shop-model DOUGH step's own look. Scoped to the classes
+   below, so nothing else in the game changes. Every layer spans the dough's BORDER box (the box pointer math uses), like the other
+   PizzaStage overlays. */
+
+/* D2: the dough is raw-dough cream, so the board under it is a floured wooden board (not the cream plate) to keep it readable. */
+.pizza-dough.pizza-dough--shaping:not(.pizza-dough--square-pan) {
+  background: radial-gradient(circle at 40% 35%, #dcc39b, #c7a679 88%);
+  border-color: #b8945f;
+}
+
+.dough2-canvas,
+.dough2-target,
+.dough2-marks {
+  position: absolute;
+  inset: calc(-1 * var(--dough-border-width));
+  width: calc(100% + 2 * var(--dough-border-width));
+  height: calc(100% + 2 * var(--dough-border-width));
+  pointer-events: none;
+}
+
+.dough2-canvas {
+  /* a soft shadow under the dough lifts it off the board; the relief inside the canvas reads the thickness */
+  filter: drop-shadow(0 2px 2px rgba(90, 60, 25, 0.35));
+}
+
+/* Q6: the target is always on screen during the step. */
+.dough2-target circle,
+.dough2-target rect {
+  fill: none;
+  stroke: rgba(107, 66, 38, 0.55);
+  stroke-width: 0.9;
+  stroke-dasharray: 3 2.4;
+}
+.dough2-target--done circle,
+.dough2-target--done rect {
+  stroke: rgba(46, 125, 50, 0.85);
+}
+
+.dough2-marks__ring {
+  fill: rgba(255, 255, 255, 0.16);
+  stroke: rgba(107, 66, 38, 0.55);
+  stroke-width: 0.6;
+  stroke-dasharray: 1.4 1.1;
+  transition: opacity 120ms;
+}
+.dough2-marks__dot {
+  fill: rgba(107, 66, 38, 0.38);
+  transition: opacity 120ms;
+}
+.dough2-marks__dot[data-mode="gathering"] {
+  fill: rgba(46, 96, 140, 0.4);
+}
+.dough2-marks__ripple {
+  fill: none;
+  stroke: rgba(107, 66, 38, 0.5);
+  stroke-width: 0.8;
+  opacity: 0;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+.dough2-marks__ripple--on {
+  animation: dough2-ripple 420ms ease-out forwards;
+}
+@keyframes dough2-ripple {
+  from {
+    transform: scale(0.45);
+    opacity: 0.9;
+  }
+  to {
+    transform: scale(1.2);
+    opacity: 0;
+  }
+}
+
+/* Q7: the dock's gauges -- two bars with a word each, one row, never a number. */
+.prepare-dock .dough2-gauge {
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  height: 22px;
+  padding: 0 12px;
+  font-size: 12px;
+  font-weight: 800;
+  color: #6b4226;
+}
+.dough2-gauge__item {
+  display: flex;
+  flex: 1 1 0;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+}
+.dough2-gauge__label {
+  flex: none;
+}
+.dough2-gauge__bar {
+  position: relative;
+  flex: 1 1 auto;
+  min-width: 24px;
+  height: 8px;
+  border-radius: 4px;
+  background: rgba(107, 66, 38, 0.15);
+  overflow: hidden;
+}
+.dough2-gauge__fill {
+  position: absolute;
+  inset: 0 auto 0 0;
+  border-radius: 4px;
+  background: #d9a45b;
+  transition: width 90ms linear;
+}
+.dough2-gauge__goal {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  margin-left: -1px;
+  background: rgba(107, 66, 38, 0.7);
+}
+.dough2-gauge__word {
+  flex: none;
+  font-size: 11px;
+  color: #8a6a48;
+  white-space: nowrap;
+}

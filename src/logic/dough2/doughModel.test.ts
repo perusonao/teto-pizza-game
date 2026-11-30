@@ -1,0 +1,300 @@
+import { describe, expect, it } from "vitest";
+import { DOUGH_CENTER } from "../pizzaCoordinates";
+import { doughSizeProgress, isValidDoughShape } from "../doughShape";
+import { isValidSquareDough } from "../pan/squareDough";
+import { COMPLETE_SIZE, COVER_MIN, GATHER_EVENNESS_PENALTY_MAX, IDEAL_THICKNESS } from "./dough2Params";
+import {
+  ROUND_WALL_RADIUS,
+  applyHold,
+  applyPress,
+  applyStroke,
+  applyTap,
+  buildThicknessGrid,
+  cloneDough,
+  computeMetrics,
+  createBall,
+  deriveDoughShape,
+  deriveSquareDough,
+  gatherPenalty,
+  gridVolume,
+  isOnDough,
+  isSquareDough2Complete,
+  restoreDough,
+  sampleThickness,
+  thicknessRgba,
+  type Dough2,
+  type Point,
+} from "./doughModel";
+
+/**
+ * Dough Shaping 2.0 thickness model (design §3, §3.5.2): conservation, what each operator does, the 2026-11-30 play-test findings
+ * (feedback 1-3) and the downstream shapes. Each scenario is deterministic (no clock, no randomness).
+ */
+
+const C: Point = { x: DOUGH_CENTER, y: DOUGH_CENTER };
+const at = (angle: number, r: number): Point => ({ x: DOUGH_CENTER + Math.cos(angle) * r, y: DOUGH_CENTER + Math.sin(angle) * r });
+const size = (d: Dough2) => computeMetrics(d).size;
+
+/** A stroke as a finger reports it: short moves from r0 to r1 along `angle`. */
+function stroke(d: Dough2, angle: number, r0: number, r1: number, mode: "spread" | "gather" = "spread", step = 2): void {
+  const origin = at(angle, r0);
+  let last = origin;
+  const dir = r1 > r0 ? 1 : -1;
+  for (let r = r0 + dir * step; dir > 0 ? r <= r1 + 1e-9 : r >= r1 - 1e-9; r += dir * step) {
+    const p = at(angle, r);
+    applyStroke(d, mode, last, p, origin);
+    last = p;
+  }
+}
+
+/** The balanced play the step is tuned for: three taps, a one-second hold, then outward strokes all round until big enough. */
+function balancedPlay(walls: "round" | "square" = "round", maxStrokes = 40): { dough: Dough2; strokes: number } {
+  const d = createBall(walls);
+  for (let i = 0; i < 3; i++) applyTap(d, C);
+  applyHold(d, C, 0, 1000);
+  let strokes = 0;
+  for (let round = 0; round < 6 && strokes < maxStrokes; round++) {
+    for (let k = 0; k < 8 && strokes < maxStrokes; k++) {
+      stroke(d, (k / 8) * Math.PI * 2 + round * 0.39, 8, walls === "square" ? 62 : 46);
+      strokes++;
+      const done = walls === "square" ? isSquareDough2Complete(deriveSquareDough(buildThicknessGrid(d))) : size(d) >= COMPLETE_SIZE;
+      if (done) return { dough: d, strokes };
+    }
+  }
+  return { dough: d, strokes };
+}
+
+describe("creation, read-out and conservation", () => {
+  it("a fresh ball is round, about 1.0 thick in the middle, one ball of dough", () => {
+    const d = createBall();
+    const grid = buildThicknessGrid(d);
+    expect(gridVolume(grid)).toBeCloseTo(1, 2);
+    expect(sampleThickness(grid, DOUGH_CENTER, DOUGH_CENTER)).toBeGreaterThan(0.9);
+    expect(computeMetrics(d, grid).roundness).toBeGreaterThan(0.9);
+    expect(size(d)).toBeLessThan(0.6);
+  });
+
+  it("no gesture creates or destroys dough, round or square", () => {
+    for (const walls of ["round", "square"] as const) {
+      const d = createBall(walls);
+      applyTap(d, C);
+      applyHold(d, C, 0, 900);
+      for (let k = 0; k < 8; k++) stroke(d, (k / 8) * Math.PI * 2, 6, 60);
+      stroke(d, 0.4, 44, 18, "gather");
+      expect(gridVolume(buildThicknessGrid(d))).toBeCloseTo(1, 2);
+    }
+  });
+
+  it("the walls hold: a round dough stays on the board, a square one in the pan", () => {
+    const round = createBall("round");
+    for (let i = 0; i < 20; i++) stroke(round, 0.3, 6, 70);
+    for (let i = 0; i < round.xs.length; i++) expect(Math.hypot(round.xs[i] - DOUGH_CENTER, round.ys[i] - DOUGH_CENTER)).toBeLessThanOrEqual(ROUND_WALL_RADIUS + 1e-9);
+    const square = createBall("square");
+    for (let i = 0; i < 20; i++) stroke(square, Math.PI / 4, 6, 80);
+    for (let i = 0; i < square.xs.length; i++) {
+      expect(Math.abs(square.xs[i] - DOUGH_CENTER)).toBeLessThan(44);
+      expect(Math.abs(square.ys[i] - DOUGH_CENTER)).toBeLessThan(44);
+    }
+  });
+
+  it("restoreDough puts a snapshot back exactly (a cancelled gesture)", () => {
+    const d = createBall();
+    const snapshot = cloneDough(d);
+    applyHold(d, C, 0, 800);
+    stroke(d, 1, 10, 40);
+    restoreDough(d, snapshot);
+    expect(Array.from(d.xs)).toEqual(Array.from(snapshot.xs));
+    expect(d.gathered).toBe(snapshot.gathered);
+  });
+});
+
+describe("押す (feedback 2: the hold no longer dwarfs the tap)", () => {
+  it("a tap spreads the ball visibly and a few taps keep helping", () => {
+    const d = createBall();
+    const s0 = size(d);
+    applyTap(d, C);
+    const s1 = size(d);
+    expect(s1 - s0).toBeGreaterThan(0.03);
+    for (let i = 0; i < 4; i++) applyTap(d, C);
+    expect(size(d) - s1).toBeGreaterThan(0.05);
+  });
+
+  it("one hold, however long, is worth no more than about three taps", () => {
+    const taps = createBall();
+    for (let i = 0; i < 3; i++) applyTap(taps, C);
+    const hold = createBall();
+    applyHold(hold, C, 0, 10_000);
+    const ball = size(createBall());
+    expect(size(hold) - ball).toBeLessThanOrEqual((size(taps) - ball) * 1.1);
+    expect(size(hold) - ball).toBeGreaterThan(0.08);
+  });
+
+  it("a hold does not depend on how it is sliced into frames", () => {
+    const one = createBall();
+    applyHold(one, C, 0, 700);
+    const many = createBall();
+    for (let t = 0; t < 700; t += 16) applyHold(many, C, t, Math.min(700, t + 16));
+    expect(Math.abs(size(one) - size(many))).toBeLessThan(0.005);
+  });
+
+  it("pressing alone never finishes the step (flat dough resists)", () => {
+    const d = createBall();
+    for (let i = 0; i < 6; i++) applyHold(d, at(i, 6), 0, 3000);
+    for (let i = 0; i < 30; i++) applyTap(d, at(i * 0.7, 10));
+    expect(size(d)).toBeLessThan(COMPLETE_SIZE * 0.85);
+  });
+
+  it("a zero / non-finite press is a no-op", () => {
+    const d = createBall();
+    const copy = cloneDough(d);
+    applyPress(d, C, 10, 0);
+    applyPress(d, { x: Number.NaN, y: 50 }, 10, 0.2);
+    expect(Array.from(d.xs)).toEqual(Array.from(copy.xs));
+  });
+});
+
+describe("広げる (feedback 1 and 3)", () => {
+  it("balanced play reaches the completion size in about ten outward strokes, with no holes", () => {
+    const { dough, strokes } = balancedPlay();
+    const m = computeMetrics(dough);
+    expect(m.size).toBeGreaterThanOrEqual(COMPLETE_SIZE);
+    expect(strokes).toBeGreaterThanOrEqual(6);
+    expect(strokes).toBeLessThanOrEqual(16);
+    expect(m.holeCells).toBe(0);
+  });
+
+  it("feedback 1: thirty-two strokes out of the very centre never hollow the middle", () => {
+    const d = createBall();
+    applyHold(d, C, 0, 1000);
+    for (let i = 0; i < 32; i++) stroke(d, (i / 8) * Math.PI * 2 + (i % 3) * 0.2, 1, 48);
+    const grid = buildThicknessGrid(d);
+    expect(computeMetrics(d, grid).holeCells).toBe(0);
+    expect(sampleThickness(grid, DOUGH_CENTER, DOUGH_CENTER)).toBeGreaterThan(COVER_MIN * 1.15);
+  });
+
+  it("feedback 3: thirty strokes in one direction do not finish the step (and tear no holes)", () => {
+    const d = createBall();
+    applyHold(d, C, 0, 1000);
+    for (let i = 0; i < 30; i++) stroke(d, 0.3, 8, 48);
+    const m = computeMetrics(d);
+    expect(m.size).toBeLessThan(COMPLETE_SIZE);
+    expect(m.holeCells).toBe(0);
+  });
+
+  it("an outward stroke extends its own side; inward motion does nothing in a spread stroke", () => {
+    const d = createBall();
+    applyHold(d, C, 0, 1000);
+    const before = computeMetrics(d).outline;
+    stroke(d, 0, 8, 40);
+    const after = computeMetrics(d).outline;
+    expect(after[0] - before[0]).toBeGreaterThan(3);
+    expect(Math.abs(after[36] - before[36])).toBeLessThan(1);
+    const copy = cloneDough(d);
+    expect(applyStroke(d, "spread", at(0, 30), at(0, 20))).toBe(0);
+    expect(Array.from(d.xs)).toEqual(Array.from(copy.xs));
+  });
+
+  it("does not depend on how the motion is split into pointer events", () => {
+    const coarse = createBall();
+    applyHold(coarse, C, 0, 1000);
+    const fine = cloneDough(coarse);
+    stroke(coarse, 0.5, 6, 36, "spread", 6);
+    stroke(fine, 0.5, 6, 36, "spread", 0.5);
+    const a = computeMetrics(coarse).outline;
+    const b = computeMetrics(fine).outline;
+    expect(Math.max(...a.map((v, i) => Math.abs(v - b[i])))).toBeLessThan(1.5);
+  });
+});
+
+describe("寄せる (D1: fixes, but never cleanly)", () => {
+  it("a gather thickens where the finger ends, records the patch and lowers the evenness", () => {
+    const { dough } = balancedPlay();
+    const before = computeMetrics(dough);
+    const p = at(1, 22);
+    const t0 = sampleThickness(buildThicknessGrid(dough), p.x, p.y);
+    stroke(dough, 1, 44, 22, "gather");
+    stroke(dough, 1.05, 44, 22, "gather");
+    expect(sampleThickness(buildThicknessGrid(dough), p.x, p.y)).toBeGreaterThan(t0);
+    const after = computeMetrics(dough);
+    expect(after.gathered).toBeGreaterThan(0);
+    expect(after.evenness).toBeLessThan(before.evenness);
+  });
+
+  it("closes a hole: dough is pulled back into an empty spot", () => {
+    const d = createBall();
+    applyHold(d, C, 0, 1000);
+    // tear a window open: carve the particles out of a disc, as a stage-3 tear will
+    const hole = at(0, 18);
+    for (let i = 0; i < d.xs.length; i++) {
+      if (Math.hypot(d.xs[i] - hole.x, d.ys[i] - hole.y) < 6) {
+        d.xs[i] = hole.x + ((d.xs[i] - hole.x) / Math.max(0.01, Math.hypot(d.xs[i] - hole.x, d.ys[i] - hole.y))) * 6.5;
+      }
+    }
+    const t0 = sampleThickness(buildThicknessGrid(d), hole.x, hole.y);
+    for (let i = 0; i < 3; i++) stroke(d, 0, 30, 14, "gather");
+    expect(sampleThickness(buildThicknessGrid(d), hole.x, hole.y)).toBeGreaterThan(Math.max(t0, COVER_MIN));
+  });
+
+  it("pressing afterwards never brings a gathered dough back to the evenness of an untouched one (the mark stays)", () => {
+    const d = createBall();
+    stroke(d, 0.2, 16, 4, "gather");
+    expect(d.gathered).toBeGreaterThan(0);
+    const mark = gatherPenalty(d.gathered);
+    expect(mark).toBeGreaterThan(0);
+    for (let i = 0; i < 20; i++) applyTap(d, at(i, 8));
+    expect(gatherPenalty(d.gathered)).toBe(mark);
+    expect(computeMetrics(d).evenness).toBeLessThanOrEqual(1 - mark);
+    expect(gatherPenalty(1e9)).toBe(GATHER_EVENNESS_PENALTY_MAX);
+  });
+
+  it("an outward motion does nothing in a gather stroke", () => {
+    const d = createBall();
+    const copy = cloneDough(d);
+    expect(applyStroke(d, "gather", at(0, 4), at(0, 14))).toBe(0);
+    expect(Array.from(d.xs)).toEqual(Array.from(copy.xs));
+  });
+});
+
+describe("downstream shapes (Q8) and the square pan (Q1)", () => {
+  it("the 8-point DoughShape is valid and its size equals the dough's size", () => {
+    const { dough } = balancedPlay();
+    const m = computeMetrics(dough);
+    const shape = deriveDoughShape(m.outline);
+    expect(isValidDoughShape(shape)).toBe(true);
+    expect(doughSizeProgress(shape)).toBeCloseTo(m.size, 2);
+  });
+
+  it("the square pan completes by reaching every corner and covering the pan; its SquareDough is valid", () => {
+    const fresh = deriveSquareDough(buildThicknessGrid(createBall("square")));
+    expect(isValidSquareDough(fresh)).toBe(true);
+    expect(isSquareDough2Complete(fresh)).toBe(false);
+    const { dough, strokes } = balancedPlay("square");
+    const square = deriveSquareDough(buildThicknessGrid(dough));
+    expect(isValidSquareDough(square)).toBe(true);
+    expect(isSquareDough2Complete(square)).toBe(true);
+    expect(strokes).toBeLessThanOrEqual(32);
+  });
+
+  it("isOnDough: on the ball yes, just past its edge yes, far off no", () => {
+    const grid = buildThicknessGrid(createBall());
+    expect(isOnDough(grid, C)).toBe(true);
+    expect(isOnDough(grid, at(0, 22))).toBe(true);
+    expect(isOnDough(grid, at(0, 40))).toBe(false);
+  });
+});
+
+describe("look (D2): raw-dough cream, never brown", () => {
+  it("every thickness is a cream (R > G > B, light) and thin dough is see-through", () => {
+    for (const ratio of [0.4, 0.7, 1, 2, 4, 7]) {
+      const [r, g, b, a] = thicknessRgba(IDEAL_THICKNESS * ratio);
+      expect(r).toBeGreaterThanOrEqual(g);
+      expect(g).toBeGreaterThan(b);
+      expect(r).toBeGreaterThan(225);
+      expect(b).toBeGreaterThan(165);
+      if (ratio >= 1) expect(a).toBe(255);
+    }
+    expect(thicknessRgba(IDEAL_THICKNESS * 0.4)[3]).toBeLessThan(255); // below SEE_THROUGH_BELOW the board shows through
+    expect(thicknessRgba(IDEAL_THICKNESS * 0.6)[3]).toBe(255);
+    expect(thicknessRgba(0)[3]).toBe(0);
+  });
+});
