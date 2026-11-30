@@ -216,6 +216,11 @@ function findPrimarySauceId(recipe: GameState["recipe"]): string | null {
  *  App-level UI state, the same way `isDexOpen`/`isShopOpen` already were pre-split. */
 type Screen = "HOME" | "PIZZA_SELECT" | "GAME" | "DINNER" | "ORDER_BOARD";
 
+/** Issue #880: App-level modal overlays are mutually exclusive. Confirmation dialogs that are
+ * owned by an overlay (for example Settings reset/discard confirmation) keep their local state
+ * and can intentionally stack inside that one overlay. */
+type GlobalOverlay = "DEX" | "SHOP" | "INVENTORY" | "SETTINGS" | "CHANGELOG" | "RANKING" | null;
+
 const GO_HOME_CONFIRM_MESSAGE =
   "ピザ作りを中断してホームに戻りますか？作りかけのピザは失われます。";
 /** R8 (#617): leaving a baked pizza that still has CUT / FINISH to go. Its ingredients are already used, so it is registered as it is. */
@@ -286,16 +291,20 @@ function App() {
   // app restart (and so Full Game Reset, which reloads) starts empty. Never saved, never in GameState. The only
   // writer was the pantry's pin editing, which is gone with the pantry (All-Owned Cooking Tray): the pins stay empty.
   const [handSession] = useState<HandSession>(emptyHandSession);
-  const [isDexOpen, setDexOpen] = useState(false);
-  const [isShopOpen, setShopOpen] = useState(false);
+  const [globalOverlay, setGlobalOverlay] = useState<GlobalOverlay>(null);
+  // Dex -> Shop is a navigation round trip, not an intentional DOM stack. Remember the return
+  // destination without keeping the Dex mounted behind the Shop (#378 / #880).
+  const shopReturnOverlayRef = useRef<"DEX" | null>(null);
   // 注文ボードの「お店で買う」: the order's missing materials, highlighted in the Shop (cleared on every other entry).
   const [shopHighlightIds, setShopHighlightIds] = useState<readonly string[]>([]);
-  const [isInventoryOpen, setInventoryOpen] = useState(false);
-  const [isSettingsOpen, setSettingsOpen] = useState(false);
-  // 更新情報 overlay: session-only open flag, nothing persisted.
-  const [isChangelogOpen, setChangelogOpen] = useState(false);
-  // Firebase Ranking 1.0 Phase 2A (Issue #87): WeeklyRankingOverlay's open/closed state -- same
-  // App-level useState shape as isDexOpen/isShopOpen/isInventoryOpen/isSettingsOpen above.
+  const isDexOpen = globalOverlay === "DEX";
+  const isShopOpen = globalOverlay === "SHOP";
+  const isInventoryOpen = globalOverlay === "INVENTORY";
+  const isSettingsOpen = globalOverlay === "SETTINGS";
+  // 更新情報 overlay: session-only state, nothing persisted.
+  const isChangelogOpen = globalOverlay === "CHANGELOG";
+  // Firebase Ranking 1.0 Phase 2A (Issue #87): WeeklyRankingOverlay is another value of the
+  // same mutually-exclusive App-level overlay state as Dex/Shop/Inventory/Settings above.
   // Originally opened only from Lunch Rush RESULT (MissionResultOverlay's own "ランキングを見る"
   // button, threaded through GameScreen's onShowRanking prop); HOME Weekly Ranking route now
   // opens the exact same state from HomeScreen's onOpenRanking prop too -- one overlay, one
@@ -303,7 +312,7 @@ function App() {
   // switch below (same pattern as the Dex/Shop/Inventory/Settings overlays), so closing it just
   // reveals whichever screen (HOME or GAME) was already showing underneath -- no extra
   // navigation state needed to "return" to the right place.
-  const [isRankingOpen, setRankingOpen] = useState(false);
+  const isRankingOpen = globalOverlay === "RANKING";
   // Phase 4A-1A (Post-Codex-Fix) MUST FIX 1/9: opening the Reference ("見本") popover must
   // abort any in-progress tomato-sauce dispense session, exactly like BAKE does -- lifted
   // here (rather than left as ReferencePreview's own local state) so `interactive` below can
@@ -693,7 +702,7 @@ function App() {
     if (!canStartLunchRush(state)) return;
     // Dinner Mission DM-2: never a Lunch Rush run on top of a Dinner one.
     if (dinnerRuntime.active) return;
-    setDexOpen(false);
+    setGlobalOverlay(null);
     setMissionBestAtStartOfRun(loadMissionBest(LUNCH_RUSH_MISSION_ID));
     missionDispatch({ type: "START", now: Date.now(), config: resolveMissionConfig() });
     dispatch({ type: "MISSION_RESET_ORDER" });
@@ -1044,14 +1053,23 @@ function App() {
   function openShop() {
     if (dinnerRuntime.active) return;
     setShopHighlightIds([]);
-    setShopOpen(true);
+    shopReturnOverlayRef.current = globalOverlay === "DEX" ? "DEX" : null;
+    setGlobalOverlay("SHOP");
+  }
+
+  function closeShop() {
+    const returnTo = shopReturnOverlayRef.current;
+    shopReturnOverlayRef.current = null;
+    setShopHighlightIds([]);
+    setGlobalOverlay(returnTo);
   }
 
   /** 注文ボード: the Shop with the order's missing materials highlighted. Closing it returns to the board. */
   function openShopForOrder(ingredientIds: readonly string[]) {
     if (dinnerRuntime.active) return;
+    shopReturnOverlayRef.current = null;
     setShopHighlightIds(ingredientIds);
-    setShopOpen(true);
+    setGlobalOverlay("SHOP");
   }
 
   // --- Dinner Mission (DM-3 #242 / DM-3R-2 #250) -----------------------------------------------
@@ -1061,7 +1079,7 @@ function App() {
     // so a rejected START never lands on an unrelated non-Dinner round.
     const target = getDinnerMission(missionId);
     if (!target || dinnerStartBlock(target, dinnerInputs) !== null || !Number.isFinite(durationMs) || durationMs <= 0) return;
-    setDexOpen(false);
+    setGlobalOverlay(null);
     dinnerRuntime.startDinner(missionId, durationMs, minimumStars);
     setScreen("GAME");
   }
@@ -1082,21 +1100,29 @@ function App() {
     dinnerRuntime.startDinner(dinnerRetryMission.missionId, dinnerRetryDurationMs, dinnerRetryMinimumStars);
   }
 
+  /** Every navigation to HOME clears the App-level modal slot first, so an overlay that was
+   * opened over a result screen can never survive the underlying screen transition (#880). */
+  function showHome() {
+    shopReturnOverlayRef.current = null;
+    setGlobalOverlay(null);
+    setScreen("HOME");
+  }
+
   function handleDinnerHome() {
     dinnerRuntime.exitFinished();
-    setScreen("HOME");
+    showHome();
   }
 
   /** After a finished run only: leave it first (the Shop is closed while a run exists). */
   function handleDinnerOpenShop() {
     dinnerRuntime.exitFinished();
-    setScreen("HOME");
-    setShopOpen(true);
+    showHome();
+    setGlobalOverlay("SHOP");
   }
 
   function handleDinnerQuit() {
     dinnerRuntime.confirmLeave();
-    setScreen("HOME");
+    showHome();
   }
 
   function handleGoHome() {
@@ -1104,7 +1130,7 @@ function App() {
     // reward); cancelling keeps the run going. DM-3: the confirmation is the in-app
     // DinnerAbandonDialog (GameScreen), not window.confirm.
     if (dinnerRuntime.active) {
-      if (dinnerRuntime.requestLeave()) setScreen("HOME");
+      if (dinnerRuntime.requestLeave()) showHome();
       return;
     }
     // R8: a baked round with a journal is not lost on HOME -- it is completed (the same completion a restart would do).
@@ -1142,7 +1168,7 @@ function App() {
     } else if (state.phase === "PREPARE" || state.phase === "BAKE" || state.phase === "POST_BAKE") {
       dispatch({ type: "PLAY_AGAIN" });
     }
-    setScreen("HOME");
+    showHome();
   }
 
   // Full Game Reset (Issue #89): the reload itself is the reset mechanism (Fresh Audit §13
@@ -1245,7 +1271,7 @@ function App() {
   // that card's recipe. The reducer re-checks the pin: a recipe no longer DISCOVERABLE falls back
   // to the automatic target.
   function handleDexShowHint(recipeId: string) {
-    setDexOpen(false);
+    setGlobalOverlay(null);
     handleStartFreeCook();
     dispatch({ type: "SHOW_HINT", pinnedRecipeId: recipeId });
   }
@@ -1254,7 +1280,7 @@ function App() {
   // with that entry as the Research Target (Hint subject only; the matcher is untouched). The id
   // travels through this callback, never the DOM; the reducer re-validates it.
   function handleStartResearch(recipeId: string) {
-    setDexOpen(false);
+    setGlobalOverlay(null);
     dispatch({ type: "START_FREE_COOK", now: Date.now(), researchTargetId: recipeId });
     setScreen("GAME");
   }
@@ -1263,7 +1289,7 @@ function App() {
   // 2+ -> back to the Dex's anonymous Research cards (the player picks; nothing is chosen for them).
   function handleResearchNext(recipeId: string | null) {
     if (recipeId) handleStartResearch(recipeId);
-    else setDexOpen(true);
+    else setGlobalOverlay("DEX");
   }
 
   // Progression 2.0 Phase 3-2 (Issue #194): HOME's フリークッキング -- a fresh FREE round with
@@ -1281,7 +1307,7 @@ function App() {
   function handleStartDiscovery() {
     const route = homeDiscoveryRoute(state);
     if (route.kind === "RESEARCH") handleStartResearch(route.recipeId);
-    else if (route.kind === "CHOOSE" && mission.mode === "FREE") setDexOpen(true);
+    else if (route.kind === "CHOOSE" && mission.mode === "FREE") setGlobalOverlay("DEX");
     else handleStartFreeCook();
   }
 
@@ -1290,7 +1316,7 @@ function App() {
   // not reuse `handleGoHome`'s Mission-exit branch, which is irrelevant here since Pizza
   // Select is only reachable while `mission.mode` is already "FREE".
   function handleBackFromPizzaSelect() {
-    setScreen("HOME");
+    showHome();
   }
 
   // Issue #47 Finding D: DISCOVERED's "別のピザを作る" -- same destination/no-confirmation
@@ -1419,12 +1445,12 @@ function App() {
           dinnerUnlockedCount={dinnerUnlockedCount}
           lunchRushLocked={!hasAnyDiscovery}
           lunchRushNoCookable={hasAnyDiscovery && !lunchRushCookable}
-          onOpenDex={() => setDexOpen(true)}
+          onOpenDex={() => setGlobalOverlay("DEX")}
           onOpenShop={openShop}
-          onOpenInventory={() => setInventoryOpen(true)}
-          onOpenSettings={() => setSettingsOpen(true)}
-          onOpenChangelog={() => setChangelogOpen(true)}
-          onOpenRanking={() => setRankingOpen(true)}
+          onOpenInventory={() => setGlobalOverlay("INVENTORY")}
+          onOpenSettings={() => setGlobalOverlay("SETTINGS")}
+          onOpenChangelog={() => setGlobalOverlay("CHANGELOG")}
+          onOpenRanking={() => setGlobalOverlay("RANKING")}
           newShopMaterialCount={newShopMaterialCount(state.ownedIngredientIds, state.unlockedForShopIngredientIds)}
           dexHasNew={state.justDiscovered}
           discoverableCount={countRecipeDiscoveryStates(RECIPES, state).DISCOVERABLE}
@@ -1473,7 +1499,7 @@ function App() {
           durationFor={dinnerDurationFor}
           minimumStarsFor={dinnerMinimumStarsFor}
           onStart={handleStartDinner}
-          onBack={() => setScreen("HOME")}
+          onBack={showHome}
           onOpenShop={openShop}
         />
       )}
@@ -1567,14 +1593,14 @@ function App() {
           onNextOrder={SHOP_MODEL_ACTIVE ? handleTakeOrder : undefined}
           onBackToPizzaSelect={handleBackToPizzaSelectFromDiscovered}
           onOpenShop={openShop}
-          onOpenDex={() => setDexOpen(true)}
+          onOpenDex={() => setGlobalOverlay("DEX")}
           onResearchNext={handleResearchNext}
           onMissionServeNext={handleMissionServeNext}
           onMissionSkipOrder={handleMissionSkipOrder}
           onMissionStart={startMission}
           onMissionExitToFree={exitMissionToFree}
           onMissionCloseIntro={() => missionDispatch({ type: "EXIT_TO_FREE" })}
-          onShowRanking={() => setRankingOpen(true)}
+          onShowRanking={() => setGlobalOverlay("RANKING")}
           onReferencePopoverChange={setReferencePopoverOpen}
           onPrepareNotebookOpenChange={setPrepareNotebookOpen}
           onDispenseProgress={handleDispenseProgress}
@@ -1598,7 +1624,7 @@ function App() {
           shop={state.shop}
           newlyDiscoveredId={state.justDiscovered ? state.recipe.id : null}
           newBestRecipeId={!state.justDiscovered && state.justGotNewBest ? state.recipe.id : null}
-          onClose={() => setDexOpen(false)}
+          onClose={() => setGlobalOverlay(null)}
           ownedIngredientIds={state.ownedIngredientIds}
           unlockedForShopIngredientIds={state.unlockedForShopIngredientIds}
           inventory={state.inventory}
@@ -1615,7 +1641,7 @@ function App() {
           onGoFreeCook={
             mission.mode === "FREE"
               ? () => {
-                  setDexOpen(false);
+                  setGlobalOverlay(null);
                   handleStartFreeCook();
                 }
               : undefined
@@ -1635,10 +1661,7 @@ function App() {
           inventory={state.inventory}
           onPurchase={handlePurchaseIngredient}
           onRestock={handleRestockIngredient}
-          onClose={() => {
-            setShopOpen(false);
-            setShopHighlightIds([]);
-          }}
+          onClose={closeShop}
           shopStatus={SHOP_MODEL_ACTIVE ? shopReputationStatus(state.shop) : null}
           highlightIngredientIds={shopHighlightIds}
         />
@@ -1648,22 +1671,22 @@ function App() {
         <InventoryOverlay
           ownedIngredientIds={state.ownedIngredientIds}
           inventory={state.inventory}
-          onClose={() => setInventoryOpen(false)}
+          onClose={() => setGlobalOverlay(null)}
         />
       )}
 
       {isSettingsOpen && (
         <SettingsOverlay
-          onClose={() => setSettingsOpen(false)}
+          onClose={() => setGlobalOverlay(null)}
           onResetGameData={handleResetGameData}
           saveHealth={saveHealth}
           onDiscardQuarantine={handleDiscardQuarantine}
         />
       )}
 
-      {isChangelogOpen && <ChangelogOverlay onClose={() => setChangelogOpen(false)} />}
+      {isChangelogOpen && <ChangelogOverlay onClose={() => setGlobalOverlay(null)} />}
 
-      {isRankingOpen && <WeeklyRankingOverlay onClose={() => setRankingOpen(false)} />}
+      {isRankingOpen && <WeeklyRankingOverlay onClose={() => setGlobalOverlay(null)} />}
     </div>
   );
 }
