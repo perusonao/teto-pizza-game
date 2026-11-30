@@ -9687,3 +9687,19 @@ p.hint-sheet__step {
 .score-breakdown__note {
   margin-top: 6px;
 }
+
+/* Owner 2026-11-30 (P10 follow-up): the order board condition on the main screen. Met: a small green chip. Missed: the same
+   size in muted grey with a thin edge -- the player learns it, but it never competes with the stars / score. */
+.result-chip--condition-met {
+  background: #e6f2da;
+  box-shadow: inset 0 0 0 2px #7fb35a;
+  color: #2f5a17;
+}
+
+.result-chip--condition-missed {
+  background: #f1f1ef;
+  box-shadow: inset 0 0 0 1px #b9b6ad;
+  color: #6f6a60;
+  font-weight: 600;
+  font-size: 13px;
+}

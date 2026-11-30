@@ -129,6 +129,46 @@ describe("P10 main screen (order)", () => {
   });
 });
 
+describe("Owner 2026-11-30: the condition chip on the main screen", () => {
+  it("met: 「🎯 条件達成」 in the chip row, after the 評判 / Pitz chips", () => {
+    order();
+    const chips = screen.getByTestId("result-chips");
+    expect(within(chips).getByTestId("result-condition-chip")).toHaveTextContent("条件達成");
+    expect([...chips.children].map((c) => c.getAttribute("data-testid"))).toEqual(["result-reputation", "result-pitz", "result-condition-chip"]);
+  });
+
+  it("missed: a muted 「🎯 条件 未達」 chip", () => {
+    order({ orderCredit: { ...ORDER, conditionMet: false, conditionBonusPitz: 0, conditionReputation: 0 } });
+    expect(screen.getByTestId("result-condition-chip")).toHaveTextContent("条件 未達");
+    expect(screen.getByTestId("result-condition-chip")).toHaveClass("result-chip--condition-missed");
+  });
+
+  it("no chip for an order without a condition, for practice, or for a special order", () => {
+    const { unmount } = order({ orderCredit: { ...ORDER, condition: null, conditionMet: null, conditionBonusPitz: 0, conditionReputation: 0 } });
+    expect(screen.queryByTestId("result-condition-chip")).toBeNull();
+    unmount();
+    const practice = order({ practice: true, pitzCredit: null, efficiencyCredit: null, reputationGain: null });
+    expect(screen.queryByTestId("result-condition-chip")).toBeNull();
+    practice.unmount();
+    render(
+      <DinnerAttemptResultPanel
+        view={{ category: "TARGET_PASS", recipeId: "margherita" as never, nameJa: "マルゲリータ", stars: 3, minimumStars: 1 }}
+        completed={1}
+        total={4}
+        onNext={vi.fn()}
+        score={SCORE}
+      />,
+    );
+    expect(screen.queryByTestId("result-condition-chip")).toBeNull();
+  });
+
+  it("the 内訳's condition bonus row is unchanged", () => {
+    order();
+    fireEvent.click(screen.getByRole("button", { name: /点数の内訳/ }));
+    expect(screen.getByTestId("pitz-row-condition")).toHaveTextContent("条件ボーナス「★3 以上で提供」（達成）+30 Pitz・評判 +1");
+  });
+});
+
 describe("P10 main screen (practice)", () => {
   it("says practice earns nothing; no 評判 / Pitz chips; the modal has no 報酬 section", () => {
     order({ practice: true, pitzCredit: null, efficiencyCredit: null, orderCredit: null, reputationGain: null, cookingTimeMs: 31_000 });

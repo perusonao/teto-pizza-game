@@ -4,6 +4,8 @@ import {
   CUT_REFERENCE_NOTE_JA,
   CUT_SEPARATE_NOTE_JA,
   EFFICIENCY_BONUS_NOTE_JA,
+  orderStageBonusLabelJa,
+  orderStageTitleJa,
   resultTotalPitz,
 } from "./resultBreakdownSections";
 import type { ScoreBreakdown } from "./scoring";
@@ -112,5 +114,35 @@ describe("buildResultBreakdownSections", () => {
   it("leaves out empty sections: no CUT without an evaluation, no 報酬 without a Pitz credit (practice / special order)", () => {
     expect(buildResultBreakdownSections({ score: SCORE, sauceScore: 38 }).map((s) => s.id)).toEqual(["total"]);
     expect(buildResultBreakdownSections({ score: null, sauceScore: null })).toEqual([]);
+  });
+});
+
+describe("Owner 2026-11-30: the stage bonus reads by title", () => {
+  it("stage 1-5 -> 見習い / 一人前 / 職人 / 達人 / 匠", () => {
+    expect([1, 2, 3, 4, 5].map(orderStageTitleJa)).toEqual(["見習い", "一人前", "職人", "達人", "匠"]);
+    expect(orderStageBonusLabelJa(2, 1.1)).toBe("一人前のメニュー ×1.10");
+  });
+
+  it("the stage row of the 報酬 section shows the title and the multiplier, never 「第N段階」", () => {
+    for (const [stage, title] of [[1, "見習い"], [2, "一人前"], [3, "職人"], [4, "達人"], [5, "匠"]] as const) {
+      const reward = buildResultBreakdownSections({
+        score: SCORE,
+        sauceScore: null,
+        pitzCredit: PITZ,
+        orderCredit: {
+          recipeStage: stage,
+          stageMultiplier: 1 + stage / 10,
+          stageBonusPitz: 8,
+          condition: null,
+          conditionMet: null,
+          conditionBonusPitz: 0,
+          conditionReputation: 0,
+        },
+      }).find((s) => s.id === "reward")!;
+      const row = reward.rows!.find((r) => r.key === "stage")!;
+      expect(row.labelJa).toBe(`${title}のメニュー ×${(1 + stage / 10).toFixed(2)}`);
+      expect(row.valueJa).toBe("+8 Pitz");
+      expect(reward.rows!.map((r) => r.labelJa).join("|")).not.toMatch(/第\d段階/);
+    }
   });
 });

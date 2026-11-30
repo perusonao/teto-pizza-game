@@ -26,7 +26,7 @@ import type { ResearchPointGain } from "../state/gameReducer";
 import { ResearchPointsResultLine } from "./ResearchPointsNote";
 import { shopCopy, SHOP_COPY_ACTIVE } from "../logic/progression/shopCopy";
 import { nextRankAbove, rankForReputation, rankLabel } from "../logic/progression/shopRank";
-import { buildResultBreakdownSections, ingredientFeedbackScore, resultTotalPitz } from "../logic/resultBreakdownSections";
+import { buildResultBreakdownSections, ingredientFeedbackScore, orderStageBonusLabelJa, resultTotalPitz } from "../logic/resultBreakdownSections";
 import { BakeBadge, ResultBadges, ResultStarsScore, ResultTetoLine, ScoreBreakdownButton } from "./ResultSummaryParts";
 import { identifiedAwaitingCopy, type StageOpeningView } from "../logic/progression/shopStageView";
 import type { MenuEntryNotice } from "../state/gameReducer";
@@ -533,6 +533,9 @@ export function ResultPanel({
     const promoted =
       reputationShown !== null && rankForReputation(reputationShown.after).level > rankForReputation(reputationShown.before).level;
     const shownTimeMs = efficiencyCredit?.cookingTimeMs ?? cookingTimeMs;
+    // Owner 2026-11-30: an order with a board condition says met / missed on the main screen too (a small chip; the
+    // condition bonus row itself stays in the 内訳). No condition, practice, special order: no chip.
+    const conditionChip = !practice && orderCredit?.condition ? orderCredit : null;
     return (
       <div className="result-panel result-panel--service" data-testid="result-service">
         <TechniqueReveal techniqueIds={techniqueReveal} />
@@ -545,7 +548,7 @@ export function ResultPanel({
             <p className="result-practice__sub">Pitz と評判は「注文を受ける」から入ります</p>
           </div>
         ) : (
-          (reputationShown || servicePitz !== null) && (
+          (reputationShown || servicePitz !== null || conditionChip) && (
             <div className="result-chips" data-testid="result-chips">
               {reputationShown && (
                 <p className="result-chip result-chip--reputation" data-testid="result-reputation" aria-live="polite">
@@ -555,6 +558,15 @@ export function ResultPanel({
               {servicePitz !== null && (
                 <p className="result-chip result-chip--pitz" data-testid="result-pitz">
                   <strong>+{servicePitz}</strong> Pitz
+                </p>
+              )}
+              {conditionChip && (
+                <p
+                  className={`result-chip result-chip--condition result-chip--condition-${conditionChip.conditionMet ? "met" : "missed"}`}
+                  data-testid="result-condition-chip"
+                  data-condition-met={conditionChip.conditionMet ? "true" : "false"}
+                >
+                  <span aria-hidden="true">{"\u{1F3AF}"}</span> {conditionChip.conditionMet ? "条件達成" : "条件 未達"}
                 </p>
               )}
             </div>
@@ -963,7 +975,7 @@ export function ResultPanel({
               {orderCredit && orderCredit.stageBonusPitz > 0 && (
                 <div className="pitz-credit-summary__row" data-testid="pitz-row-stage">
                   <dt>
-                    段階ボーナス（第{orderCredit.recipeStage}段階 ×{orderCredit.stageMultiplier.toFixed(2)}）
+                    {orderStageBonusLabelJa(orderCredit.recipeStage, orderCredit.stageMultiplier)}
                   </dt>
                   <dd>+{orderCredit.stageBonusPitz} Pitz</dd>
                 </div>

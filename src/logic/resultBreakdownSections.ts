@@ -56,6 +56,22 @@ export const CUT_REFERENCE_NOTE_JA = "切り分けの上手さの参考スコア
 /** The 手際ボーナス note (Owner copy, always shown under that row). */
 export const EFFICIENCY_BONUS_NOTE_JA = "調理が速いと付くボーナス（最大+10）。出来栄えが高いほど効きます";
 
+/**
+ * Owner 2026-11-30 (P10 follow-up): the order board's stage bonus reads by the shop owner's title, never 「第N段階」.
+ * Stage 1-5 -> 見習い / 一人前 / 職人 / 達人 / 匠 (an out-of-range stage clamps to the nearest end).
+ */
+export const ORDER_STAGE_TITLE_JA: readonly string[] = ["見習い", "一人前", "職人", "達人", "匠"];
+
+export function orderStageTitleJa(recipeStage: number): string {
+  const i = Math.min(ORDER_STAGE_TITLE_JA.length, Math.max(1, Math.round(Number.isFinite(recipeStage) ? recipeStage : 1))) - 1;
+  return ORDER_STAGE_TITLE_JA[i];
+}
+
+/** 「一人前のメニュー ×1.10」 */
+export function orderStageBonusLabelJa(recipeStage: number, stageMultiplier: number): string {
+  return `${orderStageTitleJa(recipeStage)}のメニュー ×${stageMultiplier.toFixed(2)}`;
+}
+
 /** Shown when a CUT step row is listed: the 調理時間 total excludes it. */
 export const CUT_TIME_EXCLUDED_NOTE_JA = "※「調理時間」にカットの時間は含みません";
 
@@ -160,7 +176,7 @@ function rewardSection(input: ResultBreakdownInput): BreakdownSection | null {
   if (orderCredit && orderCredit.stageBonusPitz > 0)
     rows.push({
       key: "stage",
-      labelJa: `段階ボーナス（第${orderCredit.recipeStage}段階 ×${orderCredit.stageMultiplier.toFixed(2)}）`,
+      labelJa: orderStageBonusLabelJa(orderCredit.recipeStage, orderCredit.stageMultiplier),
       valueJa: `+${orderCredit.stageBonusPitz} Pitz`,
       testId: "pitz-row-stage",
     });

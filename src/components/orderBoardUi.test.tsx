@@ -156,8 +156,13 @@ describe("ResultPanel: 条件の達成／未達と条件ボーナスの行", () 
   it("達成: 条件行・段階ボーナス・条件ボーナスの内訳、合計に含める", () => {
     result(credit({}));
     expect(screen.getByTestId("result-pitz")).toHaveTextContent("+146 Pitz"); // 100 + 6 + 10 + 30
+    // Owner 2026-11-30: the main screen says the condition was met (a small chip).
+    expect(screen.getByTestId("result-condition-chip")).toHaveTextContent("🎯 条件達成");
+    expect(screen.getByTestId("result-condition-chip")).toHaveAttribute("data-condition-met", "true");
     const dialog = openBreakdown();
-    expect(within(dialog).getByTestId("pitz-row-stage")).toHaveTextContent("段階ボーナス（第2段階 ×1.10）+10 Pitz");
+    expect(within(dialog).getByTestId("pitz-row-stage")).toHaveTextContent("一人前のメニュー ×1.10+10 Pitz");
+    // Owner 2026-11-30: the stage reads by title; no 「第N段階」 in player-facing text.
+    expect(dialog).not.toHaveTextContent(/第\d段階/);
     expect(within(dialog).getByTestId("pitz-row-condition")).toHaveTextContent("条件ボーナス「★3 以上で提供」（達成）+30 Pitz・評判 +1");
     expect(within(dialog).getByTestId("pitz-row-total")).toHaveTextContent("+146 Pitz");
     expect(within(dialog).getByText("0 → 146")).toBeInTheDocument();
@@ -165,6 +170,10 @@ describe("ResultPanel: 条件の達成／未達と条件ボーナスの行", () 
 
   it("未達: 基本報酬は入ったことを示し、条件ボーナスは +0", () => {
     result(credit({ conditionMet: false, conditionBonusPitz: 0, conditionReputation: 0 }));
+    // Owner 2026-11-30: a missed condition is a muted chip on the main screen.
+    expect(screen.getByTestId("result-condition-chip")).toHaveTextContent("🎯 条件 未達");
+    expect(screen.getByTestId("result-condition-chip")).toHaveAttribute("data-condition-met", "false");
+    expect(screen.getByTestId("result-condition-chip")).toHaveClass("result-chip--condition-missed");
     const row = within(openBreakdown()).getByTestId("pitz-row-condition");
     expect(row).toHaveTextContent("条件ボーナス「★3 以上で提供」（未達）+0 Pitz");
     expect(row).toHaveTextContent("未達でも基本報酬は入ります");
@@ -183,12 +192,14 @@ describe("ResultPanel: 条件の達成／未達と条件ボーナスの行", () 
 
   it("条件なし・orderCredit なし（legacy 等）は従来どおり", () => {
     result(null);
+    expect(screen.queryByTestId("result-condition-chip")).toBeNull();
     openBreakdown();
     expect(screen.queryByTestId("result-order-condition")).toBeNull();
     expect(screen.queryByTestId("pitz-row-stage")).toBeNull();
     expect(screen.queryByTestId("pitz-row-condition")).toBeNull();
     cleanup();
     result(credit({ recipeStage: 1, stageMultiplier: 1, stageBonusPitz: 0, condition: null, conditionMet: null, conditionBonusPitz: 0, conditionReputation: 0 }));
+    expect(screen.queryByTestId("result-condition-chip")).toBeNull();
     openBreakdown();
     expect(screen.queryByTestId("pitz-row-condition")).toBeNull();
     expect(screen.queryByTestId("pitz-row-stage")).toBeNull();
