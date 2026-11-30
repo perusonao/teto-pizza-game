@@ -151,6 +151,16 @@ The suite that failed on shard 1 had already failed on shard 3 in run 4623807976
 
 The current 726-spec collection has a 1.0-second estimated-sum spread and an exact 726/726 union. The critical-path floor is `max(total / 2, largest file)` and excludes startup/reporter overhead; it is an outlook, not a wall-time guarantee. The important contention change is that at most two test forks run at once, while the three shard jobs still run in parallel.
 
+Final implementation run [46324119502](https://github.com/perusonao/teto-pizza-game/actions/runs/46324119502), head `7288e7af`, validated the outlook without relaxing any timeout:
+
+| shard | job duration | result |
+| --- | ---: | --- |
+| 1/3 | 17m 12s | passed |
+| 2/3 | 14m 10s | passed |
+| 3/3 | 17m 10s | passed |
+
+`build` and `Vitest Gate` also passed. The previously failing `gameReducer.selectableHint`, `gameReducer.hint5`, `gameReducer.deductionHint`, `gameReducer.dinner`, and `HintSheet.hint5` suites all completed under their unchanged timeout policies.
+
 ## Future refresh / drift check
 
 Download all job logs from a recent complete CI run and pass them to the new parser:
@@ -184,5 +194,6 @@ This is intentionally an on-demand maintenance tool. It does not change the CI t
 - `npm run lint`: PASS with pre-existing warnings only; no warning in the changed files.
 - `npm run build`: PASS (`tsc -b` and Vite production build).
 - `git diff --check`: PASS.
-- WebKit run [46321302352](https://github.com/perusonao/teto-pizza-game/actions/runs/46321302352): PASS, including all six shards, Layout Contract Gate, and WebKit Gate.
-- Full unit/build CI: pending after the final worker-cap and affinity update; the Draft PR is not to be merged without Owner approval.
+- Final unit/build run [46324119502](https://github.com/perusonao/teto-pizza-game/actions/runs/46324119502) at implementation head `7288e7af`: PASS, including build, all three Vitest shards, and Vitest Gate.
+- Final WebKit run [46324119511](https://github.com/perusonao/teto-pizza-game/actions/runs/46324119511) at implementation head `7288e7af`: PASS, including all six shards, layout-chromium, Layout Contract Gate, and WebKit Gate.
+- Full implementation CI: GREEN. The PR remains Draft and is not to be merged without Owner approval.
