@@ -115,7 +115,7 @@ test.describe("注文ボード (shop model)", () => {
     await card(page, "margherita").getByRole("button", { name: /この注文を作る/ }).click();
     await cookMargherita(page);
 
-    await expect(page.locator(".pitz-credit-summary__headline")).toContainText("Pitz");
+    await expect(page.getByTestId("result-pitz")).toContainText("Pitz");
     await page.getByRole("button", { name: /次の注文へ/ }).click();
     await expect(page.getByTestId("order-board")).toBeVisible();
     const idsAfter = await page.getByTestId("order-card").evaluateAll((els) => els.map((el) => `${el.dataset.recipeId}:${el.dataset.orderId}`));
@@ -152,4 +152,49 @@ test.describe("注文ボード (shop model)", () => {
     await page.getByRole("button", { name: /注文を受ける/ }).click();
     await expect(page.getByTestId("order-card")).toHaveCount(3);
   });
+
+  // Owner 2026-11-30 (P10 follow-up): a condition order says met / missed on the main RESULT screen as a small chip, and the
+  // stage bonus row reads by title. The cooked margherita lands on ★3 (shared helper), so ★3 is met and ★4 is missed.
+  for (const [minStars, met] of [
+    [3, true],
+    [4, false],
+  ] as const) {
+    test(`a ★${minStars} condition order: the RESULT condition chip says ${met ? "met" : "missed"}; the 内訳 keeps the row`, async ({ page }) => {
+      test.setTimeout(120_000);
+      const board = {
+        v: 1,
+        orders: [
+          { id: "board-1", recipeId: "margherita", condition: { kind: "QUALITY", minStars } },
+          { id: "board-2", recipeId: "funghi", condition: null },
+          { id: "board-3", recipeId: "bismarck", condition: null },
+        ],
+        nextSeq: 4,
+      };
+      await open(page, "?progression=shop", { ...SAVE, orderBoard: board });
+      await page.getByRole("button", { name: /注文を受ける/ }).click();
+      await card(page, "margherita").getByRole("button", { name: /この注文を作る/ }).click();
+      await cookMargherita(page);
+
+      const stars = (await page.locator(".result-panel__stars").textContent())!.split("★").length - 1;
+      expect(stars, "the helper's margherita is ★3").toBe(3);
+      const chip = page.getByTestId("result-condition-chip");
+      await expect(chip).toBeVisible();
+      await expect(chip).toHaveText(met ? "🎯 条件達成" : "🎯 条件 未達");
+      await expect(chip).toHaveAttribute("data-condition-met", String(met));
+      // Inside the first viewport, above the fixed CTA bar; the result still fits without scrolling.
+      const box = await chip.boundingBox();
+      const bar = await page.locator(".result-panel__actions").boundingBox();
+      expect(box!.y + box!.height).toBeLessThanOrEqual(bar!.y);
+      const overflow = await page.evaluate(() => {
+        const el = document.querySelector(".game-screen")!;
+        return el.scrollHeight - el.clientHeight;
+      });
+      expect(overflow).toBeLessThanOrEqual(0);
+
+      await page.getByRole("button", { name: /点数の内訳/ }).click();
+      const dialog = page.getByRole("dialog", { name: "点数の内訳" });
+      await expect(dialog.getByTestId("pitz-row-condition")).toContainText(`条件ボーナス「★${minStars} 以上で提供」（${met ? "達成" : "未達"}）`);
+      await expect(dialog).not.toContainText(/第\d段階/);
+    });
+  }
 });

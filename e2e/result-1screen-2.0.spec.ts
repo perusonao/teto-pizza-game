@@ -62,9 +62,17 @@ test.describe("Scenario A: FREE / Margherita / CUT -- first-view Tier 1 content,
     await withinFirstView(".pizza-dough", "完成ピザ");
     await withinFirstView(".result-panel__stars", "★評価");
     await withinFirstView(".result-panel__score", "総合点");
-    await withinFirstView(".cut-evaluation-summary__summary", "CUT summary");
-    await withinFirstView(".pitz-credit-summary__headline", "獲得Pitz");
+    // P10: Teto's line, the chips, the bake badge (+ cooking time) and the 「点数の内訳」 entry replace the old inline
+    // CUT / Pitz summaries; every CTA stays on screen.
+    await withinFirstView('[data-testid="result-teto"]', "てっちゃんのセリフ");
+    await withinFirstView('[data-testid="result-pitz"]', "獲得Pitz");
+    await withinFirstView(".result-badges", "焼き加減・調理時間");
+    await withinFirstView(".result-breakdown-open", "点数の内訳");
     await withinFirstView(".result-panel__actions", "primary CTA");
+    for (const name of ["もう一度つくる", "別のピザを作る"]) {
+      const box = await page.getByRole("button", { name }).boundingBox();
+      expect(box!.y + box!.height, `${name} fits the first viewport`).toBeLessThanOrEqual(vh + 1);
+    }
 
     const cta = page.getByRole("button", { name: "もう一度つくる" });
     await expect(cta).toBeVisible();
@@ -89,24 +97,30 @@ test.describe("Scenario B: 360x800 -- heavy RESULT (Capricciosa, CUT + max toppi
     expect(ctaBox).not.toBeNull();
     expect(ctaBox!.y + ctaBox!.height).toBeLessThanOrEqual(doc.innerHeight + 1);
 
-    // Important summary (stars/total/CUT/Pitz headline) all visible.
+    // Important summary (stars/total/Pitz chip/内訳 entry) all visible.
     await expect(page.locator(".result-panel__stars")).toBeVisible();
     await expect(page.locator(".result-panel__score")).toBeVisible();
-    await expect(page.locator(".cut-evaluation-summary__summary")).toBeVisible();
-    await expect(page.locator(".pitz-credit-summary__headline")).toBeVisible();
+    await expect(page.getByTestId("result-pitz")).toBeVisible();
+    await expect(page.getByRole("button", { name: /点数の内訳/ })).toBeVisible();
 
-    // Details open/close works normally -- a real tap toggles the native <details>.
-    const cutDetails = page.locator(".cut-evaluation-summary");
-    await expect(cutDetails).not.toHaveAttribute("open", "");
-    await page.locator(".cut-evaluation-summary__summary").click();
-    await expect(cutDetails).toHaveAttribute("open", "");
-    await page.locator(".cut-evaluation-summary__summary").click();
-    await expect(cutDetails).not.toHaveAttribute("open", "");
+    // P10: the 「点数の内訳」 modal opens and closes normally (閉じる, then Escape), repeatedly.
+    const dialog = page.getByRole("dialog", { name: "点数の内訳" });
+    await expect(dialog).toHaveCount(0);
+    await page.getByRole("button", { name: /点数の内訳/ }).click();
+    await expect(dialog).toBeVisible();
+    await expect(dialog.locator('[data-breakdown-section="cut"]')).toBeVisible();
+    await dialog.getByRole("button", { name: "閉じる" }).click();
+    await expect(dialog).toHaveCount(0);
+    await page.getByRole("button", { name: /点数の内訳/ }).click();
+    await expect(dialog).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(dialog).toHaveCount(0);
+    await expect(cta).toBeVisible();
   });
 });
 
-test.describe("Scenario C: details expanded -- score/CUT/reward detail all present, CTA stays intact", () => {
-  test("opening every <details> reveals score/CUT/Pitz breakdowns, none lost; scrollable; CTA unaffected", async ({
+test.describe("Scenario C: 点数の内訳 -- score/CUT/reward detail all present, CTA stays intact", () => {
+  test("the 点数の内訳 modal holds the score/CUT/Pitz breakdowns, none lost; fits; CTA unaffected", async ({
     page,
   }) => {
     test.setTimeout(60_000);
@@ -114,47 +128,35 @@ test.describe("Scenario C: details expanded -- score/CUT/reward detail all prese
     await playFullMargheritaRound(page);
     await page.waitForTimeout(200);
 
-    // Score breakdown detail. Gameplay UX PR-C added its own "具材" (TOPPING) row inside the
-    // Timing Detail table (`.cooking-timing-summary`), so these queries are now scoped to
-    // `.result-panel__details` specifically to stay unambiguous.
-    await page.locator(".result-panel__details-summary").click();
-    const scoreDetails = page.locator(".result-panel__details");
-    await expect(scoreDetails).toHaveAttribute("open", "");
-    await expect(scoreDetails.getByText("具材")).toBeVisible();
-    await expect(scoreDetails.getByText("配置")).toBeVisible();
-    await expect(page.locator(".score-bar__label", { hasText: "焼き" })).toBeVisible();
-    await expect(scoreDetails.getByText("ソース")).toBeVisible();
+    // P10: every detail is in one 「点数の内訳」 modal -- 総合 (4 axes) / カット (4 elements + 2 notes) / 報酬 -- none lost.
+    await page.getByRole("button", { name: /点数の内訳/ }).click();
+    const dialog = page.getByRole("dialog", { name: "点数の内訳" });
+    await expect(dialog).toBeVisible();
+    const total = dialog.locator('[data-breakdown-section="total"]');
+    for (const label of ["ソース", "具材の数", "並べ方", "焼き"]) await expect(total.locator(".score-bar__label", { hasText: label })).toBeVisible();
+    const cut = dialog.locator('[data-breakdown-section="cut"]');
+    for (const label of ["ピースの数", "均等さ", "中心", "切り分け"]) await expect(cut.getByText(label, { exact: true })).toBeVisible();
+    await expect(cut.getByText("※総合スコアとは別の評価です")).toBeVisible();
+    await expect(cut.getByText("切り分けの上手さの参考スコア。ピースが均等なほど高くなります")).toBeVisible();
+    const reward = dialog.locator('[data-breakdown-section="reward"]');
+    await reward.scrollIntoViewIfNeeded();
+    for (const label of ["基本報酬", "出来栄え倍率", "手際ボーナス", "合計", "所持Pitz"]) await expect(reward.getByText(label, { exact: true })).toBeVisible();
+    await expect(reward.getByText("調理が速いと付くボーナス（最大+10）。出来栄えが高いほど効きます")).toBeVisible();
 
-    // CUT detail.
-    await page.locator(".cut-evaluation-summary__summary").click();
-    await expect(page.locator(".cut-evaluation-summary")).toHaveAttribute("open", "");
-    await expect(page.getByText("均等さ")).toBeVisible();
-    await expect(page.getByText("中心")).toBeVisible();
-    await expect(page.getByText("切り分け")).toBeVisible();
-
-    // Pitz reward detail.
-    await page.locator(".pitz-credit-summary__breakdown-summary").click();
-    await expect(page.locator(".pitz-credit-summary__breakdown")).toHaveAttribute("open", "");
-    await expect(page.getByText("基本報酬")).toBeVisible();
-    await expect(page.getByText("出来栄え倍率")).toBeVisible();
-    await expect(page.getByText("所持Pitz")).toBeVisible();
-
-    // Now over-height (real content, not a bug) -- scrollable, page itself never scrolls.
-    const overflow = await gameScreenOverflow(page);
-    expect(overflow.overflow).toBeGreaterThan(0);
+    // The modal fits the viewport and scrolls inside itself; the page itself never scrolls.
+    const panel = await dialog.boundingBox();
     const doc = await docScrollState(page);
+    expect(panel!.y).toBeGreaterThanOrEqual(0);
+    expect(panel!.y + panel!.height).toBeLessThanOrEqual(doc.innerHeight + 1);
     expect(doc.docScrollHeight).toBeLessThanOrEqual(doc.innerHeight);
 
-    // CTA row remains fixed/functional -- scroll .game-screen fully, confirm the CTA never moves
-    // and stays clickable.
+    // Closing returns to the same result: the CTA row is fixed and still clickable.
     const ctaBefore = await page.locator(".result-panel__actions").boundingBox();
-    await page.evaluate(() => {
-      const el = document.querySelector(".game-screen")!;
-      el.scrollTo(0, el.scrollHeight);
-    });
-    await page.waitForTimeout(100);
+    await dialog.getByRole("button", { name: "閉じる" }).click();
+    await expect(dialog).toHaveCount(0);
     const ctaAfter = await page.locator(".result-panel__actions").boundingBox();
     expect(Math.round(ctaAfter!.y)).toBe(Math.round(ctaBefore!.y));
+    expect((await gameScreenOverflow(page)).overflow).toBeLessThanOrEqual(0);
 
     const onBackButton = page.getByRole("button", { name: "別のピザを作る" });
     await expect(onBackButton).toBeVisible();

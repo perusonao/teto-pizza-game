@@ -57,15 +57,20 @@ function result(extra: {
 }
 
 describe("ResultPanel under the shop model", () => {
-  it("shows the gain and the distance to the next rank", () => {
+  // P10 (Owner): the result shows the gain as a chip and the before -> after in the 「点数の内訳」; the distance to the next
+  // rank is HOME's information card only, never on the result.
+  it("shows the gain (chip) and before -> after (内訳), without the distance to the next rank", () => {
     result({ reputationGain: { gained: 3, before: 20, after: 23, chapterBefore: 1, chapterAfter: 1, nextFloor: 40 } });
-    expect(screen.getByTestId("result-reputation")).toHaveTextContent("評判 +3（20 → 23）");
-    expect(screen.getByTestId("result-reputation")).toHaveTextContent("次のランクまで あと 17");
+    expect(screen.getByTestId("result-reputation")).toHaveTextContent("評判 +3");
+    expect(screen.queryByText(/次のランクまで/)).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: /点数の内訳/ }));
+    expect(screen.getByTestId("pitz-row-reputation")).toHaveTextContent("評判+3（20 → 23）");
   });
 
   it("announces a rank reached (the chapter floor 40 is 一人前)", () => {
     result({ reputationGain: { gained: 5, before: 38, after: 43, chapterBefore: 1, chapterAfter: 2, nextFloor: 110 } });
-    expect(screen.getByTestId("result-reputation")).toHaveTextContent("一人前（小さな店）に昇格しました！");
+    expect(screen.getByTestId("result-reputation")).toHaveTextContent("評判 +5");
+    expect(screen.getByTestId("result-rank-up")).toHaveTextContent("一人前（小さな店）に昇格しました！");
   });
 
   it("「次の注文へ」 is the primary CTA when wired; the retry stays, as secondary", () => {

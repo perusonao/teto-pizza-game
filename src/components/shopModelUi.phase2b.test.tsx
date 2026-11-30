@@ -82,10 +82,12 @@ describe("the rank ladder replaces the chapter on RESULT", () => {
     expect(screen.getByTestId("result-reputation")).not.toHaveTextContent("章");
   });
 
-  it("no promotion: the distance to the next title", () => {
+  // P10 (Owner): the distance to the next title is HOME's information card only; the result never shows it.
+  it("no promotion: no rank-up line and no distance to the next title", () => {
     result({ reputationGain: { gained: 2, before: 41, after: 43, chapterBefore: 2, chapterAfter: 2, nextFloor: 110 }, onNextOrder: vi.fn() });
     expect(screen.queryByTestId("result-rank-up")).toBeNull();
-    expect(screen.getByTestId("result-reputation")).toHaveTextContent("次のランクまで あと 67");
+    expect(screen.getByTestId("result-reputation")).toHaveTextContent("評判 +2");
+    expect(screen.queryByText(/次のランクまで/)).not.toBeInTheDocument();
   });
 
   it("at the top: no next line", () => {

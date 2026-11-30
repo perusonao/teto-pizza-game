@@ -1,3 +1,4 @@
+import { breakdownSection, openScoreBreakdown } from "./support/resultBreakdown";
 import { legacyProgressionUrl } from "./support/legacyProgression";
 import { test, expect } from "@playwright/test";
 import { runOnlyOnWidth } from "./support/projectGuard";
@@ -90,7 +91,8 @@ test.describe("Scenario A: Marinara (no CHEESE step) @390x844", () => {
     await page.getByRole("button", { name: /切り終わる/ }).click();
 
     await expect(page.locator(".result-panel")).toBeVisible();
-    const cutCard = page.locator(".cut-evaluation-summary");
+    // P10: the CUT evaluation is the カット section of the 「点数の内訳」.
+    const cutCard = breakdownSection(await openScoreBreakdown(page), "cut");
     await expect(cutCard).toBeVisible();
     await expect(cutCard).toContainText("カット");
   });
@@ -138,7 +140,7 @@ test.describe("Scenario B: Margherita (full-step recipe, regression) @390x844", 
     await page.getByRole("button", { name: /切り終わる/ }).click();
 
     await expect(page.locator(".result-panel")).toBeVisible();
-    await expect(page.locator(".cut-evaluation-summary")).toContainText("カット");
+    await expect(breakdownSection(await openScoreBreakdown(page), "cut")).toContainText("カット");
   });
 });
 

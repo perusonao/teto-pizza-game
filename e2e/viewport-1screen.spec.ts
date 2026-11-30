@@ -526,7 +526,9 @@ test.describe("FREE RESULT: real content overflow scrolls .game-screen, never th
     expect(gs.scrollHeight).toBeLessThanOrEqual(gs.clientHeight);
   });
 
-  test("margherita CUT round, every <details> expanded -- CTA stays fixed/reachable, expanded content scrolls above it", async ({
+  // P10 (result screen hierarchy): the result has no <details> any more -- every detail is in the 「点数の内訳」 modal. With
+  // it open, its content scrolls inside the modal; the fixed CTA does not move and the document never scrolls.
+  test("margherita CUT round, 点数の内訳 open -- CTA stays fixed, the modal scrolls inside itself, the page never scrolls", async ({
     page,
   }) => {
     test.setTimeout(60_000);
@@ -534,47 +536,38 @@ test.describe("FREE RESULT: real content overflow scrolls .game-screen, never th
     await playFullMargheritaRound(page);
     await page.waitForTimeout(200);
 
-    await page.evaluate(() => {
-      document.querySelectorAll("details").forEach((d) => ((d as HTMLDetailsElement).open = true));
-    });
-    await page.waitForTimeout(100);
-
-    const gs = await page.evaluate(() => {
-      const el = document.querySelector(".game-screen")!;
-      return { scrollHeight: el.scrollHeight, clientHeight: el.clientHeight, overflowY: getComputedStyle(el).overflowY };
-    });
-    expect(gs.overflowY).toBe("auto");
-    // With every detail block open, content now legitimately exceeds the viewport -- this is
-    // expected (information is not deleted, just re-homed into <details>), the CTA below must
-    // stay reachable regardless.
-    expect(gs.scrollHeight).toBeGreaterThan(gs.clientHeight);
-
+    expect(await page.locator(".result-panel details").count(), "no collapsed rows left on the result").toBe(0);
     const vh = page.viewportSize()!.height;
-    const ctaBeforeScroll = await page.locator(".result-panel__actions").boundingBox();
-    expect(ctaBeforeScroll).not.toBeNull();
-    expect(ctaBeforeScroll!.y + ctaBeforeScroll!.height).toBeLessThanOrEqual(vh + 1);
+    const ctaBefore = await page.locator(".result-panel__actions").boundingBox();
+    expect(ctaBefore).not.toBeNull();
+    expect(ctaBefore!.y + ctaBefore!.height).toBeLessThanOrEqual(vh + 1);
 
-    // Scroll .game-screen to its own end: the fixed CTA must not move, and no real content
-    // (the last <details> block) may render underneath/behind it.
+    await page.getByRole("button", { name: /点数の内訳/ }).click();
+    const dialog = page.getByRole("dialog", { name: "点数の内訳" });
+    await expect(dialog).toBeVisible();
+    const body = await page.evaluate(() => {
+      const el = document.querySelector(".score-breakdown__body")!;
+      return { overflowY: getComputedStyle(el).overflowY };
+    });
+    expect(body.overflowY).toBe("auto");
+    const panel = await dialog.boundingBox();
+    expect(panel!.y).toBeGreaterThanOrEqual(0);
+    expect(panel!.y + panel!.height).toBeLessThanOrEqual(vh + 1);
+
+    // Scroll the modal to its end: its last section is readable, and the document never scrolled.
     await page.evaluate(() => {
-      const el = document.querySelector(".game-screen")!;
+      const el = document.querySelector(".score-breakdown__body")!;
       el.scrollTo(0, el.scrollHeight);
     });
-    await page.waitForTimeout(100);
+    await expect(dialog.locator(".score-breakdown__section").last()).toBeInViewport();
+    let state = await pageScrollState(page);
+    expect(state.docScrollHeight).toBeLessThanOrEqual(state.innerHeight);
 
-    const ctaAfterScroll = await page.locator(".result-panel__actions").boundingBox();
-    expect(ctaAfterScroll).not.toBeNull();
-    expect(Math.round(ctaAfterScroll!.y)).toBe(Math.round(ctaBeforeScroll!.y));
-
-    const lastDetailsBottom = await page.evaluate(() => {
-      const details = document.querySelectorAll(".result-panel details");
-      const last = details[details.length - 1];
-      return last.getBoundingClientRect().bottom;
-    });
-    expect(lastDetailsBottom).toBeLessThanOrEqual(ctaAfterScroll!.y + 1);
-
-    // The document itself still never scrolled to get here.
-    const finalState = await pageScrollState(page);
-    expect(finalState.docScrollHeight).toBeLessThanOrEqual(finalState.innerHeight);
+    await dialog.getByRole("button", { name: "閉じる" }).click();
+    await expect(dialog).toHaveCount(0);
+    const ctaAfter = await page.locator(".result-panel__actions").boundingBox();
+    expect(Math.round(ctaAfter!.y)).toBe(Math.round(ctaBefore!.y));
+    state = await pageScrollState(page);
+    expect(state.docScrollHeight).toBeLessThanOrEqual(state.innerHeight);
   });
 });
