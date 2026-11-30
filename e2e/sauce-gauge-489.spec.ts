@@ -1,12 +1,14 @@
 import { expect, test, type Page } from "@playwright/test";
-import { completeDoughStep, startFreshMargherita } from "./gestures";
+import { completeDoughStep, startFreshMargherita, startLunchRushMission } from "./gestures";
+import { DM_A, dinnerSave, openDinnerDetail, openWithSave } from "./support/dinner";
 import { base, openWith } from "./support/familyTray";
 import { startTargetlessFreeCook } from "./support/startFreeCook";
 
 /**
- * Issue #489 Phase 2: the remaining-sauce gauge on the SAUCE step. Measures that it sits to the right
- * of the pizza, inside the viewport, never overlaps the dough's hit area, and that the pizza box is the
- * same with and without it (the gauge is out of flow). Viewport comes from the project (390x844 / 360x800).
+ * Issue #489 / #885 P6: the remaining-sauce gauge on the SAUCE step. Measures that it is a
+ * labelled, wider gauge beside the pizza with a deliberate screen-edge margin, never overlaps
+ * the dough's hit area, and does not move while draining. Viewport comes from the project
+ * (390x844 / 360x800).
  */
 const GAUGE = ".sauce-remaining-gauge";
 const SHOT_DIR = process.env.GAUGE_SHOT_DIR;
@@ -19,6 +21,16 @@ async function startSauceStep(page: Page) {
   await expect(page.locator(".pizza-dough--interactive")).toBeVisible();
 }
 
+async function expectP6GaugeAppearance(page: Page) {
+  const gauge = page.locator(GAUGE);
+  await expect(gauge).toBeVisible();
+  await expect(page.locator(".sauce-remaining-gauge__label")).toHaveText("ソース");
+  await expect(gauge).toHaveCSS("background-color", "rgb(255, 248, 229)");
+  const box = (await gauge.boundingBox())!;
+  expect(box.width).toBeCloseTo(22, 0);
+  expect(box.height).toBeCloseTo(104, 0);
+}
+
 test("gauge is right of the pizza, in view, and drains while holding", async ({ page }, info) => {
   await startSauceStep(page);
   const gauge = page.locator(GAUGE);
@@ -29,9 +41,9 @@ test("gauge is right of the pizza, in view, and drains while holding", async ({ 
   const g = (await gauge.boundingBox())!;
   const vw = page.viewportSize()!.width;
   expect(g.x).toBeGreaterThanOrEqual(dough.x + dough.width - 1); // right of the pizza
-  expect(g.x + g.width).toBeLessThanOrEqual(vw); // inside the viewport
-  expect(g.width).toBeLessThanOrEqual(14);
-  expect(g.height).toBeLessThanOrEqual(96);
+  expect(g.x - (dough.x + dough.width)).toBeGreaterThanOrEqual(8); // recognisable gap beside the pizza
+  expect(vw - (g.x + g.width)).toBeGreaterThanOrEqual(8); // deliberate screen-edge margin
+  await expectP6GaugeAppearance(page);
   // it must not intercept touches: a point on the gauge hits something that is not the gauge
   const hit = await page.evaluate(
     ([x, y]) => document.elementFromPoint(x, y)?.closest(".sauce-remaining-gauge") !== null,
@@ -52,10 +64,49 @@ test("gauge is right of the pizza, in view, and drains while holding", async ({ 
   expect(Math.abs(after - mid)).toBeLessThanOrEqual(8); // commit keeps the value (no flicker back to full)
   if (SHOT_DIR) await page.screenshot({ path: `${SHOT_DIR}/${info.project.name}-drained.png` });
 
-  // pizza box unchanged by the gauge's presence
+  // The selected-state pizza box stays put while the remaining quantity changes.
   const dough2 = (await page.locator(".pizza-dough--interactive").boundingBox())!;
   expect(dough2.width).toBeCloseTo(dough.width, 0);
   expect(dough2.x).toBeCloseTo(dough.x, 0);
+});
+
+test("the unexplained red fallback is absent until a sauce is selected", async ({ page }) => {
+  const { width, height } = page.viewportSize()!;
+  await openWith(
+    page,
+    width,
+    height,
+    base(["tomato-sauce", "olive-oil", "pesto", "fromage-blanc-sauce", "doubanjiang", "curry-ketchup", "sour-cream"]),
+  );
+  await startTargetlessFreeCook(page);
+  await completeDoughStep(page);
+  await page.getByRole("button", { name: /次へ/ }).click();
+  // Targetless Free Cook has no recipe sauce to preselect: there must be no fallback bar in
+  // this reachable unselected state.
+  await expect(page.locator(GAUGE)).toHaveCount(0);
+  await expect(page.locator(".sauce-remaining-gauge__label")).toHaveCount(0);
+
+  await page.getByRole("button", { name: /トマトソース/ }).click();
+  await expectP6GaugeAppearance(page);
+  await expect(page.locator(".sauce-remaining-gauge__fill")).toHaveCSS("background-color", "rgb(199, 59, 46)");
+});
+
+test("special order uses the same P6 gauge appearance", async ({ page }) => {
+  await openWithSave(page, dinnerSave([...DM_A]), "?dinnerDuration=900");
+  await openDinnerDetail(page, /特別注文 1/);
+  await page.getByRole("button", { name: /スタート/ }).click();
+  await completeDoughStep(page);
+  await page.locator(".prepare-bake-bar").getByRole("button", { name: /次へ/ }).click();
+  await page.getByRole("button", { name: /トマトソース/ }).click();
+  await expectP6GaugeAppearance(page);
+});
+
+test("Lunch Rush uses the same P6 gauge appearance", async ({ page }) => {
+  await startLunchRushMission(page, 900);
+  await completeDoughStep(page);
+  await page.getByRole("button", { name: /次へ/ }).click();
+  await page.getByRole("button", { name: /トマトソース/ }).click();
+  await expectP6GaugeAppearance(page);
 });
 
 test("gauge disappears after leaving the SAUCE step", async ({ page }) => {
@@ -157,9 +208,9 @@ test("gauge colour follows the selected sauce; an empty sauce and the pizza-wide
   expect(await fillColor()).toBe("rgb(107, 142, 61)"); // pesto #6b8e3d
   await select(/オリーブオイル/);
   expect(await fillColor()).toBe("rgb(233, 217, 160)"); // olive oil #e9d9a0 (pale)
-  // contrast: the track is darker than the cream stage and the pale fill carries its own outline
+  // contrast: the track is a light neutral and the pale fill carries its own outline
   const track = await gauge.evaluate((el) => getComputedStyle(el).backgroundColor);
-  expect(track).toMatch(/^rgba\(60, 40, 20/);
+  expect(track).toBe("rgb(255, 248, 229)");
   expect(await fill.evaluate((el) => getComputedStyle(el).boxShadow)).not.toBe("none");
 
   // drain tomato and pesto completely: pizza total 2.0 reached
