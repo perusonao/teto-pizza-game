@@ -82,7 +82,9 @@ export function ScoreBreakdownModal({ sections, onClose }: { sections: readonly 
             閉じる
           </button>
         </div>
-        <div className="score-breakdown__body">
+        {/* Codex review (PR #947): the scrolling body is focusable (and in the Tab cycle), so a keyboard user can reach and
+            scroll to the last section when the content is taller than the screen. */}
+        <div className="score-breakdown__body" tabIndex={0} role="region" aria-labelledby="score-breakdown-title" data-testid="score-breakdown-body">
           {sections.map((section) => (
             <section
               key={section.id}

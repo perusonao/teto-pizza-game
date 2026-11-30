@@ -124,10 +124,15 @@ describe("P10 main screen (order)", () => {
     const dialog = screen.getByRole("dialog", { name: "点数の内訳" });
     const close = within(dialog).getByRole("button", { name: "閉じる" });
     expect(close).toHaveFocus();
-    // The only focusable control is 「閉じる」: Tab and Shift+Tab stay on it.
+    // The cycle is 「閉じる」 -> the scrolling body (focusable, so the keyboard can scroll it) -> 「閉じる」, both ways.
+    const body = screen.getByTestId("score-breakdown-body");
+    expect(body).toHaveAttribute("tabindex", "0");
+    fireEvent.keyDown(window, { key: "Tab", shiftKey: true });
+    expect(body).toHaveFocus();
     fireEvent.keyDown(window, { key: "Tab" });
     expect(close).toHaveFocus();
-    fireEvent.keyDown(window, { key: "Tab", shiftKey: true });
+    body.focus();
+    fireEvent.keyDown(window, { key: "Tab" });
     expect(close).toHaveFocus();
     // Everything outside the dialog -- the CTAs included -- is inert.
     const next = screen.getByRole("button", { name: /次の注文へ/, hidden: true });
