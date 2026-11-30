@@ -92,6 +92,7 @@ test.describe("注文ボード (shop model)", () => {
 
     // funghi lacks mushroom: no start button, the shortage and its cost, and a Shop link.
     const funghi = card(page, "funghi");
+    await expect(funghi.getByText("見習いのメニュー", { exact: true })).toBeVisible();
     await expect(funghi).toHaveAttribute("data-readiness", "BUYABLE");
     await expect(funghi.getByRole("button", { name: /この注文を作る/ })).toHaveCount(0);
     await expect(funghi.getByTestId("order-card-shortage")).toContainText("マッシュルーム");
