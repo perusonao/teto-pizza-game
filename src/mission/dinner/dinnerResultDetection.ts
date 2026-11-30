@@ -12,7 +12,7 @@ import {
 import { evaluateFreeCookCompletion } from "../../logic/discovery/freeCook";
 import { matchDiscovery, type RecipeDiscoveryTarget } from "../../logic/discovery/matcher";
 import { signatureOfPizza } from "../../logic/discovery/signature";
-import type { QualityStars } from "../../logic/scoring";
+import type { QualityStars, ScoreBreakdown } from "../../logic/scoring";
 import { computeScoringV2, toLegacyScoreBreakdown } from "../../logic/scoringV2";
 import { isDiscovered, type DexState } from "../../state/dex";
 import { consumePizzaInventory, type InventoryState } from "../../state/inventory";
@@ -223,6 +223,31 @@ function isValidMinimumStars(value: unknown): value is QualityStars {
   return typeof value === "number" && Number.isInteger(value) && value >= 1 && value <= 5;
 }
 
+/**
+ * The one scoring call a Dinner target pizza is rated with (Scoring 2.0 -> the legacy breakdown), shared by the classifier
+ * and the result screen's 「点数の内訳」 (P10), so both always read the same numbers. `sauceScore` is Scoring 2.0's Sauce
+ * component, or `null` when it is unavailable.
+ */
+export function scoreDinnerPizza(recipe: Recipe, pizza: PizzaState): { score: ScoreBreakdown; sauceScore: number | null } {
+  const v2 = computeScoringV2(recipe, pizza);
+  return {
+    score: toLegacyScoreBreakdown(v2, pizza.bakeResult, recipe.bakeTarget),
+    sauceScore: v2.components.sauce.available ? v2.components.sauce.score : null,
+  };
+}
+
+/**
+ * P10: the score of a pizza the result view rates (a passed target, or one below the ★ minimum) -- `null` for every other
+ * view, so an unnamed / unrated pizza never gets a number on screen. Display only.
+ */
+export function dinnerRatedScore(view: DinnerAttemptView, pizza: PizzaState): { score: ScoreBreakdown; sauceScore: number | null } | null {
+  const rated =
+    view.category === "TARGET_PASS" || (view.category === "QUALITY_FAIL" && view.failure.kind === "BELOW_MINIMUM_STARS");
+  if (!rated) return null;
+  const recipe = getRecipe(view.recipeId);
+  return recipe ? scoreDinnerPizza(recipe, pizza) : null;
+}
+
 function classify(
   input: DinnerAttemptInput,
   plan: DinnerBakePlan,
@@ -242,7 +267,7 @@ function classify(
     if (completion.status === "FAILED") {
       return { category: "QUALITY_FAIL", recipeId: recipe.id, failure: { kind: "COMPLETION_GATE", completion } };
     }
-    const score = toLegacyScoreBreakdown(computeScoringV2(recipe, pizza), pizza.bakeResult, recipe.bakeTarget);
+    const { score } = scoreDinnerPizza(recipe, pizza);
     if (score.stars >= minimumStars) {
       return { category: "TARGET_PASS", recipeId: recipe.id, stars: score.stars, totalScore: score.total, minimumStars };
     }

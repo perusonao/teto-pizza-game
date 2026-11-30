@@ -61,6 +61,8 @@ import { discoveryRevealOrder } from "../state/discoveryReveal";
 import type { ReferencePizza } from "../data/referencePizza";
 import { getPlayerReferencePizza } from "../data/playerReference";
 import { buildQuantityNote } from "../data/quantityMessages";
+import { buildResultBreakdownSections } from "../logic/resultBreakdownSections";
+import { dinnerRatedScore } from "../mission/dinner/dinnerResultDetection";
 import type { SauceMetrics } from "../logic/sauceField";
 import type { SauceReferenceShadowScore } from "../logic/referenceScoring";
 import type { SauceDeposit } from "../state/pizzaState";
@@ -609,6 +611,9 @@ export function GameScreen({
   const dinnerPlaying = dinnerRun?.status === "PLAYING";
   const dinnerTitleJa = dinnerRun ? (getDinnerMission(dinnerRun.missionId)?.display.titleJa ?? "特別注文") : "";
   const isDinnerResult = dinnerSession !== null && state.phase === "RESULT";
+  // P10: the ★ / total / 内訳 of a rated Dinner pizza, from the classifier's own scoring call (display only).
+  const dinnerRated =
+    isDinnerResult && dinnerSession?.lastResult ? dinnerRatedScore(dinnerSession.lastResult, state.pizza) : null;
   const dinnerReferenceRecipe = dinnerReferenceId ? (getRecipe(dinnerReferenceId as RecipeId) ?? null) : null;
   const dinnerReferencePizza = dinnerReferenceId ? getReferencePizza(dinnerReferenceId) : null;
 
@@ -1346,6 +1351,15 @@ export function GameScreen({
           completed={dinnerRun.completedRecipeIds.length}
           total={dinnerRun.targetRecipeIds.length}
           onNext={dinnerUi.onNextPizza}
+          score={dinnerRated?.score ?? null}
+          breakdownSections={buildResultBreakdownSections({
+            score: dinnerRated?.score ?? null,
+            sauceScore: dinnerRated?.sauceScore ?? null,
+            cutEvaluation: state.cutState.evaluation,
+          })}
+          bakeState={state.bakeState}
+          bakeLevel5={resultBakeLevel5}
+          cookingTimeMs={state.cookingTiming?.completedMs ?? null}
         />
       )}
 
@@ -1427,6 +1441,7 @@ export function GameScreen({
           panShapeNoticeJa={state.freeCook ? panShapeNoticeJa(state.pizza) : null}
           trialNoticeNumber={state.freeCook && state.lastTrialAttempt?.kind === "DUPLICATE" ? state.lastTrialAttempt.number : null}
           onShowHint={state.freeCook ? onRetryWithHint : undefined}
+          cookingTimeMs={state.cookingTiming?.completedMs ?? null}
         />
       )}
 

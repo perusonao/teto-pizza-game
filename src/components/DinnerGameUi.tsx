@@ -7,6 +7,11 @@ import type { DinnerRunState } from "../mission/dinner/dinnerRun";
 import type { DinnerSettlementView } from "../mission/dinner/dinnerSession";
 import { dinnerAttemptCopy, dinnerLastPizzaLabel, dinnerTargetRowItems, formatDinnerClock } from "../state/dinnerView";
 import { ReferenceThumbnail } from "./ReferenceThumbnail";
+import tetoImg from "../assets/characters/teto.webp";
+import type { BakeLevel5, BakeState } from "../logic/bake";
+import type { ScoreBreakdown } from "../logic/scoring";
+import type { BreakdownSection } from "../logic/resultBreakdownSections";
+import { ResultBadges, ResultStarsScore, ScoreBreakdownButton } from "./ResultSummaryParts";
 
 /**
  * Dinner Mission DM-3 (Issue #242, ported from PR #243) / DM-3R-2 (Issue #250): the in-game Dinner
@@ -111,38 +116,70 @@ export function DinnerTargetRow({
 /**
  * DM-3R-2: one finished pizza's result (run still PLAYING), then on to the next pizza. Reads only
  * the presentation-safe `DinnerAttemptView` -- an anonymous ORIGINAL has nothing to name.
+ *
+ * P10: the same hierarchy as the order result -- small Teto with the verdict line, the big ★ + total, a chip row (the
+ * run's progress), the small bake badge with the cooking time, then 「次のピザを作る」. ★ / total / 「点数の内訳」 are shown
+ * only for a pizza the view itself rates (a target that passed, or one below the ★ minimum); an ORIGINAL / non-target /
+ * invalid pizza shows none, so nothing about an unnamed pizza is disclosed. There is no per-pizza reward (the run settles
+ * at its end), so the modal has no 報酬 section here.
  */
 export function DinnerAttemptResultPanel({
   view,
   completed,
   total,
   onNext,
+  score = null,
+  breakdownSections = [],
+  bakeState = null,
+  bakeLevel5 = null,
+  cookingTimeMs = null,
 }: {
   view: DinnerAttemptView;
   completed: number;
   total: number;
   onNext: () => void;
+  /** P10: `state.score` of this pizza (display only). */
+  score?: ScoreBreakdown | null;
+  /** P10: the 「点数の内訳」 sections (総合 / カット) for a rated pizza. */
+  breakdownSections?: readonly BreakdownSection[];
+  bakeState?: BakeState | null;
+  bakeLevel5?: BakeLevel5 | null;
+  cookingTimeMs?: number | null;
 }) {
   const copy = dinnerAttemptCopy(view);
+  const ratedStars =
+    view.category === "TARGET_PASS"
+      ? view.stars
+      : view.category === "QUALITY_FAIL" && view.failure.kind === "BELOW_MINIMUM_STARS"
+        ? view.failure.stars
+        : null;
   return (
     <div
       className={`mission-serve-panel dinner-attempt dinner-attempt--${copy.tone}${copy.tone === "fail" ? " mission-serve-panel--failed" : ""}`}
       data-testid="dinner-attempt-result"
       data-category={view.category}
     >
-      <p className="dinner-attempt__title" role="status">
-        {copy.tone === "success" ? `${"\u{2714}\u{FE0F}"} ` : ""}
-        {copy.titleJa}
-      </p>
+      <div className="result-teto dinner-attempt__teto" data-testid="result-teto">
+        <img className="result-teto__portrait" src={tetoImg} alt="てっちゃん" />
+        <p className="result-teto__bubble dinner-attempt__title" role="status">
+          {copy.tone === "success" ? `${"\u{2714}\u{FE0F}"} ` : ""}
+          {copy.titleJa}
+        </p>
+      </div>
+      {ratedStars !== null && <ResultStarsScore stars={ratedStars} total={score ? score.total : null} />}
       <p className="dinner-attempt__line">{copy.lineJa}</p>
       {copy.gapJa && (
         <p className="dinner-attempt__gap" data-testid="dinner-attempt-gap">
           {copy.gapJa}
         </p>
       )}
-      <p className="dinner-attempt__progress">
-        完成 {completed} / {total}
-      </p>
+      <div className="result-chips">
+        <p className="result-chip dinner-attempt__progress">
+          完成 {completed} / {total}
+        </p>
+      </div>
+      <ResultBadges bakeState={bakeState} bakeLevel5={bakeLevel5} cookingTimeMs={cookingTimeMs} />
+      {ratedStars !== null && <ScoreBreakdownButton sections={breakdownSections} />}
       <button type="button" className="cta-button cta-button--primary" onClick={onNext}>
         次のピザを作る {"→"}
       </button>

@@ -20,6 +20,7 @@ import { createEmptyPizza, type PizzaState } from "../../state/pizzaState";
 import { getDinnerMission, type DinnerMissionDefinition } from "./dinnerMission";
 import { dinnerRunReducer, startDinnerRun, type DinnerRunState } from "./dinnerRun";
 import {
+  dinnerRatedScore,
   dinnerAttemptView,
   dinnerBakePlanView,
   planDinnerBake,
@@ -808,5 +809,30 @@ describe("Issue #256: a CUT waived for a Completion-Gate bake failure (D-R / D-P
       }
     }
     expect(checked).toBeGreaterThan(2_000);
+  });
+});
+
+describe("P10: dinnerRatedScore (result screen ★ / total / 内訳)", () => {
+  it("reads the classifier's own numbers for a passed target and for one below the ★ minimum", () => {
+    const pass = resolved(resolveDinnerAttempt(input(runOf(DM_A), pizzaFor("funghi"))));
+    if (pass.classification.category !== "TARGET_PASS") throw new Error("expected TARGET_PASS");
+    const passView = dinnerAttemptView(pass.classification, DEX);
+    expect(dinnerRatedScore(passView, pizzaFor("funghi"))!.score.total).toBe(pass.classification.totalScore);
+    expect(dinnerRatedScore(passView, pizzaFor("funghi"))!.score.stars).toBe(pass.classification.stars);
+
+    const pizza = fourStarPizza("funghi");
+    const fail = resolved(resolveDinnerAttempt(input(runOf(DM_A), pizza, { minimumStars: 5 })));
+    if (fail.classification.category !== "QUALITY_FAIL" || fail.classification.failure.kind !== "BELOW_MINIMUM_STARS")
+      throw new Error("expected BELOW_MINIMUM_STARS");
+    const failView = dinnerAttemptView(fail.classification, DEX);
+    expect(dinnerRatedScore(failView, pizza)!.score.total).toBe(fail.classification.failure.totalScore);
+  });
+
+  it("is null for every unrated view, so an unnamed pizza never gets a number", () => {
+    const pizza = pizzaFor("funghi");
+    expect(dinnerRatedScore({ category: "ORIGINAL" }, pizza)).toBeNull();
+    expect(dinnerRatedScore({ category: "INVALID_PIZZA", reason: "UNDERBAKED" }, pizza)).toBeNull();
+    expect(dinnerRatedScore({ category: "NON_TARGET", recipeId: "marinara" as RecipeId, nameJa: "マリナーラ" }, pizza)).toBeNull();
+    expect(dinnerRatedScore({ category: "DUPLICATE_TARGET", recipeId: "funghi" as RecipeId, nameJa: "フンギ" }, pizza)).toBeNull();
   });
 });

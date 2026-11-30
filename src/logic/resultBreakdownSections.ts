@@ -1,0 +1,204 @@
+import type { ScoreBreakdown } from "./scoring";
+import type { CutEvaluation } from "./cut/types";
+import type { PitzCredit } from "./pitzReward";
+import { EFFICIENCY_TIER_LABEL_JA, formatCookingTime, type CookingEfficiencyCredit } from "./efficiency";
+import { orderConditionLabelJa, type OrderCredit } from "../state/orderBoard";
+import type { ReputationGain } from "./progression/shopProgression";
+import type { StepTimingRow } from "./cookingTimingDisplay";
+import { STEP_LABEL } from "../data/makingStepLabels";
+
+/**
+ * P10 (UI review §5.4, Owner-approved direction 2026-11-29): the 「点数の内訳」 modal's content as plain data. The modal
+ * (../components/ScoreBreakdownModal.tsx) renders whatever sections this returns, in order, and knows nothing about
+ * scoring. Scoring 3.0 replaces this builder (or its inputs) and the modal stays as it is.
+ *
+ * Display only: every number here is read from an already-computed snapshot (`score`, `cutEvaluation`, `pitzCredit`,
+ * `efficiencyCredit`, `orderCredit`, `reputationGain`). Nothing is recomputed, and CUT is never folded into the total,
+ * the stars or the reward.
+ */
+
+export type BreakdownSectionId = "total" | "cut" | "reward";
+
+export interface BreakdownBar {
+  readonly key: string;
+  readonly labelJa: string;
+  /** 0-100. */
+  readonly value: number;
+}
+
+export interface BreakdownRow {
+  readonly key: string;
+  readonly labelJa: string;
+  readonly valueJa: string;
+  /** A total line (drawn a little stronger). */
+  readonly emphasis?: boolean;
+  /** A detail line under the row above it (drawn indented). */
+  readonly sub?: boolean;
+  /** A note shown directly under this row, always visible. */
+  readonly noteJa?: string;
+  readonly testId?: string;
+}
+
+export interface BreakdownSection {
+  readonly id: BreakdownSectionId;
+  readonly titleJa: string;
+  /** The section's own headline value (e.g. 「60点」), shown beside the title. */
+  readonly headlineJa?: string;
+  readonly bars?: readonly BreakdownBar[];
+  readonly rows?: readonly BreakdownRow[];
+  /** Always-visible notes (never collapsed). */
+  readonly notesJa?: readonly string[];
+}
+
+/** The two CUT notes (Owner copy, always shown in the CUT section). */
+export const CUT_SEPARATE_NOTE_JA = "※総合スコアとは別の評価です";
+export const CUT_REFERENCE_NOTE_JA = "切り分けの上手さの参考スコア。ピースが均等なほど高くなります";
+/** The 手際ボーナス note (Owner copy, always shown under that row). */
+export const EFFICIENCY_BONUS_NOTE_JA = "調理が速いと付くボーナス（最大+10）。出来栄えが高いほど効きます";
+
+/** 「具材の数」: recipe-required ingredient presence and purity blended for display (unchanged from the old 具材 row). */
+export function ingredientFeedbackScore(score: ScoreBreakdown): number {
+  return score.matchScore * 0.7 + score.ingredientScore * 0.3;
+}
+
+export interface ResultBreakdownInput {
+  score: ScoreBreakdown | null;
+  /** Scoring 2.0 Sauce component (0-100) or `null` when unavailable (the bar is omitted, never fabricated). */
+  sauceScore: number | null;
+  quantityNoteJa?: string | null;
+  cutEvaluation?: CutEvaluation | null;
+  pitzCredit?: PitzCredit | null;
+  efficiencyCredit?: CookingEfficiencyCredit | null;
+  orderCredit?: OrderCredit | null;
+  reputationGain?: ReputationGain | null;
+  stepTimingRows?: readonly StepTimingRow[];
+  /** 「メニュー入りボーナス」 (shop promotions that add identified recipes to the menu). */
+  menuEntryBonusPitz?: number;
+  /** Shop / legacy wording of the discovery bonus row. */
+  discoveryBonusLabelJa?: string;
+}
+
+const pct = (v: number) => Math.round(v * 100);
+
+function totalSection(input: ResultBreakdownInput): BreakdownSection | null {
+  const { score, sauceScore } = input;
+  if (!score) return null;
+  const bars: BreakdownBar[] = [];
+  if (sauceScore !== null) bars.push({ key: "sauce", labelJa: "ソース", value: Math.round(sauceScore) });
+  bars.push({ key: "ingredients", labelJa: "具材の数", value: Math.round(ingredientFeedbackScore(score)) });
+  bars.push({ key: "placement", labelJa: "並べ方", value: Math.round(score.placementScore) });
+  bars.push({ key: "bake", labelJa: "焼き", value: Math.round(score.bakeScore) });
+  return {
+    id: "total",
+    titleJa: "総合",
+    headlineJa: `${Math.round(score.total)}点`,
+    bars,
+    ...(input.quantityNoteJa ? { notesJa: [input.quantityNoteJa] } : {}),
+  };
+}
+
+function cutSection(cut: CutEvaluation | null | undefined): BreakdownSection | null {
+  if (!cut) return null;
+  const slicesJa =
+    cut.actualPieceCount !== cut.requestedSliceCount
+      ? `${cut.actualPieceCount}等分（目標 ${cut.requestedSliceCount}等分）`
+      : `${cut.actualPieceCount}等分`;
+  return {
+    id: "cut",
+    titleJa: "カット",
+    headlineJa: `${Math.round(cut.cutScore)}点`,
+    rows: [
+      { key: "count", labelJa: "ピースの数", valueJa: `${pct(cut.countCorrectness)}（${slicesJa}）` },
+      { key: "uniformity", labelJa: "均等さ", valueJa: String(pct(cut.uniformity)) },
+      { key: "center", labelJa: "中心", valueJa: String(pct(cut.centerAccuracy)) },
+      { key: "completeness", labelJa: "切り分け", valueJa: String(pct(cut.completeness)) },
+    ],
+    notesJa: [CUT_SEPARATE_NOTE_JA, CUT_REFERENCE_NOTE_JA],
+  };
+}
+
+/** The Pitz the round paid in total (quality + bonuses), the same sum the main screen's chip shows. */
+export function resultTotalPitz(input: ResultBreakdownInput): number | null {
+  const { pitzCredit, efficiencyCredit, orderCredit } = input;
+  if (!pitzCredit) return null;
+  const orderBonusPitz = orderCredit ? orderCredit.stageBonusPitz + orderCredit.conditionBonusPitz : 0;
+  return (
+    pitzCredit.earnedPitz +
+    pitzCredit.discoveryBonusPitz +
+    (efficiencyCredit?.bonusPitz ?? 0) +
+    (input.menuEntryBonusPitz ?? 0) +
+    orderBonusPitz
+  );
+}
+
+function rewardSection(input: ResultBreakdownInput): BreakdownSection | null {
+  const { pitzCredit, efficiencyCredit, orderCredit, reputationGain } = input;
+  if (!pitzCredit) return null;
+  const menuEntryBonusPitz = input.menuEntryBonusPitz ?? 0;
+  const orderBonusPitz = orderCredit ? orderCredit.stageBonusPitz + orderCredit.conditionBonusPitz : 0;
+  const rows: BreakdownRow[] = [
+    { key: "base", labelJa: "基本報酬", valueJa: `${pitzCredit.baseReward} Pitz` },
+    { key: "multiplier", labelJa: "出来栄え倍率", valueJa: `×${pitzCredit.multiplier.toFixed(2)}` },
+  ];
+  if (pitzCredit.discoveryBonusPitz > 0)
+    rows.push({ key: "discovery", labelJa: input.discoveryBonusLabelJa ?? "初回発見ボーナス", valueJa: `+${pitzCredit.discoveryBonusPitz} Pitz` });
+  if (menuEntryBonusPitz > 0) rows.push({ key: "menu-entry", labelJa: "メニュー入りボーナス", valueJa: `+${menuEntryBonusPitz} Pitz` });
+  if (orderCredit && orderCredit.stageBonusPitz > 0)
+    rows.push({
+      key: "stage",
+      labelJa: `段階ボーナス（第${orderCredit.recipeStage}段階 ×${orderCredit.stageMultiplier.toFixed(2)}）`,
+      valueJa: `+${orderCredit.stageBonusPitz} Pitz`,
+      testId: "pitz-row-stage",
+    });
+  if (efficiencyCredit) {
+    rows.push({
+      key: "efficiency",
+      labelJa: "手際ボーナス",
+      valueJa: efficiencyCredit.replacedByTimeCondition ? "時間条件に置き換え" : `+${efficiencyCredit.bonusPitz} Pitz`,
+      noteJa: EFFICIENCY_BONUS_NOTE_JA,
+      testId: efficiencyCredit.replacedByTimeCondition ? "pitz-row-efficiency-replaced" : "pitz-row-efficiency",
+    });
+    rows.push({
+      key: "cooking-time",
+      labelJa: "調理時間",
+      valueJa: `${formatCookingTime(efficiencyCredit.cookingTimeMs)}（手際: ${EFFICIENCY_TIER_LABEL_JA[efficiencyCredit.tier]}）`,
+      sub: true,
+    });
+    for (const row of input.stepTimingRows ?? [])
+      rows.push({ key: `step-${row.step}`, labelJa: STEP_LABEL[row.step], valueJa: formatCookingTime(row.elapsedMs), sub: true });
+  }
+  if (orderCredit?.condition)
+    rows.push({
+      key: "condition",
+      labelJa: `条件ボーナス「${orderConditionLabelJa(orderCredit.condition)}」（${orderCredit.conditionMet ? "達成" : "未達"}）`,
+      valueJa: orderCredit.conditionMet
+        ? `+${orderCredit.conditionBonusPitz} Pitz・評判 +${orderCredit.conditionReputation}`
+        : `+${orderCredit.conditionBonusPitz} Pitz`,
+      ...(orderCredit.conditionMet ? {} : { noteJa: "未達でも基本報酬は入ります" }),
+      testId: "pitz-row-condition",
+    });
+  rows.push({ key: "total", labelJa: "合計", valueJa: `+${resultTotalPitz(input)} Pitz`, emphasis: true, testId: "pitz-row-total" });
+  rows.push({
+    key: "balance",
+    labelJa: "所持Pitz",
+    valueJa: `${pitzCredit.balanceBefore} → ${pitzCredit.balanceAfter + (efficiencyCredit?.bonusPitz ?? 0) + menuEntryBonusPitz + orderBonusPitz}`,
+    sub: true,
+  });
+  if (reputationGain && reputationGain.gained > 0)
+    rows.push({
+      key: "reputation",
+      labelJa: "評判",
+      valueJa: `+${reputationGain.gained}（${reputationGain.before} → ${reputationGain.after}）`,
+      emphasis: true,
+      testId: "pitz-row-reputation",
+    });
+  const notesJa = pitzCredit.earnedPitz === 0 ? ["出来栄えが基準に届かず、今回はPitzを獲得できませんでした。"] : undefined;
+  return { id: "reward", titleJa: "報酬", rows, ...(notesJa ? { notesJa } : {}) };
+}
+
+/** The modal's sections in display order; a section with nothing to show is left out. */
+export function buildResultBreakdownSections(input: ResultBreakdownInput): BreakdownSection[] {
+  return [totalSection(input), cutSection(input.cutEvaluation), rewardSection(input)].filter(
+    (s): s is BreakdownSection => s !== null,
+  );
+}

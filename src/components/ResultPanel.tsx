@@ -1,5 +1,5 @@
 import type { ScoreBreakdown } from "../logic/scoring";
-import { BAKE_LEVEL5_LABEL, BAKE_STATE_LABEL, isNearMiss, type BakeLevel5, type BakeState } from "../logic/bake";
+import type { BakeLevel5, BakeState } from "../logic/bake";
 import type { PitzCredit } from "../logic/pitzReward";
 import { EFFICIENCY_TIER_LABEL_JA, formatCookingTime, type CookingEfficiencyCredit } from "../logic/efficiency";
 import { orderConditionLabelJa, type OrderCredit } from "../state/orderBoard";
@@ -26,6 +26,8 @@ import type { ResearchPointGain } from "../state/gameReducer";
 import { ResearchPointsResultLine } from "./ResearchPointsNote";
 import { shopCopy, SHOP_COPY_ACTIVE } from "../logic/progression/shopCopy";
 import { nextRankAbove, rankForReputation, rankLabel } from "../logic/progression/shopRank";
+import { buildResultBreakdownSections, ingredientFeedbackScore, resultTotalPitz } from "../logic/resultBreakdownSections";
+import { BakeBadge, ResultBadges, ResultStarsScore, ResultTetoLine, ScoreBreakdownButton } from "./ResultSummaryParts";
 import { identifiedAwaitingCopy, type StageOpeningView } from "../logic/progression/shopStageView";
 import type { MenuEntryNotice } from "../state/gameReducer";
 
@@ -185,40 +187,15 @@ interface ResultPanelProps {
   /** Cooking Techniques TQ-1D (SSOT P5): the techniques discovered in this round (handed over by the screen),
    *  shown before the recipe on a finished pizza. Omitted / null / empty renders nothing. */
   techniqueReveal?: readonly TechniqueId[] | null;
+  /** P10: this round's cooking time (`cookingTiming.completedMs`), shown as a small chip beside the bake badge on the
+   *  order / practice result. `efficiencyCredit.cookingTimeMs` wins when present (the same number on an order). */
+  cookingTimeMs?: number | null;
 }
 
 const MAX_STARS = 5;
 
 /** #346 S4: the Research ORIGINAL lead. One string for every original kind; says only that no new recipe was found. */
 export const RESEARCH_ORIGINAL_LEAD_COPY = "まだ新しいレシピは見つかっていません";
-
-const BAKE_STATE_ICON: Record<BakeState, string> = {
-  raw: "\u{1F4A7}",
-  perfect: "✅",
-  burnt: "\u{1F525}",
-};
-
-/** Issue #481: the 5-level badge icon (JUST = gold star, near-miss = arrow toward the gauge side the needle
- *  landed on). Unset levels fall back to the 3-level icon. The label text is unchanged and carries the meaning. */
-const BAKE_LEVEL5_ICON: Partial<Record<BakeLevel5, string>> = {
-  just: "⭐",
-  underdone: "⬅️",
-  overdone: "➡️",
-};
-
-function bakeBadgeClass(bakeState: BakeState, level: BakeLevel5 | null | undefined): string {
-  const tone = level === "just" ? " result-panel__bake-badge--just" : isNearMiss(level) ? " result-panel__bake-badge--near" : "";
-  return `result-panel__bake-badge result-panel__bake-badge--${bakeState}${tone}`;
-}
-
-function BakeBadgeText({ bakeState, level }: { bakeState: BakeState; level: BakeLevel5 | null | undefined }) {
-  const icon = (level && BAKE_LEVEL5_ICON[level]) ?? BAKE_STATE_ICON[bakeState];
-  return (
-    <>
-      <span aria-hidden="true">{icon}</span> 焼き加減: {level ? BAKE_LEVEL5_LABEL[level] : BAKE_STATE_LABEL[bakeState]}
-    </>
-  );
-}
 
 /**
  * Small feedback rows shown under the headline stars/score. "具材" blends recipe-required-
@@ -227,9 +204,6 @@ function BakeBadgeText({ bakeState, level }: { bakeState: BakeState; level: Bake
  * testing. "ソース" (Sauce) is intentionally not part of this table -- `ScoreBreakdown` has no
  * field for it (see `sauceScore` prop above), so it is rendered as its own row below instead.
  */
-function ingredientFeedbackScore(score: ScoreBreakdown): number {
-  return score.matchScore * 0.7 + score.ingredientScore * 0.3;
-}
 
 const FEEDBACK_ROWS: Array<{ key: string; label: string; value: (score: ScoreBreakdown) => number }> = [
   { key: "ingredients", label: "具材", value: ingredientFeedbackScore },
@@ -292,6 +266,7 @@ export function ResultPanel({
   postDiscovery = null,
   onResearchNext,
   techniqueReveal = null,
+  cookingTimeMs = null,
 }: ResultPanelProps) {
   useRevealOpenedResultDetail();
   // #346 S4: with a valid Research Target no near/far line is ever shown (Research ORIGINAL contract).
@@ -376,9 +351,7 @@ export function ResultPanel({
           )}
           {failedTrialNoticeText && <p className="original-pizza__trial-notice">{failedTrialNoticeText}</p>}
           {bakeState && (
-            <p className={bakeBadgeClass(bakeState, bakeLevel5)}>
-              <BakeBadgeText bakeState={bakeState} level={bakeLevel5} />
-            </p>
+            <BakeBadge bakeState={bakeState} level={bakeLevel5} />
           )}
         </div>
         {/* Issue #676 (C1): the same 「💡 ヒントを見る」 row an ORIGINAL card has (same condition: a Free Cook round with a hint
@@ -485,9 +458,7 @@ export function ResultPanel({
             </ul>
           )}
           {bakeState && (
-            <p className={bakeBadgeClass(bakeState, bakeLevel5)}>
-              <BakeBadgeText bakeState={bakeState} level={bakeLevel5} />
-            </p>
+            <BakeBadge bakeState={bakeState} level={bakeLevel5} />
           )}
           {/* Discovery 3.0 PR-1: a static, recipe-independent line about the player's own sauce. It never depends on
               `discovery` (the lead above and this card are byte-identical for every original outcome). */}
@@ -532,6 +503,151 @@ export function ResultPanel({
         ) : (
           actions
         )}
+      </div>
+    );
+  }
+
+  // P10 (UI review §5.4, Owner-approved direction 2026-11-29): the order / practice result (and legacy's guided result,
+  // which shares the common parts) is one screen without scrolling -- small Teto + one bubble line, the big ★ + total, a
+  // chip row (評判 / Pitz), the small bake badge with the cooking time beside it, NEW BEST! only when it was set, then the
+  // CTAs. Every detail (score axes, CUT, reward math, condition bonus, step times) lives in the 「点数の内訳」 modal. The
+  // free-cook (menu development) result below is untouched (PR #930's state). Display only: no number is recomputed.
+  if (!freeCook) {
+    const serviceMenuEntryBonusPitz = menuEntries?.bonusPitz ?? 0;
+    const breakdownInput = {
+      score,
+      sauceScore,
+      quantityNoteJa,
+      cutEvaluation,
+      pitzCredit,
+      efficiencyCredit,
+      orderCredit,
+      reputationGain: practice ? null : reputationGain,
+      stepTimingRows,
+      menuEntryBonusPitz: serviceMenuEntryBonusPitz,
+      discoveryBonusLabelJa: shopCopy("初回発見ボーナス", "メニュー開発ボーナス"),
+    };
+    const sections = buildResultBreakdownSections(breakdownInput);
+    const servicePitz = practice ? null : resultTotalPitz(breakdownInput);
+    const reputationShown = !practice && reputationGain && reputationGain.gained > 0 ? reputationGain : null;
+    const promoted =
+      reputationShown !== null && rankForReputation(reputationShown.after).level > rankForReputation(reputationShown.before).level;
+    const shownTimeMs = efficiencyCredit?.cookingTimeMs ?? cookingTimeMs;
+    return (
+      <div className="result-panel result-panel--service" data-testid="result-service">
+        <TechniqueReveal techniqueIds={techniqueReveal} />
+        <ResultTetoLine textJa={headingJa} />
+        <ResultStarsScore stars={score.stars} total={score.total} />
+
+        {practice ? (
+          <div className="result-practice" data-testid="result-practice">
+            <p className="result-practice__text">{"\u{1F9D1}\u{200D}\u{1F373}"} 練習なので、Pitz・評判は入りません</p>
+            <p className="result-practice__sub">Pitz と評判は「注文を受ける」から入ります</p>
+          </div>
+        ) : (
+          (reputationShown || servicePitz !== null) && (
+            <div className="result-chips" data-testid="result-chips">
+              {reputationShown && (
+                <p className="result-chip result-chip--reputation" data-testid="result-reputation" aria-live="polite">
+                  <span aria-hidden="true">{"\u{2B50}"}</span> 評判 <strong>+{reputationShown.gained}</strong>
+                </p>
+              )}
+              {servicePitz !== null && (
+                <p className="result-chip result-chip--pitz" data-testid="result-pitz">
+                  <strong>+{servicePitz}</strong> Pitz
+                </p>
+              )}
+            </div>
+          )
+        )}
+
+        <ResultBadges bakeState={bakeState} bakeLevel5={bakeLevel5} cookingTimeMs={shownTimeMs} />
+
+        {(justDiscovered || justGotNewBest) && (
+          <p className={`discovered-banner${justGotNewBest ? " discovered-banner--best" : ""}`} aria-live="polite">
+            {justDiscovered
+              ? `✨ ${recipeNameJa}${shopCopy("を発見しました！", "を新メニューとして開発しました！")}`
+              : `\u{1F31F} NEW BEST!`}
+          </p>
+        )}
+
+        {/* B案 Phase 2b / 3b: a promotion is an event of its own -- it stays on the main screen with what it opened. */}
+        {promoted && reputationShown && (
+          <div className="result-reputation result-reputation--promotion">
+            <p className="result-reputation__chapter-up" data-testid="result-rank-up">
+              {"\u{1F389}"} {rankLabel(rankForReputation(reputationShown.after))}に昇格しました！
+            </p>
+            {stageOpening && (
+              <ul className="result-stage-opening" data-testid="result-stage-opening">
+                {(stageOpening.newRecipeCount > 0 || stageOpening.waitingRecipeCount > 0) && (
+                  <li className="result-stage-opening__item" data-stage-opening="recipes">
+                    {"\u{1F355}"} 新しいメニューを開発できるようになった：<strong>{stageOpening.newRecipeCount}品</strong>
+                    {stageOpening.waitingRecipeCount > 0 && (
+                      <span className="result-stage-opening__waiting" data-stage-opening="waiting">
+                        ／あと<strong>{stageOpening.waitingRecipeCount}品</strong>は材料の入荷待ち
+                        {stageOpening.waitingArrivalReputations.length > 0 &&
+                          `（評判${stageOpening.waitingArrivalReputations.join("・")}で入荷）`}
+                      </span>
+                    )}
+                  </li>
+                )}
+                {stageOpening.materialNamesJa.length > 0 && (
+                  <li className="result-stage-opening__item" data-stage-opening="materials">
+                    {"\u{1F9FA}"} 新しい材料が入荷：
+                    {stageOpening.materialNamesJa.map((name, i) => (
+                      <span key={name} className="material-unlock-notice__name">
+                        {name}
+                        {i < stageOpening.materialNamesJa.length - 1 ? "・" : ""}
+                      </span>
+                    ))}
+                  </li>
+                )}
+                {stageOpening.enteredRecipeNamesJa.length > 0 && (
+                  <li className="result-stage-opening__item" data-stage-opening="entered">
+                    {"\u{1F4CB}"} お店が大きくなって、メニューに追加：{stageOpening.enteredRecipeNamesJa.join("・")}
+                    {menuEntries && (
+                      <span className="result-stage-opening__bonus">
+                        （メニュー開発ボーナス +{menuEntries.bonusPitz} Pitz・評判 +{menuEntries.reputation}）
+                      </span>
+                    )}
+                  </li>
+                )}
+              </ul>
+            )}
+          </div>
+        )}
+
+        {researchPointGain && <ResearchPointsResultLine gain={researchPointGain} />}
+
+        {materialUnlockNotice && stageOpening && stageOpening.materialNamesJa.length > 0 && onOpenShop && (
+          <div className="material-unlock-notice material-unlock-notice--cta-only">
+            <button type="button" className="material-unlock-notice__cta" onClick={onOpenShop}>
+              {"\u{1F6D2}"} お店へ
+            </button>
+          </div>
+        )}
+        {materialUnlockNotice && !(stageOpening && stageOpening.materialNamesJa.length > 0) && (
+          <div className="material-unlock-notice" aria-live="polite">
+            <p className="material-unlock-notice__message">
+              {MATERIAL_UNLOCK_NOTICE_LEAD_JA}
+              {materialUnlockNotice.namesJa.map((name, i) => (
+                <span key={materialUnlockNotice.ingredientIds[i]} className="material-unlock-notice__name">
+                  {name}
+                  {i < materialUnlockNotice.namesJa.length - 1 ? "・" : ""}
+                </span>
+              ))}
+            </p>
+            {onOpenShop && (
+              <button type="button" className="material-unlock-notice__cta" onClick={onOpenShop}>
+                {"\u{1F6D2}"} お店へ
+              </button>
+            )}
+          </div>
+        )}
+
+        <ScoreBreakdownButton sections={sections} />
+
+        {actions}
       </div>
     );
   }
@@ -642,9 +758,7 @@ export function ResultPanel({
           </p>
         )}
         {bakeState && !isDiscoveryResult && (
-          <p className={bakeBadgeClass(bakeState, bakeLevel5)}>
-            <BakeBadgeText bakeState={bakeState} level={bakeLevel5} />
-          </p>
+          <BakeBadge bakeState={bakeState} level={bakeLevel5} />
         )}
         {quantityNoteJa && <p className="result-panel__quantity-note">{quantityNoteJa}</p>}
       </div>
