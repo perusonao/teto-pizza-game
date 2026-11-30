@@ -761,10 +761,12 @@ describe("HOME/GAME separation (Issue #24)", () => {
       tick(2_000);
       await completeCutStepIfPresent(user);
 
-      await screen.findByText(/スムーズ/);
-      const details = document.querySelector(".cooking-timing-summary");
+      // P10: the per-step times are rows of the 「点数の内訳」 modal's 報酬 section.
+      await user.click(await screen.findByRole("button", { name: /点数の内訳/ }));
+      const details = screen.getByRole("dialog", { name: "点数の内訳" });
+      expect(details).toHaveTextContent(/スムーズ/);
       const rows = Object.fromEntries(
-        Array.from(details?.querySelectorAll(".cooking-timing-summary__row") ?? []).map((row) => [
+        Array.from(details.querySelectorAll('[data-row^="step-"]')).map((row) => [
           row.querySelector("dt")?.textContent,
           row.querySelector("dd")?.textContent,
         ]),
@@ -775,7 +777,8 @@ describe("HOME/GAME separation (Issue #24)", () => {
       expect(rows["ソース"]).toBe("0:03");
       expect(rows["チーズ"]).toBe("0:02");
       expect(rows["具材"]).toBe("0:05");
-      expect(details?.querySelector("summary")).toHaveTextContent("0:14");
+      expect(details.querySelector('[data-row="cooking-time"]')).toHaveTextContent("0:14");
+      expect(screen.getByTestId("result-cooking-time")).toHaveTextContent("0:14");
     } finally {
       vi.useRealTimers();
     }
@@ -888,9 +891,12 @@ describe("HOME/GAME separation (Issue #24)", () => {
     // Pizza Cutting 1.0 Phase 4B: bismarck is now CUT-eligible -- its RESULT now DOES show the
     // CUT evaluation card (positive case; regression for the "non-CUT recipe" case moved to
     // ResultPanel.test.tsx/cookingProfiles.test.ts/gameReducer.cutStep.test.ts as noted above).
-    const cutCard = document.querySelector(".cut-evaluation-summary");
+    // P10: the CUT evaluation is the カット section of the 「点数の内訳」 modal.
+    await user.click(screen.getByRole("button", { name: /点数の内訳/ }));
+    const cutCard = document.querySelector('[data-breakdown-section="cut"]');
     expect(cutCard).toBeInTheDocument();
     expect(cutCard).toHaveTextContent(/カット/);
+    await user.click(screen.getByRole("button", { name: "閉じる" }));
 
     // Gameplay UX PR-D (RESULT 1-Screen 2.0): end-to-end wiring check -- GameScreen's own
     // `isFreeResultScreen` flag reaches PizzaStage as `resultCompact` once RESULT/DISCOVERED is
@@ -943,7 +949,9 @@ describe("HOME/GAME separation (Issue #24)", () => {
     await completeCutStepIfPresent(user);
 
     expect(screen.getByRole("button", { name: "もう一度つくる" })).toBeInTheDocument();
-    const cutCard = document.querySelector(".cut-evaluation-summary");
+    // P10: the CUT evaluation is the カット section of the 「点数の内訳」 modal.
+    await user.click(screen.getByRole("button", { name: /点数の内訳/ }));
+    const cutCard = document.querySelector('[data-breakdown-section="cut"]');
     expect(cutCard).toBeInTheDocument();
     expect(cutCard).toHaveTextContent(/カット/);
     expect(cutCard).toHaveTextContent(/点/);

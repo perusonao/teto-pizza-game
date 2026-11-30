@@ -213,11 +213,12 @@ async function advanceThroughMakingSteps(user: ReturnType<typeof userEvent.setup
   await selectAndTapPizza(user, "たまご", 50, 65);
 }
 
-// Gameplay UX PR-C (Timing Transparency): 調理時間 moved from `.pitz-credit-summary__row` into
-// its own always-visible `.cooking-timing-summary` headline (a `<details>`'s own `<summary>` when
-// per-step rows exist -- the real-production shape -- see ResultPanel.tsx) -- reads the
-// elapsed-time text out of that headline's own `<strong>`, no dt/dd row anymore.
+// Gameplay UX PR-C (Timing Transparency) / P10: a free-cook (menu development) result keeps 調理時間 as the
+// `.cooking-timing-summary` headline (its `<strong>`); the order / practice / guided result shows it as the small
+// `result-cooking-time` chip beside the bake badge. Reads whichever this result has.
 function readDisplayedCookingTime(): string {
+  const chip = document.querySelector('[data-testid="result-cooking-time"]');
+  if (chip) return chip.textContent?.match(/\d+:\d{2}/)?.[0] ?? "";
   const timing = document.querySelector(".cooking-timing-summary");
   if (!timing) throw new Error("Cooking Time summary missing from RESULT");
   return timing.querySelector("strong")?.textContent ?? "";

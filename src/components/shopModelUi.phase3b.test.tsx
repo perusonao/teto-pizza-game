@@ -118,7 +118,7 @@ describe("RESULT: the promotion banner lists what the stage opened", () => {
     expect(screen.getAllByText(/アンチョビ/)).toHaveLength(1);
     expect(screen.getByRole("button", { name: /お店へ/ })).toBeInTheDocument();
     // The entry bonus is part of this round's Pitz.
-    expect(screen.getByText(/今回の獲得/)).toHaveTextContent("+150 Pitz");
+    expect(screen.getByTestId("result-pitz")).toHaveTextContent("+150 Pitz");
   });
 
   it("stage 4 (Owner 2026-11-27): developable now and waiting for materials are counted apart -- 8品／あと4品（評判275で入荷）", () => {
