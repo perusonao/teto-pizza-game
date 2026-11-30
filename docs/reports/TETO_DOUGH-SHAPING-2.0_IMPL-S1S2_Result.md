@@ -50,6 +50,7 @@
 
 ## 3. 変更した既存テスト
 - `src/components/PizzaStage.doughStretch.test.tsx`・`src/components/PizzaStage.squarePan.test.tsx`・`src/screens/GameScreen.doughStatus.test.tsx`：legacy の生地（放射ストレッチ・四角の STEP 1/2・SMALL/READY/LARGE の文言）を検証するテストなので、リポジトリの慣例どおり `../test/legacyProgression` で legacy に固定した。**中身の期待値は変えていない。削除・skip・緩和なし**。shop モードの同等の検証は新規の `PizzaStage.dough2.test.tsx` に書いた
+- `e2e/pinsa-oval-dough.spec.ts`（CI の WebKit shard 2/3 で検出）：shop モードの DOUGH 工程では、生地の縁をタップして広げる legacy の操作 `stretchOval` が効かず、また目安リングを旧クラス `.dough-target-guide` で探していた。新しい目標リングにも `dough-target-guide` クラスを付け（これが DOUGH の目安リングそのもの）、`stretchOval` は新しい生地のときだけ共通ヘルパー `completeDough2Step` を使うようにした。legacy の経路と期待値（楕円で `preserveAspectRatio="none"`、丸では属性なし）は不変
 - `e2e/gestures.ts` の `completeDoughStep`：新しい生地（`dough2-canvas` がある時）は「タップ 5 回→外へ 8 方向になでる」を「次へ」が押せるまで続ける。legacy は従来どおり。長押しは使わないので、ページの時計を止めたテストでも動く
 
 ## 4. テスト
