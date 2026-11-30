@@ -147,19 +147,27 @@ describe("ResultPanel: 条件の達成／未達と条件ボーナスの行", () 
     ...over,
   });
 
+  // P10: the condition result is the 条件ボーナス row of the 「点数の内訳」 modal's 報酬 section; the main screen shows the total.
+  const openBreakdown = () => {
+    fireEvent.click(screen.getByRole("button", { name: /点数の内訳/ }));
+    return screen.getByRole("dialog", { name: "点数の内訳" });
+  };
+
   it("達成: 条件行・段階ボーナス・条件ボーナスの内訳、合計に含める", () => {
     result(credit({}));
-    expect(screen.getByTestId("result-order-condition")).toHaveTextContent("条件「★3 以上で提供」：達成！ +30 Pitz・評判 +1");
-    expect(screen.getByTestId("pitz-row-stage")).toHaveTextContent("段階ボーナス（第2段階 ×1.10）+10 Pitz");
-    expect(screen.getByTestId("pitz-row-condition")).toHaveTextContent("条件ボーナス（達成）+30 Pitz");
-    expect(screen.getByText(/今回の獲得/)).toHaveTextContent("+146 Pitz"); // 100 + 6 + 10 + 30
-    expect(screen.getByText("0 → 146")).toBeInTheDocument();
+    expect(screen.getByTestId("result-pitz")).toHaveTextContent("+146 Pitz"); // 100 + 6 + 10 + 30
+    const dialog = openBreakdown();
+    expect(within(dialog).getByTestId("pitz-row-stage")).toHaveTextContent("段階ボーナス（第2段階 ×1.10）+10 Pitz");
+    expect(within(dialog).getByTestId("pitz-row-condition")).toHaveTextContent("条件ボーナス「★3 以上で提供」（達成）+30 Pitz・評判 +1");
+    expect(within(dialog).getByTestId("pitz-row-total")).toHaveTextContent("+146 Pitz");
+    expect(within(dialog).getByText("0 → 146")).toBeInTheDocument();
   });
 
   it("未達: 基本報酬は入ったことを示し、条件ボーナスは +0", () => {
     result(credit({ conditionMet: false, conditionBonusPitz: 0, conditionReputation: 0 }));
-    expect(screen.getByTestId("result-order-condition")).toHaveTextContent("未達（基本報酬は入りました）");
-    expect(screen.getByTestId("pitz-row-condition")).toHaveTextContent("条件ボーナス（未達）+0 Pitz");
+    const row = within(openBreakdown()).getByTestId("pitz-row-condition");
+    expect(row).toHaveTextContent("条件ボーナス「★3 以上で提供」（未達）+0 Pitz");
+    expect(row).toHaveTextContent("未達でも基本報酬は入ります");
   });
 
   it("時間条件: 手際ボーナスは条件に置き換え", () => {
@@ -170,17 +178,19 @@ describe("ResultPanel: 条件の達成／未達と条件ボーナスの行", () 
       cookingTimeMs: 30_000,
       replacedByTimeCondition: true,
     } as never);
-    expect(screen.getByTestId("pitz-row-efficiency-replaced")).toHaveTextContent("時間条件に置き換え");
+    expect(within(openBreakdown()).getByTestId("pitz-row-efficiency-replaced")).toHaveTextContent("時間条件に置き換え");
   });
 
   it("条件なし・orderCredit なし（legacy 等）は従来どおり", () => {
     result(null);
+    openBreakdown();
     expect(screen.queryByTestId("result-order-condition")).toBeNull();
     expect(screen.queryByTestId("pitz-row-stage")).toBeNull();
     expect(screen.queryByTestId("pitz-row-condition")).toBeNull();
     cleanup();
     result(credit({ recipeStage: 1, stageMultiplier: 1, stageBonusPitz: 0, condition: null, conditionMet: null, conditionBonusPitz: 0, conditionReputation: 0 }));
-    expect(screen.queryByTestId("result-order-condition")).toBeNull();
+    openBreakdown();
+    expect(screen.queryByTestId("pitz-row-condition")).toBeNull();
     expect(screen.queryByTestId("pitz-row-stage")).toBeNull();
   });
 });

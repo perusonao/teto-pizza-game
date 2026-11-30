@@ -56,6 +56,9 @@ export const CUT_REFERENCE_NOTE_JA = "切り分けの上手さの参考スコア
 /** The 手際ボーナス note (Owner copy, always shown under that row). */
 export const EFFICIENCY_BONUS_NOTE_JA = "調理が速いと付くボーナス（最大+10）。出来栄えが高いほど効きます";
 
+/** Shown when a CUT step row is listed: the 調理時間 total excludes it. */
+export const CUT_TIME_EXCLUDED_NOTE_JA = "※「調理時間」にカットの時間は含みません";
+
 /** 「具材の数」: recipe-required ingredient presence and purity blended for display (unchanged from the old 具材 row). */
 export function ingredientFeedbackScore(score: ScoreBreakdown): number {
   return score.matchScore * 0.7 + score.ingredientScore * 0.3;
@@ -133,7 +136,18 @@ export function resultTotalPitz(input: ResultBreakdownInput): number | null {
 
 function rewardSection(input: ResultBreakdownInput): BreakdownSection | null {
   const { pitzCredit, efficiencyCredit, orderCredit, reputationGain } = input;
-  if (!pitzCredit) return null;
+  const reputationRow: BreakdownRow | null =
+    reputationGain && reputationGain.gained > 0
+      ? {
+          key: "reputation",
+          labelJa: "評判",
+          valueJa: `+${reputationGain.gained}（${reputationGain.before} → ${reputationGain.after}）`,
+          emphasis: true,
+          testId: "pitz-row-reputation",
+        }
+      : null;
+  // No Pitz credit (practice, a special order): only a reputation gain, if any, is listed.
+  if (!pitzCredit) return reputationRow ? { id: "reward", titleJa: "報酬", rows: [reputationRow] } : null;
   const menuEntryBonusPitz = input.menuEntryBonusPitz ?? 0;
   const orderBonusPitz = orderCredit ? orderCredit.stageBonusPitz + orderCredit.conditionBonusPitz : 0;
   const rows: BreakdownRow[] = [
@@ -164,8 +178,17 @@ function rewardSection(input: ResultBreakdownInput): BreakdownSection | null {
       valueJa: `${formatCookingTime(efficiencyCredit.cookingTimeMs)}（手際: ${EFFICIENCY_TIER_LABEL_JA[efficiencyCredit.tier]}）`,
       sub: true,
     });
-    for (const row of input.stepTimingRows ?? [])
-      rows.push({ key: `step-${row.step}`, labelJa: STEP_LABEL[row.step], valueJa: formatCookingTime(row.elapsedMs), sub: true });
+    const steps = input.stepTimingRows ?? [];
+    steps.forEach((row, i) =>
+      rows.push({
+        key: `step-${row.step}`,
+        labelJa: STEP_LABEL[row.step],
+        valueJa: formatCookingTime(row.elapsedMs),
+        sub: true,
+        // Audit §8: CUT is timed per step but never summed into 調理時間 -- said once, under the last step row.
+        ...(i === steps.length - 1 && steps.some((r) => r.step === "CUT") ? { noteJa: CUT_TIME_EXCLUDED_NOTE_JA } : {}),
+      }),
+    );
   }
   if (orderCredit?.condition)
     rows.push({
@@ -184,14 +207,7 @@ function rewardSection(input: ResultBreakdownInput): BreakdownSection | null {
     valueJa: `${pitzCredit.balanceBefore} → ${pitzCredit.balanceAfter + (efficiencyCredit?.bonusPitz ?? 0) + menuEntryBonusPitz + orderBonusPitz}`,
     sub: true,
   });
-  if (reputationGain && reputationGain.gained > 0)
-    rows.push({
-      key: "reputation",
-      labelJa: "評判",
-      valueJa: `+${reputationGain.gained}（${reputationGain.before} → ${reputationGain.after}）`,
-      emphasis: true,
-      testId: "pitz-row-reputation",
-    });
+  if (reputationRow) rows.push(reputationRow);
   const notesJa = pitzCredit.earnedPitz === 0 ? ["出来栄えが基準に届かず、今回はPitzを獲得できませんでした。"] : undefined;
   return { id: "reward", titleJa: "報酬", rows, ...(notesJa ? { notesJa } : {}) };
 }

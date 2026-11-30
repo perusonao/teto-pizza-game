@@ -1,7 +1,7 @@
 import "../test/legacyProgression";
 import "@testing-library/jest-dom/vitest";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { ResultPanel } from "./ResultPanel";
 import userEvent from "@testing-library/user-event";
 import { buildMaterialUnlockNotice } from "../state/materialEntitlement";
@@ -62,6 +62,16 @@ function baseProps() {
   };
 }
 
+/** P10: the score / CUT / reward / timing details now live in the 「点数の内訳」 modal (closed by default). */
+function openBreakdown(): HTMLElement {
+  fireEvent.click(screen.getByRole("button", { name: /点数の内訳/ }));
+  return screen.getByRole("dialog", { name: "点数の内訳" });
+}
+
+function rewardRow(dialog: HTMLElement, key: string): HTMLElement {
+  return dialog.querySelector(`[data-breakdown-section="reward"] [data-row="${key}"]`) as HTMLElement;
+}
+
 afterEach(() => {
   cleanup();
 });
@@ -77,21 +87,24 @@ describe("ResultPanel", () => {
 
   it("renders a ソース (Sauce) feedback row when sauceScore is available", () => {
     render(<ResultPanel {...baseProps()} sauceScore={42} />);
-    expect(screen.getByText("ソース")).toBeInTheDocument();
-    expect(screen.getByText("42")).toBeInTheDocument();
+    const dialog = openBreakdown();
+    expect(within(dialog).getByText("ソース")).toBeInTheDocument();
+    expect(dialog.querySelector('[data-bar="sauce"] .score-bar__value')).toHaveTextContent("42");
   });
 
   it("omits the ソース row rather than fabricating a number when sauceScore is null", () => {
     render(<ResultPanel {...baseProps()} sauceScore={null} />);
-    expect(screen.queryByText("ソース")).not.toBeInTheDocument();
+    const dialog = openBreakdown();
+    expect(within(dialog).queryByText("ソース")).not.toBeInTheDocument();
   });
 
-  it("still renders the legacy 具材/配置/焼き rows alongside ソース, collapsed by default", () => {
+  it("P10: renders the 具材の数/並べ方/焼き axes alongside ソース in the 内訳 modal, closed by default", () => {
     render(<ResultPanel {...baseProps()} sauceScore={42} />);
-    expect(screen.getByText("具材")).toBeInTheDocument();
-    expect(screen.getByText("配置")).toBeInTheDocument();
-    expect(screen.getByText("焼き")).toBeInTheDocument();
-    expect(document.querySelector(".result-panel__details")).not.toHaveAttribute("open");
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    const dialog = openBreakdown();
+    expect(within(dialog).getByText("具材の数")).toBeInTheDocument();
+    expect(within(dialog).getByText("並べ方")).toBeInTheDocument();
+    expect(within(dialog).getByText("焼き")).toBeInTheDocument();
   });
 
   it("renders the headline total/stars from score, unaffected by sauceScore", () => {
@@ -122,17 +135,19 @@ describe("ResultPanel", () => {
 
   it("renders the Pitz credit summary when provided", () => {
     render(<ResultPanel {...baseProps()} pitzCredit={basePitzCredit({ earnedPitz: 42 })} />);
-    expect(screen.getByText(/\+42 Pitz/)).toBeInTheDocument();
+    expect(screen.getByTestId("result-pitz")).toHaveTextContent("+42 Pitz");
   });
 
   it("omits the Pitz credit summary for a Mission round (pitzCredit null)", () => {
     render(<ResultPanel {...baseProps()} pitzCredit={null} />);
     expect(screen.queryByText(/今回の獲得/)).not.toBeInTheDocument();
+    expect(screen.queryByTestId("result-pitz")).not.toBeInTheDocument();
   });
 
-  it("shows a zero-Pitz explanatory note when earnedPitz is 0", () => {
+  it("shows a zero-Pitz explanatory note when earnedPitz is 0 (in the 報酬 section)", () => {
     render(<ResultPanel {...baseProps()} pitzCredit={basePitzCredit({ earnedPitz: 0 })} />);
-    expect(screen.getByText(/今回はPitzを獲得できませんでした/)).toBeInTheDocument();
+    expect(screen.getByTestId("result-pitz")).toHaveTextContent("+0 Pitz");
+    expect(within(openBreakdown()).getByText(/今回はPitzを獲得できませんでした/)).toBeInTheDocument();
   });
 
   // Progression 2.0 I4b-4: the NEW MATERIAL notice (replaces EP4's retired Starter Grant notice).
@@ -205,7 +220,7 @@ describe("ResultPanel", () => {
     };
   }
 
-  it("renders the Efficiency bonus (手際ボーナス) into the total/balance when provided, without duplicating 調理時間/手際 (moved to .cooking-timing-summary, Gameplay UX PR-C)", () => {
+  it("renders the Efficiency bonus (手際ボーナス) into the total/balance when provided", () => {
     render(
       <ResultPanel
         {...baseProps()}
@@ -213,18 +228,16 @@ describe("ResultPanel", () => {
         efficiencyCredit={baseEfficiencyCredit()}
       />,
     );
-    expect(screen.getByText("手際ボーナス")).toBeInTheDocument();
-    expect(screen.getByText("+6 Pitz")).toBeInTheDocument();
-    // Headline total and the balance arrow both include the bonus on top of earnedPitz/balanceAfter.
-    expect(screen.getByText(/\+48 Pitz/)).toBeInTheDocument();
-    expect(screen.getByText(/148/)).toBeInTheDocument();
-    // 調理時間/手際 no longer appear as their own dt/dd rows inside the Pitz breakdown.
-    const pitzBreakdown = document.querySelector(".pitz-credit-summary__details");
-    expect(pitzBreakdown).not.toHaveTextContent("調理時間");
-    expect(pitzBreakdown?.querySelector("dt")?.textContent).not.toBe("手際");
+    // The main chip and the 合計 / 所持Pitz rows both include the bonus on top of earnedPitz/balanceAfter.
+    expect(screen.getByTestId("result-pitz")).toHaveTextContent("+48 Pitz");
+    const dialog = openBreakdown();
+    expect(rewardRow(dialog, "efficiency")).toHaveTextContent("手際ボーナス");
+    expect(rewardRow(dialog, "efficiency")).toHaveTextContent("+6 Pitz");
+    expect(rewardRow(dialog, "total")).toHaveTextContent("+48 Pitz");
+    expect(rewardRow(dialog, "balance")).toHaveTextContent("100 → 148");
   });
 
-  it("omits the Efficiency bonus row when bonusPitz is 0", () => {
+  it("P10: a 0 bonus still lists 手際ボーナス (+0 Pitz) with its always-visible note", () => {
     render(
       <ResultPanel
         {...baseProps()}
@@ -232,7 +245,9 @@ describe("ResultPanel", () => {
         efficiencyCredit={baseEfficiencyCredit({ tier: "NORMAL", bonusRate: 0, bonusPitz: 0 })}
       />,
     );
-    expect(screen.queryByText("手際ボーナス")).not.toBeInTheDocument();
+    const row = rewardRow(openBreakdown(), "efficiency");
+    expect(row).toHaveTextContent("+0 Pitz");
+    expect(row).toHaveTextContent("調理が速いと付くボーナス（最大+10）。出来栄えが高いほど効きます");
   });
 
   it("omits the Efficiency bonus row when efficiencyCredit is null/omitted (Mission round, or no timing data)", () => {
@@ -261,49 +276,43 @@ describe("ResultPanel", () => {
     expect(screen.queryByText(/\+10 Pitz/)).not.toBeInTheDocument();
   });
 
-  // Gameplay UX PR-C (Timing Transparency, Fresh Audit §5/§6): a short, always-visible Tier 1
-  // elapsed-time line plus a Tier 2 native <details> per-step breakdown, standalone from the
-  // Pitz card above (no duplication -- see the tests above).
-  describe("Timing Transparency (.cooking-timing-summary)", () => {
-    it("renders the elapsed-time headline and 手際 tier when efficiencyCredit is provided, as a default-closed <details> when step rows exist", () => {
+  // P10: the cooking time is a small chip beside the bake badge; the 手際 tier and the per-step times are rows of the
+  // 報酬 section in the 内訳 modal.
+  describe("Timing Transparency (cooking time chip + 内訳 rows)", () => {
+    it("renders the elapsed time as a main-screen chip and the 手際 tier in the 内訳", () => {
       render(
         <ResultPanel
           {...baseProps()}
+          pitzCredit={basePitzCredit()}
           efficiencyCredit={baseEfficiencyCredit()}
           stepTimingRows={[{ step: "DOUGH", elapsedMs: 8_000 }]}
         />,
       );
-      const timing = document.querySelector(".cooking-timing-summary");
-      expect(timing).toBeInTheDocument();
-      expect(timing?.tagName).toBe("DETAILS");
-      expect(timing).not.toHaveAttribute("open");
-      expect(timing).toHaveTextContent("調理時間");
-      expect(timing).toHaveTextContent("0:42");
-      expect(timing).toHaveTextContent("手際");
-      expect(timing).toHaveTextContent("スムーズ");
+      expect(screen.getByTestId("result-cooking-time")).toHaveTextContent("調理時間 0:42");
+      const row = rewardRow(openBreakdown(), "cooking-time");
+      expect(row).toHaveTextContent("調理時間");
+      expect(row).toHaveTextContent("0:42");
+      expect(row).toHaveTextContent("手際");
+      expect(row).toHaveTextContent("スムーズ");
     });
 
-    it("omits the Timing summary entirely when efficiencyCredit is null/omitted (Mission round)", () => {
+    it("omits the cooking time entirely when neither efficiencyCredit nor cookingTimeMs is given (Mission round)", () => {
       render(<ResultPanel {...baseProps()} />);
-      expect(document.querySelector(".cooking-timing-summary")).not.toBeInTheDocument();
+      expect(screen.queryByTestId("result-cooking-time")).not.toBeInTheDocument();
     });
 
-    // Defensive/test-only case: a real FREE round with a finalized efficiencyCredit always has
-    // at least one finalized step, but the component must still degrade gracefully (a plain,
-    // non-interactive line, not an emptily-expandable <details>) if it ever happens.
-    it("renders a plain, non-expandable line (not a <details>) when stepTimingRows is empty", () => {
-      render(<ResultPanel {...baseProps()} efficiencyCredit={baseEfficiencyCredit()} stepTimingRows={[]} />);
-      const timing = document.querySelector(".cooking-timing-summary");
-      expect(timing).toBeInTheDocument();
-      expect(timing?.tagName).not.toBe("DETAILS");
-      expect(timing).toHaveTextContent("調理時間");
-      expect(timing).toHaveTextContent("0:42");
+    it("renders the cooking time chip with no step rows when stepTimingRows is empty", () => {
+      render(<ResultPanel {...baseProps()} pitzCredit={basePitzCredit()} efficiencyCredit={baseEfficiencyCredit()} stepTimingRows={[]} />);
+      expect(screen.getByTestId("result-cooking-time")).toHaveTextContent("0:42");
+      const dialog = openBreakdown();
+      expect(dialog.querySelectorAll('[data-row^="step-"]')).toHaveLength(0);
     });
 
-    it("reveals one row per step, in order, once the <details> is opened", () => {
+    it("lists one row per step, in order, in the 内訳", () => {
       render(
         <ResultPanel
           {...baseProps()}
+          pitzCredit={basePitzCredit()}
           efficiencyCredit={baseEfficiencyCredit()}
           stepTimingRows={[
             { step: "DOUGH", elapsedMs: 8_000 },
@@ -312,10 +321,7 @@ describe("ResultPanel", () => {
           ]}
         />,
       );
-      const timing = document.querySelector(".cooking-timing-summary") as HTMLDetailsElement;
-      fireEvent.click(document.querySelector(".cooking-timing-summary__summary") as HTMLElement);
-      expect(timing).toHaveAttribute("open");
-      const rows = timing.querySelectorAll(".cooking-timing-summary__row");
+      const rows = openBreakdown().querySelectorAll('[data-row^="step-"]');
       expect(rows).toHaveLength(3);
       expect(rows[0]).toHaveTextContent("生地");
       expect(rows[0]).toHaveTextContent("0:08");
@@ -325,15 +331,12 @@ describe("ResultPanel", () => {
       expect(rows[2]).toHaveTextContent("0:21");
     });
 
-    // PR-A (Dynamic Cooking Steps): marinara/fugazza/pizza-bianca never have a CHEESE step at
-    // all -- the caller (GameScreen.tsx's `stepTimingRows`) already filters this from the
-    // round's own `cookingProfile.steps`, so this component never receives a CHEESE row for
-    // them. Asserted here at the component level too, since this is the one place a stray
-    // CHEESE row would actually render if ever passed.
+    // PR-A (Dynamic Cooking Steps): a step not passed in stepTimingRows never gets a row (CHEESE for a no-cheese recipe).
     it("never renders a step row that was not passed in stepTimingRows (e.g. CHEESE for a no-cheese recipe)", () => {
       render(
         <ResultPanel
           {...baseProps()}
+          pitzCredit={basePitzCredit()}
           efficiencyCredit={baseEfficiencyCredit()}
           stepTimingRows={[
             { step: "DOUGH", elapsedMs: 8_000 },
@@ -342,7 +345,7 @@ describe("ResultPanel", () => {
           ]}
         />,
       );
-      fireEvent.click(document.querySelector(".cooking-timing-summary__summary") as HTMLElement);
+      expect(openBreakdown().querySelector('[data-row="step-CHEESE"]')).toBeNull();
       expect(screen.queryByText("チーズ")).not.toBeInTheDocument();
     });
 
@@ -351,6 +354,7 @@ describe("ResultPanel", () => {
       render(
         <ResultPanel
           {...baseProps()}
+          pitzCredit={basePitzCredit()}
           efficiencyCredit={baseEfficiencyCredit()}
           stepTimingRows={[
             { step: "DOUGH", elapsedMs: 8_000 },
@@ -359,9 +363,8 @@ describe("ResultPanel", () => {
           ]}
         />,
       );
-      fireEvent.click(document.querySelector(".cooking-timing-summary__summary") as HTMLElement);
-      const timing = document.querySelector(".cooking-timing-summary");
-      expect(timing?.querySelector(".cooking-timing-summary__details")?.textContent).not.toContain("具材");
+      const steps = [...openBreakdown().querySelectorAll('[data-row^="step-"]')].map((r) => r.textContent).join("|");
+      expect(steps).not.toContain("具材");
     });
 
     // Audit §8: CUT time is measured but deliberately excluded from the `調理時間` whole-round
@@ -370,18 +373,20 @@ describe("ResultPanel", () => {
       render(
         <ResultPanel
           {...baseProps()}
+          pitzCredit={basePitzCredit()}
           efficiencyCredit={baseEfficiencyCredit()}
           stepTimingRows={[{ step: "DOUGH", elapsedMs: 8_000 }]}
         />,
       );
-      fireEvent.click(document.querySelector(".cooking-timing-summary__summary") as HTMLElement);
+      openBreakdown();
       expect(screen.queryByText(/カットの時間は含みません/)).not.toBeInTheDocument();
     });
 
-    it("shows the CUT-time disclaimer note when a CUT row is present, after opening the breakdown", () => {
+    it("shows the CUT-time disclaimer note when a CUT row is present", () => {
       render(
         <ResultPanel
           {...baseProps()}
+          pitzCredit={basePitzCredit()}
           efficiencyCredit={baseEfficiencyCredit()}
           stepTimingRows={[
             { step: "DOUGH", elapsedMs: 8_000 },
@@ -389,10 +394,10 @@ describe("ResultPanel", () => {
           ]}
         />,
       );
-      fireEvent.click(document.querySelector(".cooking-timing-summary__summary") as HTMLElement);
-      expect(screen.getByText(/カットの時間は含みません/)).toBeInTheDocument();
-      expect(screen.getByText("カット")).toBeInTheDocument();
-      expect(screen.getByText("0:15")).toBeInTheDocument();
+      const dialog = openBreakdown();
+      expect(within(dialog).getByText(/カットの時間は含みません/)).toBeInTheDocument();
+      expect(dialog.querySelector('[data-row="step-CUT"]')).toHaveTextContent("カット");
+      expect(dialog.querySelector('[data-row="step-CUT"]')).toHaveTextContent("0:15");
     });
   });
 
@@ -413,21 +418,21 @@ describe("ResultPanel", () => {
     };
   }
 
-  it("renders the CUT evaluation summary (score, slice count, and the three player-facing signals) when provided", () => {
+  it("renders the CUT evaluation (score, slice count, and the player-facing signals) in the 内訳 when provided", () => {
     render(<ResultPanel {...baseProps()} cutEvaluation={baseCutEvaluation()} />);
-    expect(screen.getByText(/カット/)).toBeInTheDocument();
-    expect(screen.getByText("96点")).toBeInTheDocument();
-    expect(screen.getByText(/6等分/)).toBeInTheDocument();
-    expect(screen.getByText("均等さ")).toBeInTheDocument();
-    expect(screen.getByText("93")).toBeInTheDocument();
-    expect(screen.getByText("中心")).toBeInTheDocument();
-    expect(screen.getByText("97")).toBeInTheDocument();
-    expect(screen.getByText("切り分け")).toBeInTheDocument();
-    expect(screen.getByText("100")).toBeInTheDocument();
+    const cut = openBreakdown().querySelector('[data-breakdown-section="cut"]') as HTMLElement;
+    expect(cut).toHaveTextContent("カット");
+    expect(cut).toHaveTextContent("96点");
+    expect(cut).toHaveTextContent("6等分");
+    expect(within(cut).getByText("均等さ").parentElement).toHaveTextContent("93");
+    expect(within(cut).getByText("中心").parentElement).toHaveTextContent("97");
+    expect(within(cut).getByText("切り分け").parentElement).toHaveTextContent("100");
+    expect(within(cut).getByText("ピースの数").parentElement).toHaveTextContent("100");
   });
 
   it("never shows raw technical terms (uniformity/centerAccuracy/completeness) as player-facing text", () => {
     render(<ResultPanel {...baseProps()} cutEvaluation={baseCutEvaluation()} />);
+    openBreakdown();
     expect(screen.queryByText(/uniformity/i)).not.toBeInTheDocument();
     expect(screen.queryByText(/centerAccuracy/i)).not.toBeInTheDocument();
     expect(screen.queryByText(/completeness/i)).not.toBeInTheDocument();
@@ -440,47 +445,40 @@ describe("ResultPanel", () => {
         cutEvaluation={baseCutEvaluation({ actualPieceCount: 7, requestedSliceCount: 6 })}
       />,
     );
-    expect(screen.getByText(/7等分/)).toBeInTheDocument();
-    expect(screen.getByText(/目標 6等分/)).toBeInTheDocument();
+    const cut = openBreakdown().querySelector('[data-breakdown-section="cut"]') as HTMLElement;
+    expect(cut).toHaveTextContent("7等分");
+    expect(cut).toHaveTextContent("目標 6等分");
   });
 
-  // Visual Polish 2.0C P1-5 Option B (Fresh Audit §10): the CUT evaluation block collapses
-  // behind a native <details>, default closed, mirroring the existing
-  // `.result-panel__details`「くわしいスコアを見る」pattern -- was the single largest
-  // unconditionally-expanded content contributor pushing the primary CTA below the fold.
-  it("renders the CUT evaluation as a native <details>, default closed, when a CUT round is present", () => {
+  // P10: the CUT evaluation is no longer on the main screen at all -- it is a section of the 内訳 modal (closed by
+  // default), so it never pushes the CTAs down.
+  it("keeps the CUT evaluation off the main screen until the 内訳 is opened", () => {
     render(<ResultPanel {...baseProps()} cutEvaluation={baseCutEvaluation()} />);
-    const cutDetails = document.querySelector(".cut-evaluation-summary");
-    expect(cutDetails).toBeInTheDocument();
-    expect(cutDetails?.tagName).toBe("DETAILS");
-    expect(cutDetails).not.toHaveAttribute("open");
+    expect(document.querySelector(".cut-evaluation-summary")).not.toBeInTheDocument();
+    expect(screen.queryByText("96点")).not.toBeInTheDocument();
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   });
 
-  it("shows the CUT total score on the always-visible summary line", () => {
+  it("shows the CUT total score on the CUT section's headline", () => {
     render(<ResultPanel {...baseProps()} cutEvaluation={baseCutEvaluation()} />);
-    const summary = document.querySelector(".cut-evaluation-summary__summary");
-    expect(summary).toBeInTheDocument();
-    expect(summary).toHaveTextContent(/カット/);
-    expect(summary).toHaveTextContent("96点");
+    const title = openBreakdown().querySelector('[data-breakdown-section="cut"] .score-breakdown__section-title');
+    expect(title).toHaveTextContent(/カット/);
+    expect(title).toHaveTextContent("96点");
   });
 
-  it("reveals all existing CUT detail rows once opened (real tap on the summary), none dropped", () => {
+  it("shows every CUT detail row and both notes at once, none dropped", () => {
     render(<ResultPanel {...baseProps()} cutEvaluation={baseCutEvaluation()} />);
-    const cutDetails = document.querySelector(".cut-evaluation-summary") as HTMLDetailsElement;
-    const summary = document.querySelector(".cut-evaluation-summary__summary") as HTMLElement;
-    fireEvent.click(summary);
-    expect(cutDetails).toHaveAttribute("open");
-    expect(screen.getByText(/6等分/)).toBeInTheDocument();
-    expect(screen.getByText("※総合スコアとは別の評価です")).toBeInTheDocument();
-    expect(screen.getByText("均等さ")).toBeInTheDocument();
-    expect(screen.getByText("93")).toBeInTheDocument();
-    expect(screen.getByText("中心")).toBeInTheDocument();
-    expect(screen.getByText("97")).toBeInTheDocument();
-    expect(screen.getByText("切り分け")).toBeInTheDocument();
-    expect(screen.getByText("100")).toBeInTheDocument();
+    const cut = openBreakdown().querySelector('[data-breakdown-section="cut"]') as HTMLElement;
+    expect(cut).toHaveTextContent("6等分");
+    expect(within(cut).getByText("※総合スコアとは別の評価です")).toBeInTheDocument();
+    expect(within(cut).getByText("切り分けの上手さの参考スコア。ピースが均等なほど高くなります")).toBeInTheDocument();
+    expect(cut.querySelector("details")).toBeNull();
+    expect(within(cut).getByText("均等さ").parentElement).toHaveTextContent("93");
+    expect(within(cut).getByText("中心").parentElement).toHaveTextContent("97");
+    expect(within(cut).getByText("切り分け").parentElement).toHaveTextContent("100");
   });
 
-  it("passes CUT score/metric values through unchanged -- the disclosure only changes display, not calculation", () => {
+  it("passes CUT score/metric values through unchanged -- the modal only changes display, not calculation", () => {
     render(
       <ResultPanel
         {...baseProps()}
@@ -492,12 +490,13 @@ describe("ResultPanel", () => {
         })}
       />,
     );
-    const summary = document.querySelector(".cut-evaluation-summary__summary") as HTMLElement;
-    fireEvent.click(summary);
-    expect(summary).toHaveTextContent("59点");
-    expect(screen.getByText("41")).toBeInTheDocument();
-    expect(screen.getByText("62")).toBeInTheDocument();
-    expect(screen.getByText("75")).toBeInTheDocument();
+    const cut = openBreakdown().querySelector('[data-breakdown-section="cut"]') as HTMLElement;
+    expect(cut).toHaveTextContent("59点");
+    expect(within(cut).getByText("均等さ").parentElement).toHaveTextContent("41");
+    expect(within(cut).getByText("中心").parentElement).toHaveTextContent("62");
+    expect(within(cut).getByText("切り分け").parentElement).toHaveTextContent("75");
+    // CUT is never folded into the total.
+    expect(screen.getAllByText("75点").length).toBeGreaterThan(0);
   });
 
   it("keeps the primary retry CTAs present and wired alongside the CUT disclosure (no RESULT retry-flow regression)", () => {
@@ -540,42 +539,34 @@ describe("ResultPanel", () => {
     expect(document.querySelector(".cut-evaluation-summary")).not.toBeInTheDocument();
   });
 
-  // Gameplay UX PR-D (RESULT 1-Screen 2.0, Fresh Audit §6): the Pitz breakdown used to render
-  // unconditionally expanded; it now collapses behind a native <details>, default closed,
-  // mirroring the exact `.result-panel__details`/`.cut-evaluation-summary` convention already
-  // used elsewhere on this screen -- Tier 1 keeps only the headline number.
-  it("renders the Pitz breakdown as a native <details>, default closed, with the headline number always visible", () => {
+  // P10: the main screen keeps only the Pitz chip; the breakdown is the 報酬 section of the 内訳 modal (closed by default).
+  it("shows the Pitz total as a chip, with the breakdown off the main screen until the 内訳 is opened", () => {
     render(<ResultPanel {...baseProps()} pitzCredit={basePitzCredit({ earnedPitz: 42 })} />);
-    expect(screen.getByText(/\+42 Pitz/)).toBeInTheDocument();
-    const breakdown = document.querySelector(".pitz-credit-summary__breakdown");
-    expect(breakdown).toBeInTheDocument();
-    expect(breakdown?.tagName).toBe("DETAILS");
-    expect(breakdown).not.toHaveAttribute("open");
+    expect(screen.getByTestId("result-pitz")).toHaveTextContent("+42 Pitz");
+    expect(document.querySelector(".pitz-credit-summary__breakdown")).not.toBeInTheDocument();
+    expect(screen.queryByText("基本報酬")).not.toBeInTheDocument();
   });
 
-  it("reveals the full Pitz breakdown (基本報酬/出来栄え倍率/所持Pitz), none dropped, once opened", () => {
+  it("lists the full Pitz breakdown (基本報酬/出来栄え倍率/合計/所持Pitz), none dropped, in the 内訳", () => {
     render(
       <ResultPanel
         {...baseProps()}
         pitzCredit={basePitzCredit({ earnedPitz: 42, baseReward: 100, multiplier: 0.8 })}
       />,
     );
-    const breakdown = document.querySelector(".pitz-credit-summary__breakdown") as HTMLDetailsElement;
-    const summary = document.querySelector(
-      ".pitz-credit-summary__breakdown-summary",
-    ) as HTMLElement;
-    fireEvent.click(summary);
-    expect(breakdown).toHaveAttribute("open");
-    expect(screen.getByText("基本報酬")).toBeInTheDocument();
-    expect(screen.getByText("100 Pitz")).toBeInTheDocument();
-    expect(screen.getByText("出来栄え倍率")).toBeInTheDocument();
-    expect(screen.getByText("×0.80")).toBeInTheDocument();
-    expect(screen.getByText("所持Pitz")).toBeInTheDocument();
+    const dialog = openBreakdown();
+    expect(rewardRow(dialog, "base")).toHaveTextContent("基本報酬");
+    expect(rewardRow(dialog, "base")).toHaveTextContent("100 Pitz");
+    expect(rewardRow(dialog, "multiplier")).toHaveTextContent("出来栄え倍率");
+    expect(rewardRow(dialog, "multiplier")).toHaveTextContent("×0.80");
+    expect(rewardRow(dialog, "total")).toHaveTextContent("+42 Pitz");
+    expect(rewardRow(dialog, "balance")).toHaveTextContent("所持Pitz");
   });
 
-  it("keeps the zero-Pitz explanatory note visible in Tier 1, outside the collapsed breakdown", () => {
+  it("keeps the zero-Pitz explanatory note visible in the 報酬 section, without another tap", () => {
     render(<ResultPanel {...baseProps()} pitzCredit={basePitzCredit({ earnedPitz: 0 })} />);
-    expect(screen.getByText(/今回はPitzを獲得できませんでした/)).toBeInTheDocument();
+    const reward = openBreakdown().querySelector('[data-breakdown-section="reward"]') as HTMLElement;
+    expect(within(reward).getByText(/今回はPitzを獲得できませんでした/)).toBeVisible();
   });
 
   it("wires the retry-same-recipe and back-to-select CTAs", () => {
@@ -592,7 +583,7 @@ describe("ResultPanel", () => {
 });
 
 describe("ResultPanel: Issue #215 quantity line and near-miss copy", () => {
-  it("shows the quantity note under the score when one is given", () => {
+  it("shows the quantity note (in the 総合 section of the 内訳) when one is given", () => {
     render(
       <ResultPanel
         {...baseProps()}
@@ -600,8 +591,10 @@ describe("ResultPanel: Issue #215 quantity line and near-miss copy", () => {
         quantityNoteJa="マッシュルームがお手本より少なめ（2個／お手本3個）"
       />,
     );
-    expect(screen.getByText("82点")).toBeInTheDocument();
-    expect(screen.getByText("マッシュルームがお手本より少なめ（2個／お手本3個）")).toBeInTheDocument();
+    expect(screen.getAllByText("82点").length).toBeGreaterThan(0);
+    // P10: the quantity note explains the 総合 score, so it sits under the 総合 bars in the 内訳.
+    const total = openBreakdown().querySelector('[data-breakdown-section="total"]') as HTMLElement;
+    expect(within(total).getByText("マッシュルームがお手本より少なめ（2個／お手本3個）")).toBeVisible();
   });
 
   it("renders no quantity note when omitted", () => {
