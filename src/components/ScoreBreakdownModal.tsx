@@ -1,32 +1,79 @@
 import { useEffect, useRef } from "react";
 import type { BreakdownSection } from "../logic/resultBreakdownSections";
 
+const FOCUSABLE = 'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
+
+/**
+ * Makes everything outside `el` inert (no focus, no clicks, hidden from assistive tech) while the modal is open, so a
+ * keyboard user can never reach the result's own CTAs behind it. Returns the undo: only the attributes set here are
+ * removed again.
+ */
+function makeOutsideInert(el: HTMLElement): () => void {
+  const touched: Element[] = [];
+  for (let node: HTMLElement | null = el; node && node !== document.body; node = node.parentElement) {
+    const parent: HTMLElement | null = node.parentElement;
+    if (!parent) break;
+    for (const sibling of Array.from(parent.children) as Element[]) {
+      if (sibling === node || sibling.hasAttribute("inert")) continue;
+      sibling.setAttribute("inert", "");
+      touched.push(sibling);
+    }
+  }
+  return () => touched.forEach((t) => t.removeAttribute("inert"));
+}
+
 /**
  * P10: the 「点数の内訳」 modal. Renders the given sections (../logic/resultBreakdownSections.ts) in order -- bars, rows and
  * notes, every note always visible (no nested disclosure). It owns no scoring knowledge, so Scoring 3.0 changes the
  * sections, not this component. Closes on 「閉じる」, Escape or a tap on the backdrop; focus moves to 「閉じる」 on open
- * and the opener takes it back on close (its caller's job, via `onClose`).
+ * and the opener takes it back on close (its caller's job, via `onClose`). While open, Tab / Shift+Tab stay inside the
+ * dialog and everything outside it is `inert`, so the result's CTAs behind it can be neither focused nor pressed.
  */
 export function ScoreBreakdownModal({ sections, onClose }: { sections: readonly BreakdownSection[]; onClose: () => void }) {
+  const rootRef = useRef<HTMLDivElement>(null);
+  const panelRef = useRef<HTMLDivElement>(null);
   const closeRef = useRef<HTMLButtonElement>(null);
   useEffect(() => {
+    const undoInert = rootRef.current ? makeOutsideInert(rootRef.current) : () => {};
     closeRef.current?.focus();
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onClose();
+      if (e.key === "Escape") {
+        onClose();
+        return;
+      }
+      // Focus trap: Tab / Shift+Tab cycle inside the dialog.
+      if (e.key !== "Tab" || !panelRef.current) return;
+      const focusables = Array.from(panelRef.current.querySelectorAll<HTMLElement>(FOCUSABLE));
+      if (focusables.length === 0) return;
+      const first = focusables[0];
+      const last = focusables[focusables.length - 1];
+      const active = document.activeElement;
+      const inside = active instanceof Node && panelRef.current.contains(active);
+      if (e.shiftKey && (active === first || !inside)) {
+        e.preventDefault();
+        last.focus();
+      } else if (!e.shiftKey && (active === last || !inside)) {
+        e.preventDefault();
+        first.focus();
+      }
     };
     window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      undoInert();
+    };
   }, [onClose]);
 
   return (
     <div
+      ref={rootRef}
       className="score-breakdown"
       data-testid="score-breakdown"
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div className="score-breakdown__panel" role="dialog" aria-modal="true" aria-labelledby="score-breakdown-title">
+      <div ref={panelRef} className="score-breakdown__panel" role="dialog" aria-modal="true" aria-labelledby="score-breakdown-title">
         <div className="score-breakdown__header">
           <h2 id="score-breakdown-title" className="score-breakdown__title">
             点数の内訳
