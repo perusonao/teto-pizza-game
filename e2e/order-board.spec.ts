@@ -115,7 +115,7 @@ test.describe("注文ボード (shop model)", () => {
     await card(page, "margherita").getByRole("button", { name: /この注文を作る/ }).click();
     await cookMargherita(page);
 
-    await expect(page.locator(".pitz-credit-summary__headline")).toContainText("Pitz");
+    await expect(page.getByTestId("result-pitz")).toContainText("Pitz");
     await page.getByRole("button", { name: /次の注文へ/ }).click();
     await expect(page.getByTestId("order-board")).toBeVisible();
     const idsAfter = await page.getByTestId("order-card").evaluateAll((els) => els.map((el) => `${el.dataset.recipeId}:${el.dataset.orderId}`));

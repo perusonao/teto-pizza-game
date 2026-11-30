@@ -1,3 +1,4 @@
+import { closeScoreBreakdown, openScoreBreakdown } from "./resultBreakdown";
 import { expect, type Page } from "@playwright/test";
 import {
   bakeToTarget,
@@ -109,7 +110,15 @@ export async function cutAndConfirm(page: Page, strokes: Stroke[], options: Reac
 }
 
 export const drawn = (page: Page) => page.locator(".pizza-pieces").first().getAttribute("data-piece-count");
-/** textContent, not innerText: the line sits inside a closed <details>. */
-export const counted = async (page: Page) => (await page.locator(".cut-evaluation-summary__slices").first().textContent()) ?? "";
+/** The slice-count text RESULT shows. A free-cook result keeps it in a closed <details> (textContent, not innerText); an
+ *  order / practice / guided result has it on the 「ピースの数」 row of the 「点数の内訳」 modal (P10), opened and closed here. */
+export const counted = async (page: Page) => {
+  const inline = page.locator(".cut-evaluation-summary__slices");
+  if (await inline.count()) return (await inline.first().textContent()) ?? "";
+  const dialog = await openScoreBreakdown(page);
+  const text = (await dialog.locator('[data-breakdown-section="cut"] [data-row="count"]').textContent()) ?? "";
+  await closeScoreBreakdown(page);
+  return text;
+};
 export const triangle = (d: number): Stroke[] => [{ angle: 0 }, { angle: 60 }, { angle: 120, offset: d }];
 

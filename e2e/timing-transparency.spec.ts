@@ -1,3 +1,4 @@
+import { breakdownSection, openScoreBreakdown } from "./support/resultBreakdown";
 import { test, expect } from "@playwright/test";
 import {
   playFullCapricciosaRound,
@@ -34,6 +35,12 @@ async function gameScreenOverflow(page: import("@playwright/test").Page) {
   });
 }
 
+
+/** P10: the 報酬 section of the 「点数の内訳」 (opened here), which holds the 調理時間 / 手際 row and one row per step. */
+async function timingRows(page: import("@playwright/test").Page) {
+  return breakdownSection(await openScoreBreakdown(page), "reward");
+}
+
 test.describe("Scenario A: 390x844 Margherita full round -> RESULT", () => {
   test("Timing summary visible in the first viewport, zero overflow, CTA visible, details open and readable", async ({
     page,
@@ -47,22 +54,22 @@ test.describe("Scenario A: 390x844 Margherita full round -> RESULT", () => {
     // Timing summary present.
     expect(await gameScreenOverflow(page), "RESULT's default view must not overflow").toBeLessThanOrEqual(0);
 
+    // P10: 調理時間 is the small chip beside the bake badge; the 手際 tier and the per-step rows are in the 「点数の内訳」.
     const vh = page.viewportSize()!.height;
-    const timing = page.locator(".cooking-timing-summary");
-    await expect(timing).toBeVisible();
-    const box = await timing.boundingBox();
+    const chip = page.getByTestId("result-cooking-time");
+    await expect(chip).toBeVisible();
+    const box = await chip.boundingBox();
     expect(box).not.toBeNull();
-    expect(box!.y + box!.height, "Timing summary must fit within the first viewport").toBeLessThanOrEqual(vh + 1);
-    await expect(timing).toContainText("調理時間");
-    await expect(timing).toContainText("手際");
+    expect(box!.y + box!.height, "the cooking time chip must fit within the first viewport").toBeLessThanOrEqual(vh + 1);
+    await expect(chip).toContainText("調理時間");
 
     const cta = page.getByRole("button", { name: "もう一度つくる" });
     await expect(cta).toBeVisible();
 
-    // Open the Timing Detail -- margherita is a full-step, CUT-eligible recipe, so every step
-    // (DOUGH/SAUCE/CHEESE/TOPPING/CUT) must have its own row.
-    await timing.locator(".cooking-timing-summary__summary").click();
-    await expect(timing).toHaveAttribute("open", "");
+    // margherita is a full-step, CUT-eligible recipe, so every step (DOUGH/SAUCE/CHEESE/TOPPING/CUT) has its own row.
+    const timing = await timingRows(page);
+    await expect(timing.locator('[data-row="cooking-time"]')).toContainText("調理時間");
+    await expect(timing.locator('[data-row="cooking-time"]')).toContainText("手際");
     await expect(timing).toContainText("生地");
     await expect(timing).toContainText("ソース");
     await expect(timing).toContainText("チーズ");
@@ -86,14 +93,12 @@ test.describe("Scenario B: 360x800 heavy recipe (Capricciosa) -> RESULT", () => 
     }));
     expect(doc.docScrollWidth, "no horizontal overflow at 360x800").toBeLessThanOrEqual(doc.innerWidth);
 
-    const timing = page.locator(".cooking-timing-summary");
-    await expect(timing).toBeVisible();
+    await expect(page.getByTestId("result-cooking-time")).toBeVisible();
 
     const cta = page.getByRole("button", { name: "もう一度つくる" });
     await expect(cta).toBeVisible();
 
-    await timing.locator(".cooking-timing-summary__summary").click();
-    await expect(timing).toHaveAttribute("open", "");
+    const timing = await timingRows(page);
     await expect(timing).toContainText("生地");
     await expect(timing).toContainText("カット");
   });
@@ -110,14 +115,12 @@ test.describe("Scenario C: Marinara (no CHEESE step) -> RESULT -> Timing details
     await playFullMarinaraRound(page);
     await page.waitForTimeout(200);
 
-    const timing = page.locator(".cooking-timing-summary");
-    await expect(timing).toBeVisible();
-    await timing.locator(".cooking-timing-summary__summary").click();
-    await expect(timing).toHaveAttribute("open", "");
+    await expect(page.getByTestId("result-cooking-time")).toBeVisible();
+    const timing = await timingRows(page);
     await expect(timing).toContainText("生地");
     await expect(timing).toContainText("ソース");
     await expect(timing).toContainText("具材");
-    await expect(timing.locator(".cooking-timing-summary__row", { hasText: "チーズ" })).toHaveCount(0);
+    await expect(timing.locator('[data-row^="step-"]', { hasText: "チーズ" })).toHaveCount(0);
   });
 });
 
@@ -133,16 +136,13 @@ test.describe("Scenario D: Quattro-formaggi (no TOPPING step) -> RESULT -> Timin
     await playFullQuattroFormaggiRound(page);
     await page.waitForTimeout(200);
 
-    const timing = page.locator(".cooking-timing-summary");
-    await expect(timing).toBeVisible();
-    await timing.locator(".cooking-timing-summary__summary").click();
-    await expect(timing).toHaveAttribute("open", "");
+    await expect(page.getByTestId("result-cooking-time")).toBeVisible();
+    const timing = await timingRows(page);
     await expect(timing).toContainText("生地");
     await expect(timing).toContainText("チーズ");
-    // "具材" is TOPPING's own label -- must be absent from the Timing Detail's own rows
-    // specifically (the unrelated "くわしいスコアを見る" score-breakdown card also has a "具材"
-    // feedback row, scoped away here since it is a different card entirely).
-    await expect(timing.locator(".cooking-timing-summary__row", { hasText: "具材" })).toHaveCount(0);
+    // "具材" is TOPPING's own label -- must be absent from the step rows specifically (the 総合 section's "具材の数" axis
+    // is a different row entirely).
+    await expect(timing.locator('[data-row^="step-"]', { hasText: "具材" })).toHaveCount(0);
   });
 });
 
@@ -162,5 +162,6 @@ test.describe("Scenario E: Lunch Rush -- MissionClock semantics unchanged, no FR
 
     // The FREE-only Timing summary must never leak into Lunch Rush, anywhere on the page.
     expect(await page.locator(".cooking-timing-summary").count()).toBe(0);
+    expect(await page.getByTestId("result-cooking-time").count()).toBe(0);
   });
 });

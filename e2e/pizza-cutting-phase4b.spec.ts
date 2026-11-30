@@ -1,3 +1,4 @@
+import { cutEvaluationCard } from "./support/resultBreakdown";
 import { legacyProgressionUrl } from "./support/legacyProgression";
 import { test, expect } from "@playwright/test";
 import { runOnlyOnWidth } from "./support/projectGuard";
@@ -73,7 +74,7 @@ test.describe("Scenario A: Margherita regression (CUT unchanged)", () => {
     await page.getByRole("button", { name: /切り終わる/ }).click();
 
     await expect(page.locator(".result-panel")).toBeVisible();
-    const cutCard = page.locator(".cut-evaluation-summary");
+    const cutCard = await cutEvaluationCard(page);
     await expect(cutCard).toBeVisible();
     await expect(cutCard).toContainText("カット");
   });
@@ -110,7 +111,7 @@ test.describe("Scenario B: newly CUT-enabled non-margherita recipe (Salsiccia)",
     await page.getByRole("button", { name: /切り終わる/ }).click();
 
     await expect(page.locator(".result-panel")).toBeVisible();
-    const cutCard = page.locator(".cut-evaluation-summary");
+    const cutCard = await cutEvaluationCard(page);
     await expect(cutCard).toBeVisible();
     await expect(cutCard).toContainText("カット");
   });
@@ -166,7 +167,7 @@ test.describe("Scenario C: topping-heavy recipe CUT at the secondary 360x800 vie
     );
 
     await expect(page.locator(".result-panel")).toBeVisible();
-    const cutCard = page.locator(".cut-evaluation-summary");
+    const cutCard = await cutEvaluationCard(page);
     await expect(cutCard).toBeVisible();
     await expect(cutCard).toContainText("カット");
   });

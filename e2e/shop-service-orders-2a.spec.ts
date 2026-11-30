@@ -94,7 +94,7 @@ test.describe("B案 Phase 2a: service orders (shop model)", () => {
 
     const gain = page.getByTestId("result-reputation");
     await expect(gain).toContainText(/評判 \+\d/);
-    await expect(page.locator(".pitz-credit-summary__headline")).toContainText("Pitz");
+    await expect(page.getByTestId("result-pitz")).toContainText("Pitz");
     const reputation = (await savedShop(page))?.reputation ?? 0;
     expect(reputation).toBeGreaterThan(0);
 
@@ -119,7 +119,8 @@ test.describe("B案 Phase 2a: service orders (shop model)", () => {
     await page.getByRole("button", { name: /注文を受ける/ }).click();
     await startBoardOrder(page);
     await cookMargherita(page);
-    await expect(page.getByTestId("result-reputation")).toContainText("一人前（小さな店）に昇格しました！");
+    await expect(page.getByTestId("result-reputation")).toContainText(/評判 \+\d/);
+    await expect(page.getByTestId("result-rank-up")).toContainText("一人前（小さな店）に昇格しました！");
     await expect(page.locator(".material-unlock-notice")).toBeVisible();
   });
 });
