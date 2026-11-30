@@ -24,15 +24,16 @@
 }
 
 /* Q6: the target is always on screen during the step. */
-.dough2-target circle,
-.dough2-target rect {
+/* svg.* outranks App.css `.dough-target-guide circle`: the ring keeps that class (it IS the DOUGH target guide, e2e reads it). */
+svg.dough2-target circle,
+svg.dough2-target rect {
   fill: none;
   stroke: rgba(107, 66, 38, 0.55);
   stroke-width: 0.9;
   stroke-dasharray: 3 2.4;
 }
-.dough2-target--done circle,
-.dough2-target--done rect {
+svg.dough2-target--done circle,
+svg.dough2-target--done rect {
   stroke: rgba(46, 125, 50, 0.85);
 }
 

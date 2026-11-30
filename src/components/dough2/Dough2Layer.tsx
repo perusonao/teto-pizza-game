@@ -30,7 +30,7 @@ export function Dough2Layer({
   return (
     <>
       <canvas ref={canvasRef} className="dough2-canvas" width={DOUGH2_RASTER} height={DOUGH2_RASTER} aria-hidden="true" data-testid="dough2-canvas" />
-      <svg className={`dough2-target${complete ? " dough2-target--done" : ""}`} viewBox="0 0 100 100" {...svgProps} aria-hidden="true" data-testid="dough2-target">
+      <svg className={`dough-target-guide dough2-target${complete ? " dough2-target--done" : ""}`} viewBox="0 0 100 100" {...svgProps} aria-hidden="true" data-testid="dough2-target">
         {square ? (
           <rect x={DOUGH_CENTER - half} y={DOUGH_CENTER - half} width={half * 2} height={half * 2} rx="2" />
         ) : (

@@ -108,7 +108,9 @@ describe("PizzaStage: the shop model's DOUGH step (Dough Shaping 2.0)", () => {
     render(<Harness />);
     expect(screen.getByTestId("dough2-canvas")).toBeInTheDocument();
     expect(screen.getByTestId("dough2-target").querySelector("circle")).not.toBeNull();
-    expect(document.querySelector(".dough-target-guide")).toBeNull();
+    // the ring is the DOUGH target guide: one guide, the new one (no second, legacy ring)
+    expect(document.querySelectorAll(".dough-target-guide")).toHaveLength(1);
+    expect(document.querySelector(".dough-target-guide")).toBe(screen.getByTestId("dough2-target"));
     expect(document.querySelector(".pizza-dough-shape")).toBeNull();
     expect(doughEl()).toHaveClass("pizza-dough--shaping");
   });
