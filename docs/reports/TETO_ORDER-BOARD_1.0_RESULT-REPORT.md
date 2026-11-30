@@ -78,3 +78,8 @@ Video Verification: PASS（ffprobe: h264, 390×844, 35.52 s, 819,607 bytes。全
 - 切り分け: main（`2895bec`）のワークツリーで同じテストは PASS。main に本ブランチの `App.css` だけを入れると同じ失敗が出て、セレクタ追加の 1 行だけでは出ない。追加ブロックだけが原因と特定した。
 - WebKit は手元に無いため、Chromium の 390×844・360×800・layout-chromium で確認した（layout-contract 12/12、stage-size-stability の対象 6 件、影響する e2e 合計 86 件 PASS）。最終判定は GitHub CI の WebKit シャード。
 - テストの削除・スキップ・制限の緩和はしていない。
+
+### Codex レビュー対応（head `7249af8`、P2）
+- 指摘: CUT／仕上げの途中で HOME へ戻ると、R8 ジャーナルの完了が画面上の状態（進行中のボード注文を持つ）から行われるため、品質条件のボーナスが付き、その枠も差し替わっていた。再起動での完了ではどちらも起きず、設計書 §5（ジャーナルからの完了は条件ボーナスなし）とも食い違っていた。
+- 修正: `src/state/pendingRoundSettle.ts` でジャーナル由来のラウンドの `activeBoardOrder` を `null` にした。HOME 経由でも再起動でも、段階係数あり・条件ボーナスなし・ボードの枠はそのまま、で一致する。
+- テスト: `src/state/gameReducer.orderBoard.test.ts` に 1 件追加。修正前は HOME 経由が 150 Pitz・再起動が 120 Pitz で失敗し、修正後は同じ値になり、ボードも変わらないことを確認した。

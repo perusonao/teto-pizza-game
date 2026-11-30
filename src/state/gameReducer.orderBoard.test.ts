@@ -17,6 +17,10 @@ import { getDexEntry, type DexEntry, type DexState } from "./dex";
 import { createInitialGameState, gameReducer, type GameState } from "./gameReducer";
 import { isOrderExecutable, orderTimeLimitMs, type OrderBoard, type OrderCondition } from "./orderBoard";
 import { getRecipe } from "../data/recipes";
+import { buildIdealSauceFixture, getReferencePizza } from "../data/referencePizza";
+import { buildPendingRound } from "./pendingRound";
+import { settlePendingRound } from "./pendingRoundSettle";
+import { createEmptyPizza, type PizzaState } from "./pizzaState";
 
 function score(stars: QualityStars, total = 80) {
   return { total, stars, matchScore: total, ingredientScore: total, placementScore: total, bakeScore: total };
@@ -229,5 +233,44 @@ describe("最初に開くボード", () => {
     } finally {
       spy.mockRestore();
     }
+  });
+});
+
+describe("R8 ジャーナルからの完了（Codex P2 on PR #934）", () => {
+  /** A Reference-matching margherita that scores ★4+ (the same shape as the completion-gate tests' ideal pizza). */
+  function idealMargherita(): PizzaState {
+    const reference = getReferencePizza("margherita")!;
+    return {
+      ...createEmptyPizza(),
+      sauceIds: [reference.sauce!.ingredientId],
+      sauceDeposits: buildIdealSauceFixture(),
+      toppings: reference.pieceGroups.flatMap((group, gi) =>
+        group.positions.map((p, i) => ({ id: `m-${gi}-${i}`, ingredientId: group.ingredientId, ...p })),
+      ),
+      bakeResult: 70,
+    };
+  }
+
+  it("HOME で離れて完了しても、再起動で完了しても同じ: 条件ボーナスなし・枠は差し替えない", () => {
+    const b = withBoard(fresh(EMPTY_SHOP_PROGRESS, dexOf(STAGE1)), [
+      { recipeId: "margherita", condition: { kind: "QUALITY", minStars: 3 } },
+      { recipeId: "funghi", condition: null },
+      { recipeId: "bismarck", condition: null },
+    ]);
+    const taken = gameReducer(b, { type: "TAKE_BOARD_ORDER", orderId: "board-1", now: 0 });
+    const baked = { ...taken, phase: "POST_BAKE", pizza: idealMargherita() } as GameState;
+    const journal = buildPendingRound(baked, "round-1", 70, 0);
+
+    // Leaving for HOME (runLeaveRound) settles from the live state, which still holds the active board order.
+    const leave = settlePendingRound(baked, journal)!;
+    // A restart settles from a state without one (the board itself is restored from the save).
+    const restart = settlePendingRound({ ...baked, activeBoardOrder: null }, journal)!;
+
+    expect(leave.settled.settled?.outcome).toBe("REGISTERED");
+    expect(leave.settled.settled?.stars).toBeGreaterThanOrEqual(3);
+    expect(leave.state.pitzBalance).toBe(restart.state.pitzBalance);
+    expect(leave.state.shop.reputation).toBe(restart.state.shop.reputation);
+    expect(leave.state.orderBoard).toEqual(b.orderBoard);
+    expect(restart.state.orderBoard).toEqual(b.orderBoard);
   });
 });
