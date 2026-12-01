@@ -133,17 +133,18 @@ describe("PizzaStage cut pieces", () => {
     expect(container.querySelectorAll(".pizza-dough > .pizza-dough-shape")).toHaveLength(0);
   });
 
-  it("#951: a new cut keeps the pieces already drawn -- their sauce canvases are the same elements, not built again", () => {
+  it("#951: a cut piece draws no live canvas of its own -- its sauce layers are pictures; a new cut keeps the pieces already drawn", () => {
     const { container, rerender } = render(stage(state, [through(0), through(60)], "CUT"));
-    const before = [...container.querySelectorAll(".pizza-pieces canvas")];
+    expect(container.querySelectorAll(".pizza-pieces canvas")).toHaveLength(0);
+    const before = [...container.querySelectorAll('.pizza-pieces img[data-layer-snapshot="true"]')];
     expect(before.length).toBeGreaterThan(0);
     rerender(stage(state, [through(0), through(60), through(120)], "CUT"));
     expect(container.querySelectorAll(".pizza-piece")).toHaveLength(6);
-    const after = [...container.querySelectorAll(".pizza-pieces canvas")];
-    const kept = before.filter((c) => c.isConnected && after.includes(c));
-    // the four pieces of two cuts stay (each with its canvases); only the two new pieces' canvases are new
-    expect(kept.length).toBe(before.length);
-    expect(after.length - kept.length).toBe((before.length / 4) * 2);
+    expect(container.querySelectorAll(".pizza-pieces canvas")).toHaveLength(0);
+    const after = [...container.querySelectorAll('.pizza-pieces img[data-layer-snapshot="true"]')];
+    // the four pieces of two cuts stay (their pictures are the same elements); only the two new pieces' pictures are new
+    expect(before.every((el) => el.isConnected && after.includes(el))).toBe(true);
+    expect(after.length - before.length).toBe((before.length / 4) * 2);
   });
 
   it("each topping is whole in exactly one piece; a topping a cut slices also shows its part in the neighbour", () => {

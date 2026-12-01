@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useMemo, useRef } from "react";
 import type { DoughShape } from "../logic/doughShape";
 import {
   alphaPlaneOf,
@@ -16,6 +16,7 @@ import type { SauceLayer } from "../state/sauceLayers";
 import { SauceDotsFallback } from "./SauceCanvasFallback";
 import { overlapFallbackOf, platformSupports2d, useCanvasFailure, useStagingSurface } from "./sauceCanvasSupport";
 import { useCanvasKeeper } from "./canvasKeeper";
+import { SnapshotCache, SnapshotImage, blitRaster, snapshotLayer } from "./layerSnapshot";
 
 /**
  * Codex P2 on PR #494 (canvas budget): the OLDEST sauce runs of a long pizza are flattened into shared canvases instead of one canvas
@@ -62,9 +63,35 @@ interface MergedProps {
   className?: string;
   /** D2-a2 (#537): the pan the runs lie on. `"square"` masks to the pan; absent / `"round"` is the round pizza, unchanged. */
   pan?: PanShape;
+  /** #951 round 2: a cut piece's copy -- a shared picture, not a live canvas (see ./layerSnapshot.tsx). */
+  snapshot?: boolean;
 }
 
-export function SauceMergedHeatmapCanvas({ runs, doughShape, colorOf, bakedOil = false, className, pan = "round" }: MergedProps) {
+/** #951 round 2: one picture per merged group, shared by the cut pieces (keyed on the group's last run; the group only grows at its end). */
+const mergedSnapshots = new SnapshotCache<SauceLayer>();
+const mergedOverflowSnapshots = new SnapshotCache<SauceLayer>();
+
+/** The overflow dots of a group's runs onto `ctx`; true when any was drawn. */
+function drawOverflowDots(ctx: CanvasRenderingContext2D, canvas: HTMLCanvasElement, runs: readonly SauceLayer[], doughShape: DoughShape, pan: PanShape, colorOf: (id: string) => string, bakedOil: boolean): boolean {
+  let drew = false;
+  for (const run of runs) {
+    for (const deposit of run.deposits) {
+      const overflowFraction = 1 - insidePanSauceFraction(pan, doughShape, deposit.x, deposit.y);
+      if (overflowFraction <= 0) continue;
+      drew = true;
+      ctx.save();
+      ctx.globalAlpha = 0.55 * overflowFraction;
+      ctx.fillStyle = bakedOil && run.ingredientId === "olive-oil" ? bakeOilHex(colorOf(run.ingredientId)) : colorOf(run.ingredientId);
+      ctx.beginPath();
+      ctx.arc((deposit.x / 100) * canvas.width, (deposit.y / 100) * canvas.height, 3, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+  }
+  return drew;
+}
+
+export function SauceMergedHeatmapCanvas({ runs, doughShape, colorOf, bakedOil = false, className, pan = "round", snapshot = false }: MergedProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   // the stack built so far: when the group only grew at its end (a newer run aged into it) just the new runs are stacked -- but never across
   // a change of `bakedOil` (an oil-only group that became mixed): its oil runs were stacked as plain pixels and must be rebuilt
@@ -117,7 +144,27 @@ export function SauceMergedHeatmapCanvas({ runs, doughShape, colorOf, bakedOil =
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [runs.length, runs[runs.length - 1], doughShape, pan, bakedOil, redrawToken]);
 
-  if (failed || blank) {
+  // #951 round 2: a cut piece's copy is a picture of the whole group, built once
+  const last = runs[runs.length - 1];
+  const picture = useMemo(
+    () =>
+      snapshot && last
+        ? mergedSnapshots.get(last, [runs.length, doughShape, pan, bakedOil], () =>
+            snapshotLayer(MERGED_CANVAS_PX, MERGED_CANVAS_PX, (ctx, canvas) => {
+              const pixels = new Uint8ClampedArray(SAUCE_DISPLAY_GRID * SAUCE_DISPLAY_GRID * 4);
+              for (const run of runs) compositeOver(pixels, runRaster(run, doughShape, pan, colorOf(run.ingredientId), bakedOil && run.ingredientId === "olive-oil"));
+              if (!pixels.some((value, index) => index % 4 === 3 && value > 0)) return false;
+              blitRaster(ctx, canvas, pixels, SAUCE_DISPLAY_GRID);
+              return true;
+            }, platformSupports2d),
+          )
+        : null,
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [snapshot, runs.length, last, doughShape, pan, bakedOil],
+  );
+  if (picture && picture.kind !== "failed") return <SnapshotImage snapshot={picture} className={className} />;
+
+  if (failed || blank || picture?.kind === "failed") {
     return <SauceDotsFallback runs={runs.map((run) => ({ deposits: run.deposits, overlap: overlapFallbackOf(run.ingredientId, run.under), color: bakedOil && run.ingredientId === "olive-oil" ? bakeOilHex(colorOf(run.ingredientId)) : colorOf(run.ingredientId) }))} className={className} />;
   }
   return <canvas ref={canvasRef} className={className} width={MERGED_CANVAS_PX} height={MERGED_CANVAS_PX} aria-hidden="true" />;
@@ -128,7 +175,7 @@ export function SauceMergedHeatmapCanvas({ runs, doughShape, colorOf, bakedOil =
  * other sauce the canvas is a plain one (no oil CSS filter), so the oil dots are drawn in the oil-look colour -- the same transform the group's
  * heatmap bakes into the oil pixels -- instead of the raw pale swatch, which would lose its contrast.
  */
-export function SauceMergedOverflowCanvas({ runs, doughShape, colorOf, bakedOil = false, className, pan = "round" }: MergedProps) {
+export function SauceMergedOverflowCanvas({ runs, doughShape, colorOf, bakedOil = false, className, pan = "round", snapshot = false }: MergedProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [failed, markFailed] = useCanvasFailure();
   // #951: see SauceHeatmapCanvas
@@ -144,29 +191,28 @@ export function SauceMergedOverflowCanvas({ runs, doughShape, colorOf, bakedOil 
     }
     try {
       ctx.clearRect(0, 0, canvas.width, canvas.height);
-      let drew = false;
-      for (const run of runs) {
-        for (const deposit of run.deposits) {
-          const overflowFraction = 1 - insidePanSauceFraction(pan, doughShape, deposit.x, deposit.y);
-          if (overflowFraction <= 0) continue;
-          drew = true;
-          ctx.save();
-          ctx.globalAlpha = 0.55 * overflowFraction;
-          ctx.fillStyle = bakedOil && run.ingredientId === "olive-oil" ? bakeOilHex(colorOf(run.ingredientId)) : colorOf(run.ingredientId);
-          ctx.beginPath();
-          ctx.arc((deposit.x / 100) * canvas.width, (deposit.y / 100) * canvas.height, 3, 0, Math.PI * 2);
-          ctx.fill();
-          ctx.restore();
-        }
-      }
-      afterDraw(drew);
+      afterDraw(drawOverflowDots(ctx, canvas, runs, doughShape, pan, colorOf, bakedOil));
     } catch {
       markFailed();
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [runs.length, runs[runs.length - 1], doughShape, pan, bakedOil, redrawToken]);
 
-  if (failed || blank) {
+  // #951 round 2: a cut piece's copy is a picture, built once per group
+  const lastRun = runs[runs.length - 1];
+  const picture = useMemo(
+    () =>
+      snapshot && lastRun
+        ? mergedOverflowSnapshots.get(lastRun, [runs.length, doughShape, pan, bakedOil], () =>
+            snapshotLayer(MERGED_CANVAS_PX, MERGED_CANVAS_PX, (ctx, canvas) => drawOverflowDots(ctx, canvas, runs, doughShape, pan, colorOf, bakedOil), platformSupports2d),
+          )
+        : null,
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [snapshot, runs.length, lastRun, doughShape, pan, bakedOil],
+  );
+  if (picture && picture.kind !== "failed") return <SnapshotImage snapshot={picture} className={className} />;
+
+  if (failed || blank || picture?.kind === "failed") {
     // The heatmap weights deposits by their inside-dough fraction, so sauce spent outside the dough is visible ONLY as these markers:
     // keep them as dots (off-dough deposits only) instead of dropping them when just this canvas fails (Codex P2 on PR #494).
     const outsideRuns = runs

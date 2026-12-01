@@ -1423,6 +1423,8 @@ export function PizzaStage({
       />
     ));
 
+  // #951 round 2: a cut piece (`piece` set) draws its sauce / cheese layers as shared pictures (<img>), not as live canvases of its own -- see
+  // ./layerSnapshot.tsx. The uncut pizza keeps its live canvases.
   const renderBodyLayers = (piece?: number) => (
     <>
       {sauceIngredient && !isFieldSauceContext && (
@@ -1459,6 +1461,7 @@ export function PizzaStage({
                 runs={group.runs}
                 doughShape={pizza.doughShape}
                 {...panProp}
+                {...(piece !== undefined ? { snapshot: true } : {})}
                 colorOf={colorOf}
                 bakedOil={group.bakedOil}
                 className={mergedClassName(group.oil) + panCanvasClass}
@@ -1472,6 +1475,7 @@ export function PizzaStage({
                 ingredientId={layer.ingredientId}
                 doughShape={pizza.doughShape}
                 {...panProp}
+                {...(piece !== undefined ? { snapshot: true } : {})}
                 color={colorOf(layer.ingredientId)}
                 className={sauceLayerClassName(layer.ingredientId, bakeState) + panCanvasClass}
               />
@@ -1482,6 +1486,7 @@ export function PizzaStage({
                 runs={group.runs}
                 doughShape={pizza.doughShape}
                 {...panProp}
+                {...(piece !== undefined ? { snapshot: true } : {})}
                 colorOf={colorOf}
                 bakedOil={group.bakedOil}
                 className={mergedClassName(group.oil)}
@@ -1493,6 +1498,7 @@ export function PizzaStage({
                 deposits={layer.deposits}
                 doughShape={pizza.doughShape}
                 {...panProp}
+                {...(piece !== undefined ? { snapshot: true } : {})}
                 color={colorOf(layer.ingredientId)}
                 className={sauceLayerClassName(layer.ingredientId, bakeState)}
               />
@@ -1506,6 +1512,7 @@ export function PizzaStage({
           deposits={effectiveDeposits}
           doughShape={pizza.doughShape}
           {...panProp}
+                {...(piece !== undefined ? { snapshot: true } : {})}
           color={fieldSauceColor}
           className={`pizza-sauce-heatmap ${isOilSauce ? "pizza-sauce-heatmap--oil" : ""} ${
             bakeState ? `pizza-sauce-heatmap--${bakeState}` : ""
@@ -1522,6 +1529,7 @@ export function PizzaStage({
           deposits={effectiveDeposits}
           doughShape={pizza.doughShape}
           {...panProp}
+                {...(piece !== undefined ? { snapshot: true } : {})}
           color={fieldSauceColor}
           className={`pizza-sauce-heatmap ${isOilSauce ? "pizza-sauce-heatmap--oil" : ""} ${
             bakeState ? `pizza-sauce-heatmap--${bakeState}` : ""
@@ -1598,6 +1606,8 @@ export function PizzaStage({
               const poolSizePx = Math.round(CHEESE_RENDER_MODE.sizePx * rankScale);
               const pool = (
                 <CheesePoolCanvas
+                  // #951 round 2: a cut piece's copy is the pool's shared picture, not a live canvas of its own
+                  {...(piece !== undefined ? { snapshot: true } : {})}
                   seed={t.id}
                   {...cheesePoolBakeParams(bakeProgress === null ? null : bakeHeat)}
                   grid={CHEESE_RENDER_MODE.grid}

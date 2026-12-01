@@ -39,10 +39,14 @@ async function read(page: Page) {
     const wholeIds = new Set([...document.querySelectorAll<HTMLElement>(".pizza-topping--basil[data-topping-id]")].map((e) => e.dataset.toppingId!));
     const sliced = new Set([...document.querySelectorAll<HTMLElement>(".pizza-topping-half[data-topping-id]")].map((e) => e.dataset.toppingId!).filter((id) => wholeIds.has(id)));
     const canvas = document.querySelector<HTMLElement>(".pizza-cheese-canvas, canvas");
+    // #951 round 2: on a cut pizza the sauce is no longer a <canvas>, so this now finds the mozzarella itself (before, the first sauce canvas
+    // of a cut pizza was measured). The pool's own melt spread (`scale()` on the element, from the bake) is divided out -- it follows the bake,
+    // which differs a hair between two rounds -- while any scaling from its ancestors (what this test guards) stays in the width.
+    const ownScale = Number(/scale\(([\d.]+)\)/.exec(canvas?.style.transform ?? "")?.[1] ?? 1);
     return {
       fontPx: basil ? parseFloat(getComputedStyle(basil).fontSize) : 0,
       sliced: sliced.size,
-      canvasW: canvas ? Math.round(canvas.getBoundingClientRect().width * 10) / 10 : 0,
+      canvasW: canvas ? Math.round((canvas.getBoundingClientRect().width / ownScale) * 10) / 10 : 0,
       doughW: Math.round(document.querySelector(".pizza-dough")!.getBoundingClientRect().width),
     };
   });
