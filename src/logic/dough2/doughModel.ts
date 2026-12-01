@@ -715,6 +715,11 @@ export interface HeatmapOptions {
   /** Thickness a gather has just added (per grid cell, >= 0) and how strongly to show it (0..1, fading): the warm glow (finding c). */
   readonly glow?: ThicknessGrid | null;
   readonly glowAmount?: number;
+  /**
+   * #951 round 2: the buffer to draw into (size x size x 4), reused frame after frame instead of a new 64 KB array per frame -- the DOUGH step
+   * draws on every frame a finger moves or holds, and that churn of memory came just before the cut pizza's many canvases.
+   */
+  readonly out?: Uint8ClampedArray;
 }
 
 /** Outline radius at an angle, linearly between the rays. */
@@ -750,9 +755,10 @@ const GLOW_RGB: Rgb = [242, 222, 182];
  * The heatmap image (size x size RGBA, row-major), sampled bilinearly from the grid, with the relief light. With `outline`, the dough
  * inside it is drawn no thinner than DISPLAY_FLOOR; with `glow`, what a gather just added glows warm.
  */
-export function renderHeatmap(grid: ThicknessGrid, size: number, options: HeatmapOptions = {}): Uint8ClampedArray<ArrayBuffer> {
-  const { outline, glow, glowAmount = 0 } = options;
-  const px = new Uint8ClampedArray(new ArrayBuffer(size * size * 4));
+export function renderHeatmap(grid: ThicknessGrid, size: number, options: HeatmapOptions = {}): Uint8ClampedArray {
+  const { outline, glow, glowAmount = 0, out } = options;
+  const px = out && out.length === size * size * 4 ? out : new Uint8ClampedArray(new ArrayBuffer(size * size * 4));
+  if (px === out) px.fill(0);
   const step = 100 / size;
   const thick = (x: number, y: number) => displayThickness(grid, outline, x, y);
   for (let y = 0; y < size; y++) {

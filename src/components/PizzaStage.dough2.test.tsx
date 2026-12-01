@@ -315,4 +315,13 @@ describe("PizzaStage: the shop model's DOUGH step (Dough Shaping 2.0)", () => {
     expect(screen.getByTestId("dough2-pulse")).not.toHaveClass("dough2-marks__pulse--on");
     expect(screen.getByTestId("dough2-press").style.opacity).toBe("0");
   });
+
+  it("#951 round 2: leaving the DOUGH step gives the heatmap canvas's memory back at once", () => {
+    const { unmount } = render(<Harness />);
+    const canvas = screen.getByTestId("dough2-canvas") as HTMLCanvasElement;
+    expect(canvas.width).toBeGreaterThan(0);
+    unmount();
+    expect(canvas.width).toBe(0);
+    expect(canvas.height).toBe(0);
+  });
 });

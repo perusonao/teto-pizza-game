@@ -99,6 +99,9 @@ export function useDough2Shaping(options: Dough2ShapingOptions) {
   const drawRafRef = useRef<number | null>(null);
   const tickRafRef = useRef<number | null>(null);
   const hintTimerRef = useRef<number | null>(null);
+  /** #951 round 2: the heatmap's ImageData, reused for every frame of the canvas it was made for. */
+  const imageRef = useRef<ImageData | null>(null);
+  const imageCanvasRef = useRef<HTMLCanvasElement | null>(null);
   /** Finding c: the thickness when the gather in progress began (its glow is what it added since), the roundness then, and when the
    *  finger lifted (the glow fades out after it). */
   /** Round 2: the last gather made the dough rounder -- the 丸さ ↑ and the status line say so until the next finger goes down. */
@@ -117,11 +120,15 @@ export function useDough2Shaping(options: Dough2ShapingOptions) {
     const glowAmount = glow ? (glow.releasedAt === null ? 1 : Math.max(0, 1 - (nowMs() - glow.releasedAt) / GATHER_GLOW_FADE_MS)) : 0;
     const canvas = canvasRef.current;
     const ctx = canvas ? safeContext(canvas) : null;
-    if (ctx) {
-      const image = ctx.createImageData(DOUGH2_RASTER, DOUGH2_RASTER);
-      image.data.set(
-        renderHeatmap(grid, DOUGH2_RASTER, { outline: metrics.outline, glow: glow && glowAmount > 0 ? thicknessGain(grid, glow.base) : null, glowAmount }),
-      );
+    if (ctx && canvas) {
+      // #951 round 2: one ImageData per canvas, drawn into in place every frame (no new 64 KB buffers per frame)
+      let image = imageRef.current;
+      if (!image || imageCanvasRef.current !== canvas) {
+        image = ctx.createImageData(DOUGH2_RASTER, DOUGH2_RASTER);
+        imageRef.current = image;
+        imageCanvasRef.current = canvas;
+      }
+      renderHeatmap(grid, DOUGH2_RASTER, { outline: metrics.outline, glow: glow && glowAmount > 0 ? thicknessGain(grid, glow.base) : null, glowAmount, out: image.data });
       ctx.putImageData(image, 0, 0);
     }
     const phase = gestureRef.current.phase;
