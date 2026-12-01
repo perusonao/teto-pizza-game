@@ -205,6 +205,23 @@ describe("BakeOverlay background / blur safety", () => {
     tick(60_000);
     expect(needleLeft()).toBeLessThanOrEqual(BAKE_MAX_FRAME_DT_S * BAKE_SPEED_PCT_PER_S + 0.01);
   });
+
+  it("freezes while paused=true (in-app modal open) and resumes without jumping", () => {
+    const { rerender } = render(<BakeOverlay targetStart={40} targetEnd={60} paused={false} onConfirm={vi.fn()} />);
+    advanceSeconds(1);
+    const before = needleLeft();
+
+    rerender(<BakeOverlay targetStart={40} targetEnd={60} paused onConfirm={vi.fn()} />);
+    advanceSeconds(10);
+    expect(needleLeft()).toBe(before);
+
+    now += 60_000;
+    rerender(<BakeOverlay targetStart={40} targetEnd={60} paused={false} onConfirm={vi.fn()} />);
+    tick(16);
+    expect(needleLeft() - before).toBeLessThan(1);
+    advanceSeconds(0.5);
+    expect(needleLeft()).toBeGreaterThan(before);
+  });
 });
 
 describe("BakeOverlay confirm/finish action", () => {

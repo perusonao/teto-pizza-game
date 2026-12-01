@@ -40,22 +40,24 @@ test("Guided CUT: HOME asks first; cancel stays, OK leaves and the next round is
   await cutThreeLines(page);
   await shot("01-cut-in-progress");
 
-  const messages: string[] = [];
-  let accept = false;
-  page.on("dialog", async (dialog) => {
-    messages.push(dialog.message());
-    await (accept ? dialog.accept() : dialog.dismiss());
+  page.on("dialog", () => {
+    throw new Error("browser confirm must not be used for HOME leave confirmation");
   });
 
   await page.getByRole("button", { name: /ホーム/ }).click();
-  expect(messages).toHaveLength(1);
+  const dialog = page.getByRole("alertdialog");
+  await expect(dialog).toBeVisible();
+  await expect(dialog).toContainText("ホームに戻りますか？");
+  await expect(dialog).toContainText("図鑑に登録");
+  await dialog.getByRole("button", { name: "続ける" }).click();
+  await expect(dialog).toHaveCount(0);
   await expect(page.getByRole("button", { name: /切り終わる/ })).toBeVisible();
   await expect(page.locator(".pizza-cut-mark")).toHaveCount(3);
   await shot("02-after-cancel-stays");
 
-  accept = true;
   await page.getByRole("button", { name: /ホーム/ }).click();
-  expect(messages).toHaveLength(2);
+  await expect(dialog).toBeVisible();
+  await dialog.getByRole("button", { name: "ホームに戻る" }).click();
   await expect(page.locator(".home-screen")).toBeVisible();
   await shot("03-home-after-confirm");
 

@@ -77,7 +77,6 @@ describe("LK-8 through the App (legacy Dex-15 save)", () => {
   });
 
   it("HOME during a Lunch Rush round, then the intro's 閉じる, never exposes an undiscovered guided order (LK-8b)", async () => {
-    vi.spyOn(window, "confirm").mockReturnValue(true);
     seedLegacyDex15();
     const user = userEvent.setup();
     render(<App />);
@@ -86,6 +85,7 @@ describe("LK-8 through the App (legacy Dex-15 save)", () => {
       await user.click(screen.getByRole("button", { name: "スタート" }));
       await user.click(screen.getByRole("button", { name: "ピザを作る！" }));
       await user.click(screen.getByRole("button", { name: /ホーム/ }));
+      await user.click(screen.getByRole("button", { name: "ホームに戻る" }));
       await user.click(screen.getByRole("button", { name: /ランチラッシュ/ }));
       await user.click(screen.getByRole("button", { name: "閉じる" }));
       expectNoUndiscoveredName(`trial ${trial}: ORDER after HOME + intro close`);
