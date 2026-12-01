@@ -13,6 +13,7 @@ import { RESEARCH_POINTS_COPY } from "../components/ResearchPointsNote";
 import { shopCopy } from "../logic/progression/shopCopy";
 import { rankLabel } from "../logic/progression/shopRank";
 import { HomeTabBar } from "./HomeTabBar";
+import { shopHeroArtFor } from "./shopHeroArt";
 import { useRef } from "react";
 
 /**
@@ -138,6 +139,8 @@ export function HomeScreen({
   // 通知, ⚙️ -> 設定). Legacy HOME keeps its own skeleton (Q12).
   const shopHome = onTakeOrder !== undefined;
   const screenRef = useRef<HTMLDivElement>(null);
+  // Phase 4 UI P4: the hero's shop picture follows the stage of the title ladder (`shopStatus.rank`); legacy: none.
+  const heroArt = shopStatus ? shopHeroArtFor(shopStatus.rank) : null;
 
   return (
     <div className={shopHome ? "home-screen home-screen--tabbed" : "home-screen"} ref={screenRef}>
@@ -264,7 +267,20 @@ export function HomeScreen({
         </div>
         <div className="home-hero__cast">
           <img className="home-hero__sidekick home-hero__sidekick--mito" src={mitoImg} alt="ミト" />
-          <img className="home-hero__teto" src={tetoImg} alt="てっちゃん" />
+          {/* Phase 4 UI P4 (shop model only): the centre is the shop picture of the current stage (it already shows
+              てっちゃん full-body), picked from the title ladder's stage (./shopHeroArt.ts). Legacy keeps the portrait. */}
+          {heroArt ? (
+            <img
+              key={heroArt.key}
+              className="home-hero__shop"
+              data-testid="home-hero-shop"
+              data-shop-hero={heroArt.key}
+              src={heroArt.src}
+              alt={`てっちゃんの${heroArt.stage}`}
+            />
+          ) : (
+            <img className="home-hero__teto" src={tetoImg} alt="てっちゃん" />
+          )}
           <img className="home-hero__sidekick home-hero__sidekick--blue" src={blueImg} alt="ブルー" />
         </div>
       </section>
