@@ -40,6 +40,11 @@ import {
 } from "../logic/bakeVisual";
 import { SauceDispenseController } from "../logic/sauceDispenseController";
 import { SquareDoughLayer } from "./SquareDoughLayer";
+import { useDough2Shaping } from "./dough2/useDough2Shaping";
+import { Dough2Layer } from "./dough2/Dough2Layer";
+import { DOUGH2_ACTIVE } from "../logic/dough2/dough2Flag";
+import { dough2OutlineFor } from "../logic/dough2/dough2Session";
+import { outlinePath, outlinePolygonCss } from "../logic/dough2/doughModel";
 import type { SquareDough } from "../logic/pan/squareDough";
 import type { SquareDoughRamp } from "../logic/pan/squareDoughView";
 import { getPanGeometry } from "../logic/pan/panGeometry";
@@ -347,6 +352,20 @@ export function PizzaStage({
   // are never set during DOUGH, see GameScreen), but each branch below checks its own gate
   // independently rather than assuming that.
   const isDoughStep = makingStep === "DOUGH";
+  // Dough Shaping 2.0 (docs/design/TETO_DOUGH-SHAPING-2.0_DESIGN.md): the shop model's DOUGH step is the press / spread / gather dough
+  // (./dough2/useDough2Shaping.ts), round and square alike (Q1). The legacy model keeps the radial stretch below and SquareDoughLayer.
+  const dough2Enabled = DOUGH2_ACTIVE && isDoughStep && showDoughShape && (!squarePan || squareDough !== undefined);
+  const dough2 = useDough2Shaping({
+    enabled: dough2Enabled,
+    walls: squarePan ? "square" : "round",
+    interactive,
+    committedRound: pizza.doughShape,
+    committedSquare: squareDough?.dough,
+    onCommitRound: onDoughStretchCommit,
+    onProgressRound: onDoughStretchProgress,
+    onCommitSquare: squareDough?.onCommit,
+    resetToken: makingStepToken + resetToken,
+  });
   const isPaintMode = activeIngredient?.placement === "spread";
   // Expansion Batch 13 (#708, "案A"): a squeezable topping (mayo) selected in the TOPPING step -- one stroke across the dough places ONE piece.
   const isSqueezeMode =
@@ -738,6 +757,7 @@ export function PizzaStage({
   }
 
   function handlePointerDown(event: ReactPointerEvent<HTMLDivElement>) {
+    if (dough2.handlers.onPointerDown(event)) return;
     if (!interactive || !circleRef.current) return;
     if (gestureRef.current.pointerId !== null) return; // ignore multi-touch: first finger wins
 
@@ -911,6 +931,7 @@ export function PizzaStage({
   }
 
   function handlePointerMove(event: ReactPointerEvent<HTMLDivElement>) {
+    if (dough2.handlers.onPointerMove(event)) return;
     const g = gestureRef.current;
     if (g.pointerId !== event.pointerId || !g.rect) return;
 
@@ -948,6 +969,7 @@ export function PizzaStage({
   }
 
   function handlePointerUp(event: ReactPointerEvent<HTMLDivElement>) {
+    if (dough2.handlers.onPointerUp(event)) return;
     const g = gestureRef.current;
     if (g.pointerId !== event.pointerId) return;
     releaseCapture(event);
@@ -1061,6 +1083,7 @@ export function PizzaStage({
   }
 
   function handlePointerCancel(event: ReactPointerEvent<HTMLDivElement>) {
+    if (dough2.handlers.onPointerCancel(event)) return;
     const g = gestureRef.current;
     if (g.pointerId !== event.pointerId) return;
     releaseCapture(event);
@@ -1072,6 +1095,7 @@ export function PizzaStage({
   }
 
   function handleLostPointerCapture(event: ReactPointerEvent<HTMLDivElement>) {
+    if (dough2.handlers.onPointerCancel(event)) return;
     // A browser can revoke pointer capture without ever firing pointercancel (e.g. a system
     // gesture stealing it) -- treat that exactly like pointercancel so a dispense session
     // (or an in-progress topping/sauce/dough/CUT gesture) can never keep running with nothing
@@ -1193,9 +1217,12 @@ export function PizzaStage({
   // .pizza-dough's own responsive rendered pixel size (min(78vw, 300px)) -- see the CSS's own
   // comment on .pizza-dough-shape for why clip-path targets the dedicated inner layer rather
   // than .pizza-dough itself.
+  // Dough Shaping 2.0 (finding a): a dough shaped in the shop model's DOUGH step is drawn with its own full outline in every later step
+  // (../logic/dough2/dough2Session.ts `dough2OutlineFor`); any other shape -- legacy, a restored round -- from its 8 points as before.
+  const dough2Outline = dough2OutlineFor(displayDoughShape);
   const doughClipPathD = useMemo(
-    () => smoothDoughShapeForDisplay(displayDoughShape, 0.01),
-    [displayDoughShape],
+    () => (dough2Outline ? outlinePath(dough2Outline, 0.01) : smoothDoughShapeForDisplay(displayDoughShape, 0.01)),
+    [displayDoughShape, dough2Outline],
   );
 
   // Sauce parity keeps the Phase 4A-1A visual-truth contract for every recipe: the sauce is
@@ -1271,9 +1298,18 @@ export function PizzaStage({
 
   // D2-a2: on a square pan the dough is the pan's sheet, never the round silhouette (which would show under the tray). While the square layer is
   // up (DOUGH) it paints the sheet itself; after 「次へ」 this flat plate carries the same bake colour as the round `.pizza-dough-shape`.
+  // Finding a: the square pan's plate follows the sheet the player spread in the DOUGH step (its outline), else the full pan as before.
+  const squareOutline = squarePan ? dough2OutlineFor(squareDough?.dough ?? pizza.squareDough) : null;
   const renderShapeLayer = () =>
-    squarePan ? (
-      showSquareDough ? null : <div className="pizza-dough-square" aria-hidden="true" style={doughShapeStyle} />
+    dough2Enabled ? null : squarePan ? (
+      showSquareDough ? null : (
+        <div
+          className="pizza-dough-square"
+          aria-hidden="true"
+          data-dough2-outline={squareOutline ? "true" : undefined}
+          style={squareOutline ? { ...doughShapeStyle, clipPath: outlinePolygonCss(squareOutline) } : doughShapeStyle}
+        />
+      )
     ) : showDoughShape ? (
       <div
         className="pizza-dough-shape"
@@ -1714,7 +1750,7 @@ export function PizzaStage({
       </div>
     );
 
-  const showSquareDough = isDoughStep && squareDough !== undefined;
+  const showSquareDough = isDoughStep && squareDough !== undefined && !dough2Enabled;
   const stageClassName = `pizza-stage ${roomy ? "pizza-stage--roomy" : ""} ${compact ? "pizza-stage--compact" : ""} ${resultCompact ? "pizza-stage--result" : ""}${separatePostLayer ? " pizza-stage--post-layer" : ""}${showSauceGauge ? " pizza-stage--sauce-gauge" : ""}`;
 
   return (
@@ -1740,7 +1776,7 @@ export function PizzaStage({
         aria-describedby={resultRevealed && resultIngredientItems.length > 0 ? ingredientListId : undefined}
         className={`pizza-dough ${interactive ? "pizza-dough--interactive" : ""} ${
           bakeState ? `pizza-dough--${bakeState}` : ""
-        } ${showDoughShape && !squarePan ? "pizza-dough--has-shape-layer" : ""}${squarePan ? " pizza-dough--square-pan" : ""}${oval ? " pizza-dough--oval" : ""}`}
+        } ${showDoughShape && !squarePan ? "pizza-dough--has-shape-layer" : ""}${squarePan ? " pizza-dough--square-pan" : ""}${oval ? " pizza-dough--oval" : ""}${dough2Enabled ? " pizza-dough--shaping" : ""}${dough2Outline && !squarePan && !dough2Enabled ? " pizza-dough--own-outline" : ""}`}
         onPointerDown={handlePointerDown}
         onPointerMove={handlePointerMove}
         onPointerUp={handlePointerUp}
@@ -1813,7 +1849,8 @@ export function PizzaStage({
             ramp={squareDough.ramp}
           />
         )}
-        {isDoughStep && interactive && !showSquareDough && !squarePan && (
+        {dough2Enabled && <Dough2Layer canvasRef={dough2.canvasRef} marksRef={dough2.marksRef} square={squarePan} svgProps={ovalSvgProps} />}
+        {isDoughStep && interactive && !showSquareDough && !squarePan && !dough2Enabled && (
           <svg className="dough-target-guide" viewBox="0 0 100 100" {...ovalSvgProps} aria-hidden="true">
             <circle cx="50" cy="50" r={DOUGH_RADIUS} />
           </svg>
@@ -1826,12 +1863,12 @@ export function PizzaStage({
             alone -- same convention the heatmap itself already uses. Shown only while the
             player can actually paint (referenceModeEnabled + interactive), never during
             BAKE/RESULT or behind the Reference popover. */}
-        {referenceModeEnabled && interactive && !squarePan && (
+        {referenceModeEnabled && interactive && !squarePan && !dough2Enabled && (
           <svg className="sauce-target-guide" viewBox="0 0 100 100" {...ovalSvgProps} aria-hidden="true">
             <circle cx="50" cy="50" r={SAUCE_TARGET_RADIUS} />
           </svg>
         )}
-        {referenceModeEnabled && interactive && squarePan && <SquareTargetGuide />}
+        {referenceModeEnabled && interactive && squarePan && !dough2Enabled && <SquareTargetGuide />}
             {renderBodyLayers()}
           </>
         )}

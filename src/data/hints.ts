@@ -47,8 +47,13 @@ const FREE_COOK_DISCOVERY_HINT_LEVELS: readonly string[] = [
  *  through to a misleading "塗ろう" (sauce) line before sauce is even reachable. D3A: updated
  *  to mention shrinking/correcting, not just stretching, now that the gesture is reversible. */
 export const DOUGH_HINT = "生地を伸ばしたり縮めたりして形を整えよう";
-const DOUGH_HINT_EXPLICIT =
+export const DOUGH_HINT_EXPLICIT =
   "指で外側へなぞると伸び、内側へ戻すと縮むよ。伸ばしすぎても、縮めてやり直せるよ！";
+/** Dough Shaping 2.0 (shop model): the press / spread / gather step's own copy (design §6.3). The game state keeps the two lines
+ *  above (so the reducer and its goldens are unchanged); GameScreen shows these in their place in a shop-model DOUGH step. */
+export const DOUGH2_HINT = "押してつぶして、外へなでて広げよう";
+export const DOUGH2_HINT_EXPLICIT =
+  "まんなかを押してつぶし、中心から外へなでて広げよう。うすくなった所は、外から内へなでると寄せられるよ！";
 
 interface RecipeHintSet {
   empty: string;

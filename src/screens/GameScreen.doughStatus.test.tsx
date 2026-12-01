@@ -1,3 +1,5 @@
+// Dough Shaping 2.0: this suite pins the LEGACY model's DOUGH step (the shop model has its own, src/components/PizzaStage.dough2.test.tsx).
+import "../test/legacyProgression";
 import { afterEach, describe, expect, it } from "vitest";
 import { cleanup, render, screen } from "@testing-library/react";
 import { GameScreen } from "./GameScreen";

@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { landNeedleAndTakeOut, enterBakePaused, paintSauceRing, tapDoughPercent } from "./gestures";
+import { completeDough2Step, landNeedleAndTakeOut, enterBakePaused, paintSauceRing, tapDoughPercent } from "./gestures";
 import { base, SAVE_KEY } from "./support/familyTray";
 import { startTargetlessFreeCook } from "./support/startFreeCook";
 
@@ -48,6 +48,8 @@ async function noOverflow(page: Page) {
 }
 /** Stretches the dough out to its rim along the OVAL: eight taps at 46% of the box's own half-width / half-height. */
 async function stretchOval(page: Page) {
+  // Dough Shaping 2.0 (shop model): the dough is pressed and stroked out, not tapped at the rim -- the shared helper does that.
+  if ((await page.locator('[data-testid="dough2-canvas"]').count()) > 0) return completeDough2Step(page);
   for (let i = 0; i < 8; i += 1) {
     const a = (i / 8) * Math.PI * 2;
     await tapDoughPercent(page, 50 + Math.cos(a) * 46, 50 + Math.sin(a) * 46);

@@ -1,6 +1,7 @@
 import { PizzaThumbnail } from "../components/PizzaThumbnail";
 import { activeShopCatalog, catalogChapterOf } from "../logic/progression/shopProgression";
-import { stageShopForm } from "../logic/progression/shopStageView";
+import { REPUTATION_TABLE } from "../logic/progression/reputationTable";
+import { rankAtFloor } from "../logic/progression/shopRank";
 import {
   orderBoardCardView,
   type OrderBoard,
@@ -40,8 +41,8 @@ function OrderCard({
   onOpenShop: () => void;
 }) {
   const { recipe, feasibility, order } = card;
+  const stageTitle = rankAtFloor(REPUTATION_TABLE.chapterFloors[card.recipeStage - 1] ?? 0).title;
   const ready = feasibility.readiness === "READY";
-  const shortNames = feasibility.shortages.map((s) => card.ingredients.find((i) => i.ingredientId === s.ingredientId)?.nameJa ?? s.ingredientId);
   return (
     <article
       className={`board-order-card${ready ? "" : " board-order-card--short"}`}
@@ -55,13 +56,10 @@ function OrderCard({
         <PizzaThumbnail recipe={recipe} />
         <div className="board-order-card__title">
           <p className="board-order-card__name">{recipe.nameJa}</p>
-          <p className="board-order-card__stage">
-            第{card.recipeStage}段階（{stageShopForm(card.recipeStage)}）
-          </p>
+          <p className="board-order-card__stage">{stageTitle}のメニュー</p>
+          <p className="board-order-card__line">「{card.lineJa}」</p>
         </div>
       </div>
-
-      <p className="board-order-card__line">「{card.lineJa}」</p>
 
       <ul className="board-order-card__ingredients" aria-label="必要な材料">
         {card.ingredients.map((ing) => (
@@ -87,36 +85,39 @@ function OrderCard({
         </p>
       )}
 
-      <p className="board-order-card__reward" data-testid="order-card-reward">
-        {"\u{1FA99}"} 報酬の見込み 約 <strong>{card.rewardEstimatePitz}</strong> Pitz
-        <span className="board-order-card__reward-note">（出来栄えで増減）</span>
-      </p>
-
-      {ready ? (
-        <button type="button" className="cta-button cta-button--primary board-order-card__cta" onClick={onTakeOrder}>
-          {"\u{1F355}"} この注文を作る
-        </button>
-      ) : (
-        <div className="board-order-card__shortage" data-testid="order-card-shortage">
-          {feasibility.totalCost === null ? (
-            <p className="board-order-card__shortage-text">まだお店に入荷していない材料があります（{shortNames.join("・")}）</p>
-          ) : (
-            <>
-              <p className="board-order-card__shortage-text">
-                不足：{shortNames.join("・")}　合計 <strong>{feasibility.totalCost}</strong> Pitz
-              </p>
-              {feasibility.readiness === "SHORT_OF_PITZ" && (
-                <p className="board-order-card__shortage-text board-order-card__shortage-text--warn">
-                  あと {feasibility.totalCost - pitzBalance} Pitz たりません
-                </p>
+      <div className="board-order-card__footer" data-testid={ready ? undefined : "order-card-shortage"}>
+        <div>
+          {!ready && (
+            <p className="board-order-card__shortage-text">
+              {feasibility.totalCost === null ? (
+                "まだお店に入荷していない材料があります"
+              ) : (
+                <>
+                  不足分の購入 合計 <strong>{feasibility.totalCost}</strong> Pitz
+                  {feasibility.readiness === "SHORT_OF_PITZ" && (
+                    <span className="board-order-card__shortage-text--warn">
+                      あと {feasibility.totalCost - pitzBalance} Pitz たりません
+                    </span>
+                  )}
+                </>
               )}
-              <button type="button" className="cta-button cta-button--secondary board-order-card__shop" onClick={onOpenShop}>
-                {"\u{1F6D2}"} お店で買う
-              </button>
-            </>
+            </p>
           )}
+          <p className="board-order-card__reward" data-testid="order-card-reward">
+            {"\u{1FA99}"} 報酬の見込み 約 <strong>{card.rewardEstimatePitz}</strong> Pitz
+            <span className="board-order-card__reward-note">（出来栄えで増減）</span>
+          </p>
         </div>
-      )}
+        {ready ? (
+          <button type="button" className="cta-button cta-button--primary board-order-card__cta" onClick={onTakeOrder}>
+            {"\u{1F355}"} この注文を作る
+          </button>
+        ) : feasibility.totalCost !== null && (
+          <button type="button" className="cta-button cta-button--secondary board-order-card__cta" onClick={onOpenShop}>
+            {"\u{1F6D2}"} お店で買う
+          </button>
+        )}
+      </div>
     </article>
   );
 }

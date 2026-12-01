@@ -36,6 +36,26 @@ function board(onTake = vi.fn(), onShop = vi.fn()) {
 }
 
 describe("OrderBoardScreen", () => {
+  it.each([
+    ["margherita", "見習いのメニュー"],
+    ["napoletana", "一人前のメニュー"],
+    ["spinach-artichoke-pizza", "職人のメニュー"],
+    ["flammkuchen", "達人のメニュー"],
+    ["diavola-pizza", "匠のメニュー"],
+  ] as const)("注文カード %s のメニュー称号は %s", (recipeId, label) => {
+    const order = { id: "board-1", recipeId, condition: null };
+    render(
+      <OrderBoardScreen
+        board={{ orders: [order], nextSeq: 2 }}
+        inputs={INPUTS}
+        onTakeOrder={vi.fn()}
+        onOpenShop={vi.fn()}
+        onBack={vi.fn()}
+      />,
+    );
+    expect(screen.getByTestId("order-card").querySelector(".board-order-card__stage")).toHaveTextContent(new RegExp(`^${label}$`));
+  });
+
   it("3 枚のカード: 名前・注文文・必要材料（✓／✗）・条件・報酬の見込み", () => {
     const cards = board();
     expect(cards).toHaveLength(3);
@@ -62,7 +82,8 @@ describe("OrderBoardScreen", () => {
     const onShop = vi.fn();
     const [, funghi, marinara] = board(vi.fn(), onShop);
     expect(within(funghi).queryByRole("button", { name: /この注文を作る/ })).toBeNull();
-    expect(within(funghi).getByTestId("order-card-shortage")).toHaveTextContent(/不足：マッシュルーム\s*合計 60 Pitz/);
+    expect(funghi.querySelector('li[data-ingredient-id="mushroom"]')).toHaveTextContent("✗ マッシュルーム 不足 ×3");
+    expect(within(funghi).getByTestId("order-card-shortage")).toHaveTextContent("不足分の購入 合計 60 Pitz");
     fireEvent.click(within(funghi).getByRole("button", { name: /お店で買う/ }));
     expect(onShop).toHaveBeenCalledWith(["mushroom"]);
     // にんにく・オレガノは未入荷: 買えない
