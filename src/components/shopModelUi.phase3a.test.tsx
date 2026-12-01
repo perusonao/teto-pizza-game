@@ -102,7 +102,8 @@ describe("screens", () => {
     home(dexOf("margherita", NOT_ADOPTED.id));
     expect(screen.getByText(/^\u{1F451} メニュー 1\/60$/u)).toBeInTheDocument();
     expect(screen.getByLabelText("ピザ図鑑 メニュー 1 / 60")).toBeInTheDocument();
-    expect(screen.getByText(/^メニュー 1\/60$/)).toBeInTheDocument();
+    // Phase 4 UI P5: the HOME Dex card is gone; the Dex opens from the info card, whose button names the same count.
+    expect(screen.queryByText(/^メニュー 1\/60$/)).toBeNull();
   });
 
   it("the Dex lists 60 slots in five stages of 12 and counts x/60", () => {
