@@ -653,9 +653,11 @@ export function isSquareDough2Complete(dough: SquareDough): boolean {
 
 type Rgb = readonly [number, number, number];
 /** D2: raw-dough cream. The thick end is only a slightly deeper cream -- never brown (a baked look is the BAKE step's alone). */
-const THIN_RGB: Rgb = [250, 243, 228];
-const IDEAL_RGB: Rgb = [246, 234, 208];
-const THICK_RGB: Rgb = [234, 214, 176];
+// 2026-12-01 round 3 (厚みの見せ方): the same three creams, pulled further apart -- the thin end almost white, the thick end a
+// deeper cream. Still R > G > B and light: never the gold / brown of a baked crust (that look is the BAKE step's alone).
+const THIN_RGB: Rgb = [253, 249, 240];
+const IDEAL_RGB: Rgb = [246, 233, 205];
+const THICK_RGB: Rgb = [231, 207, 168];
 
 function mix(a: Rgb, b: Rgb, t: number): [number, number, number] {
   return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
@@ -689,8 +691,23 @@ export function thicknessRgba(t: number): [number, number, number, number] {
 export const SEE_THROUGH_BELOW = 0.5;
 
 /** Relief light (from the top left) on the RELATIVE slope -- the prototype's shading, kept as is (D2). */
-export const RELIEF_GAIN = 0.4;
-export const RELIEF_LIMIT = 0.12;
+export const RELIEF_GAIN = 0.75;
+export const RELIEF_LIMIT = 0.2;
+
+/**
+ * Round 3 (厚みの見せ方): a shade by thickness itself, on top of the relief -- thick dough sits in its own shadow, thin dough lifts a
+ * little toward white. A neutral darkening (every channel alike), so it reads as shading, never as a colour or a bake. With the
+ * creams above it puts the thin, the right and the thick dough about as far apart as the sauce heatmap's light and full coats.
+ * Thin is the pale end, so stage 3's tear warning (THIN_WARN, below about 0.6 x ideal) continues the same direction.
+ */
+export const THICK_SHADE = 0.11;
+export const THIN_LIFT = 0.03;
+export function thicknessShade(t: number): number {
+  const ratio = t / IDEAL_THICKNESS;
+  if (!(ratio > 0)) return 1;
+  if (ratio >= 1) return 1 - THICK_SHADE * Math.min(1, Math.log(ratio) / Math.log(RAMP_THICK)) ** 0.85;
+  return 1 + THIN_LIFT * (1 - smoothstep(Math.log(RAMP_THIN), 0, Math.log(ratio)));
+}
 
 export interface HeatmapOptions {
   /** The dough's outline (measureOutline): inside it the drawing never goes thinner than DISPLAY_FLOOR (finding e). */
@@ -726,8 +743,8 @@ export function displayThickness(grid: ThicknessGrid, outline: readonly number[]
   return w > 0 ? t + (floor - t) * w : t;
 }
 
-/** Finding c: the glow colour a gather's fresh thickness is tinted toward (a warm, slightly deeper cream -- never brown). */
-const GLOW_RGB: Rgb = [236, 194, 124];
+/** Finding c: the glow colour a gather's fresh thickness is tinted toward -- a deeper cream (round 3: kept clear of the bake's gold). */
+const GLOW_RGB: Rgb = [242, 222, 182];
 
 /**
  * The heatmap image (size x size RGBA, row-major), sampled bilinearly from the grid, with the relief light. With `outline`, the dough
@@ -753,10 +770,11 @@ export function renderHeatmap(grid: ThicknessGrid, size: number, options: Heatma
       const gx = thick(lx + 1, ly) - thick(lx - 1, ly);
       const gy = thick(lx, ly + 1) - thick(lx, ly - 1);
       const light = Math.max(-RELIEF_LIMIT, Math.min(RELIEF_LIMIT, ((gx * 0.62 + gy * 0.78) / (t + IDEAL_THICKNESS)) * RELIEF_GAIN));
+      const shade = (1 + light) * thicknessShade(t);
       const i = (y * size + x) * 4;
-      px[i] = rgb[0] * (1 + light);
-      px[i + 1] = rgb[1] * (1 + light);
-      px[i + 2] = rgb[2] * (1 + light);
+      px[i] = rgb[0] * shade;
+      px[i + 1] = rgb[1] * shade;
+      px[i + 2] = rgb[2] * shade;
       px[i + 3] = a;
     }
   }

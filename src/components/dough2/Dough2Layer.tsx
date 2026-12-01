@@ -1,4 +1,4 @@
-import { useSyncExternalStore, type RefObject } from "react";
+import { useId, useSyncExternalStore, type RefObject } from "react";
 import "./dough2.css";
 import { dough2ReadoutStore } from "../../logic/dough2/dough2Session";
 import { isDough2ReadoutComplete } from "../../logic/dough2/dough2Readout";
@@ -27,6 +27,7 @@ export function Dough2Layer({
   const readout = useSyncExternalStore(dough2ReadoutStore.subscribe, dough2ReadoutStore.get, dough2ReadoutStore.get);
   const complete = readout.active && isDough2ReadoutComplete(readout);
   const half = SQUARE_PAN_HALF_SIDE - 1.5;
+  const hollowId = useId();
   return (
     <>
       <canvas ref={canvasRef} className="dough2-canvas" width={DOUGH2_RASTER} height={DOUGH2_RASTER} aria-hidden="true" data-testid="dough2-canvas" />
@@ -38,6 +39,36 @@ export function Dough2Layer({
         )}
       </svg>
       <svg className="dough2-marks" viewBox="0 0 100 100" {...svgProps} aria-hidden="true">
+        {/* round 3: the long press's hollow (a soft shadow, the thickness shading's own language) and its rising pulse rings */}
+        <defs>
+          <radialGradient id={hollowId}>
+            <stop offset="0%" stopColor="rgb(90, 62, 32)" stopOpacity="0.32" />
+            <stop offset="55%" stopColor="rgb(90, 62, 32)" stopOpacity="0.14" />
+            <stop offset="100%" stopColor="rgb(90, 62, 32)" stopOpacity="0" />
+          </radialGradient>
+        </defs>
+        <circle
+          ref={(el) => {
+            if (marksRef.current) marksRef.current.press = el;
+          }}
+          className="dough2-marks__press"
+          cx={DOUGH_CENTER}
+          cy={DOUGH_CENTER}
+          r="0"
+          fill={`url(#${hollowId})`}
+          style={{ opacity: 0 }}
+          data-testid="dough2-press"
+        />
+        <g
+          ref={(el) => {
+            if (marksRef.current) marksRef.current.pulse = el;
+          }}
+          className="dough2-marks__pulse"
+          data-testid="dough2-pulse"
+        >
+          <circle r="9" />
+          <circle r="9" />
+        </g>
         <circle
           ref={(el) => {
             if (marksRef.current) marksRef.current.ring = el;

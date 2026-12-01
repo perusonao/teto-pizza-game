@@ -28,6 +28,7 @@ import {
   restoreDough,
   sampleThickness,
   thicknessRgba,
+  thicknessShade,
   type Dough2,
   type Point,
 } from "./doughModel";
@@ -451,6 +452,37 @@ describe("downstream look (finding a): the dough's own outline for the later ste
     // a square pan's outline may reach its corners (past the round shape's maximum)
     const sq = balancedPlay("square").dough;
     expect(Math.max(...displayOutline(computeMetrics(sq).outline, "square"))).toBeGreaterThan(58);
+  });
+});
+
+describe("look (round 3, 2026-12-01): the thickness is readable from the shading alone", () => {
+  /** What the heatmap draws for a flat field of this thickness (no relief): the cream times the thickness shade. */
+  const drawn = (ratio: number) => {
+    const t = IDEAL_THICKNESS * ratio;
+    const [r, g, b] = thicknessRgba(t);
+    const k = thicknessShade(t);
+    return [r * k, g * k, b * k];
+  };
+  const luma = ([r, g, b]: number[]) => 0.299 * r + 0.587 * g + 0.114 * b;
+
+  it("thin, right and thick dough are clearly apart, the thinner the lighter (the pale end is where stage 3's tear warning goes)", () => {
+    // the drawing floor (0.65) against well-gathered / still-thick dough: about the spread of the sauce heatmap's light and full coats
+    expect(luma(drawn(DISPLAY_FLOOR)) - luma(drawn(2.5))).toBeGreaterThan(40);
+    expect(luma(drawn(DISPLAY_FLOOR)) - luma(drawn(1))).toBeGreaterThan(10);
+    expect(luma(drawn(1)) - luma(drawn(1.6))).toBeGreaterThan(8); // a gathered ridge stays visible after the glow is gone
+    const ratios = [0.6, 0.8, 1, 1.3, 1.8, 2.5, 3.2];
+    for (let i = 1; i < ratios.length; i++) expect(luma(drawn(ratios[i]))).toBeLessThan(luma(drawn(ratios[i - 1])));
+  });
+
+  it("the shade is neutral (a shadow, not a colour): the drawn cream keeps its hue, and is never a baked gold", () => {
+    for (const ratio of [0.7, 1, 2, 4, 7]) {
+      const [r, g, b] = drawn(ratio);
+      const [r0, g0, b0] = thicknessRgba(IDEAL_THICKNESS * ratio);
+      expect(r / g).toBeCloseTo(r0 / g0, 6);
+      expect(g / b).toBeCloseTo(g0 / b0, 6);
+      // saturation stays low: a crust gold (e.g. #e2b876, b/r ≈ 0.52) is far more saturated than any dough cream
+      expect(b / r).toBeGreaterThan(0.7);
+    }
   });
 });
 

@@ -3,9 +3,11 @@
    PizzaStage overlays. */
 
 /* D2: the dough is raw-dough cream, so the board under it is a floured wooden board (not the cream plate) to keep it readable. */
+/* Round 3 (厚みの見せ方): the same deeper wood as after DOUGH (`--own-outline` below), so the thick end's shading -- a shadowed cream --
+   still stands clear of the board, and the board is one colour through the whole round. */
 .pizza-dough.pizza-dough--shaping:not(.pizza-dough--square-pan) {
-  background: radial-gradient(circle at 40% 35%, #dcc39b, #c7a679 88%);
-  border-color: #b8945f;
+  background: radial-gradient(circle at 40% 35%, #b98f5e, #966b3e 88%);
+  border-color: #7d5a33;
 }
 
 /* Round 2 (2026-12-01): after DOUGH, a dough drawn with its own outline lies on the same floured board as in the DOUGH step. The
@@ -29,6 +31,12 @@
 .dough2-canvas {
   /* a soft shadow under the dough lifts it off the board; the relief inside the canvas reads the thickness */
   filter: drop-shadow(0 2px 2px rgba(90, 60, 25, 0.35));
+}
+/* Round 3: on the round board the drawing stops at the board's own edge. The thickness grid's outermost cells could paint a thin,
+   square-cornered film just past the circle -- invisible on the old pale board, plain on the deeper wood. (An oval board is the same
+   ellipse of its box; the square pan has its own walls.) */
+.pizza-dough--shaping:not(.pizza-dough--square-pan) .dough2-canvas {
+  clip-path: ellipse(50% 50% at 50% 50%);
 }
 
 /* Q6: the target is always on screen during the step. */
@@ -158,4 +166,34 @@ svg.dough2-target--done rect {
     transform: none;
     opacity: 1;
   }
+}
+
+/* Round 3 (長押しのフィードバック): while a finger is held, rings keep rising from the press point and fading -- a slow, endless pulse,
+   drawn as a soft shadow line like the relief, so it shows the press is working even when the size hardly moves. */
+.dough2-marks__pulse circle {
+  fill: none;
+  stroke: rgba(90, 62, 32, 0.45);
+  stroke-width: 0.7;
+  opacity: 0;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+.dough2-marks__pulse--on circle {
+  animation: dough2-pulse 1400ms ease-out infinite;
+}
+.dough2-marks__pulse--on circle:nth-child(2) {
+  animation-delay: 700ms;
+}
+@keyframes dough2-pulse {
+  from {
+    transform: scale(0.5);
+    opacity: 0.8;
+  }
+  to {
+    transform: scale(2.4);
+    opacity: 0;
+  }
+}
+.dough2-marks__press {
+  transition: opacity 200ms;
 }

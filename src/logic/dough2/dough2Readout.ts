@@ -13,6 +13,7 @@ export const DOUGH2_TEXT = {
   gather: "うすい所は、外から内へなでて寄せよう",
   ready: "いい大きさ！「次へ」で進めよう",
   gathering: "内へ寄せているよ",
+  holding: "押したまま…じわじわ広がっているよ",
   gatheredRounder: "寄せて丸くなった！",
   squareCorners: "四すみに向かって外へなでよう",
   squareFill: "すき間をうめるように外へなでよう",
@@ -30,6 +31,8 @@ export const PRESS_STAGE_SIZE = 0.6;
 /** The status line (one line, under the pizza). `complete` is the step's own completion (the 「次へ」 gate). */
 export function dough2StatusText(r: Dough2Readout, complete: boolean): string {
   if (r.offDoughHint) return DOUGH2_TEXT.offDough;
+  // round 3: a long press says it is working, for as long as the finger stays down
+  if (r.holding) return DOUGH2_TEXT.holding;
   // round 2: a gather says what it is doing, and that it worked
   if (!r.square && r.gathering) return r.roundnessUp ? DOUGH2_TEXT.gatheredRounder : DOUGH2_TEXT.gathering;
   if (!r.square && r.roundnessUp) return DOUGH2_TEXT.gatheredRounder;

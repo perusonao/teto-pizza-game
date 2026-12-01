@@ -86,6 +86,8 @@ export interface Dough2Readout {
   readonly gathering: boolean;
   /** Finding c: the gather in progress (or just finished) has made the dough rounder. */
   readonly roundnessUp: boolean;
+  /** Round 3: a finger is being held down (a long press is working). */
+  readonly holding: boolean;
 }
 
 const EMPTY_READOUT: Dough2Readout = {
@@ -100,6 +102,7 @@ const EMPTY_READOUT: Dough2Readout = {
   offDoughHint: false,
   gathering: false,
   roundnessUp: false,
+  holding: false,
 };
 
 let readout: Dough2Readout = EMPTY_READOUT;

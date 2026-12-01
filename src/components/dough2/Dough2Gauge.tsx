@@ -24,11 +24,11 @@ export function Dough2Gauge() {
       {r.square ? (
         <>
           <Bar label="四すみ" fill={unitBarFill(r.cornerReach)} word={cornersWord(r.cornersReached)} />
-          <Bar label="広がり" fill={unitBarFill(r.coverage)} word={coverageWord(r.coverage)} />
+          <Bar label="広がり" fill={unitBarFill(r.coverage)} word={coverageWord(r.coverage)} live={r.holding} />
         </>
       ) : (
         <>
-          <Bar label="大きさ" fill={sizeBarFill(r.size)} goal={SIZE_BAR_GOAL} word={sizeWord(r.size)} />
+          <Bar label="大きさ" fill={sizeBarFill(r.size)} goal={SIZE_BAR_GOAL} word={sizeWord(r.size)} live={r.holding} />
           <Bar label="丸さ" fill={unitBarFill(r.roundness)} word={roundnessWord(r.roundness)} live={r.gathering || r.roundnessUp} up={r.roundnessUp} />
         </>
       )}

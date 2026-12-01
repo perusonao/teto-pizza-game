@@ -287,4 +287,32 @@ describe("PizzaStage: the shop model's DOUGH step (Dough Shaping 2.0)", () => {
     });
     expect(readout().gathering).toBe(false);
   });
+
+  it("round 3: while a finger is held, the press shows it is working -- hollow, pulse, status and the size gauge -- until it lifts", () => {
+    let now = 1000;
+    vi.spyOn(performance, "now").mockImplementation(() => now);
+    render(<Harness />);
+    const el = doughEl();
+    const raf = vi.mocked(requestAnimationFrame);
+    const frame = () =>
+      act(() => {
+        for (const call of raf.mock.calls.splice(0)) (call[0] as FrameRequestCallback)(0);
+      });
+    down(el, 50, 50);
+    now += 600;
+    frame();
+    expect(dough2ReadoutStore.get().holding).toBe(true);
+    expect(screen.getByTestId("dough2-pulse")).toHaveClass("dough2-marks__pulse--on");
+    const early = Number(screen.getByTestId("dough2-press").style.opacity);
+    expect(early).toBeGreaterThan(0.5);
+    // late in a long hold the size hardly moves, but the press keeps showing (and deepens)
+    now += 6000;
+    frame();
+    expect(dough2ReadoutStore.get().holding).toBe(true);
+    expect(Number(screen.getByTestId("dough2-press").style.opacity)).toBeGreaterThan(early);
+    up(el, 50, 50);
+    expect(dough2ReadoutStore.get().holding).toBe(false);
+    expect(screen.getByTestId("dough2-pulse")).not.toHaveClass("dough2-marks__pulse--on");
+    expect(screen.getByTestId("dough2-press").style.opacity).toBe("0");
+  });
 });

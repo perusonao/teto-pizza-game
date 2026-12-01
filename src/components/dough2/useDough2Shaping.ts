@@ -62,7 +62,13 @@ export interface Dough2Marks {
   ring: SVGCircleElement | null;
   dot: SVGCircleElement | null;
   ripple: SVGCircleElement | null;
+  /** Round 3 (長押しのフィードバック): the hollow the finger presses into, and the pulse rings that keep rising from it while held. */
+  press: SVGCircleElement | null;
+  pulse: SVGGElement | null;
 }
+
+/** Round 3: the press hollow reaches its full depth after this much holding (ms). */
+const HOLD_SINK_FULL_MS = 2500;
 
 /** Finding c: the roundness must rise by this much during a gather before the 丸さ gauge says so. */
 const ROUNDNESS_UP_MIN = 0.01;
@@ -89,7 +95,7 @@ export function useDough2Shaping(options: Dough2ShapingOptions) {
   const rectRef = useRef<DOMRect | null>(null);
   const captureRef = useRef<HTMLElement | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
-  const marksRef = useRef<Dough2Marks>({ ring: null, dot: null, ripple: null });
+  const marksRef = useRef<Dough2Marks>({ ring: null, dot: null, ripple: null, press: null, pulse: null });
   const drawRafRef = useRef<number | null>(null);
   const tickRafRef = useRef<number | null>(null);
   const hintTimerRef = useRef<number | null>(null);
@@ -316,8 +322,24 @@ export function useDough2Shaping(options: Dough2ShapingOptions) {
 
   function updateMarks(): void {
     const g = gestureRef.current;
-    const { ring, dot } = marksRef.current;
+    const { ring, dot, press, pulse } = marksRef.current;
     const holding = g.phase === "pressing" || g.phase === "holding";
+    // round 3: while the finger is held, a hollow sinks in under it (deepening with the time held) and rings keep rising from it --
+    // visible for as long as the finger stays down, even late on when the size hardly changes any more
+    const held = g.phase === "holding";
+    if (press) {
+      press.style.opacity = held ? String(0.55 + 0.45 * Math.min(1, g.heldMs / HOLD_SINK_FULL_MS)) : "0";
+      if (held) {
+        press.setAttribute("cx", String(g.origin.x));
+        press.setAttribute("cy", String(g.origin.y));
+        press.setAttribute("r", String(holdBrushRadius(g.heldMs) * 0.75));
+      }
+    }
+    if (pulse) {
+      pulse.classList.toggle("dough2-marks__pulse--on", held);
+      if (held) pulse.setAttribute("transform", `translate(${g.origin.x} ${g.origin.y})`);
+    }
+    if ((dough2ReadoutStore.get().holding ?? false) !== held) dough2ReadoutStore.set({ holding: held });
     if (ring) {
       ring.style.opacity = holding ? "1" : "0";
       if (holding) {

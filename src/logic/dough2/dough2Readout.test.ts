@@ -3,7 +3,7 @@ import { COMPLETE_SIZE } from "./dough2Params";
 import { DOUGH2_TEXT, coverageWord, cornersWord, dough2StatusText, isDough2ReadoutComplete, roundnessWord, sizeWord } from "./dough2Readout";
 import { dough2ReadoutStore, dough2SessionCommitted, dough2SessionFor, resetDough2SessionForTests, takeOffDoughHint, type Dough2Readout } from "./dough2Session";
 
-const base: Dough2Readout = { active: true, square: false, size: 0.5, roundness: 1, cornersReached: 0, cornerReach: 0, coverage: 0, holeCells: 0, offDoughHint: false, gathering: false, roundnessUp: false };
+const base: Dough2Readout = { active: true, square: false, size: 0.5, roundness: 1, cornersReached: 0, cornerReach: 0, coverage: 0, holeCells: 0, offDoughHint: false, gathering: false, roundnessUp: false, holding: false };
 
 describe("Dough Shaping 2.0 read-out (Q5, Q7)", () => {
   it("no word or status line carries a number (Q7, #474)", () => {
@@ -32,6 +32,11 @@ describe("Dough Shaping 2.0 read-out (Q5, Q7)", () => {
     expect(dough2StatusText({ ...base, size: 0.8, gathering: true, roundnessUp: true }, false)).toBe(DOUGH2_TEXT.gatheredRounder);
     expect(dough2StatusText({ ...base, size: 0.8, roundnessUp: true, holeCells: 2 }, false)).toBe(DOUGH2_TEXT.gatheredRounder);
     expect(dough2StatusText({ ...base, offDoughHint: true, gathering: true }, false)).toBe(DOUGH2_TEXT.offDough);
+  });
+
+  it("round 3: a held press says it is working while the finger is down (after the off-dough hint)", () => {
+    expect(dough2StatusText({ ...base, size: 0.9, holding: true }, true)).toBe(DOUGH2_TEXT.holding);
+    expect(dough2StatusText({ ...base, offDoughHint: true, holding: true }, false)).toBe(DOUGH2_TEXT.offDough);
   });
 
   it("the ring turns done at the completion size (Q3) / with every corner and the pan covered", () => {

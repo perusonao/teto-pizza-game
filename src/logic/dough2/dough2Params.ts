@@ -140,5 +140,6 @@ export const GATHER_GLOW_FULL = 0.4;
 export const GATHER_GLOW_FADE_MS = 1400;
 
 /** Heatmap ramp: thin end (see-through) and the thick end, as multiples of IDEAL_THICKNESS. */
-export const RAMP_THIN = 0.45;
+/** Round 3: 0.45 -> 0.6, so the whole thin end of the ramp is on screen above the drawing floor (DISPLAY_FLOOR 0.65). */
+export const RAMP_THIN = 0.6;
 export const RAMP_THICK = 3.2;
