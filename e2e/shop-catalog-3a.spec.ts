@@ -83,6 +83,8 @@ test.describe("B案 Phase 3a: the curated 60 are the shop's Dex (shop model)", (
 
   test("shop: Pizza Select (practice) shows the menu by stage, counting x/12", async ({ page }) => {
     await open(page, "?progression=shop");
+    // Phase 4 UI P5 (Owner 2026-12-01 案 3a): the practice link lives in the ピザ図鑑 (opened from the info card).
+    await page.getByRole("button", { name: /ピザ図鑑を開く/ }).click();
     await page.getByRole("button", { name: /メニューから選んで練習する/ }).click();
     await expect(page.getByRole("heading", { name: "練習するピザを選ぼう！" })).toBeVisible();
     const headings = await page.locator(".pizza-select-section").allTextContents();

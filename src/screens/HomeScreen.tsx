@@ -12,6 +12,8 @@ import type { ShopReputationStatus } from "../logic/progression/shopStatus";
 import { RESEARCH_POINTS_COPY } from "../components/ResearchPointsNote";
 import { shopCopy } from "../logic/progression/shopCopy";
 import { rankLabel } from "../logic/progression/shopRank";
+import { HomeTabBar } from "./HomeTabBar";
+import { useRef } from "react";
 
 /**
  * HOME screen (Issue #24, visual pass Issue #39 PS3). The app's landing screen and
@@ -131,9 +133,14 @@ export function HomeScreen({
   // B案 Phase 3a: the Dex's recipes (legacy: every recipe, as before; shop: the curated 60).
   const totalRecipes = dexRecipes().length;
   const discoveredCount = dexDiscoveredCount(menuCountableDex(dex, shop));
+  // Phase 4 UI P5 (Q5(a)): under the shop model HOME is 看板・情報カード・ヒーロー・2x2 (+ the 特別注文 card) and the tab bar;
+  // the other entries moved (図鑑 -> the info card, 材料 -> inside 仕入れ, ランキング -> Lunch Rush, 練習 -> the Dex, 更新情報 ->
+  // 通知, ⚙️ -> 設定). Legacy HOME keeps its own skeleton (Q12).
+  const shopHome = onTakeOrder !== undefined;
+  const screenRef = useRef<HTMLDivElement>(null);
 
   return (
-    <div className="home-screen">
+    <div className={shopHome ? "home-screen home-screen--tabbed" : "home-screen"} ref={screenRef}>
       <header className="app-header app-header--shop-sign">
         {/* Phase 4 UI P3 (shop model): the shop name moves out of the header bar onto the title sign below. */}
         {onTakeOrder ? (
@@ -163,14 +170,16 @@ export function HomeScreen({
           >
             {"\u{1F451}"} メニュー {discoveredCount}/{totalRecipes}
           </span>
-          <button
-            type="button"
-            className="app-header__settings-button"
-            onClick={onOpenSettings}
-            aria-label="設定"
-          >
-            {"\u{2699}\u{FE0F}"}
-          </button>
+          {!shopHome && (
+            <button
+              type="button"
+              className="app-header__settings-button"
+              onClick={onOpenSettings}
+              aria-label="設定"
+            >
+              {"\u{2699}\u{FE0F}"}
+            </button>
+          )}
         </div>
       </header>
 
@@ -222,10 +231,26 @@ export function HomeScreen({
               <dt>Pitz</dt>
               <dd>{"\u{1FA99}"} {pitzBalance}</dd>
             </div>
-            <div className="home-info-card__stat" data-testid="home-info-menu">
+            {/* Phase 4 UI P5 (Q5(a)): the ピザ図鑑 opens from here; HOME has no separate Dex card any more. */}
+            <div className="home-info-card__stat home-info-card__stat--dex" data-testid="home-info-menu">
               <dt>メニュー</dt>
               <dd>
-                {discoveredCount}/{totalRecipes}
+                <button
+                  type="button"
+                  className="home-info-card__dex-button"
+                  onClick={onOpenDex}
+                  aria-label={`ピザ図鑑を開く（メニュー ${discoveredCount}/${totalRecipes}${dexHasNew ? "、NEW" : ""}）`}
+                >
+                  {discoveredCount}/{totalRecipes}
+                  <span className="home-info-card__dex-hint" aria-hidden="true">
+                    {"\u{1F4D6}"} 図鑑
+                  </span>
+                  {dexHasNew && (
+                    <span className="home-menu__badge" aria-hidden="true">
+                      NEW
+                    </span>
+                  )}
+                </button>
               </dd>
             </div>
           </dl>
@@ -269,8 +294,9 @@ export function HomeScreen({
             type="button"
             className="cta-button cta-button--secondary cta-button--home-secondary home-action--shop"
             onClick={onOpenShop}
+            data-testid="home-action-shop"
           >
-            {"\u{1F3EA}"} お店
+            {"\u{1F6D2}"} 仕入れ
           </button>
           <button
             type="button"
@@ -291,9 +317,6 @@ export function HomeScreen({
               {"\u{1F6D2}"} 材料不足でランチラッシュできません
             </p>
           )}
-          <button type="button" className="home-select-link" onClick={onStartFreePlay}>
-            {"\u{1F355}"} メニューから選んで練習する
-          </button>
         </div>
       ) : (
       <div className="home-cta-row">
@@ -385,6 +408,7 @@ export function HomeScreen({
             </span>
           </button>
         )}
+        {!shopHome && (
         <button type="button" className="home-menu__card" onClick={onOpenDex}>
           <span className="home-menu__icon">{"\u{1F4D6}"}</span>
           <span className="home-menu__label">
@@ -395,6 +419,7 @@ export function HomeScreen({
             {shopCopy("発見", "メニュー")} {discoveredCount}/{totalRecipes}
           </span>
         </button>
+        )}
         {!onTakeOrder && (
           <button type="button" className="home-menu__card home-menu__card--shop" onClick={onOpenShop}>
             <span className="home-menu__icon">{"\u{1F3EA}"}</span>
@@ -405,6 +430,8 @@ export function HomeScreen({
             <span className="home-menu__sub">所持 Pitz {pitzBalance}</span>
           </button>
         )}
+        {!shopHome && (
+        <>
         <button type="button" className="home-menu__card" onClick={onOpenInventory}>
           <span className="home-menu__icon">{"\u{1F9FA}"}</span>
           <span className="home-menu__label">材料</span>
@@ -417,8 +444,18 @@ export function HomeScreen({
           <span className="home-menu__label">ランキング</span>
           <span className="home-menu__sub">週間ランキング</span>
         </button>
+        </>
+        )}
       </section>
 
+      {shopHome ? (
+        <HomeTabBar
+          onHome={() => screenRef.current?.scrollTo?.({ top: 0, behavior: "smooth" })}
+          onOpenChangelog={onOpenChangelog}
+          onOpenShop={onOpenShop}
+          onOpenSettings={onOpenSettings}
+        />
+      ) : (
       <footer className="home-footer">
         <div className="home-footer__row">
           <p className="home-footer__message">{"\u{1F43E}"} いいピザは、いい一日をつくる！</p>
@@ -429,6 +466,7 @@ export function HomeScreen({
           )}
         </div>
       </footer>
+      )}
     </div>
   );
 }

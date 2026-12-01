@@ -5,6 +5,17 @@ import App from "./App";
 import { SAVE_STORAGE_KEY } from "./state/persistence";
 import { STARTER_INGREDIENT_IDS } from "./data/ingredients";
 
+/** Phase 4 UI P5 (Q5(a) 仕入れ＝ショップ＋材料): HOME has no 材料 card under the shop model; the owned-materials list opens from
+ *  inside 仕入れ (the 2x2 action), and closing it returns to 仕入れ. */
+async function openShopFromHome(user: ReturnType<typeof userEvent.setup>): Promise<void> {
+  await user.click(screen.getByTestId("home-action-shop"));
+}
+async function openInventoryFromHome(user: ReturnType<typeof userEvent.setup>): Promise<void> {
+  await openShopFromHome(user);
+  await user.click(screen.getByRole("button", { name: /持っている材料/ }));
+}
+
+
 /**
  * Inventory Screen (next phase after Issue #86 UX-2): end-to-end HOME -> InventoryOverlay
  * coverage through the real `App` (real reducer, real localStorage), following this codebase's
@@ -44,25 +55,32 @@ afterEach(() => {
 });
 
 describe("Inventory Screen (read-only stock view)", () => {
-  it("shows a 材料 entry point on HOME", () => {
+  it("P5: HOME has no 材料 card; the owned-materials list is reached from inside 仕入れ", async () => {
+    const user = userEvent.setup();
     render(<App />);
-    expect(screen.getByRole("button", { name: /材料/ })).toBeInTheDocument();
+    expect(document.querySelector(".home-menu__card")?.textContent ?? "").not.toMatch(/材料/);
+    await openShopFromHome(user);
+    expect(screen.getByRole("button", { name: /持っている材料/ })).toBeInTheDocument();
   });
 
   it("opens the Inventory overlay from HOME without leaving HOME underneath", async () => {
     const user = userEvent.setup();
     render(<App />);
-    await user.click(screen.getByRole("button", { name: /材料/ }));
+    await openInventoryFromHome(user);
     const overlay = document.querySelector(".dex-overlay");
     expect(overlay).toBeInTheDocument();
     expect(overlay?.querySelector(".inventory-overlay__panel")).toBeInTheDocument();
     expect(document.querySelector(".home-screen")).toBeInTheDocument();
   });
 
-  it("closes the Inventory overlay via 閉じる, returning to a plain HOME", async () => {
+  it("closes the Inventory overlay via 閉じる back to 仕入れ (one overlay at a time), and 仕入れ's 閉じる returns to a plain HOME", async () => {
     const user = userEvent.setup();
     render(<App />);
-    await user.click(screen.getByRole("button", { name: /材料/ }));
+    await openInventoryFromHome(user);
+    expect(document.querySelectorAll(".dex-overlay")).toHaveLength(1);
+    await user.click(within(document.querySelector(".dex-overlay")!).getByRole("button", { name: "閉じる" }));
+    expect(document.querySelectorAll(".dex-overlay")).toHaveLength(1);
+    expect(document.querySelector(".shop-overlay__panel")).toBeInTheDocument();
     await user.click(within(document.querySelector(".dex-overlay")!).getByRole("button", { name: "閉じる" }));
     expect(document.querySelector(".dex-overlay")).not.toBeInTheDocument();
     expect(document.querySelector(".home-screen")).toBeInTheDocument();
@@ -71,7 +89,7 @@ describe("Inventory Screen (read-only stock view)", () => {
   it("shows only the default Starter-owned ingredients on a fresh save, hiding an unowned one", async () => {
     const user = userEvent.setup();
     render(<App />);
-    await user.click(screen.getByRole("button", { name: /材料/ }));
+    await openInventoryFromHome(user);
     const overlay = document.querySelector<HTMLElement>(".dex-overlay")!;
     expect(within(overlay).getByText("トマトソース")).toBeInTheDocument();
     expect(within(overlay).getByText("モッツァレラ")).toBeInTheDocument();
@@ -83,7 +101,7 @@ describe("Inventory Screen (read-only stock view)", () => {
   it("filters the visible list by shelf chip", async () => {
     const user = userEvent.setup();
     render(<App />);
-    await user.click(screen.getByRole("button", { name: /材料/ }));
+    await openInventoryFromHome(user);
     const overlay = document.querySelector<HTMLElement>(".dex-overlay")!;
     await user.click(within(overlay).getByRole("button", { name: "ソース" }));
     expect(within(overlay).getByText("トマトソース")).toBeInTheDocument();
@@ -94,7 +112,7 @@ describe("Inventory Screen (read-only stock view)", () => {
     seedSaveV2({ pitzBalance: 200, ownedIngredientIds: [...STARTER_INGREDIENT_IDS, "onion"], inventory: { onion: 2 } });
     const user = userEvent.setup();
     render(<App />);
-    await user.click(screen.getByRole("button", { name: /材料/ }));
+    await openInventoryFromHome(user);
     const overlay = document.querySelector<HTMLElement>(".dex-overlay")!;
     expect(within(overlay).queryByRole("button", { name: "購入" })).not.toBeInTheDocument();
     expect(within(overlay).queryByRole("button", { name: "補充する" })).not.toBeInTheDocument();
@@ -105,13 +123,13 @@ describe("Inventory Screen (read-only stock view)", () => {
     const user = userEvent.setup();
     render(<App />);
 
-    await user.click(screen.getByRole("button", { name: /お店/ }));
+    await openShopFromHome(user);
     const shop = document.querySelector<HTMLElement>(".dex-overlay")!;
     await user.click(within(shop).getByRole("button", { name: "補充する" }));
     await user.click(within(shop).getByRole("button", { name: "閉じる" }));
     expect(document.querySelector(".dex-overlay")).not.toBeInTheDocument();
 
-    await user.click(screen.getByRole("button", { name: /材料/ }));
+    await openInventoryFromHome(user);
     const inventory = document.querySelector<HTMLElement>(".dex-overlay")!;
     const card = within(inventory).getByText("たまねぎ").closest(".inventory-card") as HTMLElement;
     // I4b-3 (REC-04): a refill adds one pack, 10 x k = 40 for onion (k = 4) -- 2 + 40 = 42.
@@ -122,7 +140,7 @@ describe("Inventory Screen (read-only stock view)", () => {
     seedSaveV2({ ownedIngredientIds: [...STARTER_INGREDIENT_IDS, "onion"], inventory: { onion: 40 } });
     const user = userEvent.setup();
     render(<App />);
-    await user.click(screen.getByRole("button", { name: /材料/ }));
+    await openInventoryFromHome(user);
     const overlay = document.querySelector<HTMLElement>(".dex-overlay")!;
     const card = within(overlay).getByText("たまねぎ").closest(".inventory-card") as HTMLElement;
     expect(within(card).getByText("×40")).toBeInTheDocument();
@@ -140,7 +158,7 @@ describe("Inventory Screen (read-only stock view)", () => {
   it("regression: Shop overlay still opens correctly from HOME after the Inventory wiring change", async () => {
     const user = userEvent.setup();
     render(<App />);
-    await user.click(screen.getByRole("button", { name: /お店/ }));
+    await openShopFromHome(user);
     const overlay = document.querySelector<HTMLElement>(".dex-overlay")!;
     expect(overlay).toBeInTheDocument();
     expect(overlay.querySelector(".shop-overlay__panel")).toBeInTheDocument();

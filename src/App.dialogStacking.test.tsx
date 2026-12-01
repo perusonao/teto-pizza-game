@@ -73,12 +73,12 @@ describe("Issue #880 global dialog stacking", () => {
 
     expect(document.querySelectorAll(".dex-overlay")).toHaveLength(1);
     expect(screen.queryByRole("heading", { name: "ピザ図鑑" })).not.toBeInTheDocument();
-    expect(screen.getByRole("heading", { name: /お店/ })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: /食材を仕入れる/ })).toBeInTheDocument();
 
     await user.click(screen.getByRole("button", { name: "閉じる" }));
 
     expect(document.querySelectorAll(".dex-overlay")).toHaveLength(1);
-    expect(screen.queryByRole("heading", { name: /お店/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: /食材を仕入れる/ })).not.toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "ピザ図鑑" })).toBeInTheDocument();
   });
 
