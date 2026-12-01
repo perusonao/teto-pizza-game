@@ -2,8 +2,12 @@ import { expect, test, type Page } from "@playwright/test";
 
 /**
  * Phase 4 UI P5 (Owner requirement 2026-12-01): the shop-model HOME -- 看板・情報カード・ヒーロー・2x2・特別注文カード・タブバー --
- * fits one screen with no scroll at 390x844 and at 360x800, with the tab bar at the bottom. Every project runs this spec at its
- * own viewport (CI: webkit-390x844 / webkit-360x800); the test also sets each size itself so a single project covers both.
+ * fits one screen with no scroll, with the tab bar at the bottom. 844 alone does not represent a phone: the Owner's iPhone Safari
+ * HV found the bottom card under the tab bar, because Safari's *visible* height is shorter (URL bar / toolbar). So the sizes are
+ * the device heights and the repo's Safari visible-area profiles (e2e/support/layoutProfiles.ts S390 = 390x664, S360 = 360x640),
+ * plus 390x750 (the height that sat exactly on the edge before the fix). On Chromium the safe-area inset profiles (47 / 34,
+ * E390i / E360i / P390i) are checked too, through the same CDP override the Layout Contract uses. Every project runs this spec
+ * (CI: webkit-390x844 / webkit-360x800); the test sets each size itself, so either project covers every size.
  */
 
 const SAVE_KEY = "teto-pizza-save-v1";
@@ -23,6 +27,16 @@ const SAVES: Record<string, object | null> = {
 const VIEWPORTS = [
   { width: 390, height: 844 },
   { width: 360, height: 800 },
+  { width: 390, height: 750 },
+  { width: 390, height: 664 },
+  { width: 360, height: 640 },
+];
+
+const SAFE_AREA = { top: 47, bottom: 34 };
+const INSET_VIEWPORTS = [
+  { width: 390, height: 844 },
+  { width: 390, height: 664 },
+  { width: 360, height: 640 },
 ];
 
 const ELEMENTS = [
@@ -47,35 +61,49 @@ async function openHome(page: Page, save: object | null): Promise<void> {
   await expect(page.getByTestId("home-tab-bar")).toBeVisible();
 }
 
+async function expectOneScreen(page: Page, at: string, height: number): Promise<void> {
+  const m = await page.evaluate((selectors) => {
+    const screen = document.querySelector<HTMLElement>(".home-screen")!;
+    const tab = document.querySelector("[data-testid=home-tab-bar]")!.getBoundingClientRect();
+    return {
+      scrollHeight: screen.scrollHeight,
+      clientHeight: screen.clientHeight,
+      tabTop: tab.top,
+      tabBottom: tab.bottom,
+      boxes: selectors.map((s) => {
+        const r = document.querySelector(s)?.getBoundingClientRect();
+        return { s, top: r?.top ?? -1, bottom: r?.bottom ?? -1 };
+      }),
+    };
+  }, ELEMENTS);
+  expect(m.scrollHeight, `${at}: HOME must not scroll`).toBeLessThanOrEqual(m.clientHeight + 1);
+  expect(m.tabBottom, `${at}: tab bar at the bottom`).toBeLessThanOrEqual(height + 1);
+  expect(m.tabBottom, `${at}: tab bar at the bottom`).toBeGreaterThanOrEqual(height - 1);
+  for (const box of m.boxes) {
+    expect(box.top, `${at}: ${box.s} rendered`).toBeGreaterThanOrEqual(0);
+    if (box.s !== "[data-testid=home-tab-bar]") {
+      expect(box.bottom, `${at}: ${box.s} above the tab bar`).toBeLessThanOrEqual(m.tabTop + 1);
+    }
+  }
+}
+
 for (const [saveName, save] of Object.entries(SAVES)) {
   test(`P5 HOME fits one screen with no scroll (${saveName})`, async ({ page }) => {
     for (const viewport of VIEWPORTS) {
       await page.setViewportSize(viewport);
       await openHome(page, save);
-      const m = await page.evaluate((selectors) => {
-        const screen = document.querySelector<HTMLElement>(".home-screen")!;
-        const tab = document.querySelector("[data-testid=home-tab-bar]")!.getBoundingClientRect();
-        return {
-          scrollHeight: screen.scrollHeight,
-          clientHeight: screen.clientHeight,
-          tabTop: tab.top,
-          tabBottom: tab.bottom,
-          boxes: selectors.map((s) => {
-            const r = document.querySelector(s)?.getBoundingClientRect();
-            return { s, top: r?.top ?? -1, bottom: r?.bottom ?? -1 };
-          }),
-        };
-      }, ELEMENTS);
-      const at = `${viewport.width}x${viewport.height}`;
-      expect(m.scrollHeight, `${at}: HOME must not scroll`).toBeLessThanOrEqual(m.clientHeight + 1);
-      expect(m.tabBottom, `${at}: tab bar at the bottom`).toBeLessThanOrEqual(viewport.height + 1);
-      expect(m.tabBottom, `${at}: tab bar at the bottom`).toBeGreaterThanOrEqual(viewport.height - 1);
-      for (const box of m.boxes) {
-        expect(box.top, `${at}: ${box.s} rendered`).toBeGreaterThanOrEqual(0);
-        if (box.s !== "[data-testid=home-tab-bar]") {
-          expect(box.bottom, `${at}: ${box.s} above the tab bar`).toBeLessThanOrEqual(m.tabTop + 1);
-        }
-      }
+      await expectOneScreen(page, `${viewport.width}x${viewport.height}`, viewport.height);
+    }
+  });
+
+  test(`P5 HOME fits one screen with the safe-area insets (${saveName})`, async ({ page, browserName }) => {
+    test.skip(browserName !== "chromium", "the safe-area override is a Chromium CDP emulation (the Layout Contract's own limit)");
+    const cdp = await page.context().newCDPSession(page);
+    await cdp.send("Emulation.setSafeAreaInsetsOverride", { insets: { ...SAFE_AREA, left: 0, right: 0 } });
+    for (const viewport of INSET_VIEWPORTS) {
+      await page.setViewportSize(viewport);
+      await openHome(page, save);
+      await expectOneScreen(page, `${viewport.width}x${viewport.height} + safe-area 47/34`, viewport.height);
     }
   });
 }

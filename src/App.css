@@ -9849,3 +9849,107 @@ p.hint-sheet__step {
 .mission-overlay__ranking {
   margin-top: 8px;
 }
+
+/* ---------- Phase 4 UI P5 follow-up (Owner iPhone Safari HV, 2026-12-01): one screen on the real visible height ----------
+   The shop-model HOME (看板・情報カード・ヒーロー・2x2・特別注文・タブバー) must fit with no scroll in the *visible* area, which on
+   iPhone Safari is shorter than the device's 844 (URL bar / toolbar). `.app-frame` is already `100dvh`, so `.home-screen` is
+   exactly the visible height; it becomes a size container and everything below keys off that height, never a fixed px.
+   1. The hero is the only flexible block: basis = its old 204px, it may shrink (never grow), and its characters scale with
+      the hero's own content height (cqh; the hero's 30px top padding is outside it) -- the art itself is unchanged (P4 owns it).
+   2. Below a visible height of 740px the other blocks tighten their padding / gaps (no element or entry is removed). */
+.home-screen--tabbed {
+  container: home-screen / size;
+}
+
+.home-screen--tabbed .home-hero {
+  flex: 0 1 204px;
+  min-height: 96px;
+  container: home-hero / size;
+}
+
+.home-screen--tabbed .home-hero__teto {
+  width: clamp(72px, calc(100cqh + 2px), 176px);
+  height: clamp(72px, calc(100cqh + 2px), 176px);
+}
+
+.home-screen--tabbed .home-hero__sidekick {
+  width: clamp(44px, calc(50cqh - 3px), 84px);
+  height: clamp(44px, calc(50cqh - 3px), 84px);
+}
+
+@container home-hero (max-height: 160px) {
+  .home-hero__bubble {
+    top: 6px;
+    padding: 5px 10px;
+    font-size: 11px;
+  }
+}
+
+@container home-screen (max-height: 740px) {
+  .home-sign {
+    margin-top: 6px;
+    padding: 4px 12px;
+  }
+
+  .home-sign__name {
+    font-size: 20px;
+  }
+
+  .home-info-card.home-reputation {
+    margin-top: 6px;
+    padding: 6px 10px;
+  }
+
+  .home-info-card__star {
+    font-size: 16px;
+  }
+
+  .home-info-card__next.home-reputation__next {
+    margin-top: 2px;
+  }
+
+  .home-info-card__stats {
+    margin-top: 5px;
+  }
+
+  .home-info-card__stat {
+    padding: 2px 6px;
+  }
+
+  .home-info-card__dex-button {
+    min-height: 28px;
+  }
+
+  .home-hero {
+    margin-top: 6px;
+  }
+
+  .home-cta-row.home-cta-row--grid {
+    padding-top: 8px;
+    gap: 8px;
+  }
+
+  .home-cta-row--grid .cta-button {
+    min-height: 52px;
+  }
+
+  .home-menu {
+    padding-top: 8px;
+  }
+
+  .home-menu__card--wide {
+    min-height: 44px;
+    padding-top: 5px;
+    padding-bottom: 5px;
+  }
+
+  .home-tab-bar__tab {
+    min-height: 44px;
+  }
+}
+
+@container home-screen (max-height: 740px) {
+  .home-screen--tabbed .home-menu {
+    padding-bottom: 8px;
+  }
+}
