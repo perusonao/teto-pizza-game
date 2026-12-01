@@ -32,6 +32,8 @@ import { getRecipe, RECIPES, type RecipeId } from "./data/recipes";
 import { getIngredient, STARTER_INGREDIENT_IDS, type Ingredient, type IngredientCategory } from "./data/ingredients";
 import { isDoughShapeComplete, type DoughShape } from "./logic/doughShape";
 import { doughSizeStatus } from "./logic/doughFeedback";
+import { DOUGH2_ACTIVE } from "./logic/dough2/dough2Flag";
+import { COMPLETE_SIZE as DOUGH2_COMPLETE_SIZE } from "./logic/dough2/dough2Params";
 import { isAnyCookingTimingPauseReasonActive } from "./logic/cookingTiming";
 import {
   gameReducer,
@@ -1364,14 +1366,17 @@ function App() {
     () => techniqueDexViews(state.discoveredTechniqueIds, state.dex, undefined, state.shop),
     [state.discoveredTechniqueIds, state.dex, state.shop],
   );
+  // Dough Shaping 2.0 (Q3): the shop model's round dough completes at 0.90 of the ring (the shape it commits is derived so that its
+  // mean radius is the dough's mean outline radius); legacy keeps DOUGH_COMPLETION_THRESHOLD.
+  const doughThreshold = DOUGH2_ACTIVE ? DOUGH2_COMPLETE_SIZE : undefined;
   const doughShapeComplete = useMemo(
-    () => isDoughShapeComplete(pendingDoughShape ?? state.pizza.doughShape),
-    [pendingDoughShape, state.pizza.doughShape],
+    () => isDoughShapeComplete(pendingDoughShape ?? state.pizza.doughShape, doughThreshold),
+    [pendingDoughShape, state.pizza.doughShape, doughThreshold],
   );
   // Issue #474 A-1: the same live shape, as a display-only status line under the pizza.
   const doughSizeStatusValue = useMemo(
-    () => doughSizeStatus(pendingDoughShape ?? state.pizza.doughShape),
-    [pendingDoughShape, state.pizza.doughShape],
+    () => doughSizeStatus(pendingDoughShape ?? state.pizza.doughShape, doughThreshold),
+    [pendingDoughShape, state.pizza.doughShape, doughThreshold],
   );
 
   // Mirrors GameScreen's own `isMissionActive` derivation (mission.mode-based, cheap to
