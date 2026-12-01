@@ -1776,7 +1776,7 @@ export function PizzaStage({
         aria-describedby={resultRevealed && resultIngredientItems.length > 0 ? ingredientListId : undefined}
         className={`pizza-dough ${interactive ? "pizza-dough--interactive" : ""} ${
           bakeState ? `pizza-dough--${bakeState}` : ""
-        } ${showDoughShape && !squarePan ? "pizza-dough--has-shape-layer" : ""}${squarePan ? " pizza-dough--square-pan" : ""}${oval ? " pizza-dough--oval" : ""}${dough2Enabled ? " pizza-dough--shaping" : ""}`}
+        } ${showDoughShape && !squarePan ? "pizza-dough--has-shape-layer" : ""}${squarePan ? " pizza-dough--square-pan" : ""}${oval ? " pizza-dough--oval" : ""}${dough2Enabled ? " pizza-dough--shaping" : ""}${dough2Outline && !squarePan && !dough2Enabled ? " pizza-dough--own-outline" : ""}`}
         onPointerDown={handlePointerDown}
         onPointerMove={handlePointerMove}
         onPointerUp={handlePointerUp}

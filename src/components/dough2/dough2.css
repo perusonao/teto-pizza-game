@@ -8,6 +8,14 @@
   border-color: #b8945f;
 }
 
+/* Round 2 (2026-12-01): after DOUGH, a dough drawn with its own outline lies on the same floured board as in the DOUGH step. The
+   default pale-cream backdrop (`.pizza-dough--has-shape-layer`) read as a round crust rim around a dough that is not round. */
+.pizza-dough.pizza-dough--own-outline {
+  /* a deeper wood than the DOUGH step's board, so the baked crust (a wheat gold) keeps a clear edge against it */
+  background: radial-gradient(circle at 40% 35%, #b98f5e, #966b3e 88%);
+  border-color: #7d5a33;
+}
+
 .dough2-canvas,
 .dough2-target,
 .dough2-marks {

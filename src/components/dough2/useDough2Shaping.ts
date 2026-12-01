@@ -95,6 +95,8 @@ export function useDough2Shaping(options: Dough2ShapingOptions) {
   const hintTimerRef = useRef<number | null>(null);
   /** Finding c: the thickness when the gather in progress began (its glow is what it added since), the roundness then, and when the
    *  finger lifted (the glow fades out after it). */
+  /** Round 2: the last gather made the dough rounder -- the 丸さ ↑ and the status line say so until the next finger goes down. */
+  const gatherUpRef = useRef(false);
   const glowRef = useRef<{ base: ThicknessGrid; roundness: number; releasedAt: number | null } | null>(null);
 
   // ---------------------------------------------------------------------------------------------------- drawing / read-out
@@ -124,7 +126,6 @@ export function useDough2Shaping(options: Dough2ShapingOptions) {
         if (typeof requestAnimationFrame === "function") drawRafRef.current = requestAnimationFrame(drawRef.current);
       } else {
         glowRef.current = null;
-        dough2ReadoutStore.set({ roundnessUp: false });
       }
     }
   }, []);
@@ -136,7 +137,7 @@ export function useDough2Shaping(options: Dough2ShapingOptions) {
     const glow = glowRef.current;
     dough2ReadoutStore.set({
       gathering: gestureRef.current.phase === "gathering",
-      roundnessUp: glow !== null && metrics.roundness > glow.roundness + ROUNDNESS_UP_MIN,
+      roundnessUp: glow !== null ? metrics.roundness > glow.roundness + ROUNDNESS_UP_MIN : gatherUpRef.current,
     });
     if (d.walls === "square") {
       const square = deriveSquareDough(grid);
@@ -266,6 +267,10 @@ export function useDough2Shaping(options: Dough2ShapingOptions) {
         case "commit":
           commit();
           break;
+        case "revert":
+          if (snapshotRef.current) restoreDough(d, snapshotRef.current);
+          changed = true;
+          break;
         case "discard":
           if (snapshotRef.current) restoreDough(d, snapshotRef.current);
           optionsRef.current.onProgressRound(null);
@@ -287,11 +292,20 @@ export function useDough2Shaping(options: Dough2ShapingOptions) {
     const d = doughRef.current;
     if (d && before !== "gathering" && result.state.phase === "gathering") {
       // finding c: a gather begins -- remember the dough as it is, so what the gather adds can glow and the roundness it gains shows
-      const grid = buildThicknessGrid(d);
-      glowRef.current = { base: grid, roundness: computeMetrics(d, grid).roundness, releasedAt: null };
+      // (a gather that takes back its slow start's hold starts from the dough as the finger found it)
+      const from = result.effects.some((e) => e.kind === "revert") && snapshotRef.current ? snapshotRef.current : d;
+      const grid = buildThicknessGrid(from);
+      glowRef.current = { base: grid, roundness: computeMetrics(from, grid).roundness, releasedAt: null };
     }
     apply(result.effects);
+    if (event.type === "down" && gatherUpRef.current) {
+      gatherUpRef.current = false;
+      dough2ReadoutStore.set({ roundnessUp: false });
+    }
     if (before === "gathering" && result.state.phase !== "gathering" && glowRef.current) {
+      if (d && result.state.phase === "idle" && result.effects.some((e) => e.kind === "commit")) {
+        gatherUpRef.current = computeMetrics(d).roundness > glowRef.current.roundness + ROUNDNESS_UP_MIN;
+      }
       glowRef.current = { ...glowRef.current, releasedAt: nowMs() };
       scheduleDraw();
     }
@@ -417,7 +431,8 @@ export function useDough2Shaping(options: Dough2ShapingOptions) {
     const point = clientPointToDoughPercent(event.clientX, event.clientY, rect);
     const onDough = isOnDough(buildThicknessGrid(doughRef.current), point);
     step({ type: "down", pointerId: event.pointerId, t: nowMs(), clientX: event.clientX, clientY: event.clientY, point, onDough });
-    if (gestureRef.current.phase !== "pressing") return true;
+    // a press on the dough, or one just off it that may yet turn into a gather from outside (round 2)
+    if (gestureRef.current.phase !== "pressing" && gestureRef.current.phase !== "offPending") return true;
     event.preventDefault();
     if (dough2ReadoutStore.get().offDoughHint) dough2ReadoutStore.set({ offDoughHint: false });
     snapshotRef.current = cloneDough(doughRef.current);

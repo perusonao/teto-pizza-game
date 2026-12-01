@@ -290,6 +290,54 @@ describe("寄せる (D1: fixes, but never cleanly)", () => {
     expect(after.roundness - before.roundness).toBeGreaterThan(0.04);
   });
 
+  it("2026-12-01 round 2: on a teardrop, gathers the way players make them each round the dough visibly", () => {
+    const teardrop = () => {
+      const d = createBall();
+      for (let i = 0; i < 3; i++) applyTap(d, C);
+      for (let k = 0; k < 10; k++) stroke(d, ((k % 3) - 1) * 0.12, 4, 49); // a long tip to the right
+      return d;
+    };
+    const line = (d: Dough2, p0: Point, p1: Point) => {
+      let last = p0;
+      for (let i = 1; i <= 20; i++) {
+        const p = { x: p0.x + ((p1.x - p0.x) * i) / 20, y: p0.y + ((p1.y - p0.y) * i) / 20 };
+        applyStroke(d, "gather", last, p, p0);
+        last = p;
+      }
+    };
+    const start = computeMetrics(teardrop()).roundness;
+    expect(start).toBeLessThan(0.15); // 「いびつ」
+    // from the tip to the middle, from inside the tip past the middle, from just off the dough beside the tip
+    for (const [p0, p1] of [[at(0, 47), C], [at(0, 38), at(Math.PI, 10)], [at(0.3, 48), C]] as const) {
+      const d = teardrop();
+      line(d, p0, p1);
+      expect(computeMetrics(d).roundness).toBeGreaterThan(start + 0.08);
+    }
+    // three from the tip take it to 「まるい」-ish, with no hole
+    const d = teardrop();
+    for (let n = 0; n < 3; n++) line(d, at(0, 47), C);
+    const m = computeMetrics(d);
+    expect(m.roundness).toBeGreaterThan(0.7);
+    expect(m.holeCells).toBe(0);
+  });
+
+  it("round 2: a finger coming in from off the dough pushes the edge in; crossing bare board does nothing", () => {
+    const d = createBall();
+    for (let i = 0; i < 3; i++) applyTap(d, C);
+    const edge = computeMetrics(d).outline[0];
+    const copy = cloneDough(d);
+    // bare board only: nothing moves
+    expect(applyStroke(d, "gather", at(0, 48), at(0, edge + 8))).toBe(0);
+    expect(Array.from(d.xs)).toEqual(Array.from(copy.xs));
+    // on into the dough: the edge goes in
+    let last = at(0, 48);
+    for (let r = 46; r >= edge - 10; r -= 2) {
+      applyStroke(d, "gather", last, at(0, r), at(0, 48));
+      last = at(0, r);
+    }
+    expect(computeMetrics(d).outline[0]).toBeLessThan(edge - 1);
+  });
+
   it("pressing afterwards never brings a gathered dough back to the evenness of an untouched one (the mark stays)", () => {
     const d = createBall();
     stroke(d, 0.2, 16, 4, "gather");

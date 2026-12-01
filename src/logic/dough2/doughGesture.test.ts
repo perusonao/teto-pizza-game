@@ -65,6 +65,23 @@ describe("Dough Shaping 2.0 gesture", () => {
     expect(r.state).toEqual(IDLE_DOUGH2_GESTURE);
   });
 
+  it("2026-12-01 round 2: an inward stroke that starts just off the dough is a gather (「外から内へ」)", () => {
+    const start = { x: 95, y: 50 };
+    const pending = run([down(0, start, false)]);
+    expect(pending.kinds).toEqual([]);
+    const r = run([down(0, start, false), move(10, -(STROKE_MODE_DECIDE_PX + 2), 0, { x: 90, y: 50 }), move(20, -60, 0, { x: 75, y: 50 }), { type: "up", pointerId: 1, t: 30 }]);
+    expect(r.kinds).toEqual(["stroke", "stroke", "commit"]);
+    expect(r.effects[0]).toMatchObject({ kind: "stroke", mode: "gather", from: start });
+    // a tap off the dough still asks for the hint (Q5)
+    expect(run([down(0, start, false), { type: "up", pointerId: 1, t: 30 }]).kinds).toEqual(["offDough"]);
+  });
+
+  it("round 2: a gather that started slowly (a hold) takes the hold back first", () => {
+    const start = { x: 80, y: 50 };
+    const r = run([down(0, start), { type: "tick", t: HOLD_START_MS + 200 }, move(HOLD_START_MS + 210, -(STROKE_MODE_DECIDE_PX + 3), 0, { x: 74, y: 50 }), { type: "up", pointerId: 1, t: HOLD_START_MS + 220 }]);
+    expect(r.kinds).toEqual(["hold", "revert", "stroke", "commit"]);
+  });
+
   it("cancel discards what was applied; a second finger is ignored", () => {
     const held = run([down(), { type: "tick", t: HOLD_START_MS + 100 }]);
     const second = stepDough2Gesture(held.state, { ...down(1), pointerId: 2 } as Dough2Event);

@@ -97,6 +97,14 @@ export const GATHER_GAIN = 0.3;
 /** How far behind the finger (outward) dough is pulled in from. */
 export const GATHER_REACH = 15;
 /**
+ * 2026-12-01 round 2 (the gather did nothing in play): a gather also pushes the dough just ahead of the finger (this deep,
+ * dough-percent) in front of it, at this share of the finger's motion -- so a finger that comes in over a tip, or from just off the
+ * dough, pushes the edge inward, as a player expects from 「外から内へなでる」. The drag behind the finger now reaches back to the
+ * dough's own edge (at least GATHER_REACH), so a long tip comes along.
+ */
+export const GATHER_PUSH_DEPTH = 6;
+export const GATHER_PUSH_GAIN = 0.45;
+/**
  * Width of the gather band; narrower than a spread, so what is gathered is left as a visible ridge (uneven: D1). Widened from 7 on
  * 2026-12-01 (finding c: the gather's effect could not be seen): a gather over a bulge now pulls the bulge in, so the roundness
  * rises visibly (one rim-to-middle gather ≈ +0.07, measured by doughModel.test.ts).
@@ -129,7 +137,7 @@ export const DISPLAY_FLOOR_RIM_OUTER = 2;
 /** Finding c: dough a gather has just thickened glows warmer for a moment (full at this many x ideal of added thickness) ... */
 export const GATHER_GLOW_FULL = 0.4;
 /** ... and the glow fades this long (ms) after the finger lifts. */
-export const GATHER_GLOW_FADE_MS = 900;
+export const GATHER_GLOW_FADE_MS = 1400;
 
 /** Heatmap ramp: thin end (see-through) and the thick end, as multiples of IDEAL_THICKNESS. */
 export const RAMP_THIN = 0.45;

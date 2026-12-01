@@ -27,6 +27,13 @@ describe("Dough Shaping 2.0 read-out (Q5, Q7)", () => {
     expect(dough2StatusText({ ...base, square: true, size: 0.9, cornersReached: 4 }, true)).toBe(DOUGH2_TEXT.squareReady);
   });
 
+  it("round 2: a gather says what it does, and that it worked (after the off-dough hint, before holes)", () => {
+    expect(dough2StatusText({ ...base, size: 0.8, gathering: true }, false)).toBe(DOUGH2_TEXT.gathering);
+    expect(dough2StatusText({ ...base, size: 0.8, gathering: true, roundnessUp: true }, false)).toBe(DOUGH2_TEXT.gatheredRounder);
+    expect(dough2StatusText({ ...base, size: 0.8, roundnessUp: true, holeCells: 2 }, false)).toBe(DOUGH2_TEXT.gatheredRounder);
+    expect(dough2StatusText({ ...base, offDoughHint: true, gathering: true }, false)).toBe(DOUGH2_TEXT.offDough);
+  });
+
   it("the ring turns done at the completion size (Q3) / with every corner and the pan covered", () => {
     expect(isDough2ReadoutComplete({ ...base, size: COMPLETE_SIZE })).toBe(true);
     expect(isDough2ReadoutComplete({ ...base, size: COMPLETE_SIZE - 0.01 })).toBe(false);

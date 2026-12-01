@@ -41,6 +41,8 @@ import {
   GATHER_EVENNESS_PENALTY_MAX,
   GATHER_GAIN,
   GATHER_GLOW_FULL,
+  GATHER_PUSH_DEPTH,
+  GATHER_PUSH_GAIN,
   GATHER_PENALTY_FULL,
   GATHER_LATERAL_SIGMA,
   GATHER_REACH,
@@ -476,24 +478,32 @@ function gatherStep(d: Dough2, a: Point, vx: number, vy: number): boolean {
   const k = Math.max(0, -radialCos(a, vx, vy));
   if (k <= 0) return false;
   const grid = buildThicknessGrid(d);
-  // a gather may start in a hole, so "on the dough" includes anything covered within the reach behind the finger
   const vl = Math.hypot(vx, vy);
   const ux = vx / vl;
   const uy = vy / vl;
-  if (!isOnDough(grid, a) && sampleThickness(grid, a.x - ux * GATHER_REACH * 0.5, a.y - uy * GATHER_REACH * 0.5) < COVER_MIN) return false;
+  // 2026-12-01 (round 2): what the finger works on -- the dough behind it (outward) all the way to the dough's own edge, not a fixed
+  // reach, so a long tip comes along; and the dough just ahead of it, which it pushes in front of it (a finger coming in from off the
+  // dough pushes the edge inward). Nothing there (the finger is crossing the bare board): nothing happens.
+  const edgeBehind = distanceToEdge(grid, a, -ux, -uy);
+  const reach = Math.max(GATHER_REACH, edgeBehind + 2);
+  const covered = (s: number) => sampleThickness(grid, a.x + ux * s, a.y + uy * s) >= COVER_MIN;
+  if (!covered(0) && !covered(GATHER_PUSH_DEPTH * 0.5) && !covered(-reach * 0.5) && !isOnDough(grid, a)) return false;
   const gain = GATHER_GAIN * k;
+  // the push is the finger meeting the dough's edge from outside: full with no dough behind the finger, gone once the finger is
+  // GATHER_PUSH_DEPTH inside -- so inside the dough (closing a thin spot or a hole) the gather only pulls dough in behind it
+  const push = GATHER_PUSH_GAIN * k * Math.max(0, 1 - edgeBehind / GATHER_PUSH_DEPTH);
   const twoSigma2 = 2 * GATHER_LATERAL_SIGMA * GATHER_LATERAL_SIGMA;
   let moved = false;
   let gathered = 0;
   for (let i = 0; i < d.xs.length; i++) {
     const rx = d.xs[i] - a.x;
     const ry = d.ys[i] - a.y;
-    const behind = -(rx * ux + ry * uy); // distance behind the finger (outward side)
-    if (behind < 0 || behind >= GATHER_REACH) continue;
+    const along = rx * ux + ry * uy; // > 0: ahead of the finger (inward), < 0: behind it (outward)
+    if (along >= GATHER_PUSH_DEPTH || -along >= reach) continue;
     const lateral = rx * uy - ry * ux;
     const wl = Math.exp(-(lateral * lateral) / twoSigma2);
     if (wl < 1e-4) continue;
-    const w = gain * wl * (1 - behind / GATHER_REACH);
+    const w = along >= 0 ? push * wl * (1 - along / GATHER_PUSH_DEPTH) : gain * wl * (1 - (0.15 * -along) / reach);
     d.xs[i] += vx * w;
     d.ys[i] += vy * w;
     clampTo(d, i);
