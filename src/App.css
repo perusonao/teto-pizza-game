@@ -9703,3 +9703,13 @@ p.hint-sheet__step {
   font-weight: 600;
   font-size: 13px;
 }
+
+/* The 内訳 body is focusable for keyboard scrolling (PR #947): a visible ring only for keyboard focus. */
+.score-breakdown__body:focus {
+  outline: none;
+}
+
+.score-breakdown__body:focus-visible {
+  outline: 2px solid #c0712a;
+  outline-offset: -2px;
+}
