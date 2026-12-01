@@ -172,4 +172,28 @@ test.describe("#423 RESULT detail vs fixed action bar", () => {
       await expectActionBarUsable(page, "closed, scroll end");
     });
   }
+
+  // PR #947 (Codex review): keyboard only -- Tab reaches the scrolling body, End scrolls it to the last section, and focus never
+  // leaves the modal (the result's CTAs behind it are inert).
+  test("キーボードのみ: Tab で内訳の本文に移り End で末尾まで読め、フォーカスはモーダルの外に出ない", async ({ page }, testInfo) => {
+    runOnlyOnWidth(testInfo, 390);
+    test.setTimeout(90_000);
+    await page.setViewportSize({ width: 390, height: 560 });
+    await reachCutResult(page);
+    await page.getByRole("button", { name: /点数の内訳/ }).focus();
+    await page.keyboard.press("Enter");
+    await expect(dialog(page)).toBeVisible();
+    await expect(dialog(page).getByRole("button", { name: "閉じる" })).toBeFocused();
+    await page.keyboard.press("Tab");
+    await expect(page.getByTestId("score-breakdown-body")).toBeFocused();
+    await page.keyboard.press("End");
+    await expect(dialog(page).locator(".score-breakdown__section").last()).toBeInViewport();
+    for (let i = 0; i < 6; i++) {
+      await page.keyboard.press("Tab");
+      expect(await page.evaluate(() => !!document.activeElement?.closest(".score-breakdown__panel")), `Tab ${i + 1} stays inside`).toBe(true);
+    }
+    await page.keyboard.press("Escape");
+    await expect(dialog(page)).toHaveCount(0);
+    await expectActionBarUsable(page, "after keyboard close");
+  });
 });
