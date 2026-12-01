@@ -58,11 +58,13 @@ dev サーバーの shop モード（本番の既定）で初回マルゲリー�
 | `npx tsc -b` | PASS |
 | `npm run lint` | PASS（エラー 0。warning は既存分だけ） |
 | `npx vitest run src/screens/GameScreen.hintButton938.test.tsx` | 56 / 56 PASS |
-| `npx vitest run`（全件） | 下記「全件テスト」 |
+| `npx vitest run`（全件） | 735 files / 13,736 tests PASS（20 skipped・2 todo は既存のもの。この実行は新テストファイル作成前に開始したため、新テスト56件は上の単体実行で確認） |
 | `e2e/hint-button-938.spec.ts`（iphone-390x844 / iphone-360x800） | PASS |
 | WebKit プロジェクト | このサンドボックスでは WebKit を起動できないため、CI（`e2e-webkit.yml`）で確認 |
 
-全件テスト: 下記の CI 欄を参照してください。
+## CI（PR #952、head `9433109`）
+
+全 15 チェック success: classify / build / vitest shard 1–3 / Vitest Gate / webkit-390x844 shard 1–3 / webkit-360x800 shard 1–3 / WebKit Gate / layout-chromium / Layout Contract Gate。WebKit での `e2e/hint-button-938.spec.ts` もここで PASS しています。
 
 ## Human Verification Videos
 
@@ -103,7 +105,7 @@ Video Verification: PASS
 
 ## Definition of Done
 
-- [x] Automated tests PASS（ローカル。CI は PR 上で確認）
+- [x] Automated tests PASS（ローカル全件 + CI 全 15 チェック）
 - [x] Human Verification screenshots
 - [x] Human Verification video
 - [x] Video validation PASS
