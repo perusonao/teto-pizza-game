@@ -1,6 +1,7 @@
 import { PizzaThumbnail } from "../components/PizzaThumbnail";
 import { activeShopCatalog, catalogChapterOf } from "../logic/progression/shopProgression";
-import { stageShopForm } from "../logic/progression/shopStageView";
+import { REPUTATION_TABLE } from "../logic/progression/reputationTable";
+import { rankAtFloor } from "../logic/progression/shopRank";
 import {
   orderBoardCardView,
   type OrderBoard,
@@ -40,6 +41,7 @@ function OrderCard({
   onOpenShop: () => void;
 }) {
   const { recipe, feasibility, order } = card;
+  const stageTitle = rankAtFloor(REPUTATION_TABLE.chapterFloors[card.recipeStage - 1] ?? 0).title;
   const ready = feasibility.readiness === "READY";
   const shortNames = feasibility.shortages.map((s) => card.ingredients.find((i) => i.ingredientId === s.ingredientId)?.nameJa ?? s.ingredientId);
   return (
@@ -55,9 +57,7 @@ function OrderCard({
         <PizzaThumbnail recipe={recipe} />
         <div className="board-order-card__title">
           <p className="board-order-card__name">{recipe.nameJa}</p>
-          <p className="board-order-card__stage">
-            第{card.recipeStage}段階（{stageShopForm(card.recipeStage)}）
-          </p>
+          <p className="board-order-card__stage">{stageTitle}のメニュー</p>
         </div>
       </div>
 
