@@ -68,7 +68,7 @@ test("P1 palette reaches HOME and keeps Dinner purple outside the four-action sy
 
 const screens = [
   {
-    open: (page: Page) => page.locator(".home-menu__card").filter({ hasText: "ピザ図鑑" }).click(),
+    open: (page: Page) => page.getByRole("button", { name: /ピザ図鑑を開く/ }).click() /* Phase 4 UI P5: from the info card */,
     shot: "02-dex-390x844",
     panel: ".dex-overlay__panel",
   },
@@ -78,7 +78,11 @@ const screens = [
     panel: ".shop-overlay__panel",
   },
   {
-    open: (page: Page) => page.getByRole("button", { name: /^🧺 材料/ }).click(),
+    open: async (page: Page) => {
+      // Phase 4 UI P5 (Q5(a)): the owned-materials list opens from inside 仕入れ.
+      await page.getByTestId("home-action-shop").click();
+      await page.getByRole("button", { name: /持っている材料/ }).click();
+    },
     shot: "04-inventory-390x844",
     panel: ".inventory-overlay__panel",
   },

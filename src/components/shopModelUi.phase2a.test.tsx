@@ -143,7 +143,8 @@ function home(extra: { onTakeOrder?: () => void; shopStatus?: ShopReputationStat
 }
 
 describe("HomeScreen under the shop model", () => {
-  it("shows the reputation line and takes orders from the primary CTA; Pizza Select stays as a link", () => {
+  // Phase 4 UI P5 (Owner 2026-12-01 案 3a): the practice link moved from HOME to the Dex (see homeTabBar.p5.test.tsx).
+  it("shows the reputation line and takes orders from the primary CTA; the practice link is not on HOME (P5)", () => {
     const onTakeOrder = vi.fn();
     const { onStartFreePlay } = home({ onTakeOrder, shopStatus: status(12) });
     const line = screen.getByTestId("home-reputation");
@@ -152,8 +153,8 @@ describe("HomeScreen under the shop model", () => {
     expect(line).toHaveTextContent("次のランクまで あと 3");
     fireEvent.click(screen.getByRole("button", { name: /注文を受ける/ }));
     expect(onTakeOrder).toHaveBeenCalledTimes(1);
-    fireEvent.click(screen.getByRole("button", { name: /メニューから選んで練習する/ }));
-    expect(onStartFreePlay).toHaveBeenCalledTimes(1);
+    expect(screen.queryByRole("button", { name: /メニューから選んで練習する/ })).toBeNull();
+    expect(onStartFreePlay).not.toHaveBeenCalled();
     expect(screen.queryByRole("button", { name: /ピザを作る/ })).toBeNull();
   });
 
@@ -175,18 +176,21 @@ describe("HomeScreen under the shop model", () => {
     expect(screen.getByTestId("home-info-menu")).toHaveTextContent(/\d+\/\d+/);
   });
 
-  it("P3: the 2x2 actions are 注文を受ける / お店 / ランチラッシュ in their colour slots, and お店 opens the shop", () => {
+  // P5 (Owner 2026-11-30 vocabulary): the materials screen is 「仕入れ」, not 「お店」; the tab bar's 仕入れ opens the same Shop.
+  it("P3/P5: the 2x2 actions are 注文を受ける / 仕入れ / ランチラッシュ in their colour slots, and 仕入れ opens the shop", () => {
     const { onOpenShop } = home({ onTakeOrder: vi.fn(), shopStatus: status(12) });
     const grid = screen.getByTestId("home-actions");
     const labels = Array.from(grid.querySelectorAll(".cta-button")).map((b) => b.textContent);
-    expect(labels).toEqual(["\u{1F9FE} 注文を受ける", "\u{1F3EA} お店", "\u{23F1}\u{FE0F} ランチラッシュ"]);
+    expect(labels).toEqual(["\u{1F9FE} 注文を受ける", "\u{1F6D2} 仕入れ", "\u{23F1}\u{FE0F} ランチラッシュ"]);
     expect(grid.querySelector(".home-action--order")).not.toBeNull();
     expect(grid.querySelector(".home-action--shop")).not.toBeNull();
     expect(grid.querySelector(".home-action--lunch")).not.toBeNull();
-    const shopButtons = screen.getAllByRole("button", { name: /お店/ });
-    expect(shopButtons).toHaveLength(1);
+    expect(screen.queryByRole("button", { name: /お店/ })).toBeNull();
+    const shopButtons = screen.getAllByRole("button", { name: /仕入れ/ });
+    expect(shopButtons).toHaveLength(2); // the 2x2 action and the tab bar
     fireEvent.click(shopButtons[0]);
-    expect(onOpenShop).toHaveBeenCalledTimes(1);
+    fireEvent.click(shopButtons[1]);
+    expect(onOpenShop).toHaveBeenCalledTimes(2);
   });
 
   it("P3: legacy HOME has no title sign (Q12)", () => {

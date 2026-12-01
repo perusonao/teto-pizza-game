@@ -37,7 +37,9 @@ async function open(page: Page, owned: string[]) {
   await page.evaluate(([k, v]) => { localStorage.clear(); localStorage.setItem(k, v); }, [SAVE_KEY, JSON.stringify(save(owned))] as const);
   await page.goto("/");
   await page.waitForSelector(".app-frame");
-  await page.getByRole("button", { name: /材料/ }).click();
+  // Phase 4 UI P5: under the shop model the owned-materials list opens from inside 仕入れ.
+  await page.getByTestId("home-action-shop").click();
+  await page.getByRole("button", { name: /持っている材料/ }).click();
   await page.waitForSelector(".inventory-grid");
 }
 

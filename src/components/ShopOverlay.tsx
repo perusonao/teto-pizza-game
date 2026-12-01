@@ -49,6 +49,8 @@ interface ShopOverlayProps {
   shopStatus?: ShopReputationStatus | null;
   /** 注文ボード（shop）の「お店で買う」から開いたとき: その注文に足りない材料。該当行を先頭に並べて目立たせる。 */
   highlightIngredientIds?: readonly string[];
+  /** Phase 4 UI P5 (Q5(a)): 仕入れ＝ショップ＋材料. Opens the owned-materials list; closing it returns here. Absent: no button. */
+  onOpenInventory?: () => void;
 }
 
 /**
@@ -134,6 +136,7 @@ export function ShopOverlay({
   onClose,
   shopStatus = null,
   highlightIngredientIds = [],
+  onOpenInventory,
 }: ShopOverlayProps) {
   const highlighted = new Set(highlightIngredientIds);
   const baseRows = shopRows(ownedIngredientIds, unlockedForShopIngredientIds);
@@ -203,16 +206,23 @@ export function ShopOverlay({
     <div className="dex-overlay">
       <div className="dex-overlay__panel shop-overlay__panel">
         <div className="dex-overlay__header">
-          <h2>{"\u{1F6D2}"} お店</h2>
+          <h2>{"\u{1F6D2}"} 食材を仕入れる</h2>
           <button type="button" className="dex-overlay__close dex-overlay__close--tap44" onClick={onClose}>
             閉じる
           </button>
         </div>
 
         <div className="dex-overlay__body shop-overlay__body">
-          <p className="shop-overlay__balance">
-            {"\u{1FA99}"} {pitzBalance} Pitz
-          </p>
+          <div className="shop-overlay__top-row">
+            <p className="shop-overlay__balance">
+              {"\u{1FA99}"} {pitzBalance} Pitz
+            </p>
+            {onOpenInventory && (
+              <button type="button" className="shop-overlay__inventory-button" onClick={onOpenInventory}>
+                {"\u{1F9FA}"} 持っている材料
+              </button>
+            )}
+          </div>
 
           {feedback && feedbackLanded && (
             <p className="shop-overlay__feedback" aria-live="polite">
