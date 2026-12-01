@@ -3,7 +3,7 @@ import { COMPLETE_SIZE } from "./dough2Params";
 import { DOUGH2_TEXT, coverageWord, cornersWord, dough2StatusText, isDough2ReadoutComplete, roundnessWord, sizeWord } from "./dough2Readout";
 import { dough2ReadoutStore, dough2SessionCommitted, dough2SessionFor, resetDough2SessionForTests, takeOffDoughHint, type Dough2Readout } from "./dough2Session";
 
-const base: Dough2Readout = { active: true, square: false, size: 0.5, roundness: 1, cornersReached: 0, cornerReach: 0, coverage: 0, holeCells: 0, offDoughHint: false };
+const base: Dough2Readout = { active: true, square: false, size: 0.5, roundness: 1, cornersReached: 0, cornerReach: 0, coverage: 0, holeCells: 0, offDoughHint: false, gathering: false, roundnessUp: false };
 
 describe("Dough Shaping 2.0 read-out (Q5, Q7)", () => {
   it("no word or status line carries a number (Q7, #474)", () => {

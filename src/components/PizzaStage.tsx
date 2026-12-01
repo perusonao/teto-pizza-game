@@ -43,6 +43,8 @@ import { SquareDoughLayer } from "./SquareDoughLayer";
 import { useDough2Shaping } from "./dough2/useDough2Shaping";
 import { Dough2Layer } from "./dough2/Dough2Layer";
 import { DOUGH2_ACTIVE } from "../logic/dough2/dough2Flag";
+import { dough2OutlineFor } from "../logic/dough2/dough2Session";
+import { outlinePath, outlinePolygonCss } from "../logic/dough2/doughModel";
 import type { SquareDough } from "../logic/pan/squareDough";
 import type { SquareDoughRamp } from "../logic/pan/squareDoughView";
 import { getPanGeometry } from "../logic/pan/panGeometry";
@@ -1215,9 +1217,12 @@ export function PizzaStage({
   // .pizza-dough's own responsive rendered pixel size (min(78vw, 300px)) -- see the CSS's own
   // comment on .pizza-dough-shape for why clip-path targets the dedicated inner layer rather
   // than .pizza-dough itself.
+  // Dough Shaping 2.0 (finding a): a dough shaped in the shop model's DOUGH step is drawn with its own full outline in every later step
+  // (../logic/dough2/dough2Session.ts `dough2OutlineFor`); any other shape -- legacy, a restored round -- from its 8 points as before.
+  const dough2Outline = dough2OutlineFor(displayDoughShape);
   const doughClipPathD = useMemo(
-    () => smoothDoughShapeForDisplay(displayDoughShape, 0.01),
-    [displayDoughShape],
+    () => (dough2Outline ? outlinePath(dough2Outline, 0.01) : smoothDoughShapeForDisplay(displayDoughShape, 0.01)),
+    [displayDoughShape, dough2Outline],
   );
 
   // Sauce parity keeps the Phase 4A-1A visual-truth contract for every recipe: the sauce is
@@ -1293,9 +1298,18 @@ export function PizzaStage({
 
   // D2-a2: on a square pan the dough is the pan's sheet, never the round silhouette (which would show under the tray). While the square layer is
   // up (DOUGH) it paints the sheet itself; after 「次へ」 this flat plate carries the same bake colour as the round `.pizza-dough-shape`.
+  // Finding a: the square pan's plate follows the sheet the player spread in the DOUGH step (its outline), else the full pan as before.
+  const squareOutline = squarePan ? dough2OutlineFor(squareDough?.dough ?? pizza.squareDough) : null;
   const renderShapeLayer = () =>
     dough2Enabled ? null : squarePan ? (
-      showSquareDough ? null : <div className="pizza-dough-square" aria-hidden="true" style={doughShapeStyle} />
+      showSquareDough ? null : (
+        <div
+          className="pizza-dough-square"
+          aria-hidden="true"
+          data-dough2-outline={squareOutline ? "true" : undefined}
+          style={squareOutline ? { ...doughShapeStyle, clipPath: outlinePolygonCss(squareOutline) } : doughShapeStyle}
+        />
+      )
     ) : showDoughShape ? (
       <div
         className="pizza-dough-shape"

@@ -47,8 +47,18 @@ export const TAP_STRENGTH = 0.15;
 export const HOLD_BRUSH_RADIUS_MAX = 22;
 export const HOLD_GROW_MS = 900;
 export const HOLD_RATE_PER_S = 0.24;
-/** A hold stops spreading after this much holding (ms): one long press is one press, not a substitute for the whole step. */
+/** The press part of a hold ends after this much holding (ms): its push is worth about three taps. */
 export const HOLD_MAX_MS = 1200;
+/**
+ * 2026-12-01 (finding b, Owner: 長押しの部分復権): holding on past the press keeps the dough spreading slowly, so a hold alone can
+ * finish the step -- slower than strokes, which stay the fast, even way to spread. From this much holding (ms) on, the whole dough
+ * eases outward around the finger by this share of its distance per second, each bit only while it is thicker than
+ * HOLD_SLOW_GUARD (doughModel.ts `applyHold`).
+ */
+export const HOLD_SLOW_FROM_MS = 900;
+export const HOLD_SLOW_RATE_PER_S = 0.065;
+/** The slow spread leaves dough this thin (x ideal) alone -- thicker than the strokes' guard, so a hold alone settles near the ring. */
+export const HOLD_SLOW_GUARD = 1.15;
 /** Beyond the brush the push fades over this many brush radii. */
 export const PRESS_FAR_DECAY = 1.0;
 /** Pressing loses its effect as the dough under the finger flattens: full at PRESS_FULL_AT x ideal, none at PRESS_FLOOR x ideal. */
@@ -56,7 +66,7 @@ export const PRESS_FULL_AT = 2.8;
 export const PRESS_FLOOR = 1.4;
 
 // ---------------------------------------------------------------- spread (広げる)
-export const STROKE_GAIN = 0.42;
+export const STROKE_GAIN = 0.48;
 export const STROKE_LATERAL_SIGMA = 22;
 export const STROKE_BEHIND_RAMP = 12;
 export const STROKE_SUBSTEP = 1.0;
@@ -70,14 +80,28 @@ export const STROKE_CENTER_DEADZONE = 5;
 export const STROKE_THIN_GUARD = 0.9;
 /** The square pan's own guard: the pan must end up covered (95 %, design §7), so its film is allowed to get thinner. */
 export const STROKE_THIN_GUARD_SQUARE = 0.7;
+/**
+ * The square pan's fan (2026-12-01 play-test, finding d): a stroke toward a corner from the middle only ran the dough along the
+ * diagonal, leaving the sides between the corners empty (a star, the pan never covered). On the square pan the dough ahead of a
+ * stroke also moves sideways, away from the stroke's line, by this share of the forward motion -- reaching full share this far
+ * (dough-percent) off the line -- so a stroke toward a corner fills the corner and the sides beside it, wherever it starts.
+ */
+export const SQUARE_STROKE_FAN = 1.6;
+export const SQUARE_FAN_RAMP = 10;
+/** How far beside a bit of dough (dough-percent) the fan looks for empty pan to flow into. Full on a diagonal stroke, none on an axis. */
+export const SQUARE_FAN_LOOK = 6;
 
 // ---------------------------------------------------------------- gather (寄せなで, D1)
 /** How much of the finger's inward travel the dough behind it follows. */
 export const GATHER_GAIN = 0.3;
 /** How far behind the finger (outward) dough is pulled in from. */
 export const GATHER_REACH = 15;
-/** Width of the gather band; narrower than a spread, so what is gathered is left as a visible ridge (uneven: D1). */
-export const GATHER_LATERAL_SIGMA = 7;
+/**
+ * Width of the gather band; narrower than a spread, so what is gathered is left as a visible ridge (uneven: D1). Widened from 7 on
+ * 2026-12-01 (finding c: the gather's effect could not be seen): a gather over a bulge now pulls the bulge in, so the roundness
+ * rises visibly (one rim-to-middle gather ≈ +0.07, measured by doughModel.test.ts).
+ */
+export const GATHER_LATERAL_SIGMA = 12;
 /** The mark a gather leaves (see doughModel.ts `gatherPenalty`): at most this much of the evenness ... */
 export const GATHER_EVENNESS_PENALTY_MAX = 0.3;
 /** ... reached once this much has been gathered in total (≈ four full rim-to-middle gathers). */
@@ -88,11 +112,25 @@ export const OUTLINE_RAYS = 72;
 /** Roundness reads 0 at this coefficient of variation of the outline radius. */
 export const ROUNDNESS_CV_AT_ZERO = 0.22;
 /** Completion (Q3): mean outline radius / TARGET_RADIUS. */
-export const COMPLETE_SIZE = 0.9;
+export const COMPLETE_SIZE = 0.85;
 /** Evenness ignores the outer rim band (fraction of the local outline radius). */
 export const EVENNESS_RIM_FRACTION = 0.82;
 
 // ---------------------------------------------------------------- look (D2)
+/**
+ * 2026-12-01 (finding e: a thinned middle looked like a hole): until stage 3 (tearing) gives thin dough a meaning, the heatmap draws
+ * the dough inside its own outline at least this thick (x ideal) -- opaque, a pale cream, never the board showing through. Only the
+ * drawing: the model, the read-outs and the shapes handed downstream read the true thickness. The floor fades out over the rim band
+ * (from DISPLAY_FLOOR_RIM_INNER to DISPLAY_FLOOR_RIM_OUTER dough-percent inside the outline), so the dough's own edge stays soft.
+ */
+export const DISPLAY_FLOOR = 0.65;
+export const DISPLAY_FLOOR_RIM_INNER = 6;
+export const DISPLAY_FLOOR_RIM_OUTER = 2;
+/** Finding c: dough a gather has just thickened glows warmer for a moment (full at this many x ideal of added thickness) ... */
+export const GATHER_GLOW_FULL = 0.4;
+/** ... and the glow fades this long (ms) after the finger lifts. */
+export const GATHER_GLOW_FADE_MS = 900;
+
 /** Heatmap ramp: thin end (see-through) and the thick end, as multiples of IDEAL_THICKNESS. */
 export const RAMP_THIN = 0.45;
 export const RAMP_THICK = 3.2;

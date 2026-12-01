@@ -5,9 +5,10 @@ import { act, cleanup, fireEvent, render, screen } from "@testing-library/react"
 import { createInitialGameState, gameReducer, type GameState } from "../state/gameReducer";
 import { createIdealDoughShape, doughSizeProgress } from "../logic/doughShape";
 import { createInitialSquareDough, isValidSquareDough, type SquareDough } from "../logic/pan/squareDough";
+import { isSquareDough2Complete } from "../logic/dough2/doughModel";
 import { DOUGH2_ACTIVE } from "../logic/dough2/dough2Flag";
 import { COMPLETE_SIZE } from "../logic/dough2/dough2Params";
-import { dough2ReadoutStore, resetDough2SessionForTests } from "../logic/dough2/dough2Session";
+import { dough2OutlineFor, dough2ReadoutStore, resetDough2SessionForTests } from "../logic/dough2/dough2Session";
 import { PizzaStage } from "./PizzaStage";
 
 /**
@@ -26,8 +27,14 @@ function Harness({ initial, square }: { initial?: (s: GameState) => GameState; s
   const [state, dispatch] = useReducer(gameReducer, undefined, () => (initial ? initial(preparedState()) : preparedState()));
   const [resetToken, setResetToken] = useState(0);
   const [squareDough, setSquareDough] = useState<SquareDough>(() => createInitialSquareDough());
+  // finding a: 「ソースへ」 shows the same pizza in the SAUCE step (the shapes stay what the DOUGH step committed)
+  const [sauce, setSauce] = useState(false);
   return (
     <div>
+      <button type="button" onClick={() => setSauce(true)}>
+        ソースへ
+      </button>
+      <span data-testid="square-complete">{String(isSquareDough2Complete(squareDough))}</span>
       <button
         type="button"
         onClick={() => {
@@ -41,7 +48,7 @@ function Harness({ initial, square }: { initial?: (s: GameState) => GameState; s
       <span data-testid="square-cells">{squareDough.thickness.filter((t) => t > 0).length}</span>
       <span data-testid="square-valid">{String(isValidSquareDough(squareDough))}</span>
       <PizzaStage
-        pizza={square ? { ...state.pizza, pan: "tray" } : state.pizza}
+        pizza={square ? { ...state.pizza, pan: "tray", ...(sauce ? { squareDough } : {}) } : state.pizza}
         recipe={state.recipe}
         interactive
         activeIngredient={null}
@@ -51,14 +58,14 @@ function Harness({ initial, square }: { initial?: (s: GameState) => GameState; s
         referenceModeEnabled={false}
         resetToken={resetToken}
         makingStepToken={state.makingStepToken}
-        makingStep={state.makingStep}
+        makingStep={sauce ? "SAUCE" : state.makingStep}
         showDoughShape
         onTap={() => {}}
         onDispenseProgress={() => {}}
         onDispenseCommit={() => {}}
         onDoughStretchProgress={() => {}}
         onDoughStretchCommit={(shape) => dispatch({ type: "COMMIT_DOUGH_STRETCH", shape })}
-        squareDough={square ? { dough: squareDough, onCommit: setSquareDough } : undefined}
+        squareDough={square && !sauce ? { dough: squareDough, onCommit: setSquareDough } : undefined}
         cutState={state.cutState}
         onAddCutLine={() => {}}
       />
@@ -192,5 +199,92 @@ describe("PizzaStage: the shop model's DOUGH step (Dough Shaping 2.0)", () => {
     const cells = Number(screen.getByTestId("square-cells").textContent);
     expect(cells).toBeGreaterThan(cells0);
     expect(screen.getByTestId("square-valid")).toHaveTextContent("true");
+  });
+
+  it("2026-12-01 (finding b): pressing and holding alone, without a single stroke, finishes the step", () => {
+    let now = 1000;
+    vi.spyOn(performance, "now").mockImplementation(() => now);
+    render(<Harness />);
+    const el = doughEl();
+    const s0 = size();
+    // one long press in the middle: the dough keeps spreading slowly while the finger stays down
+    down(el, 50, 50);
+    now += 4000;
+    up(el, 50, 50);
+    const afterFour = size();
+    expect(afterFour).toBeGreaterThan(s0 + 0.15);
+    expect(afterFour).toBeLessThan(COMPLETE_SIZE);
+    down(el, 50, 50);
+    now += 8000;
+    up(el, 50, 50);
+    expect(size()).toBeGreaterThanOrEqual(COMPLETE_SIZE);
+  });
+
+  it("finding d: on a square pan, strokes from the very middle toward the corners finish the step", () => {
+    render(<Harness square />);
+    const el = doughEl();
+    let strokes = 0;
+    for (; strokes < 24 && screen.getByTestId("square-complete").textContent !== "true"; strokes++) {
+      act(() => strokeOut(el, Math.PI / 4 + (strokes % 4) * (Math.PI / 2), 0, 60));
+    }
+    expect(screen.getByTestId("square-complete")).toHaveTextContent("true");
+    expect(strokes).toBeLessThanOrEqual(16);
+    expect(dough2ReadoutStore.get().offDoughHint).toBe(false); // no press in the thinned middle was taken for "off the dough"
+  });
+
+  it("finding a: the later steps draw the dough's own outline, not a circle", () => {
+    render(<Harness />);
+    const el = doughEl();
+    for (let i = 0; i < 3; i++) tap(el);
+    for (let k = 0; k < 4; k++) strokeOut(el, 0); // a lopsided dough
+    fireEvent.click(screen.getByRole("button", { name: "ソースへ" }));
+    expect(screen.queryByTestId("dough2-canvas")).toBeNull();
+    const shape = document.querySelector(".pizza-dough-shape");
+    expect(shape).not.toBeNull();
+    const d = document.querySelector("clipPath path")?.getAttribute("d") ?? "";
+    // 72 ray ends (not the 8-point curve), reaching further right than left
+    expect(d.match(/[ML] /g)).toHaveLength(72);
+    const points = [...d.matchAll(/[ML] ([0-9.]+) ([0-9.]+)/g)].map((m) => Number(m[1]));
+    expect(points[0] - 0.5).toBeGreaterThan(0.5 - points[36] + 0.03);
+  });
+
+  it("finding a: a square pan's plate follows the spread sheet in the later steps", () => {
+    render(<Harness square />);
+    const el = doughEl();
+    for (let k = 0; k < 4; k++) act(() => strokeOut(el, Math.PI / 4 + k * (Math.PI / 2), 0, 60));
+    fireEvent.click(screen.getByRole("button", { name: "ソースへ" }));
+    const plate = document.querySelector<HTMLElement>(".pizza-dough-square");
+    expect(plate).not.toBeNull();
+    expect(plate).toHaveAttribute("data-dough2-outline", "true");
+    expect(plate!.style.clipPath).toMatch(/^polygon\(/);
+  });
+
+  it("finding a: a shape the step did not make (legacy / restored) has no outline and draws from its 8 points", () => {
+    expect(dough2OutlineFor(createIdealDoughShape())).toBeNull();
+    expect(dough2OutlineFor(null)).toBeNull();
+  });
+
+  it("finding c: while a gather works the 丸さ gauge is live, and says ↑ once the dough got rounder", () => {
+    render(<Harness />);
+    const el = doughEl();
+    for (let i = 0; i < 3; i++) tap(el);
+    for (let k = 0; k < 8; k++) strokeOut(el, (k / 8) * Math.PI * 2, 8, 30);
+    for (let k = 0; k < 3; k++) strokeOut(el, 0, 8, 48); // a bulge to the right
+    // a gather from the bulge's edge inward, still under the finger
+    down(el, 92, 50);
+    for (let x = 90; x >= 70; x -= 2) move(el, x, 50);
+    const readout = () => dough2ReadoutStore.get();
+    // the read-out is drawn on the next frame; run the one PizzaStage queued
+    const raf = vi.mocked(requestAnimationFrame);
+    act(() => {
+      for (const call of raf.mock.calls.splice(0)) (call[0] as FrameRequestCallback)(0);
+    });
+    expect(readout().gathering).toBe(true);
+    expect(readout().roundnessUp).toBe(true);
+    up(el, 70, 50);
+    act(() => {
+      for (const call of raf.mock.calls.splice(0)) (call[0] as FrameRequestCallback)(0);
+    });
+    expect(readout().gathering).toBe(false);
   });
 });

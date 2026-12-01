@@ -34,9 +34,13 @@ import {
 import {
   BALL_RADIUS,
   COVER_MIN,
+  DISPLAY_FLOOR,
+  DISPLAY_FLOOR_RIM_INNER,
+  DISPLAY_FLOOR_RIM_OUTER,
   EVENNESS_RIM_FRACTION,
   GATHER_EVENNESS_PENALTY_MAX,
   GATHER_GAIN,
+  GATHER_GLOW_FULL,
   GATHER_PENALTY_FULL,
   GATHER_LATERAL_SIGMA,
   GATHER_REACH,
@@ -45,6 +49,9 @@ import {
   HOLD_GROW_MS,
   HOLD_MAX_MS,
   HOLD_RATE_PER_S,
+  HOLD_SLOW_FROM_MS,
+  HOLD_SLOW_GUARD,
+  HOLD_SLOW_RATE_PER_S,
   IDEAL_THICKNESS,
   OUTLINE_RAYS,
   PARTICLE_SPACING,
@@ -62,6 +69,9 @@ import {
   STROKE_SUBSTEP,
   STROKE_THIN_GUARD,
   STROKE_THIN_GUARD_SQUARE,
+  SQUARE_FAN_RAMP,
+  SQUARE_FAN_LOOK,
+  SQUARE_STROKE_FAN,
   TAP_BRUSH_RADIUS,
   TAP_STRENGTH,
   TARGET_RADIUS,
@@ -215,16 +225,30 @@ export function sampleThickness(grid: ThicknessGrid, x: number, y: number): numb
   return top * (1 - fy) + bottom * fy;
 }
 
-/** Whether a point is on the dough: covered there, or within `margin` of a covered point on the way to the centre. */
+/**
+ * Whether a point is on the dough: covered there, within `margin` of a covered point on the way to the centre, or inside the
+ * dough's outline (covered further out on the same ray from the centre). The last case is a thin spot in the middle of the dough:
+ * a finger there is on the dough (2026-12-01: a thinned square middle used to read as "off the dough" and ignored every press).
+ */
 export function isOnDough(grid: ThicknessGrid, p: Point, margin: number = START_EDGE_MARGIN): boolean {
   if (!Number.isFinite(p.x) || !Number.isFinite(p.y)) return false;
   if (sampleThickness(grid, p.x, p.y) >= COVER_MIN) return true;
   const dx = DOUGH_CENTER - p.x;
   const dy = DOUGH_CENTER - p.y;
   const len = Math.hypot(dx, dy);
-  if (len < 1e-9) return false;
+  if (len < 1e-9) {
+    for (let k = 0; k < 8; k++) if (isOnDough(grid, { x: p.x + Math.cos((k * Math.PI) / 4), y: p.y + Math.sin((k * Math.PI) / 4) }, margin)) return true;
+    return false;
+  }
   const k = Math.min(margin, len) / len;
-  return sampleThickness(grid, p.x + dx * k, p.y + dy * k) >= COVER_MIN;
+  if (sampleThickness(grid, p.x + dx * k, p.y + dy * k) >= COVER_MIN) return true;
+  for (let s = 1; s <= 72 - len; s += 1) {
+    const x = p.x - (dx / len) * s;
+    const y = p.y - (dy / len) * s;
+    if (x < 0 || y < 0 || x > 100 || y > 100) break;
+    if (sampleThickness(grid, x, y) >= COVER_MIN) return true;
+  }
+  return false;
 }
 
 // ------------------------------------------------------------------------------------------------------------- press
@@ -263,18 +287,47 @@ export function applyTap(d: Dough2, at: Point): void {
   applyPress(d, at, TAP_BRUSH_RADIUS, TAP_STRENGTH * pressResistance(sampleThickness(grid, at.x, at.y)));
 }
 
-/** HOLD from `fromMs` to `toMs` of holding, in <= 50 ms slices (frame-rate independent); nothing past HOLD_MAX_MS. */
+/**
+ * HOLD from `fromMs` to `toMs` of holding, in <= 50 ms slices (frame-rate independent). Two parts, one gesture:
+ *   - up to HOLD_MAX_MS: the press (押す) -- the radial push of a tap, growing with the brush; flat dough resists it (PRESS_FLOOR).
+ *   - from HOLD_SLOW_FROM_MS on: the slow spread (2026-12-01, finding b: 「押しっぱなしで広がる」) -- the whole dough eases outward
+ *     around the finger at HOLD_SLOW_RATE_PER_S, slower than strokes, each bit of dough only while it is thicker than the strokes'
+ *     own thin guard. So a long enough hold alone reaches the completion size, and never thins the dough into a hole.
+ */
 export function applyHold(d: Dough2, at: Point, fromMs: number, toMs: number): void {
+  if (!Number.isFinite(at.x) || !Number.isFinite(at.y)) return;
   const from = Math.max(0, fromMs);
-  const to = Math.min(toMs, HOLD_MAX_MS);
-  const total = to - from;
-  if (!(total > 0)) return;
-  const slices = Math.max(1, Math.ceil(total / 50));
-  const step = total / slices;
-  for (let s = 0; s < slices; s++) {
-    const mid = from + (s + 0.5) * step;
-    const grid = buildThicknessGrid(d);
-    applyPress(d, at, holdBrushRadius(mid), HOLD_RATE_PER_S * (step / 1000) * pressResistance(sampleThickness(grid, at.x, at.y)));
+  const pressTo = Math.min(toMs, HOLD_MAX_MS);
+  const pressTotal = pressTo - from;
+  if (pressTotal > 0) {
+    const slices = Math.max(1, Math.ceil(pressTotal / 50));
+    const step = pressTotal / slices;
+    for (let s = 0; s < slices; s++) {
+      const mid = from + (s + 0.5) * step;
+      const grid = buildThicknessGrid(d);
+      applyPress(d, at, holdBrushRadius(mid), HOLD_RATE_PER_S * (step / 1000) * pressResistance(sampleThickness(grid, at.x, at.y)));
+    }
+  }
+  const slowFrom = Math.max(from, HOLD_SLOW_FROM_MS);
+  const slowTotal = toMs - slowFrom;
+  if (slowTotal > 0) {
+    const slices = Math.max(1, Math.ceil(slowTotal / 50));
+    const step = slowTotal / slices;
+    for (let s = 0; s < slices; s++) applySlowSpread(d, at, step);
+  }
+}
+
+/** HOLD_SLOW_RATE_PER_S: one slice of the slow spread (see applyHold). Mutates `d`. */
+function applySlowSpread(d: Dough2, at: Point, ms: number): void {
+  const k = HOLD_SLOW_RATE_PER_S * (ms / 1000);
+  if (!(k > 0)) return;
+  const grid = buildThicknessGrid(d);
+  for (let i = 0; i < d.xs.length; i++) {
+    const w = k * guardAt(sampleThickness(grid, d.xs[i], d.ys[i]) / IDEAL_THICKNESS, HOLD_SLOW_GUARD);
+    if (w <= 0) continue;
+    d.xs[i] += (d.xs[i] - at.x) * w;
+    d.ys[i] += (d.ys[i] - at.y) * w;
+    clampTo(d, i);
   }
 }
 
@@ -347,9 +400,13 @@ function wallRoom(walls: DoughWalls, p: Point, ux: number, uy: number): number {
 
 /** 0 at or below 0.6 x the walls' guard (x ideal), 1 at the guard and above (smooth). */
 function thinGuard(walls: DoughWalls, thickness: number): number {
-  const guard = walls === "square" ? STROKE_THIN_GUARD_SQUARE : STROKE_THIN_GUARD;
+  return guardAt(thickness / IDEAL_THICKNESS, walls === "square" ? STROKE_THIN_GUARD_SQUARE : STROKE_THIN_GUARD);
+}
+
+/** 0 at or below 0.6 x `guard`, 1 at `guard` and above (smooth); `ratio` is thickness / IDEAL_THICKNESS. */
+function guardAt(ratio: number, guard: number): number {
   const lo = guard * 0.6;
-  const t = Math.max(0, Math.min(1, (thickness / IDEAL_THICKNESS - lo) / (guard - lo)));
+  const t = Math.max(0, Math.min(1, (ratio - lo) / (guard - lo)));
   return t * t * (3 - 2 * t);
 }
 
@@ -370,6 +427,14 @@ function spreadStep(d: Dough2, a: Point, vx: number, vy: number, origin: Point):
   const gain = STROKE_GAIN * k * thinGuard(d.walls, sampleThickness(grid, a.x, a.y)) * Math.min(1, room / WALL_ROOM_FADE);
   if (gain <= 0) return false;
   const twoSigma2 = 2 * STROKE_LATERAL_SIGMA * STROKE_LATERAL_SIGMA;
+  // the fan is for strokes toward a corner: full on a diagonal, none along an axis (|sin 2θ|) -- and only once the wall the stroke
+  // heads for is covered, so the corner fills first and then the sides beside it
+  let fan = 0;
+  if (d.walls === "square") {
+    const toWall = wallRoom(d.walls, a, ux, uy);
+    const atWall = sampleThickness(grid, a.x + ux * Math.max(0, toWall - SQUARE_FAN_LOOK * 2), a.y + uy * Math.max(0, toWall - SQUARE_FAN_LOOK * 2));
+    fan = SQUARE_STROKE_FAN * Math.abs(2 * ux * uy) * smoothstep(0, 0.2, atWall / IDEAL_THICKNESS);
+  }
   let moved = false;
   for (let i = 0; i < d.xs.length; i++) {
     const rx = d.xs[i] - a.x;
@@ -388,6 +453,19 @@ function spreadStep(d: Dough2, a: Point, vx: number, vy: number, origin: Point):
     if (w <= 0) continue;
     d.xs[i] += vx * w;
     d.ys[i] += vy * w;
+    if (fan > 0 && ahead > 0) {
+      // square pan: the dough ahead also flows sideways into the empty pan beside the stroke, so a stroke toward a corner fills the
+      // sides next to it too. Only into thin / empty pan: where the pan beside it is already covered nothing flows, so the fan
+      // never piles dough against a wall
+      const sign = lateral < 0 ? -1 : 1;
+      const sx = uy * sign;
+      const sy = -ux * sign;
+      const beside = sampleThickness(grid, d.xs[i] + sx * SQUARE_FAN_LOOK, d.ys[i] + sy * SQUARE_FAN_LOOK) / IDEAL_THICKNESS;
+      const room = Math.min(1, wallRoom(d.walls, { x: d.xs[i], y: d.ys[i] }, sx, sy) / SQUARE_FAN_LOOK);
+      const side = fan * vl * w * Math.min(1, Math.abs(lateral) / SQUARE_FAN_RAMP) * (1 - smoothstep(0.3, 0.8, beside)) * room;
+      d.xs[i] += sx * side;
+      d.ys[i] += sy * side;
+    }
     clampTo(d, i);
     moved = true;
   }
@@ -604,26 +682,126 @@ export const SEE_THROUGH_BELOW = 0.5;
 export const RELIEF_GAIN = 0.4;
 export const RELIEF_LIMIT = 0.12;
 
-/** The heatmap image (size x size RGBA, row-major), sampled bilinearly from the grid, with the relief light. */
-export function renderHeatmap(grid: ThicknessGrid, size: number): Uint8ClampedArray<ArrayBuffer> {
+export interface HeatmapOptions {
+  /** The dough's outline (measureOutline): inside it the drawing never goes thinner than DISPLAY_FLOOR (finding e). */
+  readonly outline?: readonly number[];
+  /** Thickness a gather has just added (per grid cell, >= 0) and how strongly to show it (0..1, fading): the warm glow (finding c). */
+  readonly glow?: ThicknessGrid | null;
+  readonly glowAmount?: number;
+}
+
+/** Outline radius at an angle, linearly between the rays. */
+export function outlineRadiusAt(outline: readonly number[], angle: number): number {
+  const n = outline.length;
+  if (n === 0) return 0;
+  let a = angle / (Math.PI * 2);
+  a -= Math.floor(a);
+  const f = a * n;
+  const i0 = Math.floor(f) % n;
+  const i1 = (i0 + 1) % n;
+  const t = f - Math.floor(f);
+  return outline[i0] * (1 - t) + outline[i1] * t;
+}
+
+/** The thickness the heatmap draws at a point: the true one, raised to DISPLAY_FLOOR well inside the outline (finding e). */
+export function displayThickness(grid: ThicknessGrid, outline: readonly number[] | undefined, x: number, y: number): number {
+  const t = sampleThickness(grid, x, y);
+  if (!outline) return t;
+  const floor = DISPLAY_FLOOR * IDEAL_THICKNESS;
+  if (t >= floor) return t;
+  const dx = x - DOUGH_CENTER;
+  const dy = y - DOUGH_CENTER;
+  const inside = outlineRadiusAt(outline, Math.atan2(dy, dx)) - Math.hypot(dx, dy);
+  const w = smoothstep(DISPLAY_FLOOR_RIM_OUTER, DISPLAY_FLOOR_RIM_INNER, inside);
+  return w > 0 ? t + (floor - t) * w : t;
+}
+
+/** Finding c: the glow colour a gather's fresh thickness is tinted toward (a warm, slightly deeper cream -- never brown). */
+const GLOW_RGB: Rgb = [236, 194, 124];
+
+/**
+ * The heatmap image (size x size RGBA, row-major), sampled bilinearly from the grid, with the relief light. With `outline`, the dough
+ * inside it is drawn no thinner than DISPLAY_FLOOR; with `glow`, what a gather just added glows warm.
+ */
+export function renderHeatmap(grid: ThicknessGrid, size: number, options: HeatmapOptions = {}): Uint8ClampedArray<ArrayBuffer> {
+  const { outline, glow, glowAmount = 0 } = options;
   const px = new Uint8ClampedArray(new ArrayBuffer(size * size * 4));
   const step = 100 / size;
+  const thick = (x: number, y: number) => displayThickness(grid, outline, x, y);
   for (let y = 0; y < size; y++) {
     for (let x = 0; x < size; x++) {
       const lx = (x + 0.5) * step;
       const ly = (y + 0.5) * step;
-      const t = sampleThickness(grid, lx, ly);
-      const [r, g, b, a] = thicknessRgba(t);
+      const t = thick(lx, ly);
+      const [r0, g0, b0, a] = thicknessRgba(t);
       if (a === 0) continue;
-      const gx = sampleThickness(grid, lx + 1, ly) - sampleThickness(grid, lx - 1, ly);
-      const gy = sampleThickness(grid, lx, ly + 1) - sampleThickness(grid, lx, ly - 1);
+      let rgb: [number, number, number] = [r0, g0, b0];
+      if (glow && glowAmount > 0) {
+        const k = glowAmount * Math.min(1, sampleThickness(glow, lx, ly) / (GATHER_GLOW_FULL * IDEAL_THICKNESS));
+        if (k > 0) rgb = mix(rgb, GLOW_RGB, k);
+      }
+      const gx = thick(lx + 1, ly) - thick(lx - 1, ly);
+      const gy = thick(lx, ly + 1) - thick(lx, ly - 1);
       const light = Math.max(-RELIEF_LIMIT, Math.min(RELIEF_LIMIT, ((gx * 0.62 + gy * 0.78) / (t + IDEAL_THICKNESS)) * RELIEF_GAIN));
       const i = (y * size + x) * 4;
-      px[i] = r * (1 + light);
-      px[i + 1] = g * (1 + light);
-      px[i + 2] = b * (1 + light);
+      px[i] = rgb[0] * (1 + light);
+      px[i + 1] = rgb[1] * (1 + light);
+      px[i + 2] = rgb[2] * (1 + light);
       px[i + 3] = a;
     }
   }
   return px;
+}
+
+/** Finding c: thickness added since `base` (>= 0 per cell) -- what a gather in progress has piled up. */
+export function thicknessGain(grid: ThicknessGrid, base: ThicknessGrid): ThicknessGrid {
+  const out = new Float64Array(grid.length);
+  for (let i = 0; i < grid.length; i++) out[i] = Math.max(0, grid[i] - base[i]);
+  return out;
+}
+
+// ------------------------------------------------------------------------------------------------------------- downstream look
+
+/**
+ * Finding a (2026-12-01: the dough's shape was lost after DOUGH): the outline handed to the later steps' drawing -- the 72-ray outline,
+ * lightly smoothed (a 1-2-1 pass, so the grid's stair-steps do not show), each ray kept to the shape's valid radius range.
+ */
+export function displayOutline(outline: readonly number[], walls: DoughWalls = "round"): number[] {
+  const n = outline.length;
+  const smooth = (values: readonly number[]) => values.map((r, k) => (values[(k - 1 + n) % n] + 2 * r + values[(k + 1) % n]) / 4);
+  // a square sheet's edge runs along the pan's straight walls, where the grid's steps would show as a wobble: smoothed twice
+  const smoothed = walls === "square" ? smooth(smooth(outline)) : smooth(outline);
+  return smoothed.map((v, k) => {
+    // a round dough stays within the shape's technical maximum; a square sheet within the pan (its corners lie past that maximum)
+    const angle = (k / n) * Math.PI * 2;
+    const max =
+      walls === "square"
+        ? SQUARE_PAN_HALF_SIDE / Math.max(Math.abs(Math.cos(angle)), Math.abs(Math.sin(angle)))
+        : DOUGH_SHAPE_TECHNICAL_MAX_RADIUS;
+    return Math.max(DOUGH_SHAPE_MIN_RADIUS, Math.min(max, v));
+  });
+}
+
+/** An SVG path of an outline (closed, through the ray ends), scaled by `scale` (0.01 for an objectBoundingBox clipPath). */
+export function outlinePath(outline: readonly number[], scale = 1): string {
+  const n = outline.length;
+  let d = "";
+  for (let k = 0; k < n; k++) {
+    const angle = (k / n) * Math.PI * 2;
+    const x = (DOUGH_CENTER + outline[k] * Math.cos(angle)) * scale;
+    const y = (DOUGH_CENTER + outline[k] * Math.sin(angle)) * scale;
+    d += `${k === 0 ? "M" : " L"} ${x.toFixed(4)} ${y.toFixed(4)}`;
+  }
+  return `${d} Z`;
+}
+
+/** A CSS `polygon()` of an outline, in percent of the dough's box (the square pan's plate). */
+export function outlinePolygonCss(outline: readonly number[]): string {
+  const n = outline.length;
+  const points: string[] = [];
+  for (let k = 0; k < n; k++) {
+    const angle = (k / n) * Math.PI * 2;
+    points.push(`${(DOUGH_CENTER + outline[k] * Math.cos(angle)).toFixed(2)}% ${(DOUGH_CENTER + outline[k] * Math.sin(angle)).toFixed(2)}%`);
+  }
+  return `polygon(${points.join(", ")})`;
 }

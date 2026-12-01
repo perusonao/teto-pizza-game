@@ -13,7 +13,8 @@ import {
 
 /**
  * Dough Shaping 2.0 (design §6.3, Q7): the DOUGH dock's live gauges -- two bars with a word each, never a number. Round: 大きさ (with
- * the completion tick, Q3) and 丸さ. Square: 四すみ and 広がり. Reads the stage's read-out store, so it follows the finger.
+ * the completion tick, Q3) and 丸さ (it lights up while a gather works on it, with ↑ once the dough got rounder:
+ * finding c). Square: 四すみ and 広がり. Reads the stage's read-out store, so it follows the finger.
  */
 export function Dough2Gauge() {
   const r = useSyncExternalStore(dough2ReadoutStore.subscribe, dough2ReadoutStore.get, dough2ReadoutStore.get);
@@ -28,22 +29,30 @@ export function Dough2Gauge() {
       ) : (
         <>
           <Bar label="大きさ" fill={sizeBarFill(r.size)} goal={SIZE_BAR_GOAL} word={sizeWord(r.size)} />
-          <Bar label="丸さ" fill={unitBarFill(r.roundness)} word={roundnessWord(r.roundness)} />
+          <Bar label="丸さ" fill={unitBarFill(r.roundness)} word={roundnessWord(r.roundness)} live={r.gathering || r.roundnessUp} up={r.roundnessUp} />
         </>
       )}
     </div>
   );
 }
 
-function Bar({ label, fill, goal, word }: { label: string; fill: number; goal?: number; word: string }) {
+/** Finding c: `live` -- a gather is working on this gauge right now (it glows); `up` -- that gather has made it better (↑). */
+function Bar({ label, fill, goal, word, live = false, up = false }: { label: string; fill: number; goal?: number; word: string; live?: boolean; up?: boolean }) {
   return (
-    <div className="dough2-gauge__item">
+    <div className={`dough2-gauge__item${live ? " dough2-gauge__item--live" : ""}`} data-live={live ? "true" : undefined} data-up={up ? "true" : undefined}>
       <span className="dough2-gauge__label">{label}</span>
       <span className="dough2-gauge__bar" aria-hidden="true">
         <span className="dough2-gauge__fill" style={{ width: `${(fill * 100).toFixed(1)}%` }} />
         {goal !== undefined && <span className="dough2-gauge__goal" style={{ left: `${(goal * 100).toFixed(1)}%` }} />}
       </span>
-      <span className="dough2-gauge__word">{word}</span>
+      <span className="dough2-gauge__word">
+        {word}
+        {up && (
+          <span className="dough2-gauge__up" aria-label="よくなった">
+            ↑
+          </span>
+        )}
+      </span>
     </div>
   );
 }

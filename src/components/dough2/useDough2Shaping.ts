@@ -23,17 +23,21 @@ import {
   computeMetrics,
   deriveDoughShape,
   deriveSquareDough,
+  displayOutline,
   holdBrushRadius,
   isOnDough,
   renderHeatmap,
   restoreDough,
+  thicknessGain,
   type Dough2,
+  type Dough2Metrics,
   type DoughWalls,
   type Point,
   type ThicknessGrid,
 } from "../../logic/dough2/doughModel";
 import { IDLE_DOUGH2_GESTURE, stepDough2Gesture, type Dough2Effect, type Dough2Event, type Dough2GestureState } from "../../logic/dough2/doughGesture";
-import { dough2ReadoutStore, dough2SessionCommitted, dough2SessionFor, takeOffDoughHint } from "../../logic/dough2/dough2Session";
+import { dough2ReadoutStore, dough2SessionCommitted, dough2SessionFor, recordDough2Outline, takeOffDoughHint } from "../../logic/dough2/dough2Session";
+import { GATHER_GLOW_FADE_MS } from "../../logic/dough2/dough2Params";
 
 /** Side of the heatmap raster (px); the browser scales it up smoothly. */
 export const DOUGH2_RASTER = 128;
@@ -59,6 +63,9 @@ export interface Dough2Marks {
   dot: SVGCircleElement | null;
   ripple: SVGCircleElement | null;
 }
+
+/** Finding c: the roundness must rise by this much during a gather before the 丸さ gauge says so. */
+const ROUNDNESS_UP_MIN = 0.01;
 
 /** Ball size above which a committed shape cannot be this session's fresh ball (Q10: an interrupted dough restarts as a ball). */
 const BALL_SIZE_SLACK = 0.55;
@@ -86,6 +93,9 @@ export function useDough2Shaping(options: Dough2ShapingOptions) {
   const drawRafRef = useRef<number | null>(null);
   const tickRafRef = useRef<number | null>(null);
   const hintTimerRef = useRef<number | null>(null);
+  /** Finding c: the thickness when the gather in progress began (its glow is what it added since), the roundness then, and when the
+   *  finger lifted (the glow fades out after it). */
+  const glowRef = useRef<{ base: ThicknessGrid; roundness: number; releasedAt: number | null } | null>(null);
 
   // ---------------------------------------------------------------------------------------------------- drawing / read-out
 
@@ -94,19 +104,40 @@ export function useDough2Shaping(options: Dough2ShapingOptions) {
     const d = doughRef.current;
     if (!d) return;
     const grid = buildThicknessGrid(d);
+    const metrics = computeMetrics(d, grid);
+    const glow = glowRef.current;
+    const glowAmount = glow ? (glow.releasedAt === null ? 1 : Math.max(0, 1 - (nowMs() - glow.releasedAt) / GATHER_GLOW_FADE_MS)) : 0;
     const canvas = canvasRef.current;
     const ctx = canvas ? safeContext(canvas) : null;
     if (ctx) {
       const image = ctx.createImageData(DOUGH2_RASTER, DOUGH2_RASTER);
-      image.data.set(renderHeatmap(grid, DOUGH2_RASTER));
+      image.data.set(
+        renderHeatmap(grid, DOUGH2_RASTER, { outline: metrics.outline, glow: glow && glowAmount > 0 ? thicknessGain(grid, glow.base) : null, glowAmount }),
+      );
       ctx.putImageData(image, 0, 0);
     }
-    publish(d, grid, gestureRef.current.phase !== "idle" && gestureRef.current.phase !== "ignored");
+    const phase = gestureRef.current.phase;
+    publish(d, grid, phase !== "idle" && phase !== "ignored", metrics);
+    if (glow && glow.releasedAt !== null) {
+      // the glow fades on its own after the lift; once gone the 丸さ gauge's "rounder" mark goes too
+      if (glowAmount > 0) {
+        if (typeof requestAnimationFrame === "function") drawRafRef.current = requestAnimationFrame(drawRef.current);
+      } else {
+        glowRef.current = null;
+        dough2ReadoutStore.set({ roundnessUp: false });
+      }
+    }
   }, []);
+  const drawRef = useRef(draw);
+  drawRef.current = draw;
 
   /** Pushes the read-out (and, mid-gesture, the live round shape that unlocks 「次へ」 under the finger). */
-  function publish(d: Dough2, grid: ThicknessGrid, live: boolean): void {
-    const metrics = computeMetrics(d, grid);
+  function publish(d: Dough2, grid: ThicknessGrid, live: boolean, metrics: Dough2Metrics = computeMetrics(d, grid)): void {
+    const glow = glowRef.current;
+    dough2ReadoutStore.set({
+      gathering: gestureRef.current.phase === "gathering",
+      roundnessUp: glow !== null && metrics.roundness > glow.roundness + ROUNDNESS_UP_MIN,
+    });
     if (d.walls === "square") {
       const square = deriveSquareDough(grid);
       const reach = squareCornerReach(square);
@@ -145,11 +176,11 @@ export function useDough2Shaping(options: Dough2ShapingOptions) {
       const grid = buildThicknessGrid(dough);
       if (walls === "square") {
         const ball = deriveSquareDough(grid);
-        if (committedSquare && squareDoughCoverage(committedSquare) > squareDoughCoverage(ball) + 0.05) commitSquare(ball);
+        if (committedSquare && squareDoughCoverage(committedSquare) > squareDoughCoverage(ball) + 0.05) {
+          commitSquare(ball, computeMetrics(dough, grid).outline);
+        }
       } else if (doughSizeProgress(committedRound) > BALL_SIZE_SLACK) {
-        const shape = deriveDoughShape(computeMetrics(dough, grid).outline);
-        dough2SessionCommitted(shape);
-        optionsRef.current.onCommitRound(shape);
+        commitRound(computeMetrics(dough, grid).outline);
       }
     }
     scheduleDraw();
@@ -177,24 +208,31 @@ export function useDough2Shaping(options: Dough2ShapingOptions) {
 
   // ---------------------------------------------------------------------------------------------------- effects
 
-  function commitSquare(square: SquareDough): void {
+  function commitSquare(square: SquareDough, outline: readonly number[]): void {
+    recordDough2Outline(square, displayOutline(outline, "square"));
     dough2SessionCommitted(square);
     optionsRef.current.onCommitSquare?.(square);
+  }
+
+  function commitRound(outline: readonly number[]): void {
+    const shape = deriveDoughShape(outline);
+    recordDough2Outline(shape, displayOutline(outline));
+    dough2SessionCommitted(shape);
+    optionsRef.current.onCommitRound(shape);
   }
 
   function commit(): void {
     const d = doughRef.current;
     if (!d) return;
     const grid = buildThicknessGrid(d);
+    const metrics = computeMetrics(d, grid);
     if (d.walls === "square") {
-      commitSquare(deriveSquareDough(grid));
+      commitSquare(deriveSquareDough(grid), metrics.outline);
     } else {
-      const shape = deriveDoughShape(computeMetrics(d, grid).outline);
-      dough2SessionCommitted(shape);
-      optionsRef.current.onCommitRound(shape);
+      commitRound(metrics.outline);
       optionsRef.current.onProgressRound(null);
     }
-    publish(d, grid, false);
+    publish(d, grid, false, metrics);
   }
 
   function showOffDoughHint(): void {
@@ -231,6 +269,7 @@ export function useDough2Shaping(options: Dough2ShapingOptions) {
         case "discard":
           if (snapshotRef.current) restoreDough(d, snapshotRef.current);
           optionsRef.current.onProgressRound(null);
+          glowRef.current = null;
           changed = true;
           break;
         case "offDough":
@@ -242,9 +281,20 @@ export function useDough2Shaping(options: Dough2ShapingOptions) {
   }
 
   function step(event: Dough2Event): void {
+    const before = gestureRef.current.phase;
     const result = stepDough2Gesture(gestureRef.current, event);
     gestureRef.current = result.state;
+    const d = doughRef.current;
+    if (d && before !== "gathering" && result.state.phase === "gathering") {
+      // finding c: a gather begins -- remember the dough as it is, so what the gather adds can glow and the roundness it gains shows
+      const grid = buildThicknessGrid(d);
+      glowRef.current = { base: grid, roundness: computeMetrics(d, grid).roundness, releasedAt: null };
+    }
     apply(result.effects);
+    if (before === "gathering" && result.state.phase !== "gathering" && glowRef.current) {
+      glowRef.current = { ...glowRef.current, releasedAt: nowMs() };
+      scheduleDraw();
+    }
     updateMarks();
   }
 

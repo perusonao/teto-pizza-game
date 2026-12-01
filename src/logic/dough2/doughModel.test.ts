@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { DOUGH_CENTER } from "../pizzaCoordinates";
 import { doughSizeProgress, isValidDoughShape } from "../doughShape";
 import { isValidSquareDough } from "../pan/squareDough";
-import { COMPLETE_SIZE, COVER_MIN, GATHER_EVENNESS_PENALTY_MAX, IDEAL_THICKNESS } from "./dough2Params";
+import { COMPLETE_SIZE, COVER_MIN, DISPLAY_FLOOR, GATHER_EVENNESS_PENALTY_MAX, HOLD_SLOW_FROM_MS, IDEAL_THICKNESS } from "./dough2Params";
 import {
   ROUND_WALL_RADIUS,
   applyHold,
@@ -15,10 +15,16 @@ import {
   createBall,
   deriveDoughShape,
   deriveSquareDough,
+  displayOutline,
+  displayThickness,
   gatherPenalty,
   gridVolume,
   isOnDough,
   isSquareDough2Complete,
+  measureOutline,
+  outlinePath,
+  outlinePolygonCss,
+  renderHeatmap,
   restoreDough,
   sampleThickness,
   thicknessRgba,
@@ -108,6 +114,16 @@ describe("creation, read-out and conservation", () => {
   });
 });
 
+/** Seconds of one continuous hold at the centre until the completion size (null: not within `maxS`). */
+function holdSecondsToComplete(maxS = 30): number | null {
+  const d = createBall();
+  for (let t = 0; t < maxS * 1000; t += 250) {
+    applyHold(d, C, t, t + 250);
+    if (size(d) >= COMPLETE_SIZE) return (t + 250) / 1000;
+  }
+  return null;
+}
+
 describe("押す (feedback 2: the hold no longer dwarfs the tap)", () => {
   it("a tap spreads the ball visibly and a few taps keep helping", () => {
     const d = createBall();
@@ -119,11 +135,11 @@ describe("押す (feedback 2: the hold no longer dwarfs the tap)", () => {
     expect(size(d) - s1).toBeGreaterThan(0.05);
   });
 
-  it("one hold, however long, is worth no more than about three taps", () => {
+  it("the first second of a hold (the press, before the slow spread takes over) is worth no more than about three taps", () => {
     const taps = createBall();
     for (let i = 0; i < 3; i++) applyTap(taps, C);
     const hold = createBall();
-    applyHold(hold, C, 0, 10_000);
+    applyHold(hold, C, 0, HOLD_SLOW_FROM_MS + 100);
     const ball = size(createBall());
     expect(size(hold) - ball).toBeLessThanOrEqual((size(taps) - ball) * 1.1);
     expect(size(hold) - ball).toBeGreaterThan(0.08);
@@ -137,11 +153,36 @@ describe("押す (feedback 2: the hold no longer dwarfs the tap)", () => {
     expect(Math.abs(size(one) - size(many))).toBeLessThan(0.005);
   });
 
-  it("pressing alone never finishes the step (flat dough resists)", () => {
+  it("tapping alone never finishes the step (flat dough resists a tap)", () => {
     const d = createBall();
-    for (let i = 0; i < 6; i++) applyHold(d, at(i, 6), 0, 3000);
-    for (let i = 0; i < 30; i++) applyTap(d, at(i * 0.7, 10));
+    for (let i = 0; i < 40; i++) applyTap(d, at(i * 0.7, 10));
     expect(size(d)).toBeLessThan(COMPLETE_SIZE * 0.85);
+  });
+
+  it("2026-12-01 (finding b): holding alone finishes the step -- slowly, and without holes", () => {
+    const seconds = holdSecondsToComplete();
+    expect(seconds).not.toBeNull();
+    // slower than strokes (balanced play is a handful of strokes), but well within one patient hold
+    expect(seconds!).toBeGreaterThanOrEqual(6);
+    expect(seconds!).toBeLessThanOrEqual(12);
+    const d = createBall();
+    applyHold(d, C, 0, 30_000);
+    const m = computeMetrics(d);
+    expect(m.size).toBeGreaterThanOrEqual(COMPLETE_SIZE);
+    expect(m.size).toBeLessThan(1.15); // it settles: the slow spread leaves dough thinner than its guard alone
+    expect(m.holeCells).toBe(0);
+    expect(m.roundness).toBeGreaterThan(0.75); // a hold in the middle spreads all round (「まるい」)
+  });
+
+  it("finding b: short holds one after another add up the same way (lift and press again)", () => {
+    const d = createBall();
+    let holds = 0;
+    while (size(d) < COMPLETE_SIZE && holds < 20) {
+      applyHold(d, C, 0, 2000);
+      holds++;
+    }
+    expect(size(d)).toBeGreaterThanOrEqual(COMPLETE_SIZE);
+    expect(holds).toBeLessThanOrEqual(8);
   });
 
   it("a zero / non-finite press is a no-op", () => {
@@ -154,12 +195,13 @@ describe("押す (feedback 2: the hold no longer dwarfs the tap)", () => {
 });
 
 describe("広げる (feedback 1 and 3)", () => {
-  it("balanced play reaches the completion size in about ten outward strokes, with no holes", () => {
+  it("balanced play reaches the completion size in a handful of outward strokes, with no holes (2026-12-01: 0.85, lighter)", () => {
     const { dough, strokes } = balancedPlay();
     const m = computeMetrics(dough);
+    expect(COMPLETE_SIZE).toBe(0.85);
     expect(m.size).toBeGreaterThanOrEqual(COMPLETE_SIZE);
-    expect(strokes).toBeGreaterThanOrEqual(6);
-    expect(strokes).toBeLessThanOrEqual(16);
+    expect(strokes).toBeGreaterThanOrEqual(4);
+    expect(strokes).toBeLessThanOrEqual(8);
     expect(m.holeCells).toBe(0);
   });
 
@@ -235,6 +277,19 @@ describe("寄せる (D1: fixes, but never cleanly)", () => {
     expect(sampleThickness(buildThicknessGrid(d), hole.x, hole.y)).toBeGreaterThan(Math.max(t0, COVER_MIN));
   });
 
+  it("finding c: a gather over a bulge pulls it in, and the roundness rises at once", () => {
+    const d = createBall();
+    for (let i = 0; i < 3; i++) applyTap(d, C);
+    applyHold(d, C, 0, 1000);
+    for (let k = 0; k < 8; k++) stroke(d, (k / 8) * Math.PI * 2, 8, 30);
+    for (let k = 0; k < 3; k++) stroke(d, 0, 8, 48); // a bulge to the right
+    const before = computeMetrics(d);
+    stroke(d, 0, before.outline[0], 20, "gather");
+    const after = computeMetrics(d);
+    expect(after.outline[0]).toBeLessThan(before.outline[0] - 2);
+    expect(after.roundness - before.roundness).toBeGreaterThan(0.04);
+  });
+
   it("pressing afterwards never brings a gathered dough back to the evenness of an untouched one (the mark stays)", () => {
     const d = createBall();
     stroke(d, 0.2, 16, 4, "gather");
@@ -275,11 +330,79 @@ describe("downstream shapes (Q8) and the square pan (Q1)", () => {
     expect(strokes).toBeLessThanOrEqual(32);
   });
 
+  it("2026-12-01 (finding d): strokes from the very middle toward the corners fill the pan -- corners and the sides between them", () => {
+    for (const taps of [0, 3]) {
+      const d = createBall("square");
+      for (let i = 0; i < taps; i++) applyTap(d, C);
+      let strokes = 0;
+      for (; strokes < 40; strokes++) {
+        const angle = Math.PI / 4 + (strokes % 4) * (Math.PI / 2);
+        stroke(d, angle, 0, 60);
+        if (isSquareDough2Complete(deriveSquareDough(buildThicknessGrid(d)))) break;
+      }
+      expect(isSquareDough2Complete(deriveSquareDough(buildThicknessGrid(d)))).toBe(true);
+      expect(strokes + 1).toBeLessThanOrEqual(16);
+    }
+  });
+
+  it("finding d: a thin spot in the middle of the dough is still on the dough (a press there is not ignored)", () => {
+    const d = createBall("square");
+    for (let k = 0; k < 16; k++) stroke(d, Math.PI / 4 + (k % 4) * (Math.PI / 2), 0, 60);
+    const grid = buildThicknessGrid(d);
+    // make the middle a real gap for the check: the finger is inside the outline all the same
+    const hollow = new Float64Array(grid);
+    for (let y = 14; y <= 17; y++) for (let x = 14; x <= 17; x++) hollow[y * 32 + x] = 0;
+    expect(sampleThickness(hollow, DOUGH_CENTER, DOUGH_CENTER)).toBeLessThan(COVER_MIN);
+    expect(isOnDough(hollow, C)).toBe(true);
+    expect(isOnDough(hollow, at(0.3, 4))).toBe(true);
+    expect(isOnDough(buildThicknessGrid(createBall()), at(0, 40))).toBe(false);
+  });
+
   it("isOnDough: on the ball yes, just past its edge yes, far off no", () => {
     const grid = buildThicknessGrid(createBall());
     expect(isOnDough(grid, C)).toBe(true);
     expect(isOnDough(grid, at(0, 22))).toBe(true);
     expect(isOnDough(grid, at(0, 40))).toBe(false);
+  });
+});
+
+describe("look (finding e): a thinned middle is never drawn as a hole", () => {
+  it("inside the outline the drawing is at least DISPLAY_FLOOR thick and opaque; the true thickness is untouched", () => {
+    const d = createBall();
+    applyHold(d, C, 0, 1000);
+    for (let i = 0; i < 32; i++) stroke(d, (i / 8) * Math.PI * 2 + (i % 3) * 0.2, 1, 48);
+    const grid = buildThicknessGrid(d);
+    const outline = measureOutline(grid);
+    const centre = sampleThickness(grid, DOUGH_CENTER, DOUGH_CENTER);
+    expect(centre).toBeLessThan(DISPLAY_FLOOR * IDEAL_THICKNESS); // thin enough to have looked like a hole
+    expect(displayThickness(grid, outline, DOUGH_CENTER, DOUGH_CENTER)).toBeCloseTo(DISPLAY_FLOOR * IDEAL_THICKNESS, 6);
+    expect(thicknessRgba(displayThickness(grid, outline, DOUGH_CENTER, DOUGH_CENTER))[3]).toBe(255);
+    const px = renderHeatmap(grid, 64, { outline });
+    expect(px[(32 * 64 + 32) * 4 + 3]).toBe(255);
+    // beyond the outline nothing is raised: off the dough stays empty
+    expect(displayThickness(grid, outline, DOUGH_CENTER + outline[0] + 6, DOUGH_CENTER)).toBe(sampleThickness(grid, DOUGH_CENTER + outline[0] + 6, DOUGH_CENTER));
+    expect(sampleThickness(buildThicknessGrid(d), DOUGH_CENTER, DOUGH_CENTER)).toBe(centre);
+  });
+});
+
+describe("downstream look (finding a): the dough's own outline for the later steps", () => {
+  it("displayOutline keeps every ray in range and follows the dough; the path and polygon have one point per ray", () => {
+    const d = createBall();
+    for (let i = 0; i < 3; i++) applyTap(d, C);
+    for (let k = 0; k < 3; k++) stroke(d, 0, 8, 46); // lopsided on purpose
+    const outline = computeMetrics(d).outline;
+    const shown = displayOutline(outline);
+    expect(shown).toHaveLength(outline.length);
+    for (const r of shown) {
+      expect(r).toBeGreaterThanOrEqual(10);
+      expect(r).toBeLessThanOrEqual(58);
+    }
+    expect(shown[0]).toBeGreaterThan(shown[36] + 5); // the lopsided side is still there -- not a circle
+    expect(outlinePath(shown, 0.01).match(/[ML] /g)).toHaveLength(outline.length);
+    expect(outlinePolygonCss(shown).split(",")).toHaveLength(outline.length);
+    // a square pan's outline may reach its corners (past the round shape's maximum)
+    const sq = balancedPlay("square").dough;
+    expect(Math.max(...displayOutline(computeMetrics(sq).outline, "square"))).toBeGreaterThan(58);
   });
 });
 

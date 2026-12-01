@@ -125,3 +125,29 @@ svg.dough2-target--done rect {
   color: #8a6a48;
   white-space: nowrap;
 }
+
+/* Finding c (2026-12-01): a gather's effect shows on the 丸さ gauge at once -- the item lights up while the gather works, the bar turns
+   a deeper gold, and an ↑ follows the word once the dough got rounder. */
+.dough2-gauge__item--live .dough2-gauge__bar {
+  box-shadow: 0 0 0 2px rgba(217, 164, 91, 0.45);
+}
+.dough2-gauge__item--live .dough2-gauge__fill {
+  background: #c98a2e;
+}
+.dough2-gauge__up {
+  display: inline-block;
+  margin-left: 2px;
+  color: #2e7d32;
+  font-weight: 900;
+  animation: dough2-up 420ms ease-out;
+}
+@keyframes dough2-up {
+  from {
+    transform: translateY(3px);
+    opacity: 0;
+  }
+  to {
+    transform: none;
+    opacity: 1;
+  }
+}

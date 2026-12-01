@@ -37,6 +37,26 @@ export function dough2SessionCommitted(committed: object): void {
   if (session) session.key = committed;
 }
 
+// ------------------------------------------------------------------------------------------------------------- outline hand-off
+
+/**
+ * Finding a (2026-12-01): the later steps draw the player's own dough. The game state only carries the 8-point `DoughShape` (round) or
+ * the 16 x 16 `SquareDough` (square pan) -- Q8, unchanged, and that is what sauce, scoring and the journal keep reading. Next to each
+ * committed shape object this keeps the dough's full outline (72 rays, ../doughModel.ts `displayOutline`), for drawing only. Keyed by
+ * identity (the reducer stores the very object committed), so a shape that did not come from this step -- legacy, a journal restore
+ * after an interruption -- simply has none and is drawn from the 8 points as before.
+ */
+const committedOutlines = new WeakMap<object, readonly number[]>();
+
+export function recordDough2Outline(committed: object, outline: readonly number[]): void {
+  committedOutlines.set(committed, outline);
+}
+
+/** The full outline of a committed shape this step made, or null. */
+export function dough2OutlineFor(committed: object | null | undefined): readonly number[] | null {
+  return committed ? (committedOutlines.get(committed) ?? null) : null;
+}
+
 /** Test support: forget the session (a fresh ball next time). */
 export function resetDough2SessionForTests(): void {
   session = null;
@@ -62,6 +82,10 @@ export interface Dough2Readout {
   readonly holeCells: number;
   /** Q5: 「生地の上から」 is on screen. */
   readonly offDoughHint: boolean;
+  /** Finding c: a gather stroke is under the finger (the 丸さ gauge shows it is live). */
+  readonly gathering: boolean;
+  /** Finding c: the gather in progress (or just finished) has made the dough rounder. */
+  readonly roundnessUp: boolean;
 }
 
 const EMPTY_READOUT: Dough2Readout = {
@@ -74,6 +98,8 @@ const EMPTY_READOUT: Dough2Readout = {
   coverage: 0,
   holeCells: 0,
   offDoughHint: false,
+  gathering: false,
+  roundnessUp: false,
 };
 
 let readout: Dough2Readout = EMPTY_READOUT;
