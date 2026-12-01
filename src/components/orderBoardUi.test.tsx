@@ -82,7 +82,8 @@ describe("OrderBoardScreen", () => {
     const onShop = vi.fn();
     const [, funghi, marinara] = board(vi.fn(), onShop);
     expect(within(funghi).queryByRole("button", { name: /この注文を作る/ })).toBeNull();
-    expect(within(funghi).getByTestId("order-card-shortage")).toHaveTextContent(/不足：マッシュルーム\s*合計 60 Pitz/);
+    expect(funghi.querySelector('li[data-ingredient-id="mushroom"]')).toHaveTextContent("✗ マッシュルーム 不足 ×3");
+    expect(within(funghi).getByTestId("order-card-shortage")).toHaveTextContent("不足分の購入 合計 60 Pitz");
     fireEvent.click(within(funghi).getByRole("button", { name: /お店で買う/ }));
     expect(onShop).toHaveBeenCalledWith(["mushroom"]);
     // にんにく・オレガノは未入荷: 買えない

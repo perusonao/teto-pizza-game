@@ -95,8 +95,8 @@ test.describe("注文ボード (shop model)", () => {
     await expect(funghi.getByText("見習いのメニュー", { exact: true })).toBeVisible();
     await expect(funghi).toHaveAttribute("data-readiness", "BUYABLE");
     await expect(funghi.getByRole("button", { name: /この注文を作る/ })).toHaveCount(0);
-    await expect(funghi.getByTestId("order-card-shortage")).toContainText("マッシュルーム");
-    await expect(funghi.getByTestId("order-card-shortage")).toContainText("合計 60 Pitz");
+    await expect(funghi.locator('[data-ingredient-id="mushroom"]')).toHaveText(/マッシュルーム 不足 ×3/);
+    await expect(funghi.getByTestId("order-card-shortage")).toContainText("不足分の購入 合計 60 Pitz");
     await funghi.getByRole("button", { name: /お店で買う/ }).click();
 
     // The Shop puts the order's material first and marks it.
@@ -127,6 +127,31 @@ test.describe("注文ボード (shop model)", () => {
       if (i === servedIndex) expect(idsAfter[i]).not.toBe(x);
       else expect(idsAfter[i]).toBe(x);
     });
+  });
+
+  test("all three cards and their actions fit in the first viewport with conditions and shortages", async ({ page }) => {
+    const orderBoard = {
+      v: 1,
+      orders: ["funghi", "bismarck", "margherita"].map((recipeId, index) => ({
+        id: `board-${index + 1}`,
+        recipeId,
+        condition: { kind: "QUALITY", minStars: 3 },
+      })),
+      nextSeq: 4,
+    };
+    await open(page, "?progression=shop", { ...SAVE, orderBoard });
+    await page.getByRole("button", { name: /注文を受ける/ }).click();
+    const cards = page.getByTestId("order-card");
+    await expect(cards).toHaveCount(3);
+    await expect(page.getByTestId("order-card-condition")).toHaveCount(3);
+    await expect(card(page, "funghi").getByRole("button", { name: /お店で買う/ })).toBeInViewport({ ratio: 1 });
+    await expect(card(page, "margherita").getByRole("button", { name: /この注文を作る/ })).toBeInViewport({ ratio: 1 });
+    for (const order of await cards.all()) {
+      await expect(order).toBeInViewport({ ratio: 1 });
+    }
+    const body = page.locator(".order-board__body");
+    expect(await body.evaluate((el) => el.scrollTop)).toBe(0);
+    expect(await body.evaluate((el) => el.scrollHeight - el.clientHeight)).toBe(0);
   });
 
   test("a reload restores the same board (no reroll by reloading)", async ({ page }) => {
