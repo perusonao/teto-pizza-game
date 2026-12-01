@@ -90,7 +90,7 @@ import type { PieceReferenceMetrics } from "../logic/referenceMatching";
 import type { DoughPoint } from "../logic/pizzaCoordinates";
 import { createInitialSquareDough, type SquareDough } from "../logic/pan/squareDough";
 import { squareDoughProgress } from "../logic/pan/squareDoughProgress";
-import { DOUGH2_HINT, DOUGH2_HINT_EXPLICIT, DOUGH_HINT, DOUGH_HINT_EXPLICIT } from "../data/hints";
+import { DOUGH2_HINT, DOUGH2_HINT_EXPLICIT, DOUGH_HINT, DOUGH_HINT_EXPLICIT, buildHintLine } from "../data/hints";
 import { SquareDoughGauge } from "../components/SquareDoughGauge";
 import { SquareDoughNext, SquareDoughSteps } from "../components/SquareDoughGuide";
 import { createLumpySquareDough } from "../logic/pan/squareDoughFixtures";
@@ -284,6 +284,31 @@ function dough2HintText(text: string | undefined): string | undefined {
   return undefined;
 }
 const SQUARE_DOUGH_ORDER_TEXT = DOUGH2_ACTIVE ? "四すみまで生地を広げよう" : "四隅まで伸ばして、厚みをそろえよう";
+
+/** The PREPARE order card's line for `hint` (the one place that maps the reducer's hint to the words on the card). */
+function orderCardHintText(state: GameState, hint: GameState["hint"], squareDoughRound: boolean): string {
+  if (state.makingStep === "DOUGH" && squareDoughRound && (hint === null || hint.textJa === DOUGH_HINT)) return SQUARE_DOUGH_ORDER_TEXT;
+  return dough2HintText(hint?.textJa) ?? hint?.textJa ?? state.recipe.description;
+}
+
+/**
+ * Issue #938: may 「ヒント」 be pressed right now? A pressable button always does something visible.
+ * - Free Cooking (メニュー開発 / レシピ発見) PREPARE: it opens the hint sheet -- always.
+ * - Order / practice PREPARE: SHOW_HINT only swaps the order card's line for `buildHintLine(..., true)`. Where that explicit line
+ *   reads the same as the line already on the card (CHEESE / TOPPING / ready, or after it was pressed once), nothing would change,
+ *   so the button is disabled until the card's line changes again.
+ * - FINISH: the same rule on the FINISH card's `buildFinishHintLine` (explicit only while a late ingredient is still missing).
+ */
+function hintButtonActive(state: GameState, squareDoughRound: boolean, isFinishStep: boolean): boolean {
+  if (isFinishStep) {
+    const shown = buildFinishHintLine(state.recipe, state.pizza, state.hint?.id.startsWith("hint.finish.") === true).textJa;
+    return buildFinishHintLine(state.recipe, state.pizza, true).textJa !== shown;
+  }
+  if (state.freeCook) return state.phase === "PREPARE";
+  if (state.phase !== "PREPARE") return false;
+  const explicit = buildHintLine(state.recipe, state.pizza, state.makingStep, true, state.preDiscoveryFreeCookAttempts);
+  return orderCardHintText(state, explicit, squareDoughRound) !== orderCardHintText(state, state.hint, squareDoughRound);
+}
 const SQUARE_DOUGH_OPERATION_TEXT = {
   1: "メイン：なぞる＝のばす／タップ・長おしもOK",
   2: "メイン：タップ＝おす・長おし＝ならす／なぞるもOK",
@@ -570,6 +595,8 @@ export function GameScreen({
     (state.phase === "PREPARE" || postBakeStepRendered) && !isReferencePopoverOpen && !cookingInputPaused && !state.dinner?.abandonRequested;
   const isCutStep = postBakeStep === "CUT";
   const isFinishStep = postBakeStep === "FINISH";
+  // Issue #938: 「ヒント」 is enabled only while pressing it changes what the player sees.
+  const hintActive = hintButtonActive(state, squareDoughRound, isFinishStep);
   // FINISH FIN-B: FINISH carries the tray, so its stage is the compact one (PREPARE's), not CUT's roomy one.
   const roomyStage = state.phase === "BAKE" || (postBakeStepRendered && !isFinishStep);
   const finishTray = isFinishStep ? finishTrayIngredients(state.recipe, state.ownedIngredientIds) : [];
@@ -851,9 +878,7 @@ export function GameScreen({
           <div className="order-card__text">
             <span className="order-card__recipe-name">{state.recipe.nameJa}</span>
             <span className="order-card__hint" data-testid="order-card-hint">
-              {state.makingStep === "DOUGH" && squareDoughRound && (state.hint === null || state.hint.textJa === DOUGH_HINT)
-                ? SQUARE_DOUGH_ORDER_TEXT
-                : dough2HintText(state.hint?.textJa) ?? state.hint?.textJa ?? state.recipe.description}
+              {orderCardHintText(state, state.hint, squareDoughRound)}
             </span>
           </div>
           <button
@@ -1101,7 +1126,7 @@ export function GameScreen({
           <button type="button" className="cta-button cta-button--bake" data-testid="finish-complete" onClick={handleCompleteFinish}>
             完成
           </button>
-          <button type="button" className="secondary-button" onClick={onShowHint}>
+          <button type="button" className="secondary-button" data-testid="hint-button" onClick={onShowHint} disabled={!hintActive}>
             ヒント
           </button>
         </div>
@@ -1284,7 +1309,9 @@ export function GameScreen({
                 ref={hintButtonRef}
                 type="button"
                 className="secondary-button"
+                data-testid="hint-button"
                 onClick={onShowHint}
+                disabled={!hintActive}
                 aria-haspopup={state.freeCook ? "dialog" : undefined}
               >
                 ヒント

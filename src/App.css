@@ -1829,6 +1829,11 @@
   opacity: 0.45;
 }
 
+/* Issue #938: 「ヒント」 is disabled while pressing it would change nothing on screen -- the same faded look as ↩. */
+.prepare-bake-bar .secondary-button:disabled {
+  opacity: 0.45;
+}
+
 /* With the ↩ slot the bar holds four controls (やり直す / ↩ / CTA / ヒント). At 360px (328px of content) the default
    10px gaps and paddings squeeze the CTA to ~97px and wrap 「焼く！」 onto a second line (bar 70px -> 86px). Tightening
    gaps and side paddings only in this modifier gives the CTA ~125px, keeps every control >= 44px tall, and leaves the
