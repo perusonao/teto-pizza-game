@@ -116,6 +116,34 @@ describe("P10 main screen (order)", () => {
     expect(screen.queryByRole("dialog")).toBeNull();
   });
 
+  // Codex review (PR #942): a keyboard user must not reach the CTAs behind the modal.
+  it("keeps focus inside the modal and makes the result behind it inert while open", () => {
+    order();
+    const opener = screen.getByRole("button", { name: /点数の内訳/ });
+    fireEvent.click(opener);
+    const dialog = screen.getByRole("dialog", { name: "点数の内訳" });
+    const close = within(dialog).getByRole("button", { name: "閉じる" });
+    expect(close).toHaveFocus();
+    // The cycle is 「閉じる」 -> the scrolling body (focusable, so the keyboard can scroll it) -> 「閉じる」, both ways.
+    const body = screen.getByTestId("score-breakdown-body");
+    expect(body).toHaveAttribute("tabindex", "0");
+    fireEvent.keyDown(window, { key: "Tab", shiftKey: true });
+    expect(body).toHaveFocus();
+    fireEvent.keyDown(window, { key: "Tab" });
+    expect(close).toHaveFocus();
+    body.focus();
+    fireEvent.keyDown(window, { key: "Tab" });
+    expect(close).toHaveFocus();
+    // Everything outside the dialog -- the CTAs included -- is inert.
+    const next = screen.getByRole("button", { name: /次の注文へ/, hidden: true });
+    expect(next.closest("[inert]")).not.toBeNull();
+    expect(dialog.closest("[inert]")).toBeNull();
+    // Closing removes every inert it set.
+    fireEvent.click(close);
+    expect(document.querySelector("[inert]")).toBeNull();
+    expect(screen.getByRole("button", { name: /次の注文へ/ })).toBeInTheDocument();
+  });
+
   it("Escape closes the modal", () => {
     order();
     fireEvent.click(screen.getByRole("button", { name: /点数の内訳/ }));
