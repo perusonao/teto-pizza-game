@@ -1,4 +1,5 @@
 import { useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { useCanvasKeeper } from "./canvasKeeper";
 import { renderCheesePoolCached, type CheesePoolGrid, type CheesePoolImage } from "../logic/cheesePool";
 
 /** one offscreen bitmap per memoised image: every canvas that shows the same pool (a cut pizza repeats each topping once per piece) just copies it */
@@ -107,6 +108,9 @@ export function CheesePoolCanvas({ seed, melt, toast, char, grid, sizePx, classN
   const [drawFailed, setDrawFailed] = useState(false);
   const hasFallback = fallback !== undefined; // a boolean, not the element itself: a new element every render must not redraw the canvas
   const ref = useRef<HTMLCanvasElement>(null);
+  // #951: give the canvas back on unmount and draw it again when its context is restored (this canvas verifies its own draws and has its own
+  // page-return check below, so the keeper does neither)
+  const { redrawToken } = useCanvasKeeper(ref, grid, grid, { redrawOnReturn: false, verify: false });
   useLayoutEffect(() => {
     const canvas = ref.current;
     if (!canvas) return;
@@ -154,7 +158,7 @@ export function CheesePoolCanvas({ seed, melt, toast, char, grid, sizePx, classN
       document.removeEventListener("visibilitychange", onReturn);
       window.removeEventListener("pageshow", onReturn);
     };
-  }, [seed, melt, toast, char, grid, hasFallback]);
+  }, [seed, melt, toast, char, grid, hasFallback, redrawToken]);
   if ((!usable || drawFailed) && hasFallback) return <>{fallback}</>;
   return (
     <canvas

@@ -79,7 +79,7 @@ import { stablePieceRotation } from "../logic/pieceDrag";
 import { partitionPiecesByBakeClass } from "../state/pieceBakeClass";
 import { resolveRequestedSliceCount, type CutLine } from "../logic/cut/types";
 import { buildCutVisual } from "../logic/cut/cutVisual";
-import { TOPPING_REACH, computePieceLayout, placeTopping } from "../logic/cut/pieces";
+import { PIECE_CLIP_DEPTH, TOPPING_REACH, computePieceLayout, placeTopping } from "../logic/cut/pieces";
 import { toppingFootprintRadiusPercent } from "../logic/cut/toppingFootprint";
 import { buildDragCutPath, buildTracedCutLine } from "../logic/cut/trace";
 import { requiredCutCount } from "../logic/cut/evaluation";
@@ -1322,11 +1322,17 @@ export function PizzaStage({
     () => computePieceLayout(cutState.lines, pizza.doughShape),
     [cutState.lines, pizza.doughShape],
   );
-  const pieceClips = useMemo(
-    () =>
-      pieceLayout?.cuts.map((c) => [polygonClip(c.sideA), polygonClip(c.sideB)] as const) ?? [],
-    [pieceLayout],
-  );
+  // #951: every piece is drawn through a clip chain of a FIXED depth (PIECE_CLIP_DEPTH, or more should there ever be more cuts): one clip per
+  // cut, the rest of the chain plain wrappers. A new cut then only fills the next link of the chain instead of deepening every piece's tree,
+  // so React keeps the pieces already drawn -- their sauce / cheese canvases are not built again on every cut (Android ran short of canvas
+  // memory with every piece's canvases rebuilt per cut). The clips themselves are exactly the ones drawn before.
+  const pieceClips = useMemo(() => {
+    if (!pieceLayout) return [];
+    const depth = Math.max(PIECE_CLIP_DEPTH, pieceLayout.cuts.length);
+    return pieceLayout.pieces.map((piece) =>
+      Array.from({ length: depth }, (_, i) => (i < pieceLayout.cuts.length ? polygonClip(piece.sides[i] ? pieceLayout.cuts[i].sideA : pieceLayout.cuts[i].sideB) : undefined)),
+    );
+  }, [pieceLayout]);
   const toppingPlacements = useMemo(() => {
     if (!pieceLayout) return null;
     return new Map(
@@ -1809,9 +1815,10 @@ export function PizzaStage({
                   {renderBodyLayers(pieceIndex)}
                 </div>
               );
-              for (let c = pieceLayout.cuts.length - 1; c >= 0; c -= 1) {
+              const clips = pieceClips[pieceIndex] ?? [];
+              for (let c = clips.length - 1; c >= 0; c -= 1) {
                 node = (
-                  <div className="pizza-piece-clip" style={{ clipPath: pieceClips[c][piece.sides[c] ? 0 : 1] }}>
+                  <div className="pizza-piece-clip" style={clips[c] ? { clipPath: clips[c] } : undefined}>
                     {node}
                   </div>
                 );
@@ -1890,9 +1897,10 @@ export function PizzaStage({
                 const here = postToppingsFor(pieceIndex);
                 if (here.length === 0) return null;
                 let node = <div className="pizza-piece-body">{renderPostPieces(pieceIndex)}</div>;
-                for (let c = pieceLayout.cuts.length - 1; c >= 0; c -= 1) {
+                const clips = pieceClips[pieceIndex] ?? [];
+                for (let c = clips.length - 1; c >= 0; c -= 1) {
                   node = (
-                    <div className="pizza-piece-clip" style={{ clipPath: pieceClips[c][piece.sides[c] ? 0 : 1] }}>
+                    <div className="pizza-piece-clip" style={clips[c] ? { clipPath: clips[c] } : undefined}>
                       {node}
                     </div>
                   );

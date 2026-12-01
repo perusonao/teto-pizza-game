@@ -4,6 +4,7 @@ import { insidePanSauceFraction } from "../logic/pan/sauceSurface";
 import type { PanShape } from "../logic/pan/panShape";
 import type { DoughShape } from "../logic/doughShape";
 import { platformSupports2d, useCanvasFailure } from "./sauceCanvasSupport";
+import { useCanvasKeeper } from "./canvasKeeper";
 
 /** Internal pixel resolution of the overflow-marker canvas -- matches `SauceHeatmapCanvas`'s own
  *  internal resolution purely so the two overlaid canvases share one rasterization fidelity. */
@@ -34,6 +35,8 @@ export function OverflowMarkerCanvas({ deposits, doughShape, color, className, p
 
   // Same safety net as `SauceHeatmapCanvas`: a refused 2D context or a throwing draw shows the markers as dots, and never unmounts the app.
   const [failed, markFailed] = useCanvasFailure();
+  // #951: see SauceHeatmapCanvas
+  const { redrawToken, afterDraw, blank } = useCanvasKeeper(canvasRef, OVERFLOW_MARKER_CANVAS_PX, OVERFLOW_MARKER_CANVAS_PX);
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -46,9 +49,11 @@ export function OverflowMarkerCanvas({ deposits, doughShape, color, className, p
 
     try {
       ctx.clearRect(0, 0, canvas.width, canvas.height);
+      let drew = false;
       for (const deposit of deposits) {
         const overflowFraction = 1 - insidePanSauceFraction(pan, doughShape, deposit.x, deposit.y);
         if (overflowFraction <= 0) continue;
+        drew = true;
         const px = (deposit.x / 100) * canvas.width;
         const py = (deposit.y / 100) * canvas.height;
         ctx.save();
@@ -59,13 +64,14 @@ export function OverflowMarkerCanvas({ deposits, doughShape, color, className, p
         ctx.fill();
         ctx.restore();
       }
+      afterDraw(drew);
     } catch {
       markFailed();
     }
-  }, [deposits, doughShape, pan, color, markFailed]);
+  }, [deposits, doughShape, pan, color, markFailed, redrawToken, afterDraw]);
 
   // the markers are small dots: when their canvas is gone they are simply left out (the heatmap's own fallback carries the sauce)
-  if (failed) return null;
+  if (failed || blank) return null;
 
   return (
     <canvas

@@ -6,6 +6,7 @@ import type { PanShape } from "../logic/pan/panShape";
 import type { DoughShape } from "../logic/doughShape";
 import { SauceDotsFallback } from "./SauceCanvasFallback";
 import { overlapFallbackOf, platformSupports2d, useCanvasFailure, useStagingSurface } from "./sauceCanvasSupport";
+import { useCanvasKeeper } from "./canvasKeeper";
 
 /** Internal pixel resolution of the rasterized heatmap -- purely a rendering detail (the
  *  browser's own image upscaler stretches this to whatever CSS size the caller's `className`
@@ -70,6 +71,8 @@ export function SauceHeatmapCanvas({ deposits, doughShape, color, className, und
   // invisible -- and an exception out of an effect must not unmount the app. Either shows the layer's deposits as dots instead (sticky).
   const [failed, markFailed] = useCanvasFailure();
   const stagingOf = useStagingSurface(); // this canvas's own 64x64 staging surface (never shared, see sauceCanvasSupport.ts)
+  // #951: give the canvas back on unmount, draw it again when its context is restored / the page returns, and check a draw really showed
+  const { redrawToken, afterDraw, blank } = useCanvasKeeper(canvasRef, HEATMAP_CANVAS_PX, HEATMAP_CANVAS_PX);
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -83,13 +86,13 @@ export function SauceHeatmapCanvas({ deposits, doughShape, color, className, und
 
     try {
       ctx.clearRect(0, 0, canvas.width, canvas.height);
-      if (deposits.length === 0) return;
+      if (deposits.length === 0) return afterDraw(false);
 
       // Issue #475 Slice 1: the display density is built straight from the deposits (radially symmetric
       // splats on a 64x64 grid, ../logic/sauceDisplay.ts) instead of from the 16x16 metrics field, whose
       // square support showed as a staircase edge. Scoring still reads the 16x16 field, untouched.
       const pixels = buildPanSauceDisplayPixels(pan, deposits, doughShape, color);
-      if (!pixels.some((value, index) => index % 4 === 3 && value > 0)) return;
+      if (!pixels.some((value, index) => index % 4 === 3 && value > 0)) return afterDraw(false);
       if (underAlpha) dimWhereOverlapping(pixels, underAlpha, overlapAlphaFactorFor(ingredientId));
 
       const staging = stagingOf();
@@ -113,12 +116,13 @@ export function SauceHeatmapCanvas({ deposits, doughShape, color, className, und
         canvas.width,
         canvas.height,
       );
+      afterDraw(true);
     } catch {
       markFailed();
     }
-  }, [deposits, doughShape, pan, color, underAlpha, ingredientId, markFailed, stagingOf]);
+  }, [deposits, doughShape, pan, color, underAlpha, ingredientId, markFailed, stagingOf, redrawToken, afterDraw]);
 
-  if (failed) return <SauceDotsFallback runs={[{ deposits, color, overlap: overlapFallbackOf(ingredientId, underDeposits) }]} className={className} />;
+  if (failed || blank) return <SauceDotsFallback runs={[{ deposits, color, overlap: overlapFallbackOf(ingredientId, underDeposits) }]} className={className} />;
   return (
     <canvas
       ref={canvasRef}

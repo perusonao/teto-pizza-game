@@ -15,6 +15,7 @@ import type { PanShape } from "../logic/pan/panShape";
 import type { SauceLayer } from "../state/sauceLayers";
 import { SauceDotsFallback } from "./SauceCanvasFallback";
 import { overlapFallbackOf, platformSupports2d, useCanvasFailure, useStagingSurface } from "./sauceCanvasSupport";
+import { useCanvasKeeper } from "./canvasKeeper";
 
 /**
  * Codex P2 on PR #494 (canvas budget): the OLDEST sauce runs of a long pizza are flattened into shared canvases instead of one canvas
@@ -70,6 +71,8 @@ export function SauceMergedHeatmapCanvas({ runs, doughShape, colorOf, bakedOil =
   const stacked = useRef<{ runs: readonly SauceLayer[]; shape: DoughShape; pan: PanShape; bakedOil: boolean; pixels: Uint8ClampedArray } | null>(null);
   const [failed, markFailed] = useCanvasFailure();
   const stagingOf = useStagingSurface(); // this canvas's own 64x64 staging surface (never shared, see sauceCanvasSupport.ts)
+  // #951: see SauceHeatmapCanvas
+  const { redrawToken, afterDraw, blank } = useCanvasKeeper(canvasRef, MERGED_CANVAS_PX, MERGED_CANVAS_PX);
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -106,14 +109,15 @@ export function SauceMergedHeatmapCanvas({ runs, doughShape, colorOf, bakedOil =
       ctx.imageSmoothingEnabled = true;
       ctx.imageSmoothingQuality = "high";
       ctx.drawImage(staging.canvas, 0, 0, SAUCE_DISPLAY_GRID, SAUCE_DISPLAY_GRID, 0, 0, canvas.width, canvas.height);
+      afterDraw(pixels.some((value, index) => index % 4 === 3 && value > 0));
     } catch {
       markFailed();
     }
     // `runs` is a new array on every render of the parent; the group only really changes in its length or its last run
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [runs.length, runs[runs.length - 1], doughShape, pan, bakedOil]);
+  }, [runs.length, runs[runs.length - 1], doughShape, pan, bakedOil, redrawToken]);
 
-  if (failed) {
+  if (failed || blank) {
     return <SauceDotsFallback runs={runs.map((run) => ({ deposits: run.deposits, overlap: overlapFallbackOf(run.ingredientId, run.under), color: bakedOil && run.ingredientId === "olive-oil" ? bakeOilHex(colorOf(run.ingredientId)) : colorOf(run.ingredientId) }))} className={className} />;
   }
   return <canvas ref={canvasRef} className={className} width={MERGED_CANVAS_PX} height={MERGED_CANVAS_PX} aria-hidden="true" />;
@@ -127,6 +131,8 @@ export function SauceMergedHeatmapCanvas({ runs, doughShape, colorOf, bakedOil =
 export function SauceMergedOverflowCanvas({ runs, doughShape, colorOf, bakedOil = false, className, pan = "round" }: MergedProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [failed, markFailed] = useCanvasFailure();
+  // #951: see SauceHeatmapCanvas
+  const { redrawToken, afterDraw, blank } = useCanvasKeeper(canvasRef, MERGED_CANVAS_PX, MERGED_CANVAS_PX);
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -138,10 +144,12 @@ export function SauceMergedOverflowCanvas({ runs, doughShape, colorOf, bakedOil 
     }
     try {
       ctx.clearRect(0, 0, canvas.width, canvas.height);
+      let drew = false;
       for (const run of runs) {
         for (const deposit of run.deposits) {
           const overflowFraction = 1 - insidePanSauceFraction(pan, doughShape, deposit.x, deposit.y);
           if (overflowFraction <= 0) continue;
+          drew = true;
           ctx.save();
           ctx.globalAlpha = 0.55 * overflowFraction;
           ctx.fillStyle = bakedOil && run.ingredientId === "olive-oil" ? bakeOilHex(colorOf(run.ingredientId)) : colorOf(run.ingredientId);
@@ -151,13 +159,14 @@ export function SauceMergedOverflowCanvas({ runs, doughShape, colorOf, bakedOil 
           ctx.restore();
         }
       }
+      afterDraw(drew);
     } catch {
       markFailed();
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [runs.length, runs[runs.length - 1], doughShape, pan, bakedOil]);
+  }, [runs.length, runs[runs.length - 1], doughShape, pan, bakedOil, redrawToken]);
 
-  if (failed) {
+  if (failed || blank) {
     // The heatmap weights deposits by their inside-dough fraction, so sauce spent outside the dough is visible ONLY as these markers:
     // keep them as dots (off-dough deposits only) instead of dropping them when just this canvas fails (Codex P2 on PR #494).
     const outsideRuns = runs

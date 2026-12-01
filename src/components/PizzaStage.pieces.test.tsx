@@ -7,6 +7,7 @@ import { buildIdealMargheritaSauceFixture, MARGHERITA_REFERENCE } from "../data/
 import { createIdealDoughShape } from "../logic/doughShape";
 import { DOUGH_CENTER, DOUGH_RADIUS } from "../logic/pizzaCoordinates";
 import type { CutLine } from "../logic/cut/types";
+import { PIECE_CLIP_DEPTH } from "../logic/cut/pieces";
 import { PizzaStage } from "./PizzaStage";
 
 /**
@@ -119,7 +120,9 @@ describe("PizzaStage cut pieces", () => {
     expect(container.querySelectorAll(".pizza-dough-shape")).toHaveLength(6);
     expect(container.querySelectorAll(".pizza-sauce-heatmap")).toHaveLength(12);
     // nested clips: one per cut, per piece
-    expect(container.querySelectorAll(".pizza-piece-clip")).toHaveLength(18);
+    expect(container.querySelectorAll('.pizza-piece-clip[style*="clip-path"]')).toHaveLength(18);
+    // #951: in a chain of a fixed depth (the rest plain wrappers), so a new cut never deepens a piece's tree
+    for (const piece of pieces) expect(piece.querySelectorAll(".pizza-piece-clip")).toHaveLength(PIECE_CLIP_DEPTH);
     const offsets = [...pieces].map((p) => p.style.transform);
     for (const t of offsets) {
       const m = /translate\((-?[\d.]+)px, (-?[\d.]+)px\)/.exec(t)!;
@@ -128,6 +131,19 @@ describe("PizzaStage cut pieces", () => {
     expect(new Set(offsets).size).toBe(6);
     // the unsplit pizza is not left behind the pieces to fill the gaps
     expect(container.querySelectorAll(".pizza-dough > .pizza-dough-shape")).toHaveLength(0);
+  });
+
+  it("#951: a new cut keeps the pieces already drawn -- their sauce canvases are the same elements, not built again", () => {
+    const { container, rerender } = render(stage(state, [through(0), through(60)], "CUT"));
+    const before = [...container.querySelectorAll(".pizza-pieces canvas")];
+    expect(before.length).toBeGreaterThan(0);
+    rerender(stage(state, [through(0), through(60), through(120)], "CUT"));
+    expect(container.querySelectorAll(".pizza-piece")).toHaveLength(6);
+    const after = [...container.querySelectorAll(".pizza-pieces canvas")];
+    const kept = before.filter((c) => c.isConnected && after.includes(c));
+    // the four pieces of two cuts stay (each with its canvases); only the two new pieces' canvases are new
+    expect(kept.length).toBe(before.length);
+    expect(after.length - kept.length).toBe((before.length / 4) * 2);
   });
 
   it("each topping is whole in exactly one piece; a topping a cut slices also shows its part in the neighbour", () => {

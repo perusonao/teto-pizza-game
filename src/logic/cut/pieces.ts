@@ -40,6 +40,12 @@ export const TOPPING_REACH = 5;
  * would put a neighbouring piece's stretched lobe out of a rim topping's reach. Over-covering is harmless; the CUT evaluation never reads these.
  */
 export const PIECE_OUTLINE_RADIUS = Math.ceil(DOUGH_SHAPE_TECHNICAL_MAX_RADIUS) + 6;
+/**
+ * #951: the depth of every cut piece's clip chain as drawn (PizzaStage `pieceClips`). The most cuts a round allows is `requiredCutCount + 2` = 6
+ * (the 8-slice order), so with six links a new cut only fills the next link and never changes the depth of a piece's tree -- React then keeps the
+ * pieces already drawn (and their canvases) instead of building every piece again.
+ */
+export const PIECE_CLIP_DEPTH = 6;
 /** Pieces whose centroid is this close to the pizza centre are not pushed in any direction. */
 const MIN_CENTROID_OFFSET = 3;
 
