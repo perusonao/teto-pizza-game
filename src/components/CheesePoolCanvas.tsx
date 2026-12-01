@@ -175,7 +175,7 @@ export function CheesePoolCanvas({ seed, melt, toast, char, grid, sizePx, classN
         data.data.set(image.data);
         ctx.putImageData(data, 0, 0);
         return true;
-      }, canvas2dAvailable),
+      }, canvas2dAvailable, "pizza-cheese-canvas"),
     );
   }, [snapshot, usable, seed, melt, toast, char, grid]);
   const style = { "--cheese-canvas-size": `${sizePx}px`, ...(melt > 0.3 ? { transform: `scale(${cheesePoolSpreadScale(melt).toFixed(3)})` } : null) } as CSSProperties;

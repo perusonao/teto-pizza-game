@@ -37,10 +37,13 @@ export function snapshotLayer(
   height: number,
   draw: (ctx: CanvasRenderingContext2D, canvas: HTMLCanvasElement) => boolean,
   supports2d: () => boolean,
+  /** the class of the layer the picture stands for, put on the throw-away canvas too (it is that layer's canvas, briefly) */
+  className?: string,
 ): LayerSnapshot {
   if (typeof document === "undefined") return UNSUPPORTED;
   for (let attempt = 0; attempt < 2; attempt += 1) {
     const canvas = document.createElement("canvas");
+    if (className) canvas.className = className;
     canvas.width = width;
     canvas.height = height;
     try {
