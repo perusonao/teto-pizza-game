@@ -1541,6 +1541,7 @@ export function GameScreen({
           durationSeconds={missionDurationSeconds}
           onStart={onMissionStart}
           onClose={onMissionCloseIntro}
+          onShowRanking={onShowRanking}
         />
       )}
 

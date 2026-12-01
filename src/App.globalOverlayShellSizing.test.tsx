@@ -5,6 +5,17 @@ import App from "./App";
 import { SAVE_STORAGE_KEY } from "./state/persistence";
 import { STARTER_INGREDIENT_IDS } from "./data/ingredients";
 
+/** Phase 4 UI P5 (Q5(a) 仕入れ＝ショップ＋材料): HOME has no 材料 card under the shop model; the owned-materials list opens from
+ *  inside 仕入れ (the 2x2 action), and closing it returns to 仕入れ. */
+async function openShopFromHome(user: ReturnType<typeof userEvent.setup>): Promise<void> {
+  await user.click(screen.getByTestId("home-action-shop"));
+}
+async function openInventoryFromHome(user: ReturnType<typeof userEvent.setup>): Promise<void> {
+  await openShopFromHome(user);
+  await user.click(screen.getByRole("button", { name: /持っている材料/ }));
+}
+
+
 /**
  * HOME Global Overlay size consistency: Dex/Shop/Inventory each open a `.dex-overlay__panel`
  * whose own outer box (`.dex-overlay__panel`'s className/attributes) never varies with how much
@@ -69,7 +80,7 @@ describe("HOME Global Overlay shell sizing (Dex/Shop/Inventory share one rule)",
   it("Shop overlay panel uses the same shared shell as Dex", async () => {
     const user = userEvent.setup();
     render(<App />);
-    await user.click(screen.getByRole("button", { name: /お店/ }));
+    await openShopFromHome(user);
     const panel = document.querySelector<HTMLElement>(".dex-overlay__panel")!;
     expect(panel).toBeInTheDocument();
     expect(panel).toHaveClass("shop-overlay__panel");
@@ -77,13 +88,26 @@ describe("HOME Global Overlay shell sizing (Dex/Shop/Inventory share one rule)",
     expect(panel.querySelector(":scope > .shop-overlay__list")).not.toBeInTheDocument();
   });
 
-  it("Weekly Ranking overlay panel (opened from HOME) uses the same shared shell as Dex/Shop/Inventory", async () => {
+  it("Weekly Ranking overlay panel (opened from the Lunch Rush intro) uses the same shared shell as Dex/Shop/Inventory", async () => {
     // Visual Polish 2.0B (Fresh Audit P1-3): WeeklyRankingOverlay used to render its own small
     // centered `.mission-overlay__panel` dialog card instead of this shared bottom-sheet shell --
     // see WeeklyRankingOverlay.tsx's own comment for why it now matches its HOME menu siblings.
+    // Phase 4 UI P5 (Owner 2026-12-01): under the shop model the ranking opens from the Lunch Rush intro, not HOME.
+    window.localStorage.setItem(
+      SAVE_STORAGE_KEY,
+      JSON.stringify({
+        schemaVersion: 2,
+        dex: [{ recipeId: "margherita", discovered: true, bestScore: 70, bestStars: 3, timesMade: 1 }],
+        pitzBalance: 100,
+        ownedIngredientIds: [...STARTER_INGREDIENT_IDS],
+        missionBest: {},
+        inventory: Object.fromEntries(STARTER_INGREDIENT_IDS.map((id) => [id, 30])),
+      }),
+    );
     const user = userEvent.setup();
     render(<App />);
-    await user.click(screen.getByRole("button", { name: /ランキング/ }));
+    await user.click(screen.getByRole("button", { name: /ランチラッシュ/ }));
+    await user.click(screen.getByRole("button", { name: /ランキングを見る/ }));
     const panel = document.querySelector<HTMLElement>(".dex-overlay__panel")!;
     expect(panel).toBeInTheDocument();
     expect(panel).toHaveClass("ranking-overlay__panel");
@@ -99,7 +123,7 @@ describe("HOME Global Overlay shell sizing (Dex/Shop/Inventory share one rule)",
   it("Inventory overlay panel uses the same shared shell as Dex/Shop", async () => {
     const user = userEvent.setup();
     render(<App />);
-    await user.click(screen.getByRole("button", { name: /材料/ }));
+    await openInventoryFromHome(user);
     const panel = document.querySelector<HTMLElement>(".dex-overlay__panel")!;
     expect(panel).toBeInTheDocument();
     expect(panel).toHaveClass("inventory-overlay__panel");
@@ -112,7 +136,7 @@ describe("HOME Global Overlay shell sizing (Dex/Shop/Inventory share one rule)",
     // exactly the "内容が3件しかない" case from the bug report.
     const user = userEvent.setup();
     render(<App />);
-    await user.click(screen.getByRole("button", { name: /材料/ }));
+    await openInventoryFromHome(user);
     const overlay = document.querySelector<HTMLElement>(".dex-overlay")!;
     const panel = overlay.querySelector<HTMLElement>(".dex-overlay__panel")!;
     const classNameBefore = panel.className;
@@ -143,7 +167,7 @@ describe("HOME Global Overlay shell sizing (Dex/Shop/Inventory share one rule)",
     seedSaveV2({ ownedIngredientIds: [...STARTER_INGREDIENT_IDS, "onion"], inventory: { onion: 5 } });
     const user = userEvent.setup();
     render(<App />);
-    await user.click(screen.getByRole("button", { name: /材料/ }));
+    await openInventoryFromHome(user);
     const overlay = document.querySelector<HTMLElement>(".dex-overlay")!;
     const panel = overlay.querySelector<HTMLElement>(".dex-overlay__panel")!;
 

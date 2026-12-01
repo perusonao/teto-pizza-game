@@ -2,6 +2,8 @@ interface MissionIntroOverlayProps {
   durationSeconds: number;
   onStart: () => void;
   onClose: () => void;
+  /** Phase 4 UI P5 (Owner 2026-12-01): the weekly ranking moved here from HOME (it ranks Lunch Rush). Absent: no button. */
+  onShowRanking?: () => void;
 }
 
 /** Production's duration is always a round number of minutes (180s), so "N分" is exact
@@ -14,7 +16,7 @@ function formatDuration(durationSeconds: number): string {
 /** Mission entry explanation, shown before a Lunch Rush run starts (Phase 3C-4 section 3:
  *  a short explanation screen, not a big new Home screen). Deliberately minimal -- one
  *  headline, one line of instructions, one Start button, one way back out. */
-export function MissionIntroOverlay({ durationSeconds, onStart, onClose }: MissionIntroOverlayProps) {
+export function MissionIntroOverlay({ durationSeconds, onStart, onClose, onShowRanking }: MissionIntroOverlayProps) {
   const duration = formatDuration(durationSeconds);
   return (
     <div className="mission-overlay mission-overlay--lunch">
@@ -31,6 +33,11 @@ export function MissionIntroOverlay({ durationSeconds, onStart, onClose }: Missi
         <button type="button" className="cta-button cta-button--primary" onClick={onStart}>
           スタート
         </button>
+        {onShowRanking && (
+          <button type="button" className="cta-button cta-button--secondary mission-overlay__ranking" onClick={onShowRanking}>
+            {"\u{1F3C6}"} ランキングを見る
+          </button>
+        )}
       </div>
     </div>
   );
