@@ -1565,6 +1565,7 @@ export function PizzaStage({
             </svg>
           )}
           <span
+            aria-hidden="true"
             className={half ? "pizza-topping-half" : `pizza-topping pizza-topping--${ingredient.id}${t.trail ? " pizza-topping--trail" : ""}`}
             data-topping-id={t.id}
             style={{
