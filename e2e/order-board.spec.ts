@@ -149,9 +149,79 @@ test.describe("注文ボード (shop model)", () => {
     for (const order of await cards.all()) {
       await expect(order).toBeInViewport({ ratio: 1 });
     }
+    const rankBar = page.getByTestId("order-board-rank-bar");
+    await expect(rankBar).toBeInViewport({ ratio: 1 });
     const body = page.locator(".order-board__body");
     expect(await body.evaluate((el) => el.scrollTop)).toBe(0);
     expect(await body.evaluate((el) => el.scrollHeight - el.clientHeight)).toBe(0);
+    // Issue #964: reward text stays on a single line even beside the CTA button.
+    const rewardLineCounts = await page.getByTestId("order-card-reward").evaluateAll((els) =>
+      els.map((el) => {
+        const lh = parseFloat(getComputedStyle(el).lineHeight) || 18;
+        return el.getBoundingClientRect().height / lh;
+      }),
+    );
+    for (const lines of rewardLineCounts) {
+      expect(lines).toBeLessThan(1.5);
+    }
+  });
+
+  test("Issue #964: 3 ready cards fill the screen without lower-half blank space and keep 1-line reward text", async ({ page }) => {
+    const orderBoard = {
+      v: 1,
+      orders: [
+        { id: "board-1", recipeId: "fugazza", condition: null },
+        { id: "board-2", recipeId: "marinara", condition: null },
+        { id: "board-3", recipeId: "margherita", condition: null },
+      ],
+      nextSeq: 4,
+    };
+    const readySave = {
+      ...SAVE,
+      dex: [entry("margherita"), entry("marinara"), entry("fugazza")],
+      ownedIngredientIds: ["tomato-sauce", "mozzarella", "basil", "olive-oil", "onion", "oregano", "garlic"],
+      inventory: { "olive-oil": 9, onion: 38, oregano: 9, garlic: 28 },
+      shopProgress: { reputation: 25, grantedMenuRecipeIds: [] },
+      orderBoard,
+    };
+    await open(page, "?progression=shop", readySave);
+    await page.getByRole("button", { name: /注文を受ける/ }).click();
+    const cards = page.getByTestId("order-card");
+    await expect(cards).toHaveCount(3);
+    const rankBar = page.getByTestId("order-board-rank-bar");
+    await expect(rankBar).toBeInViewport({ ratio: 1 });
+    await expect(rankBar).toContainText("駆け出し → 一人前");
+    await expect(rankBar).toContainText("あと 15");
+
+    for (const order of await cards.all()) {
+      await expect(order).toBeInViewport({ ratio: 1 });
+    }
+    const layout = await page.evaluate(() => {
+      const screen = document.querySelector(".order-board-screen")!;
+      const body = document.querySelector(".order-board__body")!;
+      const cardEls = Array.from(document.querySelectorAll('[data-testid="order-card"]'));
+      const lastCardRect = cardEls[cardEls.length - 1].getBoundingClientRect();
+      const rankRect = document.querySelector('[data-testid="order-board-rank-bar"]')!.getBoundingClientRect();
+      const avatarsLoaded = Array.from(document.querySelectorAll<HTMLImageElement>(".board-order-card__avatar")).every(
+        (img) => img.complete && img.naturalWidth > 0,
+      );
+      const rewardSingleLine = Array.from(document.querySelectorAll('[data-testid="order-card-reward"]')).every((el) => {
+        const lh = parseFloat(getComputedStyle(el).lineHeight) || 18;
+        return el.getBoundingClientRect().height < lh * 1.5;
+      });
+      return {
+        overflowY: body.scrollHeight - body.clientHeight,
+        overflowX: screen.scrollWidth - screen.clientWidth,
+        gapAboveRankBar: Math.round(rankRect.top - lastCardRect.bottom),
+        avatarsLoaded,
+        rewardSingleLine,
+      };
+    });
+    expect(layout.overflowY).toBe(0);
+    expect(layout.overflowX).toBe(0);
+    expect(layout.gapAboveRankBar).toBeLessThanOrEqual(24);
+    expect(layout.avatarsLoaded).toBe(true);
+    expect(layout.rewardSingleLine).toBe(true);
   });
 
   test("a reload restores the same board (no reroll by reloading)", async ({ page }) => {

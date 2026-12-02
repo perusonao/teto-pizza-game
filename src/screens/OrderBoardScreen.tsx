@@ -2,12 +2,14 @@ import { PizzaThumbnail } from "../components/PizzaThumbnail";
 import { activeShopCatalog, catalogChapterOf } from "../logic/progression/shopProgression";
 import { REPUTATION_TABLE } from "../logic/progression/reputationTable";
 import { rankAtFloor } from "../logic/progression/shopRank";
+import type { ShopReputationStatus } from "../logic/progression/shopStatus";
 import {
   orderBoardCardView,
   type OrderBoard,
   type OrderBoardInputs,
   type OrderCardView,
 } from "../state/orderBoard";
+import { orderCustomerArtFor } from "./orderCustomerArt";
 
 /**
  * 注文ボード（shop モードのみ。Owner 決定 2026-11-29、設計 docs/design/TETO_ORDER-BOARD_1.0_DESIGN_2026-11-29.md）。
@@ -19,6 +21,8 @@ import {
 interface OrderBoardScreenProps {
   board: OrderBoard | null;
   inputs: OrderBoardInputs;
+  /** shop モードの評判・ランク状態（下部ランク進捗バー表示用。未指定なら非表示）。 */
+  shopStatus?: ShopReputationStatus | null;
   onTakeOrder: (orderId: string) => void;
   /** 不足材料を目立たせてショップを開く。 */
   onOpenShop: (ingredientIds: readonly string[]) => void;
@@ -43,6 +47,7 @@ function OrderCard({
   const { recipe, feasibility, order } = card;
   const stageTitle = rankAtFloor(REPUTATION_TABLE.chapterFloors[card.recipeStage - 1] ?? 0).title;
   const ready = feasibility.readiness === "READY";
+  const customer = orderCustomerArtFor(order.id);
   return (
     <article
       className={`board-order-card${ready ? "" : " board-order-card--short"}`}
@@ -57,8 +62,18 @@ function OrderCard({
         <div className="board-order-card__title">
           <p className="board-order-card__name">{recipe.nameJa}</p>
           <p className="board-order-card__stage">{stageTitle}のメニュー</p>
-          <p className="board-order-card__line">「{card.lineJa}」</p>
         </div>
+      </div>
+
+      <div className="board-order-card__customer">
+        <img
+          className="board-order-card__avatar"
+          src={customer.src}
+          alt=""
+          aria-hidden="true"
+          data-customer-key={customer.key}
+        />
+        <p className="board-order-card__line">「{card.lineJa}」</p>
       </div>
 
       <ul className="board-order-card__ingredients" aria-label="必要な材料">
@@ -86,7 +101,7 @@ function OrderCard({
       )}
 
       <div className="board-order-card__footer" data-testid={ready ? undefined : "order-card-shortage"}>
-        <div>
+        <div className="board-order-card__footer-info">
           {!ready && (
             <p className="board-order-card__shortage-text">
               {feasibility.totalCost === null ? (
@@ -104,8 +119,7 @@ function OrderCard({
             </p>
           )}
           <p className="board-order-card__reward" data-testid="order-card-reward">
-            {"\u{1FA99}"} 報酬の見込み 約 <strong>{card.rewardEstimatePitz}</strong> Pitz
-            <span className="board-order-card__reward-note">（出来栄えで増減）</span>
+            {"\u{1FA99}"} 報酬 約 <strong>{card.rewardEstimatePitz}</strong> Pitz
           </p>
         </div>
         {ready ? (
@@ -122,7 +136,56 @@ function OrderCard({
   );
 }
 
-export function OrderBoardScreen({ board, inputs, onTakeOrder, onOpenShop, onBack }: OrderBoardScreenProps) {
+function OrderBoardRankBar({ shopStatus }: { shopStatus: ShopReputationStatus }) {
+  const { reputation, rank, nextRank } = shopStatus;
+  const remaining = nextRank ? Math.max(0, nextRank.floor - reputation) : 0;
+  const span = nextRank ? Math.max(1, nextRank.floor - rank.floor) : 1;
+  const progress = nextRank ? Math.max(0, Math.min(1, (reputation - rank.floor) / span)) : 1;
+  const percent = Math.round(progress * 100);
+  return (
+    <footer
+      className="order-board__rank-bar"
+      data-testid="order-board-rank-bar"
+      aria-label={
+        nextRank
+          ? `次のランクまであと${remaining}、${rank.title}から${nextRank.title}`
+          : `最高ランク ${rank.title}`
+      }
+    >
+      <div className="order-board__rank-left">
+        <span className="order-board__rank-badge" aria-hidden="true">
+          {nextRank ? "↑" : "★"}
+        </span>
+        <div className="order-board__rank-remaining">
+          {nextRank ? (
+            <>
+              <span className="order-board__rank-remaining-label">次のランクまで</span>
+              <strong className="order-board__rank-remaining-value">あと {remaining}</strong>
+            </>
+          ) : (
+            <strong className="order-board__rank-remaining-value">最高ランク</strong>
+          )}
+        </div>
+      </div>
+      <div
+        className="order-board__rank-track"
+        role="progressbar"
+        aria-valuemin={0}
+        aria-valuemax={100}
+        aria-valuenow={percent}
+        aria-label="次のランクまでの進捗"
+      >
+        <div className="order-board__rank-fill" style={{ width: `${percent}%` }} />
+      </div>
+      <div className="order-board__rank-right">
+        <span aria-hidden="true">{"\u{2B50}"}</span>{" "}
+        {nextRank ? `${rank.title} → ${nextRank.title}` : rank.title}
+      </div>
+    </footer>
+  );
+}
+
+export function OrderBoardScreen({ board, inputs, shopStatus = null, onTakeOrder, onOpenShop, onBack }: OrderBoardScreenProps) {
   const cards = (board?.orders ?? [])
     .map((o) => orderBoardCardView(o, inputs, recipeStageOf(o.recipeId)))
     .filter((c): c is OrderCardView => c !== null);
@@ -139,16 +202,19 @@ export function OrderBoardScreen({ board, inputs, onTakeOrder, onOpenShop, onBac
       </header>
       <div className="order-board__body">
         <p className="order-board__lead">どの注文を受ける？ 材料がそろった注文から作れます</p>
-        {cards.map((card) => (
-          <OrderCard
-            key={card.order.id}
-            card={card}
-            pitzBalance={inputs.pitzBalance}
-            onTakeOrder={() => onTakeOrder(card.order.id)}
-            onOpenShop={() => onOpenShop(card.feasibility.shortages.map((s) => s.ingredientId))}
-          />
-        ))}
+        <div className="order-board__cards">
+          {cards.map((card) => (
+            <OrderCard
+              key={card.order.id}
+              card={card}
+              pitzBalance={inputs.pitzBalance}
+              onTakeOrder={() => onTakeOrder(card.order.id)}
+              onOpenShop={() => onOpenShop(card.feasibility.shortages.map((s) => s.ingredientId))}
+            />
+          ))}
+        </div>
       </div>
+      {shopStatus && <OrderBoardRankBar shopStatus={shopStatus} />}
     </div>
   );
 }
