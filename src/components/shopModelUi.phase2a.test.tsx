@@ -164,16 +164,19 @@ describe("HomeScreen under the shop model", () => {
     expect(screen.getByTestId("home-reputation")).toHaveTextContent("最高ランク");
   });
 
-  it("P3: the title sign carries the shop name, and the info card shows rank, next rank, undeveloped count, Pitz and menu", () => {
+  it("P3 / #959: the cream title bar carries the shop name, and the consolidated 1-row status shows reputation, next rank, Pitz, menu and rank pill badge", () => {
     home({ onTakeOrder: vi.fn(), shopStatus: status(12) });
     expect(screen.getByTestId("home-sign")).toHaveTextContent("てっちゃんのピザ屋さん");
+    expect(screen.getByTestId("home-sign")).toHaveClass("home-sign--cream");
     expect(screen.getByRole("heading", { level: 1, name: "てっちゃんのピザ屋さん" })).toBeInTheDocument();
     const card = screen.getByTestId("home-reputation");
     expect(card).toHaveTextContent("⭐");
+    expect(card).toHaveTextContent("評判 12");
     expect(card).toHaveTextContent("次のランクまで あと 3（駆け出し）");
-    expect(screen.getByTestId("home-info-undeveloped")).toHaveTextContent(/あと \d+品/);
+    expect(screen.getByTestId("home-rank-badge")).toHaveTextContent("見習い（屋台）");
+    expect(screen.queryByTestId("home-info-undeveloped")).toBeNull();
     expect(screen.getByTestId("home-info-pitz")).toHaveTextContent("Pitz");
-    expect(screen.getByTestId("home-info-menu")).toHaveTextContent(/\d+\/\d+/);
+    expect(screen.getByTestId("home-info-menu")).toHaveTextContent(/メニュー\s*\d+\/\d+/);
   });
 
   // P5 (Owner 2026-11-30 vocabulary): the materials screen is 「仕入れ」, not 「お店」; the tab bar's 仕入れ opens the same Shop.

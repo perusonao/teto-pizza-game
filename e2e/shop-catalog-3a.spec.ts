@@ -59,10 +59,13 @@ test.describe("B案 Phase 3a: the curated 60 are the shop's Dex (shop model)", (
     expect(titles.length).toBeLessThan(5);
   });
 
-  test("shop: HOME's pill reads x/60, counting only adopted recipes", async ({ page }) => {
+  test("shop: HOME's menu status reads x/60, counting only adopted recipes", async ({ page }) => {
     await open(page, "?progression=shop");
-    expect(await dexPillCounts(page)).toEqual([2, 60]);
-    await expect(page.locator(".app-header__dex-pill")).toHaveAttribute("aria-label", "ピザ図鑑 メニュー 2 / 60");
+    const menuStatus = page.getByTestId("home-info-menu");
+    const text = (await menuStatus.textContent()) ?? "";
+    const m = /(\d+)\/(\d+)/.exec(text);
+    expect(m && [Number(m[1]), Number(m[2])]).toEqual([2, 60]);
+    await expect(menuStatus.locator(".home-status__menu-count")).toHaveAttribute("aria-label", "ピザ図鑑 メニュー 2 / 60");
   });
 
   test("shop: the Dex lists the 60 in five stages of 12", async ({ page }) => {

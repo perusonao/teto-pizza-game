@@ -134,46 +134,49 @@ export function HomeScreen({
   // B案 Phase 3a: the Dex's recipes (legacy: every recipe, as before; shop: the curated 60).
   const totalRecipes = dexRecipes().length;
   const discoveredCount = dexDiscoveredCount(menuCountableDex(dex, shop));
-  // Phase 4 UI P5 (Q5(a)): under the shop model HOME is 看板・情報カード・ヒーロー・2x2 (+ the 特別注文 card) and the tab bar;
-  // the other entries moved (図鑑 -> the info card, 材料 -> inside 仕入れ, ランキング -> Lunch Rush, 練習 -> the Dex, 更新情報 ->
-  // 通知, ⚙️ -> 設定). Legacy HOME keeps its own skeleton (Q12).
+  // Phase 4 UI P5 (Q5(a)) + Issue #959: under the shop model HOME uses the cream title bar, 1-row status + rank pill badge,
+  // clean cream hero stage (no bricks, no bubble, no Mito/Blue dogs), 2x2 actions, 特別注文 wide card, and bottom tab bar.
+  // Legacy HOME keeps its own skeleton (Q12).
   const shopHome = onTakeOrder !== undefined;
   const screenRef = useRef<HTMLDivElement>(null);
-  // Phase 4 UI P4: the hero's shop picture follows the stage of the title ladder (`shopStatus.rank`); legacy: none.
+  // Phase 4 UI P4 + Issue #959: the hero's shop picture follows the stage of the title ladder (`shopStatus.rank`); legacy: none.
   const heroArt = shopStatus ? shopHeroArtFor(shopStatus.rank) : null;
+  const stageHeroArt = heroArt ?? shopHeroArtFor({ stage: "屋台" });
 
   return (
     <div className={shopHome ? "home-screen home-screen--tabbed" : "home-screen"} ref={screenRef}>
-      <header className="app-header app-header--shop-sign">
-        {/* Phase 4 UI P3 (shop model): the shop name moves out of the header bar onto the title sign below. */}
-        {onTakeOrder ? (
-          <span className="app-header__title app-header__title--compact" aria-hidden="true">
-            {"\u{1F355}"}
-          </span>
-        ) : (
-          <h1 className="app-header__title">{"\u{1F355}"} てっちゃんのピザ屋さん</h1>
-        )}
-        <div className="app-header__actions">
-          <span className="app-header__pitz" aria-label={`Pitz残高 ${pitzBalance}`}>
-            {"\u{1FA99}"} {pitzBalance}
-          </span>
-          {researchPointBalance !== null && (
-            <span
-              className="app-header__pitz app-header__research-points"
-              data-testid="home-research-points"
-              aria-label={`${RESEARCH_POINTS_COPY.label} ${researchPointBalance}（${RESEARCH_POINTS_COPY.usable}）`}
-              title={RESEARCH_POINTS_COPY.usable}
-            >
-              {RESEARCH_POINTS_COPY.icon} {researchPointBalance}
+      {shopHome ? (
+        <header className="home-sign home-sign--cream" data-testid="home-sign">
+          <h1 className="home-sign__name">
+            <span className="home-sign__icon" aria-hidden="true">
+              {"\u{1F355}"}
             </span>
-          )}
-          <span
-            className="app-header__dex-pill"
-            aria-label={`ピザ図鑑 ${shopCopy("発見数", "メニュー")} ${discoveredCount} / ${totalRecipes}`}
-          >
-            {"\u{1F451}"} メニュー {discoveredCount}/{totalRecipes}
-          </span>
-          {!shopHome && (
+            てっちゃんのピザ屋さん
+          </h1>
+        </header>
+      ) : (
+        <header className="app-header app-header--shop-sign">
+          <h1 className="app-header__title">{"\u{1F355}"} てっちゃんのピザ屋さん</h1>
+          <div className="app-header__actions">
+            <span className="app-header__pitz" aria-label={`Pitz残高 ${pitzBalance}`}>
+              {"\u{1FA99}"} {pitzBalance}
+            </span>
+            {researchPointBalance !== null && (
+              <span
+                className="app-header__pitz app-header__research-points"
+                data-testid="home-research-points"
+                aria-label={`${RESEARCH_POINTS_COPY.label} ${researchPointBalance}（${RESEARCH_POINTS_COPY.usable}）`}
+                title={RESEARCH_POINTS_COPY.usable}
+              >
+                {RESEARCH_POINTS_COPY.icon} {researchPointBalance}
+              </span>
+            )}
+            <span
+              className="app-header__dex-pill"
+              aria-label={`ピザ図鑑 ${shopCopy("発見数", "メニュー")} ${discoveredCount} / ${totalRecipes}`}
+            >
+              {"\u{1F451}"} メニュー {discoveredCount}/{totalRecipes}
+            </span>
             <button
               type="button"
               className="app-header__settings-button"
@@ -182,9 +185,9 @@ export function HomeScreen({
             >
               {"\u{2699}\u{FE0F}"}
             </button>
-          )}
-        </div>
-      </header>
+          </div>
+        </header>
+      )}
 
       {saveNotice && (
         <SaveNoticeBanner notice={saveNotice} onOpenSettings={onOpenSettings} onAcknowledge={onAcknowledgeSaveNotice} />
@@ -192,98 +195,145 @@ export function HomeScreen({
 
       {roundNotices}
 
-      {onTakeOrder && (
-        <div className="home-sign" data-testid="home-sign">
-          <h1 className="home-sign__name">てっちゃんのピザ屋さん</h1>
-        </div>
-      )}
-
-      {shopStatus && (
+      {(shopHome || shopStatus) && (
         <section
-          className="home-info-card home-reputation"
+          className="home-status home-reputation"
           data-testid="home-reputation"
-          aria-label={`評判 ${shopStatus.reputation}、${rankLabel(shopStatus.rank)}${
-            shopStatus.nextRank !== null ? `、次のランクまであと${shopStatus.nextRank.floor - shopStatus.reputation}` : ""
-          }`}
+          aria-label={
+            shopStatus
+              ? `評判 ${shopStatus.reputation}、${rankLabel(shopStatus.rank)}${
+                  shopStatus.nextRank !== null ? `、次のランクまであと${shopStatus.nextRank.floor - shopStatus.reputation}` : ""
+                }`
+              : "お店の状態"
+          }
         >
-          {/* Phase 4 UI P3 (Q3(c)): ★ plus a small number. The ★ is the reputation's mark, not a star count: how
-              many ★ each title is worth is not fixed by the design doc, so no 1-5 star meter is drawn here. */}
-          <div className="home-info-card__top">
-            <span className="home-info-card__rep home-reputation__value">
-              <span className="home-info-card__star" aria-hidden="true">
-                {"\u{2B50}"}
-              </span>
-              <span className="home-info-card__rep-label">評判</span> <strong>{shopStatus.reputation}</strong>
-            </span>
-            {/* B案 Phase 2b (Owner 2026-11-26): the owner's title replaces 「第○章」 (./shopRank.ts). */}
-            <span className="home-info-card__title-tag home-reputation__chapter" data-shop-rank={shopStatus.rank.level}>
-              {rankLabel(shopStatus.rank)}
-            </span>
-          </div>
-          <p className="home-info-card__next home-reputation__next">
-            {shopStatus.nextRank !== null
-              ? `次のランクまで あと ${shopStatus.nextRank.floor - shopStatus.reputation}（${shopStatus.nextRank.title}）`
-              : "最高ランク"}
-          </p>
-          <dl className="home-info-card__stats">
-            <div className="home-info-card__stat" data-testid="home-info-undeveloped">
-              <dt>未開発</dt>
-              <dd>あと {Math.max(0, totalRecipes - discoveredCount)}品</dd>
-            </div>
-            <div className="home-info-card__stat" data-testid="home-info-pitz">
-              <dt>Pitz</dt>
-              <dd>{"\u{1FA99}"} {pitzBalance}</dd>
+          {/* Issue #959: 1-row consolidated status (評判 ★+number per Phase 4 Q3(c), Pitz with coin icon, メニュー with clipboard icon -> Dex). */}
+          <div className="home-status__row">
+            {shopStatus && (
+              <div className="home-status__rep">
+                <span className="home-status__rep-main home-reputation__value">
+                  <span className="home-status__star" aria-hidden="true">
+                    {"\u{2B50}"}
+                  </span>{" "}
+                  <span className="home-status__rep-label">評判</span>{" "}
+                  <strong>{shopStatus.reputation}</strong>
+                </span>
+                <span className="home-status__next home-reputation__next">
+                  {shopStatus.nextRank !== null ? (
+                    <>
+                      <span className="home-status__next-count">
+                        次のランクまで あと {shopStatus.nextRank.floor - shopStatus.reputation}
+                      </span>
+                      <span className="home-status__next-title">（{shopStatus.nextRank.title}）</span>
+                    </>
+                  ) : (
+                    "最高ランク"
+                  )}
+                </span>
+              </div>
+            )}
+            <div className="home-status__pitz" data-testid="home-info-pitz" aria-label={`Pitz残高 ${pitzBalance}`}>
+              <span className="home-status__icon" aria-hidden="true">
+                {"\u{1FA99}"}
+              </span>{" "}
+              <strong className="home-status__pitz-value">{pitzBalance.toLocaleString()}</strong>{" "}
+              <span className="home-status__pitz-unit">Pitz</span>
             </div>
             {/* Phase 4 UI P5 (Q5(a)): the ピザ図鑑 opens from here; HOME has no separate Dex card any more. */}
-            <div className="home-info-card__stat home-info-card__stat--dex" data-testid="home-info-menu">
-              <dt>メニュー</dt>
-              <dd>
-                <button
-                  type="button"
-                  className="home-info-card__dex-button"
-                  onClick={onOpenDex}
-                  aria-label={`ピザ図鑑を開く（メニュー ${discoveredCount}/${totalRecipes}${dexHasNew ? "、NEW" : ""}）`}
+            <div className="home-status__menu" data-testid="home-info-menu">
+              <button
+                type="button"
+                className="home-status__dex-button"
+                onClick={onOpenDex}
+                aria-label={`ピザ図鑑を開く（メニュー ${discoveredCount}/${totalRecipes}${dexHasNew ? "、NEW" : ""}）`}
+              >
+                <span className="home-status__menu-top">
+                  <span className="home-status__icon" aria-hidden="true">
+                    {"\u{1F4CB}"}
+                  </span>{" "}
+                  <span className="home-status__menu-label">メニュー</span>
+                </span>{" "}
+                <strong
+                  className="home-status__menu-count"
+                  aria-label={`ピザ図鑑 メニュー ${discoveredCount} / ${totalRecipes}`}
                 >
                   {discoveredCount}/{totalRecipes}
-                  <span className="home-info-card__dex-hint" aria-hidden="true">
-                    {"\u{1F4D6}"} 図鑑
+                </strong>
+                {dexHasNew && (
+                  <span className="home-menu__badge" aria-hidden="true">
+                    NEW
                   </span>
-                  {dexHasNew && (
-                    <span className="home-menu__badge" aria-hidden="true">
-                      NEW
-                    </span>
-                  )}
-                </button>
-              </dd>
+                )}
+              </button>
             </div>
-          </dl>
+          </div>
+
+          {(shopStatus || researchPointBalance !== null) && (
+            <div className="home-status__badges">
+              {/* B案 Phase 2b (Owner 2026-11-26) + Issue #959: rank pill badge below the 1-row status. */}
+              {shopStatus && (
+                <span
+                  className="home-status__rank-badge home-reputation__chapter"
+                  data-testid="home-rank-badge"
+                  data-shop-rank={shopStatus.rank.level}
+                >
+                  <span className="home-status__rank-flag" aria-hidden="true">
+                    {"\u{1F6A9}"}
+                  </span>{" "}
+                  {rankLabel(shopStatus.rank)}
+                </span>
+              )}
+              {researchPointBalance !== null && (
+                <span
+                  className="home-status__rp-pill"
+                  data-testid="home-research-points"
+                  aria-label={`${RESEARCH_POINTS_COPY.label} ${researchPointBalance}（${RESEARCH_POINTS_COPY.usable}）`}
+                  title={RESEARCH_POINTS_COPY.usable}
+                >
+                  {RESEARCH_POINTS_COPY.icon} {researchPointBalance}
+                </span>
+              )}
+            </div>
+          )}
         </section>
       )}
 
-      <section className="home-hero">
-        <div className="home-hero__oven-glow" aria-hidden="true" />
-        <div className="home-hero__bubble">
-          {homeBubbleJa({ lunchRushLocked, newShopMaterialCount, discoverableCount })}
-        </div>
-        <div className="home-hero__cast">
-          <img className="home-hero__sidekick home-hero__sidekick--mito" src={mitoImg} alt="ミト" />
-          {/* Phase 4 UI P4 (shop model only): the centre is the shop picture of the current stage (it already shows
-              てっちゃん full-body), picked from the title ladder's stage (./shopHeroArt.ts). Legacy keeps the portrait. */}
-          {heroArt ? (
-            <img
-              key={heroArt.key}
-              className="home-hero__shop"
-              data-testid="home-hero-shop"
-              data-shop-hero={heroArt.key}
-              src={heroArt.src}
-              alt={`てっちゃんの${heroArt.stage}`}
-            />
-          ) : (
-            <img className="home-hero__teto" src={tetoImg} alt="てっちゃん" />
-          )}
-          <img className="home-hero__sidekick home-hero__sidekick--blue" src={blueImg} alt="ブルー" />
-        </div>
-      </section>
+      {shopHome ? (
+        /* Issue #959: pale cream hero stage with large stage illustration (no brick tiles, no bubble, no dog characters). */
+        <section className="home-hero home-hero--stage">
+          <img
+            key={stageHeroArt.key}
+            className="home-hero__shop home-hero__shop--stage"
+            data-testid="home-hero-shop"
+            data-shop-hero={stageHeroArt.key}
+            src={stageHeroArt.src}
+            alt={`てっちゃんの${stageHeroArt.stage}`}
+          />
+        </section>
+      ) : (
+        <section className="home-hero">
+          <div className="home-hero__oven-glow" aria-hidden="true" />
+          <div className="home-hero__bubble">
+            {homeBubbleJa({ lunchRushLocked, newShopMaterialCount, discoverableCount })}
+          </div>
+          <div className="home-hero__cast">
+            <img className="home-hero__sidekick home-hero__sidekick--mito" src={mitoImg} alt="ミト" />
+            {heroArt ? (
+              <img
+                key={heroArt.key}
+                className="home-hero__shop"
+                data-testid="home-hero-shop"
+                data-shop-hero={heroArt.key}
+                src={heroArt.src}
+                alt={`てっちゃんの${heroArt.stage}`}
+              />
+            ) : (
+              <img className="home-hero__teto" src={tetoImg} alt="てっちゃん" />
+            )}
+            <img className="home-hero__sidekick home-hero__sidekick--blue" src={blueImg} alt="ブルー" />
+          </div>
+        </section>
+      )}
 
       {onTakeOrder ? (
         /* Phase 4 UI P3 (shop model): the mock's 2x2 actions, row-major in DOM so focus/reading order = visual order:

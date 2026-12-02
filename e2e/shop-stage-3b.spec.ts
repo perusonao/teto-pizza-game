@@ -170,7 +170,7 @@ test.describe("B案 Phase 3b: a recipe waits for its stage (shop model)", () => 
 
     // 2. The Dex: 判明, 「小さな店でメニュー入り」, not counted.
     await home(page);
-    if (STRICT) await expect(page.locator(".app-header__dex-pill")).toHaveText(new RegExp(`${MENU_AT_39}/60`));
+    if (STRICT) await expect(page.getByTestId("home-info-menu")).toContainText(`${MENU_AT_39}/60`);
     const card = await openDexAt(page, "ミートラヴァーズ");
     if (STRICT) {
       await expect(card).toContainText("判明");
@@ -213,7 +213,7 @@ test.describe("B案 Phase 3b: a recipe waits for its stage (shop model)", () => 
 
     // 4. HOME / the Dex: on the menu now; a reload pays nothing more.
     await home(page);
-    if (STRICT) await expect(page.locator(".app-header__dex-pill")).toHaveText(new RegExp(`${MENU_AT_39 + 1}/60`));
+    if (STRICT) await expect(page.getByTestId("home-info-menu")).toContainText(`${MENU_AT_39 + 1}/60`);
     const after = await openDexAt(page, "ミートラヴァーズ");
     if (STRICT) {
       await expect(after).not.toContainText("判明");
