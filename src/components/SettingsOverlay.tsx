@@ -265,6 +265,10 @@ export function SettingsOverlay({ onClose, onResetGameData, saveHealth, onDiscar
               <p className="settings-overlay__profile-status" role="status">
                 オフラインのためプレイヤー名機能を利用できません。
               </p>
+            ) : profileState.phase === "loading" ? (
+              <p className="settings-overlay__profile-status" role="status">
+                プレイヤー名を読み込んでいます…
+              </p>
             ) : (
               <>
                 <p className="settings-overlay__section-desc">
@@ -285,23 +289,18 @@ export function SettingsOverlay({ onClose, onResetGameData, saveHealth, onDiscar
                         : undefined
                     }
                     onChange={(event) => handleNameInputChange(event.target.value)}
-                    disabled={profileState.phase === "loading" || saveState.phase === "saving"}
+                    disabled={saveState.phase === "saving"}
                   />
                   <button
                     type="button"
                     className="settings-overlay__profile-save"
                     onClick={() => void handleSaveName()}
-                    disabled={profileState.phase === "loading" || saveState.phase === "saving"}
+                    disabled={saveState.phase === "saving"}
                   >
                     {saveState.phase === "saving" ? "保存中…" : "保存"}
                   </button>
                 </div>
 
-                {profileState.phase === "loading" && (
-                  <p className="settings-overlay__profile-status" role="status">
-                    読み込み中…
-                  </p>
-                )}
                 {profileState.phase === "error" && (
                   <p className="settings-overlay__profile-status" role="alert">
                     名前の読み込みに失敗しました。

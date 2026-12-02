@@ -407,6 +407,19 @@ describe("HOME/GAME separation (Issue #24)", () => {
     expect(screen.getByRole("heading", { name: /ランチラッシュ/ })).toBeInTheDocument();
   });
 
+  it("returns to HOME when the Lunch Rush intro is closed", async () => {
+    seedLunchRushUnlockedOnly();
+    const user = userEvent.setup();
+    render(<App />);
+
+    await user.click(screen.getByRole("button", { name: /ランチラッシュ/ }));
+    await user.click(screen.getByRole("button", { name: "閉じる" }));
+
+    expect(document.querySelector(".home-screen")).toBeInTheDocument();
+    expect(document.querySelector(".game-screen")).not.toBeInTheDocument();
+    expect(document.querySelector(".mission-overlay")).not.toBeInTheDocument();
+  });
+
   // Issue #47 Finding C only changes SELECT_RECIPE (Pizza Select's own path) -- Mission's own
   // ORDER-phase round (MISSION_RESET_ORDER) must still show its own "ピザを作る！" ORDER CTA
   // unaffected, never the フリープレイ label or a skip straight to PREPARE.

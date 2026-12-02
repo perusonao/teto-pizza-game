@@ -28,12 +28,15 @@ async function renderOverlay() {
 }
 
 describe("SettingsOverlay -- プレイヤー名", () => {
-  it("loading: shows a loading status before the profile fetch resolves", async () => {
+  it("loading: shows a loading status without an unusable name field before the profile fetch resolves", async () => {
     let resolveFetch!: (value: GetMyProfileResult) => void;
     getMyProfile.mockReturnValue(new Promise((resolve) => (resolveFetch = resolve)));
     await renderOverlay();
-    expect(screen.getByText("読み込み中…")).toBeInTheDocument();
+    expect(screen.getByText("プレイヤー名を読み込んでいます…")).toBeInTheDocument();
+    expect(screen.queryByLabelText("現在の名前")).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "保存" })).not.toBeInTheDocument();
     resolveFetch({ status: "success", profile: null });
+    await waitFor(() => expect(screen.getByLabelText("現在の名前")).toBeInTheDocument());
   });
 
   it("fallback: shows the fallback name as placeholder text when no profile exists", async () => {
