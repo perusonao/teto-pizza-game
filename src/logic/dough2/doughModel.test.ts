@@ -486,6 +486,22 @@ describe("look (round 3, 2026-12-01): the thickness is readable from the shading
   });
 });
 
+describe("#951 round 2: the DOUGH step draws into one reused buffer", () => {
+  it("renderHeatmap into a reused buffer gives exactly the fresh picture (nothing of the previous frame is left)", () => {
+    const a = createBall();
+    for (let i = 0; i < 3; i++) applyTap(a, C);
+    const b = cloneDough(a);
+    for (let k = 0; k < 4; k++) stroke(b, (k / 4) * Math.PI * 2, 8, 46);
+    const out = new Uint8ClampedArray(64 * 64 * 4);
+    const ga = buildThicknessGrid(a);
+    const gb = buildThicknessGrid(b);
+    renderHeatmap(gb, 64, { outline: computeMetrics(b, gb).outline, out }); // a bigger dough first
+    const reused = renderHeatmap(ga, 64, { outline: computeMetrics(a, ga).outline, out });
+    expect(reused).toBe(out);
+    expect(Array.from(reused)).toEqual(Array.from(renderHeatmap(ga, 64, { outline: computeMetrics(a, ga).outline })));
+  });
+});
+
 describe("look (D2): raw-dough cream, never brown", () => {
   it("every thickness is a cream (R > G > B, light) and thin dough is see-through", () => {
     for (const ratio of [0.4, 0.7, 1, 2, 4, 7]) {
