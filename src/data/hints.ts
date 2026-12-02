@@ -1,6 +1,7 @@
 import { getIngredient } from "./ingredients";
 import type { Recipe } from "./recipes";
 import { countUsedIngredient } from "../logic/scoring";
+import { isSqueezeIngredientId } from "../logic/squeeze";
 import type { PizzaState } from "../state/pizzaState";
 import type { MakingStep } from "../state/gameReducer";
 import type { DialogueLine } from "./dialogue";
@@ -55,10 +56,30 @@ export const DOUGH2_HINT = "押してつぶして、外へなでて広げよう"
 export const DOUGH2_HINT_EXPLICIT =
   "まんなかを押してつぶし、中心から外へなでて広げよう。うすくなった所は、外から内へなでると寄せられるよ！";
 
+/** Shared fallback / step-completion copy for guided rounds (Issue #954). */
+export const SAUCE_FALLBACK_HINT = "まずはソースを塗ってみて！ピザを指でなぞると塗れるよ。";
+export const SAUCE_FALLBACK_HINT_EXPLICIT = "ピザを指でなぞると、ソースが塗れるよ。ふちの近くまで広げてみて！";
+export const SAUCE_DONE_HINT = "ソースが塗れたよ！準備ができたら「次へ」を押そう。";
+export const CHEESE_DONE_HINT = "チーズがのったよ！準備ができたら「次へ」を押そう。";
+export const STEP_NEXT_FALLBACK_HINT = "準備ができたら「次へ」を押そう。";
+export const DEFAULT_READY_HINT = "いい感じ！「焼く！」を押してみよう。";
+
+function defaultCheeseExplicitHint(nameJa: string): string {
+  return `${nameJa}を選んでピザをタップするとのせられるよ。まんべんなく広げてみて！`;
+}
+
+function defaultToppingExplicitHint(ingredientId: string, nameJa: string): string {
+  if (isSqueezeIngredientId(ingredientId)) {
+    return `${nameJa}を選んで、ピザをタップかなぞるとのせられるよ！`;
+  }
+  return `${nameJa}を選んでピザをタップするとのせられるよ。バランスよく並べてみて！`;
+}
+
 interface RecipeHintSet {
   empty: string;
   emptyHint: string;
   missing: Record<string, string>;
+  missingHint?: Record<string, string>;
   ready: string;
 }
 
@@ -67,16 +88,17 @@ export const RECIPE_HINTS: Record<string, RecipeHintSet> = {
     empty: "指でなぞってトマトソースを塗ろう！",
     emptyHint: "ピザを指でなぞると、トマトソースが塗れるよ。ふちの近くまで大胆に広げてみて！",
     missing: {
-      // PR-A (Issue #167 §9): mozzarella/basil are this recipe's own physically-draggable
-      // ingredients (GameScreen.tsx's `draggableIngredientIds`) -- the tray's own per-chip
-      // "ドラッグしてのせる" hint (`.ingredient-chip__drag-hint`) duplicated this step's own
-      // instruction text and was removed (IngredientTray.tsx); the drag affordance itself is
-      // folded into these two lines instead so a first-time player still learns "drag" is the
-      // gesture here, without a second on-screen line saying it a second time.
-      mozzarella: "とろっとしたモッツァレラをドラッグしてたっぷりのせよう！",
-      basil: "仕上げに香り高いバジルをドラッグしてのせたら完成に近いよ！",
+      // Issue #954: every cheese/topping (including mozzarella/basil) is placed universally by
+      // selecting the chip and tapping the pizza (tray-drag is only an optional extra for
+      // mozzarella/basil in reference mode, never on-pizza drag). Match the real tap gesture.
+      mozzarella: "とろっとしたモッツァレラを選んで、タップでのせよう！",
+      basil: "香り高いバジルを選んで、タップでのせたら完成に近いよ！",
     },
-    ready: "いい感じ！「焼く！」を押してみよう。",
+    missingHint: {
+      mozzarella: "モッツァレラを選んでピザをタップするとのせられるよ。まんべんなく広げてみて！",
+      basil: "バジルを選んでピザをタップするとのせられるよ。バランスよく並べてみて！",
+    },
+    ready: DEFAULT_READY_HINT,
   },
   marinara: {
     empty: "指でなぞってトマトソースを塗ろう！",
@@ -132,7 +154,7 @@ export const RECIPE_HINTS: Record<string, RecipeHintSet> = {
     missing: {
       "olive-oil": "オリーブオイルも塗ってみよう！",
     },
-    ready: "いい感じ！「焼く！」を押してみよう。",
+    ready: DEFAULT_READY_HINT,
   },
   // Expansion Batch 19 (#774): two required sauces, as grandma-pizza. The first sauce uses empty / emptyHint, the second (olive-oil) uses missing["olive-oil"]. The wording names no recipe (Anti-Oracle).
   "pesto-burrata-pizza": {
@@ -141,7 +163,7 @@ export const RECIPE_HINTS: Record<string, RecipeHintSet> = {
     missing: {
       "olive-oil": "オリーブオイルも塗ってみよう！",
     },
-    ready: "いい感じ！「焼く！」を押してみよう。",
+    ready: DEFAULT_READY_HINT,
   },
   "pizza-alla-crudaiola": {
     empty: "指でなぞってソースを塗ろう！",
@@ -149,7 +171,7 @@ export const RECIPE_HINTS: Record<string, RecipeHintSet> = {
     missing: {
       "olive-oil": "オリーブオイルも塗ってみよう！",
     },
-    ready: "いい感じ！「焼く！」を押してみよう。",
+    ready: DEFAULT_READY_HINT,
   },
   // Expansion Batch 20-A (#790): two required sauces, as the Batch 19 recipes. The second sauce (honey) uses missing["honey"]. The wording names no recipe (Anti-Oracle).
   "pesto-noci-pizza": {
@@ -158,7 +180,7 @@ export const RECIPE_HINTS: Record<string, RecipeHintSet> = {
     missing: {
       honey: "はちみつも塗ってみよう！",
     },
-    ready: "いい感じ！「焼く！」を押してみよう。",
+    ready: DEFAULT_READY_HINT,
   },
 };
 
@@ -195,30 +217,56 @@ export function buildHintLine(
   }
 
   const hints = RECIPE_HINTS[recipe.id];
-  // Issue #521 S2: EVERY required sauce is checked, in requirement order (a recipe with two sauces is not "ready" with only the first
-  // painted). The first sauce keeps its own `empty` / `emptyHint` copy exactly as before; a later one uses `missing[<id>]`, or a default.
-  const sauceRequirements = recipe.requiredIngredients.filter((req) => getIngredient(req.ingredientId)?.category === "sauce");
-  const missingSauce = sauceRequirements.find((req) => !pizza.sauceIds.includes(req.ingredientId));
+  const readyText = hints?.ready ?? DEFAULT_READY_HINT;
+  const preBakeReqs = recipe.requiredIngredients.filter((req) => req.applicationPhase !== "POST_BAKE");
+  const sauceReqs = preBakeReqs.filter((req) => getIngredient(req.ingredientId)?.category === "sauce");
+  const cheeseReqs = preBakeReqs.filter((req) => getIngredient(req.ingredientId)?.category === "cheese");
+  const toppingReqs = preBakeReqs.filter((req) => getIngredient(req.ingredientId)?.category === "topping");
 
+  // Issue #954: each PREPARE step only inspects its own category's pre-bake requirements, so an
+  // untouched earlier step never bleeds forward (e.g. SAUCE text lingering on CHEESE) and a
+  // satisfied current step never bleeds ahead (e.g. CHEESE text showing on SAUCE before 次へ).
   let text: string;
-  if (missingSauce) {
-    if (missingSauce === sauceRequirements[0]) {
-      const fallback = "まずはソースを塗ってみて！ピザを指でなぞると塗れるよ。";
-      text = isExplicitHint ? (hints?.emptyHint ?? fallback) : (hints?.empty ?? fallback);
+  if (makingStep === "SAUCE") {
+    // Issue #521 S2: EVERY required sauce is checked, in requirement order.
+    const missingSauce = sauceReqs.find((req) => !pizza.sauceIds.includes(req.ingredientId));
+    if (missingSauce) {
+      if (missingSauce === sauceReqs[0]) {
+        text = isExplicitHint ? (hints?.emptyHint ?? SAUCE_FALLBACK_HINT_EXPLICIT) : (hints?.empty ?? SAUCE_FALLBACK_HINT);
+      } else {
+        const name = getIngredient(missingSauce.ingredientId)?.nameJa ?? "ソース";
+        const base = hints?.missing[missingSauce.ingredientId] ?? `${name}も塗ってみよう！`;
+        text = isExplicitHint ? (hints?.missingHint?.[missingSauce.ingredientId] ?? base) : base;
+      }
+    } else if (cheeseReqs.length > 0 || toppingReqs.length > 0) {
+      text = sauceReqs.length > 0 ? SAUCE_DONE_HINT : STEP_NEXT_FALLBACK_HINT;
     } else {
-      text = hints?.missing[missingSauce.ingredientId] ?? `${getIngredient(missingSauce.ingredientId)?.nameJa}も塗ってみよう！`;
+      text = readyText;
+    }
+  } else if (makingStep === "CHEESE") {
+    const missingCheese = cheeseReqs.find((req) => countUsedIngredient(pizza, req.ingredientId) < req.minCount);
+    if (missingCheese) {
+      const name = getIngredient(missingCheese.ingredientId)?.nameJa ?? "チーズ";
+      text = isExplicitHint
+        ? (hints?.missingHint?.[missingCheese.ingredientId] ?? defaultCheeseExplicitHint(name))
+        : (hints?.missing[missingCheese.ingredientId] ?? `${name}をのせてみよう！`);
+    } else if (toppingReqs.length > 0) {
+      text = cheeseReqs.length > 0 ? CHEESE_DONE_HINT : STEP_NEXT_FALLBACK_HINT;
+    } else {
+      text = readyText;
+    }
+  } else if (makingStep === "TOPPING") {
+    const missingTopping = toppingReqs.find((req) => countUsedIngredient(pizza, req.ingredientId) < req.minCount);
+    if (missingTopping) {
+      const name = getIngredient(missingTopping.ingredientId)?.nameJa ?? "具材";
+      text = isExplicitHint
+        ? (hints?.missingHint?.[missingTopping.ingredientId] ?? defaultToppingExplicitHint(missingTopping.ingredientId, name))
+        : (hints?.missing[missingTopping.ingredientId] ?? `${name}をのせてみよう！`);
+    } else {
+      text = readyText;
     }
   } else {
-    const missingReq = recipe.requiredIngredients.find((req) => {
-      if (getIngredient(req.ingredientId)?.category === "sauce") return false;
-      return countUsedIngredient(pizza, req.ingredientId) < req.minCount;
-    });
-    if (missingReq) {
-      const ingredient = getIngredient(missingReq.ingredientId);
-      text = hints?.missing[missingReq.ingredientId] ?? `${ingredient?.nameJa}をのせてみよう！`;
-    } else {
-      text = hints?.ready ?? "いい感じ！「焼く！」を押してみよう。";
-    }
+    text = readyText;
   }
 
   return { speaker: "mito", id: `hint.${recipe.id}`, textJa: text };

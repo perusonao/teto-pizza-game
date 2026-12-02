@@ -1,38 +1,74 @@
 import { describe, expect, it } from "vitest";
-import { buildHintLine, RECIPE_HINTS } from "./hints";
+import {
+  buildHintLine,
+  CHEESE_DONE_HINT,
+  DEFAULT_READY_HINT,
+  RECIPE_HINTS,
+  SAUCE_DONE_HINT,
+  SAUCE_FALLBACK_HINT,
+  SAUCE_FALLBACK_HINT_EXPLICIT,
+  STEP_NEXT_FALLBACK_HINT,
+} from "./hints";
 import { getIngredient } from "./ingredients";
 import { RECIPES, type Recipe } from "./recipes";
 import { countUsedIngredient } from "../logic/scoring";
+import { isSqueezeIngredientId } from "../logic/squeeze";
 import { createEmptyPizza, type PizzaState } from "../state/pizzaState";
 import type { MakingStep } from "../state/gameReducer";
 import { MULTI_SAUCE_RECIPE_IDS } from "../logic/testSupport/requiredSauces";
 
 /**
- * Issue #521 S2: `buildHintLine` checks EVERY required sauce. Before, it looked at the first sauce requirement only and its missing-ingredient
- * loop skipped every sauce, so a recipe needing two sauces said "ready" as soon as the first was painted.
- *
- * Production has no 2-sauce recipe yet, so the multi-sauce cases use a synthetic recipe (not in `RECIPES`); the single-sauce guarantee is pinned
- * against a frozen copy of the previous implementation over every production recipe.
+ * Issue #521 S2 + Issue #954:
+ * - Every required sauce is checked in requirement order during SAUCE (a two-sauce recipe is not done with only the first painted).
+ * - Each PREPARE step (SAUCE / CHEESE / TOPPING) inspects only its own category's pre-bake requirements, so neither skipped earlier
+ *   steps nor satisfied current steps ever bleed another step's copy onto the order card.
  */
 
-/** The pre-S2 implementation of the non-free-cook branch, copied verbatim (sauce handling as it was). */
-function legacyHintText(recipe: Recipe, pizza: PizzaState, isExplicitHint: boolean): string {
+function expectedStepHintText(recipe: Recipe, pizza: PizzaState, step: MakingStep, isExplicitHint: boolean): string {
   const hints = RECIPE_HINTS[recipe.id];
-  const sauceRequirement = recipe.requiredIngredients.find((req) => getIngredient(req.ingredientId)?.category === "sauce");
-  const hasCorrectSauce = sauceRequirement ? pizza.sauceIds.includes(sauceRequirement.ingredientId) : false;
-  if (sauceRequirement && !hasCorrectSauce) {
-    const fallback = "まずはソースを塗ってみて！ピザを指でなぞると塗れるよ。";
-    return isExplicitHint ? (hints?.emptyHint ?? fallback) : (hints?.empty ?? fallback);
+  const readyText = hints?.ready ?? DEFAULT_READY_HINT;
+  const preBake = recipe.requiredIngredients.filter((req) => req.applicationPhase !== "POST_BAKE");
+  const sauces = preBake.filter((req) => getIngredient(req.ingredientId)?.category === "sauce");
+  const cheeses = preBake.filter((req) => getIngredient(req.ingredientId)?.category === "cheese");
+  const toppings = preBake.filter((req) => getIngredient(req.ingredientId)?.category === "topping");
+
+  if (step === "SAUCE") {
+    const missingSauce = sauces.find((req) => !pizza.sauceIds.includes(req.ingredientId));
+    if (missingSauce) {
+      if (missingSauce === sauces[0]) {
+        return isExplicitHint ? (hints?.emptyHint ?? SAUCE_FALLBACK_HINT_EXPLICIT) : (hints?.empty ?? SAUCE_FALLBACK_HINT);
+      }
+      const base = hints?.missing[missingSauce.ingredientId] ?? `${getIngredient(missingSauce.ingredientId)?.nameJa}も塗ってみよう！`;
+      return isExplicitHint ? (hints?.missingHint?.[missingSauce.ingredientId] ?? base) : base;
+    }
+    if (cheeses.length > 0 || toppings.length > 0) return sauces.length > 0 ? SAUCE_DONE_HINT : STEP_NEXT_FALLBACK_HINT;
+    return readyText;
   }
-  const missingReq = recipe.requiredIngredients.find((req) => {
-    if (getIngredient(req.ingredientId)?.category === "sauce") return false;
-    return countUsedIngredient(pizza, req.ingredientId) < req.minCount;
-  });
-  if (missingReq) {
-    const ingredient = getIngredient(missingReq.ingredientId);
-    return hints?.missing[missingReq.ingredientId] ?? `${ingredient?.nameJa}をのせてみよう！`;
+  if (step === "CHEESE") {
+    const missingCheese = cheeses.find((req) => countUsedIngredient(pizza, req.ingredientId) < req.minCount);
+    if (missingCheese) {
+      const name = getIngredient(missingCheese.ingredientId)?.nameJa ?? "チーズ";
+      return isExplicitHint
+        ? (hints?.missingHint?.[missingCheese.ingredientId] ?? `${name}を選んでピザをタップするとのせられるよ。まんべんなく広げてみて！`)
+        : (hints?.missing[missingCheese.ingredientId] ?? `${name}をのせてみよう！`);
+    }
+    if (toppings.length > 0) return cheeses.length > 0 ? CHEESE_DONE_HINT : STEP_NEXT_FALLBACK_HINT;
+    return readyText;
   }
-  return hints?.ready ?? "いい感じ！「焼く！」を押してみよう。";
+  if (step === "TOPPING") {
+    const missingTopping = toppings.find((req) => countUsedIngredient(pizza, req.ingredientId) < req.minCount);
+    if (missingTopping) {
+      const name = getIngredient(missingTopping.ingredientId)?.nameJa ?? "具材";
+      const fallbackExplicit = isSqueezeIngredientId(missingTopping.ingredientId)
+        ? `${name}を選んで、ピザをタップかなぞるとのせられるよ！`
+        : `${name}を選んでピザをタップするとのせられるよ。バランスよく並べてみて！`;
+      return isExplicitHint
+        ? (hints?.missingHint?.[missingTopping.ingredientId] ?? fallbackExplicit)
+        : (hints?.missing[missingTopping.ingredientId] ?? `${name}をのせてみよう！`);
+    }
+    return readyText;
+  }
+  return readyText;
 }
 
 function pizzaWith(sauceIds: string[], pieces: Record<string, number> = {}): PizzaState {
@@ -49,12 +85,13 @@ function pizzaWith(sauceIds: string[], pieces: Record<string, number> = {}): Piz
 const STEPS: MakingStep[] = ["SAUCE", "CHEESE", "TOPPING"];
 const SAUCE_STATES = [[], ["tomato-sauce"], ["olive-oil"], ["pesto"], ["tomato-sauce", "olive-oil"], ["pesto", "tomato-sauce"]];
 
-describe("every production recipe: the hint is byte-identical to the previous implementation", () => {
-  it("57+ one-sauce / no-sauce recipes x 3 steps x sauce states x piece states x explicit/not", () => {
+describe("every production recipe: step-scoped hint contract holds across all steps and states", () => {
+  it("all one-sauce / no-sauce recipes x 3 steps x sauce states x piece states x explicit/not", () => {
     let checked = 0;
-    // (grandma-pizza, the allowlisted two-sauce recipe, intentionally differs from the previous implementation; it is pinned below.)
-    for (const recipe of RECIPES.filter((r) => !MULTI_SAUCE_RECIPE_IDS.includes(r.id))) {
-      const nonSauce = recipe.requiredIngredients.filter((r) => getIngredient(r.ingredientId)?.category !== "sauce");
+    for (const recipe of RECIPES.filter((r) => !MULTI_SAUCE_RECIPE_IDS.includes(r.id)) as readonly Recipe[]) {
+      const nonSauce = recipe.requiredIngredients.filter(
+        (r) => r.applicationPhase !== "POST_BAKE" && getIngredient(r.ingredientId)?.category !== "sauce",
+      );
       const pieceStates: Array<Record<string, number>> = [
         {},
         Object.fromEntries(nonSauce.slice(0, 1).map((r) => [r.ingredientId, r.minCount])),
@@ -67,7 +104,10 @@ describe("every production recipe: the hint is byte-identical to the previous im
             for (const explicit of [false, true]) {
               const pizza = pizzaWith(sauces, pieces);
               const line = buildHintLine(recipe, pizza, step, explicit);
-              expect(line.textJa, `${recipe.id} ${step} ${sauces.join("+")} ${JSON.stringify(pieces)} explicit=${explicit}`).toBe(legacyHintText(recipe, pizza, explicit));
+              expect(
+                line.textJa,
+                `${recipe.id} ${step} ${sauces.join("+")} ${JSON.stringify(pieces)} explicit=${explicit}`,
+              ).toBe(expectedStepHintText(recipe, pizza, step, explicit));
               expect(line.id).toBe(`hint.${recipe.id}`);
               checked += 1;
             }
@@ -86,16 +126,21 @@ describe("every production recipe: the hint is byte-identical to the previous im
     }
   });
 
-  it("grandma-pizza (production): the tomato-only pizza is NOT 'ready', the oil is asked for next; both sauces then the pieces", () => {
+  it("grandma-pizza (production): SAUCE checks both sauces in order; CHEESE and TOPPING stay scoped to their own step", () => {
     const grandma = RECIPES.find((r) => r.id === "grandma-pizza")!;
     const pieces = { mozzarella: 3, garlic: 2 };
-    for (const step of STEPS) {
-      expect(buildHintLine(grandma, pizzaWith([]), step, false).textJa).toBe("指でなぞってトマトソースを塗ろう！");
-      expect(buildHintLine(grandma, pizzaWith(["olive-oil"], pieces), step, false).textJa).toBe("指でなぞってトマトソースを塗ろう！");
-      expect(buildHintLine(grandma, pizzaWith(["tomato-sauce"], pieces), step, false).textJa).toBe("オリーブオイルも塗ってみよう！");
-      expect(buildHintLine(grandma, pizzaWith(["tomato-sauce", "olive-oil"]), step, false).textJa).toBe("モッツァレラをのせてみよう！");
-      expect(buildHintLine(grandma, pizzaWith(["olive-oil", "tomato-sauce"], pieces), step, false).textJa).toBe("いい感じ！「焼く！」を押してみよう。");
-    }
+    // SAUCE step: tomato-sauce -> olive-oil -> SAUCE_DONE_HINT (never leaks mozzarella/ready into SAUCE)
+    expect(buildHintLine(grandma, pizzaWith([]), "SAUCE", false).textJa).toBe("指でなぞってトマトソースを塗ろう！");
+    expect(buildHintLine(grandma, pizzaWith(["olive-oil"], pieces), "SAUCE", false).textJa).toBe("指でなぞってトマトソースを塗ろう！");
+    expect(buildHintLine(grandma, pizzaWith(["tomato-sauce"], pieces), "SAUCE", false).textJa).toBe("オリーブオイルも塗ってみよう！");
+    expect(buildHintLine(grandma, pizzaWith(["tomato-sauce", "olive-oil"]), "SAUCE", false).textJa).toBe(SAUCE_DONE_HINT);
+    // CHEESE step: asks for mozzarella regardless of sauce state, then CHEESE_DONE_HINT
+    expect(buildHintLine(grandma, pizzaWith([]), "CHEESE", false).textJa).toBe("モッツァレラをのせてみよう！");
+    expect(buildHintLine(grandma, pizzaWith(["tomato-sauce", "olive-oil"]), "CHEESE", false).textJa).toBe("モッツァレラをのせてみよう！");
+    expect(buildHintLine(grandma, pizzaWith(["tomato-sauce", "olive-oil"], { mozzarella: 3 }), "CHEESE", false).textJa).toBe(CHEESE_DONE_HINT);
+    // TOPPING step: asks for garlic regardless of earlier steps, then ready
+    expect(buildHintLine(grandma, pizzaWith([]), "TOPPING", false).textJa).toBe("にんにくをのせてみよう！");
+    expect(buildHintLine(grandma, pizzaWith(["olive-oil", "tomato-sauce"], pieces), "TOPPING", false).textJa).toBe(DEFAULT_READY_HINT);
   });
 });
 
@@ -114,34 +159,38 @@ describe("a recipe with two required sauces (synthetic: tomato-sauce + olive-oil
     baseRewardPitz: 100,
   } as unknown as Recipe;
   const allPieces = { mozzarella: 3, garlic: 2 };
-  const FIRST_FALLBACK = "まずはソースを塗ってみて！ピザを指でなぞると塗れるよ。";
-  const text = (sauces: string[], pieces: Record<string, number> = {}, step: MakingStep = "TOPPING", explicit = false) =>
+  const text = (sauces: string[], pieces: Record<string, number> = {}, step: MakingStep = "SAUCE", explicit = false) =>
     buildHintLine(twoSauce, pizzaWith(sauces, pieces), step, explicit).textJa;
 
-  it("nothing painted: the first sauce's line", () => {
-    expect(text([])).toBe(FIRST_FALLBACK);
+  it("nothing painted in SAUCE: the first sauce's line", () => {
+    expect(text([], {}, "SAUCE")).toBe(SAUCE_FALLBACK_HINT);
   });
 
-  it("only the first sauce painted, everything else placed: NOT 'ready' -- it asks for the second sauce", () => {
-    const line = text(["tomato-sauce"], allPieces);
+  it("only the first sauce painted in SAUCE, everything else placed: NOT done -- it asks for the second sauce", () => {
+    const line = text(["tomato-sauce"], allPieces, "SAUCE");
     expect(line).toBe("オリーブオイルも塗ってみよう！");
     expect(line).not.toContain("焼く");
+    expect(line).not.toContain("次へ");
   });
 
-  it("only the second sauce painted: the FIRST sauce is still asked for first", () => {
-    expect(text(["olive-oil"], allPieces)).toBe(FIRST_FALLBACK);
+  it("only the second sauce painted in SAUCE: the FIRST sauce is still asked for first", () => {
+    expect(text(["olive-oil"], allPieces, "SAUCE")).toBe(SAUCE_FALLBACK_HINT);
   });
 
-  it("both sauces, in either order: the sauce lines are gone and the normal piece / ready logic takes over", () => {
+  it("both sauces in either order: SAUCE finishes with next-step copy, CHEESE asks for cheese, TOPPING asks for topping / ready", () => {
     for (const order of [["tomato-sauce", "olive-oil"], ["olive-oil", "tomato-sauce"]]) {
-      expect(text(order)).toBe("モッツァレラをのせてみよう！");
-      expect(text(order, { mozzarella: 3 })).toBe("にんにくをのせてみよう！");
-      expect(text(order, allPieces)).toBe("いい感じ！「焼く！」を押してみよう。");
+      expect(text(order, {}, "SAUCE")).toBe(SAUCE_DONE_HINT);
+      expect(text(order, {}, "CHEESE")).toBe("モッツァレラをのせてみよう！");
+      expect(text(order, { mozzarella: 3 }, "CHEESE")).toBe(CHEESE_DONE_HINT);
+      expect(text(order, { mozzarella: 3 }, "TOPPING")).toBe("にんにくをのせてみよう！");
+      expect(text(order, allPieces, "TOPPING")).toBe(DEFAULT_READY_HINT);
     }
   });
 
-  it("the second sauce's line shows at every making step (it is the pizza that is incomplete, not the step)", () => {
-    for (const step of ["SAUCE", "CHEESE", "TOPPING"] as const) expect(text(["tomato-sauce"], allPieces, step)).toBe("オリーブオイルも塗ってみよう！");
+  it("step isolation: SAUCE asks for the missing second sauce, while CHEESE and TOPPING stay on their own step", () => {
+    expect(text(["tomato-sauce"], allPieces, "SAUCE")).toBe("オリーブオイルも塗ってみよう！");
+    expect(text(["tomato-sauce"], allPieces, "CHEESE")).toBe(CHEESE_DONE_HINT);
+    expect(text(["tomato-sauce"], allPieces, "TOPPING")).toBe(DEFAULT_READY_HINT);
   });
 
   it("an authored `missing[<second sauce>]` line wins over the default, and the explicit hint still uses it", () => {
@@ -152,18 +201,19 @@ describe("a recipe with two required sauces (synthetic: tomato-sauce + olive-oil
       ready: "できた！",
     };
     try {
-      expect(text(["tomato-sauce"], allPieces)).toBe("仕上げにオイルも！");
+      expect(text(["tomato-sauce"], allPieces, "SAUCE")).toBe("仕上げにオイルも！");
       expect(text(["tomato-sauce"], allPieces, "SAUCE", true)).toBe("仕上げにオイルも！");
-      expect(text([])).toBe("トマトを塗ろう");
+      expect(text([], {}, "SAUCE")).toBe("トマトを塗ろう");
       expect(text([], {}, "SAUCE", true)).toBe("くわしく：トマト");
-      expect(text(["tomato-sauce", "olive-oil"], allPieces)).toBe("できた！");
+      expect(text(["tomato-sauce", "olive-oil"], allPieces, "SAUCE")).toBe(SAUCE_DONE_HINT);
+      expect(text(["tomato-sauce", "olive-oil"], allPieces, "TOPPING")).toBe("できた！");
     } finally {
       delete RECIPE_HINTS["synthetic-two-sauce"];
     }
   });
 
   it("the line names no recipe, count or sauce the player has not been told about (only the missing required sauce's own name)", () => {
-    const line = text(["tomato-sauce"], allPieces);
+    const line = text(["tomato-sauce"], allPieces, "SAUCE");
     expect(line).not.toMatch(/2|二|ふたつ|２種|両方/);
   });
 });
