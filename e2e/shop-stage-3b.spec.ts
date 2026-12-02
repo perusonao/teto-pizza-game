@@ -133,9 +133,12 @@ async function home(page: Page) {
   await page.waitForSelector(".home-screen");
 }
 
-async function openDexAt(page: Page, recipeNameJa: string) {
+async function openDexAt(page: Page, recipeNameJa: string, tabLabel?: string) {
   await page.getByRole("button", { name: /ピザ図鑑/ }).first().click();
   await page.waitForSelector(".dex-overlay");
+  if (tabLabel) {
+    await page.getByRole("tab", { name: new RegExp(`^${tabLabel}`) }).click();
+  }
   const card = page.locator(".dex-overlay__chapter .dex-card").filter({ hasText: recipeNameJa });
   await card.scrollIntoViewIfNeeded();
   return card;
@@ -171,7 +174,7 @@ test.describe("B案 Phase 3b: a recipe waits for its stage (shop model)", () => 
     // 2. The Dex: 判明, 「小さな店でメニュー入り」, not counted.
     await home(page);
     if (STRICT) await expect(page.locator(".app-header__dex-pill")).toHaveText(new RegExp(`${MENU_AT_39}/60`));
-    const card = await openDexAt(page, "ミートラヴァーズ");
+    const card = await openDexAt(page, "ミートラヴァーズ", "一人前");
     if (STRICT) {
       await expect(card).toContainText("判明");
       await expect(card).toContainText("小さな店でメニュー入り");
@@ -181,7 +184,7 @@ test.describe("B案 Phase 3b: a recipe waits for its stage (shop model)", () => 
     await capture(page, "03-dex-identified");
     if (STRICT) {
       // PR #915 play check: at 39 stage 2's heading says what opens it.
-      const stage2 = page.locator(".dex-overlay__chapter").nth(1).locator(".dex-overlay__chapter-title");
+      const stage2 = page.locator(".dex-overlay__chapter .dex-overlay__chapter-title");
       await expect(stage2).toContainText("🔒 一人前（評判40）で解放");
       await stage2.scrollIntoViewIfNeeded();
       await noOverflow(page, "Dex stage 2 heading");
@@ -214,7 +217,7 @@ test.describe("B案 Phase 3b: a recipe waits for its stage (shop model)", () => 
     // 4. HOME / the Dex: on the menu now; a reload pays nothing more.
     await home(page);
     if (STRICT) await expect(page.locator(".app-header__dex-pill")).toHaveText(new RegExp(`${MENU_AT_39 + 1}/60`));
-    const after = await openDexAt(page, "ミートラヴァーズ");
+    const after = await openDexAt(page, "ミートラヴァーズ", "一人前");
     if (STRICT) {
       await expect(after).not.toContainText("判明");
       await expect(page.locator(".dex-overlay__progress-count")).toContainText(`メニュー ${MENU_AT_39 + 1} / 60`);

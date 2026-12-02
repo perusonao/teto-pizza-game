@@ -97,6 +97,9 @@ export interface Ingredient {
   id: string;
   category: IngredientCategory;
   nameJa: string;
+  /** Phase 4 UI P7: alternate spellings / phrasings of this ingredient used in recipe descriptions
+   *  (e.g. 「卵」 for 「たまご」) so undiscovered description masking matches them cleanly. */
+  descriptionAliases?: readonly string[];
   color: string;
   emoji: string;
   /** Ingredient Icons 2.0: identification-UI art. Unlike `pieceVisual`, this never changes the
@@ -322,6 +325,7 @@ const BASE_INGREDIENTS: Ingredient[] = [
     id: "egg",
     category: "topping",
     nameJa: "たまご",
+    descriptionAliases: ["卵"],
     color: "#f2c94c",
     emoji: "\u{1F95A}",
     placement: "scatter",
@@ -382,6 +386,7 @@ const BASE_INGREDIENTS: Ingredient[] = [
     id: "onion",
     category: "topping",
     nameJa: "たまねぎ",
+    descriptionAliases: ["玉ねぎ"],
     color: "#e8d9a8",
     emoji: "\u{1F9C5}",
     placement: "scatter",
@@ -541,6 +546,7 @@ const BASE_INGREDIENTS: Ingredient[] = [
     id: "black-olive",
     category: "topping",
     nameJa: "ブラックオリーブ",
+    descriptionAliases: ["オリーブ"],
     color: "#2f2a22",
     emoji: "⚫",
     placement: "scatter",
@@ -608,6 +614,7 @@ const BASE_INGREDIENTS: Ingredient[] = [
     id: "fresh-tomato",
     category: "topping",
     nameJa: "トマト",
+    descriptionAliases: ["フレッシュトマト"],
     color: "#d9432f",
     emoji: "\u{1F345}",
     placement: "scatter",
@@ -662,6 +669,7 @@ const BASE_INGREDIENTS: Ingredient[] = [
     id: "shrimp",
     category: "topping",
     nameJa: "エビ",
+    descriptionAliases: ["えび"],
     color: "#f08a6b",
     emoji: "\u{1F990}",
     pieceVisual: "shrimp-curl",
@@ -1117,6 +1125,7 @@ const BASE_INGREDIENTS: Ingredient[] = [
     id: "paprika-powder",
     category: "topping",
     nameJa: "パプリカパウダー",
+    descriptionAliases: ["パプリカ"],
     color: "#c2411f",
     emoji: "\u{1F7E7}",
     pieceVisual: "paprika-powder-pile",
@@ -1428,6 +1437,7 @@ const BASE_INGREDIENTS: Ingredient[] = [
     id: "spicy-salami",
     category: "topping",
     nameJa: "サラミピカンテ",
+    descriptionAliases: ["サラミ"],
     color: "#b3261e",
     emoji: "\u{1F352}",
     placement: "scatter",

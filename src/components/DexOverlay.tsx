@@ -1,12 +1,12 @@
-import { useEffect, useRef, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { shopCopy } from "../logic/progression/shopCopy";
-import { RECIPES, type Recipe } from "../data/recipes";
+import { getRecipe, RECIPES, type Recipe, type RecipeId } from "../data/recipes";
 import { getIngredient } from "../data/ingredients";
 import type { DexState } from "../state/dex";
 import type { InventoryState } from "../state/inventory";
 import { activeProgressionModel } from "../logic/progression/progressionModel";
 import { EMPTY_SHOP_PROGRESS, type ShopProgressState } from "../logic/progression/shopProgress";
-import { identifiedAwaitingDexLine, stageUnlockLabel } from "../logic/progression/shopStageView";
+import { identifiedAwaitingDexLine, stageMenuHeading, stageTitle, stageUnlockLabel } from "../logic/progression/shopStageView";
 import {
   buildRecipeChapters,
   chapterProgress,
@@ -23,8 +23,10 @@ import { discoverableHintCandidates } from "../logic/discovery/hintTarget";
 import { isResearchStockBlocked } from "../state/researchStockBlock";
 import type { TechniqueDexView } from "../logic/techniques/dexView";
 import { IngredientGlyph } from "./IngredientGlyph";
+import { PizzaThumbnail } from "./PizzaThumbnail";
 import { ShopHintBoard } from "./ShopHintBoard";
 import type { ShopHintBoardView, ShopHintItemKind } from "../logic/progression/shopHints";
+import { maskRecipeDescription, revealedIngredientIdsFromBoard } from "../logic/dexDescriptionMask";
 import { AnonymousLockFrame } from "./AnonymousLockFrame";
 import { ANONYMOUS_LOCK_HINTS } from "./anonymousLockHints";
 
@@ -100,16 +102,24 @@ function ResearchEntryCard({
   onResearch,
   stockBlocked,
   onOpenShop,
+  maskedDescription,
 }: {
   view: ResearchEntryView;
   onResearch?: () => void;
   /** #378: the entry cannot start because of stock (`isResearchStockBlocked`); never set together with `onResearch`. */
   stockBlocked?: boolean;
   onOpenShop?: () => void;
+  /** Phase 4 UI P7 (shop model only, primary proposal 2c): masked recipe description (`null` for `mysteryLock`). */
+  maskedDescription?: string | null;
 }) {
   return (
     <div className="dex-research-card">
       <h3 className="dex-card__research-title">{view.label}</h3>
+      {maskedDescription && (
+        <p className="dex-card__masked-desc dex-card__masked-desc--research" data-testid="dex-research-masked-description">
+          {maskedDescription}
+        </p>
+      )}
       <p className="dex-card__research-sub">わかっていること</p>
       <ul className="dex-card__research-facts">
         {view.knownExactIngredientIds.map((id) => (
@@ -140,9 +150,9 @@ function ResearchEntryCard({
               type="button"
               className="dex-card__tag-cta dex-card__tag-cta--shop"
               onClick={onOpenShop}
-              aria-label={`${view.label}の材料をお店で補充する`}
+              aria-label={shopCopy(`${view.label}の材料をお店で補充する`, `${view.label}の食材を仕入れる`)}
             >
-              {"\u{1F6D2}"} お店で補充する
+              {"\u{1F6D2}"} {shopCopy("お店で補充する", "食材を仕入れる")}
             </button>
           )}
         </>
@@ -160,6 +170,7 @@ function UndiscoveredSlot({
   onOpenShop,
   onShowHint,
   shopHintFold,
+  maskedDescription,
 }: {
   slot: number;
   state: Exclude<RecipeDiscoveryState, "DISCOVERED">;
@@ -169,6 +180,8 @@ function UndiscoveredSlot({
   onShowHint?: () => void;
   /** B案 Phase 3d: the slot's research point hint fold (shop model, open stage), already bound by the parent. */
   shopHintFold?: ReactNode;
+  /** Phase 4 UI P7 (shop model only): masked recipe description (`null` for `mysteryLock` or legacy). */
+  maskedDescription?: string | null;
 }) {
   const tag =
     state === "DISCOVERABLE"
@@ -184,6 +197,11 @@ function UndiscoveredSlot({
       tagged={!!tag}
       dataAttributes={{ "data-dex-state": state }}
     >
+      {maskedDescription && (
+        <p className="dex-card__masked-desc" data-testid="dex-masked-description">
+          {maskedDescription}
+        </p>
+      )}
       {state === "DISCOVERABLE" && onShowHint ? (
         <button type="button" className="dex-card__tag-cta dex-card__tag-cta--hint" onClick={onShowHint}>
           {"\u{1F4A1}"} ヒントを見る
@@ -191,8 +209,12 @@ function UndiscoveredSlot({
       ) : (
         tag &&
         cta && (
-          <button type="button" className="dex-card__tag-cta" onClick={cta}>
-            {state === "DISCOVERABLE" ? shopCopy("レシピ発見へ", "メニュー開発へ") : "お店を見る"}
+          <button
+            type="button"
+            className={state === "KNOWN_BUT_MISSING_MATERIAL" ? "dex-card__tag-cta dex-card__tag-cta--shop" : "dex-card__tag-cta"}
+            onClick={cta}
+          >
+            {state === "DISCOVERABLE" ? shopCopy("レシピ発見へ", "メニュー開発へ") : shopCopy("お店を見る", "食材を仕入れる")}
           </button>
         )
       )}
@@ -237,6 +259,18 @@ export function DexOverlay({
   shopHint,
   onStartPractice,
 }: DexOverlayProps) {
+  const model = activeProgressionModel();
+  const isShop = model.id === "shop";
+  const chapters = buildRecipeChapters();
+  // Phase 4 UI P7 (shop model only): tab per stage (見習い..匠). Landing on a newly discovered / new-best recipe opens its tab.
+  const [activeChapter, setActiveChapter] = useState<number>(() => {
+    const focusId = newlyDiscoveredId ?? newBestRecipeId;
+    if (focusId) {
+      const hit = chapters.find((ch) => ch.recipes.some((r) => r.id === focusId));
+      if (hit) return hit.chapter;
+    }
+    return chapters[0]?.chapter ?? 1;
+  });
   // The Dex and its Hint/Research candidate list read the active catalog and shop stages.
   const total = dexRecipes().length;
   // B案 Phase 3b: counts read the menu (legacy: the Dex itself, the same array).
@@ -284,6 +318,9 @@ export function DexOverlay({
     if (!entry) {
       const state = recipeDiscoveryState(recipe, inputs);
       const shownState = state === "DISCOVERED" || (aggregateUnknown && state === "DISCOVERABLE") ? "UNKNOWN" : state;
+      const maskedDescription = isShop
+        ? maskRecipeDescription(recipe, revealedIngredientIdsFromBoard(hintBoard))
+        : null;
       return (
         <UndiscoveredSlot
           key={recipe.id}
@@ -293,29 +330,49 @@ export function DexOverlay({
           onOpenShop={onOpenShop}
           onShowHint={shownState === "DISCOVERABLE" && onShowHint ? () => onShowHint(recipe.id) : undefined}
           shopHintFold={hintFold}
+          maskedDescription={maskedDescription}
         />
       );
     }
     // B案 Phase 3b (shop model only): identified before its stage opened -- 判明, joins the menu when the shop grows.
-    const awaitingChapter = countDex === dex || countDex.some((e) => e.recipeId === recipe.id) ? null : activeProgressionModel().chapterOf(recipe);
+    const awaitingChapter = countDex === dex || countDex.some((e) => e.recipeId === recipe.id) ? null : model.chapterOf(recipe);
+    const heading = (
+      <h3>
+        <span className="dex-card__no">No.{String(slot).padStart(2, "0")}</span> {recipe.nameJa}
+        {awaitingChapter !== null && <span className="dex-card__badge dex-card__badge--identified">判明</span>}
+        {isNew && <span className="dex-card__badge">NEW</span>}
+        {showNewBest && <span className="dex-card__badge dex-card__badge--best">NEW BEST!</span>}
+      </h3>
+    );
+    const awaitingLine = awaitingChapter !== null && (
+      <p className="dex-card__identified-line">
+        {"\u{1F3EA}"} {identifiedAwaitingDexLine(awaitingChapter)}
+      </p>
+    );
     return (
       <div
         key={recipe.id}
-        className={`dex-card ${isNew ? "dex-card--new" : ""}${awaitingChapter !== null ? " dex-card--identified" : ""}`}
+        className={`dex-card${isShop ? " dex-card--discovered" : ""}${isNew ? " dex-card--new" : ""}${awaitingChapter !== null ? " dex-card--identified" : ""}`}
         data-dex-identified={awaitingChapter !== null ? "" : undefined}
       >
-        <h3>
-          <span className="dex-card__no">No.{String(slot).padStart(2, "0")}</span> {recipe.nameJa}
-          {awaitingChapter !== null && <span className="dex-card__badge dex-card__badge--identified">判明</span>}
-          {isNew && <span className="dex-card__badge">NEW</span>}
-          {showNewBest && <span className="dex-card__badge dex-card__badge--best">NEW BEST!</span>}
-        </h3>
-        {awaitingChapter !== null && (
-          <p className="dex-card__identified-line">
-            {"\u{1F3EA}"} {identifiedAwaitingDexLine(awaitingChapter)}
-          </p>
+        {isShop ? (
+          <div className="dex-card__head">
+            <div className="dex-card__thumb">
+              <PizzaThumbnail recipe={recipe} />
+            </div>
+            <div className="dex-card__head-text">
+              {heading}
+              {awaitingLine}
+              <p className="dex-card__desc">{recipe.description}</p>
+            </div>
+          </div>
+        ) : (
+          <>
+            {heading}
+            {awaitingLine}
+            <p>{recipe.description}</p>
+          </>
         )}
-        <p>{recipe.description}</p>
         <div className="dex-card__ingredients">
           {recipe.requiredIngredients.map((req) => {
             const ingredient = getIngredient(req.ingredientId);
@@ -336,8 +393,48 @@ export function DexOverlay({
     );
   }
 
+  function renderChapterSection(chapter: (typeof chapters)[number], panelProps?: { id: string; labelledBy: string }) {
+    const progress = chapterProgress(chapter, countDex);
+    // PR #915 (shop model only): a stage not open yet says what opens it (legacy: every chapter is open, so nothing).
+    const unlockLabel =
+      isShop && !model.isChapterOpen(chapter.chapter, { ...inputs, shop: shop ?? EMPTY_SHOP_PROGRESS })
+        ? stageUnlockLabel(chapter.chapter)
+        : null;
+    const headingText = isShop ? stageMenuHeading(chapter.chapter) : chapter.titleJa;
+    return (
+      <section
+        key={chapter.chapter}
+        id={panelProps?.id}
+        role={panelProps ? "tabpanel" : undefined}
+        aria-labelledby={panelProps?.labelledBy}
+        className="dex-overlay__chapter"
+        data-stage-locked={unlockLabel ? "" : undefined}
+      >
+        <h3 className="dex-overlay__chapter-title">
+          <span className="dex-overlay__chapter-name">
+            {headingText}
+            {unlockLabel && (
+              <span className="dex-overlay__chapter-unlock" data-testid="dex-stage-unlock">
+                {"\u{1F512}"} {unlockLabel}
+              </span>
+            )}
+          </span>
+          <span className="dex-overlay__chapter-count">
+            {progress.discovered}/{progress.total}
+            {isChapterCleared(chapter, countDex) ? " ✓" : ""}
+          </span>
+        </h3>
+        <div className="dex-overlay__list">
+          {chapter.recipes.map((recipe, index) => renderSlot(recipe, index + 1))}
+        </div>
+      </section>
+    );
+  }
+
+  const selectedChapter = chapters.find((ch) => ch.chapter === activeChapter) ?? chapters[0];
+
   return (
-    <div className="dex-overlay">
+    <div className={`dex-overlay${isShop ? " dex-overlay--shop" : ""}`}>
       <div className="dex-overlay__panel">
         <div className="dex-overlay__header">
           <h2>ピザ図鑑</h2>
@@ -389,15 +486,26 @@ export function DexOverlay({
             <section className="dex-overlay__research">
               <h3 className="dex-overlay__chapter-title">🔎 研究中のピザ</h3>
               <div className="dex-overlay__list">
-                {researchEntries.map((view) => (
-                  <ResearchEntryCard
-                    key={view.recipeId}
-                    view={view}
-                    onResearch={onResearch && cookableNow(view.recipeId) ? () => onResearch(view.recipeId) : undefined}
-                    stockBlocked={stockBlockedNow(view.recipeId)}
-                    onOpenShop={onOpenShop}
-                  />
-                ))}
+                {researchEntries.map((view) => {
+                  const researchRecipe = isShop ? getRecipe(view.recipeId as RecipeId) : undefined;
+                  const researchBoard = isShop ? shopHint?.boardOf(view.recipeId) ?? null : null;
+                  const researchMaskedDescription = researchRecipe
+                    ? maskRecipeDescription(
+                        researchRecipe,
+                        revealedIngredientIdsFromBoard(researchBoard, view.knownExactIngredientIds),
+                      )
+                    : null;
+                  return (
+                    <ResearchEntryCard
+                      key={view.recipeId}
+                      view={view}
+                      onResearch={onResearch && cookableNow(view.recipeId) ? () => onResearch(view.recipeId) : undefined}
+                      stockBlocked={stockBlockedNow(view.recipeId)}
+                      onOpenShop={onOpenShop}
+                      maskedDescription={researchMaskedDescription}
+                    />
+                  );
+                })}
               </div>
             </section>
           )}
@@ -406,40 +514,47 @@ export function DexOverlay({
               <AggregatedUnknownCard onGoFreeCook={onGoFreeCook} />
             </div>
           )}
-          {/* W1-f: the canonical 6 / 9 / 10 chapters (OD-DISC-9), each slot numbered inside its
-              chapter (No. = fixed position, not discovery order). */}
-          {(() => {
-            const model = activeProgressionModel();
-            return buildRecipeChapters().map((chapter) => {
-            const progress = chapterProgress(chapter, countDex);
-            // PR #915 (shop model only): a stage not open yet says what opens it (legacy: every chapter is open, so nothing).
-            const unlockLabel =
-              model.id === "shop" && !model.isChapterOpen(chapter.chapter, { ...inputs, shop: shop ?? EMPTY_SHOP_PROGRESS })
-                ? stageUnlockLabel(chapter.chapter)
-                : null;
-            return (
-              <section key={chapter.chapter} className="dex-overlay__chapter" data-stage-locked={unlockLabel ? "" : undefined}>
-                <h3 className="dex-overlay__chapter-title">
-                  <span className="dex-overlay__chapter-name">
-                    {chapter.titleJa}
-                    {unlockLabel && (
-                      <span className="dex-overlay__chapter-unlock" data-testid="dex-stage-unlock">
-                        {"\u{1F512}"} {unlockLabel}
+          {/* Phase 4 UI P7 (shop model only): group tabs by owner title (見習い..匠). Legacy keeps the canonical chapter stack. */}
+          {isShop ? (
+            <>
+              <div className="dex-overlay__tabs" role="tablist" aria-label="メニューのグループ">
+                {chapters.map((chapter) => {
+                  const progress = chapterProgress(chapter, countDex);
+                  const cleared = isChapterCleared(chapter, countDex);
+                  const locked = !model.isChapterOpen(chapter.chapter, { ...inputs, shop: shop ?? EMPTY_SHOP_PROGRESS });
+                  const selected = selectedChapter?.chapter === chapter.chapter;
+                  return (
+                    <button
+                      key={chapter.chapter}
+                      id={`dex-tab-${chapter.chapter}`}
+                      type="button"
+                      role="tab"
+                      aria-selected={selected}
+                      aria-controls={`dex-tabpanel-${chapter.chapter}`}
+                      data-dex-tab={chapter.chapter}
+                      data-dex-tab-locked={locked ? "" : undefined}
+                      className={`dex-overlay__tab${selected ? " dex-overlay__tab--active" : ""}${locked ? " dex-overlay__tab--locked" : ""}`}
+                      onClick={() => setActiveChapter(chapter.chapter)}
+                    >
+                      <span className="dex-overlay__tab-title">{stageTitle(chapter.chapter)}</span>
+                      <span className="dex-overlay__tab-meta">
+                        {locked ? "\u{1F512}" : ""}
+                        {progress.discovered}/{progress.total}
+                        {cleared ? " ✓" : ""}
                       </span>
-                    )}
-                  </span>
-                  <span className="dex-overlay__chapter-count">
-                    {progress.discovered}/{progress.total}
-                    {isChapterCleared(chapter, countDex) ? " ✓" : ""}
-                  </span>
-                </h3>
-                <div className="dex-overlay__list">
-                  {chapter.recipes.map((recipe, index) => renderSlot(recipe, index + 1))}
-                </div>
-              </section>
-            );
-            });
-          })()}
+                    </button>
+                  );
+                })}
+              </div>
+              {selectedChapter &&
+                renderChapterSection(selectedChapter, {
+                  id: `dex-tabpanel-${selectedChapter.chapter}`,
+                  labelledBy: `dex-tab-${selectedChapter.chapter}`,
+                })}
+            </>
+          ) : (
+            chapters.map((chapter) => renderChapterSection(chapter))
+          )}
           <div className="dex-overlay__footer">
             <button type="button" className="cta-button cta-button--primary" aria-label="ピザ図鑑を閉じる" onClick={onClose}>
               閉じる

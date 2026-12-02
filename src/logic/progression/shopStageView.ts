@@ -21,6 +21,17 @@ import {
   type ShopCatalog,
 } from "./shopProgression";
 
+/** The owner's title a stage belongs to: 1 見習い, 2 一人前, 3 職人, 4 達人, 5 匠. */
+export function stageTitle(chapter: number): string {
+  const floor = REPUTATION_TABLE.chapterFloors[chapter - 1];
+  return rankAtFloor(typeof floor === "number" ? floor : 0).title;
+}
+
+/** Phase 4 UI P7: the Dex group heading for a shop stage (「見習いのメニュー」..「匠のメニュー」). */
+export function stageMenuHeading(chapter: number): string {
+  return `${stageTitle(chapter)}のメニュー`;
+}
+
 /** The shop form a stage opens with: stage 2 小さな店, 3 人気店, 4 有名店, 5 伝説の店 (stage 1 屋台). */
 export function stageShopForm(chapter: number): string {
   const floor = REPUTATION_TABLE.chapterFloors[chapter - 1];
