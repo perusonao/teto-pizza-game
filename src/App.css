@@ -9868,95 +9868,356 @@ p.hint-sheet__step {
   margin-top: 8px;
 }
 
-/* ---------- Phase 4 UI P5 follow-up (Owner iPhone Safari HV, 2026-12-01): one screen on the real visible height ----------
-   The shop-model HOME (看板・情報カード・ヒーロー・2x2・特別注文・タブバー) must fit with no scroll in the *visible* area, which on
-   iPhone Safari is shorter than the device's 844 (URL bar / toolbar). `.app-frame` is already `100dvh`, so `.home-screen` is
-   exactly the visible height; it becomes a size container and everything below keys off that height, never a fixed px.
-   1. The hero is the only flexible block: basis = its old 204px, it may shrink (never grow), and its characters scale with
-      the hero's own content height (cqh; the hero's 30px top padding is outside it) -- the art itself is unchanged (P4 owns it).
-   2. Below a visible height of 740px the other blocks tighten their padding / gaps (no element or entry is removed). */
+/* ---------- Issue #959: shop-model HOME visual refresh + full-width wide hero + one-screen fit ----------
+   Targets the Owner's storybook cream layout while keeping Owner-decided functionality and vocabulary
+   (★+number reputation, 特別注文 wide card, labeled tab bar, 注文を受ける / 仕入れ, 5-stage wide hero art).
+   `.home-screen--tabbed` is a size container over `.app-frame`'s `100dvh` visible area so the 16:10 wide hero
+   uses the full viewport width with minimal side margins on 844/800 and fits shorter Safari visible heights
+   (664/640 + safe-area insets) with zero scroll and zero overlap. Legacy HOME (`.home-screen` without `--tabbed`) is untouched. */
 .home-screen--tabbed {
   container: home-screen / size;
+  background: linear-gradient(180deg, #fff9ee 0%, var(--teto-ground-cream) 28%, #fef3df 54%, var(--teto-ground-cream) 100%);
+  padding-top: calc(12px + env(safe-area-inset-top, 0px));
 }
 
-.home-screen--tabbed .home-hero {
-  flex: 0 1 204px;
-  min-height: 96px;
+/* Cream rounded top title bar (replaces the brown header + brown signboard). */
+.home-sign.home-sign--cream {
+  flex: 0 0 auto;
+  margin: 0 14px;
+  padding: 10px 14px;
+  border: 2.5px solid var(--teto-ink-brown);
+  border-radius: 20px;
+  background: #fffcf5;
+  box-shadow: 0 3px 0 rgba(74, 46, 27, 0.16);
+  text-align: center;
+}
+
+.home-sign--cream .home-sign__name {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  color: var(--teto-ink-brown);
+  font-size: 21px;
+  font-weight: 900;
+  letter-spacing: 0.04em;
+  line-height: 1.2;
+  text-shadow: none;
+}
+
+.home-sign__icon {
+  font-size: 22px;
+  line-height: 1;
+}
+
+/* Consolidated 1-row status card + rank pill badge row underneath. */
+.home-status.home-reputation {
+  flex: 0 0 auto;
+  display: block;
+  margin: 10px 14px 0;
+  padding: 0;
+  background: transparent;
+  border: none;
+  border-radius: 0;
+  color: var(--teto-ink-brown);
+}
+
+.home-status__row {
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) auto auto;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 10px;
+  background: #fffdf7;
+  border: 2px solid #dfc59c;
+  border-radius: 16px;
+  box-shadow: 0 2px 6px rgba(74, 46, 27, 0.08);
+}
+
+.home-status__rep {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 1px;
+  min-width: 0;
+}
+
+.home-status__rep-main {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  font-size: 12.5px;
+  font-weight: 800;
+  line-height: 1.15;
+  white-space: nowrap;
+}
+
+.home-status__star {
+  font-size: 15px;
+  line-height: 1;
+}
+
+.home-status__rep-main strong {
+  font-size: 14.5px;
+  font-weight: 900;
+}
+
+.home-status__next.home-reputation__next {
+  margin: 0;
+  font-size: 9.5px;
+  font-weight: 700;
+  color: #8c5a2b;
+  line-height: 1.25;
+}
+
+.home-status__next-count,
+.home-status__next-title {
+  display: inline-block;
+  white-space: nowrap;
+}
+
+.home-status__pitz {
+  display: inline-flex;
+  align-items: baseline;
+  justify-content: center;
+  gap: 3px;
+  padding: 2px 7px;
+  border-left: 1.5px solid #eddcc0;
+  white-space: nowrap;
+}
+
+.home-status__icon {
+  font-size: 13px;
+  line-height: 1;
+}
+
+.home-status__pitz-value {
+  font-size: 15.5px;
+  font-weight: 900;
+  line-height: 1.1;
+}
+
+.home-status__pitz-unit {
+  font-size: 10.5px;
+  font-weight: 800;
+  color: #8c5a2b;
+}
+
+.home-status__menu {
+  position: relative;
+  padding-left: 6px;
+  border-left: 1.5px solid #eddcc0;
+}
+
+.home-status__dex-button {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1px;
+  padding: 4px 8px;
+  min-height: 38px;
+  border: 1.5px solid #c9a679;
+  border-radius: 12px;
+  background: #fff7e6;
+  color: var(--teto-ink-brown);
+  box-shadow: 0 2px 0 rgba(74, 46, 27, 0.14);
+  font: inherit;
+  white-space: nowrap;
+}
+
+.home-status__menu-top {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  font-size: 9.5px;
+  font-weight: 800;
+  color: #8c5a2b;
+  line-height: 1.1;
+}
+
+.home-status__menu-count {
+  font-size: 13px;
+  font-weight: 900;
+  line-height: 1.1;
+}
+
+.home-status__dex-button .home-menu__badge {
+  position: absolute;
+  top: -7px;
+  right: -5px;
+}
+
+.home-status__badges {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.home-status__rank-badge.home-reputation__chapter {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 14px;
+  border-radius: 999px;
+  background: #ffe8b6;
+  color: var(--teto-ink-brown);
+  border: 2px solid var(--teto-ink-brown);
+  font-size: 12.5px;
+  font-weight: 800;
+  line-height: 1.25;
+  box-shadow: 0 2px 0 rgba(74, 46, 27, 0.18);
+  white-space: nowrap;
+}
+
+.home-status__rank-flag {
+  font-size: 12.5px;
+  line-height: 1;
+}
+
+.home-status__rp-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: #fffcf5;
+  color: var(--teto-ink-brown);
+  border: 1.5px solid #dfc59c;
+  font-size: 12px;
+  font-weight: 800;
+  line-height: 1.25;
+  white-space: nowrap;
+}
+
+/* Full-width pale-cream stage hero for the 1024x640 (16:10) wide illustrations:
+   zero horizontal margins so the art spans the full viewport width; no bricks, no bubble, no dog icons. */
+.home-screen--tabbed .home-hero.home-hero--stage {
+  flex: 1 1 244px;
+  min-height: 112px;
+  margin: 4px 0 0;
+  padding: 0;
+  border-radius: 0;
+  background: linear-gradient(180deg, rgba(254, 242, 222, 0) 0%, #fef2de 14%, #fef2de 86%, rgba(254, 242, 222, 0) 100%);
+  box-shadow: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
   container: home-hero / size;
 }
 
-.home-screen--tabbed .home-hero__teto {
-  width: clamp(72px, calc(100cqh + 2px), 176px);
-  height: clamp(72px, calc(100cqh + 2px), 176px);
+.home-screen--tabbed .home-hero__shop.home-hero__shop--stage {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-width: 100%;
+  max-height: 100%;
+  aspect-ratio: 16 / 10;
+  object-fit: contain;
+  object-position: center;
+  border: none;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  margin-bottom: 0;
+  -webkit-mask-image:
+    linear-gradient(90deg, transparent 0%, #000 1.5%, #000 98.5%, transparent 100%),
+    linear-gradient(180deg, transparent 0%, #000 4%, #000 96%, transparent 100%);
+  -webkit-mask-composite: source-in;
+  mask-image:
+    linear-gradient(90deg, transparent 0%, #000 1.5%, #000 98.5%, transparent 100%),
+    linear-gradient(180deg, transparent 0%, #000 4%, #000 96%, transparent 100%);
+  mask-composite: intersect;
 }
 
-.home-screen--tabbed .home-hero__shop {
-  height: clamp(72px, calc(100cqh + 2px), 176px);
+/* Soft rounded storybook 2x2 action grid + 特別注文 card on shop HOME. */
+.home-screen--tabbed .home-cta-row.home-cta-row--grid {
+  flex: 0 0 auto;
+  padding: 8px 14px 0;
+  gap: 11px;
 }
 
-.home-screen--tabbed .home-hero__sidekick {
-  width: clamp(44px, calc(50cqh - 3px), 84px);
-  height: clamp(44px, calc(50cqh - 3px), 84px);
+.home-screen--tabbed .home-cta-row--grid .cta-button {
+  min-height: 68px;
+  font-size: 16.5px;
+  border-radius: 18px;
+  border: 2.5px solid var(--teto-ink-brown);
+  box-shadow: 0 3px 0 rgba(74, 46, 27, 0.22);
 }
 
-@container home-hero (max-height: 160px) {
-  .home-hero__bubble {
-    top: 6px;
-    padding: 5px 10px;
-    font-size: 11px;
-  }
+.home-screen--tabbed .cta-button--primary:is(.home-action--order, .home-action--research) {
+  box-shadow: 0 3px 0 rgba(74, 46, 27, 0.26);
+}
+
+.home-screen--tabbed .home-menu {
+  flex: 0 0 auto;
+  padding: 10px 14px 12px;
+}
+
+.home-screen--tabbed .home-menu__card--wide {
+  min-height: 64px;
+  border-radius: 16px;
 }
 
 @container home-screen (max-height: 740px) {
-  .home-sign {
-    margin-top: 6px;
-    padding: 4px 12px;
+  .home-sign.home-sign--cream {
+    padding: 5px 12px;
+    border-radius: 16px;
   }
 
-  .home-sign__name {
-    font-size: 20px;
+  .home-sign--cream .home-sign__name {
+    font-size: 18px;
   }
 
-  .home-info-card.home-reputation {
-    margin-top: 6px;
-    padding: 6px 10px;
-  }
-
-  .home-info-card__star {
-    font-size: 16px;
-  }
-
-  .home-info-card__next.home-reputation__next {
-    margin-top: 2px;
-  }
-
-  .home-info-card__stats {
+  .home-status.home-reputation {
     margin-top: 5px;
   }
 
-  .home-info-card__stat {
-    padding: 2px 6px;
+  .home-status__row {
+    padding: 5px 8px;
+    border-radius: 14px;
   }
 
-  .home-info-card__dex-button {
-    min-height: 28px;
+  .home-status__dex-button {
+    min-height: 32px;
+    padding: 2px 7px;
   }
 
-  .home-hero {
-    margin-top: 6px;
+  .home-status__badges {
+    margin-top: 4px;
   }
 
-  .home-cta-row.home-cta-row--grid {
-    padding-top: 8px;
-    gap: 8px;
+  .home-status__rank-badge.home-reputation__chapter {
+    padding: 2px 11px;
+    font-size: 11.5px;
   }
 
-  .home-cta-row--grid .cta-button {
-    min-height: 52px;
+  .home-status__rp-pill {
+    padding: 2px 8px;
+    font-size: 11px;
   }
 
-  .home-menu {
-    padding-top: 8px;
+  .home-screen--tabbed .home-hero.home-hero--stage {
+    margin-top: 2px;
+  }
+
+  .home-screen--tabbed .home-cta-row.home-cta-row--grid {
+    padding-top: 5px;
+    gap: 7px;
+  }
+
+  .home-screen--tabbed .home-cta-row--grid .cta-button {
+    min-height: 48px;
+    font-size: 15px;
+    border-radius: 15px;
+  }
+
+  .home-screen--tabbed .home-menu {
+    padding: 6px 14px 6px;
   }
 
   .home-menu__card--wide {
@@ -9970,9 +10231,45 @@ p.hint-sheet__step {
   }
 }
 
-@container home-screen (max-height: 740px) {
+@container home-screen (max-height: 600px) {
+  .home-sign.home-sign--cream {
+    padding: 3px 10px;
+  }
+
+  .home-sign--cream .home-sign__name {
+    font-size: 16.5px;
+  }
+
+  .home-status.home-reputation {
+    margin-top: 4px;
+  }
+
+  .home-status__row {
+    padding: 4px 7px;
+  }
+
+  .home-status__badges {
+    margin-top: 3px;
+  }
+
+  .home-screen--tabbed .home-cta-row.home-cta-row--grid {
+    padding-top: 4px;
+    gap: 6px;
+  }
+
+  .home-screen--tabbed .home-cta-row--grid .cta-button {
+    min-height: 44px;
+    font-size: 14.5px;
+  }
+
   .home-screen--tabbed .home-menu {
-    padding-bottom: 8px;
+    padding: 5px 14px 5px;
+  }
+
+  .home-menu__card--wide {
+    min-height: 40px;
+    padding-top: 4px;
+    padding-bottom: 4px;
   }
 }
 

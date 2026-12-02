@@ -56,29 +56,43 @@ async function cookMargherita(page: Page) {
   }
 }
 
-test.describe("P4 HOME hero: the shop picture follows the stage", () => {
-  test("a fresh save shows the 屋台, loaded and inside the hero", async ({ page }) => {
+test.describe("P4 / #959 HOME hero: the shop picture follows the stage without dogs or bubble", () => {
+  test("a fresh save shows the 屋台, loaded and inside the cream hero, with Mito/Blue and bubble removed", async ({ page }) => {
     await open(page, null);
     const hero = page.getByTestId("home-hero-shop");
     await expect(hero).toHaveAttribute("data-shop-hero", "stall");
     await expect(hero).toBeVisible();
     expect(await hero.evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth > 0)).toBe(true);
+    await expect(page.locator('img[alt="ミト"]')).toHaveCount(0);
+    await expect(page.locator('img[alt="ブルー"]')).toHaveCount(0);
+    await expect(page.locator(".home-hero__bubble")).toHaveCount(0);
+    await expect(page.locator(".app-header--shop-sign")).toHaveCount(0);
+    await expect(page.getByTestId("home-sign")).toBeVisible();
+    await expect(page.getByTestId("home-rank-badge")).toContainText("見習い（屋台）");
     const heroBox = await page.locator(".home-hero").boundingBox();
     const imgBox = await hero.boundingBox();
+    const viewportWidth = page.viewportSize()!.width;
     expect(heroBox && imgBox).toBeTruthy();
     expect(imgBox!.y).toBeGreaterThanOrEqual(heroBox!.y);
     expect(imgBox!.y + imgBox!.height).toBeLessThanOrEqual(heroBox!.y + heroBox!.height + 4);
+    expect(imgBox!.width).toBeGreaterThanOrEqual(viewportWidth - 8);
   });
 
-  for (const [reputation, key] of [
-    [40, "small"],
-    [110, "popular"],
-    [210, "famous"],
-    [340, "legendary"],
+  for (const [reputation, key, badge] of [
+    [40, "small", "一人前（小さな店）"],
+    [110, "popular", "職人（人気店）"],
+    [210, "famous", "達人（有名店）"],
+    [340, "legendary", "匠（伝説の店）"],
   ] as const) {
-    test(`reputation ${reputation} shows ${key}`, async ({ page }) => {
+    test(`reputation ${reputation} shows ${key}, loaded inside hero with no dogs`, async ({ page }) => {
       await open(page, saveAt(reputation));
-      await expect(page.getByTestId("home-hero-shop")).toHaveAttribute("data-shop-hero", key);
+      const hero = page.getByTestId("home-hero-shop");
+      await expect(hero).toHaveAttribute("data-shop-hero", key);
+      await expect(hero).toBeVisible();
+      expect(await hero.evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth > 0)).toBe(true);
+      await expect(page.getByTestId("home-rank-badge")).toContainText(badge);
+      await expect(page.locator('img[alt="ミト"]')).toHaveCount(0);
+      await expect(page.locator('img[alt="ブルー"]')).toHaveCount(0);
     });
   }
 
@@ -94,6 +108,9 @@ test.describe("P4 HOME hero: the shop picture follows the stage", () => {
     await expect(page.getByTestId("order-board")).toBeVisible();
     await page.getByRole("button", { name: /ホーム/ }).first().click();
     await expect(page.getByTestId("home-reputation")).toContainText("一人前（小さな店）");
+    await expect(page.getByTestId("home-rank-badge")).toContainText("一人前（小さな店）");
     await expect(page.getByTestId("home-hero-shop")).toHaveAttribute("data-shop-hero", "small");
+    await expect(page.locator('img[alt="ミト"]')).toHaveCount(0);
+    await expect(page.locator('img[alt="ブルー"]')).toHaveCount(0);
   });
 });
