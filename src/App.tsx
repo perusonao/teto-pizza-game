@@ -1376,6 +1376,11 @@ function App() {
     missionDispatch({ type: "SHOW_INTRO" });
   }
 
+  function handleCloseLunchRushIntro() {
+    missionDispatch({ type: "EXIT_TO_FREE" });
+    showHome();
+  }
+
   // Gameplay UX PR-E (Finished Pizza Visual 2.0): POST_BAKE (the CUT step) used to fall through
   // to `null` here, the same "no bake-derived styling" value PREPARE uses -- so the pizza's own
   // crust/cheese/topping bake tint visibly reverted to raw the instant BAKE ended, then reappeared
@@ -1652,7 +1657,7 @@ function App() {
           onMissionSkipOrder={handleMissionSkipOrder}
           onMissionStart={startMission}
           onMissionExitToFree={exitMissionToFree}
-          onMissionCloseIntro={() => missionDispatch({ type: "EXIT_TO_FREE" })}
+          onMissionCloseIntro={handleCloseLunchRushIntro}
           onShowRanking={() => setGlobalOverlay("RANKING")}
           onReferencePopoverChange={setReferencePopoverOpen}
           onPrepareNotebookOpenChange={setPrepareNotebookOpen}
