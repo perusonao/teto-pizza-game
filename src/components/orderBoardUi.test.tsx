@@ -100,6 +100,70 @@ describe("OrderBoardScreen", () => {
     expect(within(funghi).getByText("あと 40 Pitz たりません")).toBeInTheDocument();
     expect(within(funghi).getByRole("button", { name: /お店で買う/ })).toBeInTheDocument();
   });
+
+  it("Issue #964: 報酬は 1 行向けの短縮表記（約 100 Pitz）で、各カードにお客さんの顔が表示される", () => {
+    const cards = board();
+    const customerKeys = cards.map((c) => {
+      const img = c.querySelector<HTMLImageElement>(".board-order-card__avatar");
+      expect(img).not.toBeNull();
+      expect(img).toHaveAttribute("aria-hidden", "true");
+      expect(within(c).getByTestId("order-card-reward")).toHaveTextContent(/^🪙 報酬 約 100 Pitz$/);
+      return img?.dataset.customerKey;
+    });
+    expect(new Set(customerKeys).size).toBe(3);
+  });
+
+  it("Issue #964: shopStatus を渡すと下部のランク進捗バーに日本語称号と残り評判が表示される", () => {
+    render(
+      <OrderBoardScreen
+        board={BOARD}
+        inputs={INPUTS}
+        shopStatus={{
+          reputation: 25,
+          chapter: 1,
+          nextFloor: 40,
+          rank: { level: 2, title: "駆け出し", stage: "屋台", floor: 15 },
+          nextRank: { level: 3, title: "一人前", stage: "小さな店", floor: 40 },
+          nextMaterialRank: { level: 3, title: "一人前", stage: "小さな店", floor: 40 },
+        }}
+        onTakeOrder={vi.fn()}
+        onOpenShop={vi.fn()}
+        onBack={vi.fn()}
+      />,
+    );
+    const bar = screen.getByTestId("order-board-rank-bar");
+    expect(bar).toHaveTextContent("次のランクまで");
+    expect(bar).toHaveTextContent("あと 15");
+    expect(bar).toHaveTextContent("駆け出し → 一人前");
+    expect(within(bar).getByRole("progressbar")).toHaveAttribute("aria-valuenow", "40");
+  });
+
+  it("Issue #964: 最高ランク（nextRank = null）では「最高ランク」と現在称号を表示し、未指定時は非表示", () => {
+    board();
+    expect(screen.queryByTestId("order-board-rank-bar")).toBeNull();
+    cleanup();
+    render(
+      <OrderBoardScreen
+        board={BOARD}
+        inputs={INPUTS}
+        shopStatus={{
+          reputation: 340,
+          chapter: 5,
+          nextFloor: null,
+          rank: { level: 6, title: "匠", stage: "伝説の店", floor: 340 },
+          nextRank: null,
+          nextMaterialRank: null,
+        }}
+        onTakeOrder={vi.fn()}
+        onOpenShop={vi.fn()}
+        onBack={vi.fn()}
+      />,
+    );
+    const bar = screen.getByTestId("order-board-rank-bar");
+    expect(bar).toHaveTextContent("最高ランク");
+    expect(bar).toHaveTextContent("匠");
+    expect(within(bar).getByRole("progressbar")).toHaveAttribute("aria-valuenow", "100");
+  });
 });
 
 describe("ShopOverlay: 注文に必要な材料を目立たせる", () => {

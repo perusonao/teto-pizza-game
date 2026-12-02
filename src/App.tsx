@@ -1567,6 +1567,7 @@ function App() {
         <OrderBoardScreen
           board={state.orderBoard}
           inputs={state}
+          shopStatus={SHOP_MODEL_ACTIVE ? shopReputationStatus(state.shop) : null}
           onTakeOrder={handleTakeBoardOrder}
           onOpenShop={openShopForOrder}
           onBack={() => setScreen("HOME")}
