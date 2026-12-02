@@ -30,7 +30,7 @@
   - `src/components/shopModelUi.phase2a.test.tsx` — クリームタイトルバー・1 段ステータス・ランクバッジの検証へ追随
   - `src/components/shopModelUi.phase3a.test.tsx` — 1 段ステータスのクリップボード型メニュー表示（`📋 メニュー 1/60`）へ追随
   - `e2e/home-hero-stage-p4.spec.ts` — 新レイアウトで全 5 段階＋犬／吹き出し／茶色ヘッダー非表示＋評判 39→40 昇格の実プレイ境界確認
-  - `e2e/shop-catalog-3a.spec.ts`、`e2e/shop-stage-3b.spec.ts` — shop モードのメニュー数参照を `[data-testid=home-info-menu]` に追随（legacy 側は `.app-header__dex-pill` のまま維持）
+  - `e2e/shop-catalog-3a.spec.ts`、`e2e/shop-stage-3b.spec.ts`、`e2e/b18-hv-preview.spec.ts` — shop モード（本番既定）のメニュー数参照を `[data-testid=home-info-menu]` に追随（legacy 側は `.app-header__dex-pill` のまま維持）
 
 ---
 
@@ -98,7 +98,11 @@ Issue #959 の切り分けに従い、**目標デザイン（参照画像）と�
   - `e2e/order-board.spec.ts`: PASS
   - `e2e/save-protection-pr3.spec.ts`: PASS
   - `e2e/progression2-p3-3-onboarding.spec.ts`: PASS
-- CI 全チェック（`build` / `Vitest Gate` / `WebKit Gate` / `Layout Contract Gate`）: PR 作成後に全グリーンを確認。
+  - `e2e/b18-hv-preview.spec.ts`: PASS（本番ビルド shop モードのメニュー数参照を `[data-testid=home-info-menu]` へ追随）
+- CI チェック（head `3d68342` 初回実行の切り分け記録）：
+  - `build` / `Vitest Gate`（全 3 shard）/ `layout-chromium` / `Layout Contract Gate` / `webkit-390x844 shard 3/3` / `webkit-360x800 shard 2/3`: PASS
+  - `webkit-390x844 shard 1/3`（run `46816515156` / job `143239531897`）・`webkit-360x800 shard 1/3`（job `143239531731`）：**本 PR 変更由来の追随漏れ**。`e2e/b18-hv-preview.spec.ts:223`（本番ビルド＝shop モード）が撤去済みの `.app-header__dex-pill` を参照していたため失敗 → `[data-testid=home-info-menu]` へ修正済み。
+  - `webkit-390x844 shard 2/3`（run `46816515156` / job `143239532366`）：`e2e/layout-contract.spec.ts:323`（`LC-3 Lunch Rush`、legacy モードの調理＋タイマー終了待ち `.mission-result__stats` で 240s タイムアウト）。本 PR は shop モードのホームのみの変更であり、同一 SHA で `layout-chromium`（全 7 プロファイル）および `webkit-360x800 shard 2/3` では同一テストが PASS していることから、既知の WebKit 間欠不安定（#394 系）と同質の環境要因と判断。修正 push 後の再実行で全グリーンを確認する。
 
 ---
 

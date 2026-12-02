@@ -220,7 +220,8 @@ test("production build: `?hv=b18-*` seeds nothing and leaves the production save
     const prod = await savedJson(page, PROD_KEY);
     expect(prod.pitzBalance, hv).toBe(4321);
     expect(prod.dex, hv).toEqual([]);
-    await expect(page.locator(".app-header__dex-pill"), hv).not.toHaveText(/89\s*\/|88\s*\//);
+    await expect(page.getByTestId("home-info-menu"), hv).toBeVisible();
+    await expect(page.getByTestId("home-info-menu"), hv).not.toHaveText(/89\s*\/|88\s*\//);
   }
 });
 
