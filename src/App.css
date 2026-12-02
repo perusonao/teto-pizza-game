@@ -6461,8 +6461,8 @@ p.hint-sheet__step {
    「わかっていること」 is the one scroll area, with a labelled cue when more is below. The family
    panel replaces board + footer while it is open. Every control is >= 44px tall. */
 .hint-sheet.hint-sheet--u3 {
-  max-height: calc(100vh - 56px);
-  max-height: calc(100dvh - 56px - env(safe-area-inset-top, 0px));
+  max-height: calc(100vh - 68px - env(safe-area-inset-bottom, 0px));
+  max-height: calc(100dvh - 68px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px));
   gap: 6px;
   padding-top: 10px;
 }
