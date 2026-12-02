@@ -176,7 +176,7 @@ describe("Phase 4 UI P7: shop-mode Dex redesign", () => {
     expect(screen.getByText(/カプリチョーザ/)).toBeInTheDocument();
   });
 
-  it("Req 5: shop-mode Dex uses 「食材を仕入れる」 vocabulary (no 「お店を見る」 / 「お店の材料で作れるかも」)", () => {
+  it("Req 5: shop-mode Dex uses 「市場で買う」 vocabulary (no 「お店を見る」 / 「お店の材料で作れるかも」)", () => {
     const onOpenShop = vi.fn();
     const s = stateOf({
       dex: dexOf("margherita"),
@@ -202,15 +202,15 @@ describe("Phase 4 UI P7: shop-mode Dex redesign", () => {
 
     // Undiscovered shop-gated slot (funghi needs mushroom)
     const shopSlot = container.querySelector<HTMLElement>('[data-dex-state="KNOWN_BUT_MISSING_MATERIAL"]')!;
-    expect(shopSlot).toHaveTextContent("食材を仕入れると作れるかも");
-    const slotBtn = within(shopSlot).getByRole("button", { name: "食材を仕入れる" });
+    expect(shopSlot).toHaveTextContent("市場で買うと作れるかも");
+    const slotBtn = within(shopSlot).getByRole("button", { name: "市場で買う" });
     fireEvent.click(slotBtn);
     expect(onOpenShop).toHaveBeenCalledTimes(1);
 
     // Stock-blocked Research card (bismarck needs egg at stock 0)
     const researchSection = container.querySelector<HTMLElement>(".dex-overlay__research")!;
-    const researchShopBtn = within(researchSection).getByRole("button", { name: /食材を仕入れる/ });
-    expect(researchShopBtn).toHaveTextContent("食材を仕入れる");
+    const researchShopBtn = within(researchSection).getByRole("button", { name: /市場で買う/ });
+    expect(researchShopBtn).toHaveTextContent("市場で買う");
     fireEvent.click(researchShopBtn);
     expect(onOpenShop).toHaveBeenCalledTimes(2);
   });

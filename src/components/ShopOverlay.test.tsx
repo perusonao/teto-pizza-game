@@ -69,7 +69,7 @@ describe("rows: LOCKED never listed as a row, NEW and OWNED shown", () => {
     for (const id of STARTER_INGREDIENT_IDS) expect(row(id)).toBeNull();
   });
 
-  it("NEW: badge, stock 0, pack label, first-pack price and a 仕入れる button", () => {
+  it("NEW: badge, stock 0, pack label, first-pack price and a 買う button", () => {
     renderShop();
     const egg = row("egg")!;
     expect(egg.dataset.shopState).toBe("NEW");
@@ -77,7 +77,7 @@ describe("rows: LOCKED never listed as a row, NEW and OWNED shown", () => {
     expect(within(egg).getByText("在庫 0")).toBeInTheDocument();
     expect(within(egg).getByText(/10ピザ分（10個）/)).toBeInTheDocument();
     expect(within(egg).getByText(/初回 .*60 Pitz/)).toBeInTheDocument();
-    expect(within(egg).getByRole("button", { name: "仕入れる" })).toBeEnabled();
+    expect(within(egg).getByRole("button", { name: "買う" })).toBeEnabled();
     expect(within(egg).queryByRole("button", { name: "補充する" })).not.toBeInTheDocument();
   });
 
@@ -116,10 +116,10 @@ describe("rows: LOCKED never listed as a row, NEW and OWNED shown", () => {
 });
 
 describe("insufficient Pitz", () => {
-  it("NEW: 仕入れる is disabled and the shortfall is shown; nothing is dispatched", async () => {
+  it("NEW: 買う is disabled and the shortfall is shown; nothing is dispatched", async () => {
     const { onPurchase } = renderShop({ pitz: 45 });
     const egg = row("egg")!;
-    const button = within(egg).getByRole("button", { name: "仕入れる" });
+    const button = within(egg).getByRole("button", { name: "買う" });
     expect(button).toBeDisabled();
     expect(within(egg).getByText("あと 15 Pitz たりません")).toBeInTheDocument();
     await userEvent.click(button);
@@ -134,19 +134,19 @@ describe("insufficient Pitz", () => {
 
   it("exact balance is enough (no shortfall line)", () => {
     renderShop({ pitz: 60 });
-    expect(within(row("egg")!).getByRole("button", { name: "仕入れる" })).toBeEnabled();
+    expect(within(row("egg")!).getByRole("button", { name: "買う" })).toBeEnabled();
     expect(document.querySelector(".shop-item__shortfall")).toBeNull();
   });
 });
 
 describe("dispatch", () => {
-  it("仕入れる dispatches the first-pack purchase; 補充する the refill", async () => {
+  it("買う dispatches the first-pack purchase; 補充する the refill", async () => {
     const { onPurchase, onRestock } = renderShop({
       owned: [...STARTER_INGREDIENT_IDS, "mushroom"],
       unlocked: ["egg"],
       inventory: { mushroom: 1 },
     });
-    await userEvent.click(within(row("egg")!).getByRole("button", { name: "仕入れる" }));
+    await userEvent.click(within(row("egg")!).getByRole("button", { name: "買う" }));
     expect(onPurchase).toHaveBeenCalledWith("egg");
     await userEvent.click(within(row("mushroom")!).getByRole("button", { name: "補充する" }));
     expect(onRestock).toHaveBeenCalledWith("mushroom");

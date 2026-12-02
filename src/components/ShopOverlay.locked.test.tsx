@@ -101,7 +101,7 @@ describe("anonymity", () => {
       expect(html, id).not.toContain(ing.nameJa);
       if (ing.emoji) expect(html, id).not.toContain(ing.emoji);
     }
-    expect(html).not.toMatch(/data-ingredient-id|Pitz|\u{1FA99}|在庫|仕入れる|補充する|ピザ分/u);
+    expect(html).not.toMatch(/data-ingredient-id|Pitz|\u{1FA99}|在庫|買う|補充する|ピザ分/u);
     expect(within(section).queryAllByRole("button")).toHaveLength(0);
     const unique = new Set(slots().map((s) => s.innerHTML));
     expect(unique.size).toBe(1);
@@ -131,7 +131,7 @@ describe("existing layout and purchase guards are untouched", () => {
     const { onPurchase } = renderShop([...STARTERS, "mushroom"], ["egg"]);
     expect(document.querySelector(".shop-overlay__list")).not.toBeNull();
     expect(document.querySelectorAll(".shop-item")).toHaveLength(2);
-    screen.getByRole("button", { name: "仕入れる" }).click();
+    screen.getByRole("button", { name: "買う" }).click();
     expect(onPurchase).toHaveBeenCalledWith("egg");
   });
 

@@ -126,11 +126,11 @@ describe("I4b-4 Shop through the real App: NEW -> first pack -> OWNED, persisted
     expect(eggRow(shop).dataset.shopState).toBe("NEW");
     expect(within(eggRow(shop)).getByText("在庫 0")).toBeInTheDocument();
 
-    await user.click(within(eggRow(shop)).getByRole("button", { name: "仕入れる" }));
+    await user.click(within(eggRow(shop)).getByRole("button", { name: "買う" }));
     expect(eggRow(shop).dataset.shopState).toBe("OWNED");
     expect(within(eggRow(shop)).getByText("在庫 10")).toBeInTheDocument();
     expect(within(shop).getByText(/40 Pitz/)).toBeInTheDocument(); // balance 100 - 60
-    expect(within(shop).getByText(/たまごを仕入れました！（10ピザ分（10個））/)).toBeInTheDocument();
+    expect(within(shop).getByText(/たまごを買いました！（10ピザ分（10個））/)).toBeInTheDocument();
     expect(within(eggRow(shop)).getByText(/補充 .*30 Pitz/)).toBeInTheDocument();
 
     const saved = stored() as unknown as PersistentSaveV2;
@@ -151,7 +151,7 @@ describe("I4b-4 Shop through the real App: NEW -> first pack -> OWNED, persisted
     const user = userEvent.setup();
     render(<App />);
     const shop = await openShop(user);
-    await user.click(within(eggRow(shop)).getByRole("button", { name: "仕入れる" }));
+    await user.click(within(eggRow(shop)).getByRole("button", { name: "買う" }));
     await user.click(within(eggRow(shop)).getByRole("button", { name: "補充する" }));
     expect(within(eggRow(shop)).getByText("在庫 20")).toBeInTheDocument();
     expect(within(shop).getByText(/たまごを補充しました！/)).toBeInTheDocument();
@@ -163,7 +163,7 @@ describe("I4b-4 Shop through the real App: NEW -> first pack -> OWNED, persisted
     const user = userEvent.setup();
     render(<App />);
     const shop = await openShop(user);
-    const button = within(eggRow(shop)).getByRole("button", { name: "仕入れる" });
+    const button = within(eggRow(shop)).getByRole("button", { name: "買う" });
     expect(button).toBeDisabled();
     expect(within(eggRow(shop)).getByText("あと 1 Pitz たりません")).toBeInTheDocument();
     await user.click(button);

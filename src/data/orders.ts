@@ -50,7 +50,7 @@ const BASE_ORDERS: Order[] = [
     id: "order-fugazza",
     recipeId: "fugazza",
     requestedBy: "mito",
-    lineJa: "たまねぎが仕入れられたんだって！アルゼンチン風のフガッサを作ってみてほしいな！",
+    lineJa: "市場にたまねぎが入ったんだって！アルゼンチン風のフガッサを作ってみてほしいな！",
   },
   {
     id: "order-salsiccia",
