@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import { cleanup, render } from "@testing-library/react";
 import { INGREDIENTS } from "../data/ingredients";
 import { getRecipe } from "../data/recipes";
-import { createCutState } from "../logic/cut/state";
+import { addCutLine, createCutState } from "../logic/cut/state";
 import { createEmptyPizza, type PizzaState } from "../state/pizzaState";
 import { PizzaStage } from "./PizzaStage";
 import {
@@ -74,18 +74,39 @@ describe("Issue #893: finished-pizza ingredient-list mapping", () => {
     expect(pizza).toHaveAttribute("aria-describedby", list.id);
     expect(container.querySelectorAll('.pizza-smoke-wrap[aria-hidden="true"]')).toHaveLength(2);
   });
+
+  it("keeps cut-piece visual copies decorative and reports each placed topping once", () => {
+    const cutState = addCutLine(createCutState(), {
+      start: { x: 50, y: 2 },
+      end: { x: 50, y: 98 },
+    });
+    const { container } = renderResult(
+      ["pepperoni", "pepperoni", "pepperoni", "pepperoni"],
+      cutState,
+    );
+    const visualCopies = [...container.querySelectorAll<HTMLElement>("[data-topping-id]")];
+    const list = container.querySelector('[aria-label="ピザの材料"]')!;
+
+    expect(visualCopies.length).toBeGreaterThan(4);
+    expect(visualCopies.every((copy) => copy.getAttribute("aria-hidden") === "true")).toBe(true);
+    expect(list).toHaveTextContent("ペパロニ ×4");
+    expect(list).not.toHaveTextContent("ペパロニ ×8");
+  });
 });
 
 function toppings(ids: readonly string[]): PizzaState["toppings"] {
   return ids.map((ingredientId, index) => ({
     id: `piece-${index}`,
     ingredientId,
-    x: 30 + index,
-    y: 40 + index,
+    x: 50,
+    y: 30 + index * 10,
   }));
 }
 
-function renderResult(ids: readonly string[]) {
+function renderResult(
+  ids: readonly string[],
+  cutState = createCutState(),
+) {
   const pizza: PizzaState = {
     ...createEmptyPizza(),
     toppings: toppings(ids),
@@ -110,7 +131,7 @@ function renderResult(ids: readonly string[]) {
       onDispenseCommit={noop}
       onDoughStretchProgress={noop}
       onDoughStretchCommit={noop}
-      cutState={createCutState()}
+      cutState={cutState}
       onAddCutLine={noop}
     />,
   );
