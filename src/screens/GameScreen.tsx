@@ -295,8 +295,8 @@ function orderCardHintText(state: GameState, hint: GameState["hint"], squareDoug
  * Issue #938: may 「ヒント」 be pressed right now? A pressable button always does something visible.
  * - Free Cooking (メニュー開発 / レシピ発見) PREPARE: it opens the hint sheet -- always.
  * - Order / practice PREPARE: SHOW_HINT only swaps the order card's line for `buildHintLine(..., true)`. Where that explicit line
- *   reads the same as the line already on the card (CHEESE / TOPPING / ready, or after it was pressed once), nothing would change,
- *   so the button is disabled until the card's line changes again.
+ *   reads the same as the line already on the card (once a step's ingredients are satisfied / ready, or after it was pressed once),
+ *   nothing would change, so the button is disabled until the card's line changes again.
  * - FINISH: the same rule on the FINISH card's `buildFinishHintLine` (explicit only while a late ingredient is still missing).
  */
 function hintButtonActive(state: GameState, squareDoughRound: boolean, isFinishStep: boolean): boolean {

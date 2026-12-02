@@ -114,8 +114,40 @@ describe("Issue #938: 「ヒント」 in an order round", () => {
     expect(hintButton()).toBeDisabled();
   });
 
-  it.each(["CHEESE", "TOPPING"] as const)("%s: the explicit line is the same as the card's, so the button is disabled", (step) => {
-    render(<Harness initial={orderAt(step, "margherita", { sauceIds: ["tomato-sauce"] })} />);
+  it("CHEESE (missing mozzarella, even with no sauce): enabled; a press shows the explicit cheese line, then disabled", () => {
+    render(<Harness initial={orderAt("CHEESE", "margherita", { sauceIds: [] })} />);
+    expect(cardText()).toContain("モッツァレラ");
+    expect(cardText()).not.toContain("トマトソース");
+    expect(hintButton()).toBeEnabled();
+    fireEvent.click(hintButton());
+    expect(cardText()).toContain("モッツァレラを選んでピザをタップ");
+    expect(hintButton()).toBeDisabled();
+  });
+
+  it("TOPPING (missing basil): enabled; a press shows the explicit topping line, then disabled", () => {
+    render(<Harness initial={orderAt("TOPPING", "margherita", { sauceIds: ["tomato-sauce"] })} />);
+    expect(cardText()).toContain("バジル");
+    expect(hintButton()).toBeEnabled();
+    fireEvent.click(hintButton());
+    expect(cardText()).toContain("バジルを選んでピザをタップ");
+    expect(hintButton()).toBeDisabled();
+  });
+
+  it("SAUCE/CHEESE/TOPPING once the step's required items are placed: explicit equals plain, so disabled", () => {
+    render(<Harness initial={orderAt("SAUCE", "margherita", { sauceIds: ["tomato-sauce"] })} />);
+    expect(cardText()).toContain("ソースが塗れたよ");
+    expect(hintButton()).toBeDisabled();
+    cleanup();
+
+    const threeMozz = [0, 1, 2].map((i) => ({ id: `m${i}`, ingredientId: "mozzarella", x: 35 + i * 10, y: 50 }));
+    render(<Harness initial={orderAt("CHEESE", "margherita", { sauceIds: ["tomato-sauce"], toppings: threeMozz })} />);
+    expect(cardText()).toContain("チーズがのったよ");
+    expect(hintButton()).toBeDisabled();
+    cleanup();
+
+    const twoBasil = [0, 1].map((i) => ({ id: `b${i}`, ingredientId: "basil", x: 40 + i * 10, y: 50 }));
+    render(<Harness initial={orderAt("TOPPING", "margherita", { sauceIds: ["tomato-sauce"], toppings: [...threeMozz, ...twoBasil] })} />);
+    expect(cardText()).toContain("焼く！");
     expect(hintButton()).toBeDisabled();
   });
 
@@ -133,6 +165,23 @@ describe("Issue #938 invariant: an enabled 「ヒント」 always changes the ca
     empty: () => ({ sauceIds: [] }),
     firstSauce: (id) => ({ sauceIds: id === "quattro-formaggi" ? ["olive-oil"] : ["tomato-sauce"] }),
     allSauces: (id) => ({ sauceIds: id === "grandma-pizza" ? ["tomato-sauce", "olive-oil"] : id === "quattro-formaggi" ? ["olive-oil"] : ["tomato-sauce"] }),
+    allDone: (id) => {
+      const recipe = getRecipe(id)!;
+      const sauceIds: string[] = [];
+      const toppings: GameState["pizza"]["toppings"] = [];
+      let n = 0;
+      for (const req of recipe.requiredIngredients) {
+        if (req.applicationPhase === "POST_BAKE") continue;
+        if (req.ingredientId === "tomato-sauce" || req.ingredientId === "olive-oil") {
+          sauceIds.push(req.ingredientId);
+        } else {
+          for (let i = 0; i < req.minCount; i += 1) {
+            toppings.push({ id: `p${n++}`, ingredientId: req.ingredientId, x: 30 + (n % 5) * 10, y: 40 + Math.floor(n / 5) * 10 });
+          }
+        }
+      }
+      return { sauceIds, toppings };
+    },
   };
   for (const recipeId of recipes)
     for (const step of steps)

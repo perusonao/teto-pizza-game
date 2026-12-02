@@ -35,12 +35,14 @@ describe("buildFinishHintLine (FINISH D2-0)", () => {
     }
   });
 
-  it("Free Cooking never names an ingredient, whatever the pizza holds", () => {
+  it("Free Cooking never names an ingredient, whatever the pizza holds, and refers to 完成 (not 次へ)", () => {
     for (const pizza of [preBakePizza(), finishedPizza(2)]) {
       for (const explicit of [false, true]) {
         const line = buildFinishHintLine(FREE_COOK_RECIPE, pizza, explicit);
         expect(line.id).toBe("hint.finish.free-cook");
         expect(line.speaker).toBe("mito");
+        expect(line.textJa).not.toContain("次へ");
+        if (explicit) expect(line.textJa).toContain("完成");
         for (const name of ["パセリ", "チキン", "モッツァレラ"]) expect(line.textJa).not.toContain(name);
       }
     }
