@@ -1,10 +1,14 @@
 import { getIngredient } from "../data/ingredients";
 import { getRecipe, type RecipeId } from "../data/recipes";
+import { activeProgressionModel } from "../logic/progression/progressionModel";
+import type { ShopProgressState } from "../logic/progression/shopProgress";
+import { stageTitle } from "../logic/progression/shopStageView";
 import type { QualityStars } from "../logic/scoring";
 import { dinnerMissionUnlock, type DinnerMenuMembership, type DinnerMissionDefinition } from "../mission/dinner/dinnerMission";
 import type { DinnerAttemptView } from "../mission/dinner/dinnerResultDetection";
 import { dinnerStartBlock, remainingTargetIds, type DinnerRunState, type DinnerStartInputs } from "../mission/dinner/dinnerRun";
 import type { DexState } from "./dex";
+import { buildRecipeChapters, chapterProgress, menuCountableDex } from "./recipeChapters";
 
 /**
  * Dinner Mission DM-3 (Issue #242, ported from PR #243) / DM-3R-2 (Issue #250): pure view models
@@ -88,6 +92,74 @@ export function dinnerMissionCardView(
   const base = { missionId: mission.missionId, titleJa: mission.display.titleJa, totalTargets: unlock.totalTargets };
   if (!unlock.unlocked) return { ...base, unlocked: false, undiscoveredCount: unlock.undiscoveredCount };
   return { ...base, unlocked: true, targets: mission.targetRecipeIds.map(targetView) };
+}
+
+/**
+ * Issue #965: goal / menu-development progress summary shown below locked Special Order cards.
+ * Purely derived from the stage's menu-development counts (same authority as the Dex) and the
+ * already privacy-safe locked cards -- carries no target recipe id, name or description.
+ */
+export interface DinnerLockedProgressView {
+  /** Stage / chapter label (shop: e.g. "見習い", legacy: e.g. "第1章"). */
+  stageTitleJa: string;
+  /** Developed (shop) or discovered (legacy) recipes in that stage. */
+  developedCount: number;
+  /** Total recipes in that stage (shop: 12). */
+  stageTotal: number;
+  /** Remaining undeveloped recipes in that stage (>= 0). */
+  stageRemaining: number;
+  /** Clamped 0..100 integer percentage for the progress bar. */
+  progressPercent: number;
+  /** Closest locked mission (fewest remaining targets; preserves card order on ties). */
+  nextUnlock: {
+    missionId: string;
+    titleJa: string;
+    totalTargets: number;
+    undiscoveredCount: number;
+  };
+}
+
+export function dinnerLockedProgressView(
+  cards: readonly DinnerMissionCardView[],
+  dex: DexState,
+  shop?: ShopProgressState,
+): DinnerLockedProgressView | null {
+  let closest: Extract<DinnerMissionCardView, { unlocked: false }> | null = null;
+  for (const card of cards) {
+    if (card.unlocked) continue;
+    if (closest === null || card.undiscoveredCount < closest.undiscoveredCount) {
+      closest = card;
+    }
+  }
+  if (!closest) return null;
+
+  const chapters = buildRecipeChapters();
+  if (chapters.length === 0) return null;
+  const countDex = menuCountableDex(dex, shop);
+  const isShop = activeProgressionModel().id === "shop";
+  // Focus on the first stage/chapter that still has undeveloped menus (in shop mode all DM-A / DM-B targets sit in stage 1 見習い).
+  const targetChapter =
+    chapters.find((ch) => {
+      const p = chapterProgress(ch, countDex);
+      return p.discovered < p.total;
+    }) ?? chapters[0];
+  const progress = chapterProgress(targetChapter, countDex);
+  const stageRemaining = Math.max(0, progress.total - progress.discovered);
+  const progressPercent = progress.total > 0 ? Math.min(100, Math.round((progress.discovered / progress.total) * 100)) : 0;
+
+  return {
+    stageTitleJa: isShop ? stageTitle(targetChapter.chapter) : targetChapter.titleJa,
+    developedCount: progress.discovered,
+    stageTotal: progress.total,
+    stageRemaining,
+    progressPercent,
+    nextUnlock: {
+      missionId: closest.missionId,
+      titleJa: closest.titleJa,
+      totalTargets: closest.totalTargets,
+      undiscoveredCount: closest.undiscoveredCount,
+    },
+  };
 }
 
 export interface DinnerShortageView {

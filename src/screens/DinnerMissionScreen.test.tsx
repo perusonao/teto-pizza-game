@@ -47,6 +47,10 @@ describe("Mission Select privacy", () => {
   it("with only margherita discovered, no other recipe's name, description or id is anywhere in the DOM", () => {
     const { container } = renderScreen(["margherita"], {});
     expect(screen.getAllByText(/あと3種類のピザを発見すると解放/)).toHaveLength(2);
+    expect(screen.getAllByText("作るピザ")).toHaveLength(2);
+    expect(screen.getAllByText("解放条件")).toHaveLength(2);
+    expect(screen.getByTestId("dinner-locked-progress")).toBeInTheDocument();
+    expect(screen.getByTestId("dinner-next-unlock-pill")).toHaveTextContent("あと3種類で特別注文 1が解放");
     const dom = domStrings(container);
     for (const r of RECIPES.filter((x) => x.id !== "margherita")) {
       expect(dom, r.id).not.toContain(r.nameJa);
@@ -61,12 +65,18 @@ describe("Mission Select privacy", () => {
   it("DM-A unlocked lists its names; DM-B stays anonymous", () => {
     const { container } = renderScreen(DM_A_IDS, {});
     expect(screen.getByRole("button", { name: /特別注文 1/ })).toHaveTextContent("ブレックファストピザ");
+    expect(screen.getByTestId("dinner-next-unlock-pill")).toHaveTextContent("あと2種類で特別注文 2が解放");
     const dom = domStrings(container);
     for (const id of ["melanzane-pizza", "parmigiana-pizza"]) {
       const r = RECIPES.find((x) => x.id === id)!;
       expect(dom).not.toContain(r.nameJa);
       expect(dom).not.toContain(id);
     }
+  });
+
+  it("hides the locked progress panel when every mission is unlocked", () => {
+    renderScreen([...DM_A_IDS, "melanzane-pizza", "parmigiana-pizza"], {});
+    expect(screen.queryByTestId("dinner-locked-progress")).toBeNull();
   });
 });
 

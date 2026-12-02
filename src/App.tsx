@@ -1537,6 +1537,7 @@ function App() {
       {screen === "DINNER" && (
         <DinnerMissionScreen
           dex={state.dex}
+          shop={state.shop}
           isOnMenu={dinnerInputs.isOnMenu}
           ownedIngredientIds={state.ownedIngredientIds}
           inventory={state.inventory}

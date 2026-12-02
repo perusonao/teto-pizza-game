@@ -9,6 +9,7 @@ import {
   DINNER_PREVIEW_MINIMUM_STARS_PLACEHOLDER,
   dinnerAttemptCopy,
   dinnerLastPizzaLabel,
+  dinnerLockedProgressView,
   dinnerStarGap,
   dinnerMissionCardView,
   dinnerReadiness,
@@ -77,6 +78,49 @@ describe("dinnerMissionCardView (privacy)", () => {
       "ブレックファストピザ",
       "フンギ",
     ]);
+  });
+});
+
+describe("dinnerLockedProgressView (Issue #965)", () => {
+  it("returns null once every mission card is unlocked", () => {
+    const dex = dexOf([...DM_A_IDS, "melanzane-pizza", "parmigiana-pizza"]);
+    const cards = [dinnerMissionCardView(DM_A, dex), dinnerMissionCardView(DM_B, dex)];
+    expect(dinnerLockedProgressView(cards, dex)).toBeNull();
+  });
+
+  it("picks the closest locked mission (tie-broken by order) and leaks no recipe identity", () => {
+    const dex = dexOf(["margherita", "funghi", "bismarck", "marinara", "pepperoni"]);
+    const cards = [dinnerMissionCardView(DM_A, dex), dinnerMissionCardView(DM_B, dex)];
+    const progress = dinnerLockedProgressView(cards, dex);
+    expect(progress).not.toBeNull();
+    expect(progress!.nextUnlock).toEqual({
+      missionId: "dm-a",
+      titleJa: "特別注文 1",
+      totalTargets: 4,
+      undiscoveredCount: 1,
+    });
+    expect(progress!.developedCount).toBe(5);
+    expect(progress!.stageTotal).toBe(12);
+    expect(progress!.stageRemaining).toBe(7);
+    expect(progress!.progressPercent).toBe(42);
+    expect(progress!.stageTitleJa).toBe("見習い");
+    const json = JSON.stringify(progress);
+    for (const r of RECIPES) {
+      expect(json, r.id).not.toContain(r.id);
+      expect(json, r.id).not.toContain(r.nameJa);
+    }
+  });
+
+  it("switches nextUnlock to 特別注文 2 when 特別注文 1 is already unlocked", () => {
+    const dex = dexOf(DM_A_IDS);
+    const cards = [dinnerMissionCardView(DM_A, dex), dinnerMissionCardView(DM_B, dex)];
+    const progress = dinnerLockedProgressView(cards, dex);
+    expect(progress?.nextUnlock).toEqual({
+      missionId: "dm-b",
+      titleJa: "特別注文 2",
+      totalTargets: 4,
+      undiscoveredCount: 2,
+    });
   });
 });
 
