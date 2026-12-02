@@ -67,6 +67,7 @@
 | `src/state/pizzaSalad.hintFlow.test.ts` | 2種ソース塗布後に `SAUCE` 上で `SAUCE_DONE_HINT` を保ち、`CONFIRM_MAKING_STEP` で `CHEESE` に進むと「モッツァレラをのせてみよう！」へ遷移する検証へ追随。 |
 | `src/screens/GameScreen.hintButton938.test.tsx` | `CHEESE` / `TOPPING` で未配置時は「ヒント」有効→詳細文表示→無効、各工程の必須材料配置済み時は初期無効となるテストへ追随し、#938 不変条件マトリクスに `allDone` 状態を追加（計 73 件）。 |
 | `src/data/finishHint.test.ts` | 自由調理 `FINISH` の詳細文が「次へ」を含まず「完成」を含むアサーションを追加。 |
+| `src/state/sauceB1.singleSource.golden.test.ts` | 凍結済み B1 ゴールデン JSON は未編集のまま、`end.hint` を新しい工程分離 `buildHintLine` と厳密照合したうえで `state` ハッシュのヒント項目のみ FIN-E2（#604）と同じ方式で正規化（551 件全 PASS）。 |
 | `e2e/hint-button-938.spec.ts` | 既存 E2E を全工程（DOUGH → SAUCE 塗布後非リーク → CHEESE 通常/詳細/配置後非リーク → TOPPING 通常/詳細/焼く準備完了）の検証へ拡張し、ソース未塗布でチーズへ進んでもチーズ文言・詳細文が出る回帰テストを追加。 |
 
 ## テスト結果（ローカル）

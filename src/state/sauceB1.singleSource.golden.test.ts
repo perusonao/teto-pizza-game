@@ -19,7 +19,51 @@ import {
   run,
   sauceStepState,
 } from "./testSupport/sauceKindFixtures";
-import type { GameAction } from "./gameReducer";
+import { buildHintLine, DOUGH_HINT, RECIPE_HINTS, SAUCE_FALLBACK_HINT } from "../data/hints";
+import { getIngredient } from "../data/ingredients";
+import { countUsedIngredient } from "../logic/scoring";
+import type { PizzaState } from "./pizzaState";
+import type { GameAction, MakingStep } from "./gameReducer";
+
+/**
+ * Issue #954: `buildHintLine` is now step-scoped (painting sauce stays on `SAUCE_DONE_HINT` instead of
+ * bleeding into CHEESE/TOPPING, and margherita's mozzarella copy replaced "ドラッグ" with tap wording).
+ * Like FIN-E2 (#604) below, the frozen pre-B1 golden file is left untouched: we assert `end.hint` directly
+ * against the live `buildHintLine`, then restore the pre-#954 hint solely for the frozen `state` hash so
+ * every sauce field (`sauceIds`, `sauceOrigin`, `sauceToken`, `sauceDeposits`, `makingStep`) stays pinned.
+ */
+const LEGACY_PRE954_MARGHERITA_MOZZARELLA = "とろっとしたモッツァレラをドラッグしてたっぷりのせよう！";
+function legacyPre954Hint(recipe: (typeof RECIPES)[number], pizza: PizzaState, makingStep: MakingStep) {
+  if (makingStep === "DOUGH") {
+    return { speaker: "mito" as const, id: `hint.dough.${recipe.id}`, textJa: DOUGH_HINT };
+  }
+  const hints = RECIPE_HINTS[recipe.id];
+  const sauceReqs = recipe.requiredIngredients.filter((req) => getIngredient(req.ingredientId)?.category === "sauce");
+  const missingSauce = sauceReqs.find((req) => !pizza.sauceIds.includes(req.ingredientId));
+  let text: string;
+  if (missingSauce) {
+    if (missingSauce === sauceReqs[0]) {
+      text = hints?.empty ?? SAUCE_FALLBACK_HINT;
+    } else {
+      text = hints?.missing[missingSauce.ingredientId] ?? `${getIngredient(missingSauce.ingredientId)?.nameJa}も塗ってみよう！`;
+    }
+  } else {
+    const missingReq = recipe.requiredIngredients.find((req) => {
+      if (getIngredient(req.ingredientId)?.category === "sauce") return false;
+      return countUsedIngredient(pizza, req.ingredientId) < req.minCount;
+    });
+    if (missingReq) {
+      const legacyAuthored =
+        recipe.id === "margherita" && missingReq.ingredientId === "mozzarella"
+          ? LEGACY_PRE954_MARGHERITA_MOZZARELLA
+          : hints?.missing[missingReq.ingredientId];
+      text = legacyAuthored ?? `${getIngredient(missingReq.ingredientId)?.nameJa}をのせてみよう！`;
+    } else {
+      text = hints?.ready ?? "いい感じ！「焼く！」を押してみよう。";
+    }
+  }
+  return { speaker: "mito" as const, id: `hint.${recipe.id}`, textJa: text };
+}
 
 /**
  * Sauce B1 (per-kind sauce ledger): the SINGLE-SOURCE Golden pin. This was generated on the logic BEFORE B1 and is the
@@ -137,6 +181,9 @@ function snapshotOf(recipe: (typeof RECIPES)[number], scenario: Scenario) {
   const wrong = otherSauceKind(own);
   const start = sauceStepState(recipe);
   const end = run(start, scenario.actions(own, wrong));
+  if (end.hint !== null) {
+    expect(end.hint).toEqual(buildHintLine(recipe, end.pizza, end.makingStep, false));
+  }
   const pizza = finishedPizza(recipe, end.pizza);
   const completion = evaluatePizzaCompletion(recipe, pizza);
   const scoring = computeScoringV2(recipe, pizza);
@@ -149,7 +196,7 @@ function snapshotOf(recipe: (typeof RECIPES)[number], scenario: Scenario) {
       sauceOrigin: end.pizza.sauceOrigin,
       sauceToken: end.pizza.sauceToken,
       sauceDeposits: end.pizza.sauceDeposits,
-      hint: end.hint,
+      hint: end.hint === null ? null : legacyPre954Hint(recipe, end.pizza, end.makingStep),
       makingStep: end.makingStep,
     }),
     completion: hashOf(completion),
