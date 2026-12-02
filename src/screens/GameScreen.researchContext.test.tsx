@@ -260,17 +260,16 @@ describe("Research UX Phase 1 in PREPARE", () => {
     await waitFor(() => expect(document.activeElement).toBe(screen.getByRole("button", { name: /試作ノートを見る/ })));
   });
 
-  // PR #390 Codex P2 (moved): the notebook is modal for the keyboard / assistive technology too.
-  it("Hint sheet -> 試作ノート: while the notebook is open the Hint sheet behind it is inert; closing removes the inert", () => {
+  // Issue #969: only one modal dialog exists at a time; opening the notebook replaces the Hint sheet.
+  it("Hint sheet -> 試作ノート: opening replaces the Hint dialog and closing restores it", () => {
     renderAt({ ...researchRound(), hintSheetOpen: true });
-    const sheet = document.querySelector(".hint-sheet")!;
-    expect(sheet.hasAttribute("inert")).toBe(false);
+    expect(screen.getAllByRole("dialog")).toHaveLength(1);
     fireEvent.click(screen.getByRole("button", { name: /試作ノートを見る/ }));
     const notebook = screen.getByRole("dialog", { name: /試作ノート/ });
-    expect(sheet.hasAttribute("inert")).toBe(true);
-    expect(notebook.closest("[inert]")).toBeNull();
-    expect(sheet.contains(notebook)).toBe(false);
+    expect(screen.getAllByRole("dialog")).toEqual([notebook]);
+    expect(document.querySelector(".hint-sheet")).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: /もどる/ }));
-    expect(sheet.hasAttribute("inert")).toBe(false);
+    expect(screen.getAllByRole("dialog")).toHaveLength(1);
+    expect(screen.getByRole("dialog", { name: /ヒント/ })).toBeInTheDocument();
   });
 });

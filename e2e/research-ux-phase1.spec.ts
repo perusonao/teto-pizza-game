@@ -148,6 +148,8 @@ test("Research UX Phase 1: PREPARE guidance / notebook / hint label -> RESULT no
   await expect(dialog.locator("[data-hint-research]")).toContainText("🔎 研究中 ？？？ピザ");
   expect(await dialog.locator("[data-hint-research], [data-hint-research-details]").allInnerTexts().then((t) => t.join(" "))).not.toMatch(ORACLE);
   await expectNoOverflow(page, "hint sheet");
+  const hintBox = (await dialog.boundingBox())!;
+  expect(page.viewportSize()!.height - (hintBox.y + hintBox.height), "hint sheet bottom breathing room").toBeGreaterThanOrEqual(12);
   await shot(page, "p1-03-hint-label");
 
   // P1-c: the 試作ノート entry of the sheet (read-only, session notebook; empty on the first attempt), focus returns to it
@@ -159,22 +161,22 @@ test("Research UX Phase 1: PREPARE guidance / notebook / hint label -> RESULT no
   await expect(notebook.locator("[data-trial-notebook-empty]")).toBeVisible();
   await expectNoOverflow(page, "PREPARE notebook");
   await shot(page, "p1-02-prepare-notebook");
-  // PR #390 Codex P2, as far as the Hint sheet path goes: while the notebook is open the Hint sheet under it is inert, so Tab /
-  // Shift+Tab can never land in the sheet behind it, and the notebook itself keeps the focus on first open.
-  await expect(page.locator(".hint-sheet[inert]")).toHaveCount(1);
-  const inSheetBehind = () => page.evaluate(() => !!document.activeElement?.closest(".hint-sheet"));
+  // Issue #969: the notebook replaces the Hint dialog instead of stacking a second dialog over it.
+  await expect(dialog).toHaveCount(0);
+  await expect(page.getByRole("dialog")).toHaveCount(1);
+  const inHiddenHint = () => page.evaluate(() => !!document.activeElement?.closest(".hint-sheet"));
   for (let i = 0; i < 4; i += 1) {
     await page.keyboard.press("Shift+Tab");
-    expect(await inSheetBehind(), `Shift+Tab #${i + 1} never lands in the inert Hint sheet`).toBe(false);
+    expect(await inHiddenHint(), `Shift+Tab #${i + 1} never lands in the hidden Hint sheet`).toBe(false);
     await page.keyboard.press("Tab");
-    expect(await inSheetBehind(), `Tab #${i + 1} never lands in the inert Hint sheet`).toBe(false);
+    expect(await inHiddenHint(), `Tab #${i + 1} never lands in the hidden Hint sheet`).toBe(false);
   }
   await expect(notebook).toBeVisible();
-  await expect(dialog).toHaveCount(1);
   await notebook.getByRole("button", { name: /もどる/ }).click();
   await expect(notebook).toHaveCount(0);
+  await expect(dialog).toHaveCount(1);
+  await expect(page.getByRole("dialog")).toHaveCount(1);
   await expect(entry).toBeFocused();
-  await expect(page.locator(".hint-sheet[inert]")).toHaveCount(0); // the sheet works again
   await dialog.getByRole("button", { name: "閉じる" }).click();
   await expect(dialog).toHaveCount(0);
   await expect(bar(page).getByRole("button", { name: "ヒント" })).toBeEnabled(); // controls work again

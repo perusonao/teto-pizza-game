@@ -294,24 +294,22 @@ export function HintSheet({
 
   return (
     <div className="hint-sheet__backdrop" role="presentation" onClick={onClose}>
-      <section
-        className={`hint-sheet${view.kind === "SELECTABLE" ? " hint-sheet--u3" : ""}`}
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby={titleId}
-        data-hint-kind={view.kind}
-        data-hint-ladder={shopBody ? "shop" : ladder ? "hint5" : ladderClosed ? "hint5-closed" : undefined}
-        // Notebook N1: while the notebook is over this sheet nothing underneath may take focus or a keypress
-        // (Shift+Tab / Enter / Escape would otherwise act on the Hint behind it).
-        inert={notebookOpen || undefined}
-        onClick={(event) => event.stopPropagation()}
-        onKeyDown={(event) => {
-          if (event.key === "Escape") {
-            event.stopPropagation();
-            onClose();
-          }
-        }}
-      >
+      {!notebookOpen && (
+        <section
+          className={`hint-sheet${view.kind === "SELECTABLE" ? " hint-sheet--u3" : ""}`}
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby={titleId}
+          data-hint-kind={view.kind}
+          data-hint-ladder={shopBody ? "shop" : ladder ? "hint5" : ladderClosed ? "hint5-closed" : undefined}
+          onClick={(event) => event.stopPropagation()}
+          onKeyDown={(event) => {
+            if (event.key === "Escape") {
+              event.stopPropagation();
+              onClose();
+            }
+          }}
+        >
         <div className="hint-sheet__header">
           <h2 id={titleId} className="hint-sheet__title">
             {"\u{1F4A1}"} ヒント
@@ -473,8 +471,12 @@ export function HintSheet({
             )}
           </div>
         )}
-      </section>
-      {/* Rendered beside (not inside) the sheet: the sheet's own transform would re-anchor a fixed child. */}
+        </section>
+      )}
+      {/* Issue #969: replace the Hint dialog while the notebook is open. Keeping two modal
+          dialogs in the DOM made the notebook look stacked over the Hint and exposed two
+          dialog landmarks to assistive technology. The Hint component (and its purchase
+          state) stays mounted, so returning restores the same sheet without changing logic. */}
       {notebookOpen && <TrialNotebookSheet entries={notebook} onBack={closeNotebook} researchLabelJa={researchLabelJa} researchBoard={researchBoard} />}
     </div>
   );
