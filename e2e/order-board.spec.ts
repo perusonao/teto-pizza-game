@@ -104,7 +104,7 @@ test.describe("注文ボード (shop model)", () => {
     const first = page.locator(".shop-item").first();
     await expect(first).toHaveAttribute("data-ingredient-id", "mushroom");
     await expect(first).toHaveAttribute("data-order-need", "true");
-    await first.getByRole("button", { name: "仕入れる" }).click();
+    await first.getByRole("button", { name: "買う" }).click();
     await page.getByRole("button", { name: "閉じる" }).click();
 
     // Back on the board, funghi can start now.

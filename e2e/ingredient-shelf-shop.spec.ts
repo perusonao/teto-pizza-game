@@ -136,7 +136,7 @@ test.describe("Shop shelf tabs (two tiers)", () => {
     await tapIn(page, MAJOR, "具材");
     await tapIn(page, FAMILY, "野菜・きのこ系");
     await expect(page.locator(".shop-item")).toHaveCount(1);
-    await page.getByRole("button", { name: "仕入れる" }).click();
+    await page.getByRole("button", { name: "買う" }).click();
     await expect(page.locator(".shop-item__restock-button")).toHaveCount(1); // NEW -> OWNED row stays visible
     const after = await page.evaluate((k) => JSON.parse(localStorage.getItem(k)!), SAVE_KEY);
     expect(after.ownedIngredientIds).toContain("mushroom");

@@ -86,7 +86,7 @@ test.describe("Shop buttons and sticky tabs (#455)", () => {
 
   test("P2-1: purchase and refill still work, and a short balance still shows 「あと N Pitz たりません」", async ({ page }) => {
     await openShop(page, 999);
-    await page.locator('.shop-item[data-ingredient-id="pepperoni"]').getByRole("button", { name: "仕入れる" }).click();
+    await page.locator('.shop-item[data-ingredient-id="pepperoni"]').getByRole("button", { name: "買う" }).click();
     await expect(page.locator('.shop-item[data-ingredient-id="pepperoni"]')).toHaveAttribute("data-shop-state", "OWNED");
     await expect(page.locator(".shop-overlay__balance")).toContainText("919 Pitz");
     const oil = page.locator('.shop-item[data-ingredient-id="olive-oil"]');
@@ -97,7 +97,7 @@ test.describe("Shop buttons and sticky tabs (#455)", () => {
     // A short balance: the button is disabled and the row says how much is missing (unchanged copy).
     await openShop(page, 70);
     const anchovy = page.locator('.shop-item[data-ingredient-id="anchovy"]');
-    await expect(anchovy.getByRole("button", { name: "仕入れる" })).toBeDisabled();
+    await expect(anchovy.getByRole("button", { name: "買う" })).toBeDisabled();
     await expect(anchovy.locator(".shop-item__shortfall")).toHaveText(/あと \d+ Pitz たりません/);
     await expect(page.locator(".shop-item__shortfall").first()).toBeVisible();
   });

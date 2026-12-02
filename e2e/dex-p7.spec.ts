@@ -119,13 +119,13 @@ test.describe("Phase 4 UI P7: shop-mode Dex redesign", () => {
       await noOverflow(page, `Dex tab ${tabLabel}`);
     }
 
-    // 5. Vocabulary: 「食材を仕入れると作れるかも」 & 「食材を仕入れる」 CTA opens the Shop overlay.
+    // 5. Vocabulary (Issue #972): 「市場で買うと作れるかも」 & 「市場で買う」 CTA opens the Shop overlay.
     await page.getByRole("tab", { name: /^見習い/ }).click();
     await expect(page.locator(".dex-overlay")).not.toContainText("お店の材料で作れるかも");
     await expect(page.locator(".dex-overlay")).not.toContainText("お店を見る");
     const shopSlot = page.locator('[data-dex-state="KNOWN_BUT_MISSING_MATERIAL"]').first();
-    await expect(shopSlot).toContainText("食材を仕入れると作れるかも");
-    await shopSlot.getByRole("button", { name: "食材を仕入れる" }).click();
-    await expect(page.getByRole("heading", { name: /食材を仕入れる/ })).toBeVisible();
+    await expect(shopSlot).toContainText("市場で買うと作れるかも");
+    await shopSlot.getByRole("button", { name: "市場で買う" }).click();
+    await expect(page.getByRole("heading", { name: /市場/ })).toBeVisible();
   });
 });

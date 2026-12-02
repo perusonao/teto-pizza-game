@@ -143,11 +143,11 @@ test.describe("Discovery Ladder Shop (I4b)", () => {
     await expectNoHorizontalOverflow(page, "Shop NEW");
 
     // First pack: -60 Pitz (the label), +10 stock.
-    await egg.getByRole("button", { name: "仕入れる" }).click();
+    await egg.getByRole("button", { name: "買う" }).click();
     await expect(egg).toHaveAttribute("data-shop-state", "OWNED");
     await expect(egg).toContainText("在庫 10");
     await expect(egg).toContainText(/補充 .*30 Pitz/);
-    await expect(page.locator(".shop-overlay__feedback")).toContainText("たまごを仕入れました！");
+    await expect(page.locator(".shop-overlay__feedback")).toContainText("たまごを買いました！");
     await expect(page.locator(".shop-overlay__balance")).toContainText(`${pitzAfterMargherita - 60} Pitz`);
     const afterBuy = await readSave(page);
     expect(afterBuy.pitzBalance).toBe(pitzAfterMargherita - 60);
@@ -327,7 +327,7 @@ test.describe("Discovery Ladder Shop (I4b)", () => {
     await openHome(page);
     await openShopFromHome(page);
     const egg = shopRow(page, "egg");
-    await expect(egg.getByRole("button", { name: "仕入れる" })).toBeDisabled();
+    await expect(egg.getByRole("button", { name: "買う" })).toBeDisabled();
     await expect(egg).toContainText("あと 15 Pitz たりません");
     await expectFullyVisible(page, '.shop-item[data-ingredient-id="egg"] .shop-item__shortfall', "shortfall line");
     expect((await readSave(page)).pitzBalance).toBe(45);
