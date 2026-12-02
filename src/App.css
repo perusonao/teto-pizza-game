@@ -4126,6 +4126,22 @@
   z-index: 1;
 }
 
+/* Phase 4 UI P4 (shop model): the centre of the hero is the current stage's shop picture (portrait art with てっちゃん
+   full-body), framed like the portraits beside it. Same height as the old Teto portrait (176px); the art's empty top / bottom
+   margin is trimmed with a 4:5 crop so the shop and てっちゃん stay large. */
+.home-hero__shop {
+  height: 176px;
+  aspect-ratio: 4 / 5;
+  object-fit: cover;
+  object-position: 50% 30%;
+  border-radius: 16px;
+  border: 4px solid #fff3df;
+  background: #f6ead3;
+  box-shadow: 0 6px 14px rgba(0, 0, 0, 0.35);
+  margin-bottom: -2px;
+  z-index: 1;
+}
+
 .home-hero__sidekick {
   width: 84px;
   height: 84px;
@@ -9871,6 +9887,10 @@ p.hint-sheet__step {
 
 .home-screen--tabbed .home-hero__teto {
   width: clamp(72px, calc(100cqh + 2px), 176px);
+  height: clamp(72px, calc(100cqh + 2px), 176px);
+}
+
+.home-screen--tabbed .home-hero__shop {
   height: clamp(72px, calc(100cqh + 2px), 176px);
 }
 
