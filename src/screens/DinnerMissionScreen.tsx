@@ -1,18 +1,22 @@
 import { useState } from "react";
 import { shopCopy } from "../logic/progression/shopCopy";
+import type { ShopProgressState } from "../logic/progression/shopProgress";
 import type { QualityStars } from "../logic/scoring";
 import { DINNER_MISSIONS, type DinnerMenuMembership, type DinnerMissionDefinition } from "../mission/dinner/dinnerMission";
 import type { DexState } from "../state/dex";
 import type { InventoryState } from "../state/inventory";
 import {
+  dinnerLockedProgressView,
   dinnerMissionCardView,
   dinnerReadiness,
   formatDinnerClock,
+  type DinnerLockedProgressView,
   type DinnerMissionCardView,
 } from "../state/dinnerView";
 
 interface DinnerMissionScreenProps {
   dex: DexState;
+  shop?: ShopProgressState;
   isOnMenu?: DinnerMenuMembership;
   ownedIngredientIds: readonly string[];
   inventory: InventoryState;
@@ -34,6 +38,7 @@ interface DinnerMissionScreenProps {
  */
 export function DinnerMissionScreen({
   dex,
+  shop,
   isOnMenu,
   ownedIngredientIds,
   inventory,
@@ -46,6 +51,7 @@ export function DinnerMissionScreen({
 }: DinnerMissionScreenProps) {
   const [detailId, setDetailId] = useState<string | null>(null);
   const cards = missions.map((m) => dinnerMissionCardView(m, dex, isOnMenu));
+  const lockedProgress = dinnerLockedProgressView(cards, dex, shop);
   // Detail resolves from the same list the cards came from, so `missions` controls the whole screen.
   const detailMission = detailId ? missions.find((m) => m.missionId === detailId) : undefined;
   const detailCard = cards.find((c) => c.missionId === detailId);
@@ -77,7 +83,7 @@ export function DinnerMissionScreen({
           onOpenShop={onOpenShop}
         />
       ) : (
-        <div className="dinner-screen__body">
+        <div className={lockedProgress ? "dinner-screen__body dinner-screen__body--has-progress" : "dinner-screen__body"}>
           <p className="dinner-screen__lead">指定されたピザを、時間内に全部作ろう！</p>
           <ul className="dinner-mission-list">
             {cards.map((card) => (
@@ -86,6 +92,7 @@ export function DinnerMissionScreen({
               </li>
             ))}
           </ul>
+          {lockedProgress && <DinnerLockedProgressPanel progress={lockedProgress} />}
         </div>
       )}
     </div>
@@ -96,14 +103,27 @@ function DinnerMissionCard({ card, onOpen }: { card: DinnerMissionCardView; onOp
   if (!card.unlocked) {
     return (
       <div className="dinner-mission-card dinner-mission-card--locked" aria-disabled="true">
-        <span className="dinner-mission-card__title">
-          {"\u{1F512}"} {card.titleJa}
-        </span>
-        <span className="dinner-mission-card__count">ピザ {card.totalTargets} 種類</span>
-        <span className="dinner-mission-card__lock">{shopCopy(
-          `あと${card.undiscoveredCount}種類のピザを発見すると解放`,
-          `あと${card.undiscoveredCount}品メニュー開発すると解放`,
-        )}</span>
+        <div className="dinner-mission-card__head">
+          <span className="dinner-mission-card__title">
+            {"\u{1F512}"} {card.titleJa}
+          </span>
+          <span className="dinner-mission-card__status">未解放</span>
+        </div>
+        <div className="dinner-mission-card__specs">
+          <div className="dinner-mission-card__spec-row">
+            <span className="dinner-mission-card__spec-label">作るピザ</span>
+            <span className="dinner-mission-card__count">ピザ {card.totalTargets} 種類</span>
+          </div>
+          <div className="dinner-mission-card__spec-row dinner-mission-card__spec-row--lock">
+            <span className="dinner-mission-card__spec-label dinner-mission-card__spec-label--lock">解放条件</span>
+            <span className="dinner-mission-card__lock">
+              {shopCopy(
+                `あと${card.undiscoveredCount}種類のピザを発見すると解放`,
+                `あと${card.undiscoveredCount}品メニュー開発すると解放`,
+              )}
+            </span>
+          </div>
+        </div>
       </div>
     );
   }
@@ -116,6 +136,110 @@ function DinnerMissionCard({ card, onOpen }: { card: DinnerMissionCardView; onOp
       <span className="dinner-mission-card__targets">{card.targets.map((t) => t.nameJa).join("・")}</span>
       <span className="dinner-mission-card__cta">くわしく見る {"→"}</span>
     </button>
+  );
+}
+
+function DinnerLockedProgressPanel({ progress }: { progress: DinnerLockedProgressView }) {
+  const unit = shopCopy("種類", "品");
+  const heading = shopCopy("レシピ発見の進み具合", "メニュー開発の進み具合");
+  const stageCaption = shopCopy(`${progress.stageTitleJa}の進捗`, `${progress.stageTitleJa}のメニュー`);
+  const { nextUnlock } = progress;
+
+  return (
+    <section className="dinner-goal-area" aria-label={heading} data-testid="dinner-locked-progress">
+      <div className="dinner-progress-card">
+        <div className="dinner-progress-card__heading">
+          <svg className="dinner-progress-card__icon" viewBox="0 0 24 24" aria-hidden="true">
+            <path
+              d="M4 19h16M5 15l4-4 3 3 6-7"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2.2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
+            <path
+              d="M15 7h3v3"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2.2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
+          </svg>
+          <h2 className="dinner-progress-card__title">{heading}</h2>
+        </div>
+
+        <div className="dinner-progress-card__meta">
+          <strong className="dinner-progress-card__fraction">
+            {progress.developedCount} / {progress.stageTotal}
+            <span className="dinner-progress-card__unit">{unit}</span>
+          </strong>
+          <span className="dinner-progress-card__stage">{stageCaption}</span>
+        </div>
+
+        <div
+          className="dinner-progress-bar"
+          role="progressbar"
+          aria-valuenow={progress.developedCount}
+          aria-valuemin={0}
+          aria-valuemax={progress.stageTotal}
+          aria-label={`${stageCaption} ${progress.developedCount} / ${progress.stageTotal}${unit}`}
+        >
+          <div className="dinner-progress-bar__fill" style={{ width: `${progress.progressPercent}%` }} />
+        </div>
+
+        <p className="dinner-progress-card__next-pill" data-testid="dinner-next-unlock-pill">
+          <span aria-hidden="true">{"\u{2728}"}</span>{" "}
+          あと{nextUnlock.undiscoveredCount}
+          {unit}で{nextUnlock.titleJa}が解放
+        </p>
+      </div>
+
+      <div className="dinner-preview-card" data-testid="dinner-next-preview">
+        <div className="dinner-preview-card__emblem" aria-hidden="true">
+          <svg viewBox="0 0 64 64" className="dinner-preview-card__pizza-svg">
+            <circle cx="32" cy="32" r="28" fill="none" stroke="currentColor" strokeWidth="5" />
+            <circle cx="32" cy="32" r="20" fill="currentColor" opacity="0.22" />
+            <g stroke="#e6dfd1" strokeWidth="2.8" strokeLinecap="round">
+              <line x1="32" y1="7" x2="32" y2="57" />
+              <line x1="10.3" y1="19.5" x2="53.7" y2="44.5" />
+              <line x1="53.7" y1="19.5" x2="10.3" y2="44.5" />
+            </g>
+          </svg>
+        </div>
+        <div className="dinner-preview-card__content">
+          <p className="dinner-preview-card__title">次の解放：{nextUnlock.titleJa}</p>
+          <p className="dinner-preview-card__desc">
+            対象のピザを{shopCopy("発見", "メニュー開発")}すると解放！
+            <br />
+            時間内に {nextUnlock.totalTargets} 種類を完成させよう
+          </p>
+          <span className="dinner-preview-card__badge">
+            あと{nextUnlock.undiscoveredCount}
+            {unit}
+          </span>
+        </div>
+      </div>
+
+      <p className="dinner-progress-footer">
+        {progress.stageRemaining > 0 ? (
+          <>
+            <span aria-hidden="true">{"\u{1F355}"}</span> {progress.stageTitleJa}
+            {shopCopy("コンプリート", "メニュー完成")}まであと
+            <strong>
+              {progress.stageRemaining}
+              {unit}
+            </strong>
+            ！頑張ろう！
+          </>
+        ) : (
+          <>
+            <span aria-hidden="true">{"\u{1F355}"}</span> 新しいピザの{shopCopy("発見", "メニュー開発")}に挑戦しよう！
+          </>
+        )}
+      </p>
+    </section>
   );
 }
 
