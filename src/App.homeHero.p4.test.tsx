@@ -65,4 +65,16 @@ describe("P4 / #959 HOME hero (shop model): the shop picture follows the stage w
     expect(screen.queryByAltText("ミト")).toBeNull();
     expect(screen.queryByAltText("ブルー")).toBeNull();
   });
+
+  it("#966: consolidates rank badge and next-rank countdown in one rank panel and labels the research point pill", () => {
+    render(<App />);
+    const rankPanel = screen.getByTestId("home-rank-panel");
+    expect(rankPanel).toContainElement(screen.getByTestId("home-rank-badge"));
+    expect(rankPanel).toContainElement(screen.getByTestId("home-rank-next"));
+    expect(screen.getByTestId("home-rank-next")).toHaveTextContent("次のランクまで あと 15（駆け出し）");
+    const rpPill = screen.getByTestId("home-research-points");
+    expect(rankPanel).toContainElement(rpPill);
+    expect(rpPill).toHaveTextContent("🔬 研究 0");
+    expect(rpPill).toHaveAttribute("aria-label", expect.stringContaining("研究ポイント 0"));
+  });
 });

@@ -113,4 +113,39 @@ test.describe("P4 / #959 HOME hero: the shop picture follows the stage without d
     await expect(page.locator('img[alt="ミト"]')).toHaveCount(0);
     await expect(page.locator('img[alt="ブルー"]')).toHaveCount(0);
   });
+
+  test("#966 HOME priority: consolidated rank panel, labeled research pill, emphasized primary CTA and tighter hero margins", async ({ page }) => {
+    await open(page, saveAt(0));
+    const rankPanel = page.getByTestId("home-rank-panel");
+    await expect(rankPanel).toBeVisible();
+    await expect(rankPanel.getByTestId("home-rank-badge")).toContainText("見習い（屋台）");
+    await expect(rankPanel.getByTestId("home-rank-next")).toContainText("次のランクまで あと 15（駆け出し）");
+    await expect(rankPanel.getByTestId("home-research-points")).toHaveText("🔬 研究 0");
+
+    const metrics = await page.evaluate(() => {
+      const next = document.querySelector<HTMLElement>("[data-testid=home-rank-next]")!;
+      const remaining = document.querySelector<HTMLElement>(".home-status__next-remaining")!;
+      const order = document.querySelector<HTMLElement>(".home-action--order")!;
+      const research = document.querySelector<HTMLElement>(".home-action--research")!;
+      const hero = document.querySelector<HTMLElement>(".home-hero")!.getBoundingClientRect();
+      const img = document.querySelector<HTMLElement>("[data-testid=home-hero-shop]")!.getBoundingClientRect();
+      return {
+        nextFont: parseFloat(getComputedStyle(next).fontSize),
+        remainingFont: parseFloat(getComputedStyle(remaining).fontSize),
+        orderFont: parseFloat(getComputedStyle(order).fontSize),
+        researchFont: parseFloat(getComputedStyle(research).fontSize),
+        orderBorder: parseFloat(getComputedStyle(order).borderTopWidth),
+        researchBorder: parseFloat(getComputedStyle(research).borderTopWidth),
+        gapTop: img.top - hero.top,
+        gapBot: hero.bottom - img.bottom,
+      };
+    });
+
+    expect(metrics.nextFont).toBeGreaterThanOrEqual(13);
+    expect(metrics.remainingFont).toBeGreaterThanOrEqual(15);
+    expect(metrics.orderFont).toBeGreaterThan(metrics.researchFont);
+    expect(metrics.orderBorder).toBeGreaterThan(metrics.researchBorder);
+    expect(metrics.gapTop).toBeLessThanOrEqual(36);
+    expect(metrics.gapBot).toBeLessThanOrEqual(36);
+  });
 });

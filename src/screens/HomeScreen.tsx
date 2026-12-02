@@ -207,94 +207,106 @@ export function HomeScreen({
               : "お店の状態"
           }
         >
-          {/* Issue #959: 1-row consolidated status (評判 ★+number per Phase 4 Q3(c), Pitz with coin icon, メニュー with clipboard icon -> Dex). */}
-          <div className="home-status__row">
-            {shopStatus && (
-              <div className="home-status__rep">
-                <span className="home-status__rep-main home-reputation__value">
-                  <span className="home-status__star" aria-hidden="true">
-                    {"\u{2B50}"}
+          {/* Issue #959 + #966: unified status card — top 1-row KPIs (評判 ★+number, Pitz, メニュー -> Dex)
+              and a consolidated rank & research band underneath so rank title and next-rank countdown stay together. */}
+          <div className="home-status__card">
+            <div className="home-status__row">
+              {shopStatus && (
+                <div className="home-status__rep">
+                  <span className="home-status__rep-main home-reputation__value">
+                    <span className="home-status__star" aria-hidden="true">
+                      {"\u{2B50}"}
+                    </span>{" "}
+                    <span className="home-status__rep-label">評判</span>{" "}
+                    <strong>{shopStatus.reputation}</strong>
+                  </span>
+                </div>
+              )}
+              <div className="home-status__pitz" data-testid="home-info-pitz" aria-label={`Pitz残高 ${pitzBalance}`}>
+                <span className="home-status__icon" aria-hidden="true">
+                  {"\u{1FA99}"}
+                </span>{" "}
+                <strong className="home-status__pitz-value">{pitzBalance.toLocaleString()}</strong>{" "}
+                <span className="home-status__pitz-unit">Pitz</span>
+              </div>
+              {/* Phase 4 UI P5 (Q5(a)): the ピザ図鑑 opens from here; HOME has no separate Dex card any more. */}
+              <div className="home-status__menu" data-testid="home-info-menu">
+                <button
+                  type="button"
+                  className="home-status__dex-button"
+                  onClick={onOpenDex}
+                  aria-label={`ピザ図鑑を開く（メニュー ${discoveredCount}/${totalRecipes}${dexHasNew ? "、NEW" : ""}）`}
+                >
+                  <span className="home-status__menu-top">
+                    <span className="home-status__icon" aria-hidden="true">
+                      {"\u{1F4CB}"}
+                    </span>{" "}
+                    <span className="home-status__menu-label">メニュー</span>
                   </span>{" "}
-                  <span className="home-status__rep-label">評判</span>{" "}
-                  <strong>{shopStatus.reputation}</strong>
-                </span>
-                <span className="home-status__next home-reputation__next">
-                  {shopStatus.nextRank !== null ? (
-                    <>
-                      <span className="home-status__next-count">
-                        次のランクまで あと {shopStatus.nextRank.floor - shopStatus.reputation}
-                      </span>
-                      <span className="home-status__next-title">（{shopStatus.nextRank.title}）</span>
-                    </>
-                  ) : (
-                    "最高ランク"
+                  <strong
+                    className="home-status__menu-count"
+                    aria-label={`ピザ図鑑 メニュー ${discoveredCount} / ${totalRecipes}`}
+                  >
+                    {discoveredCount}/{totalRecipes}
+                  </strong>
+                  {dexHasNew && (
+                    <span className="home-menu__badge" aria-hidden="true">
+                      NEW
+                    </span>
                   )}
-                </span>
+                </button>
+              </div>
+            </div>
+
+            {(shopStatus || researchPointBalance !== null) && (
+              <div className="home-status__rank-panel" data-testid="home-rank-panel">
+                <div className="home-status__badges">
+                  {/* B案 Phase 2b (Owner 2026-11-26) + Issue #959/#966: rank pill badge + labeled research point pill. */}
+                  {shopStatus && (
+                    <span
+                      className="home-status__rank-badge home-reputation__chapter"
+                      data-testid="home-rank-badge"
+                      data-shop-rank={shopStatus.rank.level}
+                    >
+                      <span className="home-status__rank-flag" aria-hidden="true">
+                        {"\u{1F6A9}"}
+                      </span>{" "}
+                      {rankLabel(shopStatus.rank)}
+                    </span>
+                  )}
+                  {researchPointBalance !== null && (
+                    <span
+                      className="home-status__rp-pill"
+                      data-testid="home-research-points"
+                      aria-label={`${RESEARCH_POINTS_COPY.label} ${researchPointBalance}（${RESEARCH_POINTS_COPY.usable}）`}
+                      title={RESEARCH_POINTS_COPY.usable}
+                    >
+                      <span className="home-status__rp-icon" aria-hidden="true">
+                        {RESEARCH_POINTS_COPY.icon}
+                      </span>{" "}
+                      <span className="home-status__rp-label">研究</span>{" "}
+                      <strong className="home-status__rp-value">{researchPointBalance}</strong>
+                    </span>
+                  )}
+                </div>
+                {shopStatus && (
+                  <p className="home-status__next home-reputation__next" data-testid="home-rank-next">
+                    {shopStatus.nextRank !== null ? (
+                      <>
+                        <span className="home-status__next-prefix">次のランクまで</span>{" "}
+                        <strong className="home-status__next-remaining">
+                          あと {shopStatus.nextRank.floor - shopStatus.reputation}
+                        </strong>
+                        <span className="home-status__next-title">（{shopStatus.nextRank.title}）</span>
+                      </>
+                    ) : (
+                      <strong className="home-status__next-max">最高ランク</strong>
+                    )}
+                  </p>
+                )}
               </div>
             )}
-            <div className="home-status__pitz" data-testid="home-info-pitz" aria-label={`Pitz残高 ${pitzBalance}`}>
-              <span className="home-status__icon" aria-hidden="true">
-                {"\u{1FA99}"}
-              </span>{" "}
-              <strong className="home-status__pitz-value">{pitzBalance.toLocaleString()}</strong>{" "}
-              <span className="home-status__pitz-unit">Pitz</span>
-            </div>
-            {/* Phase 4 UI P5 (Q5(a)): the ピザ図鑑 opens from here; HOME has no separate Dex card any more. */}
-            <div className="home-status__menu" data-testid="home-info-menu">
-              <button
-                type="button"
-                className="home-status__dex-button"
-                onClick={onOpenDex}
-                aria-label={`ピザ図鑑を開く（メニュー ${discoveredCount}/${totalRecipes}${dexHasNew ? "、NEW" : ""}）`}
-              >
-                <span className="home-status__menu-top">
-                  <span className="home-status__icon" aria-hidden="true">
-                    {"\u{1F4CB}"}
-                  </span>{" "}
-                  <span className="home-status__menu-label">メニュー</span>
-                </span>{" "}
-                <strong
-                  className="home-status__menu-count"
-                  aria-label={`ピザ図鑑 メニュー ${discoveredCount} / ${totalRecipes}`}
-                >
-                  {discoveredCount}/{totalRecipes}
-                </strong>
-                {dexHasNew && (
-                  <span className="home-menu__badge" aria-hidden="true">
-                    NEW
-                  </span>
-                )}
-              </button>
-            </div>
           </div>
-
-          {(shopStatus || researchPointBalance !== null) && (
-            <div className="home-status__badges">
-              {/* B案 Phase 2b (Owner 2026-11-26) + Issue #959: rank pill badge below the 1-row status. */}
-              {shopStatus && (
-                <span
-                  className="home-status__rank-badge home-reputation__chapter"
-                  data-testid="home-rank-badge"
-                  data-shop-rank={shopStatus.rank.level}
-                >
-                  <span className="home-status__rank-flag" aria-hidden="true">
-                    {"\u{1F6A9}"}
-                  </span>{" "}
-                  {rankLabel(shopStatus.rank)}
-                </span>
-              )}
-              {researchPointBalance !== null && (
-                <span
-                  className="home-status__rp-pill"
-                  data-testid="home-research-points"
-                  aria-label={`${RESEARCH_POINTS_COPY.label} ${researchPointBalance}（${RESEARCH_POINTS_COPY.usable}）`}
-                  title={RESEARCH_POINTS_COPY.usable}
-                >
-                  {RESEARCH_POINTS_COPY.icon} {researchPointBalance}
-                </span>
-              )}
-            </div>
-          )}
         </section>
       )}
 

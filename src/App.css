@@ -9910,11 +9910,11 @@ p.hint-sheet__step {
   line-height: 1;
 }
 
-/* Consolidated 1-row status card + rank pill badge row underneath. */
+/* Consolidated status card (top KPI row + unified rank/research band underneath). */
 .home-status.home-reputation {
   flex: 0 0 auto;
   display: block;
-  margin: 10px 14px 0;
+  margin: 8px 14px 0;
   padding: 0;
   background: transparent;
   border: none;
@@ -9922,58 +9922,46 @@ p.hint-sheet__step {
   color: var(--teto-ink-brown);
 }
 
-.home-status__row {
-  display: grid;
-  grid-template-columns: minmax(0, 1.35fr) auto auto;
-  align-items: center;
-  gap: 6px;
-  padding: 8px 10px;
+.home-status__card {
   background: #fffdf7;
   border: 2px solid #dfc59c;
   border-radius: 16px;
   box-shadow: 0 2px 6px rgba(74, 46, 27, 0.08);
+  overflow: hidden;
+}
+
+.home-status__row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 10px;
 }
 
 .home-status__rep {
   display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 1px;
+  align-items: center;
   min-width: 0;
 }
 
 .home-status__rep-main {
   display: inline-flex;
   align-items: center;
-  gap: 3px;
-  font-size: 12.5px;
+  gap: 4px;
+  font-size: 13px;
   font-weight: 800;
   line-height: 1.15;
   white-space: nowrap;
 }
 
 .home-status__star {
-  font-size: 15px;
+  font-size: 16px;
   line-height: 1;
 }
 
 .home-status__rep-main strong {
-  font-size: 14.5px;
+  font-size: 16px;
   font-weight: 900;
-}
-
-.home-status__next.home-reputation__next {
-  margin: 0;
-  font-size: 9.5px;
-  font-weight: 700;
-  color: #8c5a2b;
-  line-height: 1.25;
-}
-
-.home-status__next-count,
-.home-status__next-title {
-  display: inline-block;
-  white-space: nowrap;
 }
 
 .home-status__pitz {
@@ -9981,7 +9969,7 @@ p.hint-sheet__step {
   align-items: baseline;
   justify-content: center;
   gap: 3px;
-  padding: 2px 7px;
+  padding: 2px 8px;
   border-left: 1.5px solid #eddcc0;
   white-space: nowrap;
 }
@@ -9992,13 +9980,13 @@ p.hint-sheet__step {
 }
 
 .home-status__pitz-value {
-  font-size: 15.5px;
+  font-size: 16px;
   font-weight: 900;
   line-height: 1.1;
 }
 
 .home-status__pitz-unit {
-  font-size: 10.5px;
+  font-size: 11px;
   font-weight: 800;
   color: #8c5a2b;
 }
@@ -10017,7 +10005,7 @@ p.hint-sheet__step {
   justify-content: center;
   gap: 1px;
   padding: 4px 8px;
-  min-height: 38px;
+  min-height: 36px;
   border: 1.5px solid #c9a679;
   border-radius: 12px;
   background: #fff7e6;
@@ -10049,59 +10037,127 @@ p.hint-sheet__step {
   right: -5px;
 }
 
+/* Issue #966: consolidated rank + research band so rank title and next-rank countdown stay together. */
+.home-status__rank-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding: 8px 10px 9px;
+  background: linear-gradient(180deg, #fff6df 0%, #ffefc9 100%);
+  border-top: 1.5px solid #edd9b4;
+}
+
 .home-status__badges {
   display: flex;
   align-items: center;
-  justify-content: center;
+  justify-content: space-between;
   gap: 8px;
-  margin-top: 8px;
+  margin-top: 0;
 }
 
 .home-status__rank-badge.home-reputation__chapter {
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  padding: 4px 14px;
+  padding: 3px 12px;
   border-radius: 999px;
-  background: #ffe8b6;
+  background: #ffe09a;
   color: var(--teto-ink-brown);
   border: 2px solid var(--teto-ink-brown);
-  font-size: 12.5px;
-  font-weight: 800;
+  font-size: 13px;
+  font-weight: 900;
   line-height: 1.25;
   box-shadow: 0 2px 0 rgba(74, 46, 27, 0.18);
   white-space: nowrap;
 }
 
 .home-status__rank-flag {
-  font-size: 12.5px;
+  font-size: 13px;
   line-height: 1;
 }
 
 .home-status__rp-pill {
   display: inline-flex;
   align-items: center;
-  gap: 3px;
-  padding: 4px 10px;
+  gap: 4px;
+  padding: 3px 10px;
   border-radius: 999px;
-  background: #fffcf5;
+  background: #fffdf7;
   color: var(--teto-ink-brown);
-  border: 1.5px solid #dfc59c;
+  border: 1.5px solid #d9be92;
   font-size: 12px;
   font-weight: 800;
   line-height: 1.25;
   white-space: nowrap;
 }
 
+.home-status__rp-icon {
+  font-size: 12.5px;
+  line-height: 1;
+}
+
+.home-status__rp-label {
+  font-size: 11.5px;
+  font-weight: 800;
+  color: #7c4d20;
+}
+
+.home-status__rp-value {
+  font-size: 13px;
+  font-weight: 900;
+  color: var(--teto-ink-brown);
+}
+
+.home-status__next.home-reputation__next {
+  margin: 0;
+  padding-left: 2px;
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 2px 3px;
+  font-size: 13.5px;
+  font-weight: 800;
+  color: #6b3d16;
+  line-height: 1.25;
+}
+
+.home-status__next-prefix,
+.home-status__next-remaining,
+.home-status__next-title,
+.home-status__next-max {
+  display: inline-block;
+  white-space: nowrap;
+}
+
+.home-status__next-remaining {
+  font-size: 16px;
+  font-weight: 900;
+  color: #b8460b;
+}
+
+.home-status__next-title {
+  margin-left: -4px;
+  font-size: 12.5px;
+  font-weight: 800;
+  color: #7c4d20;
+}
+
+.home-status__next-max {
+  font-size: 14px;
+  font-weight: 900;
+  color: #b8460b;
+}
+
 /* Full-width pale-cream stage hero for the 1024x640 (16:10) wide illustrations:
-   zero horizontal margins so the art spans the full viewport width; no bricks, no bubble, no dog icons. */
+   Issue #966 tightens the vertical margins around the hero and enlarges the stage slightly
+   (within the safe horizontal margin of all 5 illustrations) so the screen reads cohesively. */
 .home-screen--tabbed .home-hero.home-hero--stage {
-  flex: 1 1 244px;
+  flex: 1 1 256px;
   min-height: 112px;
   margin: 4px 0 0;
   padding: 0;
   border-radius: 0;
-  background: linear-gradient(180deg, rgba(254, 242, 222, 0) 0%, #fef2de 14%, #fef2de 86%, rgba(254, 242, 222, 0) 100%);
+  background: linear-gradient(180deg, rgba(254, 242, 222, 0) 0%, #fef2de 10%, #fef2de 90%, rgba(254, 242, 222, 0) 100%);
   box-shadow: none;
   display: flex;
   align-items: center;
@@ -10113,11 +10169,10 @@ p.hint-sheet__step {
 .home-screen--tabbed .home-hero__shop.home-hero__shop--stage {
   display: block;
   width: 100%;
-  height: auto;
+  height: 100%;
   max-width: 100%;
-  max-height: 100%;
-  aspect-ratio: 16 / 10;
-  object-fit: contain;
+  max-height: min(100%, calc(100cqi / 1.52));
+  object-fit: cover;
   object-position: center;
   border: none;
   border-radius: 0;
@@ -10125,41 +10180,73 @@ p.hint-sheet__step {
   box-shadow: none;
   margin-bottom: 0;
   -webkit-mask-image:
-    linear-gradient(90deg, transparent 0%, #000 1.5%, #000 98.5%, transparent 100%),
-    linear-gradient(180deg, transparent 0%, #000 4%, #000 96%, transparent 100%);
+    linear-gradient(90deg, transparent 0%, #000 1.2%, #000 98.8%, transparent 100%),
+    linear-gradient(180deg, transparent 0%, #000 3%, #000 97%, transparent 100%);
   -webkit-mask-composite: source-in;
   mask-image:
-    linear-gradient(90deg, transparent 0%, #000 1.5%, #000 98.5%, transparent 100%),
-    linear-gradient(180deg, transparent 0%, #000 4%, #000 96%, transparent 100%);
+    linear-gradient(90deg, transparent 0%, #000 1.2%, #000 98.8%, transparent 100%),
+    linear-gradient(180deg, transparent 0%, #000 3%, #000 97%, transparent 100%);
   mask-composite: intersect;
 }
 
-/* Soft rounded storybook 2x2 action grid + 特別注文 card on shop HOME. */
+/* Soft rounded storybook 2x2 action grid + 特別注文 card on shop HOME.
+   Issue #966: clear visual hierarchy — primary CTA 「注文を受ける」 stands out with heavier ink outline,
+   deeper 3D ledge + warm amber glow, richer sheen and bolder typography while the 3 secondary actions
+   soften slightly (preserving every P1 background-color token). */
 .home-screen--tabbed .home-cta-row.home-cta-row--grid {
   flex: 0 0 auto;
-  padding: 8px 14px 0;
-  gap: 11px;
+  padding: 6px 14px 0;
+  gap: 12px;
 }
 
 .home-screen--tabbed .home-cta-row--grid .cta-button {
-  min-height: 68px;
-  font-size: 16.5px;
+  min-height: 78px;
+  font-size: clamp(14px, 3.85vw, 15px);
+  font-weight: 800;
   border-radius: 18px;
-  border: 2.5px solid var(--teto-ink-brown);
-  box-shadow: 0 3px 0 rgba(74, 46, 27, 0.22);
+  border: 1.5px solid rgba(74, 46, 27, 0.44);
+  background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.34) 0%, rgba(255, 255, 255, 0.16) 100%);
+  box-shadow: 0 2px 0 rgba(74, 46, 27, 0.14);
 }
 
-.home-screen--tabbed .cta-button--primary:is(.home-action--order, .home-action--research) {
-  box-shadow: 0 3px 0 rgba(74, 46, 27, 0.26);
+.home-screen--tabbed .home-cta-row--grid .home-action--order {
+  position: relative;
+  padding-left: 6px;
+  padding-right: 6px;
+  font-size: clamp(15.5px, 4.35vw, 17px);
+  font-weight: 900;
+  letter-spacing: 0.01em;
+  border: 3px solid var(--teto-ink-brown);
+  background-image: linear-gradient(180deg, rgba(255, 252, 238, 0.32) 0%, rgba(255, 255, 255, 0) 48%, rgba(180, 74, 12, 0.18) 100%);
+  box-shadow:
+    inset 0 2px 0 rgba(255, 255, 255, 0.55),
+    0 5px 0 var(--teto-ink-brown),
+    0 9px 18px rgba(214, 112, 20, 0.36);
+  transform: translateY(-1px);
+}
+
+.home-screen--tabbed .home-cta-row--grid .home-action--order::after {
+  content: "\25B8";
+  margin-left: 3px;
+  font-size: 12.5px;
+  opacity: 0.85;
+}
+
+.home-screen--tabbed .home-cta-row--grid .home-action--order:active {
+  transform: translateY(2px);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.4),
+    0 2px 0 var(--teto-ink-brown),
+    0 4px 8px rgba(214, 112, 20, 0.28);
 }
 
 .home-screen--tabbed .home-menu {
   flex: 0 0 auto;
-  padding: 10px 14px 12px;
+  padding: 12px 14px 14px;
 }
 
 .home-screen--tabbed .home-menu__card--wide {
-  min-height: 64px;
+  min-height: 74px;
   border-radius: 16px;
 }
 
@@ -10177,22 +10264,26 @@ p.hint-sheet__step {
     margin-top: 5px;
   }
 
-  .home-status__row {
-    padding: 5px 8px;
+  .home-status__card {
     border-radius: 14px;
   }
 
+  .home-status__row {
+    padding: 4px 8px;
+  }
+
   .home-status__dex-button {
-    min-height: 32px;
+    min-height: 30px;
     padding: 2px 7px;
   }
 
-  .home-status__badges {
-    margin-top: 4px;
+  .home-status__rank-panel {
+    gap: 2px;
+    padding: 4px 8px 5px;
   }
 
   .home-status__rank-badge.home-reputation__chapter {
-    padding: 2px 11px;
+    padding: 2px 10px;
     font-size: 11.5px;
   }
 
@@ -10201,26 +10292,62 @@ p.hint-sheet__step {
     font-size: 11px;
   }
 
+  .home-status__rp-label {
+    font-size: 10.5px;
+  }
+
+  .home-status__rp-value {
+    font-size: 11.5px;
+  }
+
+  .home-status__next.home-reputation__next {
+    font-size: 12px;
+  }
+
+  .home-status__next-remaining {
+    font-size: 13.5px;
+  }
+
+  .home-status__next-title {
+    font-size: 11px;
+  }
+
   .home-screen--tabbed .home-hero.home-hero--stage {
     margin-top: 2px;
   }
 
+  .home-screen--tabbed .home-hero__shop.home-hero__shop--stage {
+    height: auto;
+    max-height: 100%;
+    aspect-ratio: 16 / 10;
+    object-fit: contain;
+  }
+
   .home-screen--tabbed .home-cta-row.home-cta-row--grid {
-    padding-top: 5px;
+    padding-top: 4px;
     gap: 7px;
   }
 
   .home-screen--tabbed .home-cta-row--grid .cta-button {
-    min-height: 48px;
-    font-size: 15px;
+    min-height: 46px;
+    font-size: 14px;
     border-radius: 15px;
+  }
+
+  .home-screen--tabbed .home-cta-row--grid .home-action--order {
+    font-size: 15.5px;
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.5),
+      0 3px 0 var(--teto-ink-brown),
+      0 5px 10px rgba(214, 112, 20, 0.3);
+    transform: none;
   }
 
   .home-screen--tabbed .home-menu {
     padding: 6px 14px 6px;
   }
 
-  .home-menu__card--wide {
+  .home-screen--tabbed .home-menu__card--wide {
     min-height: 44px;
     padding-top: 5px;
     padding-bottom: 5px;
@@ -10241,33 +10368,46 @@ p.hint-sheet__step {
   }
 
   .home-status.home-reputation {
-    margin-top: 4px;
-  }
-
-  .home-status__row {
-    padding: 4px 7px;
-  }
-
-  .home-status__badges {
     margin-top: 3px;
   }
 
+  .home-status__row {
+    padding: 3px 7px;
+  }
+
+  .home-status__rank-panel {
+    gap: 1px;
+    padding: 3px 7px 4px;
+  }
+
+  .home-status__next.home-reputation__next {
+    font-size: 11px;
+  }
+
+  .home-status__next-remaining {
+    font-size: 12.5px;
+  }
+
   .home-screen--tabbed .home-cta-row.home-cta-row--grid {
-    padding-top: 4px;
-    gap: 6px;
+    padding-top: 3px;
+    gap: 5px;
   }
 
   .home-screen--tabbed .home-cta-row--grid .cta-button {
-    min-height: 44px;
+    min-height: 42px;
+    font-size: 13.5px;
+  }
+
+  .home-screen--tabbed .home-cta-row--grid .home-action--order {
     font-size: 14.5px;
   }
 
   .home-screen--tabbed .home-menu {
-    padding: 5px 14px 5px;
+    padding: 4px 14px 4px;
   }
 
-  .home-menu__card--wide {
-    min-height: 40px;
+  .home-screen--tabbed .home-menu__card--wide {
+    min-height: 38px;
     padding-top: 4px;
     padding-bottom: 4px;
   }
