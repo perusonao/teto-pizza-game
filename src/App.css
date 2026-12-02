@@ -9975,3 +9975,164 @@ p.hint-sheet__step {
     padding-bottom: 8px;
   }
 }
+
+/* ---------- Phase 4 UI P7: shop-model Dex (group tabs, pizza thumbnails, silhouettes, masked descriptions) ---------- */
+.dex-overlay__tabs {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 4px;
+  padding: 8px 0 6px;
+  margin: 6px 0 6px;
+  background: var(--teto-ground-cream);
+  border-bottom: 1.5px solid #e6d5ae;
+}
+
+.dex-overlay__tab {
+  min-height: 44px;
+  padding: 5px 2px;
+  border-radius: 10px;
+  border: 1.5px solid #d9c59a;
+  background: #fff9ee;
+  color: #6b4226;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1px;
+  cursor: pointer;
+  font-family: inherit;
+}
+
+.dex-overlay__tab--active {
+  background: var(--teto-ink-brown);
+  color: var(--teto-ground-cream);
+  border-color: var(--teto-ink-brown);
+  box-shadow: 0 2px 5px rgba(74, 46, 27, 0.22);
+}
+
+.dex-overlay__tab--locked:not(.dex-overlay__tab--active) {
+  background: #f5ecdb;
+  color: #8c6e4c;
+  border-color: #dfd0b2;
+}
+
+.dex-overlay__tab-title {
+  font-size: 12px;
+  font-weight: 800;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
+.dex-overlay__tab-meta {
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 1.1;
+  opacity: 0.9;
+  white-space: nowrap;
+}
+
+.dex-card__head {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.dex-card__thumb {
+  flex: 0 0 auto;
+  padding-top: 2px;
+}
+
+.dex-card__thumb .pizza-thumbnail {
+  width: 56px;
+  height: 56px;
+  --thumb-piece-scale: 0.3;
+}
+
+.dex-card__head-text {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.dex-card--discovered h3 {
+  flex-wrap: wrap;
+  line-height: 1.3;
+}
+
+.dex-card__desc {
+  margin: 2px 0 0;
+  font-size: 12px;
+  line-height: 1.45;
+  color: #4a2e0a;
+}
+
+.dex-overlay--shop .dex-card--locked:not(.dex-card--technique) {
+  align-items: flex-start;
+  padding: 10px 12px;
+  gap: 10px;
+}
+
+.dex-overlay--shop .generic-pizza-silhouette {
+  flex: 0 0 56px;
+  width: 56px;
+  height: 56px;
+  margin-top: 2px;
+  background: radial-gradient(circle at 50% 50%, #7d6752 0 64%, #5d4836 66% 100%);
+  box-shadow: inset 0 2px 6px rgba(30, 18, 8, 0.32), 0 1px 2px rgba(74, 46, 27, 0.16);
+}
+
+.dex-overlay--shop .generic-pizza-silhouette__lock {
+  font-size: 18px;
+  filter: saturate(0.75) brightness(1.08);
+}
+
+.dex-overlay--shop .dex-card__lock-text {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.dex-overlay--shop .dex-card--locked.dex-card--tagged {
+  border-width: 1.5px;
+  border-color: #d9be8d;
+  background: #fdf6e8;
+}
+
+.dex-overlay--shop .dex-card--locked .dex-card__tag-cta--shop {
+  align-self: flex-start;
+  background: var(--teto-action-shop);
+  color: var(--teto-ink-brown);
+  border: 1.5px solid #7d9e4d;
+  padding: 6px 14px;
+  font-size: 12.5px;
+}
+
+.dex-card__masked-desc {
+  margin: 4px 0 2px;
+  font-size: 12px;
+  line-height: 1.45;
+  color: #5c4228;
+  overflow-wrap: anywhere;
+}
+
+.dex-card__masked-desc--research {
+  margin: 4px 0 6px;
+  padding: 6px 8px;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.72);
+  color: #364966;
+}
+
+.hint-sheet__masked-desc {
+  margin: 0 0 8px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: #fff9ee;
+  border: 1px solid #e6d5ae;
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: var(--teto-ink-brown);
+  overflow-wrap: anywhere;
+}
+

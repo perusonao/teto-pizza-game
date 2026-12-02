@@ -146,6 +146,7 @@ test.describe("B案 Phase 3d: research point hints (shop model)", () => {
     await page.getByRole("button", { name: /ピザ図鑑/ }).first().click();
     await page.waitForSelector(".dex-overlay");
     if (STRICT) {
+      await page.getByRole("tab", { name: /^一人前/ }).click();
       const fold = page.getByTestId("dex-shop-hint").filter({ hasText: "わかったこと 3" });
       await expect(fold).toHaveCount(1);
       await fold.locator("summary").click();

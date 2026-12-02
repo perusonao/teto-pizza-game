@@ -125,7 +125,11 @@ describe("the Dex under the shop model", () => {
   it("every recipe of an open stage (developed or not) has a hint fold; a closed stage has none", () => {
     dex({ reputation: 0, researchPointsEarned: 3 });
     // Stage 1 is open (12 recipes), stages 2..5 are closed.
-    expect(screen.getAllByTestId("dex-shop-hint")).toHaveLength(12);
+    const counts = screen.getAllByRole("tab").map((tab) => {
+      fireEvent.click(tab);
+      return screen.queryAllByTestId("dex-shop-hint").length;
+    });
+    expect(counts).toEqual([12, 0, 0, 0, 0]);
   });
 
   it("a fold's purchase echoes that slot's recipe; the summary counts what is known", () => {
