@@ -15,6 +15,8 @@ interface BakeOverlayProps {
   showJustBand?: boolean;
   /** Returns `false` when the take-out was refused (R8: the save could not take it). The needle then holds where it was taken out, so a retry
    *  submits the same value instead of a later, possibly burnt one. Any other return value (including none) is an accepted take-out. */
+  /** Issue #939: freezes the bake needle while an in-app overlay / leave-confirmation modal is open. */
+  paused?: boolean;
   onConfirm: (value: number) => void | boolean;
   onTick?: (value: number) => void;
 }
@@ -38,16 +40,22 @@ const CAPTION = "緑のゾーンで焼き上げよう！";
  * input lock. CONFIRM_BAKE still receives the raw 0..100 position; scoring is untouched.
  */
 
-export function BakeOverlay({ targetStart, targetEnd, showJustBand = false, onConfirm, onTick }: BakeOverlayProps) {
+export function BakeOverlay({ targetStart, targetEnd, showJustBand = false, paused = false, onConfirm, onTick }: BakeOverlayProps) {
   const [elapsed, setElapsed] = useState(0);
   const elapsedRef = useRef(0);
   const positionRef = useRef(0);
   // R8: set when a take-out was refused; the needle stays where the player took it out until the take-out is accepted.
   const heldRef = useRef(false);
+  const externalPausedRef = useRef(paused);
+  const syncPauseRef = useRef<() => void>(() => {});
   const onTickRef = useRef(onTick);
   useEffect(() => {
     onTickRef.current = onTick;
   });
+  useEffect(() => {
+    externalPausedRef.current = paused;
+    syncPauseRef.current();
+  }, [paused]);
 
   useEffect(() => {
     let raf = 0;
@@ -56,14 +64,15 @@ export function BakeOverlay({ targetStart, targetEnd, showJustBand = false, onCo
     // visible yet must stay paused), same as App.tsx's Cooking Time signals.
     let hidden = document.hidden;
     let blurred = false;
-    let paused = hidden;
+    let isPaused = hidden || externalPausedRef.current;
 
     function sync() {
-      const nextPaused = hidden || blurred;
+      const nextPaused = hidden || blurred || externalPausedRef.current;
       // Coming back from any pause: the next frame measures from "now", so time away is never counted.
-      if (paused && !nextPaused) last = performance.now();
-      paused = nextPaused;
+      if (isPaused && !nextPaused) last = performance.now();
+      isPaused = nextPaused;
     }
+    syncPauseRef.current = sync;
     function handleVisibility() {
       hidden = document.hidden;
       sync();
@@ -80,7 +89,7 @@ export function BakeOverlay({ targetStart, targetEnd, showJustBand = false, onCo
     function tick(now: number) {
       const dt = now - last;
       last = now;
-      if (!paused && !heldRef.current) {
+      if (!isPaused && !heldRef.current) {
         elapsedRef.current = Math.min(BAKE_DURATION_S, elapsedRef.current + clampBakeFrameDt(dt / 1000));
         positionRef.current = bakePositionAt(elapsedRef.current);
         setElapsed(elapsedRef.current);
@@ -94,6 +103,7 @@ export function BakeOverlay({ targetStart, targetEnd, showJustBand = false, onCo
     window.addEventListener("focus", handleFocus);
     raf = requestAnimationFrame(tick);
     return () => {
+      syncPauseRef.current = () => {};
       cancelAnimationFrame(raf);
       document.removeEventListener("visibilitychange", handleVisibility);
       window.removeEventListener("blur", handleBlur);

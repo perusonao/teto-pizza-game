@@ -647,6 +647,7 @@ describe("HOME/GAME separation (Issue #24)", () => {
   it("confirms before discarding an in-progress pizza when leaving GAME for HOME", async () => {
     seedBismarckUnlocked();
     const user = userEvent.setup();
+    const confirmSpy = vi.spyOn(window, "confirm");
     render(<App />);
     await user.click(screen.getByRole("button", { name: /ピザを作る/ }));
     await selectRecipeInPizzaSelect(user, "bismarck"); // Pizza Select -> GAME, already PREPARE (Finding C)
@@ -658,21 +659,29 @@ describe("HOME/GAME separation (Issue #24)", () => {
     await user.click(screen.getByRole("button", { name: /次へ/ }));
     expect(screen.getByRole("button", { name: /焼く/ })).toBeInTheDocument();
 
-    // Cancel: stays on GAME, PREPARE state untouched.
-    vi.spyOn(window, "confirm").mockReturnValueOnce(false);
+    // Cancel: opens in-app alertdialog (never window.confirm); 続ける stays on GAME with PREPARE untouched.
     await user.click(screen.getByRole("button", { name: /ホーム/ }));
+    expect(confirmSpy).not.toHaveBeenCalled();
+    const firstDialog = screen.getByRole("alertdialog");
+    expect(firstDialog).toHaveTextContent("ピザ作りを中断してホームに戻りますか？");
+    expect(firstDialog).toHaveTextContent("作りかけのピザは失われます。");
+    await user.click(within(firstDialog).getByRole("button", { name: "続ける" }));
+    expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
     expect(document.querySelector(".game-screen")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /焼く/ })).toBeInTheDocument();
 
     // Confirm: discards the round and returns to HOME.
-    vi.spyOn(window, "confirm").mockReturnValueOnce(true);
     await user.click(screen.getByRole("button", { name: /ホーム/ }));
+    const secondDialog = screen.getByRole("alertdialog");
+    await user.click(within(secondDialog).getByRole("button", { name: "ホームに戻る" }));
+    expect(confirmSpy).not.toHaveBeenCalled();
     expect(document.querySelector(".home-screen")).toBeInTheDocument();
   });
 
   it("Issue #453: confirms before leaving Guided POST_BAKE/CUT for HOME, and a confirmed exit resets the round", async () => {
     seedBismarckUnlocked();
     const user = userEvent.setup();
+    const confirmSpy = vi.spyOn(window, "confirm");
     render(<App />);
     await user.click(screen.getByRole("button", { name: /ピザを作る/ }));
     await selectRecipeInPizzaSelect(user, "bismarck");
@@ -693,16 +702,19 @@ describe("HOME/GAME separation (Issue #24)", () => {
     needle.unstub();
     expect(screen.getByRole("button", { name: /切り終わる/ })).toBeInTheDocument();
 
-    // Cancel: stays in CUT.
-    const confirmSpy = vi.spyOn(window, "confirm").mockReturnValueOnce(false);
+    // Cancel: stays in CUT, showing the baked R8 confirmation copy.
     await user.click(screen.getByRole("button", { name: /ホーム/ }));
-    expect(confirmSpy).toHaveBeenCalledTimes(1);
+    const firstDialog = screen.getByRole("alertdialog");
+    expect(firstDialog).toHaveTextContent("ホームに戻りますか？");
+    expect(firstDialog).toHaveTextContent("図鑑に登録");
+    await user.click(within(firstDialog).getByRole("button", { name: "続ける" }));
+    expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
     expect(screen.getByRole("button", { name: /切り終わる/ })).toBeInTheDocument();
 
     // OK: back to HOME, and the next round starts fresh (no stale POST_BAKE/CUT).
-    confirmSpy.mockReturnValueOnce(true);
     await user.click(screen.getByRole("button", { name: /ホーム/ }));
-    expect(confirmSpy).toHaveBeenCalledTimes(2);
+    await user.click(within(screen.getByRole("alertdialog")).getByRole("button", { name: "ホームに戻る" }));
+    expect(confirmSpy).not.toHaveBeenCalled();
     expect(document.querySelector(".home-screen")).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: /ピザを作る/ }));
     await selectRecipeInPizzaSelect(user, "bismarck");
@@ -718,6 +730,7 @@ describe("HOME/GAME separation (Issue #24)", () => {
       const tick = (ms: number) => vi.setSystemTime(Date.now() + ms);
       seedBismarckUnlocked();
       const user = userEvent.setup();
+      const confirmSpy = vi.spyOn(window, "confirm");
       render(<App />);
       await user.click(screen.getByRole("button", { name: /ピザを作る/ }));
       await selectRecipeInPizzaSelect(user, "bismarck");
@@ -745,19 +758,15 @@ describe("HOME/GAME separation (Issue #24)", () => {
       // CUT: 3s, then a HOME confirmation left open for 7s and cancelled, 1s, a second one left
       // open for 4s and cancelled, then 2s more -> 3 + 1 + 2 = 6s of CUT, not 6 + 11 = 17s.
       tick(3_000);
-      const confirmSpy = vi.spyOn(window, "confirm").mockImplementationOnce(() => {
-        tick(7_000);
-        return false;
-      });
       await user.click(screen.getByRole("button", { name: /ホーム/ }));
+      tick(7_000);
+      await user.click(within(screen.getByRole("alertdialog")).getByRole("button", { name: "続ける" }));
       expect(screen.getByRole("button", { name: /切り終わる/ })).toBeInTheDocument();
       tick(1_000);
-      confirmSpy.mockImplementationOnce(() => {
-        tick(4_000);
-        return false;
-      });
       await user.click(screen.getByRole("button", { name: /ホーム/ }));
-      expect(confirmSpy).toHaveBeenCalledTimes(2);
+      tick(4_000);
+      await user.click(within(screen.getByRole("alertdialog")).getByRole("button", { name: "続ける" }));
+      expect(confirmSpy).not.toHaveBeenCalled();
       tick(2_000);
       await completeCutStepIfPresent(user);
 

@@ -177,13 +177,13 @@ test.describe("Free Cooking FINISH (gate ON via ?freeFinish=on)", () => {
     await prepareStarterPizza(page);
     await bake(page, FREE_BAKE);
     await expect(page.getByTestId("finish-dock")).toBeVisible();
-    let asked = 0;
-    page.on("dialog", (dialog) => {
-      asked += 1;
-      void dialog.accept();
+    page.on("dialog", () => {
+      throw new Error("browser confirm must not be used for HOME leave confirmation");
     });
     await page.getByRole("button", { name: /ホーム/ }).click();
-    await expect.poll(() => asked).toBe(1);
+    const dialog = page.getByRole("alertdialog");
+    await expect(dialog).toBeVisible();
+    await dialog.getByRole("button", { name: "ホームに戻る" }).click();
     await startTargetlessFreeCook(page);
     await page.waitForSelector(".pizza-stage");
     await expect(page.getByTestId("finish-dock")).toHaveCount(0);

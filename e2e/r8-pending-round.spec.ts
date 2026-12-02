@@ -192,14 +192,14 @@ test("Guided CUT: HOME completes the round the same way a restart does", async (
   test.setTimeout(90_000);
   await guidedToCut(page);
   await cutThreeLines(page);
-  const messages: string[] = [];
-  page.on("dialog", async (dialog) => {
-    messages.push(dialog.message());
-    await dialog.accept();
+  page.on("dialog", () => {
+    throw new Error("browser confirm must not be used for HOME leave confirmation");
   });
   await page.getByRole("button", { name: /ホーム/ }).click();
-  expect(messages).toHaveLength(1);
-  expect(messages[0]).toContain("図鑑に登録");
+  const dialog = page.getByRole("alertdialog");
+  await expect(dialog).toBeVisible();
+  await expect(dialog).toContainText("図鑑に登録");
+  await dialog.getByRole("button", { name: "ホームに戻る" }).click();
   await expect(page.locator(".home-screen")).toBeVisible();
   await expect(notice(page)).toBeVisible();
   const save = await readSave(page);
