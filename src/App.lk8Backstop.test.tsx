@@ -55,7 +55,7 @@ afterEach(() => {
 });
 
 describe("LK-8 through the App (legacy Dex-15 save)", () => {
-  it("HOME mid-PREPARE (FREE), then the Lunch Rush intro's 閉じる: only a discovered order, and フリープレイ starts it (LK-8b)", async () => {
+  it("HOME mid-PREPARE (FREE), then the Lunch Rush intro's 閉じる: only a discovered order behind the intro, and 閉じる returns to HOME (LK-8b)", async () => {
     vi.spyOn(window, "confirm").mockReturnValue(true);
     seedLegacyDex15();
     const user = userEvent.setup();
@@ -67,16 +67,16 @@ describe("LK-8 through the App (legacy Dex-15 save)", () => {
       await pickFirstResearchIfDexOpened(user);
       await user.click(screen.getByRole("button", { name: /ホーム/ }));
       await user.click(screen.getByRole("button", { name: /ランチラッシュ/ }));
+      expectNoUndiscoveredName(`trial ${trial}: ORDER behind Lunch Rush intro`);
       await user.click(screen.getByRole("button", { name: "閉じる" }));
-      expectNoUndiscoveredName(`trial ${trial}: ORDER after intro close`);
-      await user.click(screen.getByRole("button", { name: /ピザを作る/ }));
-      expect(document.querySelector(".pizza-stage")).toBeInTheDocument();
-      expectNoUndiscoveredName(`trial ${trial}: FREE PREPARE`);
-      await user.click(screen.getByRole("button", { name: /ホーム/ }));
+      expect(document.querySelector(".home-screen")).toBeInTheDocument();
+      expect(document.querySelector(".game-screen")).not.toBeInTheDocument();
+      expect(document.querySelector(".mission-overlay")).not.toBeInTheDocument();
+      expectNoUndiscoveredName(`trial ${trial}: HOME after intro close`);
     }
   });
 
-  it("HOME during a Lunch Rush round, then the intro's 閉じる, never exposes an undiscovered guided order (LK-8b)", async () => {
+  it("HOME during a Lunch Rush round, then the intro's 閉じる, never exposes an undiscovered guided order and returns to HOME (LK-8b)", async () => {
     seedLegacyDex15();
     const user = userEvent.setup();
     render(<App />);
@@ -87,9 +87,12 @@ describe("LK-8 through the App (legacy Dex-15 save)", () => {
       await user.click(screen.getByRole("button", { name: /ホーム/ }));
       await user.click(screen.getByRole("button", { name: "ホームに戻る" }));
       await user.click(screen.getByRole("button", { name: /ランチラッシュ/ }));
+      expectNoUndiscoveredName(`trial ${trial}: ORDER behind intro after HOME`);
       await user.click(screen.getByRole("button", { name: "閉じる" }));
-      expectNoUndiscoveredName(`trial ${trial}: ORDER after HOME + intro close`);
-      await user.click(screen.getByRole("button", { name: /ホーム/ }));
+      expect(document.querySelector(".home-screen")).toBeInTheDocument();
+      expect(document.querySelector(".game-screen")).not.toBeInTheDocument();
+      expect(document.querySelector(".mission-overlay")).not.toBeInTheDocument();
+      expectNoUndiscoveredName(`trial ${trial}: HOME after HOME + intro close`);
     }
   });
 

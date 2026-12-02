@@ -134,9 +134,9 @@ test.describe("Progression 2.0 Phase 3-3 onboarding (Issue #198)", () => {
     await page.getByRole("button", { name: /ランチラッシュ/ }).click();
     await expect(page.locator(".mission-overlay")).toBeVisible();
     await page.locator(".mission-overlay__close").click(); // Lunch Rush intro's own "閉じる"
-    // Closing the intro exits Mission back to FREE but stays on GAME's own ORDER screen --
-    // its header ホーム button (no longer covered by the overlay) returns to HOME.
-    await page.getByRole("button", { name: /ホーム/ }).click();
+    // Issue #971: closing the intro exits Mission and returns directly to HOME without exposing
+    // GAME's underlying ORDER screen.
+    await expect(page.locator(".mission-overlay")).toHaveCount(0);
     await expect(page.locator(".home-screen")).toBeVisible();
 
     await page.getByRole("button", { name: "\u{1F355} ピザを作る" }).click();
