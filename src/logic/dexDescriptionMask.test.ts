@@ -7,6 +7,7 @@ vi.mock("../logic/progression/progressionModelFlag", () => ({
 }));
 
 import { getIngredient, INGREDIENTS } from "../data/ingredients";
+import { descriptionAliasesFor } from "../data/ingredientDescriptionAliases";
 import { MENU_CATALOG } from "../data/menuCatalog";
 import { getRecipe, type RecipeId } from "../data/recipes";
 import { EMPTY_SHOP_PROGRESS } from "../logic/progression/shopProgress";
@@ -161,7 +162,7 @@ describe("maskRecipeDescription (Phase 4 UI P7)", () => {
       expect(masked, recipe.id).not.toBeNull();
       for (const req of recipe.requiredIngredients) {
         const ing = getIngredient(req.ingredientId)!;
-        const terms = [ing.nameJa, ...(ing.descriptionAliases ?? [])];
+        const terms = [ing.nameJa, ...descriptionAliasesFor(ing.id)];
         for (const term of terms) {
           expect(masked!, `${recipe.id} leaked ${ing.id} (${term}) -> ${masked}`).not.toContain(term);
         }

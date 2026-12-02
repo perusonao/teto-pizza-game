@@ -17,9 +17,9 @@
 - **判明状態の連動**：既存の `ShopHintBoardView`（研究ヒント `shop.hintRevealsByRecipe`・引継ぎ Pitz/旧ヒント `discoveryHintFacts` / `discoveryHintPurchases`・研究エントリーの解放食材）を読み取りのみで参照し、未判明の必須食材だけを伏せる。発見済みカードは全文を表示。
 - **固定長マスク**：置換文字は常に 3 文字の「？？？」（`MASKED_INGREDIENT_PLACEHOLDER`）で、食材名の文字数が漏れない。
 - **最長一致優先**：全カタログ食材名＋別名を長さ降順で走査するトークナイザとし、長い食材名（例：「トマトソース」「オリーブオイル」「生ハム」「フレッシュトマト」）が判明済みまたは対象外であっても、短い食材名（例：「トマト」「オリーブ」「ハム」）によって部分置換されないようにした。
-- **食材マスタの別名**（`src/data/ingredients.ts` の `Ingredient.descriptionAliases`）：shop カタログ 60 品の説明文を全件棚卸しし、表記ゆれのある 7 食材に別名を定義した。
+- **食材マスタの別名**（`src/data/ingredientDescriptionAliases.ts` の `INGREDIENT_DESCRIPTION_ALIASES` — 既存の `ingredientSearchAliases.ts` と同じサイドテーブル方式。`ingredients.ts` のゴールデンハッシュおよび trainContract を維持）：shop カタログ 60 品の説明文を全件棚卸しし、表記ゆれのある 7 食材に別名を定義した。
 
-| 食材 ID | 食材名 (`nameJa`) | 説明文用の別名 (`descriptionAliases`) | 該当レシピ例 |
+| 食材 ID | 食材名 (`nameJa`) | 説明文用の別名 (`INGREDIENT_DESCRIPTION_ALIASES`) | 該当レシピ例 |
 | --- | --- | --- | --- |
 | `egg` | たまご | `["卵"]` | ビスマルク、ポルトゲーザ、オージー、フルイングリッシュ |
 | `onion` | たまねぎ | `["玉ねぎ"]` | オージー、ベジースプリーム、グヤーシュ、ボアヴォース |

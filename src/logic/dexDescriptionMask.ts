@@ -17,6 +17,7 @@
  *       method words are never masked.
  */
 import { INGREDIENTS, type Ingredient } from "../data/ingredients";
+import { descriptionAliasesFor } from "../data/ingredientDescriptionAliases";
 import { getRecipe, type Recipe, type RecipeId } from "../data/recipes";
 import type { ShopHintBoardView } from "./progression/shopHints";
 
@@ -33,7 +34,7 @@ type TermBuckets = ReadonlyMap<string, readonly TermEntry[]>;
 function buildTermBuckets(ingredients: readonly Ingredient[]): TermBuckets {
   const byTerm = new Map<string, Set<string>>();
   for (const ingredient of ingredients) {
-    const terms = [ingredient.nameJa, ...(ingredient.descriptionAliases ?? [])];
+    const terms = [ingredient.nameJa, ...descriptionAliasesFor(ingredient.id)];
     for (const raw of terms) {
       const term = raw.trim();
       if (!term) continue;
