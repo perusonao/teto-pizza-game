@@ -1,0 +1,154 @@
+import "@testing-library/jest-dom/vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { cleanup, render, screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import App from "./App";
+import { MissionIntroOverlay } from "./components/MissionIntroOverlay";
+import { STARTER_INGREDIENT_IDS } from "./data/ingredients";
+import { SAVE_STORAGE_KEY } from "./state/persistence";
+
+/**
+ * Phase 4 UI P5 (M4 / Q5(a), Owner 2026-12-01): HOME under the shop model (the production default) is 看板・情報カード・ヒーロー・
+ * 2x2 (+ the 特別注文 card) and a bottom tab bar ホーム／通知／仕入れ／設定. Every entry that left HOME is still reachable:
+ * 図鑑 -> the info card, 材料 -> inside 仕入れ, ランキング -> the Lunch Rush intro, 練習 -> the Dex (only once a menu exists),
+ * 更新情報 -> 通知, ⚙️ -> 設定.
+ */
+
+function seedMenuSave(): void {
+  window.localStorage.setItem(
+    SAVE_STORAGE_KEY,
+    JSON.stringify({
+      schemaVersion: 2,
+      dex: [{ recipeId: "margherita", discovered: true, bestScore: 70, bestStars: 3, timesMade: 1 }],
+      pitzBalance: 100,
+      ownedIngredientIds: [...STARTER_INGREDIENT_IDS],
+      missionBest: {},
+      inventory: Object.fromEntries(STARTER_INGREDIENT_IDS.map((id) => [id, 30])),
+    }),
+  );
+}
+
+beforeEach(() => window.localStorage.clear());
+afterEach(() => {
+  cleanup();
+  window.localStorage.clear();
+});
+
+describe("P5 HOME (shop model): what stays on HOME", () => {
+  it("a fresh save shows the sign, info card, hero, the 2x2, the 特別注文 card and the tab bar -- nothing else", () => {
+    render(<App />);
+    expect(screen.getByTestId("home-sign")).toBeInTheDocument();
+    expect(screen.getByTestId("home-reputation")).toBeInTheDocument();
+    expect(document.querySelector(".home-hero")).toBeInTheDocument();
+    expect(screen.getByTestId("home-actions")).toBeInTheDocument();
+    const cards = Array.from(document.querySelectorAll(".home-menu__card"));
+    expect(cards).toHaveLength(1);
+    expect(cards[0]).toHaveClass("home-menu__card--dinner");
+    expect(document.querySelector(".home-footer")).toBeNull();
+    expect(document.querySelector(".app-header__settings-button")).toBeNull();
+    expect(screen.queryByRole("button", { name: /メニューから選んで練習する/ })).toBeNull();
+    expect(screen.queryByRole("button", { name: /^🏆|ランキング$/ })).toBeNull();
+    expect(screen.queryByRole("button", { name: /お店/ })).toBeNull();
+
+    const bar = screen.getByTestId("home-tab-bar");
+    const tabs = within(bar).getAllByRole("button");
+    expect(tabs.map((tab) => tab.textContent)).toEqual([
+      "\u{1F3E0}ホーム",
+      "\u{1F514}通知",
+      "\u{1F6CD}\u{FE0F}仕入れ",
+      "\u{2699}\u{FE0F}設定",
+    ]);
+    expect(within(bar).getByRole("button", { name: "ホーム" })).toHaveAttribute("aria-current", "page");
+  });
+
+  it("a fresh save still has its first step: the four actions stay, 注文を受ける leads", () => {
+    render(<App />);
+    const actions = screen.getByTestId("home-actions");
+    expect(within(actions).getByRole("button", { name: /注文を受ける/ })).toHaveClass("cta-button--primary");
+    for (const name of [/メニュー開発/, /仕入れ/, /ランチラッシュ/]) {
+      expect(within(actions).getByRole("button", { name })).toBeInTheDocument();
+    }
+  });
+});
+
+describe("P5 HOME (shop model): every moved entry is reachable", () => {
+  it("通知 opens 更新情報", async () => {
+    const user = userEvent.setup();
+    render(<App />);
+    await user.click(within(screen.getByTestId("home-tab-bar")).getByRole("button", { name: /通知/ }));
+    expect(screen.getByRole("dialog", { name: "更新情報" })).toBeInTheDocument();
+  });
+
+  it("設定 opens the settings", async () => {
+    const user = userEvent.setup();
+    render(<App />);
+    await user.click(within(screen.getByTestId("home-tab-bar")).getByRole("button", { name: "設定" }));
+    expect(screen.getByRole("heading", { name: /設定/ })).toBeInTheDocument();
+  });
+
+  it("the 仕入れ tab and the 2x2 仕入れ open the same screen, titled 食材を仕入れる, with the owned materials inside", async () => {
+    const user = userEvent.setup();
+    render(<App />);
+    await user.click(within(screen.getByTestId("home-tab-bar")).getByRole("button", { name: "仕入れ" }));
+    expect(screen.getByRole("heading", { name: /食材を仕入れる/ })).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "閉じる" }));
+    await user.click(screen.getByTestId("home-action-shop"));
+    expect(screen.getByRole("heading", { name: /食材を仕入れる/ })).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: /持っている材料/ }));
+    expect(document.querySelector(".inventory-overlay__panel")).toBeInTheDocument();
+    expect(document.querySelectorAll(".dex-overlay")).toHaveLength(1);
+  });
+
+  it("the info card's メニュー opens the ピザ図鑑", async () => {
+    const user = userEvent.setup();
+    render(<App />);
+    await user.click(screen.getByRole("button", { name: /ピザ図鑑を開く/ }));
+    expect(screen.getByRole("heading", { name: "ピザ図鑑" })).toBeInTheDocument();
+  });
+
+  it("練習: absent from the Dex before the first menu (fresh save)", async () => {
+    const user = userEvent.setup();
+    render(<App />);
+    await user.click(screen.getByRole("button", { name: /ピザ図鑑を開く/ }));
+    expect(screen.queryByRole("button", { name: /メニューから選んで練習する/ })).toBeNull();
+  });
+
+  it("練習: with a menu, the Dex's link opens the practice picker", async () => {
+    seedMenuSave();
+    const user = userEvent.setup();
+    render(<App />);
+    await user.click(screen.getByRole("button", { name: /ピザ図鑑を開く/ }));
+    await user.click(screen.getByRole("button", { name: /メニューから選んで練習する/ }));
+    expect(document.querySelector(".dex-overlay")).toBeNull();
+    expect(screen.getByRole("heading", { name: "練習するピザを選ぼう！" })).toBeInTheDocument();
+  });
+
+  it("ランキング: from the Lunch Rush intro", async () => {
+    seedMenuSave();
+    const user = userEvent.setup();
+    render(<App />);
+    await user.click(screen.getByRole("button", { name: /ランチラッシュ/ }));
+    await user.click(screen.getByRole("button", { name: /ランキングを見る/ }));
+    expect(document.querySelector(".dex-overlay.ranking-overlay")).toBeInTheDocument();
+  });
+
+  it("特別注文: the wide card opens the mission select", async () => {
+    const user = userEvent.setup();
+    render(<App />);
+    await user.click(screen.getByRole("button", { name: /特別注文/ }));
+    expect(document.querySelector(".home-screen")).toBeNull();
+  });
+});
+
+describe("MissionIntroOverlay ranking button", () => {
+  it("renders only when wired", async () => {
+    const onShowRanking = vi.fn();
+    const { rerender } = render(<MissionIntroOverlay durationSeconds={180} onStart={vi.fn()} onClose={vi.fn()} />);
+    expect(screen.queryByRole("button", { name: /ランキングを見る/ })).toBeNull();
+    rerender(
+      <MissionIntroOverlay durationSeconds={180} onStart={vi.fn()} onClose={vi.fn()} onShowRanking={onShowRanking} />,
+    );
+    await userEvent.setup().click(screen.getByRole("button", { name: /ランキングを見る/ }));
+    expect(onShowRanking).toHaveBeenCalledTimes(1);
+  });
+});

@@ -79,7 +79,7 @@ import { stablePieceRotation } from "../logic/pieceDrag";
 import { partitionPiecesByBakeClass } from "../state/pieceBakeClass";
 import { resolveRequestedSliceCount, type CutLine } from "../logic/cut/types";
 import { buildCutVisual } from "../logic/cut/cutVisual";
-import { TOPPING_REACH, computePieceLayout, placeTopping } from "../logic/cut/pieces";
+import { PIECE_CLIP_DEPTH, TOPPING_REACH, computePieceLayout, placeTopping } from "../logic/cut/pieces";
 import { toppingFootprintRadiusPercent } from "../logic/cut/toppingFootprint";
 import { buildDragCutPath, buildTracedCutLine } from "../logic/cut/trace";
 import { requiredCutCount } from "../logic/cut/evaluation";
@@ -1322,11 +1322,17 @@ export function PizzaStage({
     () => computePieceLayout(cutState.lines, pizza.doughShape),
     [cutState.lines, pizza.doughShape],
   );
-  const pieceClips = useMemo(
-    () =>
-      pieceLayout?.cuts.map((c) => [polygonClip(c.sideA), polygonClip(c.sideB)] as const) ?? [],
-    [pieceLayout],
-  );
+  // #951: every piece is drawn through a clip chain of a FIXED depth (PIECE_CLIP_DEPTH, or more should there ever be more cuts): one clip per
+  // cut, the rest of the chain plain wrappers. A new cut then only fills the next link of the chain instead of deepening every piece's tree,
+  // so React keeps the pieces already drawn -- their sauce / cheese canvases are not built again on every cut (Android ran short of canvas
+  // memory with every piece's canvases rebuilt per cut). The clips themselves are exactly the ones drawn before.
+  const pieceClips = useMemo(() => {
+    if (!pieceLayout) return [];
+    const depth = Math.max(PIECE_CLIP_DEPTH, pieceLayout.cuts.length);
+    return pieceLayout.pieces.map((piece) =>
+      Array.from({ length: depth }, (_, i) => (i < pieceLayout.cuts.length ? polygonClip(piece.sides[i] ? pieceLayout.cuts[i].sideA : pieceLayout.cuts[i].sideB) : undefined)),
+    );
+  }, [pieceLayout]);
   const toppingPlacements = useMemo(() => {
     if (!pieceLayout) return null;
     return new Map(
@@ -1417,6 +1423,8 @@ export function PizzaStage({
       />
     ));
 
+  // #951 round 2: a cut piece (`piece` set) draws its sauce / cheese layers as shared pictures (<img>), not as live canvases of its own -- see
+  // ./layerSnapshot.tsx. The uncut pizza keeps its live canvases.
   const renderBodyLayers = (piece?: number) => (
     <>
       {sauceIngredient && !isFieldSauceContext && (
@@ -1453,6 +1461,7 @@ export function PizzaStage({
                 runs={group.runs}
                 doughShape={pizza.doughShape}
                 {...panProp}
+                {...(piece !== undefined ? { snapshot: true } : {})}
                 colorOf={colorOf}
                 bakedOil={group.bakedOil}
                 className={mergedClassName(group.oil) + panCanvasClass}
@@ -1466,6 +1475,7 @@ export function PizzaStage({
                 ingredientId={layer.ingredientId}
                 doughShape={pizza.doughShape}
                 {...panProp}
+                {...(piece !== undefined ? { snapshot: true } : {})}
                 color={colorOf(layer.ingredientId)}
                 className={sauceLayerClassName(layer.ingredientId, bakeState) + panCanvasClass}
               />
@@ -1476,6 +1486,7 @@ export function PizzaStage({
                 runs={group.runs}
                 doughShape={pizza.doughShape}
                 {...panProp}
+                {...(piece !== undefined ? { snapshot: true } : {})}
                 colorOf={colorOf}
                 bakedOil={group.bakedOil}
                 className={mergedClassName(group.oil)}
@@ -1487,6 +1498,7 @@ export function PizzaStage({
                 deposits={layer.deposits}
                 doughShape={pizza.doughShape}
                 {...panProp}
+                {...(piece !== undefined ? { snapshot: true } : {})}
                 color={colorOf(layer.ingredientId)}
                 className={sauceLayerClassName(layer.ingredientId, bakeState)}
               />
@@ -1500,6 +1512,7 @@ export function PizzaStage({
           deposits={effectiveDeposits}
           doughShape={pizza.doughShape}
           {...panProp}
+                {...(piece !== undefined ? { snapshot: true } : {})}
           color={fieldSauceColor}
           className={`pizza-sauce-heatmap ${isOilSauce ? "pizza-sauce-heatmap--oil" : ""} ${
             bakeState ? `pizza-sauce-heatmap--${bakeState}` : ""
@@ -1516,6 +1529,7 @@ export function PizzaStage({
           deposits={effectiveDeposits}
           doughShape={pizza.doughShape}
           {...panProp}
+                {...(piece !== undefined ? { snapshot: true } : {})}
           color={fieldSauceColor}
           className={`pizza-sauce-heatmap ${isOilSauce ? "pizza-sauce-heatmap--oil" : ""} ${
             bakeState ? `pizza-sauce-heatmap--${bakeState}` : ""
@@ -1592,6 +1606,8 @@ export function PizzaStage({
               const poolSizePx = Math.round(CHEESE_RENDER_MODE.sizePx * rankScale);
               const pool = (
                 <CheesePoolCanvas
+                  // #951 round 2: a cut piece's copy is the pool's shared picture, not a live canvas of its own
+                  {...(piece !== undefined ? { snapshot: true } : {})}
                   seed={t.id}
                   {...cheesePoolBakeParams(bakeProgress === null ? null : bakeHeat)}
                   grid={CHEESE_RENDER_MODE.grid}
@@ -1809,9 +1825,10 @@ export function PizzaStage({
                   {renderBodyLayers(pieceIndex)}
                 </div>
               );
-              for (let c = pieceLayout.cuts.length - 1; c >= 0; c -= 1) {
+              const clips = pieceClips[pieceIndex] ?? [];
+              for (let c = clips.length - 1; c >= 0; c -= 1) {
                 node = (
-                  <div className="pizza-piece-clip" style={{ clipPath: pieceClips[c][piece.sides[c] ? 0 : 1] }}>
+                  <div className="pizza-piece-clip" style={clips[c] ? { clipPath: clips[c] } : undefined}>
                     {node}
                   </div>
                 );
@@ -1890,9 +1907,10 @@ export function PizzaStage({
                 const here = postToppingsFor(pieceIndex);
                 if (here.length === 0) return null;
                 let node = <div className="pizza-piece-body">{renderPostPieces(pieceIndex)}</div>;
-                for (let c = pieceLayout.cuts.length - 1; c >= 0; c -= 1) {
+                const clips = pieceClips[pieceIndex] ?? [];
+                for (let c = clips.length - 1; c >= 0; c -= 1) {
                   node = (
-                    <div className="pizza-piece-clip" style={{ clipPath: pieceClips[c][piece.sides[c] ? 0 : 1] }}>
+                    <div className="pizza-piece-clip" style={clips[c] ? { clipPath: clips[c] } : undefined}>
                       {node}
                     </div>
                   );

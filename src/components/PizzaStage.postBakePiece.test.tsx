@@ -8,6 +8,7 @@ import { createIdealDoughShape } from "../logic/doughShape";
 import { DOUGH_CENTER, DOUGH_RADIUS } from "../logic/pizzaCoordinates";
 import type { CutLine } from "../logic/cut/types";
 import { PizzaStage } from "./PizzaStage";
+import { PIECE_CLIP_DEPTH } from "../logic/cut/pieces";
 
 /**
  * Issue #418: a pizza cut rim to rim is drawn as pieces -- every layer of the pizza body (silhouette,
@@ -252,7 +253,8 @@ describe("PizzaStage post-bake pieces on a cut pizza (FINISH F-2)", () => {
       expect(copy.getAttribute("style")).toBe(original.getAttribute("style")); // translate(dx, dy) = PIECE_SEPARATION_PX x outward
       const chain = (el: Element) => [...el.querySelectorAll(".pizza-piece-clip")].map((c) => c.getAttribute("style"));
       expect(chain(copy)).toEqual(chain(original));
-      expect(chain(copy)).toHaveLength(threeCuts.length);
+      expect(chain(copy).filter((style) => style !== null)).toHaveLength(threeCuts.length);
+      expect(chain(copy)).toHaveLength(PIECE_CLIP_DEPTH); // #951: the chain has a fixed depth (the rest plain wrappers)
     }
   });
 

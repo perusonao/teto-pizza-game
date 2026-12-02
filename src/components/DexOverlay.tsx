@@ -68,6 +68,9 @@ interface DexOverlayProps {
     boardOf: (recipeId: string) => ShopHintBoardView | null;
     onBuy: (recipeId: string, kind: ShopHintItemKind, expectedPrice: number) => void;
   };
+  /** Phase 4 UI P5 (shop model, Owner 2026-12-01 案 3a): 「メニューから選んで練習する」 moved here from HOME. The caller passes it
+   *  only on HOME with at least one developed menu; absent: nothing renders. */
+  onStartPractice?: () => void;
 }
 
 /** B案 Phase 3d: one recipe's research point hint fold (closed by default; the summary says how much is known). */
@@ -232,6 +235,7 @@ export function DexOverlay({
   onResearch,
   techniqueViews = [],
   shopHint,
+  onStartPractice,
 }: DexOverlayProps) {
   // The Dex and its Hint/Research candidate list read the active catalog and shop stages.
   const total = dexRecipes().length;
@@ -353,6 +357,11 @@ export function DexOverlay({
             </div>
             <p className="dex-overlay__mastery-total">{"⭐"} 合計★ {mastery}</p>
           </div>
+          {onStartPractice && (
+            <button type="button" className="dex-overlay__practice-link" onClick={onStartPractice}>
+              {"\u{1F355}"} メニューから選んで練習する
+            </button>
+          )}
           {techniqueViews.length > 0 && (
             <section className="dex-overlay__techniques" data-dex-techniques="">
               <h3 className="dex-overlay__chapter-title">{"\u{1F373}"} 調理法</h3>

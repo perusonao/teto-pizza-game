@@ -136,6 +136,8 @@ describe("#486: Canvas mozzarella as the default display (placement / BAKE / CUT
 
   it("by default every mozzarella piece is a Canvas: placed (before the bake), baked, uncut and as a six-piece pizza; the other toppings stay as they were and the piece structure is unchanged", async () => {
     vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockImplementation((() => ctxOf(inked)) as never);
+    // #951 round 2: a cut piece shows the Canvas pool as its picture (a PNG of the same pool); jsdom has no PNG encoder
+    vi.spyOn(HTMLCanvasElement.prototype, "toDataURL").mockReturnValue("data:image/png;base64,AAAA");
     for (const stored of CANVAS_VALUES) {
       const Stage = await loadStage(stored);
       // placement (no bake yet): the raw lump, one Canvas per placed mozzarella piece, no M1 cheese left in a mozzarella piece
@@ -154,9 +156,12 @@ describe("#486: Canvas mozzarella as the default display (placement / BAKE / CUT
         const { container } = render(stage(Stage, state, lines, step));
         expect(container.querySelectorAll(".pizza-piece")).toHaveLength(6);
         expect(container.querySelectorAll(".pizza-topping")).toHaveLength(state.pizza.toppings.length);
-        // one Canvas per mozzarella piece of the pizza, none for basil, and no leftover M1 cheese span inside a mozzarella piece
-        expect(container.querySelectorAll("canvas.pizza-cheese-canvas")).toHaveLength(mozzarellaPieces(container).length);
-        expect(container.querySelectorAll(".pizza-topping--basil canvas")).toHaveLength(0);
+        // one Canvas pool per mozzarella piece of the pizza, none for basil, and no leftover M1 cheese span inside a mozzarella piece
+        expect(container.querySelectorAll(".pizza-cheese-canvas")).toHaveLength(mozzarellaPieces(container).length);
+        expect(container.querySelectorAll(".pizza-topping--basil canvas, .pizza-topping--basil .pizza-cheese-canvas")).toHaveLength(0);
+        // #951 round 2: on a cut pizza each copy is the pool's shared picture (<img>), not a live canvas of its own
+        expect(container.querySelectorAll(".pizza-pieces canvas")).toHaveLength(0);
+        expect(container.querySelectorAll('.pizza-pieces img.pizza-cheese-canvas[data-layer-snapshot="true"]')).toHaveLength(mozzarellaPieces(container).length);
         for (const el of container.querySelectorAll(".pizza-topping--mozzarella")) expect(el.querySelector(".pizza-cheese")).toBeNull();
         cleanup();
       }
@@ -224,10 +229,11 @@ describe("#486: Canvas mozzarella as the default display (placement / BAKE / CUT
 
   it("only a stored 0 is M1 (the kill switch); an unknown stored value (c64, garbage) follows the default, which is Canvas", async () => {
     vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockImplementation((() => ctxOf(inked)) as never);
+    vi.spyOn(HTMLCanvasElement.prototype, "toDataURL").mockReturnValue("data:image/png;base64,AAAA"); // #951 round 2: cut pieces show the pool's picture
     for (const [stored, expectCanvas] of [["0", false], ["c64", true], ["garbage", true]] as const) {
       const Stage = await loadStage(stored);
       const { container } = render(stage(Stage, state, lines, "RESULT"));
-      expect(container.querySelector("canvas.pizza-cheese-canvas") !== null).toBe(expectCanvas);
+      expect(container.querySelector(".pizza-cheese-canvas") !== null).toBe(expectCanvas);
       cleanup();
     }
   });

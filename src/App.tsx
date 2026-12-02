@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from "react";
 import { HomeScreen } from "./screens/HomeScreen";
+import { dexDiscoveredCount, menuCountableDex } from "./state/recipeChapters";
 import { PizzaSelectScreen } from "./screens/PizzaSelectScreen";
 import { OrderBoardScreen } from "./screens/OrderBoardScreen";
 import { isOrderBoardUnlocked } from "./state/orderBoard";
@@ -265,6 +266,9 @@ function App() {
   const hasAnyDiscovery = SHOP_MODEL_ACTIVE
     ? activeProgressionModel().menuRecipeIds(state).length > 0
     : state.dex.some((entry) => entry.discovered);
+  // Phase 4 UI P5 (Owner 2026-12-01): the Dex's practice link waits for the first developed menu (the HOME 「メニュー n/60」 count,
+  // not the starting margherita guidance that `hasAnyDiscovery` already counts under the shop model).
+  const hasDevelopedMenu = dexDiscoveredCount(menuCountableDex(state.dex, state.shop)) > 0;
   const dinnerInputs = {
     dex: state.dex,
     ownedIngredientIds: state.ownedIngredientIds,
@@ -295,6 +299,9 @@ function App() {
   // Dex -> Shop is a navigation round trip, not an intentional DOM stack. Remember the return
   // destination without keeping the Dex mounted behind the Shop (#378 / #880).
   const shopReturnOverlayRef = useRef<"DEX" | null>(null);
+  // Phase 4 UI P5 (Q5(a) 仕入れ＝ショップ＋材料): the Shop's 「持っている材料」 swaps the Shop for the Inventory (one overlay at a
+  // time, #880) and closing the Inventory goes back to the Shop, whose own return destination is kept in the ref above.
+  const inventoryReturnOverlayRef = useRef<"SHOP" | null>(null);
   // 注文ボードの「お店で買う」: the order's missing materials, highlighted in the Shop (cleared on every other entry).
   const [shopHighlightIds, setShopHighlightIds] = useState<readonly string[]>([]);
   const isDexOpen = globalOverlay === "DEX";
@@ -1071,6 +1078,17 @@ function App() {
     setGlobalOverlay(returnTo);
   }
 
+  function openInventoryFromShop() {
+    inventoryReturnOverlayRef.current = "SHOP";
+    setGlobalOverlay("INVENTORY");
+  }
+
+  function closeInventory() {
+    const returnTo = inventoryReturnOverlayRef.current;
+    inventoryReturnOverlayRef.current = null;
+    setGlobalOverlay(returnTo);
+  }
+
   /** 注文ボード: the Shop with the order's missing materials highlighted. Closing it returns to the board. */
   function openShopForOrder(ingredientIds: readonly string[]) {
     if (dinnerRuntime.active) return;
@@ -1470,7 +1488,10 @@ function App() {
           lunchRushNoCookable={hasAnyDiscovery && !lunchRushCookable}
           onOpenDex={() => setGlobalOverlay("DEX")}
           onOpenShop={openShop}
-          onOpenInventory={() => setGlobalOverlay("INVENTORY")}
+          onOpenInventory={() => {
+            inventoryReturnOverlayRef.current = null;
+            setGlobalOverlay("INVENTORY");
+          }}
           onOpenSettings={() => setGlobalOverlay("SETTINGS")}
           onOpenChangelog={() => setGlobalOverlay("CHANGELOG")}
           onOpenRanking={() => setGlobalOverlay("RANKING")}
@@ -1679,6 +1700,16 @@ function App() {
           onShowHint={mission.mode === "FREE" ? handleDexShowHint : undefined}
           onResearch={mission.mode === "FREE" ? handleStartResearch : undefined}
           onOpenShop={openShop}
+          onStartPractice={
+            // Phase 4 UI P5 (Owner 2026-12-01 案 3a): HOME's 「メニューから選んで練習する」 lives here now -- shop model, HOME
+            // only (never over a round), and only once a menu is developed.
+            SHOP_MODEL_ACTIVE && screen === "HOME" && mission.mode === "FREE" && hasDevelopedMenu
+              ? () => {
+                  setGlobalOverlay(null);
+                  handleStartFreePlay();
+                }
+              : undefined
+          }
         />
       )}
 
@@ -1694,6 +1725,7 @@ function App() {
           onClose={closeShop}
           shopStatus={SHOP_MODEL_ACTIVE ? shopReputationStatus(state.shop) : null}
           highlightIngredientIds={shopHighlightIds}
+          onOpenInventory={SHOP_MODEL_ACTIVE ? openInventoryFromShop : undefined}
         />
       )}
 
@@ -1701,7 +1733,7 @@ function App() {
         <InventoryOverlay
           ownedIngredientIds={state.ownedIngredientIds}
           inventory={state.inventory}
-          onClose={() => setGlobalOverlay(null)}
+          onClose={closeInventory}
         />
       )}
 

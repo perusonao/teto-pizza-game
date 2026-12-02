@@ -1,4 +1,4 @@
-import { useId, useSyncExternalStore, type RefObject } from "react";
+import { useId, useLayoutEffect, useSyncExternalStore, type RefObject } from "react";
 import "./dough2.css";
 import { dough2ReadoutStore } from "../../logic/dough2/dough2Session";
 import { isDough2ReadoutComplete } from "../../logic/dough2/dough2Readout";
@@ -27,6 +27,18 @@ export function Dough2Layer({
   const readout = useSyncExternalStore(dough2ReadoutStore.subscribe, dough2ReadoutStore.get, dough2ReadoutStore.get);
   const complete = readout.active && isDough2ReadoutComplete(readout);
   const half = SQUARE_PAN_HALF_SIDE - 1.5;
+  // #951 round 2: leaving the DOUGH step gives the heatmap canvas's memory back at once (not at garbage collection), before the later steps'
+  // canvases are made; a remount (StrictMode) puts the size back first
+  useLayoutEffect(() => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    if (canvas.width !== DOUGH2_RASTER) canvas.width = DOUGH2_RASTER;
+    if (canvas.height !== DOUGH2_RASTER) canvas.height = DOUGH2_RASTER;
+    return () => {
+      canvas.width = 0;
+      canvas.height = 0;
+    };
+  }, [canvasRef]);
   const hollowId = useId();
   return (
     <>

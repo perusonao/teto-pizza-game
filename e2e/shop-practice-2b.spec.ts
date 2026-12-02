@@ -78,6 +78,8 @@ test.describe("B案 Phase 2b: Pizza Select is practice (shop model)", () => {
     await expect(page.getByTestId("home-reputation")).toContainText("次のランクまで あと 20");
 
     // practice: Pizza Select -> margherita
+    // Phase 4 UI P5 (Owner 2026-12-01 案 3a): the practice link lives in the ピザ図鑑 (opened from the info card).
+    await page.getByRole("button", { name: /ピザ図鑑を開く/ }).click();
     await page.getByRole("button", { name: /メニューから選んで練習する/ }).click();
     await expect(page.getByRole("heading", { name: "練習するピザを選ぼう！" })).toBeVisible();
     await expect(page.getByTestId("pizza-select-practice-note")).toBeVisible();
