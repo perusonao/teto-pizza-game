@@ -1,7 +1,26 @@
 import { describe, expect, it } from "vitest";
-import { buildHintLine, RECIPE_HINTS } from "./hints";
+import {
+  buildHintLine,
+  CHEESE_DONE_HINT,
+  DEFAULT_READY_HINT,
+  RECIPE_HINTS,
+  SAUCE_DONE_HINT,
+} from "./hints";
 import { RECIPES, getRecipe } from "./recipes";
-import { createEmptyPizza } from "../state/pizzaState";
+import { createEmptyPizza, type PizzaState } from "../state/pizzaState";
+
+function pizzaWith(sauceIds: string[], pieces: Record<string, number> = {}): PizzaState {
+  const pizza = createEmptyPizza();
+  pizza.sauceIds = sauceIds;
+  let n = 0;
+  for (const [ingredientId, count] of Object.entries(pieces)) {
+    for (let i = 0; i < count; i += 1) {
+      pizza.toppings.push({ id: `t${n}`, ingredientId, x: 20 + (n % 5) * 12, y: 30 + Math.floor(n / 5) * 12 });
+      n += 1;
+    }
+  }
+  return pizza;
+}
 
 /**
  * Phase 4A-1B.1 Fix A (First Sauce Touch): the very first hint a player sees (no sauce
@@ -52,5 +71,87 @@ describe("Issue #33 D1: DOUGH hint branch", () => {
     const defaultLine = buildHintLine(recipe, createEmptyPizza(), "DOUGH");
     const explicitLine = buildHintLine(recipe, createEmptyPizza(), "DOUGH", true);
     expect(explicitLine.textJa).not.toBe(defaultLine.textJa);
+  });
+});
+
+describe("Issue #954 & PR #957: step-scoped order-card hints and CHEESE normal/explicit copy", () => {
+  const margherita = getRecipe("margherita")!;
+
+  it("CHEESE never shows SAUCE copy even when no sauce was painted, and has a distinct normal/explicit pair", () => {
+    const normal = buildHintLine(margherita, createEmptyPizza(), "CHEESE", false);
+    const explicit = buildHintLine(margherita, createEmptyPizza(), "CHEESE", true);
+
+    expect(normal.textJa).toContain("モッツァレラ");
+    expect(normal.textJa).toContain("タップ");
+    expect(normal.textJa).not.toMatch(/トマトソース|ドラッグ/);
+
+    expect(explicit.textJa).toContain("モッツァレラ");
+    expect(explicit.textJa).toContain("タップ");
+    expect(explicit.textJa).not.toMatch(/トマトソース|ドラッグ/);
+    expect(explicit.textJa).not.toBe(normal.textJa);
+  });
+
+  it("SAUCE stays on SAUCE completion copy after painting required sauce and never leaks CHEESE/TOPPING copy", () => {
+    const painted = pizzaWith(["tomato-sauce"]);
+    const normal = buildHintLine(margherita, painted, "SAUCE", false);
+    const explicit = buildHintLine(margherita, painted, "SAUCE", true);
+
+    expect(normal.textJa).toBe(SAUCE_DONE_HINT);
+    expect(explicit.textJa).toBe(SAUCE_DONE_HINT);
+    expect(normal.textJa).not.toMatch(/モッツァレラ|バジル|ドラッグ/);
+  });
+
+  it("CHEESE stays on CHEESE completion copy after placing required cheese when TOPPING follows", () => {
+    const withCheese = pizzaWith(["tomato-sauce"], { mozzarella: 3 });
+    const normal = buildHintLine(margherita, withCheese, "CHEESE", false);
+    const explicit = buildHintLine(margherita, withCheese, "CHEESE", true);
+
+    expect(normal.textJa).toBe(CHEESE_DONE_HINT);
+    expect(explicit.textJa).toBe(CHEESE_DONE_HINT);
+    expect(normal.textJa).not.toContain("バジル");
+  });
+
+  it("CHEESE returns ready copy when CHEESE is the recipe's last pre-bake step (quattro-formaggi)", () => {
+    const quattro = getRecipe("quattro-formaggi")!;
+    const done = pizzaWith(["olive-oil"], { mozzarella: 2, gorgonzola: 2, parmigiano: 2, fontina: 2 });
+    expect(buildHintLine(quattro, done, "CHEESE", false).textJa).toBe(RECIPE_HINTS["quattro-formaggi"].ready);
+  });
+
+  it("TOPPING never shows SAUCE/CHEESE copy when earlier steps were skipped, and has tap-accurate normal/explicit copy", () => {
+    const normal = buildHintLine(margherita, createEmptyPizza(), "TOPPING", false);
+    const explicit = buildHintLine(margherita, createEmptyPizza(), "TOPPING", true);
+
+    expect(normal.textJa).toContain("バジル");
+    expect(normal.textJa).toContain("タップ");
+    expect(normal.textJa).not.toMatch(/トマトソース|モッツァレラ|ドラッグ/);
+
+    expect(explicit.textJa).toContain("バジル");
+    expect(explicit.textJa).toContain("タップ");
+    expect(explicit.textJa).not.toBe(normal.textJa);
+  });
+
+  it("no RECIPE_HINTS entry contains inaccurate 'ドラッグ' wording", () => {
+    for (const [id, hints] of Object.entries(RECIPE_HINTS)) {
+      expect(JSON.stringify(hints), id).not.toContain("ドラッグ");
+    }
+  });
+
+  it("squeezable topping (mayo) explicit hint matches both tap and trace gestures", () => {
+    const potatoMayo = getRecipe("potato-mayo-pizza")!;
+    const beforeMayo = pizzaWith([], { mozzarella: 2, potato: 2, bacon: 1, corn: 1 });
+    const explicit = buildHintLine(potatoMayo, beforeMayo, "TOPPING", true);
+    expect(explicit.textJa).toContain("マヨネーズ");
+    expect(explicit.textJa).toContain("タップ");
+    expect(explicit.textJa).toContain("なぞる");
+  });
+
+  it("FINISH recipes never ask for POST_BAKE ingredients during pre-bake TOPPING step", () => {
+    const ikura = getRecipe("ikura-salmon-pizza")!;
+    const preBakeDone = pizzaWith([], { "cream-cheese": 2, salmon: 3 });
+    expect(buildHintLine(ikura, preBakeDone, "TOPPING", false).textJa).toBe(DEFAULT_READY_HINT);
+
+    const bbq = getRecipe("bbq-chicken-pizza")!;
+    const bbqPreBakeDone = pizzaWith(["bbq-sauce"], { mozzarella: 2, onion: 1, chicken: 3 });
+    expect(buildHintLine(bbq, bbqPreBakeDone, "TOPPING", false).textJa).toBe(DEFAULT_READY_HINT);
   });
 });
