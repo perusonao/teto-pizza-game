@@ -1373,6 +1373,7 @@ export function GameScreen({
           targetEnd={state.recipe.bakeTarget.end}
           // #481 / #520 (Owner): the JUST band is drawn in every round kind, FREE Cooking included (its window is the generic one).
           showJustBand
+          paused={cookingInputPaused || Boolean(state.dinner?.abandonRequested)}
           onConfirm={onConfirmBake}
           onTick={onBakeTick}
         />

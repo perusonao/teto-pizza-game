@@ -7205,12 +7205,14 @@ p.hint-sheet__step {
 }
 
 .dinner-result .action-row,
-.dinner-abandon .action-row {
+.dinner-abandon .action-row,
+.leave-home-confirm .action-row {
   width: 100%;
 }
 
 .dinner-result .secondary-button,
-.dinner-abandon .secondary-button {
+.dinner-abandon .secondary-button,
+.leave-home-confirm .secondary-button {
   width: 100%;
   min-height: 44px;
 }

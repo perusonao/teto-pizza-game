@@ -162,8 +162,8 @@ test.describe("Lunch Rush save/restore in the browser (R8 L-1)", () => {
     expect(servedBaseline?.pendingRound, "Lunch Rush never writes a pendingRound journal").toBeUndefined();
 
     await bakeToServePanel(page); // an additional pizza is baked and visible, but it is never served
-    page.on("dialog", (dialog) => void dialog.accept()); // HOME may ask for confirmation during a run
     await page.getByRole("button", { name: /ホーム/ }).click();
+    await page.getByRole("alertdialog").getByRole("button", { name: "ホームに戻る" }).click();
     await expect(page.locator(".home-screen")).toBeVisible();
 
     const left = await readSave(page);

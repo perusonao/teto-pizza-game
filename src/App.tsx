@@ -15,6 +15,7 @@ import { InventoryOverlay } from "./components/InventoryOverlay";
 import { SettingsOverlay } from "./components/SettingsOverlay";
 import { ChangelogOverlay } from "./components/ChangelogOverlay";
 import { WeeklyRankingOverlay } from "./components/WeeklyRankingOverlay";
+import { LeaveHomeConfirmDialog } from "./components/LeaveHomeConfirmDialog";
 import { getReferencePizza } from "./data/referencePizza";
 import { computeSauceMetrics, emptySauceMetrics } from "./logic/sauceField";
 import { scorePiecesAgainstReference, scoreSauceAgainstReference } from "./logic/referenceScoring";
@@ -224,12 +225,6 @@ type Screen = "HOME" | "PIZZA_SELECT" | "GAME" | "DINNER" | "ORDER_BOARD";
  * and can intentionally stack inside that one overlay. */
 type GlobalOverlay = "DEX" | "SHOP" | "INVENTORY" | "SETTINGS" | "CHANGELOG" | "RANKING" | null;
 
-const GO_HOME_CONFIRM_MESSAGE =
-  "ピザ作りを中断してホームに戻りますか？作りかけのピザは失われます。";
-/** R8 (#617): leaving a baked pizza that still has CUT / FINISH to go. Its ingredients are already used, so it is registered as it is. */
-const GO_HOME_BAKED_CONFIRM_MESSAGE =
-  "ホームに戻りますか？焼き上がったピザは、いまの状態でそのまま完成としてピザ図鑑に登録されます（残りの工程は行われません）。";
-
 function newRoundId(now: number): string {
   return `r${now.toString(36)}${Math.random().toString(36).slice(2, 8)}`;
 }
@@ -298,6 +293,9 @@ function App() {
   // writer was the pantry's pin editing, which is gone with the pantry (All-Owned Cooking Tray): the pins stay empty.
   const [handSession] = useState<HandSession>(emptyHandSession);
   const [globalOverlay, setGlobalOverlay] = useState<GlobalOverlay>(null);
+  // Issue #939: in-app confirmation modal for leaving an in-progress round via 🏠ホーム
+  // (replaces browser-native window.confirm). Holds the open timestamp for Issue #453's CUT span exclusion.
+  const [leaveHomeConfirm, setLeaveHomeConfirm] = useState<{ openedAt: number } | null>(null);
   // Dex -> Shop is a navigation round trip, not an intentional DOM stack. Remember the return
   // destination without keeping the Dex mounted behind the Shop (#378 / #880).
   const shopReturnOverlayRef = useRef<"DEX" | null>(null);
@@ -579,6 +577,8 @@ function App() {
   // isn't running (Mission rounds, or FREE outside PREPARE) since PAUSE/RESUME_COOKING_TIMING's
   // own reducer guards already handle that; this effect only needs to track the transitions.
   const isHintSheetOpen = isHintSheetVisible(state);
+  const isLeaveHomeConfirmActive =
+    leaveHomeConfirm !== null && screen === "GAME" && !dinnerRuntime.active && globalOverlay === null;
   const isCookingTimingPauseSignal = isAnyCookingTimingPauseReasonActive(
     isReferencePopoverOpen,
     isDexOpen,
@@ -587,6 +587,7 @@ function App() {
     // Discovery Hint 2.0 (229-B, OD-HINT-8 no penalty): reading hints never costs cooking time.
     isHintSheetOpen,
     isPrepareNotebookOpen,
+    isLeaveHomeConfirmActive,
     isDocumentHidden,
     isWindowBlurred,
   );
@@ -711,6 +712,7 @@ function App() {
     if (!canStartLunchRush(state)) return;
     // Dinner Mission DM-2: never a Lunch Rush run on top of a Dinner one.
     if (dinnerRuntime.active) return;
+    setLeaveHomeConfirm(null);
     setGlobalOverlay(null);
     setMissionBestAtStartOfRun(loadMissionBest(LUNCH_RUSH_MISSION_ID));
     missionDispatch({ type: "START", now: Date.now(), config: resolveMissionConfig() });
@@ -1057,6 +1059,9 @@ function App() {
     );
   }
 
+  const isLeaveHomeConfirmOpen = isLeaveHomeConfirmActive && isRoundInProgress();
+  if (leaveHomeConfirm !== null && !isLeaveHomeConfirmOpen) setLeaveHomeConfirm(null);
+
   // Dinner Mission DM-2 (OD-DM-8): no Shop while a Dinner run is on screen (the reducer rejects
   // purchases and refills during Dinner too; this keeps the overlay closed).
   function openShop() {
@@ -1099,6 +1104,7 @@ function App() {
     // so a rejected START never lands on an unrelated non-Dinner round.
     const target = getDinnerMission(missionId);
     if (!target || dinnerStartBlock(target, dinnerInputs) !== null || !Number.isFinite(durationMs) || durationMs <= 0) return;
+    setLeaveHomeConfirm(null);
     setGlobalOverlay(null);
     dinnerRuntime.startDinner(missionId, durationMs, minimumStars);
     setScreen("GAME");
@@ -1124,6 +1130,7 @@ function App() {
    * opened over a result screen can never survive the underlying screen transition (#880). */
   function showHome() {
     shopReturnOverlayRef.current = null;
+    setLeaveHomeConfirm(null);
     setGlobalOverlay(null);
     setScreen("HOME");
   }
@@ -1145,26 +1152,10 @@ function App() {
     showHome();
   }
 
-  function handleGoHome() {
-    // Dinner Mission DM-2 (OD-DM-7): HOME during a Dinner run asks first, then abandons it (no
-    // reward); cancelling keeps the run going. DM-3: the confirmation is the in-app
-    // DinnerAbandonDialog (GameScreen), not window.confirm.
-    if (dinnerRuntime.active) {
-      if (dinnerRuntime.requestLeave()) showHome();
-      return;
-    }
+  function executeGoHome() {
+    setLeaveHomeConfirm(null);
     // R8: a baked round with a journal is not lost on HOME -- it is completed (the same completion a restart would do).
     const bakedJournal = mission.mode === "FREE" ? journalToSettleOnLeave(state) : null;
-    if (isRoundInProgress()) {
-      const confirmOpenedAt = Date.now();
-      if (!window.confirm(bakedJournal ? GO_HOME_BAKED_CONFIRM_MESSAGE : GO_HOME_CONFIRM_MESSAGE)) {
-        // Issue #453: the native dialog blocks without any pause signal, and POST_BAKE/CUT has no
-        // pausable whole-round clock, so the dwell time is excluded from the CUT step explicitly.
-        const now = Date.now();
-        dispatch({ type: "EXCLUDE_STEP_SPAN", now, spanMs: now - confirmOpenedAt });
-        return;
-      }
-    }
     if (mission.mode !== "FREE") {
       // Also tidies up a lingering Mission Intro/Result overlay (no confirmation needed for
       // those -- nothing in-progress to lose there).
@@ -1189,6 +1180,33 @@ function App() {
       dispatch({ type: "PLAY_AGAIN" });
     }
     showHome();
+  }
+
+  function handleGoHome() {
+    // Dinner Mission DM-2 (OD-DM-7): HOME during a Dinner run asks first, then abandons it (no
+    // reward); cancelling keeps the run going. DM-3: the confirmation is the in-app
+    // DinnerAbandonDialog (GameScreen), not window.confirm.
+    if (dinnerRuntime.active) {
+      if (dinnerRuntime.requestLeave()) showHome();
+      return;
+    }
+    // Issue #939: in-app confirmation modal replaces browser-native window.confirm so leaving works
+    // consistently across mobile browsers, WebViews, and automated browsers.
+    if (isRoundInProgress()) {
+      setLeaveHomeConfirm((current) => current ?? { openedAt: Date.now() });
+      return;
+    }
+    executeGoHome();
+  }
+
+  function handleCancelLeaveHome() {
+    if (!leaveHomeConfirm) return;
+    const openedAt = leaveHomeConfirm.openedAt;
+    setLeaveHomeConfirm(null);
+    // Issue #453: POST_BAKE/CUT has no pausable whole-round clock, so the modal dwell time is
+    // excluded from the CUT step explicitly.
+    const now = Date.now();
+    dispatch({ type: "EXCLUDE_STEP_SPAN", now, spanMs: now - openedAt });
   }
 
   // Full Game Reset (Issue #89): the reload itself is the reset mechanism (Fresh Audit §13
@@ -1581,7 +1599,14 @@ function App() {
           referencePizza={referencePizza}
           isReferencePopoverOpen={isReferencePopoverOpen}
           isGlobalOverlayOpen={
-            isDexOpen || isShopOpen || isInventoryOpen || isSettingsOpen || isChangelogOpen || isRankingOpen || isHintSheetOpen
+            isDexOpen ||
+            isShopOpen ||
+            isInventoryOpen ||
+            isSettingsOpen ||
+            isChangelogOpen ||
+            isRankingOpen ||
+            isHintSheetOpen ||
+            isLeaveHomeConfirmOpen
           }
           sauceMetrics={sauceMetrics}
           sauceShadowScore={sauceShadowScore}
@@ -1724,6 +1749,14 @@ function App() {
       {isChangelogOpen && <ChangelogOverlay onClose={() => setGlobalOverlay(null)} />}
 
       {isRankingOpen && <WeeklyRankingOverlay onClose={() => setGlobalOverlay(null)} />}
+
+      {isLeaveHomeConfirmOpen && (
+        <LeaveHomeConfirmDialog
+          baked={mission.mode === "FREE" && journalToSettleOnLeave(state) !== null}
+          onContinue={handleCancelLeaveHome}
+          onConfirm={executeGoHome}
+        />
+      )}
     </div>
   );
 }

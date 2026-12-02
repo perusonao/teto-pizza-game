@@ -163,8 +163,8 @@ test("a CUT bake refused as occupied goes through after the discard; the new jou
   expect((await readSave(page))?.inventory.onion).toBe(9);
 
   // HOME (nothing was baked, so there is nothing to complete), then discard
-  page.once("dialog", (d) => void d.accept());
   await page.getByRole("button", { name: /ホーム/ }).click();
+  await page.getByRole("alertdialog").getByRole("button", { name: "ホームに戻る" }).click();
   await expect(page.locator(".home-screen")).toBeVisible();
   await held(page).getByRole("button", { name: "この記録を退避して破棄…" }).click();
   await tickAll(page);
