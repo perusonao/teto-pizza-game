@@ -47,7 +47,7 @@ function OrderCard({
   const { recipe, feasibility, order } = card;
   const stageTitle = rankAtFloor(REPUTATION_TABLE.chapterFloors[card.recipeStage - 1] ?? 0).title;
   const ready = feasibility.readiness === "READY";
-  const customer = orderCustomerArtFor(order.id);
+  const customer = orderCustomerArtFor(recipe.id);
   return (
     <article
       className={`board-order-card${ready ? "" : " board-order-card--short"}`}
@@ -65,14 +65,19 @@ function OrderCard({
         </div>
       </div>
 
-      <div className="board-order-card__customer">
-        <img
-          className="board-order-card__avatar"
-          src={customer.src}
-          alt=""
-          aria-hidden="true"
-          data-customer-key={customer.key}
-        />
+      <div className="board-order-card__customer" data-testid="order-card-customer">
+        <div className="board-order-card__who">
+          <img
+            className="board-order-card__avatar"
+            src={customer.src}
+            alt=""
+            aria-hidden="true"
+            data-customer-key={customer.key}
+          />
+          <span className="board-order-card__customer-name" data-testid="order-card-customer-name">
+            {customer.nameJa}
+          </span>
+        </div>
         <p className="board-order-card__line">「{card.lineJa}」</p>
       </div>
 

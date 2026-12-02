@@ -9589,6 +9589,35 @@ p.hint-sheet__step {
   gap: 8px;
 }
 
+/*
+ * Issue #980: 顔の下端に名前札を重ねる。名前札は absolute で行の高さ・幅に影響させず（顔の箱は従来どおり 38px / 32px）、
+ * 3 枚 1 画面のレイアウト（PR #950・#975）を 1px も変えない。はみ出しは下 4px・左右はカード内余白とセリフとの隙間に収まる。
+ */
+.board-order-card__who {
+  position: relative;
+  display: flex;
+  flex-shrink: 0;
+}
+
+.board-order-card__customer-name {
+  position: absolute;
+  z-index: 1;
+  left: 50%;
+  bottom: -4px;
+  transform: translateX(-50%);
+  padding: 0 3px;
+  border-radius: 999px;
+  background: #fffdf7;
+  border: 1px solid #f0cfa0;
+  font-size: 9.5px;
+  font-weight: 800;
+  line-height: 1.2;
+  color: #7a4d28;
+  white-space: nowrap;
+  letter-spacing: -0.03em;
+  pointer-events: none;
+}
+
 .board-order-card__avatar {
   width: 38px;
   height: 38px;
@@ -9815,6 +9844,11 @@ p.hint-sheet__step {
   .board-order-card__avatar {
     width: 32px;
     height: 32px;
+  }
+
+  .board-order-card__customer-name {
+    bottom: -3px;
+    font-size: 9px;
   }
 
   .board-order-card__line {

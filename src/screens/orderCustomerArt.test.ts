@@ -1,18 +1,18 @@
 import { describe, expect, it } from "vitest";
-import { ORDER_CUSTOMER_ARTS, orderCustomerArtFor } from "./orderCustomerArt";
+import { ORDER_CUSTOMERS } from "../data/orderCustomers";
+import { ORDER_CUSTOMER_PORTRAITS, orderCustomerArtFor } from "./orderCustomerArt";
 
 describe("orderCustomerArtFor", () => {
-  it("公式 10 人アセットをすべて持ち、board-1..10 で重複なく 1 周する", () => {
-    expect(ORDER_CUSTOMER_ARTS).toHaveLength(10);
-    const keys = Array.from({ length: 10 }, (_, i) => orderCustomerArtFor(`board-${i + 1}`).key);
-    expect(new Set(keys).size).toBe(10);
-    expect(orderCustomerArtFor("board-11").key).toBe(orderCustomerArtFor("board-1").key);
+  it("10 人全員に src/assets/characters/ の顔アセットがある", () => {
+    for (const c of ORDER_CUSTOMERS) {
+      expect(ORDER_CUSTOMER_PORTRAITS[c.key], c.key).toEqual(expect.stringContaining(`customer-${c.key}`));
+    }
   });
 
-  it("同じ orderId には常に同じお客さんを返し、任意文字列でも落ちない", () => {
-    expect(orderCustomerArtFor("board-3")).toBe(orderCustomerArtFor("board-3"));
-    const fallback = orderCustomerArtFor("custom-order-id");
-    expect(ORDER_CUSTOMER_ARTS).toContain(fallback);
-    expect(orderCustomerArtFor("custom-order-id")).toBe(fallback);
+  it("Issue #980: レシピ固定で顔と名前が決まる（同じレシピは常に同じ客）", () => {
+    expect(orderCustomerArtFor("margherita")).toMatchObject({ key: "fumi", nameJa: "フミさん" });
+    expect(orderCustomerArtFor("pescatore")).toMatchObject({ key: "marco", nameJa: "マルコ" });
+    expect(orderCustomerArtFor("ikura-salmon-pizza")).toMatchObject({ key: "gen", nameJa: "ゲンさん" });
+    expect(orderCustomerArtFor("bambino")).toEqual(orderCustomerArtFor("bambino"));
   });
 });
