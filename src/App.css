@@ -9868,23 +9868,23 @@ p.hint-sheet__step {
   margin-top: 8px;
 }
 
-/* ---------- Issue #959: shop-model HOME visual refresh + one-screen fit ----------
+/* ---------- Issue #959: shop-model HOME visual refresh + full-width wide hero + one-screen fit ----------
    Targets the Owner's storybook cream layout while keeping Owner-decided functionality and vocabulary
-   (★+number reputation, 特別注文 wide card, labeled tab bar, 注文を受ける / 仕入れ, 5-stage hero art).
-   `.home-screen--tabbed` is a size container over `.app-frame`'s `100dvh` visible area so the hero grows
-   to fill 844/800 and shrinks smoothly on shorter iPhone Safari visible heights (664/640 + safe-area insets)
-   with zero scroll and zero overlap. Legacy HOME (`.home-screen` without `--tabbed`) is untouched. */
+   (★+number reputation, 特別注文 wide card, labeled tab bar, 注文を受ける / 仕入れ, 5-stage wide hero art).
+   `.home-screen--tabbed` is a size container over `.app-frame`'s `100dvh` visible area so the 16:10 wide hero
+   uses the full viewport width with minimal side margins on 844/800 and fits shorter Safari visible heights
+   (664/640 + safe-area insets) with zero scroll and zero overlap. Legacy HOME (`.home-screen` without `--tabbed`) is untouched. */
 .home-screen--tabbed {
   container: home-screen / size;
-  background: linear-gradient(180deg, #fff9ee 0%, var(--teto-ground-cream) 34%, #feefd6 58%, var(--teto-ground-cream) 100%);
-  padding-top: calc(8px + env(safe-area-inset-top, 0px));
+  background: linear-gradient(180deg, #fff9ee 0%, var(--teto-ground-cream) 28%, #fef3df 54%, var(--teto-ground-cream) 100%);
+  padding-top: calc(12px + env(safe-area-inset-top, 0px));
 }
 
 /* Cream rounded top title bar (replaces the brown header + brown signboard). */
 .home-sign.home-sign--cream {
   flex: 0 0 auto;
   margin: 0 14px;
-  padding: 8px 14px;
+  padding: 10px 14px;
   border: 2.5px solid var(--teto-ink-brown);
   border-radius: 20px;
   background: #fffcf5;
@@ -9898,7 +9898,7 @@ p.hint-sheet__step {
   justify-content: center;
   gap: 6px;
   color: var(--teto-ink-brown);
-  font-size: 20px;
+  font-size: 21px;
   font-weight: 900;
   letter-spacing: 0.04em;
   line-height: 1.2;
@@ -9906,7 +9906,7 @@ p.hint-sheet__step {
 }
 
 .home-sign__icon {
-  font-size: 21px;
+  font-size: 22px;
   line-height: 1;
 }
 
@@ -9914,7 +9914,7 @@ p.hint-sheet__step {
 .home-status.home-reputation {
   flex: 0 0 auto;
   display: block;
-  margin: 8px 14px 0;
+  margin: 10px 14px 0;
   padding: 0;
   background: transparent;
   border: none;
@@ -9927,7 +9927,7 @@ p.hint-sheet__step {
   grid-template-columns: minmax(0, 1.35fr) auto auto;
   align-items: center;
   gap: 6px;
-  padding: 7px 9px;
+  padding: 8px 10px;
   background: #fffdf7;
   border: 2px solid #dfc59c;
   border-radius: 16px;
@@ -9946,7 +9946,7 @@ p.hint-sheet__step {
   display: inline-flex;
   align-items: center;
   gap: 3px;
-  font-size: 12px;
+  font-size: 12.5px;
   font-weight: 800;
   line-height: 1.15;
   white-space: nowrap;
@@ -9958,7 +9958,7 @@ p.hint-sheet__step {
 }
 
 .home-status__rep-main strong {
-  font-size: 14px;
+  font-size: 14.5px;
   font-weight: 900;
 }
 
@@ -9992,7 +9992,7 @@ p.hint-sheet__step {
 }
 
 .home-status__pitz-value {
-  font-size: 15px;
+  font-size: 15.5px;
   font-weight: 900;
   line-height: 1.1;
 }
@@ -10016,8 +10016,8 @@ p.hint-sheet__step {
   align-items: center;
   justify-content: center;
   gap: 1px;
-  padding: 3px 8px;
-  min-height: 36px;
+  padding: 4px 8px;
+  min-height: 38px;
   border: 1.5px solid #c9a679;
   border-radius: 12px;
   background: #fff7e6;
@@ -10054,19 +10054,19 @@ p.hint-sheet__step {
   align-items: center;
   justify-content: center;
   gap: 8px;
-  margin-top: 6px;
+  margin-top: 8px;
 }
 
 .home-status__rank-badge.home-reputation__chapter {
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  padding: 3px 13px;
+  padding: 4px 14px;
   border-radius: 999px;
   background: #ffe8b6;
   color: var(--teto-ink-brown);
   border: 2px solid var(--teto-ink-brown);
-  font-size: 12px;
+  font-size: 12.5px;
   font-weight: 800;
   line-height: 1.25;
   box-shadow: 0 2px 0 rgba(74, 46, 27, 0.18);
@@ -10074,7 +10074,7 @@ p.hint-sheet__step {
 }
 
 .home-status__rank-flag {
-  font-size: 12px;
+  font-size: 12.5px;
   line-height: 1;
 }
 
@@ -10082,26 +10082,26 @@ p.hint-sheet__step {
   display: inline-flex;
   align-items: center;
   gap: 3px;
-  padding: 3px 9px;
+  padding: 4px 10px;
   border-radius: 999px;
   background: #fffcf5;
   color: var(--teto-ink-brown);
   border: 1.5px solid #dfc59c;
-  font-size: 11.5px;
+  font-size: 12px;
   font-weight: 800;
   line-height: 1.25;
   white-space: nowrap;
 }
 
-/* Clean pale-cream stage hero: no brick tiles, no oven glow, no bubble, no dog icons.
-   Grows to fill available vertical space on 844/800 and shrinks cleanly on short Safari viewports. */
+/* Full-width pale-cream stage hero for the 1024x640 (16:10) wide illustrations:
+   zero horizontal margins so the art spans the full viewport width; no bricks, no bubble, no dog icons. */
 .home-screen--tabbed .home-hero.home-hero--stage {
-  flex: 1 1 220px;
-  min-height: 104px;
-  margin: 4px 12px 0;
-  padding: 2px 0;
-  border-radius: 22px;
-  background: radial-gradient(ellipse 72% 88% at 50% 52%, #feedd2 45%, rgba(255, 247, 232, 0) 96%);
+  flex: 1 1 244px;
+  min-height: 112px;
+  margin: 4px 0 0;
+  padding: 0;
+  border-radius: 0;
+  background: linear-gradient(180deg, rgba(254, 242, 222, 0) 0%, #fef2de 14%, #fef2de 86%, rgba(254, 242, 222, 0) 100%);
   box-shadow: none;
   display: flex;
   align-items: center;
@@ -10111,24 +10111,25 @@ p.hint-sheet__step {
 }
 
 .home-screen--tabbed .home-hero__shop.home-hero__shop--stage {
-  height: 100%;
-  width: auto;
+  display: block;
+  width: 100%;
+  height: auto;
   max-width: 100%;
   max-height: 100%;
-  aspect-ratio: auto;
+  aspect-ratio: 16 / 10;
   object-fit: contain;
   object-position: center;
   border: none;
-  border-radius: 18px;
+  border-radius: 0;
   background: transparent;
   box-shadow: none;
   margin-bottom: 0;
   -webkit-mask-image:
-    linear-gradient(90deg, transparent 0%, #000 6%, #000 94%, transparent 100%),
+    linear-gradient(90deg, transparent 0%, #000 1.5%, #000 98.5%, transparent 100%),
     linear-gradient(180deg, transparent 0%, #000 4%, #000 96%, transparent 100%);
   -webkit-mask-composite: source-in;
   mask-image:
-    linear-gradient(90deg, transparent 0%, #000 6%, #000 94%, transparent 100%),
+    linear-gradient(90deg, transparent 0%, #000 1.5%, #000 98.5%, transparent 100%),
     linear-gradient(180deg, transparent 0%, #000 4%, #000 96%, transparent 100%);
   mask-composite: intersect;
 }
@@ -10136,12 +10137,13 @@ p.hint-sheet__step {
 /* Soft rounded storybook 2x2 action grid + 特別注文 card on shop HOME. */
 .home-screen--tabbed .home-cta-row.home-cta-row--grid {
   flex: 0 0 auto;
-  padding: 6px 14px 0;
-  gap: 9px;
+  padding: 8px 14px 0;
+  gap: 11px;
 }
 
 .home-screen--tabbed .home-cta-row--grid .cta-button {
-  min-height: 58px;
+  min-height: 68px;
+  font-size: 16.5px;
   border-radius: 18px;
   border: 2.5px solid var(--teto-ink-brown);
   box-shadow: 0 3px 0 rgba(74, 46, 27, 0.22);
@@ -10153,10 +10155,11 @@ p.hint-sheet__step {
 
 .home-screen--tabbed .home-menu {
   flex: 0 0 auto;
-  padding: 8px 14px 10px;
+  padding: 10px 14px 12px;
 }
 
 .home-screen--tabbed .home-menu__card--wide {
+  min-height: 64px;
   border-radius: 16px;
 }
 
@@ -10199,7 +10202,7 @@ p.hint-sheet__step {
   }
 
   .home-screen--tabbed .home-hero.home-hero--stage {
-    margin-top: 3px;
+    margin-top: 2px;
   }
 
   .home-screen--tabbed .home-cta-row.home-cta-row--grid {
@@ -10225,5 +10228,47 @@ p.hint-sheet__step {
 
   .home-tab-bar__tab {
     min-height: 44px;
+  }
+}
+
+@container home-screen (max-height: 600px) {
+  .home-sign.home-sign--cream {
+    padding: 3px 10px;
+  }
+
+  .home-sign--cream .home-sign__name {
+    font-size: 16.5px;
+  }
+
+  .home-status.home-reputation {
+    margin-top: 4px;
+  }
+
+  .home-status__row {
+    padding: 4px 7px;
+  }
+
+  .home-status__badges {
+    margin-top: 3px;
+  }
+
+  .home-screen--tabbed .home-cta-row.home-cta-row--grid {
+    padding-top: 4px;
+    gap: 6px;
+  }
+
+  .home-screen--tabbed .home-cta-row--grid .cta-button {
+    min-height: 44px;
+    font-size: 14.5px;
+  }
+
+  .home-screen--tabbed .home-menu {
+    padding: 5px 14px 5px;
+  }
+
+  .home-menu__card--wide {
+    min-height: 40px;
+    padding-top: 4px;
+    padding-bottom: 4px;
   }
 }

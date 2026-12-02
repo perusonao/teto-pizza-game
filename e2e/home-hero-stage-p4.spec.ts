@@ -71,9 +71,11 @@ test.describe("P4 / #959 HOME hero: the shop picture follows the stage without d
     await expect(page.getByTestId("home-rank-badge")).toContainText("見習い（屋台）");
     const heroBox = await page.locator(".home-hero").boundingBox();
     const imgBox = await hero.boundingBox();
+    const viewportWidth = page.viewportSize()!.width;
     expect(heroBox && imgBox).toBeTruthy();
     expect(imgBox!.y).toBeGreaterThanOrEqual(heroBox!.y);
     expect(imgBox!.y + imgBox!.height).toBeLessThanOrEqual(heroBox!.y + heroBox!.height + 4);
+    expect(imgBox!.width).toBeGreaterThanOrEqual(viewportWidth - 8);
   });
 
   for (const [reputation, key, badge] of [

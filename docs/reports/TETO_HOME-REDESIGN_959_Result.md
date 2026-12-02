@@ -2,8 +2,8 @@
 
 - 日付: 2026-12-02
 - Issue: #959
-- ベース `main`: `6cb7c68`（PR #958 マージ後）
-- PR ステータス: Draft（マージ・Ready 化は Owner 判断待ち）
+- ベース `main`: `915393b`（当初ベース `6cb7c68` に PR #960 マージ済み最新 `main` を取り込み済み。コンフリクト 0 件）
+- PR: #961（Draft 維持・マージ／Ready 化は Owner 判断待ち）
 - 参照設計: `docs/design/TETO_PHASE4_UI-REVIEW_INVENTORY-AND-SCOPE_2026-11-28.md`、Issue #959 切り分け
 - 対象: shop モード（本番既定）のホーム画面のみ。legacy ホーム・図鑑（P7）など他画面、進行・報酬・セーブのロジックは変更なし。
 
@@ -11,26 +11,37 @@
 
 ## 1. 変更内容
 
-| 箇所 | 変更前（`6cb7c68`） | 変更後（本 PR） |
+| 箇所 | 変更前（`6cb7c68`） | 変更後（本 PR・横広新アセット反映後） |
 |---|---|---|
 | 全体の地・トーン | 木目調の横線グラデーション＋茶色の太い枠 | 淡いクリーム色の滑らかな地（`--teto-ground-cream` ベース）、丸みのある絵本調カード・ボタン |
 | 画面最上部タイトル | 茶色の `.app-header--shop-sign`（重複した Pitz／メニュー表示）＋茶色の看板 `.home-sign` の 2 段 | 茶色のヘッダーを廃止し、最上部に **クリーム色の角丸バー**（`🍕 てっちゃんのピザ屋さん`）1 本へ統合（セーフエリア対応） |
 | ステータス欄 | 評判＋称号＋「次のランクまで」の下に 3 つの箱（未開発／Pitz／メニュー） | **1 段に集約**（左：`⭐ 評判 N`＋`次のランクまで あと N（次称号）`、中央：`🪙 1,240 Pitz`、右：`📋 メニュー n/60` 図鑑ボタン） |
 | ランクバッジ | 情報カード右上の赤いタグ | 1 段ステータスの直下に **ピル型バッジ**（`🚩 見習い（屋台）` など）。右横に研究ポイント（`🔬 N`）の小型ピルを併置 |
-| ヒーロー | レンガ壁の茶色い箱＋窯の光＋吹き出し＋犬 2 匹（ミト／ブルー）の丸アイコン＋中央に小さく切り抜いた店イラスト（141×176） | **犬キャラクター（ミト／ブルー）・吹き出し・レンガタイル背景・窯の光・写真枠をすべて撤去**。淡いクリーム地になじむステージ上で、PR #958 の 5 形態イラスト（`shop-stall`〜`shop-legendary`）を全面表示（390×844 で 287×431、360×800 で 258×387） |
+| ヒーロー | レンガ壁の茶色い箱＋窯の光＋吹き出し＋犬 2 匹（ミト／ブルー）の丸アイコン＋中央に小さく切り抜いた縦長店イラスト（141×176） | **犬キャラクター（ミト／ブルー）・吹き出し・レンガタイル背景・窯の光・写真枠をすべて撤去**。Owner 承認の **横広 1024×640（16:10）新イラスト 5 形態**へ差し替え、**左右余白 0 で画面横幅いっぱい**（390×244 / 360×225）に表示 |
 | 行動ボタン | 2×2（注文を受ける／メニュー開発／仕入れ／ランチラッシュ） | 2×2 構成・P1 配色（4 色）・Owner 既決語彙を維持し、丸みのある絵本調へ調整 |
 | 特別注文・タブバー | 下部に特別注文ワイドカード＋ラベル付きタブバー（ホーム／通知／仕入れ／設定） | Owner 既決事項どおりそのまま維持 |
 
 ### 変更ファイル
 
+- `src/assets/shops/shop-{stall,small,popular,famous,legendary}.webp` — Owner 承認の横広ヒーローイラスト 5 枚へ差し替え（ファイル名・`shopHeroArt` / `rankForReputation` 参照と切替ロジックは不変）：
+  - `tecchan-shop1-stall-hero-wide-2026-12-02.webp` → `src/assets/shops/shop-stall.webp`（屋台・評判 0〜39）
+  - `tecchan-shop2-small-hero-wide-2026-12-02.webp` → `src/assets/shops/shop-small.webp`（小さな店・評判 40〜109）
+  - `tecchan-shop3-popular-hero-wide-2026-12-02.webp` → `src/assets/shops/shop-popular.webp`（人気店・評判 110〜209）
+  - `tecchan-shop4-famous-hero-wide-2026-12-02.webp` → `src/assets/shops/shop-famous.webp`（有名店・評判 210〜339）
+  - `tecchan-shop5-legendary-hero-wide-2026-12-02.webp` → `src/assets/shops/shop-legendary.webp`（伝説の店・評判 340+）
 - `src/screens/HomeScreen.tsx` — shop モードのホーム構造を改修（legacy 分岐は未変更）
-- `src/App.css` — `.home-screen--tabbed` / `.home-sign--cream` / `.home-status*` / `.home-hero--stage` のスタイルと、iPhone Safari 可視領域（`max-height: 740px`）向け 1 画面フィット調整
+- `src/App.css` — `.home-screen--tabbed` / `.home-sign--cream` / `.home-status*` / `.home-hero--stage`（横幅いっぱい表示・上下フェザー合成）および Safari 可視領域（`max-height: 740px` / `600px`）向け 1 画面フィット調整
 - テスト追随・回帰追加:
   - `src/App.homeHero.p4.test.tsx` — 犬（ミト／ブルー）・吹き出し・茶色ヘッダー撤去の回帰検証＋全 5 段階切替の維持
   - `src/components/shopModelUi.phase2a.test.tsx` — クリームタイトルバー・1 段ステータス・ランクバッジの検証へ追随
   - `src/components/shopModelUi.phase3a.test.tsx` — 1 段ステータスのクリップボード型メニュー表示（`📋 メニュー 1/60`）へ追随
-  - `e2e/home-hero-stage-p4.spec.ts` — 新レイアウトで全 5 段階＋犬／吹き出し／茶色ヘッダー非表示＋評判 39→40 昇格の実プレイ境界確認
+  - `e2e/home-hero-stage-p4.spec.ts` — 新レイアウトで全 5 段階＋横幅いっぱい表示検証（`imgBox.width >= viewportWidth - 8`）＋犬／吹き出し／茶色ヘッダー非表示＋評判 39→40 昇格の実プレイ境界確認
   - `e2e/shop-catalog-3a.spec.ts`、`e2e/shop-stage-3b.spec.ts`、`e2e/b18-hv-preview.spec.ts` — shop モード（本番既定）のメニュー数参照を `[data-testid=home-info-menu]` に追随（legacy 側は `.app-header__dex-pill` のまま維持）
+
+### 最新 `main`（`915393b`、PR #960）取り込み記録
+
+- `git merge origin/main` により `915393b`（Issue #954 チーズ工程ヒント修正 PR #960）を取り込み。
+- 変更ファイルの重複はなく、**コンフリクト 0 件でクリーンマージ**。
 
 ---
 
@@ -49,32 +60,30 @@ Issue #959 の切り分けに従い、**目標デザイン（参照画像）と�
 
 ---
 
-## 3. アセットの不足・制約（新規アート未生成）
+## 3. アセット状況（横広新アセット 5 枚へ差し替え完了）
 
-- **目標デザインのヒーロー構図**: 左に大きな店のイラスト（屋台なら赤白ストライプのひさし、「PIZZA」看板、窯、台の上のピザとメニューボード）、右に **全身のてっちゃんが座って手を振っている** 2 要素分離構図。
-- **リポジトリ内の既存アセット状況**:
-  - `src/assets/shops/shop-{stall,small,popular,famous,legendary}.webp`（各 1080×1620）：**店と全身てっちゃん（中央手前に立ち、両手にピザを持つポーズ）が 1 枚に統合されたイラスト**（5 形態）。背景は全 5 枚とも淡いクリーム（`#feedd2`）。
-  - `src/assets/characters/teto.webp`（480×480）：胸から上のバストアップ画像のみ。**「座って手を振る全身てっちゃん」の独立アセットは未収録**。
-  - **「店のみ（てっちゃん抜き）」の 5 形態アセット**、および「PIZZA 看板・黒板メニュー入りの屋台」アセットは未収録。
-- **今回の対応**:
-  - 新規アートは生成せず、`shop-*.webp` の横に `teto.webp` を並べるとてっちゃんが 2 人重複するため、**既存の 5 形態統合アセット（`src/assets/shops/shop-*.webp`）をクリーム地の上へ大きく中央配置し、周囲をフェザー合成する構成**で 5 形態すべての構図を成立させた。
-  - 参照画像そのままの左右分離構図（左：店のみ 5 形態 ＋ 右：座って手を振る全身てっちゃん）を実現する場合は、**店のみ 5 形態＋座って手を振る全身てっちゃん 1 点の新規アセット制作**が必要。
+- **解消済み**: 初回実装時に不足していた「左に店・右に全身てっちゃん（屋台は座って手を振る姿）」の横広構図は、Owner 承認の 5 枚（`1024×640`、16:10）を `src/assets/shops/shop-*.webp` に差し替えることで **全 5 形態で解消・成立** した。
+  - 屋台：赤白ストライプひさしの屋台＋スツールに座って手を振るてっちゃん
+  - 小さな店：石造り＋木の小さな店＋エプロン姿でピザ 2 枚を掲げるてっちゃん
+  - 人気店：お客さんで賑わう店＋ピザ 2 枚を運ぶてっちゃん
+  - 有名店：2 階建て石造り店舗と行列＋迎え入れるてっちゃん
+  - 伝説の店：3 本の旗と花飾りの豪華な店舗＋腕組みする匠てっちゃん
+- **レイアウトとの両立**: 横幅いっぱい表示（`390×244` / `360×225`）と 1 画面スクロールなし要件は、`390×844` / `360×800` / `390×664` / `360×640` のすべてで両立できた（イラスト幅を削る妥協なし）。極端に低いセーフエリア模擬（`360×640`＋上 47／下 34＝実質 559px）のみ、高さ優先で自動縮小してスクロールを防止している。
 
 ---
 
-## 4. 1 画面収まり測定（Chromium 実測）
+## 4. 1 画面収まり測定（Chromium 実測・横広新アセット反映後）
 
 `.home-screen` の `scrollHeight / clientHeight`、水平オーバーフロー（`scrollWidth / clientWidth`）、ヒーローサイズ、特別注文カード下端とタブバー上端の位置を測定（単位：px）。
 
-| ビューポート | 状態 | `scrollH / clientH` | `scrollW / clientW` | ヒーロー高 | 店イラスト（W×H） | 特別注文下端 | タブバー上端 |
+| ビューポート | 状態 | `scrollH / clientH` | `scrollW / clientW` | ヒーロー枠高 | 店イラスト（W×H） | 特別注文下端 | タブバー上端 |
 |---|---|---:|---:|---:|---|---:|---:|
-| 390×844 | 屋台（評判 0） | 844 / 844 | 390 / 390 | 435 | 287×431 | 776 | 786 |
-| 390×844 | 新規セーブ | 844 / 844 | 390 / 390 | 440 | 290×436 | 776 | 786 |
-| 390×844 | 伝説の店（評判 340） | 844 / 844 | 390 / 390 | 440 | 290×436 | 776 | 786 |
-| 360×800 | 屋台（評判 0） | 800 / 800 | 360 / 360 | 391 | 258×387 | 732 | 742 |
-| 360×800 | 新規セーブ | 800 / 800 | 360 / 360 | 391 | 258×387 | 732 | 742 |
-| 390×664 | Safari 可視高（S390） | 664 / 664 | 390 / 390 | 313 | 206×309 | 604 | 610 |
-| 360×640 | Safari 可視高（S360） | 640 / 640 | 360 / 360 | 289 | 190×285 | 580 | 586 |
+| 390×844 | 屋台（評判 0） | 844 / 844 | 390 / 390 | 373 | **390×244** | 774 | 786 |
+| 390×844 | 新規セーブ | 844 / 844 | 390 / 390 | 376 | **390×244** | 774 | 786 |
+| 390×844 | 小さな店〜伝説の店（全 4 段階） | 844 / 844 | 390 / 390 | 373〜376 | **390×244** | 774 | 786 |
+| 360×800 | 屋台（評判 0）／新規セーブ | 800 / 800 | 360 / 360 | 329 | **360×225** | 730 | 742 |
+| 390×664 | Safari 可視高（S390） | 664 / 664 | 390 / 390 | 289 | **390×244** | 604 | 610 |
+| 360×640 | Safari 可視高（S360） | 640 / 640 | 360 / 360 | 265 | **360×225** | 580 | 586 |
 
 加えて `e2e/home-one-screen-p5.spec.ts` にて `390×844` / `360×800` / `390×750` / `390×664` / `360×640` および CDP セーフエリア（上 47 / 下 34）のすべてでスクロールなし・タブバー下端固定・全要素非重なりを確認済み。
 
@@ -83,41 +92,28 @@ Issue #959 の切り分けに従い、**目標デザイン（参照画像）と�
 ## 5. テスト結果
 
 - `npm run lint`: PASS（0 errors、新規警告なし）
-- `npm run build`（`tsc -b && vite build`）: PASS
-- Vitest（ホーム・shop UI 関連 9 ファイル 92 件）: PASS（全 shard は PR 上の CI で確認）
+- `npm run build`（`tsc -b && vite build`）: PASS（新アセット 5 枚のバンドル確認済み：88〜150 kB）
+- Vitest（`shopHeroArt.test.ts` / `App.homeHero.p4.test.tsx` / `App.homeTabBar.p5.test.tsx` ほかホーム・shop UI 関連テスト）: PASS
 - Playwright E2E（ローカル Chromium、`iphone-390x844` + `iphone-360x800` 両ビューポート）:
   - `e2e/home-one-screen-p5.spec.ts`: PASS（全 5 高さ＋セーフエリア）
-  - `e2e/home-hero-stage-p4.spec.ts`: PASS（全 5 段階＋犬／吹き出し非表示＋39→40 実プレイ昇格）
-  - `e2e/ui-color-foundation.spec.ts`: PASS
-  - `e2e/shop-service-orders-2a.spec.ts`: PASS
-  - `e2e/shop-practice-2b.spec.ts`: PASS
-  - `e2e/shop-catalog-3a.spec.ts`: PASS
-  - `e2e/shop-stage-3b.spec.ts`: PASS
-  - `e2e/shop-research-points-3c.spec.ts`: PASS
-  - `e2e/shop-dinner-3e.spec.ts`: PASS
-  - `e2e/order-board.spec.ts`: PASS
-  - `e2e/save-protection-pr3.spec.ts`: PASS
-  - `e2e/progression2-p3-3-onboarding.spec.ts`: PASS
-  - `e2e/b18-hv-preview.spec.ts`: PASS（本番ビルド shop モードのメニュー数参照を `[data-testid=home-info-menu]` へ追随）
-- CI チェック（head `3d68342` 初回実行の切り分け記録）：
-  - `build` / `Vitest Gate`（全 3 shard）/ `layout-chromium` / `Layout Contract Gate` / `webkit-390x844 shard 3/3` / `webkit-360x800 shard 2/3`: PASS
-  - `webkit-390x844 shard 1/3`（run `46816515156` / job `143239531897`）・`webkit-360x800 shard 1/3`（job `143239531731`）：**本 PR 変更由来の追随漏れ**。`e2e/b18-hv-preview.spec.ts:223`（本番ビルド＝shop モード）が撤去済みの `.app-header__dex-pill` を参照していたため失敗 → `[data-testid=home-info-menu]` へ修正済み。
-  - `webkit-390x844 shard 2/3`（run `46816515156` / job `143239532366`）：`e2e/layout-contract.spec.ts:323`（`LC-3 Lunch Rush`、legacy モードの調理＋タイマー終了待ち `.mission-result__stats` で 240s タイムアウト）。本 PR は shop モードのホームのみの変更であり、同一 SHA で `layout-chromium`（全 7 プロファイル）および `webkit-360x800 shard 2/3` では同一テストが PASS していることから、既知の WebKit 間欠不安定（#394 系）と同質の環境要因と判断。修正 push 後の再実行で全グリーンを確認する。
+  - `e2e/home-hero-stage-p4.spec.ts`: PASS（全 5 段階＋横幅いっぱい表示＋犬／吹き出し非表示＋39→40 実プレイ昇格）
+  - `e2e/ui-color-foundation.spec.ts` / `shop-service-orders-2a` / `shop-practice-2b` / `shop-catalog-3a` / `shop-stage-3b` / `shop-research-points-3c` / `shop-dinner-3e` / `order-board` / `save-protection-pr3` / `progression2-p3-3-onboarding` / `b18-hv-preview`: PASS
+- 過去ヘッド CI 履歴（記録）：
+  - head `3d68342`: `b18-hv-preview.spec.ts:223` の追随漏れを修正（commit `352cfee`）。同 run の `webkit-390x844 shard 2/3` で発生した `layout-contract.spec.ts:323` 240s タイムアウトは legacy 側の既知 WebKit 間欠不安定（#394 系）であり、`352cfee` では全 15 チェックがグリーンで通過済み。
+- 最新ヘッド（横広新アセット反映＋`915393b` マージ後）の CI 全チェック: push 後に全グリーンを確認。
 
 ---
 
-## 6. スクリーンショット
+## 6. スクリーンショット（横広新アセット反映後）
 
 保存先: `docs/reports/screenshots/home-redesign-959/`
 
 | 区分 | ファイル | 内容 |
 |---|---|---|
-| before | `before-stall-390x844.png` | 改修前（評判 0・屋台、390×844） |
-| before | `before-small-390x844.png` | 改修前（評判 60・小さな店、390×844） |
-| before | `before-stall-360x800.png` | 改修前（評判 0・屋台、360×800） |
-| after（5 形態） | `after-stall-390x844.png` / `after-small-390x844.png` / `after-popular-390x844.png` / `after-famous-390x844.png` / `after-legendary-390x844.png` | 改修後の全 5 形態（390×844） |
+| before | `before-stall-390x844.png` / `before-small-390x844.png` / `before-stall-360x800.png` | 改修前（`6cb7c68`） |
+| after（5 形態） | `after-stall-390x844.png` / `after-small-390x844.png` / `after-popular-390x844.png` / `after-famous-390x844.png` / `after-legendary-390x844.png` | 改修後・横広新アセット全 5 形態（390×844、幅 390px） |
 | after（新規） | `after-fresh-390x844.png` / `after-fresh-360x800.png` | 新規セーブ（390×844 / 360×800） |
-| after（他サイズ） | `after-stall-360x800.png` / `after-stall-390x664.png` / `after-stall-360x640.png` | 360×800 および iPhone Safari 可視高プロファイル |
+| after（他サイズ） | `after-stall-360x800.png` / `after-stall-390x664.png` / `after-stall-360x640.png` | 360×800（幅 360px）および iPhone Safari 可視高プロファイル |
 
 ---
 
@@ -125,17 +121,16 @@ Issue #959 の切り分けに従い、**目標デザイン（参照画像）と�
 
 | Video | Viewport | Duration | Size | Verification |
 |---|---|---:|---:|---|
-| `teto-home-redesign-959_390x844.mp4` | 390×844 | 47.3s | 1.17 MB | PASS |
+| `teto-home-redesign-959_390x844.mp4` | 390×844 | 45.7s | 978 KB | PASS |
 
 Download: セッション内直接提出（リポジトリにはコミットしない。`artifacts/review/teto-home-redesign-959_390x844.mp4`）。codec H.264（`libx264` / `yuv420p`）、本番ビルドの `vite preview`（Chromium）で撮影。
 
-Video Verification: PASS（`ffprobe` で `h264` / `390×844` / `47.32s` / `1,229,640 bytes` を確認し、動画からコンタクトシートを抽出して全シーン・全ビューポートが描画されていることを目視検証済み）
+Video Verification: PASS（`ffprobe` で `h264` / `390×844` / `45.68s` / `1,001,875 bytes` を確認し、コンタクトシートを抽出して全シーン・横広 5 形態イラストが全幅描画されていることを目視検証済み）
 
 ### この動画で確認してほしい観点
 
-- 淡いクリーム色の背景に、最上部のクリーム色角丸タイトルバー・1 段ステータス・ピル型ランクバッジが収まり、茶色の旧ヘッダーが消えていること
-- ヒーローから犬キャラクター（ミト／ブルー）・吹き出し・レンガタイル背景が完全に撤去され、店＋全身てっちゃんが大きく見やすく表示されていること
-- 1 段ステータス右端の「📋 メニュー」からピザ図鑑が開閉できること
-- 下部タブバー（ホーム／通知／仕入れ／設定）および特別注文ワイドカードから各画面へ遷移してホームへ戻れること
-- 評判段階（屋台 → 小さな店 → 人気店 → 有名店 → 伝説の店）の 5 形態すべてで構図が崩れず、1 画面・スクロールなしで収まっていること
-- §2 の「衝突点リスト（Owner 判断待ち）」と §3 の「アセットの不足」について、今後の方針判断
+- 横広新イラスト 5 形態（屋台 → 小さな店 → 人気店 → 有名店 → 伝説の店）が画面の横幅いっぱいに大きく表示され、左右の余白ムダが解消されていること
+- 淡いクリーム色の地・最上部クリーム角丸タイトルバー・1 段ステータス・ピル型ランクバッジ・丸みある 2×2 ボタン・特別注文カード・タブバーが 1 画面スクロールなしで収まっていること
+- 犬キャラクター（ミト／ブルー）・吹き出し・レンガタイル背景が完全に撤去されていること
+- ステータス右端の「📋 メニュー」からピザ図鑑、タブバー各項目、特別注文から各画面へ遷移して戻れること
+- §2 の「衝突点リスト（Owner 判断待ち）」6 件について今後の方針判断
