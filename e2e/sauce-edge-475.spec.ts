@@ -56,8 +56,18 @@ async function drag(page: Page, path: ReadonlyArray<{ x: number; y: number }>, m
   await page.mouse.up();
 }
 
-async function readHeatmap(page: Page, index = 0): Promise<AlphaMap & { dataUrl: string }> {
-  const raw = await page.locator(HEATMAP).nth(index).evaluate((el) => {
+async function readHeatmap(page: Page, index = 0, selector = HEATMAP): Promise<AlphaMap & { dataUrl: string }> {
+  const raw = await page.locator(selector).nth(index).evaluate(async (el) => {
+    if (el instanceof HTMLImageElement) {
+      // #951 round 2: a cut piece shows the layer as a picture -- the PNG the very same pixels were encoded to
+      await el.decode().catch(() => undefined);
+      const c = document.createElement("canvas");
+      c.width = el.naturalWidth;
+      c.height = el.naturalHeight;
+      const ctx = c.getContext("2d")!;
+      ctx.drawImage(el, 0, 0);
+      return { size: c.width, rgba: Array.from(ctx.getImageData(0, 0, c.width, c.height).data), dataUrl: el.src };
+    }
     const canvas = el as HTMLCanvasElement;
     const data = canvas.getContext("2d")!.getImageData(0, 0, canvas.width, canvas.height).data;
     return { size: canvas.width, rgba: Array.from(data), dataUrl: canvas.toDataURL() };
@@ -143,14 +153,16 @@ test.describe("sauce heatmap edge (Issue #475 Slice 1)", () => {
     // BAKE: same deposits, same silhouette -> the very same canvas pixels (only CSS tints change).
     await bakeToTarget(page, { start: 60, end: 80 });
     await expect(page.getByRole("button", { name: /切り終わる/ })).toBeVisible();
+    // #951 round 2: a cut piece's copy is a picture of the layer (<img>, same class), the uncut pizza a live canvas: both are read
+    const PIECE_HEATMAP = `${HEATMAP}, img.pizza-sauce-heatmap[data-layer-snapshot="true"]`;
     const painted = async () => {
-      const count = await page.locator(HEATMAP).count();
+      const count = await page.locator(PIECE_HEATMAP).count();
       const maps = [];
-      for (let i = 0; i < count; i += 1) maps.push(await readHeatmap(page, i));
+      for (let i = 0; i < count; i += 1) maps.push(await readHeatmap(page, i, PIECE_HEATMAP));
       return maps.filter((m) => shapeStats(m, EXTENT_ALPHA).areaPct > 0);
     };
 
-    // CUT: the pizza is drawn once per piece; every piece must carry the identical sauce canvas.
+    // CUT: the pizza is drawn once per piece; every piece must carry the identical sauce canvas (now: the identical picture of it).
     await cutThreeLines(page);
     await expect(page.locator(".pizza-cut-mark")).toHaveCount(3);
     const inCut = await painted();

@@ -45,16 +45,33 @@ async function finishToResult(page: Page) {
   await expect(page.locator(".result-panel")).toBeVisible();
 }
 
-/** every cheese canvas on the page holds visible pixels (read back in the page) */
+/**
+ * every cheese canvas on the page holds visible pixels (read back in the page). #951 round 2: on a cut pizza each piece shows the pool as a
+ * picture (<img>, the same class) instead of a live canvas -- its pixels are read by drawing it on a scratch canvas.
+ */
 async function canvasesHavePixels(page: Page): Promise<{ count: number; allVisible: boolean }> {
-  return page.evaluate(() => {
-    const canvases = [...document.querySelectorAll<HTMLCanvasElement>(".pizza-cheese-canvas")];
-    const visible = canvases.every((c) => {
-      const d = c.getContext("2d")!.getImageData(0, 0, c.width, c.height).data;
-      for (let i = 3; i < d.length; i += 4) if (d[i] > 0) return true;
-      return false;
-    });
-    return { count: canvases.length, allVisible: visible };
+  return page.evaluate(async () => {
+    const els = [...document.querySelectorAll<HTMLElement>(".pizza-cheese-canvas")];
+    const pixelsOf = async (el: HTMLElement) => {
+      if (el instanceof HTMLCanvasElement) return el.getContext("2d")!.getImageData(0, 0, el.width, el.height).data;
+      const img = el as HTMLImageElement;
+      await img.decode().catch(() => undefined);
+      const c = document.createElement("canvas");
+      c.width = img.naturalWidth;
+      c.height = img.naturalHeight;
+      if (!c.width || !c.height) return new Uint8ClampedArray(0);
+      const ctx = c.getContext("2d")!;
+      ctx.drawImage(img, 0, 0);
+      return ctx.getImageData(0, 0, c.width, c.height).data;
+    };
+    let visible = true;
+    for (const el of els) {
+      const d = await pixelsOf(el);
+      let any = false;
+      for (let i = 3; i < d.length; i += 4) if (d[i] > 0) { any = true; break; }
+      if (!any) visible = false;
+    }
+    return { count: els.length, allVisible: visible };
   });
 }
 
@@ -76,6 +93,23 @@ test.describe("#486 Canvas mozzarella as the default display", () => {
     const baked = await canvasesHavePixels(page);
     expect(baked.count).toBe(3);
     expect(baked.allVisible).toBe(true);
+    // (#951 round 2: checked here, on the live canvases of the uncut pizza -- a cut pizza's pieces are pictures) a discarded backing store (iOS) is caught: empty one canvas behind the game's back, then bring the page back (pageshow) -> it is redrawn
+    await page.evaluate(() => {
+      const c = document.querySelector<HTMLCanvasElement>("canvas.pizza-cheese-canvas")!;
+      c.getContext("2d")!.clearRect(0, 0, c.width, c.height);
+      window.dispatchEvent(new Event("pageshow"));
+    });
+    const afterPageshow = await canvasesHavePixels(page);
+    expect(afterPageshow.count).toBe(3);
+    expect(afterPageshow.allVisible).toBe(true);
+    // ... and the same for returning from another app (visibilitychange), with every canvas emptied
+    await page.evaluate(() => {
+      for (const c of document.querySelectorAll<HTMLCanvasElement>("canvas.pizza-cheese-canvas")) c.getContext("2d")!.clearRect(0, 0, c.width, c.height);
+      document.dispatchEvent(new Event("visibilitychange"));
+    });
+    const afterVisibility = await canvasesHavePixels(page);
+    expect(afterVisibility.count).toBe(3);
+    expect(afterVisibility.allVisible).toBe(true);
     await cutThreeLines(page);
     const cut = await canvasesHavePixels(page);
     expect(cut.count).toBeGreaterThanOrEqual(3);
@@ -86,23 +120,14 @@ test.describe("#486 Canvas mozzarella as the default display", () => {
     expect(result.count).toBeGreaterThanOrEqual(3);
     expect(result.allVisible).toBe(true);
     expect(await noHorizontalOverflow(page)).toBe(true);
-    // a discarded backing store (iOS) is caught: empty one canvas behind the game's back, then bring the page back (pageshow) -> it is redrawn
+    // #951 round 2: a cut pizza shows its pools as pictures, which have no backing store to lose -- they stay drawn when the page comes back
     await page.evaluate(() => {
-      const c = document.querySelector<HTMLCanvasElement>("canvas.pizza-cheese-canvas")!;
-      c.getContext("2d")!.clearRect(0, 0, c.width, c.height);
       window.dispatchEvent(new Event("pageshow"));
-    });
-    const afterPageshow = await canvasesHavePixels(page);
-    expect(afterPageshow.count).toBeGreaterThanOrEqual(3);
-    expect(afterPageshow.allVisible).toBe(true);
-    // ... and the same for returning from another app (visibilitychange), with every canvas emptied
-    await page.evaluate(() => {
-      for (const c of document.querySelectorAll<HTMLCanvasElement>("canvas.pizza-cheese-canvas")) c.getContext("2d")!.clearRect(0, 0, c.width, c.height);
       document.dispatchEvent(new Event("visibilitychange"));
     });
-    const afterVisibility = await canvasesHavePixels(page);
-    expect(afterVisibility.count).toBeGreaterThanOrEqual(3);
-    expect(afterVisibility.allVisible).toBe(true);
+    const afterReturn = await canvasesHavePixels(page);
+    expect(afterReturn.count).toBeGreaterThanOrEqual(3);
+    expect(afterReturn.allVisible).toBe(true);
     // evidence capture only (SHOT_DIR set by hand; skipped in CI): the RESULT stage on the default Canvas
     if (process.env.SHOT_DIR) await page.screenshot({ path: `${process.env.SHOT_DIR}/${test.info().project.name}-default-canvas-result.png` });
     // the default writes nothing: no cheese key at all, and the save is the document the test seeded (plus whatever the round itself saved)

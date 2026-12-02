@@ -1,4 +1,6 @@
-import { useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { useCanvasKeeper } from "./canvasKeeper";
+import { SnapshotCache, SnapshotImage, snapshotLayer } from "./layerSnapshot";
 import { renderCheesePoolCached, type CheesePoolGrid, type CheesePoolImage } from "../logic/cheesePool";
 
 /** one offscreen bitmap per memoised image: every canvas that shows the same pool (a cut pizza repeats each topping once per piece) just copies it */
@@ -94,19 +96,27 @@ export interface CheesePoolCanvasProps {
   className?: string;
   /** shown instead of the canvas when the browser gives no 2D context, or drawing this canvas fails (the pool would otherwise be an invisible piece): the caller's M1 piece */
   fallback?: ReactNode;
+  /** #951 round 2: a cut piece's copy -- the pool's picture as an <img> (shared by every piece that shows it), not a live canvas (see ./layerSnapshot.tsx) */
+  snapshot?: boolean;
 }
+
+/** #951 round 2: one picture per pool image (the images themselves are cached per seed / bake look). */
+const poolSnapshots = new SnapshotCache<CheesePoolImage>();
 
 /**
  * #421 S2-B (verification only): the Canvas mozzarella, drawn by the pure `renderCheesePoolCached` (../logic/cheesePool.ts). It replaces the
  * `.pizza-cheese` span of one mozzarella piece when the preview switch asks for it (../preview/cheeseRenderMode.ts). No game state is read or written.
  */
-export function CheesePoolCanvas({ seed, melt, toast, char, grid, sizePx, className, fallback }: CheesePoolCanvasProps) {
+export function CheesePoolCanvas({ seed, melt, toast, char, grid, sizePx, className, fallback, snapshot = false }: CheesePoolCanvasProps) {
   const usable = canvas2dAvailable();
   // a drawing failure of THIS canvas (no context although the probe passed, the bitmap could not be built, or anything threw): sticky for the instance, so the
   // M1 fallback replaces the canvas once and nothing tries to draw again (the canvas is unmounted, so the effect below finds no element)
   const [drawFailed, setDrawFailed] = useState(false);
   const hasFallback = fallback !== undefined; // a boolean, not the element itself: a new element every render must not redraw the canvas
   const ref = useRef<HTMLCanvasElement>(null);
+  // #951: give the canvas back on unmount and draw it again when its context is restored (this canvas verifies its own draws and has its own
+  // page-return check below, so the keeper does neither)
+  const { redrawToken } = useCanvasKeeper(ref, grid, grid, { redrawOnReturn: false, verify: false });
   useLayoutEffect(() => {
     const canvas = ref.current;
     if (!canvas) return;
@@ -154,7 +164,24 @@ export function CheesePoolCanvas({ seed, melt, toast, char, grid, sizePx, classN
       document.removeEventListener("visibilitychange", onReturn);
       window.removeEventListener("pageshow", onReturn);
     };
-  }, [seed, melt, toast, char, grid, hasFallback]);
+  }, [seed, melt, toast, char, grid, hasFallback, redrawToken]);
+  // #951 round 2: a cut piece's copy is the pool's picture
+  const picture = useMemo(() => {
+    if (!snapshot || !usable) return null;
+    const image = renderCheesePoolCached(seed, melt, toast, char, { grid, reducedMotion: prefersReducedMotion() });
+    return poolSnapshots.get(image, [], () =>
+      snapshotLayer(image.width, image.height, (ctx) => {
+        const data = ctx.createImageData(image.width, image.height);
+        data.data.set(image.data);
+        ctx.putImageData(data, 0, 0);
+        return true;
+      }, canvas2dAvailable, "pizza-cheese-canvas"),
+    );
+  }, [snapshot, usable, seed, melt, toast, char, grid]);
+  const style = { "--cheese-canvas-size": `${sizePx}px`, ...(melt > 0.3 ? { transform: `scale(${cheesePoolSpreadScale(melt).toFixed(3)})` } : null) } as CSSProperties;
+  if (picture && picture.kind === "image") return <SnapshotImage snapshot={picture} className={["pizza-cheese-canvas", className].filter(Boolean).join(" ")} style={style} />;
+  if (picture && hasFallback) return <>{fallback}</>; // the picture could not be made: the M1 piece, as for a failing canvas
+
   if ((!usable || drawFailed) && hasFallback) return <>{fallback}</>;
   return (
     <canvas

@@ -6,6 +6,8 @@ import type { PanShape } from "../logic/pan/panShape";
 import type { DoughShape } from "../logic/doughShape";
 import { SauceDotsFallback } from "./SauceCanvasFallback";
 import { overlapFallbackOf, platformSupports2d, useCanvasFailure, useStagingSurface } from "./sauceCanvasSupport";
+import { useCanvasKeeper } from "./canvasKeeper";
+import { SnapshotCache, SnapshotImage, blitRaster, snapshotLayer } from "./layerSnapshot";
 
 /** Internal pixel resolution of the rasterized heatmap -- purely a rendering detail (the
  *  browser's own image upscaler stretches this to whatever CSS size the caller's `className`
@@ -40,7 +42,15 @@ export interface SauceHeatmapCanvasProps {
   ingredientId?: string;
   /** D2-a2 (#537): the pan the sauce lies on. `"square"` masks to the pan (not `doughShape`); absent / `"round"` is the round pizza, unchanged. */
   pan?: PanShape;
+  /**
+   * #951 round 2: a cut piece's copy. Drawn once on a throw-away canvas and shown as an <img> (shared by every piece of the layer), never as a
+   * live canvas of its own -- see ./layerSnapshot.tsx. Absent: the live canvas, as always.
+   */
+  snapshot?: boolean;
 }
+
+/** #951 round 2: one picture per sauce layer, shared by the cut pieces (keyed on the layer's own deposit list). */
+const heatmapSnapshots = new SnapshotCache<readonly SauceDepositLike[]>();
 
 /**
  * Issue #167 PR-B (Reference Truth): the shared sauce-to-pixels renderer. Extracted from
@@ -57,7 +67,7 @@ export interface SauceHeatmapCanvasProps {
  * same one-way data flow `computeSauceMetrics` (../logic/sauceField.ts) already uses for
  * scoring, just rasterized instead of aggregated.
  */
-export function SauceHeatmapCanvas({ deposits, doughShape, color, className, underDeposits, ingredientId, pan = "round" }: SauceHeatmapCanvasProps) {
+export function SauceHeatmapCanvas({ deposits, doughShape, color, className, underDeposits, ingredientId, pan = "round", snapshot = false }: SauceHeatmapCanvasProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   // "How much sauce is already under this layer": colour-independent, so it is computed once per (under, dough shape) and not on every
   // tick of the stroke in progress (which only changes `deposits`).
@@ -70,6 +80,8 @@ export function SauceHeatmapCanvas({ deposits, doughShape, color, className, und
   // invisible -- and an exception out of an effect must not unmount the app. Either shows the layer's deposits as dots instead (sticky).
   const [failed, markFailed] = useCanvasFailure();
   const stagingOf = useStagingSurface(); // this canvas's own 64x64 staging surface (never shared, see sauceCanvasSupport.ts)
+  // #951: give the canvas back on unmount, draw it again when its context is restored / the page returns, and check a draw really showed
+  const { redrawToken, afterDraw, blank } = useCanvasKeeper(canvasRef, HEATMAP_CANVAS_PX, HEATMAP_CANVAS_PX);
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -83,13 +95,13 @@ export function SauceHeatmapCanvas({ deposits, doughShape, color, className, und
 
     try {
       ctx.clearRect(0, 0, canvas.width, canvas.height);
-      if (deposits.length === 0) return;
+      if (deposits.length === 0) return afterDraw(false);
 
       // Issue #475 Slice 1: the display density is built straight from the deposits (radially symmetric
       // splats on a 64x64 grid, ../logic/sauceDisplay.ts) instead of from the 16x16 metrics field, whose
       // square support showed as a staircase edge. Scoring still reads the 16x16 field, untouched.
       const pixels = buildPanSauceDisplayPixels(pan, deposits, doughShape, color);
-      if (!pixels.some((value, index) => index % 4 === 3 && value > 0)) return;
+      if (!pixels.some((value, index) => index % 4 === 3 && value > 0)) return afterDraw(false);
       if (underAlpha) dimWhereOverlapping(pixels, underAlpha, overlapAlphaFactorFor(ingredientId));
 
       const staging = stagingOf();
@@ -113,12 +125,32 @@ export function SauceHeatmapCanvas({ deposits, doughShape, color, className, und
         canvas.width,
         canvas.height,
       );
+      afterDraw(true);
     } catch {
       markFailed();
     }
-  }, [deposits, doughShape, pan, color, underAlpha, ingredientId, markFailed, stagingOf]);
+  }, [deposits, doughShape, pan, color, underAlpha, ingredientId, markFailed, stagingOf, redrawToken, afterDraw]);
 
-  if (failed) return <SauceDotsFallback runs={[{ deposits, color, overlap: overlapFallbackOf(ingredientId, underDeposits) }]} className={className} />;
+  // #951 round 2: a cut piece's copy is a picture, not a live canvas (the effect above finds no canvas and draws nothing)
+  const picture = useMemo(
+    () =>
+      snapshot
+        ? heatmapSnapshots.get(deposits, [doughShape, pan, color, underDeposits, ingredientId], () =>
+            snapshotLayer(HEATMAP_CANVAS_PX, HEATMAP_CANVAS_PX, (ctx, canvas) => {
+              if (deposits.length === 0) return false;
+              const pixels = buildPanSauceDisplayPixels(pan, deposits, doughShape, color);
+              if (!pixels.some((value, index) => index % 4 === 3 && value > 0)) return false;
+              if (underAlpha) dimWhereOverlapping(pixels, underAlpha, overlapAlphaFactorFor(ingredientId));
+              blitRaster(ctx, canvas, pixels, SAUCE_DISPLAY_GRID);
+              return true;
+            }, platformSupports2d),
+          )
+        : null,
+    [snapshot, deposits, doughShape, pan, color, underDeposits, underAlpha, ingredientId],
+  );
+  if (picture && picture.kind !== "failed") return <SnapshotImage snapshot={picture} className={className} />;
+
+  if (failed || blank || picture?.kind === "failed") return <SauceDotsFallback runs={[{ deposits, color, overlap: overlapFallbackOf(ingredientId, underDeposits) }]} className={className} />;
   return (
     <canvas
       ref={canvasRef}
