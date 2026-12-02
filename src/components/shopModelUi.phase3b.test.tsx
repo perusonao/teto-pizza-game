@@ -9,7 +9,7 @@ vi.mock("../logic/progression/progressionModelFlag", () => ({
   progressionModelId: () => "shop",
 }));
 
-import { cleanup, render, screen, within } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { MENU_CATALOG } from "../data/menuCatalog";
 import type { RecipeId } from "../data/recipes";
 import type { ShopProgressState } from "../logic/progression/shopProgress";
@@ -172,6 +172,8 @@ describe("the Dex and HOME: an identified recipe is 判明, not developed", () =
     render(
       <DexOverlay dex={dexOf("margherita", "meat-lovers")} shop={shopAt(10)} newlyDiscoveredId={null} newBestRecipeId={null} onClose={vi.fn()} />,
     );
+    // Phase 4 UI P7: meat-lovers is in stage 2 (一人前).
+    fireEvent.click(screen.getByRole("tab", { name: /^一人前/ }));
     const card = document.querySelector("[data-dex-identified]") as HTMLElement;
     expect(card).not.toBeNull();
     expect(card).toHaveTextContent("ミートラヴァーズ");
@@ -185,6 +187,7 @@ describe("the Dex and HOME: an identified recipe is 判明, not developed", () =
     render(
       <DexOverlay dex={dexOf("margherita", "meat-lovers")} shop={shopAt(40)} newlyDiscoveredId={null} newBestRecipeId={null} onClose={vi.fn()} />,
     );
+    fireEvent.click(screen.getByRole("tab", { name: /^一人前/ }));
     expect(document.querySelector("[data-dex-identified]")).toBeNull();
     expect(screen.getByText(/メニュー 2 \/ 60/)).toBeInTheDocument();
   });
@@ -215,9 +218,10 @@ describe("the Dex and HOME: an identified recipe is 判明, not developed", () =
 
 describe("the Dex: a stage not open yet says what opens it (PR #915 play check, 2026-11-27)", () => {
   const labels = () =>
-    [...document.querySelectorAll(".dex-overlay__chapter")].map((section) =>
-      section.querySelector("[data-testid='dex-stage-unlock']")?.textContent ?? null,
-    );
+    screen.getAllByRole("tab").map((tab) => {
+      fireEvent.click(tab);
+      return document.querySelector(".dex-overlay__chapter [data-testid='dex-stage-unlock']")?.textContent ?? null;
+    });
 
   it("the labels come from the title ladder and the stage floors (駆け出し 15 is no stage)", () => {
     expect([1, 2, 3, 4, 5].map(stageUnlockLabel)).toEqual([
@@ -233,10 +237,12 @@ describe("the Dex: a stage not open yet says what opens it (PR #915 play check, 
   it("reputation 45: stages 3-5 carry their condition in the heading; the open stages 1-2 carry none", () => {
     render(<DexOverlay dex={dexOf("margherita")} shop={shopAt(45)} newlyDiscoveredId={null} newBestRecipeId={null} onClose={vi.fn()} />);
     expect(labels()).toEqual([null, null, "🔒 職人（評判110）で解放", "🔒 達人（評判210）で解放", "🔒 匠（評判340）で解放"]);
-    const headings = [...document.querySelectorAll(".dex-overlay__chapter .dex-overlay__chapter-title")];
-    expect(headings[2]).toHaveTextContent("職人（評判110）で解放");
-    expect(headings[2]).toHaveTextContent("0/12");
-    expect(document.querySelectorAll("[data-stage-locked]")).toHaveLength(3);
+    fireEvent.click(screen.getAllByRole("tab")[2]);
+    const heading = document.querySelector(".dex-overlay__chapter .dex-overlay__chapter-title")!;
+    expect(heading).toHaveTextContent("職人（評判110）で解放");
+    expect(heading).toHaveTextContent("0/12");
+    expect(document.querySelectorAll("[data-dex-tab-locked]")).toHaveLength(3);
+    expect(document.querySelectorAll("[data-stage-locked]")).toHaveLength(1);
   });
 
   it("a new shop (reputation 0): every stage but the first; at 340 none", () => {

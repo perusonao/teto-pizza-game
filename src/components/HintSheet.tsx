@@ -13,6 +13,7 @@ import { IngredientGlyph } from "./IngredientGlyph";
 import { CHOOSE_RESEARCH_COPY, OPEN_POOL_ACTIONS } from "./openPoolCopy";
 import { TrialNotebookSheet } from "./TrialNotebookSheet";
 import type { ResearchBoard } from "../logic/discovery/researchBoard";
+import { maskRecipeDescriptionForBoard } from "../logic/dexDescriptionMask";
 import { ResearchContextLine } from "./ResearchLabel";
 
 /**
@@ -346,11 +347,21 @@ export function HintSheet({
 
         {shopBody ? (
           shopHint.board ? (
-            <ShopHintBoard
-              board={shopHint.board}
-              headingLevel="h3"
-              onBuy={(kind, expectedPrice) => onBuyShopHint(shopHint.board!.recipeId, kind, expectedPrice)}
-            />
+            <>
+              {(() => {
+                const maskedDesc = maskRecipeDescriptionForBoard(shopHint.board);
+                return maskedDesc ? (
+                  <p className="hint-sheet__masked-desc" data-testid="hint-sheet-masked-description">
+                    {maskedDesc}
+                  </p>
+                ) : null;
+              })()}
+              <ShopHintBoard
+                board={shopHint.board}
+                headingLevel="h3"
+                onBuy={(kind, expectedPrice) => onBuyShopHint(shopHint.board!.recipeId, kind, expectedPrice)}
+              />
+            </>
           ) : (
             <div className="hint-sheet__footer">
               <p className="hint-sheet__guidance">{HINT5_COPY.unavailable}</p>

@@ -2,7 +2,7 @@
 
 - 日付: 2026-12-02
 - Issue: #959
-- ベース `main`: `915393b`（当初ベース `6cb7c68` に PR #960 マージ済み最新 `main` を取り込み済み。コンフリクト 0 件）
+- ベース `main`: `19fcdbe`（当初ベース `6cb7c68` に PR #960 `915393b` および PR #962 `19fcdbe` を取り込み済み）
 - PR: #961（Draft 維持・マージ／Ready 化は Owner 判断待ち）
 - 参照設計: `docs/design/TETO_PHASE4_UI-REVIEW_INVENTORY-AND-SCOPE_2026-11-28.md`、Issue #959 切り分け
 - 対象: shop モード（本番既定）のホーム画面のみ。legacy ホーム・図鑑（P7）など他画面、進行・報酬・セーブのロジックは変更なし。
@@ -38,10 +38,10 @@
   - `e2e/home-hero-stage-p4.spec.ts` — 新レイアウトで全 5 段階＋横幅いっぱい表示検証（`imgBox.width >= viewportWidth - 8`）＋犬／吹き出し／茶色ヘッダー非表示＋評判 39→40 昇格の実プレイ境界確認
   - `e2e/shop-catalog-3a.spec.ts`、`e2e/shop-stage-3b.spec.ts`、`e2e/b18-hv-preview.spec.ts` — shop モード（本番既定）のメニュー数参照を `[data-testid=home-info-menu]` に追随（legacy 側は `.app-header__dex-pill` のまま維持）
 
-### 最新 `main`（`915393b`、PR #960）取り込み記録
+### 最新 `main` 取り込み・コンフリクト解消記録
 
-- `git merge origin/main` により `915393b`（Issue #954 チーズ工程ヒント修正 PR #960）を取り込み。
-- 変更ファイルの重複はなく、**コンフリクト 0 件でクリーンマージ**。
+- `915393b`（PR #960、Issue #954 チーズ工程ヒント修正）：変更ファイルの重複なし、**コンフリクト 0 件でクリーンマージ**。
+- `19fcdbe`（PR #962、P7 shop モードピザ図鑑見直し）：`src/App.css`・`e2e/shop-catalog-3a.spec.ts`・`src/components/shopModelUi.phase3a.test.tsx` は自動マージ（両変更が独立）。`e2e/shop-stage-3b.spec.ts` の 2 箇所のみでテキストコンフリクトが発生したため、**PR #961 側のホームメニュー数検証（`getByTestId("home-info-menu")`）と PR #962 側の P7 図鑑タブ指定（`openDexAt(page, "ミートラヴァーズ", "一人前")`）の両方を維持**して機械的に解消した（設計判断を伴う衝突なし）。
 
 ---
 
@@ -100,7 +100,8 @@ Issue #959 の切り分けに従い、**目標デザイン（参照画像）と�
   - `e2e/ui-color-foundation.spec.ts` / `shop-service-orders-2a` / `shop-practice-2b` / `shop-catalog-3a` / `shop-stage-3b` / `shop-research-points-3c` / `shop-dinner-3e` / `order-board` / `save-protection-pr3` / `progression2-p3-3-onboarding` / `b18-hv-preview`: PASS
 - 過去ヘッド CI 履歴（記録）：
   - head `3d68342`: `b18-hv-preview.spec.ts:223` の追随漏れを修正（commit `352cfee`）。同 run の `webkit-390x844 shard 2/3` で発生した `layout-contract.spec.ts:323` 240s タイムアウトは legacy 側の既知 WebKit 間欠不安定（#394 系）であり、`352cfee` では全 15 チェックがグリーンで通過済み。
-- 最新ヘッド（横広新アセット反映＋`915393b` マージ後）の CI 全チェック: push 後に全グリーンを確認。
+  - head `7f75b61`（横広新アセット反映＋`915393b` マージ後）：全 15 チェックグリーン（CI run `46853541161` / WebKit run `46853541251`）。
+- 最新ヘッド（`19fcdbe` PR #962 マージ＋コンフリクト解消後）の CI 全チェック: push 後に全グリーンを確認。
 
 ---
 

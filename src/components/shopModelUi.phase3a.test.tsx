@@ -10,7 +10,7 @@ vi.mock("../logic/progression/progressionModelFlag", () => ({
   progressionModelId: () => "shop",
 }));
 
-import { cleanup, render, screen, within } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { STARTER_INGREDIENT_IDS } from "../data/ingredients";
 import { MENU_CATALOG } from "../data/menuCatalog";
 import { RECIPES, getRecipe, type RecipeId } from "../data/recipes";
@@ -109,16 +109,17 @@ describe("screens", () => {
     const { container } = render(
       <DexOverlay dex={dexOf("margherita", NOT_ADOPTED.id)} newlyDiscoveredId={null} newBestRecipeId={null} onClose={vi.fn()} />,
     );
-    const chapters = container.querySelectorAll(".dex-overlay__chapter");
-    expect(chapters).toHaveLength(5);
-    expect([...container.querySelectorAll(".dex-overlay__chapter-count")].map((n) => n.textContent)).toEqual([
-      "1/12",
-      "0/12",
-      "0/12",
-      "0/12",
-      "0/12",
-    ]);
-    expect(container.querySelectorAll(".dex-overlay__chapter .dex-card")).toHaveLength(60);
+    const tabs = screen.getAllByRole("tab");
+    expect(tabs).toHaveLength(5);
+    const counts: (string | null)[] = [];
+    let totalCards = 0;
+    for (const tab of tabs) {
+      fireEvent.click(tab);
+      counts.push(container.querySelector(".dex-overlay__chapter-count")?.textContent ?? null);
+      totalCards += container.querySelectorAll(".dex-overlay__chapter .dex-card").length;
+    }
+    expect(counts).toEqual(["1/12", "0/12", "0/12", "0/12", "0/12"]);
+    expect(totalCards).toBe(60);
     expect(screen.getByText(/メニュー 1 \/ 60/)).toBeInTheDocument();
     expect(screen.queryByText(NOT_ADOPTED.nameJa)).toBeNull();
   });

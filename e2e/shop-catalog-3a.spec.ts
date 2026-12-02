@@ -71,17 +71,24 @@ test.describe("B案 Phase 3a: the curated 60 are the shop's Dex (shop model)", (
   test("shop: the Dex lists the 60 in five stages of 12", async ({ page }) => {
     await open(page, "?progression=shop");
     await openDex(page);
-    // The Dex's recipe chapters (the 🍳 technique section above them is a separate section without a count).
-    const titles = (await page.locator(".dex-overlay__chapter-title").allTextContents()).filter((t) => /^第\d+章/.test(t));
+    // Phase 4 UI P7: shop Dex uses title-based group tabs (見習い..匠) and 「{称号}のメニュー」 headings instead of 「第○章」.
+    const tabLabels = ["見習い", "一人前", "職人", "達人", "匠"];
+    const titles: string[] = [];
+    let totalCards = 0;
+    for (const label of tabLabels) {
+      await page.getByRole("tab", { name: new RegExp(`^${label}`) }).click();
+      titles.push((await page.locator(".dex-overlay__chapter .dex-overlay__chapter-title").textContent()) ?? "");
+      totalCards += await page.locator(".dex-overlay__chapter .dex-card:not(.dex-card--technique)").count();
+    }
     // PR #915 (Phase 3b play check): a stage not open yet (reputation 45: stages 3-5) shows what opens it in its heading.
     expect(titles).toEqual([
-      "第1章1/12",
-      "第2章1/12",
-      "第3章🔒 職人（評判110）で解放0/12",
-      "第4章🔒 達人（評判210）で解放0/12",
-      "第5章🔒 匠（評判340）で解放0/12",
+      "見習いのメニュー1/12",
+      "一人前のメニュー1/12",
+      "職人のメニュー🔒 職人（評判110）で解放0/12",
+      "達人のメニュー🔒 達人（評判210）で解放0/12",
+      "匠のメニュー🔒 匠（評判340）で解放0/12",
     ]);
-    await expect(page.locator(".dex-overlay__chapter .dex-card:not(.dex-card--technique)")).toHaveCount(60);
+    expect(totalCards).toBe(60);
   });
 
   test("shop: Pizza Select (practice) shows the menu by stage, counting x/12", async ({ page }) => {
