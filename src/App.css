@@ -10378,7 +10378,7 @@ p.hint-sheet__step {
 .home-sign.home-sign--cream {
   flex: 0 0 auto;
   margin: 0 14px;
-  padding: 10px 14px;
+  padding: 11px 14px;
   border: 2.5px solid var(--teto-ink-brown);
   border-radius: 20px;
   background: #fffcf5;
@@ -10392,7 +10392,7 @@ p.hint-sheet__step {
   justify-content: center;
   gap: 6px;
   color: var(--teto-ink-brown);
-  font-size: 21px;
+  font-size: 22px;
   font-weight: 900;
   letter-spacing: 0.04em;
   line-height: 1.2;
@@ -10429,7 +10429,7 @@ p.hint-sheet__step {
   grid-template-columns: minmax(0, 1fr) auto auto;
   align-items: center;
   gap: 6px;
-  padding: 7px 10px;
+  padding: 9px 11px;
 }
 
 .home-status__rep {
@@ -10498,8 +10498,8 @@ p.hint-sheet__step {
   align-items: center;
   justify-content: center;
   gap: 1px;
-  padding: 4px 8px;
-  min-height: 36px;
+  padding: 5px 9px;
+  min-height: 38px;
   border: 1.5px solid #c9a679;
   border-radius: 12px;
   background: #fff7e6;
@@ -10535,8 +10535,8 @@ p.hint-sheet__step {
 .home-status__rank-panel {
   display: flex;
   flex-direction: column;
-  gap: 5px;
-  padding: 8px 10px 9px;
+  gap: 6px;
+  padding: 9px 11px 10px;
   background: linear-gradient(180deg, #fff6df 0%, #ffefc9 100%);
   border-top: 1.5px solid #edd9b4;
 }
@@ -10643,15 +10643,15 @@ p.hint-sheet__step {
 }
 
 /* Full-width pale-cream stage hero for the 1024x640 (16:10) wide illustrations:
-   Issue #966 tightens the vertical margins around the hero and enlarges the stage slightly
-   (within the safe horizontal margin of all 5 illustrations) so the screen reads cohesively. */
+   Issue #982 compresses total vertical whitespace (status card bottom -> hero -> CTA top)
+   to <= 60px at 390x844 while keeping all 5 stage illustrations cleanly framed without clipping. */
 .home-screen--tabbed .home-hero.home-hero--stage {
   flex: 1 1 256px;
   min-height: 112px;
   margin: 4px 0 0;
   padding: 0;
   border-radius: 0;
-  background: linear-gradient(180deg, rgba(254, 242, 222, 0) 0%, #fef2de 10%, #fef2de 90%, rgba(254, 242, 222, 0) 100%);
+  background: linear-gradient(180deg, rgba(254, 242, 222, 0) 0%, #fef2de 8%, #fef2de 92%, rgba(254, 242, 222, 0) 100%);
   box-shadow: none;
   display: flex;
   align-items: center;
@@ -10675,43 +10675,79 @@ p.hint-sheet__step {
   margin-bottom: 0;
   -webkit-mask-image:
     linear-gradient(90deg, transparent 0%, #000 1.2%, #000 98.8%, transparent 100%),
-    linear-gradient(180deg, transparent 0%, #000 3%, #000 97%, transparent 100%);
+    linear-gradient(180deg, transparent 0%, #000 1.8%, #000 98.2%, transparent 100%);
   -webkit-mask-composite: source-in;
   mask-image:
     linear-gradient(90deg, transparent 0%, #000 1.2%, #000 98.8%, transparent 100%),
-    linear-gradient(180deg, transparent 0%, #000 3%, #000 97%, transparent 100%);
+    linear-gradient(180deg, transparent 0%, #000 1.8%, #000 98.2%, transparent 100%);
   mask-composite: intersect;
 }
 
-/* Soft rounded storybook 2x2 action grid + 特別注文 card on shop HOME.
-   Issue #966: clear visual hierarchy — primary CTA 「注文を受ける」 stands out with heavier ink outline,
-   deeper 3D ledge + warm amber glow, richer sheen and bolder typography while the 3 secondary actions
-   soften slightly (preserving every P1 background-color token). */
+@container home-hero (min-aspect-ratio: 1.6) {
+  .home-screen--tabbed .home-hero__shop.home-hero__shop--stage {
+    width: auto;
+    height: 100%;
+    max-height: 100%;
+    aspect-ratio: 16 / 10;
+    object-fit: contain;
+  }
+}
+
+/* Soft rounded storybook 1+3 action grid + 特別注文 card on shop HOME.
+   Issue #982: 「注文を受ける」 dominates by BOTH color and area (full-width hero row),
+   while the 3 secondary actions sit cleanly side-by-side below it with stacked icon + label
+   (preserving every P1 background-color token and DOM reading order). */
 .home-screen--tabbed .home-cta-row.home-cta-row--grid {
   flex: 0 0 auto;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   padding: 6px 14px 0;
-  gap: 12px;
+  gap: 11px 9px;
+}
+
+.home-screen--tabbed .home-cta-row.home-cta-row--grid:not(:has(.home-action--research)) {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 
 .home-screen--tabbed .home-cta-row--grid .cta-button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
   min-height: 78px;
-  font-size: clamp(14px, 3.85vw, 15px);
+  padding: 8px 4px;
+  font-size: clamp(12.2px, 3.45vw, 13.5px);
   font-weight: 800;
-  border-radius: 18px;
+  line-height: 1.15;
+  border-radius: 17px;
   border: 1.5px solid rgba(74, 46, 27, 0.44);
   background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.34) 0%, rgba(255, 255, 255, 0.16) 100%);
   box-shadow: 0 2px 0 rgba(74, 46, 27, 0.14);
 }
 
+.home-screen--tabbed .home-cta-row--grid .home-action__icon {
+  font-size: 21px;
+  line-height: 1;
+}
+
+.home-screen--tabbed .home-cta-row--grid .home-action__label {
+  white-space: nowrap;
+  letter-spacing: -0.02em;
+}
+
 .home-screen--tabbed .home-cta-row--grid .home-action--order {
+  grid-column: 1 / -1;
   position: relative;
-  padding-left: 6px;
-  padding-right: 6px;
-  font-size: clamp(15.5px, 4.35vw, 17px);
+  flex-direction: row;
+  gap: 7px;
+  min-height: 82px;
+  padding: 10px 16px;
+  font-size: clamp(18px, 4.9vw, 19.5px);
   font-weight: 900;
-  letter-spacing: 0.01em;
+  letter-spacing: 0.03em;
+  border-radius: 19px;
   border: 3px solid var(--teto-ink-brown);
-  background-image: linear-gradient(180deg, rgba(255, 252, 238, 0.32) 0%, rgba(255, 255, 255, 0) 48%, rgba(180, 74, 12, 0.18) 100%);
+  background-image: linear-gradient(180deg, rgba(255, 252, 238, 0.34) 0%, rgba(255, 255, 255, 0) 48%, rgba(180, 74, 12, 0.18) 100%);
   box-shadow:
     inset 0 2px 0 rgba(255, 255, 255, 0.55),
     0 5px 0 var(--teto-ink-brown),
@@ -10719,10 +10755,18 @@ p.hint-sheet__step {
   transform: translateY(-1px);
 }
 
+.home-screen--tabbed .home-cta-row--grid .home-action--order .home-action__icon {
+  font-size: 22px;
+}
+
+.home-screen--tabbed .home-cta-row--grid .home-action--order .home-action__label {
+  letter-spacing: 0.03em;
+}
+
 .home-screen--tabbed .home-cta-row--grid .home-action--order::after {
   content: "\25B8";
-  margin-left: 3px;
-  font-size: 12.5px;
+  margin-left: 2px;
+  font-size: 14px;
   opacity: 0.85;
 }
 
@@ -10740,11 +10784,15 @@ p.hint-sheet__step {
 }
 
 .home-screen--tabbed .home-menu__card--wide {
-  min-height: 74px;
+  min-height: 86px;
   border-radius: 16px;
 }
 
-@container home-screen (max-height: 740px) {
+.home-screen--tabbed .home-tab-bar__tab {
+  min-height: 52px;
+}
+
+@container home-screen (max-height: 760px) {
   .home-sign.home-sign--cream {
     padding: 5px 12px;
     border-radius: 16px;
@@ -10819,22 +10867,35 @@ p.hint-sheet__step {
 
   .home-screen--tabbed .home-cta-row.home-cta-row--grid {
     padding-top: 4px;
-    gap: 7px;
+    gap: 7px 6px;
   }
 
   .home-screen--tabbed .home-cta-row--grid .cta-button {
-    min-height: 46px;
-    font-size: 14px;
-    border-radius: 15px;
+    min-height: 50px;
+    padding: 5px 3px;
+    gap: 2px;
+    font-size: 11.8px;
+    border-radius: 14px;
+  }
+
+  .home-screen--tabbed .home-cta-row--grid .home-action__icon {
+    font-size: 17px;
   }
 
   .home-screen--tabbed .home-cta-row--grid .home-action--order {
-    font-size: 15.5px;
+    min-height: 52px;
+    padding: 6px 12px;
+    font-size: 16.5px;
+    border-radius: 15px;
     box-shadow:
       inset 0 1px 0 rgba(255, 255, 255, 0.5),
       0 3px 0 var(--teto-ink-brown),
       0 5px 10px rgba(214, 112, 20, 0.3);
     transform: none;
+  }
+
+  .home-screen--tabbed .home-cta-row--grid .home-action--order .home-action__icon {
+    font-size: 18px;
   }
 
   .home-screen--tabbed .home-menu {
@@ -10847,7 +10908,7 @@ p.hint-sheet__step {
     padding-bottom: 5px;
   }
 
-  .home-tab-bar__tab {
+  .home-screen--tabbed .home-tab-bar__tab {
     min-height: 44px;
   }
 }
@@ -10884,16 +10945,27 @@ p.hint-sheet__step {
 
   .home-screen--tabbed .home-cta-row.home-cta-row--grid {
     padding-top: 3px;
-    gap: 5px;
+    gap: 5px 5px;
   }
 
   .home-screen--tabbed .home-cta-row--grid .cta-button {
-    min-height: 42px;
-    font-size: 13.5px;
+    min-height: 44px;
+    padding: 4px 2px;
+    gap: 1px;
+    font-size: 11px;
+  }
+
+  .home-screen--tabbed .home-cta-row--grid .home-action__icon {
+    font-size: 15px;
   }
 
   .home-screen--tabbed .home-cta-row--grid .home-action--order {
-    font-size: 14.5px;
+    min-height: 44px;
+    font-size: 15px;
+  }
+
+  .home-screen--tabbed .home-cta-row--grid .home-action--order .home-action__icon {
+    font-size: 16px;
   }
 
   .home-screen--tabbed .home-menu {

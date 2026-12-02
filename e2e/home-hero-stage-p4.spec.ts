@@ -114,7 +114,7 @@ test.describe("P4 / #959 HOME hero: the shop picture follows the stage without d
     await expect(page.locator('img[alt="ブルー"]')).toHaveCount(0);
   });
 
-  test("#966 HOME priority: consolidated rank panel, labeled research pill, emphasized primary CTA and tighter hero margins", async ({ page }) => {
+  test("#966 / #982 HOME layout: consolidated rank panel, labeled research pill, <=60px vertical gap and area-dominant primary CTA", async ({ page }) => {
     await open(page, saveAt(0));
     const rankPanel = page.getByTestId("home-rank-panel");
     await expect(rankPanel).toBeVisible();
@@ -123,12 +123,19 @@ test.describe("P4 / #959 HOME hero: the shop picture follows the stage without d
     await expect(rankPanel.getByTestId("home-research-points")).toHaveText("🔬 研究 0");
 
     const metrics = await page.evaluate(() => {
+      const statusCard = document.querySelector<HTMLElement>(".home-status__card")!.getBoundingClientRect();
       const next = document.querySelector<HTMLElement>("[data-testid=home-rank-next]")!;
       const remaining = document.querySelector<HTMLElement>(".home-status__next-remaining")!;
       const order = document.querySelector<HTMLElement>(".home-action--order")!;
       const research = document.querySelector<HTMLElement>(".home-action--research")!;
+      const shop = document.querySelector<HTMLElement>(".home-action--shop")!;
+      const lunch = document.querySelector<HTMLElement>(".home-action--lunch")!;
       const hero = document.querySelector<HTMLElement>(".home-hero")!.getBoundingClientRect();
       const img = document.querySelector<HTMLElement>("[data-testid=home-hero-shop]")!.getBoundingClientRect();
+      const orderRect = order.getBoundingClientRect();
+      const researchRect = research.getBoundingClientRect();
+      const shopRect = shop.getBoundingClientRect();
+      const lunchRect = lunch.getBoundingClientRect();
       return {
         nextFont: parseFloat(getComputedStyle(next).fontSize),
         remainingFont: parseFloat(getComputedStyle(remaining).fontSize),
@@ -138,6 +145,16 @@ test.describe("P4 / #959 HOME hero: the shop picture follows the stage without d
         researchBorder: parseFloat(getComputedStyle(research).borderTopWidth),
         gapTop: img.top - hero.top,
         gapBot: hero.bottom - img.bottom,
+        statusToImgGap: img.top - statusCard.bottom,
+        imgToActionsGap: orderRect.top - img.bottom,
+        orderArea: orderRect.width * orderRect.height,
+        secondaryMaxArea: Math.max(
+          researchRect.width * researchRect.height,
+          shopRect.width * shopRect.height,
+          lunchRect.width * lunchRect.height,
+        ),
+        orderWidth: orderRect.width,
+        secondaryMaxWidth: Math.max(researchRect.width, shopRect.width, lunchRect.width),
       };
     });
 
@@ -147,5 +164,8 @@ test.describe("P4 / #959 HOME hero: the shop picture follows the stage without d
     expect(metrics.orderBorder).toBeGreaterThan(metrics.researchBorder);
     expect(metrics.gapTop).toBeLessThanOrEqual(36);
     expect(metrics.gapBot).toBeLessThanOrEqual(36);
+    expect(metrics.statusToImgGap + metrics.imgToActionsGap).toBeLessThanOrEqual(60);
+    expect(metrics.orderArea).toBeGreaterThan(metrics.secondaryMaxArea * 2);
+    expect(metrics.orderWidth).toBeGreaterThan(metrics.secondaryMaxWidth * 2);
   });
 });
