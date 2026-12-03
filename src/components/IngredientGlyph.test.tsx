@@ -603,8 +603,8 @@ describe("render sites with every current ingredient (emoji path)", () => {
     }
   });
 
-  it("pizza pieces (IngredientPieceVisual) show each non-cheese emoji text", () => {
-    for (const ingredient of nonCheese) {
+  it("pizza pieces without a placed drawing show each non-cheese emoji", () => {
+    for (const ingredient of nonCheese.filter(({ id }) => id !== "eggplant")) {
       const { container, unmount } = render(<IngredientPieceVisual ingredient={ingredient} />);
       expect(container.querySelector(".ingredient-piece-visual__emoji")!.innerHTML).toBe(ingredient.emoji);
       unmount();
