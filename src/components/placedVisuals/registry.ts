@@ -1,4 +1,5 @@
 import { createElement, type ComponentType, type ReactElement } from "react";
+import { EggplantGlyph } from "../eggplantGlyph/EggplantGlyph";
 import { ParmigianoShavings } from "./ParmigianoShavings";
 
 /**
@@ -6,11 +7,12 @@ import { ParmigianoShavings } from "./ParmigianoShavings";
  * leaves `Ingredient`, `ingredients.ts` and the selection glyphs (`IngredientGlyph`) untouched, so the tray chip, drag preview, inventory, Dex
  * thumbnail and Reference keep their current look. Only IngredientPieceVisual with `surface="placed"` reads it.
  *
- * Strict guards (Owner D6): an ingredient is added here only by an Owner-approved PR; `eggplant` in particular must never gain a `pieceVisual`
- * through this file (a registered drawing is not a catalogue `pieceVisual`, so nothing downstream changes for any other cooking method).
- * PR-1 registers parmigiano only.
+ * A registry entry is independent of the catalogue visual keys used by cooking-method eligibility.
  */
-const PLACED_VISUALS: ReadonlyMap<string, ComponentType> = new Map<string, ComponentType>([["parmigiano", ParmigianoShavings]]);
+const PLACED_VISUALS: ReadonlyMap<string, ComponentType> = new Map<string, ComponentType>([
+  ["parmigiano", ParmigianoShavings],
+  ["eggplant", EggplantGlyph],
+]);
 
 /** The placed drawing for an ingredient id as an element, or `null` when none is registered (the caller then draws its usual representation). */
 export function renderPlacedVisual(ingredientId: string): ReactElement | null {
