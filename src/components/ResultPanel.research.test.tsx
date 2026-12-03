@@ -53,18 +53,20 @@ afterEach(() => cleanup());
 describe("Research ORIGINAL copy", () => {
   it("heading + lead are the Research contract, and the context names the anonymous target", () => {
     original(ORDINARY);
-    expect(screen.getByText("🧪 オリジナルピザ")).toBeInTheDocument();
+    expect(screen.getByText("🧪 試作の結果")).toBeInTheDocument();
     expect(screen.getByText(RESEARCH_ORIGINAL_LEAD_COPY)).toBeInTheDocument();
     expect(RESEARCH_ORIGINAL_LEAD_COPY).toBe("まだ新しいレシピは見つかっていません");
     expect(screen.getByText(/研究中 ？？？ピザ ①/)).toBeInTheDocument();
   });
 
-  it("Research RESULT note is the target-independent notebook sentence; targetless FREE shows the #676 hint-pointing sentence", () => {
+  it("Research RESULT note is the target-independent notebook sentence; targetless FREE shows the #676 hint-pointing sentence (in O-6 「？」 popover)", () => {
     original(ORDINARY);
+    fireEvent.click(screen.getByTestId("original-help-btn"));
     expect(screen.getByText("試作結果とノートを見て、次に試す材料を考えてみよう。")).toBeInTheDocument();
     expect(screen.queryByText(/ピザ図鑑のピザと同じ組み合わせ/)).toBeNull();
     cleanup();
     original(ORDINARY, { researchLabelJa: null });
+    fireEvent.click(screen.getByTestId("original-help-btn"));
     expect(screen.getByText("ヒントを見ながら、次に試す材料を考えてみよう。")).toBeInTheDocument();
     expect(screen.queryByText(/ピザ図鑑のピザと同じ組み合わせ/)).toBeNull();
     expect(screen.queryByText(/試作結果とノートを見て/)).toBeNull();
@@ -102,7 +104,7 @@ describe("Research ORIGINAL copy", () => {
 
   it("#346 S0: without a Research Target the card is the same Recipe Discovery ORIGINAL contract (no research context)", () => {
     original(ORDINARY, { researchLabelJa: null });
-    expect(screen.getByText(/🧪 オリジナルピザ/)).toBeInTheDocument();
+    expect(screen.getByText(/🧪 試作の結果/)).toBeInTheDocument();
     expect(screen.queryByText(/オリジナルピザ完成！/)).toBeNull();
     expect(screen.getByText(RESEARCH_ORIGINAL_LEAD_COPY)).toBeInTheDocument();
     expect(document.querySelector("[data-research-context]")).toBeNull();

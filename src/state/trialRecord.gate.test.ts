@@ -182,7 +182,7 @@ describe("what must stay out", () => {
     expect(code).toContain("entry.feedback.textJa");
   });
 
-  it("the notice is a static paragraph on the ORIGINAL card only: after the P2 row, before the note, no live region", () => {
+  it("the notice is a static paragraph on the ORIGINAL card only: after the P2 row, with no live region (O-6 moved note into 「？」 popover)", () => {
     const panel = sources["/src/components/ResultPanel.tsx"];
     const original = panel.slice(panel.indexOf("if (!score) {"), panel.indexOf("const freeCookMatch"));
     const hint = original.indexOf("{freeCook && hintRow(null, true)}");
@@ -190,7 +190,7 @@ describe("what must stay out", () => {
     const note = original.indexOf('<p className="original-pizza__note">');
     expect(hint).toBeGreaterThan(-1);
     expect(notice).toBeGreaterThan(hint);
-    expect(note).toBeGreaterThan(notice);
+    expect(note).toBeGreaterThan(-1);
     // Research 2.0 Phase 4 (OD-R3-3): the bake-FAILED Research card shows the same static paragraph once more.
     expect(panel.match(/original-pizza__trial-notice/g)).toHaveLength(2);
     expect(panel.match(/trialNoticeText/g)).toHaveLength(3); // declaration, guard, text

@@ -111,7 +111,7 @@ test("Research loop: ORIGINAL result -> Notebook -> Hint -> retry keeps the same
   // A. Research ORIGINAL result
   const result = page.locator(".result-panel--original");
   await expect(result).toBeVisible();
-  await expect(result).toContainText("🧪 オリジナルピザ");
+  await expect(result).toContainText("🧪 試作の結果");
   await expect(result).toContainText("まだ新しいレシピは見つかっていません");
   await expect(result).toContainText("研究中 ？？？ピザ");
   expect(await result.innerText()).not.toMatch(ORACLE);

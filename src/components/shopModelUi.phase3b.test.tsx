@@ -9,7 +9,7 @@ vi.mock("../logic/progression/progressionModelFlag", () => ({
   progressionModelId: () => "shop",
 }));
 
-import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { MENU_CATALOG } from "../data/menuCatalog";
 import type { RecipeId } from "../data/recipes";
 import type { ShopProgressState } from "../logic/progression/shopProgress";
@@ -53,7 +53,7 @@ describe("the shop forms the stages open with", () => {
 });
 
 describe("RESULT: identified before its stage opens", () => {
-  it("first time: the recipe is identified, the shop is not ready, and it says when it joins the menu -- no NEW MENU, no 保留", () => {
+  it("first time: the recipe is identified, O-5 shortened body says when it joins the menu, primary CTA opens Dex -- no NEW MENU, no 保留", () => {
     const { container } = result({
       freeCook: true,
       discovery: { kind: "NEW_DISCOVERY" } as never,
@@ -62,9 +62,9 @@ describe("RESULT: identified before its stage opens", () => {
     });
     const box = screen.getByTestId("result-identified");
     expect(box).toHaveTextContent("ミートラヴァーズのレシピが判明した！");
-    expect(box).toHaveTextContent("仕込みも設備もまだ追いつかなくて");
     expect(box).toHaveTextContent("小さな店になったらメニューに載せよう！");
-    expect(within(box).getByRole("button", { name: /ピザ図鑑を見る/ })).toBeInTheDocument();
+    expect(box).not.toHaveTextContent("仕込みも設備も");
+    expect(screen.getByRole("button", { name: /図鑑を見る/ })).toBeInTheDocument();
     expect(container).not.toHaveTextContent("NEW MENU");
     expect(container).not.toHaveTextContent("新メニューとして開発");
     expect(container).not.toHaveTextContent("保留");

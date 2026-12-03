@@ -120,9 +120,14 @@ describe("RESULT: this trial's +N and the balance, on every Free Cooking card", 
     expect(row).toHaveTextContent(NOT_YET);
   });
 
-  it("an original pizza", () => {
+  it("an original pizza (Issue #956 PR-3): concise chip on screen, balance and usage note in the 「？」 popover", () => {
     result({ freeCook: true, score: null, discovery: { kind: "ORIGINAL" } as never, usedIngredientIds: ["mozzarella"], researchPointGain: GAIN });
-    expectLine();
+    expect(screen.getByTestId("result-research-points")).toHaveTextContent("研究 +2");
+    fireEvent.click(screen.getByTestId("original-help-btn"));
+    const rp = screen.getByTestId("original-help-rp");
+    expect(rp).toHaveTextContent("研究ポイント +2");
+    expect(rp).toHaveTextContent("（所持 9）");
+    expect(rp).toHaveTextContent(NOT_YET);
   });
 
   it("a failed (burnt) trial", () => {

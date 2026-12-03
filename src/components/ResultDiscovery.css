@@ -385,29 +385,35 @@
 }
 
 .game-screen:has(> .result-panel--s2-has-rows) > .pizza-stage--result {
-  padding: 4px 16px 4px;
+  padding: 4px 16px 6px;
 }
 
-/* Targetless / all-known S2: give spare vertical space to hero pizza (<= 200px at 390, <= 172px at 360). */
+/* S2 has no stars/Dex/event slot, so give hero pizza the §4.2 expanded budget (<= 200px at 390, <= 172px at 360). */
 .game-screen:has(> .result-panel--s2) > .pizza-stage--result .pizza-dough {
   width: min(56vw, 200px);
   height: min(56vw, 200px);
 }
 
-/* Research S2 with ○/× rows: keep pizza in §4.1 budget (<= 176px at 390, <= 152px at 360). */
-.game-screen:has(> .result-panel--s2-has-rows) > .pizza-stage--result .pizza-dough {
-  width: min(48vw, 176px);
-  height: min(48vw, 176px);
-}
-
 .result-panel.result-panel--original.result-panel--s2 {
-  gap: 12px;
+  flex: 1 0 auto;
+  justify-content: space-evenly;
+  gap: 10px;
   --result-action-bar-reserve: 130px;
-  padding: 2px 20px calc(var(--result-action-bar-reserve) + env(safe-area-inset-bottom, 0px));
+  padding: 4px 20px calc(var(--result-action-bar-reserve) + 22px + env(safe-area-inset-bottom, 0px));
 }
 
 .result-panel.result-panel--original.result-panel--s2.result-panel--s2-has-rows {
-  gap: 9px;
+  gap: 8px;
+  padding: 4px 20px calc(var(--result-action-bar-reserve) + 20px + env(safe-area-inset-bottom, 0px));
+}
+
+/* Pair heading + lead tightly so vertical distribution never separates them. */
+.result-panel.result-panel--s2 .result-s2-intro {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
 }
 
 /* §3.2 #3: 1-line heading + Research target context */
@@ -598,7 +604,7 @@
 }
 
 .result-panel.result-panel--s2 .result-findings-panel__body {
-  padding: 4px 0 2px;
+  padding: 6px 0 4px;
 }
 
 .result-panel.result-panel--s2 .result-findings-panel__used {
@@ -716,21 +722,24 @@
 }
 
 .result-panel.result-panel--identified {
-  gap: 14px;
+  flex: 1 0 auto;
+  justify-content: space-evenly;
+  gap: 10px;
   --result-action-bar-reserve: 130px;
-  padding: 2px 20px calc(var(--result-action-bar-reserve) + env(safe-area-inset-bottom, 0px));
+  padding: 4px 20px calc(var(--result-action-bar-reserve) + 22px + env(safe-area-inset-bottom, 0px));
 }
 
 .result-panel.result-panel--identified.result-panel--identified-has-event {
-  gap: 9px;
+  gap: 8px;
+  padding: 2px 20px calc(var(--result-action-bar-reserve) + env(safe-area-inset-bottom, 0px));
 }
 
-/* Calm S3 header (no NEW MENU celebration; title 1 tier smaller than S1 blessing) */
+/* Calm S3 header (no NEW MENU celebration; title 1 tier smaller than S1 blessing, fits 1 line cleanly) */
 .result-panel.result-panel--identified .result-identified--compact {
   width: 100%;
   max-width: none;
   margin: 0;
-  padding: 8px 12px;
+  padding: 10px 12px;
   background: #eef6ff;
   border: 1.5px solid #8cb9eb;
   border-radius: 14px;
@@ -741,14 +750,14 @@
 
 .result-panel.result-panel--identified .result-identified--compact .result-identified__title {
   margin: 0;
-  font-size: 18px;
+  font-size: 16.5px;
   font-weight: 800;
   line-height: 1.25;
   color: #183a61;
 }
 
 .result-panel.result-panel--identified .result-identified--compact .result-identified__body {
-  margin: 3px 0 0 !important;
+  margin: 4px 0 0 !important;
   font-size: 12.5px;
   font-weight: 700;
   line-height: 1.35;
@@ -886,7 +895,7 @@
   }
 
   .game-screen:has(> .result-panel--s2-has-rows) > .pizza-stage--result {
-    padding: 4px 16px 3px;
+    padding: 4px 16px 4px;
   }
 
   .game-screen:has(> .result-panel--s2) > .pizza-stage--result .pizza-dough {
@@ -894,18 +903,14 @@
     height: min(50vw, 172px);
   }
 
-  .game-screen:has(> .result-panel--s2-has-rows) > .pizza-stage--result .pizza-dough {
-    width: min(44vw, 152px);
-    height: min(44vw, 152px);
-  }
-
   .result-panel.result-panel--original.result-panel--s2 {
-    gap: 11px;
-    padding: 2px 16px calc(var(--result-action-bar-reserve) + env(safe-area-inset-bottom, 0px));
+    gap: 9px;
+    padding: 4px 16px calc(var(--result-action-bar-reserve) + 16px + env(safe-area-inset-bottom, 0px));
   }
 
   .result-panel.result-panel--original.result-panel--s2.result-panel--s2-has-rows {
-    gap: 8px;
+    gap: 7px;
+    padding: 4px 16px calc(var(--result-action-bar-reserve) + 14px + env(safe-area-inset-bottom, 0px));
   }
 
   .result-panel.result-panel--s2 .result-panel__heading--original {
@@ -963,20 +968,21 @@
   }
 
   .result-panel.result-panel--identified {
-    gap: 13px;
-    padding: 2px 16px calc(var(--result-action-bar-reserve) + env(safe-area-inset-bottom, 0px));
+    gap: 9px;
+    padding: 4px 16px calc(var(--result-action-bar-reserve) + 16px + env(safe-area-inset-bottom, 0px));
   }
 
   .result-panel.result-panel--identified.result-panel--identified-has-event {
-    gap: 8px;
+    gap: 7px;
+    padding: 2px 16px calc(var(--result-action-bar-reserve) + env(safe-area-inset-bottom, 0px));
   }
 
   .result-panel.result-panel--identified .result-identified--compact {
-    padding: 7px 10px;
+    padding: 8px 10px;
   }
 
   .result-panel.result-panel--identified .result-identified--compact .result-identified__title {
-    font-size: 17px;
+    font-size: 15.5px;
   }
 
   .result-panel.result-panel--identified .result-identified--compact .result-identified__body {

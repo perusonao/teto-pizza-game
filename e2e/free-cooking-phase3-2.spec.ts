@@ -119,7 +119,7 @@ test.describe("Free Cooking (Issue #194)", () => {
     // E. Unregistered combination -> ORIGINAL, a normal finished result.
     await page.getByRole("button", { name: "もう一度試す" }).click();
     await cookStarterPizza(page, { basil: false });
-    await expect(page.locator(".result-panel__heading--original")).toHaveText(/🧪 オリジナルピザ/);
+    await expect(page.locator(".result-panel__heading--original")).toHaveText(/🧪 試作の結果/);
     await expect(page.locator(".result-panel--failed")).toHaveCount(0);
     await expect(page.getByRole("list", { name: "使った材料" })).toContainText("モッツァレラ");
 

@@ -136,13 +136,15 @@ describe("AC-P2 / P4 / P5: nothing else leaks onto the FAILED card", () => {
 });
 
 describe("C3: the targetless ORIGINAL note", () => {
-  it("is the Owner-fixed sentence, replacing the old Dex-match line, and sits under the hint row", () => {
+  it("is the Owner-fixed sentence, replacing the old Dex-match line, and opens from the O-6 「？」 popover", () => {
     expect(TARGETLESS_ORIGINAL_NOTE).toBe("ヒントを見ながら、次に試す材料を考えてみよう。");
     targetlessOriginal(ORDINARY);
+    expect(screen.queryByText(TARGETLESS_ORIGINAL_NOTE)).toBeNull();
+    fireEvent.click(screen.getByTestId("original-help-btn"));
     const note = screen.getByText(TARGETLESS_ORIGINAL_NOTE);
     expect(note).toHaveClass("original-pizza__note");
     expect(screen.queryByText(/ピザ図鑑のピザと同じ組み合わせ/)).toBeNull();
-    expect(screen.getByRole("button", { name: HINT }).compareDocumentPosition(note) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(screen.getByRole("button", { name: HINT })).toBeInTheDocument();
   });
 
   it("ORDINARY / AMBIGUOUS / INCOMPLETE_MATCH render byte-identically (AC-P3)", () => {
@@ -156,8 +158,9 @@ describe("C3: the targetless ORIGINAL note", () => {
     expect(TARGETLESS_ORIGINAL_NOTE).not.toMatch(/ソース|チーズ|トッピング|肉系|魚介系|野菜|ハーブ|スパイス|なし|不要/);
   });
 
-  it("Research ORIGINAL keeps its own note (unchanged); ALREADY_DISCOVERED / NEW_DISCOVERY carry no such note (AC-P6)", () => {
+  it("Research ORIGINAL keeps its own note (in the O-6 「？」 popover); ALREADY_DISCOVERED / NEW_DISCOVERY carry no such note (AC-P6)", () => {
     targetlessOriginal(ORDINARY, { researchLabelJa: "？？？ピザ", researchRows: { rows: ROWS, toppingOverCap: false } });
+    fireEvent.click(screen.getByTestId("original-help-btn"));
     expect(screen.getByText(RESEARCH_UX_COPY.resultNote)).toBeInTheDocument();
     expect(screen.queryByText(TARGETLESS_ORIGINAL_NOTE)).toBeNull();
     card({

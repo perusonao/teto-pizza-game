@@ -341,7 +341,7 @@ export function ResultPanel({
       )}
       <button
         type="button"
-        className={`cta-button ${onNextOrder ? "cta-button--secondary" : "cta-button--primary"}`}
+        className={`cta-button ${!freeCook && onNextOrder ? "cta-button--secondary" : "cta-button--primary"}`}
         onClick={onRetrySameRecipe}
       >
         {retryLabel}
@@ -492,18 +492,18 @@ export function ResultPanel({
         <div className={s2Classes}>
           <TechniqueReveal techniqueIds={techniqueReveal} />
 
-          {/* §3.2 #3: 1-line heading + Research target context */}
-          <div className="result-s2-header">
-            <p className="result-panel__heading result-panel__heading--original">{"\u{1F9EA}"} 試作の結果</p>
-            {research && (
-              <p className="result-panel__research-context" data-research-context="">
-                {"\u{1F50E}"} 研究中 <ResearchLabel labelJa={researchLabelJa} />
-              </p>
-            )}
+          {/* §3.2 #3–#4: 1-line heading + Research target context, paired tightly with the neutral lead */}
+          <div className="result-s2-intro">
+            <div className="result-s2-header">
+              <p className="result-panel__heading result-panel__heading--original">{"\u{1F9EA}"} 試作の結果</p>
+              {research && (
+                <p className="result-panel__research-context" data-research-context="">
+                  {"\u{1F50E}"} 研究中 <ResearchLabel labelJa={researchLabelJa} />
+                </p>
+              )}
+            </div>
+            <p className="original-pizza__lead">{RESEARCH_ORIGINAL_LEAD_COPY}</p>
           </div>
-
-          {/* §3.2 #4: 1-line neutral lead */}
-          <p className="original-pizza__lead">{RESEARCH_ORIGINAL_LEAD_COPY}</p>
 
           {/* §3.2 #5 & O-6: Findings panel in the ScoreBreakdownPanel frame + ? help popover */}
           <section

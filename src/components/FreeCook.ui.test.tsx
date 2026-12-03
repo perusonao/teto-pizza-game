@@ -135,7 +135,7 @@ describe("ResultPanel in a free-cook round", () => {
         usedIngredientIds={["tomato-sauce", "mozzarella"]}
       />,
     );
-    expect(screen.getByText(/🧪 オリジナルピザ/)).toBeInTheDocument();
+    expect(screen.getByText(/🧪 試作の結果/)).toBeInTheDocument();
     expect(screen.queryByText(/オリジナルピザ完成！/)).toBeNull();
     expect(screen.getByText("まだ新しいレシピは見つかっていません")).toBeInTheDocument();
     expect(screen.getByRole("list", { name: "使った材料" })).toHaveTextContent("モッツァレラ");

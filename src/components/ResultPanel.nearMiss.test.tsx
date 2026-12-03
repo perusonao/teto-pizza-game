@@ -62,13 +62,15 @@ describe("ORIGINAL result", () => {
     expect(screen.getByRole("button", { name: /ヒントを見る/ })).toBeInTheDocument();
   });
 
-  it("the hint row sits under the result (after the headline, before the note and the CTA bar)", () => {
+  it("the hint row sits under the findings panel and before the chips and the CTA bar (Issue #956 PR-3 §3.2)", () => {
     render(<ResultPanel {...props()} />);
-    const order = [".result-panel__headline", ".result-near-miss", ".original-pizza__note", ".result-panel__actions"].map((sel) =>
+    const order = ["[data-testid='result-findings-panel']", ".result-near-miss", "[data-testid='result-chips']", ".result-panel__actions"].map((sel) =>
       [...document.querySelectorAll(".result-panel *")].indexOf(document.querySelector(sel)!),
     );
     expect([...order].sort((a, b) => a - b)).toEqual(order);
     expect(order.every((i) => i >= 0)).toBe(true);
+    fireEvent.click(screen.getByTestId("original-help-btn"));
+    expect(document.querySelector(".original-pizza__note")).toBeInTheDocument();
   });
 
   it("INCOMPLETE_MATCH: neutral lead (no 「あと少し」), no recipe id in the DOM", () => {

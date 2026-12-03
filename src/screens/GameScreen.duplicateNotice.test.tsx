@@ -355,9 +355,9 @@ describe("accessibility and privacy", () => {
     a.unmount();
     renderState(second);
     expect(document.querySelector(".original-pizza__lead")!.outerHTML).toBe(p2a);
-    // order: lead (#346 S0: no near/far row), then the notice, then the note
+    // order: lead (#346 S0: no near/far row), then the notice, then the bottom CTA bar (note moved into O-6 「？」 popover)
     const html = document.querySelector(".result-panel")!.innerHTML;
     expect(html.indexOf("original-pizza__lead")).toBeLessThan(html.indexOf("original-pizza__trial-notice"));
-    expect(html.indexOf("original-pizza__trial-notice")).toBeLessThan(html.indexOf("original-pizza__note"));
+    expect(html.indexOf("original-pizza__trial-notice")).toBeLessThan(html.indexOf("result-panel__actions"));
   });
 });
