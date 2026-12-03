@@ -1,4 +1,4 @@
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import type { ScoreBreakdown } from "../logic/scoring";
 import type { BakeLevel5, BakeState } from "../logic/bake";
 import type { PitzCredit } from "../logic/pitzReward";
@@ -274,6 +274,7 @@ export function ResultPanel({
 }: ResultPanelProps) {
   useRevealOpenedResultDetail();
   const [discoveryModalOpen, setDiscoveryModalOpen] = useState(false);
+  const [originalHelpOpen, setOriginalHelpOpen] = useState(false);
   const discoveryDetailsBtnRef = useRef<HTMLButtonElement>(null);
   const discoveryEventBtnRef = useRef<HTMLButtonElement>(null);
   const discoveryModalOpenerRef = useRef<"details" | "event">("details");
@@ -293,6 +294,14 @@ export function ResultPanel({
         : discoveryDetailsBtnRef.current;
     queueMicrotask(() => target?.focus());
   }, []);
+  useEffect(() => {
+    if (!originalHelpOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setOriginalHelpOpen(false);
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [originalHelpOpen]);
   // #346 S4: with a valid Research Target no near/far line is ever shown (Research ORIGINAL contract).
   const nearMiss = researchLabelJa !== null ? null : nearMissLine;
   // 229-C: a secondary row under the result itself -- the line (if any) and the hint CTA.
@@ -421,9 +430,8 @@ export function ResultPanel({
     );
   }
 
-  // Progression 2.0 Phase 3-2: an unmatched free-cook pizza. A finished, normal result -- never
-  // styled or worded as a failure -- with no stars/score (nothing to score it against) and no
-  // Dex/Pitz change.
+  // Progression 2.0 Phase 3-2 / Issue #956 PR-3 (S2): an unmatched free-cook pizza. A finished, normal result -- never
+  // styled or worded as a failure -- with no stars/score (nothing to score it against) and no Dex/Pitz change.
   if (!score) {
     // 229-C (H-U4): the set already matches a recipe, so the fix is the sauce *amount* or the bake
     // -- never the sauce type, which would break the match.
@@ -435,98 +443,188 @@ export function ResultPanel({
     // wording is one fixed string for every original kind (ORDINARY / AMBIGUOUS / INCOMPLETE_MATCH): no right/wrong,
     // no near/far line, no count. Only the 研究中 context line and the research CTA row depend on the target.
     const research = freeCook && researchLabelJa !== null;
-    const recipeDiscovery = freeCook;
-    return (
-      <div className={`result-panel result-panel--original${research ? " result-panel--research" : ""}`}>
-        <p className="result-panel__heading result-panel__heading--original">
-          {recipeDiscovery ? "\u{1F9EA} オリジナルピザ" : "\u{1F3A8} オリジナルピザ完成！"}
-        </p>
-        {research && (
-          <p className="result-panel__research-context" data-research-context="">
-            {"\u{1F50E}"} 研究中 <ResearchLabel labelJa={researchLabelJa} />
-          </p>
-        )}
-        <TechniqueReveal techniqueIds={techniqueReveal} />
-        <div className="result-panel__headline">
-          <p className="original-pizza__lead">
-            {recipeDiscovery ? RESEARCH_ORIGINAL_LEAD_COPY : leadJa}
-          </p>
-          {research && researchRows && <ResearchRowsPanel rows={researchRows.rows} toppingOverCap={researchRows.toppingOverCap} />}
-          {usedIngredientIds.length > 0 && (
-            <ul className="original-pizza__ingredients" aria-label="使った材料">
-              {usedIngredientIds.map((id) => {
-                const ingredient = getIngredient(id);
-                const known = research && !!ingredient && !!researchRows?.knownIngredientIds?.includes(id);
-                return (
-                  <li
-                    key={id}
-                    className={`original-pizza__ingredient${known ? " original-pizza__ingredient--known" : ""}`}
-                    aria-label={known ? `${ingredient!.nameJa}、すでにわかっている材料` : undefined}
-                  >
-                    {ingredient ? (
-                      <>
-                        <IngredientGlyph ingredient={ingredient} /> {ingredient.nameJa}
-                        {known && (
-                          <span className="original-pizza__known-mark" aria-hidden="true" data-known-mark="">
-                            {" "}
-                            ✓
-                          </span>
-                        )}
-                      </>
-                    ) : (
-                      id
+    const hasResearchRows = research && researchRows !== null && (researchRows.rows.length > 0 || researchRows.toppingOverCap);
+
+    // Single IngredientGlyph render site shared by both S2 (freeCook) and the non-freeCook fallback.
+    const usedIngredientsList =
+      usedIngredientIds.length > 0 ? (
+        <ul className="original-pizza__ingredients" aria-label="使った材料">
+          {usedIngredientIds.map((id) => {
+            const ingredient = getIngredient(id);
+            const known = research && !!ingredient && !!researchRows?.knownIngredientIds?.includes(id);
+            return (
+              <li
+                key={id}
+                className={`original-pizza__ingredient${known ? " original-pizza__ingredient--known" : ""}`}
+                aria-label={known ? `${ingredient!.nameJa}、すでにわかっている材料` : undefined}
+              >
+                {ingredient ? (
+                  <>
+                    <IngredientGlyph ingredient={ingredient} /> {ingredient.nameJa}
+                    {known && (
+                      <span className="original-pizza__known-mark" aria-hidden="true" data-known-mark="">
+                        {" "}
+                        ✓
+                      </span>
                     )}
-                  </li>
-                );
-              })}
-            </ul>
-          )}
-          {bakeState && (
-            <BakeBadge bakeState={bakeState} level={bakeLevel5} />
-          )}
+                  </>
+                ) : (
+                  id
+                )}
+              </li>
+            );
+          })}
+        </ul>
+      ) : null;
+
+    if (freeCook) {
+      const s2Classes = [
+        "result-panel",
+        "result-panel--original",
+        "result-panel--s2",
+        research ? "result-panel--research" : "",
+        hasResearchRows ? "result-panel--s2-has-rows" : "",
+      ]
+        .filter(Boolean)
+        .join(" ");
+
+      return (
+        <div className={s2Classes}>
+          <TechniqueReveal techniqueIds={techniqueReveal} />
+
+          {/* §3.2 #3: 1-line heading + Research target context */}
+          <div className="result-s2-header">
+            <p className="result-panel__heading result-panel__heading--original">{"\u{1F9EA}"} 試作の結果</p>
+            {research && (
+              <p className="result-panel__research-context" data-research-context="">
+                {"\u{1F50E}"} 研究中 <ResearchLabel labelJa={researchLabelJa} />
+              </p>
+            )}
+          </div>
+
+          {/* §3.2 #4: 1-line neutral lead */}
+          <p className="original-pizza__lead">{RESEARCH_ORIGINAL_LEAD_COPY}</p>
+
+          {/* §3.2 #5 & O-6: Findings panel in the ScoreBreakdownPanel frame + ? help popover */}
+          <section
+            className="result-findings-panel"
+            data-testid="result-findings-panel"
+            aria-label={research ? "研究で分かったこと" : "使った材料"}
+          >
+            <div className="result-findings-panel__header">
+              <h3 className="result-findings-panel__title">
+                {research ? "\u{1F9EA} 研究で分かったこと" : "\u{1F355} 使った材料"}
+              </h3>
+              <button
+                type="button"
+                className="result-help-btn"
+                data-testid="original-help-btn"
+                aria-label="試作結果の説明"
+                aria-expanded={originalHelpOpen}
+                onClick={() => setOriginalHelpOpen((open) => !open)}
+              >
+                ？
+              </button>
+              {originalHelpOpen && (
+                <div className="result-help-popover" data-testid="original-help-popover">
+                  <p className="original-pizza__note">
+                    {research ? RESEARCH_UX_COPY.resultNote : TARGETLESS_ORIGINAL_NOTE}
+                  </p>
+                  {researchPointGain && (
+                    <p className="result-help-popover__rp" data-testid="original-help-rp">
+                      {RESEARCH_POINTS_COPY.icon} {RESEARCH_POINTS_COPY.label} +{researchPointGain.earned}（所持{" "}
+                      {researchPointGain.balanceAfter}）— {RESEARCH_POINTS_COPY.usable}
+                    </p>
+                  )}
+                </div>
+              )}
+            </div>
+
+            {hasResearchRows && researchRows && (
+              <ResearchRowsPanel rows={researchRows.rows} toppingOverCap={researchRows.toppingOverCap} embedded />
+            )}
+
+            {usedIngredientsList && (
+              <div className={hasResearchRows ? "result-findings-panel__used" : "result-findings-panel__body"}>
+                {usedIngredientsList}
+              </div>
+            )}
+          </section>
+
+          {/* §3.2 #6: Shortcut / advice zone */}
+          {freeCook && hintRow(null, true)}
           {/* Discovery 3.0 PR-1: a static, recipe-independent line about the player's own sauce. It never depends on
               `discovery` (the lead above and this card are byte-identical for every original outcome). */}
           {freeCook && executionAdviceJa && <p className="original-pizza__advice">{executionAdviceJa}</p>}
           {freeCook && panShapeNoticeJa && <p className="original-pizza__advice original-pizza__pan-notice">{panShapeNoticeJa}</p>}
-        </div>
-        {freeCook && hintRow(null, true)}
-        {freeCook && trialNoticeText && <p className="original-pizza__trial-notice">{trialNoticeText}</p>}
-        {researchPointGain && <ResearchPointsResultLine gain={researchPointGain} />}
-        <p className="original-pizza__note">
-          {research
-            ? RESEARCH_UX_COPY.resultNote
-            : freeCook
-              ? TARGETLESS_ORIGINAL_NOTE
-              : shopCopy(
-                  "ピザ図鑑のピザと同じ組み合わせで作ると「発見」＆Pitzがもらえるよ。",
-                  "ピザ図鑑のピザと同じ組み合わせで作ると「メニュー開発」＆Pitzがもらえるよ。",
-                )}
-        </p>
-        {research ? (
-          <div className="action-row action-row--column result-panel__actions">
-            <button type="button" className="cta-button cta-button--primary" onClick={onRetrySameRecipe}>
-              もう一度試す
-            </button>
-            <div className="result-panel__research-actions">
-              {onOpenAttemptLog && (
+          {freeCook && trialNoticeText && <p className="original-pizza__trial-notice">{trialNoticeText}</p>}
+
+          {/* §3.2 #7: 1-row chips (🔬 研究 +N + compact bake badge) */}
+          {(researchPointGain || bakeState) && (
+            <div className="result-chips" data-testid="result-chips">
+              {researchPointGain && (
+                <p
+                  className="result-chip result-chip--research"
+                  data-testid="result-research-points"
+                  aria-label={`${RESEARCH_POINTS_COPY.label} +${researchPointGain.earned}（所持 ${researchPointGain.balanceAfter}）`}
+                >
+                  <span aria-hidden="true">{RESEARCH_POINTS_COPY.icon}</span> 研究{" "}
+                  <strong>+{researchPointGain.earned}</strong>
+                </p>
+              )}
+              {bakeState && <BakeBadge bakeState={bakeState} level={bakeLevel5} />}
+            </div>
+          )}
+
+          {/* §3.2 #8: 2-row fixed bottom action bar (3 rows -> 2 rows for Research) */}
+          {research && onOpenAttemptLog ? (
+            <div className="action-row action-row--column result-panel__actions">
+              <button type="button" className="cta-button cta-button--primary" onClick={onRetrySameRecipe}>
+                もう一度試す
+              </button>
+              <div className="result-panel__secondary-row">
                 <button
                   ref={attemptLogEntryRef}
                   type="button"
-                  className="result-near-miss__cta"
+                  className="cta-button cta-button--secondary result-panel__secondary-btn"
                   aria-haspopup="dialog"
                   onClick={onOpenAttemptLog}
                 >
                   {"\u{1F4D3}"} 試作ノート
                 </button>
-              )}
+                <button
+                  type="button"
+                  className="cta-button cta-button--secondary result-panel__secondary-btn"
+                  onClick={onBackToPizzaSelect}
+                >
+                  レシピを選んで作る
+                </button>
+              </div>
             </div>
-            <button type="button" className="cta-button cta-button--secondary" onClick={onBackToPizzaSelect}>
-              レシピを選んで作る
-            </button>
-          </div>
-        ) : (
-          actions
-        )}
+          ) : (
+            actions
+          )}
+        </div>
+      );
+    }
+
+    return (
+      <div className="result-panel result-panel--original">
+        <p className="result-panel__heading result-panel__heading--original">{"\u{1F3A8}"} オリジナルピザ完成！</p>
+        <TechniqueReveal techniqueIds={techniqueReveal} />
+        <div className="result-panel__headline">
+          <p className="original-pizza__lead">{leadJa}</p>
+          {usedIngredientsList}
+          {bakeState && <BakeBadge bakeState={bakeState} level={bakeLevel5} />}
+        </div>
+        {researchPointGain && <ResearchPointsResultLine gain={researchPointGain} />}
+        <p className="original-pizza__note">
+          {shopCopy(
+            "ピザ図鑑のピザと同じ組み合わせで作ると「発見」＆Pitzがもらえるよ。",
+            "ピザ図鑑のピザと同じ組み合わせで作ると「メニュー開発」＆Pitzがもらえるよ。",
+          )}
+        </p>
+        {actions}
       </div>
     );
   }
@@ -966,6 +1064,207 @@ export function ResultPanel({
             onClick={onBackToPizzaSelect}
           >
             {backLabel}
+          </button>
+        </div>
+
+        {discoveryModalOpen && modalSections.length > 0 && (
+          <ScoreBreakdownModal sections={modalSections} onClose={closeDiscoveryModal} />
+        )}
+      </div>
+    );
+  }
+
+  // Issue #956 PR-3: S3 (identifiedAwaiting — exact match before stage opens) 1-screen hierarchy.
+  // No NEW MENU celebration; shows calm 「判明した！」 heading + O-5 shortened body, ★/score, 1-row chips,
+  // ScoreBreakdownPanel + modal (without duplicate total section), and §3.3 / §7.2 2-row CTAs.
+  if (identifiedAwaiting && awaitingCopy) {
+    const reputationShown = !practice && reputationGain && reputationGain.gained > 0 ? reputationGain : null;
+    const promotedRank =
+      reputationShown !== null && rankForReputation(reputationShown.after).level > rankForReputation(reputationShown.before).level
+        ? rankForReputation(reputationShown.after)
+        : null;
+    const promotedRankLabelJa = promotedRank ? rankLabel(promotedRank) : null;
+
+    const breakdownInput = {
+      score,
+      sauceScore,
+      quantityNoteJa,
+      cutEvaluation,
+      pitzCredit,
+      efficiencyCredit,
+      orderCredit,
+      reputationGain: practice ? null : reputationGain,
+      researchPointGain,
+      researchPointNoteJa: RESEARCH_POINTS_COPY.usable,
+      stepTimingRows,
+      menuEntryBonusPitz,
+      discoveryBonusLabelJa: shopCopy("初回発見ボーナス", "メニュー開発ボーナス"),
+      stageOpening: promotedRank ? stageOpening : null,
+      menuEntries: promotedRank ? menuEntries : null,
+      promotedRankLabelJa,
+    };
+    const sections = buildResultBreakdownSections(breakdownInput);
+    const totalBreakdown = sections.find((s) => s.id === "total") ?? null;
+    const modalSections = sections.filter((s) => s.id !== "total");
+    const hasShopSection = modalSections.some((s) => s.id === "shop");
+
+    const shownPitz = totalPitz !== null && totalPitz > 0 ? totalPitz : null;
+    const hasChips = shownPitz !== null || reputationShown !== null || researchPointGain !== null;
+
+    const promotionParts: string[] = [];
+    if (promotedRank && stageOpening) {
+      if (stageOpening.newRecipeCount > 0) promotionParts.push(`新メニュー ${stageOpening.newRecipeCount}品`);
+      if (stageOpening.materialNamesJa.length > 0) promotionParts.push(`入荷 ${stageOpening.materialNamesJa.length}品`);
+      if (stageOpening.enteredRecipeNamesJa.length > 0) promotionParts.push(`メニュー追加 ${stageOpening.enteredRecipeNamesJa.length}品`);
+    }
+    const showPromotionEvent = promotedRankLabelJa !== null;
+    const showMaterialEvent = !showPromotionEvent && materialUnlockNotice !== null;
+    const hasEventSlot = showPromotionEvent || showMaterialEvent;
+    const showDexPrimary = identifiedAwaiting.firstTime && !!onOpenDex;
+
+    const s3Classes = [
+      "result-panel",
+      "result-panel--identified",
+      hasEventSlot ? "result-panel--identified-has-event" : "",
+    ]
+      .filter(Boolean)
+      .join(" ");
+
+    return (
+      <div className={s3Classes}>
+        <TechniqueReveal techniqueIds={techniqueReveal} />
+
+        {/* §3.3 #3–#4 & O-5: Calm heading (1 tier smaller than S1 blessing) + shortened 1-line body */}
+        <div className="result-identified result-identified--compact" data-testid="result-identified" aria-live="polite">
+          <p className="result-identified__title">
+            {identifiedAwaiting.firstTime ? "\u{1F50D} " : ""}
+            {awaitingCopy.titleJa}
+          </p>
+          <p className="result-identified__body">{awaitingCopy.bodyJa}</p>
+        </div>
+
+        {/* §3.3 #5: ★ + total score (same 1-row treatment as S1) */}
+        <div className="result-panel__headline result-panel__headline--discovery">
+          <div className="result-panel__stars" role="img" aria-label={`星${score.stars}個 / 5個`}>
+            {filledStars}
+            <span className="result-panel__stars-empty" aria-hidden="true">
+              {emptyStars}
+            </span>
+          </div>
+          <div className="result-panel__score">{Math.round(score.total)}点</div>
+        </div>
+
+        {/* §3.3 #6: 1-row chips (+N Pitz only when > 0 / ⭐ 評判 +N / 🔬 研究 +N) */}
+        {hasChips && (
+          <div className="result-chips" data-testid="result-chips">
+            {shownPitz !== null && (
+              <p className="result-chip result-chip--pitz" data-testid="result-pitz">
+                <strong>+{shownPitz}</strong> Pitz
+              </p>
+            )}
+            {reputationShown && (
+              <p className="result-chip result-chip--reputation" data-testid="result-reputation" aria-live="polite">
+                <span aria-hidden="true">{"\u{2B50}"}</span> 評判 <strong>+{reputationShown.gained}</strong>
+              </p>
+            )}
+            {researchPointGain && (
+              <p className="result-chip result-chip--research" data-testid="result-research-points" aria-live="polite">
+                <span aria-hidden="true">{RESEARCH_POINTS_COPY.icon}</span> 研究 <strong>+{researchPointGain.earned}</strong>
+              </p>
+            )}
+          </div>
+        )}
+
+        {/* §3.5: Shared event slot (renders only when promotion / material unlock occurred) */}
+        {showPromotionEvent &&
+          (hasShopSection ? (
+            <button
+              ref={discoveryEventBtnRef}
+              type="button"
+              className="result-event-slot result-event-slot--promotion result-event-slot--action"
+              data-testid="result-event-slot"
+              aria-haspopup="dialog"
+              onClick={openDiscoveryModalFromEvent}
+            >
+              <span className="result-event-slot__text" data-testid="result-rank-up">
+                <span aria-hidden="true">{"\u{1F389}"}</span> {promotedRankLabelJa}に昇格！
+                {promotionParts.length > 0 ? ` ${promotionParts.join("・")}` : ""}
+              </span>
+              <span className="result-event-slot__chevron" aria-hidden="true">
+                ›
+              </span>
+            </button>
+          ) : (
+            <p className="result-event-slot result-event-slot--promotion" data-testid="result-event-slot" aria-live="polite">
+              <span className="result-event-slot__text" data-testid="result-rank-up">
+                <span aria-hidden="true">{"\u{1F389}"}</span> {promotedRankLabelJa}に昇格！
+              </span>
+            </p>
+          ))}
+
+        {showMaterialEvent &&
+          materialUnlockNotice &&
+          (onOpenShop ? (
+            <button
+              type="button"
+              className="result-event-slot result-event-slot--material result-event-slot--action material-unlock-notice"
+              data-testid="result-event-slot"
+              onClick={onOpenShop}
+            >
+              <span className="result-event-slot__text material-unlock-notice__message">
+                <span aria-hidden="true">{"\u{1F9FA}"}</span> 新しい材料が入荷：
+                {materialUnlockNotice.namesJa.map((name, i) => (
+                  <span key={materialUnlockNotice.ingredientIds[i]} className="material-unlock-notice__name">
+                    {name}
+                    {i < materialUnlockNotice.namesJa.length - 1 ? "・" : ""}
+                  </span>
+                ))}
+              </span>
+              <span className="result-event-slot__chevron" aria-hidden="true">
+                ›
+              </span>
+            </button>
+          ) : (
+            <div
+              className="result-event-slot result-event-slot--material material-unlock-notice"
+              data-testid="result-event-slot"
+              aria-live="polite"
+            >
+              <span className="result-event-slot__text material-unlock-notice__message">
+                <span aria-hidden="true">{"\u{1F9FA}"}</span> 新しい材料が入荷：
+                {materialUnlockNotice.namesJa.map((name, i) => (
+                  <span key={materialUnlockNotice.ingredientIds[i]} className="material-unlock-notice__name">
+                    {name}
+                    {i < materialUnlockNotice.namesJa.length - 1 ? "・" : ""}
+                  </span>
+                ))}
+              </span>
+            </div>
+          ))}
+
+        {/* §3.3 #7: Always-visible 4-axis breakdown panel (PR-1 ScoreBreakdownPanel) */}
+        {totalBreakdown?.bars && totalBreakdown.bars.length > 0 && (
+          <ScoreBreakdownPanel
+            bars={totalBreakdown.bars}
+            notesJa={totalBreakdown.notesJa}
+            onOpenDetails={modalSections.length > 0 ? openDiscoveryModalFromDetails : undefined}
+            detailsButtonRef={discoveryDetailsBtnRef}
+          />
+        )}
+
+        {/* §3.3 #8 & §7.2: Primary = 📖 図鑑を見る (1st time) / レシピを選んで作る (2nd+); Secondary = もう一度試す */}
+        <div className="action-row action-row--column result-panel__actions">
+          {showDexPrimary ? (
+            <button type="button" className="cta-button cta-button--primary" onClick={onOpenDex}>
+              {"\u{1F4D6}"} 図鑑を見る
+            </button>
+          ) : (
+            <button type="button" className="cta-button cta-button--primary" onClick={onBackToPizzaSelect}>
+              {backLabel}
+            </button>
+          )}
+          <button type="button" className="cta-button cta-button--secondary" onClick={onRetrySameRecipe}>
+            もう一度試す
           </button>
         </div>
 
@@ -1444,13 +1743,21 @@ function researchRowsHaveChips(rows: readonly ResearchResultRow[]): boolean {
   return rows.some((r) => RESEARCH_ROW_CATEGORIES.some((g) => g.category === r.category) && !!getIngredient(r.ingredientId)?.nameJa);
 }
 
-function ResearchRowsPanel({ rows, toppingOverCap }: { rows: readonly ResearchResultRow[]; toppingOverCap: boolean }) {
+function ResearchRowsPanel({
+  rows,
+  toppingOverCap,
+  embedded = false,
+}: {
+  rows: readonly ResearchResultRow[];
+  toppingOverCap: boolean;
+  embedded?: boolean;
+}) {
   const groups = RESEARCH_ROW_CATEGORIES.map((g) => ({ ...g, rows: rows.filter((r) => r.category === g.category) }));
   const hasRows = groups.some((g) => g.rows.length > 0);
   if (!hasRows && !toppingOverCap) return null;
-  return (
-    <section className="research-rows" data-testid="research-rows" aria-label="今回の試作結果">
-      <p className="research-rows__heading">{"\u{1F9EA}"} 今回の試作結果</p>
+  const inner = (
+    <>
+      {!embedded && <p className="research-rows__heading">{"\u{1F9EA}"} 今回の試作結果</p>}
       {groups.map((g) => {
         const showCap = g.category === "topping" && toppingOverCap;
         if (g.rows.length === 0 && !showCap) return null;
@@ -1483,6 +1790,18 @@ function ResearchRowsPanel({ rows, toppingOverCap }: { rows: readonly ResearchRe
           </div>
         );
       })}
+    </>
+  );
+  if (embedded) {
+    return (
+      <div className="research-rows research-rows--embedded" data-testid="research-rows" aria-label="今回の試作結果">
+        {inner}
+      </div>
+    );
+  }
+  return (
+    <section className="research-rows" data-testid="research-rows" aria-label="今回の試作結果">
+      {inner}
     </section>
   );
 }
