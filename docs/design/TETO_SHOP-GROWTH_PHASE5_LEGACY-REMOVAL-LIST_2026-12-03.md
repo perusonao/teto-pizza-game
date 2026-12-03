@@ -18,7 +18,7 @@
 | 節 | 状態 |
 |---|---|
 | §1 ① 切替の仕組み | 完了 |
-| §2 ② legacy 専用の画面・導線 | 未着手 |
+| §2 ② legacy 専用の画面・導線 | 完了 |
 | §3 ③ legacy 専用の状態・進行ロジック | 未着手 |
 | §4 ④ legacy 専用のテスト・フィクスチャ | 未着手 |
 | §5 ⑤ 文言・ドキュメント | 未着手 |
@@ -62,3 +62,37 @@
 |---|---|---|---|---|
 | 1-3a | `src/state/pendingRound.ts:81–82,152,318–323`（`originMode`、shop 不成立時の `held: "unresolvable"`） | 書き込み側の `originMode: progressionModelId()` は shop 固定に。**読み込み側は残す**：`originMode` を持たない v1 ジャーナルと `originMode: "legacy"` のジャーナルが既存セーブに残りうるため。精算方法は未決（→ §6 K4） | 起動時・HOME 復帰時の未完ラウンドの精算 | §7-A の R8 ケース（v1・v2 legacy・v2 shop・settled・held の各ジャーナルを持つセーブ） |
 | 1-3b | `src/state/pendingRoundSettle.ts:44`、`src/state/startup.ts:37–40`（`progressionModelFor(originMode ?? "legacy")`） | 1-3a の決定に従う | 同上、起動時の材料入荷の再計算 | 同上 |
+
+## 2. カテゴリ② legacy 専用の画面・導線
+
+shop と共有している画面（結果画面 `ResultPanel`、モーダル基盤、HOME、図鑑、市場、Pizza Select、Dinner 画面）は残し、**legacy のときだけ描かれる枝**を撤去する。
+
+| # | 対象 | 撤去内容 | 影響を受ける shop 側の振る舞い | デグレ確認 |
+|---|---|---|---|---|
+| 2-1 | `src/screens/HomeScreen.tsx:398–476`（`onTakeOrder` 未指定時の旧 CTA 列：「🍕 ピザを作る」「ランチラッシュ」「🎨 レシピ発見」の 2+1 構成。内側の `onTakeOrder ?` 分岐とその下の練習リンク `:471–476` は死にコード） | 削除。`onTakeOrder` を必須プロパティにし、`:350–397` の 2×2 グリッドだけにする | HOME の 4 ボタン（注文を受ける／メニュー開発／市場／ランチラッシュ）とロック表示 | HOME スクリーンショット前後比較（新規セーブ・メニュー 1 品以上の 2 状態、390×844）、`HomeScreen.ctaLayout.test.tsx` の shop ケース |
+| 2-2 | `src/screens/HomeScreen.tsx:491–528`（`!shopHome` の図鑑・材料・ランキングカード、`!onTakeOrder` のお店カード） | 削除（shop ではタブバー `HomeTabBar.tsx` に移っている） | 図鑑・材料・ランキングへの導線がタブバーからだけになる（現状と同じ） | タブバーから図鑑／材料／ランキングが開くこと（e2e `layout-contract`、HOME 系 spec） |
+| 2-3 | `src/screens/HomeScreen.tsx:140,143,198,261`（`shopStatus` / `researchPointBalance` が `null` のときの非表示分岐） | `shopStatus` を非 null 前提に畳み込む（→ §6 K1：表が未完のときの扱い） | 評判・ランク・研究ポイントの表示 | 同 2-1 |
+| 2-4 | `src/components/ShopOverlay.tsx:155–163,249–278`（`shopStatus` が `null` のときの「あと○つ発見で新しい材料が入荷」「⭐あと○個で新しい材料が入荷」「新しいピザを発見すると、材料が入荷します」） | 削除。`nextMaterialHint` / `nextStarGateHint` の呼び出しも消える（3-2） | 市場の「評判があと○で○○：新しい材料が入荷」行、空表示の文 | `ShopOverlay*.test.tsx` の shop ケース、市場スクリーンショット前後比較 |
+| 2-5 | `src/components/DexOverlay.tsx:263,321,355,358–374,400–403,437,490–491,518–563`（`isShop` が偽のときの旧カード・章の縦積み・章見出し `chapter.titleJa`） | `isShop` を外して shop 側の描画だけにする | 図鑑の段階タブ、ロック表示、サムネイル付きカード、ヒント折りたたみ | `DexOverlay.p7.test.tsx` ほか shop の図鑑テスト、図鑑スクリーンショット前後比較 |
+| 2-6 | `src/screens/GameScreen.tsx:687–693`（章見出しの `SHOP_MODEL_ACTIVE ? stageMenuHeading : chapter.titleJa`、「第○章」表記） | 畳み込み | 調理画面・結果の段階見出し（「一人前のメニュー」など） | Issue #956 O-3 のテスト、結果画面スクリーンショット |
+| 2-7 | 旧生地 UI：`GameScreen.tsx:286（旧文）,514,1186,1196,1200–1201` の `!DOUGH2_ACTIVE` 側、`SquareDoughSteps`・`SquareDoughGauge`・`SquareDoughNext`、`DOUGH_SIZE_STATUS_TEXT`、`SQUARE_DOUGH_OPERATION_TEXT`、`PizzaStage.tsx` の放射ストレッチ分岐（`applyStretchPoint`） | 削除候補。範囲は `docs/reports/TETO_DOUGH-SHAPING-2.0_IMPL-S1S2_Result.md`「legacy の扱いと Phase 5」に列挙済み。ただし `DOUGH_HINT` / `DOUGH_HINT_EXPLICIT` はゲーム状態に入る文なので扱いが別（→ §6 K6） | 生地工程（丸・四角）の操作・完了・ゲージ | Dough 2.0 の単体テスト・e2e、生地工程の動画（HV 対象） |
+| 2-8 | `src/components/HintSheet.tsx` の Pitz 購入の描画：`:251–253`（`next` / `ladder` / `ladderClosed`）、`:368–456`（Hint 5.0 ラダー、Selectable、TARGET の購入ボタン）、`:485–` の `SelectableView` 系サブコンポーネント、`:879–1070`（Hint 5.0 の盤面と「これまでにわかったこと」アーカイブ） | 削除。shop の `shopBody` だけにする。**購入済みヒント（`discoveryHintFacts` / `discoveryHintPurchases`）の記録自体は残す**（shop のヒント盤が `legacyHintMapping` で読む。3-3 参照）。旧アーカイブ表示を shop 側に残すかは → §6 K7 | ヒントシート（研究ポイントでの購入、既知の材料表示、研究対象の選択、空表示） | `shopModelUi.phase3d.test.tsx`、`e2e/shop-hints-3d.spec.ts`、購入済みヒントを持つ旧セーブでヒント盤の「判明済み」が出ること（§7-A） |
+| 2-9 | `src/App.tsx:1692–1699`（`shopHint` が `undefined` の枝）、`:1713`（練習リンクの条件）、`:1735`（`onOpenInventory`） | 畳み込み | 図鑑のヒント購入、練習導線、市場→材料 | 同 2-5・2-4 |
+| 2-10 | `src/App.tsx:1258`（`handleTakeOrder` の `SHOP_MODEL_ACTIVE` 条件）、`:519`（HOME 到達時の判明精算の条件） | 畳み込み | 注文ボード、HOME 到達時の判明精算とメニュー入り案内 | `gameReducer.orderBoard.test.ts`、`e2e/shop-stage-3b.spec.ts`、§7-E |
+| 2-11 | `src/screens/PizzaSelectScreen.tsx:209`（`SHOP_COPY_ACTIVE &&` の段階表示）と legacy の見出し | 畳み込み | 練習用 Pizza Select の見出しと段階ごとの数 | `shopModelUi.phase2b.test.tsx` |
+| 2-12 | `src/state/pizzaSelect.ts` の `recipeCardState` / `buildRecipeSections`（コメントで「legacy、UI 未使用、テストのために保持」と明記） | 削除（テスト `pizzaSelect.test.ts:42–200`、`gameReducer.materialShop.test.ts:232–240` の該当ケースも 4-3 で一緒に） | なし（UI 未使用） | `npm run typecheck`、`grep` で参照ゼロ |
+
+## 3. カテゴリ③ legacy 専用の状態・進行ロジック
+
+| # | 対象 | 撤去内容 | 影響を受ける shop 側の振る舞い | デグレ確認 |
+|---|---|---|---|---|
+| 3-1 | 材料ラダーの発見数基準：`src/state/materialEntitlement.ts:42–83`（`creditedDiscoveredCount`、`resolveShopEntitlement`）、`src/logic/techniques/runtime.ts` の legacy 到達規則（`LEGACY_PROGRESSION.isMaterialReached` 経由） | 削除。ただし `resolveShopEntitlement` は開発用の `src/dev/discoveryProgressionModel.ts`、`src/devtools/stateModel.ts` からも呼ばれる（→ §6 K8）。`ingredientUnlockStep`・`obtainableIngredientIds`・`buildMaterialUnlockNotice`・`newShopMaterialCount`・`ingredientCollectionCount` は shop も使うので**残す** | 材料の入荷（`resolveShopModelEntitlement` がラダー順を使う）、入荷通知、市場の NEW 数 | `shopMaterialStages.test.ts`、`shopProgression.test.ts`、§7-A（旧セーブの所持材料・入荷済み材料が減らないこと） |
+| 3-2 | `src/logic/materialShop.ts:158–228`（`nextMaterialHint`、`nextStarGateHint`）と `discoveredRecipeCount` / `countsTowardLadder` の市場での利用 | 削除（呼び出し元は 2-4 だけ）。`src/data/ingredients.ts` のコメント参照も整理 | なし | `materialShop.test.ts` の価格・パック系ケースが残ること |
+| 3-3 | Pitz でヒントを買う処理：`gameReducer.ts:2274–2319`（`PURCHASE_DISCOVERY_HINT`、`PURCHASE_SELECTABLE_HINT`、`PURCHASE_HINT5_RUNG`）、`src/state/discoveryHint.ts` の `unlockNextHint`・`purchaseSelectableHintFact`・`requestDeductionHintFact`・`requestHint5RungFact`、`src/logic/discovery/` の `hintPurchase.ts`・`hint5Ladder.ts`・`deductionRequest.ts`・`deductionHint.ts`・`hint5Flag.ts`（`HINT5_LADDER_ENABLED`） | 削除候補。**残す**：`hintFactMigration.ts` の `legacyHintMapping`、`selectableHint.ts` の `parseHintFactId`（shop のヒント盤が旧購入記録を読む）、セーブの `discoveryHintPurchases` / `discoveryHintFacts` の読み書き。モジュール単位での切り分けは → §6 K7 | 研究ポイントのヒント購入と、旧購入済みヒントの引き継ぎ表示 | `shopHints.test.ts`、`shopProgress.hints3d.test.ts`、§7-A（購入済みヒントを持つセーブ） |
+| 3-4 | 章の legacy 規則：`src/state/recipeChapters.ts:36–40` `legacyRecipeChapter`、`:47–49` `recipeChapter(recipe, ladder?)` | **要確認**（→ §6 K5）。shop も `catalogChapterOf(...) ?? legacyRecipeChapter(...)`（`progressionModel.ts:118`）と `interimMenuCatalog`（`shopProgression.ts:66–70`）で使う | 採用外レシピの章、暫定カタログ | — |
+| 3-5 | `src/state/recipeChapters.ts:55–79`（`dexRecipes`・`dexDiscoveredCount` の `recipes === RECIPES` 分岐、`menuCountableDex` の `model.id !== "shop"`） | 畳み込み | 図鑑・HOME の「メニュー n/60」、段階ごとの x/12 | `shopModelUi.phase3a.test.tsx`、HOME・図鑑の数の表示 |
+| 3-6 | 通常ラウンド報酬の legacy 枝：`gameReducer.ts:1904`（`progression.id === "legacy"` の発見判定）、`:1024`（Pizza Select・再挑戦を `GUIDED` のまま報酬ありにする legacy 枝）、`:829`（研究ポイントの legacy 除外）、`:1952,1964`（注文報酬・評判の legacy 除外） | 畳み込み | 提供報酬（Pitz・評判・段階係数・条件ボーナス）、練習の無報酬、メニュー開発ボーナス、判明 | `gameReducer.shopService.test.ts`、`gameReducer.shopPractice.test.ts`、`gameReducer.shopResearchPoints3c.test.ts`、`gameReducer.orderBoard.test.ts`、§7-C、§7-D |
+| 3-7 | Dinner の legacy 定義：`src/mission/dinner/dinnerReward.ts:48–51` `DINNER_REWARD_TABLES`（`dinner-phase1-untuned`、金額なし）、ミッション定義の legacy の制限時間・品質（`shopDinnerMission` が上書きしている元値）、`App.tsx:161,173`、`dinnerView.ts:139`、`dinnerProgression.ts:6–7`（legacy はメニュー条件なし） | `shopDinnerMission` の値を定義に畳み込み、legacy テーブルを削除。**保存レコード（`dinnerMissionRecordsState`、`firstClearRewarded`、`clears`）はテーブル ID を持たないので影響しない**（`dinnerMissionRecordsSave.ts:27–60`）。未払い記録の請求権（Phase 4 設計 §4）は shop 側の処理なので残る | 特別注文の 360 秒・★3・GOLD/SILVER/BRONZE、初回 150 Pitz、メニュー・在庫ガード、ロック画面の進捗 | `dinnerSettlement.test.ts`、`gameReducer.dinnerSettlement.test.ts`、`gameReducer.shopPhase3e.test.ts`、`e2e/shop-dinner-3e.spec.ts`、§7-A の Dinner ケース |
+| 3-8 | Lunch Rush・Pizza Select・研究候補の menu 判定の legacy 注記（`lunchRush.ts:114,128`、`recipeDiscoveryState.ts:34,83,153`、`pizzaSelect.ts:198,214`、`discoveryHint.ts:677–679`、`hintTarget.ts:75,89`） | 処理は port 経由で既に共通。1-2 の畳み込みに合わせて legacy の注記を消すだけ | Lunch Rush の候補、図鑑・研究候補 | `lunchRush*.test.ts`、`e2e/lunch-rush-*.spec.ts` |
+| 3-9 | 開発・Preview 用の legacy 前提ツール：`src/dev/discoveryProgressionModel.ts`・`src/dev/DiscoveryProgressionInspector.tsx`（発見数モデルの検査画面）、`src/devtools/starStates.ts`・`presets.ts`・`StateEditor.tsx:86`（★ゲートのプリセット）、`src/logic/economySimulation.ts`・`src/logic/testSupport/discoveryHintEconomySim.ts` | 要確認（→ §6 K8）。本番バンドルに入らないが、legacy の発見数・★ゲートを前提にしている | なし（本番外） | 本番ビルドの成果物に `dev/` が含まれないことの既存ゲート |
+| 3-10 | データ項目 `ladderCredit`（`src/data/recipes.ts`、`lateCatalog.ts`、`contentTrain/trainSpec.ts`）、`starGates`、`LATE_ENTITLEMENT_FLOORS`（`src/data/discoveryLadder.ts`） | **撤去しない候補**。R4 読み替え表 1 行目で「既存データは価格順・legacy 回帰・Phase 5 撤去判断のため残す」とされ、コンテンツ列車キット（`tools/train-kit`、`tools/content-train`）も生成・検査に使う（→ §6 K9） | 材料の価格帯・ラダー順（shop の入荷順に使う） | `src/data/catalogLedger.test.ts`、`recipeBatch.validator.test.ts`、train-kit の preflight |
