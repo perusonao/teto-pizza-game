@@ -62,3 +62,8 @@ Owner の HV（HEAD `d2188645`、[comment 6985715042](https://github.com/peruson
 
 **テスト（ローカル、rev.2）**: `tsc -b` エラーなし／`oxlint` 警告なし／focused（placedVisuals・`IngredientPieceVisual`・architecture・`PizzaVisualPieces`・`IngredientGlyph`・fry architecture）6 files・286 tests passed／E2E（Chromium、390×844・360×800: `topping-visuals-parmigiano` と `finished-pizza-visual-2.0`）12 passed。全 Vitest・CI・WebKit・独立レビュー・PR 専用 Preview の結果は PR #874 のコメントに記録。
 
+## 8. 最新 `main`（`73ba8307`）への rebase と再検証
+PR #994 マージ後の最新 `main`（`73ba8307`）へ PR #874 の 3 コミットを rebase し、PR の意図（`IngredientPieceVisual` の `surface` 境界・`placedVisuals/registry`・対象は `parmigiano` のみ）を保って健全化した。
+- **競合解消**: `src/components/IngredientGlyph.test.tsx` のみ。`main` 側で追加された Issue #417 icon-only パイロット（`mozzarella` の `iconVisual` 等）のテストと、本 PR の placed-only チーズ検証テストの双方を保持。`IngredientTray.tsx` / `InventoryOverlay.tsx` の `!ingredient.iconVisual` 分岐や `PizzaThumbnail.tsx` の `variant="placed"` も最新 `main` のまま保持しつつ `surface="selection"` を維持。
+- **範囲維持**: `ingredients.ts`・採点・保存形式・レシピデータ・`App.css`・`PizzaStage.tsx` は未変更。Draft・HOLD を維持。
+- **rebase 後 before/after 画像（390×844、Chromium DPR 2）**: `docs/reports/screenshots/topping-visuals-2/pr1-rebase-73ba8307/`（Before = `main 73ba8307` / After = rebase 後 PR #874）。配置直後・完成後 RESULT の比較に加え、選択トレイ（下段ドック差分 0 / 297,180 px）および `quattro-formaggi` 見本表示（全画面差分 0 / 987,480 px）の不変を確認済み。
