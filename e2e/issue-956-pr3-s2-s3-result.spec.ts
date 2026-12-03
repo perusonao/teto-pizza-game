@@ -135,8 +135,12 @@ function s3IdentifiedSave(alreadyAwaiting: boolean) {
 
 async function cookS2Research(page: Page) {
   await page.locator(".cta-button--free-cook").first().click();
-  await page.locator(".pizza-stage, .dex-overlay").first().waitFor({ state: "visible" });
-  if (await page.locator(".dex-overlay").isVisible()) {
+  await page.locator('[data-testid="research-target-picker"], .dex-overlay, .pizza-stage').first().waitFor({ state: "visible" });
+  const picker = page.getByTestId("research-target-picker");
+  if (await picker.isVisible()) {
+    await picker.getByRole("button", { name: /たまご.*を研究する/ }).first().click();
+    await picker.waitFor({ state: "hidden" });
+  } else if (await page.locator(".dex-overlay").isVisible()) {
     await page.locator(".dex-overlay").getByRole("button", { name: /たまご.*を研究する/ }).first().click();
   }
   await page.waitForSelector(".pizza-stage");
