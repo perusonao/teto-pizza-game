@@ -4,6 +4,7 @@ import type { PitzCredit } from "./pitzReward";
 import { EFFICIENCY_TIER_LABEL_JA, formatCookingTime, type CookingEfficiencyCredit } from "./efficiency";
 import { orderConditionLabelJa, type OrderCredit } from "../state/orderBoard";
 import type { ReputationGain } from "./progression/shopProgression";
+import type { StageOpeningView } from "./progression/shopStageView";
 import type { StepTimingRow } from "./cookingTimingDisplay";
 import { STEP_LABEL } from "../data/makingStepLabels";
 
@@ -17,7 +18,7 @@ import { STEP_LABEL } from "../data/makingStepLabels";
  * the stars or the reward.
  */
 
-export type BreakdownSectionId = "total" | "cut" | "reward";
+export type BreakdownSectionId = "total" | "cut" | "shop" | "reward";
 
 export interface BreakdownBar {
   readonly key: string;
@@ -55,6 +56,8 @@ export const CUT_SEPARATE_NOTE_JA = "※総合スコアとは別の評価です"
 export const CUT_REFERENCE_NOTE_JA = "切り分けの上手さの参考スコア。ピースが均等なほど高くなります";
 /** The 手際ボーナス note (Owner copy, always shown under that row). */
 export const EFFICIENCY_BONUS_NOTE_JA = "調理が速いと付くボーナス（最大+10）。出来栄えが高いほど効きます";
+/** Default research-point usage note (same copy as ResearchPointsNote). */
+const DEFAULT_RESEARCH_POINTS_NOTE_JA = "ピザ図鑑やヒント画面で、ヒントと交換できます";
 
 /**
  * Owner 2026-11-30 (P10 follow-up): the order board's stage bonus reads by the shop owner's title, never 「第N段階」.
@@ -90,11 +93,18 @@ export interface ResultBreakdownInput {
   efficiencyCredit?: CookingEfficiencyCredit | null;
   orderCredit?: OrderCredit | null;
   reputationGain?: ReputationGain | null;
+  /** Issue #956 PR-2: research points earned and balance after, moved from inline card into the modal's 報酬 section. */
+  researchPointGain?: { readonly earned: number; readonly balanceAfter: number } | null;
+  researchPointNoteJa?: string;
   stepTimingRows?: readonly StepTimingRow[];
   /** 「メニュー入りボーナス」 (shop promotions that add identified recipes to the menu). */
   menuEntryBonusPitz?: number;
   /** Shop / legacy wording of the discovery bonus row. */
   discoveryBonusLabelJa?: string;
+  /** Issue #956 §3.5: promotion stage-opening details shown in the modal's 「お店」 section. */
+  stageOpening?: StageOpeningView | null;
+  menuEntries?: { readonly bonusPitz: number; readonly reputation: number } | null;
+  promotedRankLabelJa?: string | null;
 }
 
 const pct = (v: number) => Math.round(v * 100);
@@ -136,6 +146,40 @@ function cutSection(cut: CutEvaluation | null | undefined): BreakdownSection | n
   };
 }
 
+/** Issue #956 §3.5: the promotion's stage-opening details (`result-stage-opening` 3 items) in the modal's 「お店」 section. */
+function shopSection(input: ResultBreakdownInput): BreakdownSection | null {
+  const { stageOpening, menuEntries, promotedRankLabelJa } = input;
+  if (!stageOpening) return null;
+  const notesJa: string[] = [];
+  if (stageOpening.newRecipeCount > 0 || stageOpening.waitingRecipeCount > 0) {
+    const waitingPart =
+      stageOpening.waitingRecipeCount > 0
+        ? `／あと${stageOpening.waitingRecipeCount}品は材料の入荷待ち${
+            stageOpening.waitingArrivalReputations.length > 0
+              ? `（評判${stageOpening.waitingArrivalReputations.join("・")}で入荷）`
+              : ""
+          }`
+        : "";
+    notesJa.push(`\u{1F355} 新しいメニューを開発できるようになった：${stageOpening.newRecipeCount}品${waitingPart}`);
+  }
+  if (stageOpening.materialNamesJa.length > 0) {
+    notesJa.push(`\u{1F9FA} 新しい材料が入荷：${stageOpening.materialNamesJa.join("・")}`);
+  }
+  if (stageOpening.enteredRecipeNamesJa.length > 0) {
+    const bonusPart = menuEntries
+      ? `（メニュー開発ボーナス +${menuEntries.bonusPitz} Pitz・評判 +${menuEntries.reputation}）`
+      : "";
+    notesJa.push(`\u{1F4CB} お店が大きくなって、メニューに追加：${stageOpening.enteredRecipeNamesJa.join("・")}${bonusPart}`);
+  }
+  if (notesJa.length === 0) return null;
+  return {
+    id: "shop",
+    titleJa: "お店",
+    ...(promotedRankLabelJa ? { headlineJa: `${promotedRankLabelJa}に昇格` } : {}),
+    notesJa,
+  };
+}
+
 /** The Pitz the round paid in total (quality + bonuses), the same sum the main screen's chip shows. */
 export function resultTotalPitz(input: ResultBreakdownInput): number | null {
   const { pitzCredit, efficiencyCredit, orderCredit } = input;
@@ -151,7 +195,7 @@ export function resultTotalPitz(input: ResultBreakdownInput): number | null {
 }
 
 function rewardSection(input: ResultBreakdownInput): BreakdownSection | null {
-  const { pitzCredit, efficiencyCredit, orderCredit, reputationGain } = input;
+  const { pitzCredit, efficiencyCredit, orderCredit, reputationGain, researchPointGain } = input;
   const reputationRow: BreakdownRow | null =
     reputationGain && reputationGain.gained > 0
       ? {
@@ -162,8 +206,20 @@ function rewardSection(input: ResultBreakdownInput): BreakdownSection | null {
           testId: "pitz-row-reputation",
         }
       : null;
-  // No Pitz credit (practice, a special order): only a reputation gain, if any, is listed.
-  if (!pitzCredit) return reputationRow ? { id: "reward", titleJa: "報酬", rows: [reputationRow] } : null;
+  const researchPointsRow: BreakdownRow | null = researchPointGain
+    ? {
+        key: "research-points",
+        labelJa: "研究ポイント",
+        valueJa: `+${researchPointGain.earned}（所持 ${researchPointGain.balanceAfter}）`,
+        noteJa: input.researchPointNoteJa ?? DEFAULT_RESEARCH_POINTS_NOTE_JA,
+        testId: "pitz-row-research-points",
+      }
+    : null;
+  // No Pitz credit (practice, a special order, or unit test without Pitz): only reputation / research points if any.
+  if (!pitzCredit) {
+    const nonPitzRows = [reputationRow, researchPointsRow].filter((r): r is BreakdownRow => r !== null);
+    return nonPitzRows.length > 0 ? { id: "reward", titleJa: "報酬", rows: nonPitzRows } : null;
+  }
   const menuEntryBonusPitz = input.menuEntryBonusPitz ?? 0;
   const orderBonusPitz = orderCredit ? orderCredit.stageBonusPitz + orderCredit.conditionBonusPitz : 0;
   const rows: BreakdownRow[] = [
@@ -224,13 +280,14 @@ function rewardSection(input: ResultBreakdownInput): BreakdownSection | null {
     sub: true,
   });
   if (reputationRow) rows.push(reputationRow);
+  if (researchPointsRow) rows.push(researchPointsRow);
   const notesJa = pitzCredit.earnedPitz === 0 ? ["出来栄えが基準に届かず、今回はPitzを獲得できませんでした。"] : undefined;
   return { id: "reward", titleJa: "報酬", rows, ...(notesJa ? { notesJa } : {}) };
 }
 
 /** The modal's sections in display order; a section with nothing to show is left out. */
 export function buildResultBreakdownSections(input: ResultBreakdownInput): BreakdownSection[] {
-  return [totalSection(input), cutSection(input.cutEvaluation), rewardSection(input)].filter(
+  return [totalSection(input), cutSection(input.cutEvaluation), shopSection(input), rewardSection(input)].filter(
     (s): s is BreakdownSection => s !== null,
   );
 }

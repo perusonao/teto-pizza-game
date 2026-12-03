@@ -1,3 +1,4 @@
+import { useCallback, useRef, useState } from "react";
 import type { ScoreBreakdown } from "../logic/scoring";
 import type { BakeLevel5, BakeState } from "../logic/bake";
 import type { PitzCredit } from "../logic/pitzReward";
@@ -23,13 +24,16 @@ import { TechniqueReveal } from "./TechniqueReveal";
 import { useRevealOpenedResultDetail } from "./revealOpenedResultDetail";
 import type { ReputationGain } from "../logic/progression/shopProgression";
 import type { ResearchPointGain } from "../state/gameReducer";
-import { ResearchPointsResultLine } from "./ResearchPointsNote";
+import { RESEARCH_POINTS_COPY, ResearchPointsResultLine } from "./ResearchPointsNote";
 import { shopCopy, SHOP_COPY_ACTIVE } from "../logic/progression/shopCopy";
 import { nextRankAbove, rankForReputation, rankLabel } from "../logic/progression/shopRank";
 import { buildResultBreakdownSections, ingredientFeedbackScore, orderStageBonusLabelJa, resultTotalPitz } from "../logic/resultBreakdownSections";
 import { BakeBadge, ResultBadges, ResultStarsScore, ResultTetoLine, ScoreBreakdownButton } from "./ResultSummaryParts";
+import { ScoreBreakdownModal } from "./ScoreBreakdownModal";
+import { ScoreBreakdownPanel } from "./ScoreBreakdownPanel";
 import { identifiedAwaitingCopy, type StageOpeningView } from "../logic/progression/shopStageView";
 import type { MenuEntryNotice } from "../state/gameReducer";
+import "./ResultDiscovery.css";
 
 interface ResultPanelProps {
   /** Completion Gate Phase 1: when this is `{ status: "FAILED" }`, every prop below except
@@ -269,6 +273,26 @@ export function ResultPanel({
   cookingTimeMs = null,
 }: ResultPanelProps) {
   useRevealOpenedResultDetail();
+  const [discoveryModalOpen, setDiscoveryModalOpen] = useState(false);
+  const discoveryDetailsBtnRef = useRef<HTMLButtonElement>(null);
+  const discoveryEventBtnRef = useRef<HTMLButtonElement>(null);
+  const discoveryModalOpenerRef = useRef<"details" | "event">("details");
+  const openDiscoveryModalFromDetails = useCallback(() => {
+    discoveryModalOpenerRef.current = "details";
+    setDiscoveryModalOpen(true);
+  }, []);
+  const openDiscoveryModalFromEvent = useCallback(() => {
+    discoveryModalOpenerRef.current = "event";
+    setDiscoveryModalOpen(true);
+  }, []);
+  const closeDiscoveryModal = useCallback(() => {
+    setDiscoveryModalOpen(false);
+    const target =
+      discoveryModalOpenerRef.current === "event"
+        ? discoveryEventBtnRef.current
+        : discoveryDetailsBtnRef.current;
+    queueMicrotask(() => target?.focus());
+  }, []);
   // #346 S4: with a valid Research Target no near/far line is ever shown (Research ORIGINAL contract).
   const nearMiss = researchLabelJa !== null ? null : nearMissLine;
   // 229-C: a secondary row under the result itself -- the line (if any) and the hint CTA.
@@ -693,6 +717,264 @@ export function ResultPanel({
   const totalPitz = pitzCredit
     ? pitzCredit.earnedPitz + pitzCredit.discoveryBonusPitz + (efficiencyCredit?.bonusPitz ?? 0) + menuEntryBonusPitz + orderBonusPitz
     : null;
+
+  // Issue #956 PR-2: NEW MENU (S1, development success) 1-screen hierarchy.
+  // Scoped strictly to S1 (`isDiscoveryResult`); S2 (ORIGINAL), S3 (identifiedAwaiting), FAILED, ALREADY_DISCOVERED, and
+  // order results (!freeCook) are untouched. Display only: every value is read from existing snapshots without recomputation.
+  if (isDiscoveryResult) {
+    const reputationShown = !practice && reputationGain && reputationGain.gained > 0 ? reputationGain : null;
+    const promotedRank =
+      reputationShown !== null && rankForReputation(reputationShown.after).level > rankForReputation(reputationShown.before).level
+        ? rankForReputation(reputationShown.after)
+        : null;
+    const promotedRankLabelJa = promotedRank ? rankLabel(promotedRank) : null;
+
+    const breakdownInput = {
+      score,
+      sauceScore,
+      quantityNoteJa,
+      cutEvaluation,
+      pitzCredit,
+      efficiencyCredit,
+      orderCredit,
+      reputationGain: practice ? null : reputationGain,
+      researchPointGain,
+      researchPointNoteJa: RESEARCH_POINTS_COPY.usable,
+      stepTimingRows,
+      menuEntryBonusPitz,
+      discoveryBonusLabelJa: shopCopy("初回発見ボーナス", "メニュー開発ボーナス"),
+      stageOpening: promotedRank ? stageOpening : null,
+      menuEntries: promotedRank ? menuEntries : null,
+      promotedRankLabelJa,
+    };
+    const sections = buildResultBreakdownSections(breakdownInput);
+    const totalBreakdown = sections.find((s) => s.id === "total") ?? null;
+    // §6.1: omit the "total" section inside the modal when ScoreBreakdownPanel is already on screen.
+    const modalSections = sections.filter((s) => s.id !== "total");
+    const hasShopSection = modalSections.some((s) => s.id === "shop");
+
+    const hasChips = totalPitz !== null || reputationShown !== null || researchPointGain !== null;
+
+    const promotionParts: string[] = [];
+    if (promotedRank && stageOpening) {
+      if (stageOpening.newRecipeCount > 0) promotionParts.push(`新メニュー ${stageOpening.newRecipeCount}品`);
+      if (stageOpening.materialNamesJa.length > 0) promotionParts.push(`入荷 ${stageOpening.materialNamesJa.length}品`);
+      if (stageOpening.enteredRecipeNamesJa.length > 0) promotionParts.push(`メニュー追加 ${stageOpening.enteredRecipeNamesJa.length}品`);
+    }
+    const showPromotionEvent = promotedRankLabelJa !== null;
+    const showMaterialEvent = !showPromotionEvent && materialUnlockNotice !== null;
+    const hasEventSlot = showPromotionEvent || showMaterialEvent;
+
+    // §7.2 + O-4: bottom action bar keeps at most 2 CTAs (primary + secondary) and removes 「もう一度試す」 from S1.
+    const hasResearchPrimary = postDiscovery?.kind === "RESEARCH_NEXT" && !!onResearchNext;
+    const hasShopPrimary = !hasResearchPrimary && postDiscovery?.kind === "SHOP_NEW_MATERIAL" && !!onOpenShop;
+    const hasPrimaryAction = hasResearchPrimary || hasShopPrimary;
+    const materialEventInteractive = showMaterialEvent && !!onOpenShop && !hasShopPrimary;
+
+    const dexRowContent = (
+      <>
+        <span className="dex-registration-row__text">
+          <span aria-hidden="true">{"\u{1F4D6}"}</span>{" "}
+          {dexRegistration ? (
+            <>
+              図鑑{" "}
+              <span className="dex-registration-row__slot">
+                No.{String(dexRegistration.slot).padStart(2, "0")}
+              </span>{" "}
+              に登録（{dexRegistration.chapterTitleJa} {dexRegistration.discovered}/{dexRegistration.total}）
+            </>
+          ) : (
+            "ピザ図鑑に登録！"
+          )}
+        </span>
+        {onOpenDex && (
+          <span className="dex-registration-row__chevron" aria-hidden="true">
+            ›
+          </span>
+        )}
+      </>
+    );
+
+    const panelClasses = [
+      "result-panel",
+      "result-panel--discovery",
+      hasEventSlot ? "result-panel--discovery-has-event" : "",
+      !hasPrimaryAction ? "result-panel--discovery-single-cta" : "",
+    ]
+      .filter(Boolean)
+      .join(" ");
+
+    return (
+      <div className={panelClasses}>
+        <TechniqueReveal techniqueIds={techniqueReveal} />
+
+        {/* P0 Hero: Blessing (NEW MENU stamp + big recipe name >= 22px + 1-line subtitle). */}
+        <p className="discovered-banner discovered-banner--new-pizza" aria-live="polite">
+          <span className="discovered-banner__stamp">
+            {shopCopy("NEW PIZZA!", "NEW MENU!")} {"✨"}
+          </span>{" "}
+          <span className="discovered-banner__name">{recipeNameJa}</span>
+          <span className="discovered-banner__sub">
+            {shopCopy("を発見しました！", "を新メニューとして開発しました！")}
+          </span>
+        </p>
+
+        {/* P1: ★ + total score (1 row, smaller than the blessing recipe name per §2 & O-1 Plan A). */}
+        <div className="result-panel__headline result-panel__headline--discovery">
+          <div className="result-panel__stars" role="img" aria-label={`星${score.stars}個 / 5個`}>
+            {filledStars}
+            <span className="result-panel__stars-empty" aria-hidden="true">
+              {emptyStars}
+            </span>
+          </div>
+          <div className="result-panel__score">{Math.round(score.total)}点</div>
+        </div>
+
+        {/* P2: Unified numeric chip row (1 row, fixed order: Pitz -> 評判 -> 研究; §3.1 / §4.3). */}
+        {hasChips && (
+          <div className="result-chips" data-testid="result-chips">
+            {totalPitz !== null && (
+              <p className="result-chip result-chip--pitz" data-testid="result-pitz">
+                <strong>+{totalPitz}</strong> Pitz
+              </p>
+            )}
+            {reputationShown && (
+              <p className="result-chip result-chip--reputation" data-testid="result-reputation" aria-live="polite">
+                <span aria-hidden="true">{"\u{2B50}"}</span> 評判 <strong>+{reputationShown.gained}</strong>
+              </p>
+            )}
+            {researchPointGain && (
+              <p className="result-chip result-chip--research" data-testid="result-research-points" aria-live="polite">
+                <span aria-hidden="true">{RESEARCH_POINTS_COPY.icon}</span> 研究 <strong>+{researchPointGain.earned}</strong>
+              </p>
+            )}
+          </div>
+        )}
+
+        {/* P2: Dex registration row — whole row taps to open the Dex (O-3 title notation, O-4). */}
+        {onOpenDex ? (
+          <button
+            type="button"
+            className="dex-registration-row dex-registration-row--link"
+            data-testid="dex-registration-row"
+            onClick={onOpenDex}
+          >
+            {dexRowContent}
+          </button>
+        ) : (
+          <div className="dex-registration-row" data-testid="dex-registration-row">
+            {dexRowContent}
+          </div>
+        )}
+
+        {/* P3: Event slot — at most 1 event (promotion > material arrival), max 2 lines (§3.5). */}
+        {showPromotionEvent &&
+          (hasShopSection ? (
+            <button
+              ref={discoveryEventBtnRef}
+              type="button"
+              className="result-event-slot result-event-slot--promotion result-event-slot--action"
+              data-testid="result-event-slot"
+              aria-haspopup="dialog"
+              onClick={openDiscoveryModalFromEvent}
+            >
+              <span className="result-event-slot__text" data-testid="result-rank-up">
+                <span aria-hidden="true">{"\u{1F389}"}</span> {promotedRankLabelJa}に昇格！
+                {promotionParts.length > 0 ? ` ${promotionParts.join("・")}` : ""}
+              </span>
+              <span className="result-event-slot__chevron" aria-hidden="true">
+                ›
+              </span>
+            </button>
+          ) : (
+            <p className="result-event-slot result-event-slot--promotion" data-testid="result-event-slot" aria-live="polite">
+              <span className="result-event-slot__text" data-testid="result-rank-up">
+                <span aria-hidden="true">{"\u{1F389}"}</span> {promotedRankLabelJa}に昇格！
+              </span>
+            </p>
+          ))}
+
+        {showMaterialEvent &&
+          materialUnlockNotice &&
+          (materialEventInteractive ? (
+            <button
+              type="button"
+              className="result-event-slot result-event-slot--material result-event-slot--action material-unlock-notice"
+              data-testid="result-event-slot"
+              onClick={onOpenShop}
+            >
+              <span className="result-event-slot__text material-unlock-notice__message">
+                <span aria-hidden="true">{"\u{1F9FA}"}</span> 新しい材料が入荷：
+                {materialUnlockNotice.namesJa.map((name, i) => (
+                  <span key={materialUnlockNotice.ingredientIds[i]} className="material-unlock-notice__name">
+                    {name}
+                    {i < materialUnlockNotice.namesJa.length - 1 ? "・" : ""}
+                  </span>
+                ))}
+              </span>
+              <span className="result-event-slot__chevron" aria-hidden="true">
+                ›
+              </span>
+            </button>
+          ) : (
+            <div
+              className="result-event-slot result-event-slot--material material-unlock-notice"
+              data-testid="result-event-slot"
+              aria-live="polite"
+            >
+              <span className="result-event-slot__text material-unlock-notice__message">
+                <span aria-hidden="true">{"\u{1F9FA}"}</span> 新しい材料が入荷：
+                {materialUnlockNotice.namesJa.map((name, i) => (
+                  <span key={materialUnlockNotice.ingredientIds[i]} className="material-unlock-notice__name">
+                    {name}
+                    {i < materialUnlockNotice.namesJa.length - 1 ? "・" : ""}
+                  </span>
+                ))}
+              </span>
+            </div>
+          ))}
+
+        {/* P1: Always-visible 4-axis breakdown panel (PR-1 ScoreBreakdownPanel, reused directly). */}
+        {totalBreakdown?.bars && totalBreakdown.bars.length > 0 && (
+          <ScoreBreakdownPanel
+            bars={totalBreakdown.bars}
+            notesJa={totalBreakdown.notesJa}
+            onOpenDetails={modalSections.length > 0 ? openDiscoveryModalFromDetails : undefined}
+            detailsButtonRef={discoveryDetailsBtnRef}
+          />
+        )}
+
+        {/* P1: Fixed bottom CTA bar (§7.2, O-4: no 「もう一度試す」 on S1). */}
+        <div className="action-row action-row--column result-panel__actions">
+          {hasResearchPrimary && postDiscovery && onResearchNext && (
+            <button
+              type="button"
+              className="cta-button cta-button--primary"
+              onClick={() => onResearchNext(postDiscovery.directResearchId)}
+            >
+              {postDiscovery.labelJa}
+            </button>
+          )}
+          {hasShopPrimary && postDiscovery && onOpenShop && (
+            <button type="button" className="cta-button cta-button--primary" onClick={onOpenShop}>
+              {postDiscovery.labelJa}
+            </button>
+          )}
+          <button
+            type="button"
+            className={`cta-button ${hasPrimaryAction ? "cta-button--secondary" : "cta-button--primary"}`}
+            onClick={onBackToPizzaSelect}
+          >
+            {backLabel}
+          </button>
+        </div>
+
+        {discoveryModalOpen && modalSections.length > 0 && (
+          <ScoreBreakdownModal sections={modalSections} onClose={closeDiscoveryModal} />
+        )}
+      </div>
+    );
+  }
 
   return (
     <div className={`result-panel${isDiscoveryResult ? " result-panel--discovery" : ""}`}>
