@@ -17,7 +17,7 @@
 }
 
 /* No event slot: give leftover space to the hero pizza (§4.2: up to 200px at 390, 172px at 360).
-   Keep height scoped to :not(.pizza-dough--oval) so Pinsa oval dough keeps App.css's 3:2 aspect ratio. */
+   Keep height scoped to :not(.pizza-dough--oval) so the oval dough keeps App.css's 3:2 aspect ratio. */
 .game-screen:has(> .result-panel--discovery) > .pizza-stage--result .pizza-dough {
   width: min(56vw, 200px);
 }
@@ -402,7 +402,7 @@
 }
 
 /* S2 has no stars/Dex/event slot, so give hero pizza the §4.2 expanded budget (<= 200px at 390, <= 172px at 360).
-   Keep height scoped to :not(.pizza-dough--oval) so Pinsa oval dough keeps App.css's 3:2 aspect ratio. */
+   Keep height scoped to :not(.pizza-dough--oval) so the oval dough keeps App.css's 3:2 aspect ratio. */
 .game-screen:has(> .result-panel--s2) > .pizza-stage--result .pizza-dough {
   width: min(56vw, 200px);
 }
