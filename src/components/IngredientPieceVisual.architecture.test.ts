@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import fs from "node:fs";
 import path from "node:path";
+import { canFryIngredient } from "../data/fryIngredients";
 import { placedVisualIds } from "./placedVisuals/registry";
 import { getIngredient } from "../data/ingredients";
 
@@ -57,9 +58,10 @@ describe("IngredientPieceVisual call sites", () => {
 });
 
 describe("placedVisuals boundary", () => {
-  it("registers parmigiano only (PR-1); eggplant is never registered and never gains a pieceVisual", () => {
-    expect(placedVisualIds()).toEqual(["parmigiano"]);
+  it("registers the placed pilots while keeping eggplant ineligible for frying", () => {
+    expect(placedVisualIds()).toEqual(["parmigiano", "eggplant"]);
     expect(getIngredient("eggplant")?.pieceVisual).toBeUndefined();
+    expect(canFryIngredient("eggplant")).toBe(false);
   });
 
   it("the placed drawings are self-contained and name no other cooking method", () => {
