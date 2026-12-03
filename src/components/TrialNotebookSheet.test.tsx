@@ -106,14 +106,15 @@ describe("Hint sheet entry", () => {
     <HintSheet view={openPool} onUnlock={() => {}} onClose={props.onClose ?? (() => {})} {...props} />
   );
 
-  it("offers 「試作ノートを見る」 even with nothing to buy (pool > 1) and opens the notebook over the Hint", () => {
+  it("offers 「試作ノートを見る」 even with nothing to buy (pool > 1) and replaces the Hint with the notebook", () => {
     render(base());
     expect(screen.queryByRole("dialog", { name: /試作ノート/ })).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: /試作ノートを見る/ }));
     expect(screen.getByRole("dialog", { name: /試作ノート/ })).toBeInTheDocument();
     expect(screen.getByText(NOTEBOOK_COPY.empty)).toBeInTheDocument();
-    // the Hint sheet is still there underneath
-    expect(screen.getByRole("dialog", { name: /ヒント/ })).toBeInTheDocument();
+    // Issue #969: only one modal dialog is mounted at a time
+    expect(screen.queryByRole("dialog", { name: /ヒント/ })).toBeNull();
+    expect(screen.getAllByRole("dialog")).toHaveLength(1);
   });
 
   it("goes back to the Hint by the back button, the backdrop and Escape -- never closing the Hint", () => {
@@ -137,14 +138,16 @@ describe("Hint sheet entry", () => {
     expect(screen.getByRole("dialog", { name: /ヒント/ })).toBeInTheDocument();
   });
 
-  it("makes the Hint dialog inert while the notebook is open, and live again after going back", () => {
+  it("replaces the Hint dialog while the notebook is open, and restores it after going back", () => {
     render(base());
-    const hint = () => document.querySelector('[data-hint-kind]') as HTMLElement;
-    expect(hint()).not.toHaveAttribute("inert");
+    const hint = () => document.querySelector("[data-hint-kind]");
+    expect(hint()).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: /試作ノートを見る/ }));
-    expect(hint()).toHaveAttribute("inert");
+    expect(hint()).toBeNull();
+    expect(screen.getAllByRole("dialog")).toEqual([screen.getByRole("dialog", { name: /試作ノート/ })]);
     fireEvent.click(screen.getByRole("button", { name: /ヒントにもどる/ }));
-    expect(hint()).not.toHaveAttribute("inert");
+    expect(hint()).toBeInTheDocument();
+    expect(screen.getByRole("dialog", { name: /ヒント/ })).toBeInTheDocument();
   });
 
   it("shows the rows it was given", () => {

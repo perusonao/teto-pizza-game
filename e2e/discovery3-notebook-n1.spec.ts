@@ -275,8 +275,12 @@ test.describe("Discovery 3.0 Notebook N1 (read-only 試作ノート from the Hin
     await cookCalabresa(page, 0, "HOME"); // no oregano: an incomplete attempt
     await startFree(page, "RESULT");
     // pool > 1 and nothing bought: the Hint sheet offers the open-pool message only, yet the notebook is reachable.
-    await openNotebookFromHint(page);
+    await hintButton(page).click();
+    await expect(hintSheet(page)).toBeVisible();
     await expect(hintSheet(page)).toContainText("研究するピザを選ぼう");
+    await hintSheet(page).getByRole("button", { name: /試作ノートを見る/ }).click();
+    await expect(notebook(page)).toBeVisible();
+    await expect(hintSheet(page)).toHaveCount(0);
     const row = notebook(page).locator("[data-trial-entry]");
     await expect(row).toHaveCount(1);
     await expect(row).toContainText("試作 #1");
