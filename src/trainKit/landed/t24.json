@@ -33,7 +33,7 @@
    "evidenceId": "diavola-pizza-pizzadb-p5",
    "order": {
     "requestedBy": "mito",
-    "lineJa": "ディアボラ、名前からして辛そう！食べてみたいな！"
+    "lineJa": "ディアボラをひとつ頼むよ！辛いサラミの王道ピザが恋しくなってね！"
    },
    "sauceProfile": {
     "ingredientId": "tomato-sauce",
@@ -82,7 +82,7 @@
    "evidenceId": "frutti-di-mare-pizzadb-p11",
    "order": {
     "requestedBy": "mito",
-    "lineJa": "フルッティ・ディ・マーレ、海の幸がいっぱいだね！食べてみたいな！"
+    "lineJa": "おっ、フルッティ・ディ・マーレがあるのかい！海の幸をたっぷり頼むよ！"
    },
    "sauceProfile": {
     "ingredientId": "tomato-sauce",
@@ -172,7 +172,7 @@
    "evidenceId": "south-african-boerewors-pizzadb-p14",
    "order": {
     "requestedBy": "mito",
-    "lineJa": "南アフリカのボアヴォースピザ、チャツネの甘酸っぱさが楽しみ！食べてみたいな！"
+    "lineJa": "ボアヴォースピザをお願いします。ソーセージとチャツネが気になります。"
    },
    "sauceProfile": {
     "ingredientId": "chutney",
