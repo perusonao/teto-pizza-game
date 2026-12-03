@@ -46,7 +46,7 @@ describe("Expansion Slice 1 authoring: production data", () => {
   it("owner decisions: name / description / order / exact identity / counts / bake / reward", () => {
     expect(recipe.nameJa).toBe("ペストガンベリピザ");
     expect(recipe.description).toBe("ジェノベーゼソースにエビ、トマト、にんにくをのせた、香り立つ魚介の一枚。");
-    expect(findOrderForRecipe(ID as RecipeId)?.lineJa).toBe("エビとにんにくのペストガンベリピザ、香りがよさそう！食べてみたいな！");
+    expect(findOrderForRecipe(ID as RecipeId)?.lineJa).toBe("ペストガンベリピザをお願いします。エビとバジルの香りがよさそうですね。");
     expect(recipe.requiredIngredients).toEqual([
       { ingredientId: "pesto", minCount: 1 },
       { ingredientId: "fresh-tomato", minCount: 2 },
