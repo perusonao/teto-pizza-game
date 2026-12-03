@@ -139,7 +139,39 @@ shop と共有している画面（結果画面 `ResultPanel`、モーダル基�
 
 ### 4-3. Vitest（legacy 固定 170 ファイル）の仕分け
 
-（実測中。結果が出たらここに記入する。）
+仕分けの方法：legacy 固定の 170 ファイルを、(1) そのまま（legacy）と (2) 固定を shop に差し替えた状態の 2 通りで実行し、(2) の結果で分ける。**リポジトリのファイルは変更しない**。(2) は作業ディレクトリ外に置いた次の設定で、`src/test/legacyProgression.ts` をメモリ上だけ書き換えて実行する。
+
+```ts
+// 作業ディレクトリ外に保存する（例：/tmp/phase5-probe/vitest.shopprobe.config.ts）。コミットしない。
+import base from "<リポジトリの絶対パス>/vitest.config.ts";
+const probe = {
+  name: "phase5-shop-probe",
+  enforce: "pre" as const,
+  transform(code: string, id: string) {
+    if (id.includes("?") || !id.replace(/\\/g, "/").endsWith("/src/test/legacyProgression.ts")) return null;
+    const out = code
+      .replace('PROGRESSION_MODEL_ID: "legacy"', 'PROGRESSION_MODEL_ID: "shop"')
+      .replace('progressionModelId: () => "legacy"', 'progressionModelId: () => "shop"');
+    if (out === code) throw new Error("probe: pattern not found");
+    return out;
+  },
+};
+(base as any).root = "<リポジトリの絶対パス>";
+(base as any).plugins = [...((base as any).plugins ?? []), probe];
+export default base;
+```
+
+```bash
+grep -rl "test/legacyProgression\|\./legacyProgression\"\|\.\./legacyProgression\"" src | sort > /tmp/phase5-probe/legacy-pinned.txt
+npx vitest run $(cat /tmp/phase5-probe/legacy-pinned.txt) --reporter=json --outputFile=/tmp/phase5-probe/baseline.json
+npx vitest run --config /tmp/phase5-probe/vitest.shopprobe.config.ts $(cat /tmp/phase5-probe/legacy-pinned.txt) --reporter=json --outputFile=/tmp/phase5-probe/probe.json
+```
+
+分類：
+- **付け替え（固定を外すだけ）**：(1)(2) とも全件成功。検証内容がモデル非依存。
+- **要仕分け**：(2) で失敗するテストを含む。失敗したテストごとに「legacy 専用の振る舞い（§2・§3 の撤去対象）→ 削除」「shop に同等の契約がある → shop の期待値で書き換え（Q11 で Owner 承認）」に分ける。**期待値を shop に合わせて書き換えるだけで通すことはしない**（Epic #901 ガード）。
+
+（結果：実測中。）
 
 ### 4-4. e2e の一覧（初回仕分け）
 
