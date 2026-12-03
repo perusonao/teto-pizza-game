@@ -68,7 +68,7 @@
 
 - `npm run lint`: PASS（エラー 0、新規警告 0）
 - `npm run build`: PASS
-- Vitest 全量: 結果は PR 本文に記載
+- Vitest 全量: 753 files / 13952 tests PASS（FAIL 0）
 - Playwright（Chromium）: `e2e/order-board.spec.ts` 28 tests PASS（iphone-390x844 / iphone-360x800）、`shop-service-orders-2a` / `progression2-p3-3-onboarding` / `layout-contract` 28 tests PASS。WebKit シャードは PR の CI に委任。
 
 ## 5. Human Verification
