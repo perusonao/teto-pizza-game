@@ -7,7 +7,8 @@ import { useDough2StatusText } from "../components/dough2/useDough2StatusText";
 import { researchPointBalanceOf } from "../logic/progression/shopProgress";
 import type { ShopHintItemKind } from "../logic/progression/shopHints";
 import { shopHintBoardFor } from "../state/shopHintState";
-import { ShopHintStrip } from "../components/ShopHintBoard";
+import { menuDevTargetView } from "../state/menuDevTargetView";
+import { MenuDevTargetCard, ResearchTargetPicker } from "../components/MenuDevTargetCard";
 import type { FamilyFilter } from "../data/ingredientShelf";
 import { DialogueBox } from "../components/DialogueBox";
 import { PizzaStage } from "../components/PizzaStage";
@@ -239,6 +240,10 @@ interface GameScreenProps {
   onResearchNext?: (recipeId: string | null) => void;
   /** Research UX Phase 1: relays whether the PREPARE 試作ノート sheet is open so App pauses the cooking clock while it is read. */
   onPrepareNotebookOpenChange?: (open: boolean) => void;
+  /** Issue #967 + #900 (shop model only): selects or switches the Research Target during Menu Development PREPARE. */
+  onSelectResearchTarget?: (recipeId: string) => void;
+  /** Issue #967 + #900: relays whether the Research Target Picker modal is open so App pauses the cooking clock. */
+  onTargetPickerOpenChange?: (open: boolean) => void;
   onMissionServeNext: () => void;
   /** Issue #212 (H-R): 「この注文をスキップ」 on a short Lunch Rush order. */
   onMissionSkipOrder: () => void;
@@ -367,6 +372,8 @@ export function GameScreen({
   onOpenDex,
   onResearchNext,
   onPrepareNotebookOpenChange,
+  onSelectResearchTarget,
+  onTargetPickerOpenChange,
   onMissionServeNext,
   onMissionSkipOrder,
   onMissionStart,
@@ -409,10 +416,8 @@ export function GameScreen({
   const notebookRows = notebookView(state.trialNotebook);
   // The RESULT keeps the research context even if the trial used up the target's last stock (not cookable now).
   const researchResult = state.freeCook ? researchResultView(state) : null;
-  // B案 Phase 3d (shop model only): the research point hints of this trial's target (the hint sheet's session target, else the
-  // Research Target), for the compact line at the top edge of PREPARE.
-  const shopHintStripBoard =
-    SHOP_MODEL_ACTIVE && state.freeCook ? shopHintBoardFor(state, state.hintSession?.targetId ?? state.researchTargetId) : null;
+  // Issue #967 + #900 (shop model only): permanent top Target Card & Research Target Picker view-model.
+  const menuDevTarget = SHOP_MODEL_ACTIVE && state.freeCook ? menuDevTargetView(state) : null;
   // Research Board (Phase 2 / S4): the S1 read model of the selected Research Target only; no target -> no Board.
   const researchBoard = researchResult
     ? researchBoardOf(
@@ -431,6 +436,8 @@ export function GameScreen({
   // Research UX Phase 1: the same read-only sheet opened from the PREPARE research card (UI-only, never dispatched).
   const [prepareNotebookOpen, setPrepareNotebookOpen] = useState(false);
   const prepareNotebookEntryRef = useRef<HTMLButtonElement>(null);
+  // Issue #967 + #900: voluntary target switcher modal opened via the Target Card's 「変更」 button.
+  const [targetPickerOpen, setTargetPickerOpen] = useState(false);
   const hintButtonRef = useRef<HTMLButtonElement>(null);
   const wasHintSheetOpenRef = useRef(hintSheetOpen);
   const hintToDexRef = useRef(false);
@@ -556,18 +563,31 @@ export function GameScreen({
   const familyAbove = dockReserve.familyRow;
 
   const prepareNotebookVisible = prepareNotebookOpen && state.phase === "PREPARE" && researchResult !== null;
-  const cookingInputPaused = isGlobalOverlayOpen || prepareNotebookVisible;
+  const targetPickerVisible =
+    state.phase === "PREPARE" &&
+    !isGlobalOverlayOpen &&
+    !hintSheetOpen &&
+    onSelectResearchTarget !== undefined &&
+    menuDevTarget !== null &&
+    (menuDevTarget.requiresSelection || (targetPickerOpen && menuDevTarget.canChangeTarget));
+  const cookingInputPaused = isGlobalOverlayOpen || prepareNotebookVisible || targetPickerVisible;
   // Cooking Prep Phase 1 PR-B: true while the pan screen (and the short input guard after it) is up -- the dock is inert meanwhile (AC-9).
   const [prepBusy, setPrepBusy] = useState(false);
   // Leaving the eligible screen (step change, round end, HOME) drops the open flag so the sheet can never
   // re-open by itself later (adjusted during render, React's "derive from previous state" pattern).
   if (prepareNotebookOpen && !prepareNotebookVisible) setPrepareNotebookOpen(false);
+  if (targetPickerOpen && (state.phase !== "PREPARE" || !menuDevTarget?.canChangeTarget)) setTargetPickerOpen(false);
   // Reports "open" while visible; the cleanup reports "closed" on close, on leaving PREPARE and on unmount, so the pause can never stick.
   useEffect(() => {
     if (!prepareNotebookVisible) return;
     onPrepareNotebookOpenChange?.(true);
     return () => onPrepareNotebookOpenChange?.(false);
   }, [prepareNotebookVisible, onPrepareNotebookOpenChange]);
+  useEffect(() => {
+    if (!targetPickerVisible) return;
+    onTargetPickerOpenChange?.(true);
+    return () => onTargetPickerOpenChange?.(false);
+  }, [targetPickerVisible, onTargetPickerOpenChange]);
 
   // Gameplay UX Phase 1 (材料選択スクロール解消, see docs/reports/
   // TETO_GAMEPLAY-UX_4ITEMS_Fresh-Audit.md sec.1.4): PREPARE no longer gets the larger roomy
@@ -733,7 +753,7 @@ export function GameScreen({
       // Research UX Phase 1: while the PREPARE 試作ノート is open nothing behind it can take focus or a keypress
       // (Shift+Tab / Enter would otherwise reset the pizza, advance a step or bake). The sheet itself is rendered
       // beside this root, below, so it is not inert. Same pattern as the Hint sheet's own notebook.
-      inert={prepareNotebookVisible || undefined}
+      inert={prepareNotebookVisible || targetPickerVisible || undefined}
     >
       {/* Issue #47 Finding K: Shop/Pizza Dex were reachable from every Making phase
           (ORDER/PREPARE/BAKE/RESULT/DISCOVERED) via this header -- removed so Making stays
@@ -870,9 +890,14 @@ export function GameScreen({
 
       {/* Owner decision (#401 HV): the targetless Free Cooking note card above the pizza is gone too; it is in the ヒント sheet. */}
 
-      {/* B案 Phase 3d (shop model only): what the research point hints revealed about this trial's target, as one compact line
-          at the top edge (revealed items only; nothing for sale, no 「？」). Absent while nothing is revealed. */}
-      {SHOP_MODEL_ACTIVE && state.phase === "PREPARE" && state.freeCook && shopHintStripBoard && <ShopHintStrip board={shopHintStripBoard} />}
+      {/* Issue #967 + #900 (shop model only): permanent compact target card showing the target silhouette (？？？),
+          revealed condition chips, research point balance, and optional target switch button. */}
+      {SHOP_MODEL_ACTIVE && state.phase === "PREPARE" && state.freeCook && menuDevTarget && (
+        <MenuDevTargetCard
+          view={menuDevTarget}
+          onChangeTarget={menuDevTarget.canChangeTarget && onSelectResearchTarget ? () => setTargetPickerOpen(true) : undefined}
+        />
+      )}
 
       {state.phase === "PREPARE" && !state.freeCook && state.dinner === null && (
         <div className="order-card">
@@ -1577,6 +1602,21 @@ export function GameScreen({
             setPrepareNotebookOpen(false);
             queueMicrotask(() => prepareNotebookEntryRef.current?.focus());
           }}
+        />
+      )}
+      {targetPickerVisible && menuDevTarget && onSelectResearchTarget && (
+        <ResearchTargetPicker
+          view={menuDevTarget}
+          mandatory={menuDevTarget.requiresSelection}
+          onSelectTarget={(recipeId) => {
+            setTargetPickerOpen(false);
+            onSelectResearchTarget(recipeId);
+          }}
+          onGoHome={() => {
+            setTargetPickerOpen(false);
+            onGoHome();
+          }}
+          onClose={() => setTargetPickerOpen(false)}
         />
       )}
     </>

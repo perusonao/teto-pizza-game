@@ -1,0 +1,134 @@
+import "@testing-library/jest-dom/vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { MenuDevTargetCard, ResearchTargetPicker } from "./MenuDevTargetCard";
+import type { MenuDevTargetView } from "../state/menuDevTargetView";
+
+afterEach(cleanup);
+
+const TARGET_VIEW: MenuDevTargetView = {
+  status: {
+    kind: "TARGET",
+    recipeId: "funghi",
+    targetLabelJa: "？？？ピザ（マッシュルーム）",
+    chips: [
+      { kind: "SHAPE", icon: "\u{1FAD3}", labelJa: "生地：まる型" },
+      { kind: "SAUCE", ingredientId: "tomato-sauce", labelJa: "ソース：トマトソース" },
+      { kind: "INGREDIENT", ingredientId: "mushroom", labelJa: "マッシュルーム" },
+    ],
+    stockShortage: false,
+  },
+  researchPointBalance: 3,
+  pickerOptions: [
+    {
+      recipeId: "funghi",
+      labelJa: "？？？ピザ（マッシュルーム）",
+      chips: [{ kind: "INGREDIENT", ingredientId: "mushroom", labelJa: "マッシュルーム" }],
+      maskedDescription: "香り豊かなきのこのピザ。",
+      selected: true,
+    },
+    {
+      recipeId: "bismarck",
+      labelJa: "？？？ピザ（たまご）",
+      chips: [{ kind: "INGREDIENT", ingredientId: "egg", labelJa: "たまご" }],
+      maskedDescription: "とろーりたまごがのったピザ。",
+      selected: false,
+    },
+  ],
+  requiresSelection: false,
+  canChangeTarget: true,
+};
+
+describe("MenuDevTargetCard", () => {
+  it("renders silhouette, anonymous target title, revealed condition chips, RP balance, and change button", () => {
+    const onChangeTarget = vi.fn();
+    const { container } = render(<MenuDevTargetCard view={TARGET_VIEW} onChangeTarget={onChangeTarget} />);
+    const card = screen.getByTestId("dev-target-card");
+    expect(card).toContainElement(screen.getByTestId("dev-target-title"));
+    expect(screen.getByTestId("dev-target-title")).toHaveTextContent("開発中のレシピ：？？？ピザ（マッシュルーム）");
+    expect(screen.getByTestId("dev-target-research-points")).toHaveTextContent("研究ポイント3");
+
+    const strip = screen.getByTestId("shop-hint-strip");
+    expect(strip).toHaveTextContent("生地：まる型");
+    expect(strip).toHaveTextContent("ソース：トマトソース");
+    expect(strip).toHaveTextContent("マッシュルーム");
+    expect(strip).not.toHaveTextContent("？");
+
+    // Anti-spoiler: recipe id / real name never appears in DOM
+    expect(container.innerHTML).not.toContain("funghi");
+    expect(container.textContent).not.toContain("フンギ");
+
+    fireEvent.click(screen.getByTestId("dev-target-change-button"));
+    expect(onChangeTarget).toHaveBeenCalledTimes(1);
+  });
+
+  it("shows a calm hint prompt when no condition chips are revealed yet", () => {
+    render(
+      <MenuDevTargetCard
+        view={{
+          status: { kind: "TARGET", recipeId: "margherita", targetLabelJa: "？？？", chips: [], stockShortage: false },
+          researchPointBalance: 0,
+          pickerOptions: [],
+          requiresSelection: false,
+          canChangeTarget: false,
+        }}
+      />,
+    );
+    expect(screen.getByTestId("dev-target-title")).toHaveTextContent("開発中のレシピ：？？？");
+    expect(screen.getByTestId("dev-target-empty-chips")).toHaveTextContent("ヒント");
+    expect(screen.queryByTestId("shop-hint-strip")).toBeNull();
+    expect(screen.queryByTestId("dev-target-change-button")).toBeNull();
+  });
+});
+
+describe("ResearchTargetPicker", () => {
+  it("mandatory mode blocks Escape/backdrop close, allows returning HOME or selecting a target", () => {
+    const onSelect = vi.fn();
+    const onGoHome = vi.fn();
+    const onClose = vi.fn();
+    const { container } = render(
+      <ResearchTargetPicker
+        view={{ ...TARGET_VIEW, status: { kind: "NEEDS_SELECTION" }, requiresSelection: true }}
+        mandatory
+        onSelectTarget={onSelect}
+        onGoHome={onGoHome}
+        onClose={onClose}
+      />,
+    );
+
+    const dialog = screen.getByTestId("research-target-picker");
+    expect(dialog).toHaveAttribute("data-mandatory", "true");
+    fireEvent.keyDown(dialog, { key: "Escape" });
+    fireEvent.click(container.querySelector(".research-picker__backdrop")!);
+    expect(onClose).not.toHaveBeenCalled();
+
+    // Anti-spoiler: no raw recipe ids in DOM
+    expect(container.innerHTML).not.toContain("funghi");
+    expect(container.innerHTML).not.toContain("bismarck");
+
+    fireEvent.click(screen.getByRole("button", { name: "？？？ピザ（たまご）を研究する" }));
+    expect(onSelect).toHaveBeenCalledWith("bismarck");
+
+    fireEvent.click(screen.getByRole("button", { name: "ホームへ戻る" }));
+    expect(onGoHome).toHaveBeenCalledTimes(1);
+  });
+
+  it("voluntary mode allows closing with 閉じる button or Escape", () => {
+    const onClose = vi.fn();
+    render(
+      <ResearchTargetPicker
+        view={TARGET_VIEW}
+        mandatory={false}
+        onSelectTarget={vi.fn()}
+        onGoHome={vi.fn()}
+        onClose={onClose}
+      />,
+    );
+    const dialog = screen.getByTestId("research-target-picker");
+    expect(dialog).toHaveTextContent("選択中");
+    fireEvent.keyDown(dialog, { key: "Escape" });
+    expect(onClose).toHaveBeenCalledTimes(1);
+    fireEvent.click(screen.getByRole("button", { name: "閉じる" }));
+    expect(onClose).toHaveBeenCalledTimes(2);
+  });
+});

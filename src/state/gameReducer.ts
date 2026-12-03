@@ -662,6 +662,9 @@ export type GameAction =
   // #346 S3: `researchTargetId` -- the Dex Research Entry the player chose to research. The reducer
   // keeps it only while it is a valid, DISCOVERABLE entry; omitted (HOME) clears any earlier target.
   | { type: "START_FREE_COOK"; now?: number; researchTargetId?: string }
+  // Issue #967 + #900: selects or switches the Research Target during a Free Cooking PREPARE round
+  // without discarding the current dough/pizza. Re-validated by `isValidResearchTarget`; invalid ids are no-ops.
+  | { type: "SELECT_RESEARCH_TARGET"; recipeId: string }
   // #356: declares (or, with `null`, clears) the ONE ingredient to check this attempt. PREPARE of a Research Target
   // round only; anything else is a no-op.
   // Free Cooking PREPARE: opens the Discovery Hint 2.0 sheet (229-B). Any other round: the
@@ -2146,6 +2149,19 @@ function baseGameReducer(state: GameState, action: GameAction, registrationModel
       return startFreeCook(dropSession ? { ...carry, hintSession: null } : carry, action.now);
     }
 
+    case "SELECT_RESEARCH_TARGET": {
+      if (state.phase !== "PREPARE" || !state.freeCook) return state;
+      if (!isValidResearchTarget(state, action.recipeId)) return state;
+      return {
+        ...state,
+        researchTargetId: action.recipeId,
+        researchTargetValidAtStart: true,
+        hintSession: state.hintSession?.targetId === action.recipeId ? state.hintSession : null,
+        hintSheetOpen: false,
+        hintOutcome: null,
+      };
+    }
+
     // Progression 2.0 Phase 3-2: after a free-cook round (matched or not) "もう一度つくる" means
     // "cook freely again", never "make the recipe the matcher happened to name".
     case "RETRY_SAME_RECIPE":
@@ -2696,6 +2712,7 @@ const DINNER_BLOCKED_ACTIONS: ReadonlySet<GameAction["type"]> = new Set<GameActi
   "TAKE_BOARD_ORDER",
   "SELECT_RECIPE",
   "START_FREE_COOK",
+  "SELECT_RESEARCH_TARGET",
   "RETRY_SAME_RECIPE",
   "PLAY_AGAIN",
   "MISSION_NEXT_ORDER",
