@@ -1054,3 +1054,631 @@
     min-height: 22px;
   }
 }
+
+/* ==========================================================================
+   Issue #995: Height-based adaptive rules for short viewports (e.g. 375x667
+   iPhone SE standalone, Safari with visible toolbars <= 760px).
+   Placed after the @media (max-width: 365px) blocks so short-and-narrow
+   viewports (e.g. 360x640) also receive height compaction.
+   Breakpoints <= 760px leave 390x844 and 360x800 untouched.
+   Scoped strictly to S1 (--discovery), S2 (--s2), and S3 (--identified);
+   ALREADY_DISCOVERED, FAILED, and order results are untouched.
+   ========================================================================== */
+
+/* Tier 1: Medium-short viewports (701px–760px, e.g. Safari with bottom bar). */
+@media (max-height: 760px) {
+  /* ---------- S1: NEW MENU ---------- */
+  .game-screen:has(> .result-panel--discovery) > .pizza-stage--result {
+    padding: 2px 16px 4px;
+  }
+
+  .game-screen:has(> .result-panel--discovery-has-event) > .pizza-stage--result {
+    padding: 2px 16px 2px;
+  }
+
+  .game-screen:has(> .result-panel--discovery) > .pizza-stage--result .pizza-dough {
+    width: min(48vw, 168px);
+  }
+
+  .game-screen:has(> .result-panel--discovery) > .pizza-stage--result .pizza-dough:not(.pizza-dough--oval) {
+    height: min(48vw, 168px);
+  }
+
+  .game-screen:has(> .result-panel--discovery-has-event) > .pizza-stage--result .pizza-dough {
+    width: min(42vw, 144px);
+  }
+
+  .game-screen:has(> .result-panel--discovery-has-event) > .pizza-stage--result .pizza-dough:not(.pizza-dough--oval) {
+    height: min(42vw, 144px);
+  }
+
+  .result-panel.result-panel--discovery {
+    gap: 10px;
+    padding: 0 16px calc(var(--result-action-bar-reserve) + env(safe-area-inset-bottom, 0px));
+  }
+
+  .result-panel.result-panel--discovery.result-panel--discovery-has-event {
+    gap: 7px;
+  }
+
+  .result-panel.result-panel--discovery .discovered-banner--new-pizza {
+    gap: 2px;
+  }
+
+  .result-panel.result-panel--discovery .discovered-banner__stamp {
+    font-size: 13px;
+    line-height: 1.2;
+  }
+
+  .result-panel.result-panel--discovery .discovered-banner__name {
+    font-size: 23px;
+    line-height: 1.18;
+  }
+
+  .result-panel.result-panel--discovery .discovered-banner__sub {
+    font-size: 12px;
+    line-height: 1.25;
+  }
+
+  .result-panel.result-panel--discovery .result-panel__headline--discovery {
+    padding: 0;
+  }
+
+  .result-panel.result-panel--discovery .result-panel__headline--discovery .result-panel__stars {
+    font-size: 21px;
+  }
+
+  .result-panel.result-panel--discovery .result-panel__headline--discovery .result-panel__score {
+    font-size: 18px;
+  }
+
+  .result-panel.result-panel--discovery .result-chips {
+    gap: 5px;
+  }
+
+  .result-panel.result-panel--discovery .result-chip {
+    padding: 4px 10px;
+    font-size: 12.5px;
+  }
+
+  .result-panel.result-panel--discovery .dex-registration-row {
+    min-height: 44px;
+    padding: 4px 10px;
+    font-size: 12px;
+  }
+
+  .result-panel.result-panel--discovery .result-event-slot {
+    min-height: 40px;
+    padding: 5px 10px;
+    font-size: 12px;
+    line-height: 1.25;
+  }
+
+  .result-panel.result-panel--discovery .score-breakdown-panel {
+    padding: 8px 10px;
+  }
+
+  .result-panel.result-panel--discovery .score-breakdown-panel__header {
+    margin-bottom: 5px;
+  }
+
+  .result-panel.result-panel--discovery .score-breakdown-panel__rows {
+    gap: 5px;
+  }
+
+  .result-panel.result-panel--discovery .score-breakdown-panel__row {
+    min-height: 20px;
+  }
+
+  /* ---------- S2: Unmatched / Trial Result ---------- */
+  .game-screen:has(> .result-panel--s2) > .pizza-stage--result {
+    padding: 2px 16px 4px;
+  }
+
+  .game-screen:has(> .result-panel--s2) > .pizza-stage--result .pizza-dough {
+    width: min(48vw, 168px);
+  }
+
+  .game-screen:has(> .result-panel--s2) > .pizza-stage--result .pizza-dough:not(.pizza-dough--oval) {
+    height: min(48vw, 168px);
+  }
+
+  .result-panel.result-panel--original.result-panel--s2 {
+    gap: 8px;
+    padding: 2px 16px calc(var(--result-action-bar-reserve) + env(safe-area-inset-bottom, 0px));
+  }
+
+  .result-panel.result-panel--original.result-panel--s2.result-panel--s2-has-rows {
+    gap: 6px;
+    padding: 2px 16px calc(var(--result-action-bar-reserve) + env(safe-area-inset-bottom, 0px));
+  }
+
+  .result-panel.result-panel--s2 .result-findings-panel {
+    padding: 8px 10px;
+  }
+
+  .result-panel.result-panel--s2 .result-findings-panel__header {
+    margin-bottom: 5px;
+  }
+
+  .result-panel.result-panel--s2 .result-chip,
+  .result-panel.result-panel--s2 .result-chips .result-panel__bake-badge {
+    padding: 4px 9px;
+    font-size: 12px;
+  }
+
+  /* ---------- S3: Identified Awaiting ---------- */
+  .game-screen:has(> .result-panel--identified) > .pizza-stage--result {
+    padding: 2px 16px 4px;
+  }
+
+  .game-screen:has(> .result-panel--identified-has-event) > .pizza-stage--result {
+    padding: 2px 16px 2px;
+  }
+
+  .game-screen:has(> .result-panel--identified) > .pizza-stage--result .pizza-dough {
+    width: min(48vw, 168px);
+  }
+
+  .game-screen:has(> .result-panel--identified) > .pizza-stage--result .pizza-dough:not(.pizza-dough--oval) {
+    height: min(48vw, 168px);
+  }
+
+  .game-screen:has(> .result-panel--identified-has-event) > .pizza-stage--result .pizza-dough {
+    width: min(42vw, 144px);
+  }
+
+  .game-screen:has(> .result-panel--identified-has-event) > .pizza-stage--result .pizza-dough:not(.pizza-dough--oval) {
+    height: min(42vw, 144px);
+  }
+
+  .result-panel.result-panel--identified {
+    gap: 8px;
+    padding: 2px 16px calc(var(--result-action-bar-reserve) + env(safe-area-inset-bottom, 0px));
+  }
+
+  .result-panel.result-panel--identified.result-panel--identified-has-event {
+    gap: 6px;
+    padding: 0 16px calc(var(--result-action-bar-reserve) + env(safe-area-inset-bottom, 0px));
+  }
+
+  .result-panel.result-panel--identified .result-identified--compact {
+    padding: 7px 10px;
+  }
+
+  .result-panel.result-panel--identified .result-identified--compact .result-identified__title {
+    font-size: 15px;
+    line-height: 1.22;
+  }
+
+  .result-panel.result-panel--identified .result-identified--compact .result-identified__body {
+    margin: 2px 0 0 !important;
+    font-size: 12px;
+    line-height: 1.3;
+  }
+
+  .result-panel.result-panel--identified .result-panel__headline--discovery {
+    padding: 0;
+  }
+
+  .result-panel.result-panel--identified .result-panel__headline--discovery .result-panel__stars {
+    font-size: 21px;
+  }
+
+  .result-panel.result-panel--identified .result-panel__headline--discovery .result-panel__score {
+    font-size: 18px;
+  }
+
+  .result-panel.result-panel--identified .result-chips {
+    gap: 5px;
+  }
+
+  .result-panel.result-panel--identified .result-chip {
+    padding: 4px 10px;
+    font-size: 12.5px;
+  }
+
+  .result-panel.result-panel--identified .result-event-slot {
+    min-height: 40px;
+    padding: 5px 10px;
+    font-size: 12px;
+    line-height: 1.25;
+  }
+
+  .result-panel.result-panel--identified .score-breakdown-panel {
+    padding: 8px 10px;
+  }
+
+  .result-panel.result-panel--identified .score-breakdown-panel__header {
+    margin-bottom: 5px;
+  }
+
+  .result-panel.result-panel--identified .score-breakdown-panel__rows {
+    gap: 5px;
+  }
+
+  .result-panel.result-panel--identified .score-breakdown-panel__row {
+    min-height: 20px;
+  }
+}
+
+/* Tier 2: Short viewports (<= 700px, e.g. 375x667 iPhone SE, 390x664 Safari, 360x640). */
+@media (max-height: 700px) {
+  /* Compact fixed bottom CTA bar while keeping every CTA >= 44px touch target (106px bar + 8px clearance = 114px). */
+  .result-panel.result-panel--discovery,
+  .result-panel.result-panel--original.result-panel--s2,
+  .result-panel.result-panel--identified {
+    --result-action-bar-reserve: 114px;
+  }
+
+  .result-panel.result-panel--discovery.result-panel--discovery-single-cta {
+    --result-action-bar-reserve: 64px;
+  }
+
+  .result-panel.result-panel--discovery .result-panel__actions,
+  .result-panel.result-panel--s2 .result-panel__actions,
+  .result-panel.result-panel--identified .result-panel__actions {
+    gap: 6px;
+    padding: 6px 16px calc(6px + env(safe-area-inset-bottom, 0px));
+  }
+
+  .result-panel.result-panel--discovery .result-panel__actions .cta-button,
+  .result-panel.result-panel--s2 .result-panel__actions .cta-button,
+  .result-panel.result-panel--identified .result-panel__actions .cta-button {
+    min-height: 44px;
+    padding: 8px 14px;
+    font-size: 14px;
+  }
+
+  .result-panel.result-panel--s2 .result-panel__actions .result-panel__secondary-btn {
+    padding: 8px 6px;
+    font-size: 12.5px;
+  }
+
+  /* ---------- S1: NEW MENU ---------- */
+  .game-screen:has(> .result-panel--discovery) > .pizza-stage--result {
+    padding: 2px 16px 2px;
+  }
+
+  .game-screen:has(> .result-panel--discovery) > .pizza-stage--result .pizza-dough {
+    width: min(42vw, clamp(96px, calc(100dvh - 515px), 152px));
+  }
+
+  .game-screen:has(> .result-panel--discovery) > .pizza-stage--result .pizza-dough:not(.pizza-dough--oval) {
+    height: min(42vw, clamp(96px, calc(100dvh - 515px), 152px));
+  }
+
+  .game-screen:has(> .result-panel--discovery-has-event) > .pizza-stage--result .pizza-dough {
+    width: min(36vw, clamp(88px, calc(100dvh - 547px), 120px));
+  }
+
+  .game-screen:has(> .result-panel--discovery-has-event) > .pizza-stage--result .pizza-dough:not(.pizza-dough--oval) {
+    height: min(36vw, clamp(88px, calc(100dvh - 547px), 120px));
+  }
+
+  .result-panel.result-panel--discovery {
+    gap: 6px;
+    padding: 0 16px calc(var(--result-action-bar-reserve) + env(safe-area-inset-bottom, 0px));
+  }
+
+  .result-panel.result-panel--discovery.result-panel--discovery-has-event {
+    gap: 5px;
+  }
+
+  .result-panel.result-panel--discovery .discovered-banner--new-pizza {
+    gap: 1px;
+  }
+
+  .result-panel.result-panel--discovery .discovered-banner__stamp {
+    font-size: 12px;
+    line-height: 1.15;
+  }
+
+  .result-panel.result-panel--discovery .discovered-banner__name {
+    font-size: 22px;
+    line-height: 1.15;
+  }
+
+  .result-panel.result-panel--discovery .discovered-banner__sub {
+    font-size: 11.5px;
+    line-height: 1.2;
+  }
+
+  .result-panel.result-panel--discovery .result-panel__headline--discovery .result-panel__stars {
+    font-size: 19px;
+    line-height: 1.05;
+  }
+
+  .result-panel.result-panel--discovery .result-panel__headline--discovery .result-panel__score {
+    font-size: 16px;
+    line-height: 1.05;
+  }
+
+  .result-panel.result-panel--discovery .result-chips {
+    gap: 4px;
+  }
+
+  .result-panel.result-panel--discovery .result-chip {
+    padding: 3px 9px;
+    font-size: 11.5px;
+    line-height: 1.2;
+  }
+
+  .result-panel.result-panel--discovery .dex-registration-row,
+  .result-panel.result-panel--discovery.result-panel--discovery-has-event .dex-registration-row {
+    min-height: 44px;
+    padding: 2px 8px;
+    font-size: 12px;
+  }
+
+  .result-panel.result-panel--discovery .result-event-slot {
+    min-height: 36px;
+    padding: 4px 10px;
+    font-size: 11.5px;
+    line-height: 1.22;
+  }
+
+  .result-panel.result-panel--discovery .score-breakdown-panel {
+    padding: 6px 10px;
+  }
+
+  .result-panel.result-panel--discovery .score-breakdown-panel__header {
+    min-height: 20px;
+    margin-bottom: 4px;
+  }
+
+  .result-panel.result-panel--discovery .score-breakdown-panel__title {
+    font-size: 12.5px;
+  }
+
+  .result-panel.result-panel--discovery .score-breakdown-panel__details-btn {
+    min-height: 20px;
+    padding: 1px 7px;
+    font-size: 11px;
+  }
+
+  .result-panel.result-panel--discovery .score-breakdown-panel__rows {
+    gap: 3px;
+  }
+
+  .result-panel.result-panel--discovery .score-breakdown-panel__row {
+    min-height: 18px;
+    gap: 6px;
+  }
+
+  .result-panel.result-panel--discovery .score-breakdown-panel__label {
+    width: 78px;
+    font-size: 11.5px;
+  }
+
+  .result-panel.result-panel--discovery .score-breakdown-panel__track {
+    height: 9px;
+  }
+
+  .result-panel.result-panel--discovery .score-breakdown-panel__value {
+    font-size: 11.5px;
+  }
+
+  .result-panel.result-panel--discovery .score-breakdown-panel__notes {
+    margin-top: 3px;
+    padding-top: 3px;
+  }
+
+  .result-panel.result-panel--discovery .score-breakdown-panel__note {
+    font-size: 10.5px;
+    line-height: 1.22;
+  }
+
+  /* ---------- S2: Unmatched / Trial Result ---------- */
+  .game-screen:has(> .result-panel--s2) > .pizza-stage--result {
+    padding: 2px 16px 2px;
+  }
+
+  .game-screen:has(> .result-panel--s2) > .pizza-stage--result .pizza-dough {
+    width: min(46vw, clamp(104px, calc(100dvh - 495px), 172px));
+  }
+
+  .game-screen:has(> .result-panel--s2) > .pizza-stage--result .pizza-dough:not(.pizza-dough--oval) {
+    height: min(46vw, clamp(104px, calc(100dvh - 495px), 172px));
+  }
+
+  .result-panel.result-panel--original.result-panel--s2 {
+    gap: 8px;
+    padding: 2px 16px calc(var(--result-action-bar-reserve) + env(safe-area-inset-bottom, 0px));
+  }
+
+  .result-panel.result-panel--original.result-panel--s2.result-panel--s2-has-rows {
+    gap: 6px;
+    padding: 2px 16px calc(var(--result-action-bar-reserve) + env(safe-area-inset-bottom, 0px));
+  }
+
+  .result-panel.result-panel--s2 .result-s2-intro {
+    gap: 2px;
+  }
+
+  .result-panel.result-panel--s2 .result-panel__heading--original {
+    font-size: 14.5px;
+  }
+
+  .result-panel.result-panel--s2 .result-panel__research-context {
+    font-size: 11px;
+    padding: 1px 7px;
+  }
+
+  .result-panel.result-panel--s2 .original-pizza__lead {
+    font-size: 12px;
+    line-height: 1.25;
+  }
+
+  .result-panel.result-panel--s2 .result-findings-panel {
+    padding: 7px 10px;
+  }
+
+  .result-panel.result-panel--s2 .result-findings-panel__header {
+    min-height: 20px;
+    margin-bottom: 4px;
+  }
+
+  .result-panel.result-panel--s2 .result-findings-panel__title {
+    font-size: 12.5px;
+  }
+
+  .result-panel.result-panel--s2 .result-help-btn {
+    width: 22px;
+    height: 22px;
+    min-width: 22px;
+    min-height: 22px;
+    font-size: 11px;
+  }
+
+  .result-panel.result-panel--s2 .research-rows--embedded {
+    gap: 3px;
+  }
+
+  .result-panel.result-panel--s2 .result-findings-panel__used {
+    margin-top: 4px;
+    padding-top: 4px;
+  }
+
+  .result-panel.result-panel--s2 .result-near-miss__cta {
+    min-height: 32px;
+    padding: 4px 12px;
+    font-size: 12.5px;
+  }
+
+  .result-panel.result-panel--s2 .result-chips {
+    gap: 4px;
+  }
+
+  .result-panel.result-panel--s2 .result-chip,
+  .result-panel.result-panel--s2 .result-chips .result-panel__bake-badge {
+    padding: 3px 9px;
+    font-size: 11.5px;
+    line-height: 1.2;
+  }
+
+  /* ---------- S3: Identified Awaiting ---------- */
+  .game-screen:has(> .result-panel--identified) > .pizza-stage--result {
+    padding: 2px 16px 2px;
+  }
+
+  .game-screen:has(> .result-panel--identified) > .pizza-stage--result .pizza-dough {
+    width: min(46vw, clamp(104px, calc(100dvh - 495px), 172px));
+  }
+
+  .game-screen:has(> .result-panel--identified) > .pizza-stage--result .pizza-dough:not(.pizza-dough--oval) {
+    height: min(46vw, clamp(104px, calc(100dvh - 495px), 172px));
+  }
+
+  .game-screen:has(> .result-panel--identified-has-event) > .pizza-stage--result .pizza-dough {
+    width: min(38vw, clamp(88px, calc(100dvh - 535px), 132px));
+  }
+
+  .game-screen:has(> .result-panel--identified-has-event) > .pizza-stage--result .pizza-dough:not(.pizza-dough--oval) {
+    height: min(38vw, clamp(88px, calc(100dvh - 535px), 132px));
+  }
+
+  .result-panel.result-panel--identified {
+    gap: 7px;
+    padding: 2px 16px calc(var(--result-action-bar-reserve) + env(safe-area-inset-bottom, 0px));
+  }
+
+  .result-panel.result-panel--identified.result-panel--identified-has-event {
+    gap: 5px;
+    padding: 0 16px calc(var(--result-action-bar-reserve) + env(safe-area-inset-bottom, 0px));
+  }
+
+  .result-panel.result-panel--identified .result-identified--compact {
+    padding: 7px 10px;
+  }
+
+  .result-panel.result-panel--identified .result-identified--compact .result-identified__title {
+    font-size: 14.5px;
+    line-height: 1.2;
+  }
+
+  .result-panel.result-panel--identified .result-identified--compact .result-identified__body {
+    margin: 2px 0 0 !important;
+    font-size: 11.5px;
+    line-height: 1.25;
+  }
+
+  .result-panel.result-panel--identified .result-panel__headline--discovery .result-panel__stars {
+    font-size: 19px;
+    line-height: 1.05;
+  }
+
+  .result-panel.result-panel--identified .result-panel__headline--discovery .result-panel__score {
+    font-size: 16px;
+    line-height: 1.05;
+  }
+
+  .result-panel.result-panel--identified .result-chips {
+    gap: 4px;
+  }
+
+  .result-panel.result-panel--identified .result-chip {
+    padding: 3px 9px;
+    font-size: 11.5px;
+    line-height: 1.2;
+  }
+
+  .result-panel.result-panel--identified .result-event-slot {
+    min-height: 36px;
+    padding: 4px 10px;
+    font-size: 11.5px;
+    line-height: 1.22;
+  }
+
+  .result-panel.result-panel--identified .score-breakdown-panel {
+    padding: 6px 10px;
+  }
+
+  .result-panel.result-panel--identified .score-breakdown-panel__header {
+    min-height: 20px;
+    margin-bottom: 4px;
+  }
+
+  .result-panel.result-panel--identified .score-breakdown-panel__title {
+    font-size: 12.5px;
+  }
+
+  .result-panel.result-panel--identified .score-breakdown-panel__details-btn {
+    min-height: 20px;
+    padding: 1px 7px;
+    font-size: 11px;
+  }
+
+  .result-panel.result-panel--identified .score-breakdown-panel__rows {
+    gap: 3px;
+  }
+
+  .result-panel.result-panel--identified .score-breakdown-panel__row {
+    min-height: 18px;
+    gap: 6px;
+  }
+
+  .result-panel.result-panel--identified .score-breakdown-panel__label {
+    width: 78px;
+    font-size: 11.5px;
+  }
+
+  .result-panel.result-panel--identified .score-breakdown-panel__track {
+    height: 9px;
+  }
+
+  .result-panel.result-panel--identified .score-breakdown-panel__value {
+    font-size: 11.5px;
+  }
+
+  .result-panel.result-panel--identified .score-breakdown-panel__notes {
+    margin-top: 3px;
+    padding-top: 3px;
+  }
+
+  .result-panel.result-panel--identified .score-breakdown-panel__note {
+    font-size: 10.5px;
+    line-height: 1.22;
+  }
+}
+
