@@ -1,6 +1,6 @@
 # B案 Phase 5 — legacy 撤去リスト（コードレベル）
 
-- 状態：**調査中（作成途中）**。調査とリスト作成のみ。コードの削除・変更は行っていない。
+- 状態：**初版完了・Owner 確認待ち**（§6 の要確認 K1〜K14 は未決）。調査とリスト作成のみ。コードの削除・変更は行っていない。
 - 調査基準：`main` の `f88d8eb`（2026-12-03）。行番号・シンボルはこのコミットに固定。
 - 関連：[Epic #901](https://github.com/perusonao/teto-pizza-game/issues/901)、[Phase 0–1 設計 §6 Q11](TETO_SHOP-GROWTH-RESTRUCTURE_PHASE0-1_DESIGN_2026-11-25.md)、[Phase 4 切替設計](TETO_SHOP-GROWTH_PHASE4_SWITCH_DESIGN_2026-11-28.md)、[R4 読み替え表](TETO_SHOP-GROWTH_R4_DISCOVERY-DEPENDENCY_READTHROUGH_2026-11-26.md)
 - 撤去カテゴリ（Owner 承認済み）：①進行モデル切替の仕組み ②legacy 専用の画面・導線 ③legacy 専用の状態・進行ロジック ④legacy 専用のテスト・フィクスチャ ⑤legacy 前提の文言・ドキュメント
@@ -19,10 +19,10 @@
 |---|---|
 | §1 ① 切替の仕組み | 完了 |
 | §2 ② legacy 専用の画面・導線 | 完了 |
-| §3 ③ legacy 専用の状態・進行ロジック | 未着手 |
-| §4 ④ legacy 専用のテスト・フィクスチャ | 途中（4-3 Vitest の実測待ち） |
+| §3 ③ legacy 専用の状態・進行ロジック | 完了 |
+| §4 ④ legacy 専用のテスト・フィクスチャ | 完了（研究シミュレーション 5 本の shop 実測は未実施） |
 | §5 ⑤ 文言・ドキュメント | 完了 |
-| §6 要確認 | 完了（K1〜K13） |
+| §6 要確認 | 完了（K1〜K14） |
 | §7 共通のデグレ確認（セーブ互換を含む） | 完了 |
 
 ## 読み方
@@ -113,7 +113,7 @@ shop と共有している画面（結果画面 `ResultPanel`、モーダル基�
 | e2e：本番ビルドの起動検査 | 1 本 | `e2e-production/progression-startup.spec.ts` |
 | e2e 全体 | 177 本中 150 本が legacy 起動 | — |
 
-**含意**：legacy 固定のテストの大半は「legacy 専用の振る舞い」を検証しているのではなく、Phase 4 で既定が shop に変わったときに旧 seed・旧導線のまま動かすために legacy を明示したもの（Phase 4 設計 §5）。したがって④の大半は**削除ではなく shop への付け替え**になる。とくに e2e は起動ヘルパー（`e2e/gestures.ts`、`e2e/support/familyTray.ts`）を shop の HOME（「注文を受ける」「メニュー開発」）に合わせて作り直すことが前提作業になる（→ §6 K10）。
+**含意**：legacy 固定のテストは、Phase 4 で既定が shop に変わったときに旧 seed・旧導線のまま動かすため legacy を明示したもの（Phase 4 設計 §5）。当初は「固定を外すだけで通るものが大半」と見込んだが、**4-3 の実測では Vitest 165 ファイル中そのまま通るのは 9 ファイルだけ**で、残りは削除か shop の契約での書き換え（Q11 で 1 件ずつ Owner 承認）になる。e2e も起動ヘルパー（`e2e/gestures.ts`、`e2e/support/familyTray.ts`）を shop の HOME（「注文を受ける」「メニュー開発」）に合わせて作り直すことが前提作業になる（→ §6 K10）。e2e は未実測。
 
 ### 4-1. フィクスチャ・ヘルパー（撤去対象）
 
@@ -173,7 +173,203 @@ npx vitest run --config /tmp/phase5-probe/vitest.shopprobe.config.ts $(cat /tmp/
 
 結果（`f88d8eb`、2026-12-03）：
 - (1) legacy のまま：170 ファイル・3,550 件中 3,549 件成功、失敗 0、スキップ 1（計 4,340 秒。うち研究シミュレーション 5 本 `src/logic/researchAttempt.{sim,sim.mainOne,sim.sweepOne,sim.sweepFull,replayAudit}.test.ts` が約 3,900 秒）。
-- (2) shop に差し替え：シミュレーション 5 本を除く 165 ファイルを実行中。（1 回目は全 170 ファイルで流したが、2 時間の実行上限で停止したため分割した。）
+- (2) shop に差し替え：シミュレーション 5 本を除く 165 ファイルを 1 ファイルずつ（上限 120 秒）実行。**155 ファイルに失敗あり、そのまま通るのは 9 ファイル、時間切れ 1 ファイル**。テスト単位では 3418 件中 1073 件が失敗。（全ファイルを一度に流す方法は 2 回とも 2 時間・90 分の実行上限で停止したため、1 ファイルずつに切り替えた。時間切れの `expansionBatch15.step58.test.ts` が全体を止めていた可能性がある。）
+
+**解釈**：legacy 固定のテストはほぼすべて、legacy と shop で**契約が違う部分**に触れている。代表的な失敗：
+- 採用 60 品（`MENU_CATALOG`）に入っていないレシピは shop では開発（発見）できず、`NEW_DISCOVERY` ではなく `ORIGINAL` になる（例：`src/data/lateCatalog.bbq.test.ts`。コンテンツ列車の各レシピのテストが該当）→ §6 K14
+- 図鑑・グリフ表示の対象が全レシピではなく 60 品になる（例：`src/components/IngredientGlyph.test.tsx`）
+- 注文（GUIDED）ラウンドが初回登録でも発見扱いにならない、Pizza Select が練習扱いになる（例：`src/state/gameReducer.test.ts:80`）
+
+したがって 4-0 で見込んだ「固定を外すだけの付け替え」は **9 ファイルだけ**で、残りは「削除」か「shop の契約での書き換え」になる。書き換えは期待値の変更そのものなので、**1 件ずつ Q11 の一覧表で Owner 承認を取る**こと（期待値を合わせて通すだけの書き換えは禁止）。
+
+分類（初回。ファイル名と §2・§3 の対応から機械的に付けたもの。撤去 PR で失敗したテストの中身を見て確定する）：
+
+| 分類 | ファイル数 |
+|---|---|
+| 付け替え（そのまま通る） | 9 |
+| 削除候補（§2・§3 の撤去対象を検証） | 34 |
+| 時間切れ（120 秒） | 1 |
+| 書き換え要（shop の契約で再検証） | 121 |
+| 未実測（研究シミュレーション） | 5 |
+
+そのまま通る 9 ファイル：`src/components/ShopOverlay.locked.test.tsx`、`src/components/ShopOverlay.shelf.test.tsx`、`src/components/ShopOverlay.starGate.test.tsx`、`src/components/ShopOverlay.test.tsx`、`src/data/catalogLedger.test.ts`、`src/mission/lunchRush.test.ts`、`src/state/gameReducer.dinnerAmbiguous.test.ts`、`src/state/pendingRound.journal.test.ts`、`src/state/pizzaSelect.test.ts`
+
+<details><summary>Vitest：legacy 固定 170 ファイルの shop での実測（ファイル別）</summary>
+
+| ファイル | テスト数 | shop で失敗 | 初回分類 |
+|---|---|---|---|
+| `src/App.allOwnedTray.test.tsx` | 1 | 1 | 書き換え要（shop の契約で再検証） |
+| `src/App.cookingTimingBackground.test.tsx` | 12 | 12 | 書き換え要（shop の契約で再検証） |
+| `src/App.dexHint.test.tsx` | 3 | 3 | 書き換え要（shop の契約で再検証） |
+| `src/App.dialogStacking.test.tsx` | 2 | 2 | 書き換え要（shop の契約で再検証） |
+| `src/App.dinner.test.tsx` | 5 | 4 | 書き換え要（shop の契約で再検証） |
+| `src/App.freeCookTrayPaging.test.tsx` | 3 | 3 | 書き換え要（shop の契約で再検証） |
+| `src/App.fullGameReset.test.tsx` | 15 | 6 | 書き換え要（shop の契約で再検証） |
+| `src/App.hint5Ladder.test.tsx` | 8 | 8 | 削除候補（§2・§3 の撤去対象を検証） |
+| `src/App.hintSheet.test.tsx` | 8 | 8 | 書き換え要（shop の契約で再検証） |
+| `src/App.homeDiscovery.test.tsx` | 5 | 5 | 削除候補（§2・§3 の撤去対象を検証） |
+| `src/App.humanFeelFix3.test.tsx` | 12 | 12 | 書き換え要（shop の契約で再検証） |
+| `src/App.leaveHomeConfirm939.test.tsx` | 5 | 4 | 書き換え要（shop の契約で再検証） |
+| `src/App.lk8Backstop.test.tsx` | 3 | 2 | 書き換え要（shop の契約で再検証） |
+| `src/App.materialEntitlement.test.tsx` | 12 | 12 | 削除候補（§2・§3 の撤去対象を検証） |
+| `src/App.pizzaSelectRouting.test.tsx` | 7 | 6 | 書き換え要（shop の契約で再検証） |
+| `src/App.playerReference.test.tsx` | 9 | 9 | 書き換え要（shop の契約で再検証） |
+| `src/App.saveProtectionUi.test.tsx` | 12 | 1 | 書き換え要（shop の契約で再検証） |
+| `src/App.techniques.test.tsx` | 2 | 2 | 書き換え要（shop の契約で再検証） |
+| `src/App.test.tsx` | 49 | 39 | 書き換え要（shop の契約で再検証） |
+| `src/App.w1Migration.test.tsx` | 7 | 7 | 削除候補（§2・§3 の撤去対象を検証） |
+| `src/components/378.stockBlockedResearch.test.tsx` | 16 | 7 | 書き換え要（shop の契約で再検証） |
+| `src/components/ChangelogOverlay.test.tsx` | 7 | 1 | 書き換え要（shop の契約で再検証） |
+| `src/components/DexOverlay.discovery.test.tsx` | 15 | 15 | 書き換え要（shop の契約で再検証） |
+| `src/components/DexOverlay.hint.test.tsx` | 46 | 44 | 書き換え要（shop の契約で再検証） |
+| `src/components/DexOverlay.research.test.tsx` | 11 | 10 | 書き換え要（shop の契約で再検証） |
+| `src/components/DexOverlay.researchIdentity.test.tsx` | 4 | 4 | 書き換え要（shop の契約で再検証） |
+| `src/components/DexOverlay.silhouette.test.tsx` | 19 | 8 | 書き換え要（shop の契約で再検証） |
+| `src/components/FreeCook.ui.test.tsx` | 11 | 4 | 書き換え要（shop の契約で再検証） |
+| `src/components/IngredientGlyph.test.tsx` | 243 | 1 | 書き換え要（shop の契約で再検証） |
+| `src/components/IngredientTray.stockDisplay.test.tsx` | 6 | 4 | 書き換え要（shop の契約で再検証） |
+| `src/components/PizzaStage.doughStretch.test.tsx` | 13 | 6 | 削除候補（§2・§3 の撤去対象を検証） |
+| `src/components/PizzaStage.mayoSqueeze.test.tsx` | 13 | 11 | 書き換え要（shop の契約で再検証） |
+| `src/components/PizzaStage.squarePan.test.tsx` | 13 | 1 | 削除候補（§2・§3 の撤去対象を検証） |
+| `src/components/ResultPanel.failedHint676.test.tsx` | 18 | 1 | 書き換え要（shop の契約で再検証） |
+| `src/components/ResultPanel.test.tsx` | 63 | 4 | 書き換え要（shop の契約で再検証） |
+| `src/components/ShopOverlay.locked.test.tsx` | 10 | 0 | 付け替え（そのまま通る） |
+| `src/components/ShopOverlay.shelf.test.tsx` | 16 | 0 | 付け替え（そのまま通る） |
+| `src/components/ShopOverlay.starGate.test.tsx` | 8 | 0 | 付け替え（そのまま通る） |
+| `src/components/ShopOverlay.test.tsx` | 152 | 0 | 付け替え（そのまま通る） |
+| `src/components/TechniqueUi.test.tsx` | 11 | 1 | 書き換え要（shop の契約で再検証） |
+| `src/components/shopModelUi.phase2b.legacy.test.tsx` | 6 | 6 | 削除候補（§2・§3 の撤去対象を検証） |
+| `src/components/shopModelUi.phase3a.legacy.test.tsx` | 6 | 6 | 削除候補（§2・§3 の撤去対象を検証） |
+| `src/components/shopModelUi.phase3b.legacy.test.tsx` | 5 | 5 | 削除候補（§2・§3 の撤去対象を検証） |
+| `src/components/shopModelUi.phase3c.legacy.test.tsx` | 1 | 1 | 削除候補（§2・§3 の撤去対象を検証） |
+| `src/data/catalogLedger.test.ts` | 2 | 0 | 付け替え（そのまま通る） |
+| `src/data/expansionBatch21.test.ts` | 36 | 2 | 書き換え要（shop の契約で再検証） |
+| `src/data/expansionBatch22.test.ts` | 50 | 4 | 書き換え要（shop の契約で再検証） |
+| `src/data/expansionBatch23b.test.ts` | 28 | 2 | 書き換え要（shop の契約で再検証） |
+| `src/data/lateCatalog.bbq.test.ts` | 19 | 2 | 書き換え要（shop の契約で再検証） |
+| `src/data/lateCatalog.dengaku.test.ts` | 18 | 2 | 書き換え要（shop の契約で再検証） |
+| `src/data/lateCatalog.late4.test.ts` | 20 | 2 | 書き換え要（shop の契約で再検証） |
+| `src/data/lateCatalog.pinsa.test.ts` | 22 | 1 | 書き換え要（shop の契約で再検証） |
+| `src/data/lateCatalog.tahini.test.ts` | 18 | 2 | 書き換え要（shop の契約で再検証） |
+| `src/data/lateCatalog.yuzu.test.ts` | 16 | 1 | 書き換え要（shop の契約で再検証） |
+| `src/data/newSaucesA.flammkuchen.test.ts` | 13 | 3 | 書き換え要（shop の契約で再検証） |
+| `src/data/recipes.grandmaPizza.test.ts` | 25 | 2 | 書き換え要（shop の契約で再検証） |
+| `src/dev/DiscoveryProgressionInspector.test.tsx` | 5 | 3 | 削除候補（§2・§3 の撤去対象を検証） |
+| `src/dev/discoveryProgressionModel.test.ts` | 19 | 5 | 削除候補（§2・§3 の撤去対象を検証） |
+| `src/logic/catalog/catalogComposition.test.ts` | 7 | 1 | 書き換え要（shop の契約で再検証） |
+| `src/logic/catalog/hand.handOff.test.ts` | 27 | 2 | 書き換え要（shop の契約で再検証） |
+| `src/logic/catalog/largeCatalogFixtures.test.ts` | 6 | 1 | 書き換え要（shop の契約で再検証） |
+| `src/logic/discovery/branchingPool.test.ts` | 29 | 2 | 書き換え要（shop の契約で再検証） |
+| `src/logic/discovery/expansionBatch15.step58.test.ts` | — | — | 時間切れ（120 秒） |
+| `src/logic/discovery/expansionBatch16.step67.test.ts` | 13 | 9 | 書き換え要（shop の契約で再検証） |
+| `src/logic/discovery/hintTarget.test.ts` | 59 | 19 | 書き換え要（shop の契約で再検証） |
+| `src/logic/discovery/nearMiss.test.ts` | 39 | 15 | 書き換え要（shop の契約で再検証） |
+| `src/logic/discovery/researchCohortLetter.test.ts` | 21 | 8 | 書き換え要（shop の契約で再検証） |
+| `src/logic/discovery/researchLabels.batch8a.test.ts` | 9 | 3 | 書き換え要（shop の契約で再検証） |
+| `src/logic/discoveryHintEconomy.sim.test.ts` | 6 | 4 | 削除候補（§2・§3 の撤去対象を検証） |
+| `src/logic/hint5Economy.sim.test.ts` | 5 | 1 | 削除候補（§2・§3 の撤去対象を検証） |
+| `src/logic/progression/progressionModel.legacyEquivalence.test.ts` | 261 | 53 | 削除候補（§2・§3 の撤去対象を検証） |
+| `src/logic/techniques/dexView.test.ts` | 6 | 5 | 書き換え要（shop の契約で再検証） |
+| `src/logic/techniques/doughSwitch.test.ts` | 6 | 3 | 書き換え要（shop の契約で再検証） |
+| `src/logic/techniques/panSwitch.test.ts` | 12 | 2 | 書き換え要（shop の契約で再検証） |
+| `src/logic/techniques/runtime.test.ts` | 12 | 1 | 書き換え要（shop の契約で再検証） |
+| `src/logic/techniques/techniques.dough.test.ts` | 14 | 3 | 書き換え要（shop の契約で再検証） |
+| `src/logic/techniques/techniques.tq1c.test.ts` | 6 | 1 | 書き換え要（shop の契約で再検証） |
+| `src/logic/techniques/techniques.tray.test.ts` | 20 | 3 | 書き換え要（shop の契約で再検証） |
+| `src/mission/lunchRush.exclusion.test.ts` | 6 | 3 | 書き換え要（shop の契約で再検証） |
+| `src/mission/lunchRush.test.ts` | 50 | 0 | 付け替え（そのまま通る） |
+| `src/preview/hvSeeds.test.ts` | 14 | 2 | 書き換え要（shop の契約で再検証） |
+| `src/screens/DinnerMissionScreen.test.tsx` | 9 | 2 | 書き換え要（shop の契約で再検証） |
+| `src/screens/GameScreen.doughStatus.test.tsx` | 5 | 3 | 削除候補（§2・§3 の撤去対象を検証） |
+| `src/screens/GameScreen.hintSheet.test.tsx` | 6 | 6 | 書き換え要（shop の契約で再検証） |
+| `src/screens/GameScreen.makingStepNav.test.tsx` | 15 | 1 | 書き換え要（shop の契約で再検証） |
+| `src/screens/GameScreen.openPoolNav.test.tsx` | 6 | 4 | 書き換え要（shop の契約で再検証） |
+| `src/screens/GameScreen.panSwitch.test.tsx` | 6 | 1 | 書き換え要（shop の契約で再検証） |
+| `src/screens/GameScreen.researchContext.test.tsx` | 14 | 6 | 書き換え要（shop の契約で再検証） |
+| `src/screens/GameScreen.researchRows.test.tsx` | 13 | 8 | 書き換え要（shop の契約で再検証） |
+| `src/screens/HomeScreen.ctaLayout.test.tsx` | 2 | 2 | 削除候補（§2・§3 の撤去対象を検証） |
+| `src/screens/HomeScreen.discovery.test.tsx` | 4 | 2 | 削除候補（§2・§3 の撤去対象を検証） |
+| `src/screens/PizzaSelectScreen.test.tsx` | 216 | 193 | 書き換え要（shop の契約で再検証） |
+| `src/state/discoveryExpansion1.pestoGamberi.test.ts` | 13 | 2 | 書き換え要（shop の契約で再検証） |
+| `src/state/discoveryExpansion2.wave2.test.ts` | 24 | 2 | 書き換え要（shop の契約で再検証） |
+| `src/state/discoveryExpansion3.pestoTrapanese.test.ts` | 16 | 3 | 書き換え要（shop の契約で再検証） |
+| `src/state/discoveryHint.guards.test.ts` | 6 | 1 | 書き換え要（shop の契約で再検証） |
+| `src/state/discoveryHint.pool.production26.test.tsx` | 9 | 5 | 書き換え要（shop の契約で再検証） |
+| `src/state/discoveryHint.pool.test.ts` | 12 | 7 | 書き換え要（shop の契約で再検証） |
+| `src/state/discoveryHint.researchChoice.test.tsx` | 19 | 13 | 書き換え要（shop の契約で再検証） |
+| `src/state/discoveryHint.test.ts` | 20 | 6 | 書き換え要（shop の契約で再検証） |
+| `src/state/discoveryHint.walk.test.ts` | 1 | 1 | 書き換え要（shop の契約で再検証） |
+| `src/state/discoveryNo27.pestoPollo.test.ts` | 16 | 3 | 書き換え要（shop の契約で再検証） |
+| `src/state/finalizeRound.test.ts` | 22 | 1 | 書き換え要（shop の契約で再検証） |
+| `src/state/gameReducer.batch6StarNotice.test.ts` | 7 | 4 | 削除候補（§2・§3 の撤去対象を検証） |
+| `src/state/gameReducer.branchingPool.test.ts` | 4 | 2 | 書き換え要（shop の契約で再検証） |
+| `src/state/gameReducer.completionGate.test.ts` | 14 | 1 | 書き換え要（shop の契約で再検証） |
+| `src/state/gameReducer.deductionHint.flagOff.test.ts` | 1 | 1 | 削除候補（§2・§3 の撤去対象を検証） |
+| `src/state/gameReducer.deductionHint.test.ts` | 52 | 33 | 削除候補（§2・§3 の撤去対象を検証） |
+| `src/state/gameReducer.dinner.test.ts` | 41 | 10 | 書き換え要（shop の契約で再検証） |
+| `src/state/gameReducer.dinnerAmbiguous.test.ts` | 1 | 0 | 付け替え（そのまま通る） |
+| `src/state/gameReducer.dinnerSettlement.test.ts` | 31 | 3 | 書き換え要（shop の契約で再検証） |
+| `src/state/gameReducer.discovery.test.ts` | 21 | 1 | 書き換え要（shop の契約で再検証） |
+| `src/state/gameReducer.failedResearch.test.ts` | 29 | 13 | 書き換え要（shop の契約で再検証） |
+| `src/state/gameReducer.finishFreeCook.test.ts` | 19 | 1 | 書き換え要（shop の契約で再検証） |
+| `src/state/gameReducer.freeCook.test.ts` | 19 | 1 | 書き換え要（shop の契約で再検証） |
+| `src/state/gameReducer.freeCookBakeWindow.test.ts` | 4 | 1 | 書き換え要（shop の契約で再検証） |
+| `src/state/gameReducer.guidedDough.test.ts` | 19 | 6 | 削除候補（§2・§3 の撤去対象を検証） |
+| `src/state/gameReducer.hint5.flagOff.test.ts` | 3 | 1 | 削除候補（§2・§3 の撤去対象を検証） |
+| `src/state/gameReducer.hint5.invalidTaxonomy.test.ts` | 2 | 1 | 削除候補（§2・§3 の撤去対象を検証） |
+| `src/state/gameReducer.hint5.test.ts` | 26 | 21 | 削除候補（§2・§3 の撤去対象を検証） |
+| `src/state/gameReducer.hintPurchase.test.ts` | 22 | 15 | 削除候補（§2・§3 の撤去対象を検証） |
+| `src/state/gameReducer.hintSheet.test.ts` | 15 | 3 | 書き換え要（shop の契約で再検証） |
+| `src/state/gameReducer.inventoryConsumption.test.ts` | 9 | 1 | 書き換え要（shop の契約で再検証） |
+| `src/state/gameReducer.lk8Backstop.test.ts` | 14 | 3 | 書き換え要（shop の契約で再検証） |
+| `src/state/gameReducer.materialShop.test.ts` | 21 | 2 | 書き換え要（shop の契約で再検証） |
+| `src/state/gameReducer.mayoTrail.test.ts` | 15 | 8 | 書き換え要（shop の契約で再検証） |
+| `src/state/gameReducer.missionShortage.test.ts` | 27 | 4 | 書き換え要（shop の契約で再検証） |
+| `src/state/gameReducer.orderBoard.legacy.test.ts` | 2 | 2 | 削除候補（§2・§3 の撤去対象を検証） |
+| `src/state/gameReducer.pitzReward.test.ts` | 12 | 3 | 書き換え要（shop の契約で再検証） |
+| `src/state/gameReducer.progressionFlagOff.test.ts` | 6 | 5 | 書き換え要（shop の契約で再検証） |
+| `src/state/gameReducer.researchExclusions.test.ts` | 16 | 11 | 書き換え要（shop の契約で再検証） |
+| `src/state/gameReducer.researchLoop.test.ts` | 14 | 7 | 書き換え要（shop の契約で再検証） |
+| `src/state/gameReducer.researchRows.test.ts` | 29 | 19 | 書き換え要（shop の契約で再検証） |
+| `src/state/gameReducer.researchStableIdentity.test.ts` | 3 | 3 | 書き換え要（shop の契約で再検証） |
+| `src/state/gameReducer.researchTarget.test.ts` | 24 | 22 | 書き換え要（shop の契約で再検証） |
+| `src/state/gameReducer.selectDough.test.ts` | 11 | 1 | 書き換え要（shop の契約で再検証） |
+| `src/state/gameReducer.selectPan.test.ts` | 11 | 1 | 書き換え要（shop の契約で再検証） |
+| `src/state/gameReducer.selectableHint.test.ts` | 50 | 41 | 削除候補（§2・§3 の撤去対象を検証） |
+| `src/state/gameReducer.shopHints3d.legacy.test.ts` | 3 | 3 | 削除候補（§2・§3 の撤去対象を検証） |
+| `src/state/gameReducer.shopPractice.flagOff.test.ts` | 5 | 4 | 削除候補（§2・§3 の撤去対象を検証） |
+| `src/state/gameReducer.shopProgress.flagOff.test.ts` | 7 | 4 | 削除候補（§2・§3 の撤去対象を検証） |
+| `src/state/gameReducer.shopResearchPoints3c.legacy.test.ts` | 4 | 4 | 削除候補（§2・§3 の撤去対象を検証） |
+| `src/state/gameReducer.shopService.flagOff.test.ts` | 10 | 5 | 削除候補（§2・§3 の撤去対象を検証） |
+| `src/state/gameReducer.techniques.aussie.test.ts` | 11 | 2 | 書き換え要（shop の契約で再検証） |
+| `src/state/gameReducer.techniques.privacy.test.ts` | 7 | 4 | 書き換え要（shop の契約で再検証） |
+| `src/state/gameReducer.techniques.test.ts` | 22 | 1 | 書き換え要（shop の契約で再検証） |
+| `src/state/gameReducer.test.ts` | 71 | 6 | 書き換え要（shop の契約で再検証） |
+| `src/state/gameReducer.undoStock.test.ts` | 7 | 7 | 書き換え要（shop の契約で再検証） |
+| `src/state/heldJournalDiscard.test.ts` | 33 | 1 | 書き換え要（shop の契約で再検証） |
+| `src/state/homeDiscoveryRoute.test.ts` | 6 | 5 | 削除候補（§2・§3 の撤去対象を検証） |
+| `src/state/pendingRound.journal.test.ts` | 27 | 0 | 付け替え（そのまま通る） |
+| `src/state/pendingRound.matrix.test.ts` | 26 | 1 | 書き換え要（shop の契約で再検証） |
+| `src/state/pendingRound.test.ts` | 28 | 1 | 書き換え要（shop の契約で再検証） |
+| `src/state/persistence.compat.progress.test.ts` | 13 | 2 | 書き換え要（shop の契約で再検証） |
+| `src/state/pinsa.onBuild.test.ts` | 5 | 4 | 書き換え要（shop の契約で再検証） |
+| `src/state/pinsa.production.test.ts` | 9 | 5 | 書き換え要（shop の契約で再検証） |
+| `src/state/pizzaSelect.promptCountGuard.test.ts` | 4 | 1 | 書き換え要（shop の契約で再検証） |
+| `src/state/pizzaSelect.test.ts` | 16 | 0 | 付け替え（そのまま通る） |
+| `src/state/recipeChapters.test.ts` | 10 | 4 | 書き換え要（shop の契約で再検証） |
+| `src/state/recipeDiscoveryState.test.ts` | 9 | 1 | 書き換え要（shop の契約で再検証） |
+| `src/state/resultNearMiss.test.ts` | 40 | 15 | 書き換え要（shop の契約で再検証） |
+| `src/state/roundKind.test.ts` | 6 | 1 | 書き換え要（shop の契約で再検証） |
+| `src/state/starterStock.test.ts` | 37 | 1 | 書き換え要（shop の契約で再検証） |
+| `src/state/useDinnerRuntime.test.tsx` | 7 | 3 | 書き換え要（shop の契約で再検証） |
+| `src/state/w1Activation.test.tsx` | 135 | 7 | 書き換え要（shop の契約で再検証） |
+| `src/logic/researchAttempt.replayAudit.test.ts` | — | — | 未実測（研究シミュレーション。1 本 9〜16 分） |
+| `src/logic/researchAttempt.sim.mainOne.test.ts` | — | — | 未実測（研究シミュレーション。1 本 9〜16 分） |
+| `src/logic/researchAttempt.sim.sweepFull.test.ts` | — | — | 未実測（研究シミュレーション。1 本 9〜16 分） |
+| `src/logic/researchAttempt.sim.sweepOne.test.ts` | — | — | 未実測（研究シミュレーション。1 本 9〜16 分） |
+| `src/logic/researchAttempt.sim.test.ts` | — | — | 未実測（研究シミュレーション。1 本 9〜16 分） |
+
+</details>
 
 ### 4-4. e2e の一覧（初回仕分け）
 
@@ -424,6 +620,7 @@ legacy 専用の画面・処理を検証している spec（2-x・3-x の撤去�
 | K11 | ロールバック手段の消滅 | Phase 4 のロールバックは「既定定数を legacy に戻す revert」（Phase 4 設計 §6）。Phase 5 後はこの手段がなく、戻すには撤去 PR 自体の revert が要る | Owner の受け入れ確認。撤去前の最後のコミット（例：撤去 PR の親）を記録しておくか |
 | K12 | shop でも出る legacy 前提の文言（5-3） | 撤去ではなく文言の変更になり、表示が変わる（HV 対象） | Phase 5 に含めるか、別 Issue にするか |
 | K13 | legacy だけが書いていたセーブ項目 | `starterGrantClaimedRecipeIds`（EP4 退役済み、`persistence.ts:180`）、`discoveryHintPurchases`（Hint 2.0 のレベル台帳、shop は読むだけ）。書き手が消える | **不変事項に従い、保存キー・スキーマ・項目は変えない**（読み込み・保持のみ続ける）ことを推奨。消去や移行を行わないことの確認 |
+| K14 | **採用 60 品に入っていないレシピの扱い** | 4-3 の実測で、採用外のレシピ（コンテンツ列車で追加した late カタログ等）は shop では開発（発見）できず `ORIGINAL` になることが確認された。これらのレシピの発見経路・テストは現在 legacy でだけ動いている。legacy を撤去すると、採用外レシピのデータ・テストの役割がなくなる。#780 のコンテンツ列車（新レシピの追加手順）も採用カタログとの関係が前提になる | (a) 採用外レシピのデータを残し、テストは「shop では開発できない（`ORIGINAL`）」ことの検証に書き換える、(b) 採用カタログを拡張する、(c) 採用外レシピのテストを削除。train-kit の手順（K10）と合わせて Owner 判断 |
 
 ## 7. 共通のデグレ確認
 
@@ -473,7 +670,7 @@ UI に差分が出る PR（§2・5-3）は Human Verification Policy に従う�
 
 依存の順。`gameReducer.ts` は HOT ファイルなので Epic #901 で claim とマージ順を管理する。
 
-1. **テスト基盤の付け替え**（コード無変更）：e2e 起動ヘルパー（4-1c）と train-kit テンプレート（K10）を shop にし、4-3「そのまま通る」Vitest の legacy 固定を外す。ここで shop での全テストの緑を確保する。
+1. **テスト基盤の付け替え**（アプリのコードは無変更）：e2e 起動ヘルパー（4-1c）と train-kit テンプレート（K10）を shop にし、4-3「そのまま通る」9 ファイルの legacy 固定を外す。4-3「書き換え要」121 ファイルは Q11 の一覧表で Owner 承認を取りながら複数 PR に分ける（K14 の決定が前提）。
 2. **切替の仕組みの撤去**（§1、4-2、4-1）：K1・K2・K3・K4 の決定が前提。
 3. **legacy 専用の状態・ロジックの撤去**（§3）と対応テスト（4-3 の削除・書き換え）：K5・K7・K8・K9 の決定が前提。
 4. **legacy 専用の画面・文言の撤去**（§2、5-1、5-2）：UI 差分なしを前後スクリーンショットで確認。2-7（旧生地 UI）は K6 と合わせて別 PR でもよい。
