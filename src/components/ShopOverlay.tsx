@@ -206,7 +206,7 @@ export function ShopOverlay({
     <div className="dex-overlay">
       <div className="dex-overlay__panel shop-overlay__panel">
         <div className="dex-overlay__header">
-          <h2>{"\u{1F6D2}"} 食材を仕入れる</h2>
+          <h2>{"\u{1F6D2}"} 市場</h2>
           <button type="button" className="dex-overlay__close dex-overlay__close--tap44" onClick={onClose}>
             閉じる
           </button>
@@ -228,7 +228,7 @@ export function ShopOverlay({
             <p className="shop-overlay__feedback" aria-live="polite">
               {feedback.kind === "PURCHASE" ? (
                 <>
-                  {"\u{1F4E6}"} {feedback.ingredientNameJa}を仕入れました！（{feedback.quantityLabelJa}）
+                  {"\u{1F4E6}"} {feedback.ingredientNameJa}を買いました！（{feedback.quantityLabelJa}）
                   <br />
                   {"\u{1F373}"} {shopCopy("レシピ発見で使ってみよう", "メニュー開発で使ってみよう")}
                 </>
@@ -340,7 +340,7 @@ export function ShopOverlay({
                                 disabled={shortfall > 0}
                                 onClick={() => handleBuy(row)}
                               >
-                                仕入れる
+                                買う
                               </button>
                             ) : (
                               <button

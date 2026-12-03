@@ -180,16 +180,16 @@ describe("HomeScreen under the shop model", () => {
   });
 
   // P5 (Owner 2026-11-30 vocabulary): the materials screen is 「仕入れ」, not 「お店」; the tab bar's 仕入れ opens the same Shop.
-  it("P3/P5: the 2x2 actions are 注文を受ける / 仕入れ / ランチラッシュ in their colour slots, and 仕入れ opens the shop", () => {
+  it("P3/P5: the 2x2 actions are 注文を受ける / 市場 / ランチラッシュ in their colour slots, and 市場 opens the shop", () => {
     const { onOpenShop } = home({ onTakeOrder: vi.fn(), shopStatus: status(12) });
     const grid = screen.getByTestId("home-actions");
     const labels = Array.from(grid.querySelectorAll(".cta-button")).map((b) => b.textContent);
-    expect(labels).toEqual(["\u{1F9FE} 注文を受ける", "\u{1F6D2} 仕入れ", "\u{23F1}\u{FE0F} ランチラッシュ"]);
+    expect(labels).toEqual(["\u{1F9FE} 注文を受ける", "\u{1F6D2} 市場", "\u{23F1}\u{FE0F} ランチラッシュ"]);
     expect(grid.querySelector(".home-action--order")).not.toBeNull();
     expect(grid.querySelector(".home-action--shop")).not.toBeNull();
     expect(grid.querySelector(".home-action--lunch")).not.toBeNull();
     expect(screen.queryByRole("button", { name: /お店/ })).toBeNull();
-    const shopButtons = screen.getAllByRole("button", { name: /仕入れ/ });
+    const shopButtons = screen.getAllByRole("button", { name: /市場/ });
     expect(shopButtons).toHaveLength(2); // the 2x2 action and the tab bar
     fireEvent.click(shopButtons[0]);
     fireEvent.click(shopButtons[1]);

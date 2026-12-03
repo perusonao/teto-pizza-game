@@ -30,12 +30,12 @@ export function HomeTabBar({ onHome, onOpenChangelog, onOpenShop, onOpenSettings
           </span>
         </button>
       )}
-      <button type="button" className="home-tab-bar__tab" aria-label="仕入れ" onClick={onOpenShop}>
+      <button type="button" className="home-tab-bar__tab" aria-label="市場" onClick={onOpenShop}>
         <span className="home-tab-bar__icon" aria-hidden="true">
           {"\u{1F6CD}\u{FE0F}"}
         </span>
         <span className="home-tab-bar__label" aria-hidden="true">
-          仕入れ
+          市場
         </span>
       </button>
       <button type="button" className="home-tab-bar__tab" aria-label="設定" onClick={onOpenSettings}>

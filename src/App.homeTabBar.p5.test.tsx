@@ -55,7 +55,7 @@ describe("P5 HOME (shop model): what stays on HOME", () => {
     expect(tabs.map((tab) => tab.textContent)).toEqual([
       "\u{1F3E0}ホーム",
       "\u{1F514}通知",
-      "\u{1F6CD}\u{FE0F}仕入れ",
+      "\u{1F6CD}\u{FE0F}市場",
       "\u{2699}\u{FE0F}設定",
     ]);
     expect(within(bar).getByRole("button", { name: "ホーム" })).toHaveAttribute("aria-current", "page");
@@ -65,7 +65,7 @@ describe("P5 HOME (shop model): what stays on HOME", () => {
     render(<App />);
     const actions = screen.getByTestId("home-actions");
     expect(within(actions).getByRole("button", { name: /注文を受ける/ })).toHaveClass("cta-button--primary");
-    for (const name of [/メニュー開発/, /仕入れ/, /ランチラッシュ/]) {
+    for (const name of [/メニュー開発/, /市場/, /ランチラッシュ/]) {
       expect(within(actions).getByRole("button", { name })).toBeInTheDocument();
     }
   });
@@ -86,14 +86,14 @@ describe("P5 HOME (shop model): every moved entry is reachable", () => {
     expect(screen.getByRole("heading", { name: /設定/ })).toBeInTheDocument();
   });
 
-  it("the 仕入れ tab and the 2x2 仕入れ open the same screen, titled 食材を仕入れる, with the owned materials inside", async () => {
+  it("the 市場 tab and the 2x2 市場 open the same screen, titled 市場, with the owned materials inside", async () => {
     const user = userEvent.setup();
     render(<App />);
-    await user.click(within(screen.getByTestId("home-tab-bar")).getByRole("button", { name: "仕入れ" }));
-    expect(screen.getByRole("heading", { name: /食材を仕入れる/ })).toBeInTheDocument();
+    await user.click(within(screen.getByTestId("home-tab-bar")).getByRole("button", { name: "市場" }));
+    expect(screen.getByRole("heading", { name: /市場/ })).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "閉じる" }));
     await user.click(screen.getByTestId("home-action-shop"));
-    expect(screen.getByRole("heading", { name: /食材を仕入れる/ })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: /市場/ })).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: /持っている材料/ }));
     expect(document.querySelector(".inventory-overlay__panel")).toBeInTheDocument();
     expect(document.querySelectorAll(".dex-overlay")).toHaveLength(1);

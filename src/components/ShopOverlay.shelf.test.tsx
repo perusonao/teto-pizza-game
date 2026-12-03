@@ -165,7 +165,7 @@ describe("filtering", () => {
     await tap("具材");
     await tap(label("meat"));
     const hamRow = document.querySelector<HTMLElement>('.shop-item[data-ingredient-id="ham"]')!;
-    await userEvent.click(within(hamRow).getByRole("button", { name: "仕入れる" }));
+    await userEvent.click(within(hamRow).getByRole("button", { name: "買う" }));
     expect(p.onPurchase).toHaveBeenCalledWith("ham");
     rerender(<ShopOverlay {...p} ownedIngredientIds={[...STARTER_INGREDIENT_IDS, "ham"]} inventory={{ ham: 30 }} />);
     expect(listedIds()).toContain("ham");

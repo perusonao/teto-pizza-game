@@ -160,7 +160,7 @@ test.describe("Ingredients shelf tabs (two tiers)", () => {
     await openShop(page);
     await tapIn(page, MAJOR, "具材");
     await tapIn(page, FAMILY, "野菜・きのこ系");
-    await page.getByRole("button", { name: "仕入れる" }).click();
+    await page.getByRole("button", { name: "買う" }).click();
     const afterBuy = await page.evaluate((k) => JSON.parse(localStorage.getItem(k)!), SAVE_KEY);
     expect(afterBuy.ownedIngredientIds).toContain("mushroom");
     expect(afterBuy.ownedIngredientIds).not.toContain("ham");

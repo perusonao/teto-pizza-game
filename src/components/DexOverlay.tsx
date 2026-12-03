@@ -150,9 +150,9 @@ function ResearchEntryCard({
               type="button"
               className="dex-card__tag-cta dex-card__tag-cta--shop"
               onClick={onOpenShop}
-              aria-label={shopCopy(`${view.label}の材料をお店で補充する`, `${view.label}の食材を仕入れる`)}
+              aria-label={shopCopy(`${view.label}の材料をお店で補充する`, `${view.label}の材料を市場で買う`)}
             >
-              {"\u{1F6D2}"} {shopCopy("お店で補充する", "食材を仕入れる")}
+              {"\u{1F6D2}"} {shopCopy("お店で補充する", "市場で買う")}
             </button>
           )}
         </>
@@ -214,7 +214,7 @@ function UndiscoveredSlot({
             className={state === "KNOWN_BUT_MISSING_MATERIAL" ? "dex-card__tag-cta dex-card__tag-cta--shop" : "dex-card__tag-cta"}
             onClick={cta}
           >
-            {state === "DISCOVERABLE" ? shopCopy("レシピ発見へ", "メニュー開発へ") : shopCopy("お店を見る", "食材を仕入れる")}
+            {state === "DISCOVERABLE" ? shopCopy("レシピ発見へ", "メニュー開発へ") : shopCopy("お店を見る", "市場で買う")}
           </button>
         )
       )}

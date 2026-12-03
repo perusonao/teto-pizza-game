@@ -374,7 +374,7 @@ export function HomeScreen({
             onClick={onOpenShop}
             data-testid="home-action-shop"
           >
-            {"\u{1F6D2}"} 仕入れ
+            {"\u{1F6D2}"} 市場
           </button>
           <button
             type="button"
