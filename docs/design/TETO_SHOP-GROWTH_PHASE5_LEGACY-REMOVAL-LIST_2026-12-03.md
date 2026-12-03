@@ -20,7 +20,7 @@
 | §1 ① 切替の仕組み | 完了 |
 | §2 ② legacy 専用の画面・導線 | 完了 |
 | §3 ③ legacy 専用の状態・進行ロジック | 未着手 |
-| §4 ④ legacy 専用のテスト・フィクスチャ | 途中（4-3 Vitest の実測待ち。手順は 4-3 に記載） |
+| §4 ④ legacy 専用のテスト・フィクスチャ | 途中（4-3 Vitest の実測待ち） |
 | §5 ⑤ 文言・ドキュメント | 未着手 |
 | §6 要確認 | 未着手 |
 | §7 共通のデグレ確認（セーブ互換を含む） | 未着手 |
@@ -97,638 +97,219 @@ shop と共有している画面（結果画面 `ResultPanel`、モーダル基�
 | 3-9 | 開発・Preview 用の legacy 前提ツール：`src/dev/discoveryProgressionModel.ts`・`src/dev/DiscoveryProgressionInspector.tsx`（発見数モデルの検査画面）、`src/devtools/starStates.ts`・`presets.ts`・`StateEditor.tsx:86`（★ゲートのプリセット）、`src/logic/economySimulation.ts`・`src/logic/testSupport/discoveryHintEconomySim.ts` | 要確認（→ §6 K8）。本番バンドルに入らないが、legacy の発見数・★ゲートを前提にしている | なし（本番外） | 本番ビルドの成果物に `dev/` が含まれないことの既存ゲート |
 | 3-10 | データ項目 `ladderCredit`（`src/data/recipes.ts`、`lateCatalog.ts`、`contentTrain/trainSpec.ts`）、`starGates`、`LATE_ENTITLEMENT_FLOORS`（`src/data/discoveryLadder.ts`） | **撤去しない候補**。R4 読み替え表 1 行目で「既存データは価格順・legacy 回帰・Phase 5 撤去判断のため残す」とされ、コンテンツ列車キット（`tools/train-kit`、`tools/content-train`）も生成・検査に使う（→ §6 K9） | 材料の価格帯・ラダー順（shop の入荷順に使う） | `src/data/catalogLedger.test.ts`、`recipeBatch.validator.test.ts`、train-kit の preflight |
 
+
 ## 4. カテゴリ④ legacy 専用のテストとフィクスチャ
 
 **Q11 ルール**（Phase 0–1 設計 §6）：撤去 PR で対象テストの一覧表を提示し、Owner 承認のうえで移設／削除を判断する。本節はその一覧表の下書き。ここでの「削除」「付け替え」は提案であり、撤去 PR で Owner 承認を得るまで確定しない。
 
-### 4-0. 規模（ で計測）
+### 4-0. 規模（`f88d8eb` で計測）
 
 | 区分 | 件数 | 固定の仕方 |
 |---|---|---|
-| Vitest： を読み込みファイル全体を legacy に固定 | 170 ファイル |  で  /  を  に |
-| Vitest：shop を明示する （対照として残す側） | 18 ファイル | 同じモックで  に |
-| e2e： を直接読み込む spec | 114 本 |  を付けて  |
-| e2e：起動ヘルパー経由で legacy になる spec | 36 本 |  の ・・・・・、 の  |
-| e2e：本番ビルドの起動検査 | 1 本 |  |
+| Vitest：`src/test/legacyProgression.ts` を読み込みファイル全体を legacy に固定 | 170 ファイル | `vi.mock` で `PROGRESSION_MODEL_ID` / `progressionModelId()` を `"legacy"` に |
+| Vitest：shop を明示する `vi.mock`（対照として残す側） | 18 ファイル | 同じモックで `"shop"` に |
+| e2e：`e2e/support/legacyProgression.ts` を直接読み込む spec | 114 本 | `?progression=legacy` を付けて `page.goto` |
+| e2e：起動ヘルパー経由で legacy になる spec | 36 本 | `e2e/gestures.ts` の `startFreshMargherita`・`startQuattroFormaggiHeavyInventory`・`startCapricciosaUnlocked`・`startLunchRushMission`・`startSalsicciaUnlocked`・`startMarinaraUnlocked`、`e2e/support/familyTray.ts` の `openWith` |
+| e2e：本番ビルドの起動検査 | 1 本 | `e2e-production/progression-startup.spec.ts` |
 | e2e 全体 | 177 本中 150 本が legacy 起動 | — |
 
-**含意**：legacy 固定のテストの大半は「legacy 専用の振る舞い」を検証しているのではなく、Phase 4 で既定が shop に変わったときに旧 seed・旧導線のまま動かすために legacy を明示したもの（Phase 4 設計 §5）。したがって④の大半は**削除ではなく shop への付け替え**になる。とくに e2e は起動ヘルパー（、）を shop の HOME（「注文を受ける」「メニュー開発」）に合わせて作り直すことが前提作業になる（→ §6 K10）。
+**含意**：legacy 固定のテストの大半は「legacy 専用の振る舞い」を検証しているのではなく、Phase 4 で既定が shop に変わったときに旧 seed・旧導線のまま動かすために legacy を明示したもの（Phase 4 設計 §5）。したがって④の大半は**削除ではなく shop への付け替え**になる。とくに e2e は起動ヘルパー（`e2e/gestures.ts`、`e2e/support/familyTray.ts`）を shop の HOME（「注文を受ける」「メニュー開発」）に合わせて作り直すことが前提作業になる（→ §6 K10）。
 
 ### 4-1. フィクスチャ・ヘルパー（撤去対象）
 
 | # | 対象 | 撤去内容 | 影響を受ける shop 側の振る舞い | デグレ確認 |
 |---|---|---|---|---|
-| 4-1a |  | 4-3 の付け替え・削除がすべて済んだ後に削除 | なし | src/components/ShopOverlay.shelf.test.tsx:import "../test/legacyProgression";
-src/components/ShopOverlay.locked.test.tsx:import "../test/legacyProgression";
-src/components/ChangelogOverlay.test.tsx:import "../test/legacyProgression";
-src/components/DexOverlay.research.test.tsx:import "../test/legacyProgression";
-src/components/PizzaStage.doughStretch.test.tsx:import "../test/legacyProgression";
-src/components/shopModelUi.phase3a.legacy.test.tsx:import "../test/legacyProgression";
-src/components/IngredientGlyph.test.tsx:import "../test/legacyProgression";
-src/components/shopModelUi.phase3c.legacy.test.tsx:import "../test/legacyProgression";
-src/components/shopModelUi.phase3b.legacy.test.tsx:import "../test/legacyProgression";
-src/components/ResultPanel.failedHint676.test.tsx:import "../test/legacyProgression";
-src/components/ShopOverlay.test.tsx:import "../test/legacyProgression";
-src/components/IngredientTray.stockDisplay.test.tsx:import "../test/legacyProgression";
-src/components/TechniqueUi.test.tsx:import "../test/legacyProgression";
-src/components/DexOverlay.silhouette.test.tsx:import "../test/legacyProgression";
-src/components/shopModelUi.phase2b.legacy.test.tsx:import "../test/legacyProgression";
-src/components/PizzaStage.mayoSqueeze.test.tsx:import "../test/legacyProgression";
-src/components/DexOverlay.researchIdentity.test.tsx:import "../test/legacyProgression";
-src/components/FreeCook.ui.test.tsx:import "../test/legacyProgression";
-src/components/ShopOverlay.starGate.test.tsx:import "../test/legacyProgression";
-src/components/DexOverlay.hint.test.tsx:import "../test/legacyProgression";
-src/components/ResultPanel.test.tsx:import "../test/legacyProgression";
-src/components/DexOverlay.discovery.test.tsx:import "../test/legacyProgression";
-src/components/378.stockBlockedResearch.test.tsx:import "../test/legacyProgression";
-src/components/PizzaStage.squarePan.test.tsx:import "../test/legacyProgression";
-src/App.allOwnedTray.test.tsx:import "./test/legacyProgression";
-src/App.materialEntitlement.test.tsx:import "./test/legacyProgression";
-src/App.test.tsx:import "./test/legacyProgression";
-src/App.dinner.test.tsx:import "./test/legacyProgression";
-src/App.homeDiscovery.test.tsx:import "./test/legacyProgression";
-src/App.fullGameReset.test.tsx:import "./test/legacyProgression";
-src/App.playerReference.test.tsx:import "./test/legacyProgression";
-src/dev/DiscoveryProgressionInspector.test.tsx:import "../test/legacyProgression";
-src/dev/discoveryProgressionModel.test.ts:import "../test/legacyProgression";
-src/App.cookingTimingBackground.test.tsx:import "./test/legacyProgression";
-src/App.hint5Ladder.test.tsx:import "./test/legacyProgression";
-src/App.saveProtectionUi.test.tsx:import "./test/legacyProgression";
-src/mission/lunchRush.test.ts:import "../test/legacyProgression";
-src/mission/lunchRush.exclusion.test.ts:import "../test/legacyProgression";
-src/App.dialogStacking.test.tsx:import "./test/legacyProgression";
-src/App.leaveHomeConfirm939.test.tsx:import "./test/legacyProgression";
-src/App.pizzaSelectRouting.test.tsx:import "./test/legacyProgression";
-src/data/expansionBatch22.test.ts:import "../test/legacyProgression";
-src/data/expansionBatch21.test.ts:import "../test/legacyProgression";
-src/data/lateCatalog.pinsa.test.ts:import "../test/legacyProgression";
-src/data/lateCatalog.bbq.test.ts:import "../test/legacyProgression";
-src/data/expansionBatch23b.test.ts:import "../test/legacyProgression";
-src/data/lateCatalog.tahini.test.ts:import "../test/legacyProgression";
-src/data/lateCatalog.late4.test.ts:import "../test/legacyProgression";
-src/data/newSaucesA.flammkuchen.test.ts:import "../test/legacyProgression";
-src/data/lateCatalog.dengaku.test.ts:import "../test/legacyProgression";
-src/data/catalogLedger.test.ts:import "../test/legacyProgression";
-src/data/lateCatalog.yuzu.test.ts:import "../test/legacyProgression";
-src/data/recipes.grandmaPizza.test.ts:import "../test/legacyProgression";
-src/App.techniques.test.tsx:import "./test/legacyProgression";
-src/App.dexHint.test.tsx:import "./test/legacyProgression";
-src/App.lk8Backstop.test.tsx:import "./test/legacyProgression";
-src/state/discoveryHint.test.ts:import "../test/legacyProgression";
-src/state/gameReducer.hint5.invalidTaxonomy.test.ts:import "../test/legacyProgression";
-src/state/discoveryNo27.pestoPollo.test.ts:import "../test/legacyProgression";
-src/state/gameReducer.mayoTrail.test.ts:import "../test/legacyProgression";
-src/state/discoveryHint.researchChoice.test.tsx:import "../test/legacyProgression";
-src/state/starterStock.test.ts:import "../test/legacyProgression";
-src/state/gameReducer.deductionHint.test.ts:import "../test/legacyProgression";
-src/state/gameReducer.selectableHint.test.ts:import "../test/legacyProgression";
-src/state/gameReducer.shopHints3d.legacy.test.ts:import "../test/legacyProgression";
-src/state/useDinnerRuntime.test.tsx:import "../test/legacyProgression";
-src/state/gameReducer.hintSheet.test.ts:import "../test/legacyProgression";
-src/state/w1Activation.test.tsx:import "../test/legacyProgression";
-src/state/gameReducer.researchRows.test.ts:import "../test/legacyProgression";
-src/state/gameReducer.hintPurchase.test.ts:import "../test/legacyProgression";
-src/state/roundKind.test.ts:import "../test/legacyProgression";
-src/state/gameReducer.failedResearch.test.ts:import "../test/legacyProgression";
-src/state/pinsa.production.test.ts:import "../test/legacyProgression";
-src/state/gameReducer.progressionFlagOff.test.ts:import "../test/legacyProgression";
-src/state/pendingRound.journal.test.ts:import "../test/legacyProgression";
-src/state/gameReducer.branchingPool.test.ts:import "../test/legacyProgression";
-src/state/homeDiscoveryRoute.test.ts:import "../test/legacyProgression";
-src/state/finalizeRound.test.ts:import "../test/legacyProgression";
-src/state/discoveryExpansion1.pestoGamberi.test.ts:import "../test/legacyProgression";
-src/state/gameReducer.researchExclusions.test.ts:import "../test/legacyProgression";
-src/state/gameReducer.researchLoop.test.ts:import "../test/legacyProgression";
-src/state/gameReducer.selectDough.test.ts:import "../test/legacyProgression";
-src/state/gameReducer.selectPan.test.ts:import "../test/legacyProgression";
-src/state/gameReducer.hint5.flagOff.test.ts:import "../test/legacyProgression";
-src/state/gameReducer.shopResearchPoints3c.legacy.test.ts:import "../test/legacyProgression";
-src/state/gameReducer.freeCook.test.ts:import "../test/legacyProgression";
-src/state/gameReducer.dinnerAmbiguous.test.ts:import "../test/legacyProgression";
-src/state/heldJournalDiscard.test.ts:import "../test/legacyProgression";
-src/state/gameReducer.researchStableIdentity.test.ts:import "../test/legacyProgression";
-src/state/pizzaSelect.test.ts:import "../test/legacyProgression";
-src/state/pendingRound.matrix.test.ts:import "../test/legacyProgression";
-src/state/gameReducer.shopPractice.flagOff.test.ts:import "../test/legacyProgression";
-src/state/discoveryHint.guards.test.ts:import "../test/legacyProgression";
-src/state/pinsa.onBuild.test.ts:import "../test/legacyProgression";
-src/state/gameReducer.hint5.test.ts:import "../test/legacyProgression";
-src/state/recipeDiscoveryState.test.ts:import "../test/legacyProgression";
-src/state/gameReducer.finishFreeCook.test.ts:import "../test/legacyProgression";
-src/state/gameReducer.shopProgress.flagOff.test.ts:import "../test/legacyProgression";
-src/state/gameReducer.pitzReward.test.ts:import "../test/legacyProgression";
-src/state/gameReducer.batch6StarNotice.test.ts:import "../test/legacyProgression";
-src/state/discoveryHint.walk.test.ts:import "../test/legacyProgression";
-src/state/gameReducer.test.ts:import "../test/legacyProgression";
-src/state/gameReducer.researchTarget.test.ts:import "../test/legacyProgression";
-src/state/gameReducer.materialShop.test.ts:import "../test/legacyProgression";
-src/state/gameReducer.dinnerSettlement.test.ts:import "../test/legacyProgression";
-src/state/gameReducer.lk8Backstop.test.ts:import "../test/legacyProgression";
-src/state/gameReducer.inventoryConsumption.test.ts:import "../test/legacyProgression";
-src/state/pendingRound.test.ts:import "../test/legacyProgression";
-src/state/pizzaSelect.promptCountGuard.test.ts:import "../test/legacyProgression";
-src/state/resultNearMiss.test.ts:import "../test/legacyProgression";
-src/state/discoveryHint.pool.production26.test.tsx:import "../test/legacyProgression";
-src/state/discoveryHint.pool.test.ts:import "../test/legacyProgression";
-src/state/gameReducer.undoStock.test.ts:import "../test/legacyProgression";
-src/state/gameReducer.dinner.test.ts:import "../test/legacyProgression";
-src/state/gameReducer.freeCookBakeWindow.test.ts:import "../test/legacyProgression";
-src/state/discoveryExpansion2.wave2.test.ts:import "../test/legacyProgression";
-src/state/gameReducer.orderBoard.legacy.test.ts:import "../test/legacyProgression";
-src/state/gameReducer.discovery.test.ts:import "../test/legacyProgression";
-src/state/discoveryExpansion3.pestoTrapanese.test.ts:import "../test/legacyProgression";
-src/state/gameReducer.completionGate.test.ts:import "../test/legacyProgression";
-src/state/persistence.compat.progress.test.ts:import "../test/legacyProgression";
-src/state/gameReducer.guidedDough.test.ts:import "../test/legacyProgression";
-src/state/gameReducer.deductionHint.flagOff.test.ts:import "../test/legacyProgression";
-src/state/gameReducer.missionShortage.test.ts:import "../test/legacyProgression";
-src/state/gameReducer.shopService.flagOff.test.ts:import "../test/legacyProgression";
-src/state/gameReducer.techniques.aussie.test.ts:import "../test/legacyProgression";
-src/state/gameReducer.techniques.test.ts:import "../test/legacyProgression";
-src/state/recipeChapters.test.ts:import "../test/legacyProgression";
-src/state/gameReducer.techniques.privacy.test.ts:import "../test/legacyProgression";
-src/logic/catalog/largeCatalogFixtures.test.ts:import "../../test/legacyProgression";
-src/logic/catalog/hand.handOff.test.ts:import "../../test/legacyProgression";
-src/logic/catalog/catalogComposition.test.ts:import "../../test/legacyProgression";
-src/logic/discovery/expansionBatch15.step58.test.ts:import "../../test/legacyProgression";
-src/logic/discovery/branchingPool.test.ts:import "../../test/legacyProgression";
-src/logic/discovery/researchLabels.batch8a.test.ts:import "../../test/legacyProgression";
-src/logic/discovery/nearMiss.test.ts:import "../../test/legacyProgression";
-src/logic/discovery/hintTarget.test.ts:import "../../test/legacyProgression";
-src/logic/discovery/expansionBatch16.step67.test.ts:import "../../test/legacyProgression";
-src/logic/discovery/researchCohortLetter.test.ts:import "../../test/legacyProgression";
-src/logic/progression/progressionModel.legacyEquivalence.test.ts:import "../../test/legacyProgression";
-src/logic/discoveryHintEconomy.sim.test.ts:import "../test/legacyProgression";
-src/logic/researchAttempt.sim.test.ts:import "../test/legacyProgression";
-src/logic/researchAttempt.sim.sweepOne.test.ts:import "../test/legacyProgression";
-src/logic/researchAttempt.sim.sweepFull.test.ts:import "../test/legacyProgression";
-src/logic/researchAttempt.sim.mainOne.test.ts:import "../test/legacyProgression";
-src/logic/techniques/techniques.tq1c.test.ts:import "../../test/legacyProgression";
-src/logic/techniques/techniques.tray.test.ts:import "../../test/legacyProgression";
-src/logic/techniques/techniques.dough.test.ts:import "../../test/legacyProgression";
-src/logic/techniques/panSwitch.test.ts:import "../../test/legacyProgression";
-src/logic/techniques/runtime.test.ts:import "../../test/legacyProgression";
-src/logic/techniques/dexView.test.ts:import "../../test/legacyProgression";
-src/logic/techniques/doughSwitch.test.ts:import "../../test/legacyProgression";
-src/logic/researchAttempt.replayAudit.test.ts:import "../test/legacyProgression";
-src/logic/hint5Economy.sim.test.ts:import "../test/legacyProgression";
-src/App.freeCookTrayPaging.test.tsx:import "./test/legacyProgression";
-src/App.humanFeelFix3.test.tsx:import "./test/legacyProgression";
-src/preview/hvSeeds.test.ts:import "../test/legacyProgression";
-src/screens/HomeScreen.discovery.test.tsx:import "../test/legacyProgression";
-src/screens/GameScreen.panSwitch.test.tsx:import "../test/legacyProgression";
-src/screens/GameScreen.researchContext.test.tsx:import "../test/legacyProgression";
-src/screens/GameScreen.researchRows.test.tsx:import "../test/legacyProgression";
-src/screens/HomeScreen.ctaLayout.test.tsx:import "../test/legacyProgression";
-src/screens/GameScreen.doughStatus.test.tsx:import "../test/legacyProgression";
-src/screens/GameScreen.hintSheet.test.tsx:import "../test/legacyProgression";
-src/screens/GameScreen.makingStepNav.test.tsx:import "../test/legacyProgression";
-src/screens/GameScreen.openPoolNav.test.tsx:import "../test/legacyProgression";
-src/screens/PizzaSelectScreen.test.tsx:import "../test/legacyProgression";
-src/screens/DinnerMissionScreen.test.tsx:import "../test/legacyProgression";
-src/App.hintSheet.test.tsx:import "./test/legacyProgression";
-src/App.w1Migration.test.tsx:import "./test/legacyProgression"; がゼロ |
-| 4-1b | （、） | 4-4 の付け替え後に削除 | なし | e2e/expansion3-pesto-trapanese.spec.ts:import { legacyProgressionUrl } from "./support/legacyProgression";
-e2e/expansion3-pesto-trapanese.spec.ts:  await page.goto(legacyProgressionUrl("/"));
-e2e/discovery3-pool2-production.spec.ts:import { legacyProgressionUrl } from "./support/legacyProgression";
-e2e/discovery3-pool2-production.spec.ts:  await page.goto(legacyProgressionUrl());
-e2e/batch12-supreme-norma.spec.ts:import { legacyProgressionUrl } from "./support/legacyProgression";
-e2e/batch12-supreme-norma.spec.ts:  await page.goto(legacyProgressionUrl("/"));
-e2e/new-sauces-u3.spec.ts:import { legacyProgressionUrl } from "./support/legacyProgression";
-e2e/new-sauces-u3.spec.ts:    await page.goto(legacyProgressionUrl("/"));
-e2e/new-sauces-u3.spec.ts:    await page.goto(legacyProgressionUrl("/"));
-e2e/research-stable-identity.spec.ts:import { legacyProgressionUrl } from "./support/legacyProgression";
-e2e/research-stable-identity.spec.ts:  await page.goto(legacyProgressionUrl("/"));
-e2e/lunch-rush-r8-restore.spec.ts:import { legacyProgressionUrl } from "./support/legacyProgression";
-e2e/lunch-rush-r8-restore.spec.ts:  await page.goto(legacyProgressionUrl("./?missionDuration=300"));
-e2e/expansion-batch10-pr1.spec.ts:import { legacyProgressionUrl } from "./support/legacyProgression";
-e2e/expansion-batch10-pr1.spec.ts:  await page.goto(legacyProgressionUrl("/"));
-e2e/expansion-batch8b.spec.ts:import { legacyProgressionUrl } from "./support/legacyProgression";
-e2e/expansion-batch8b.spec.ts:  await page.goto(legacyProgressionUrl("/"));
-e2e/home-research-entry-parity.spec.ts:import { legacyProgressionUrl } from "./support/legacyProgression";
-e2e/home-research-entry-parity.spec.ts:  await page.goto(legacyProgressionUrl());
-e2e/dev-state-star-presets.spec.ts:import { legacyProgressionUrl } from "./support/legacyProgression";
-e2e/dev-state-star-presets.spec.ts:const editorUrl = () => legacyProgressionUrl(`${servers.origin}${PREVIEW_BASE}?dev=state`);
-e2e/dev-state-star-presets.spec.ts:  await page.goto(legacyProgressionUrl(`${servers.origin}${PROD_BASE}?dev=state`));
-e2e/discovery-dex-hint.spec.ts:import { legacyProgressionUrl } from "./support/legacyProgression";
-e2e/discovery-dex-hint.spec.ts:  await page.goto(legacyProgressionUrl());
-e2e/r8-pending-round.spec.ts:import { legacyProgressionUrl } from "./support/legacyProgression";
-e2e/r8-pending-round.spec.ts:  await page.goto(legacyProgressionUrl());
-e2e/r8-pending-round.spec.ts:  await page.goto(legacyProgressionUrl("/?freeFinish=on"));
-e2e/r8-pending-round.spec.ts:  await page.goto(legacyProgressionUrl()); // the reload without ?freeFinish=on: completing the journal does not depend on the gate
-e2e/r8-pending-round.spec.ts:  await page.goto(legacyProgressionUrl());
-e2e/changelog.spec.ts:import { legacyProgressionUrl } from "./support/legacyProgression";
-e2e/changelog.spec.ts:  await page.goto(legacyProgressionUrl("/"));
-e2e/shop-hints-3d.spec.ts:import { LEGACY_PROGRESSION_QUERY } from "./support/legacyProgression";
-e2e/discovery-hint-facts-save.spec.ts:import { legacyProgressionUrl } from "./support/legacyProgression";
-e2e/discovery-hint-facts-save.spec.ts:  await page.goto(legacyProgressionUrl());
-e2e/herb-glyphs-417.spec.ts:import { legacyProgressionUrl } from "./support/legacyProgression";
-e2e/herb-glyphs-417.spec.ts:  await page.goto(legacyProgressionUrl("/"));
-e2e/cooking-sear-hv.spec.ts:import { legacyProgressionUrl } from "./support/legacyProgression";
-e2e/cooking-sear-hv.spec.ts:  await page.goto(legacyProgressionUrl(`/${query}`));
-e2e/new-sauces-b1.spec.ts:import { legacyProgressionUrl } from "./support/legacyProgression";
-e2e/new-sauces-b1.spec.ts:  await page.goto(legacyProgressionUrl("/"));
-e2e/b18.spec.ts:import { legacyProgressionUrl } from "./support/legacyProgression";
-e2e/b18.spec.ts:  await page.goto(legacyProgressionUrl("/"));
-e2e/t25i7-yogurt-gestures.spec.ts:import { legacyProgressionUrl } from "./support/legacyProgression";
-e2e/t25i7-yogurt-gestures.spec.ts:  await page.goto(legacyProgressionUrl("/"));
-e2e/b17.spec.ts:import { legacyProgressionUrl } from "./support/legacyProgression";
-e2e/b17.spec.ts:  await page.goto(legacyProgressionUrl("/"));
-e2e/cheese-pool-s2b-perf.spec.ts:import { legacyProgressionUrl } from "./support/legacyProgression";
-e2e/cheese-pool-s2b-perf.spec.ts:  await page.goto(legacyProgressionUrl(`/?cheese=${mode}`));
-e2e/cheese-pool-s2b-perf.spec.ts:    await page.goto(legacyProgressionUrl("/"));
-e2e/b12.spec.ts:import { legacyProgressionUrl } from "./support/legacyProgression";
-e2e/b12.spec.ts:  await page.goto(legacyProgressionUrl("/"));
-e2e/batch13-potato-mayo.spec.ts:import { legacyProgressionUrl } from "./support/legacyProgression";
-e2e/batch13-potato-mayo.spec.ts:  await page.goto(legacyProgressionUrl("/"));
-e2e/expansion-batch8a.spec.ts:import { legacyProgressionUrl } from "./support/legacyProgression";
-e2e/expansion-batch8a.spec.ts:  await page.goto(legacyProgressionUrl("/"));
-e2e/dinner-settlement-dm4-3.spec.ts:import { LEGACY_PROGRESSION_QUERY } from "./support/legacyProgression";
-e2e/batch14-moussaka.spec.ts:import { legacyProgressionUrl } from "./support/legacyProgression";
-e2e/batch14-moussaka.spec.ts:  await page.goto(legacyProgressionUrl("/"));
-e2e/gestures.ts:import { legacyProgressionUrl } from "./support/legacyProgression";
-e2e/gestures.ts:  await page.goto(legacyProgressionUrl(`/${query}`));
-e2e/gestures.ts:  await page.goto(legacyProgressionUrl());
-e2e/gestures.ts:  await page.goto(legacyProgressionUrl(`/${query}`));
-e2e/gestures.ts:  await page.goto(legacyProgressionUrl(`/?missionDuration=${durationSeconds}`));
-e2e/gestures.ts:  await page.goto(legacyProgressionUrl());
-e2e/gestures.ts:  await page.goto(legacyProgressionUrl());
-e2e/discovery-dex-aggregated.spec.ts:import { legacyProgressionUrl } from "./support/legacyProgression";
-e2e/discovery-dex-aggregated.spec.ts:  await page.goto(legacyProgressionUrl());
-e2e/layout-contract.spec.ts:import { legacyProgressionUrl } from "./support/legacyProgression";
-e2e/layout-contract.spec.ts:  await page.goto(legacyProgressionUrl(`/${query}`));
-e2e/discovery-research-target.spec.ts:import { legacyProgressionUrl } from "./support/legacyProgression";
-e2e/discovery-research-target.spec.ts:  await page.goto(legacyProgressionUrl());
-e2e/save-protection-pr2.spec.ts:import { legacyProgressionUrl } from "./support/legacyProgression";
-e2e/save-protection-pr2.spec.ts:  await page.goto(legacyProgressionUrl("/"));
-e2e/issue-733-icons.spec.ts:import { legacyProgressionUrl } from "./support/legacyProgression";
-e2e/issue-733-icons.spec.ts:  await page.goto(legacyProgressionUrl("/"));
-e2e/discovery-research-rows.spec.ts:import { legacyProgressionUrl } from "./support/legacyProgression";
-e2e/discovery-research-rows.spec.ts:  await page.goto(legacyProgressionUrl());
-e2e/b18-hv-preview.spec.ts:import { legacyProgressionUrl } from "./support/legacyProgression";
-e2e/b18-hv-preview.spec.ts:    await visit(page, legacyProgressionUrl(`${origin}${PREVIEW_BASE}?hv=${c.hv}`));
-e2e/b18-hv-preview.spec.ts:  await visit(page, legacyProgressionUrl(`${origin}${PREVIEW_BASE}?hv=b18-bbq`));
-e2e/b18-hv-preview.spec.ts:  await visit(page, legacyProgressionUrl(`${origin}${PREVIEW_BASE}?hint5=1&hv=normal`));
-e2e/viewport-1screen.spec.ts:import { legacyProgressionUrl } from "./support/legacyProgression";
-e2e/viewport-1screen.spec.ts:  await page.goto(legacyProgressionUrl("/"));
-e2e/viewport-1screen.spec.ts:    await page.goto(legacyProgressionUrl("/"));
-e2e/viewport-1screen.spec.ts:    await page.goto(legacyProgressionUrl("/?missionDuration=1"));
-e2e/viewport-1screen.spec.ts:  await page.goto(legacyProgressionUrl("/?missionDuration=1"));
-e2e/b11-s1.spec.ts:import { legacyProgressionUrl } from "./support/legacyProgression";
-e2e/b11-s1.spec.ts:  await page.goto(legacyProgressionUrl("/"));
-e2e/research-failed-trial.spec.ts:import { legacyProgressionUrl } from "./support/legacyProgression";
-e2e/research-failed-trial.spec.ts:  await page.goto(legacyProgressionUrl("/"));
-e2e/cooking-prep.spec.ts:import { legacyProgressionUrl } from "./support/legacyProgression";
-e2e/cooking-prep.spec.ts:  await page.goto(legacyProgressionUrl(`/${query}`));
-e2e/cooking-prep.spec.ts:    await page.goto(legacyProgressionUrl(`/${query}`));
-e2e/b19.spec.ts:import { legacyProgressionUrl } from "./support/legacyProgression";
-e2e/b19.spec.ts:  await page.goto(legacyProgressionUrl("/"));
-e2e/held-journal-discard.spec.ts:import { legacyProgressionUrl } from "./support/legacyProgression";
-e2e/held-journal-discard.spec.ts:  await page.goto(legacyProgressionUrl());
-e2e/discovery-hint-sheet.spec.ts:import { legacyProgressionUrl } from "./support/legacyProgression";
-e2e/discovery-hint-sheet.spec.ts:  await page.goto(legacyProgressionUrl());
-e2e/b22.spec.ts:import { legacyProgressionUrl } from "./support/legacyProgression";
-e2e/b22.spec.ts:  await page.goto(legacyProgressionUrl("/"));
-e2e/discovery-research-choice.spec.ts:import { legacyProgressionUrl } from "./support/legacyProgression";
-e2e/discovery-research-choice.spec.ts:  await page.goto(legacyProgressionUrl());
-e2e/progression2-discovery-ladder.spec.ts:import { legacyProgressionUrl } from "./support/legacyProgression";
-e2e/progression2-discovery-ladder.spec.ts:  await page.goto(legacyProgressionUrl());
-e2e/b15.spec.ts:import { legacyProgressionUrl } from "./support/legacyProgression";
-e2e/b15.spec.ts:  await page.goto(legacyProgressionUrl("/"));
-e2e/r8-hv.spec.ts:import { legacyProgressionUrl } from "./support/legacyProgression";
-e2e/r8-hv.spec.ts:  await page.goto(legacyProgressionUrl("/"));
-e2e/shop-service-orders-2a.spec.ts:import { LEGACY_PROGRESSION_QUERY } from "./support/legacyProgression";
-e2e/dough-kind-chips-p2.spec.ts:import { legacyProgressionUrl } from "./support/legacyProgression";
-e2e/dough-kind-chips-p2.spec.ts:  await page.goto(legacyProgressionUrl(`/${query}`));
-e2e/research-stock-blocked-378.spec.ts:import { legacyProgressionUrl } from "./support/legacyProgression";
-e2e/research-stock-blocked-378.spec.ts:  await page.goto(legacyProgressionUrl("/"));
-e2e/contract-2-1-final.spec.ts:import { legacyProgressionUrl } from "./support/legacyProgression";
-e2e/contract-2-1-final.spec.ts:  await page.goto(legacyProgressionUrl());
-e2e/shop-practice-2b.spec.ts:import { LEGACY_PROGRESSION_QUERY } from "./support/legacyProgression";
-e2e/discovery-near-miss-result.spec.ts:import { legacyProgressionUrl } from "./support/legacyProgression";
-e2e/discovery-near-miss-result.spec.ts:  await page.goto(legacyProgressionUrl());
-e2e/lunch-rush-material-shortage.spec.ts:import { legacyProgressionUrl } from "./support/legacyProgression";
-e2e/lunch-rush-material-shortage.spec.ts:  await page.goto(legacyProgressionUrl(`./${query}`));
-e2e/new-sauces-u1.spec.ts:import { legacyProgressionUrl } from "./support/legacyProgression";
-e2e/new-sauces-u1.spec.ts:    await page.goto(legacyProgressionUrl("/"));
-e2e/new-sauces-u1.spec.ts:    await page.goto(legacyProgressionUrl("/"));
-e2e/t25i7.spec.ts:import { legacyProgressionUrl } from "./support/legacyProgression";
-e2e/t25i7.spec.ts:  await page.goto(legacyProgressionUrl("/"));
-e2e/lunch-rush-result-ranking-phase4.spec.ts:import { legacyProgressionUrl } from "./support/legacyProgression";
-e2e/lunch-rush-result-ranking-phase4.spec.ts:  await page.goto(legacyProgressionUrl());
-e2e/hint5-preview.spec.ts:import { legacyProgressionUrl } from "./support/legacyProgression";
-e2e/hint5-preview.spec.ts:const previewUrl = (query: string) => legacyProgressionUrl(`${origin}${PREVIEW_BASE}${query}`);
-e2e/hint5-preview.spec.ts:    await visit(page, legacyProgressionUrl(`${origin}${PROD_BASE}?hint5=1&hv=cheese-none`));
-e2e/hint5-preview.spec.ts:    await visit(page, legacyProgressionUrl(`${origin}${PROD_BASE}?hint5=0`));
-e2e/batch6-pr3-hv.spec.ts:import { legacyProgressionUrl } from "./support/legacyProgression";
-e2e/batch6-pr3-hv.spec.ts:  await page.goto(legacyProgressionUrl(`/${query}`));
-e2e/discovery-research-result.spec.ts:import { legacyProgressionUrl } from "./support/legacyProgression";
-e2e/discovery-research-result.spec.ts:  await page.goto(legacyProgressionUrl());
-e2e/ingredient-shelf-shop.spec.ts:import { legacyProgressionUrl } from "./support/legacyProgression";
-e2e/ingredient-shelf-shop.spec.ts:  await page.goto(legacyProgressionUrl("/"));
-e2e/b23b.spec.ts:import { legacyProgressionUrl } from "./support/legacyProgression";
-e2e/b23b.spec.ts:  await page.goto(legacyProgressionUrl("/"));
-e2e/cheese-pool-s2b2-video.spec.ts:import { legacyProgressionUrl } from "./support/legacyProgression";
-e2e/cheese-pool-s2b2-video.spec.ts:  await page.goto(legacyProgressionUrl(`/?cheese=${MODE}`));
-e2e/dynamic-cooking-steps.spec.ts:import { legacyProgressionUrl } from "./support/legacyProgression";
-e2e/dynamic-cooking-steps.spec.ts:    await page.goto(legacyProgressionUrl("/"));
-e2e/discovery-inspector-scroll.spec.ts:import { legacyProgressionUrl } from "./support/legacyProgression";
-e2e/discovery-inspector-scroll.spec.ts:const URL = legacyProgressionUrl("/teto-pizza-game/?inspector=discovery");
-e2e/discovery-inspector-scroll.spec.ts:  await page.goto(legacyProgressionUrl("/teto-pizza-game/"));
-e2e/expansion1-pesto-gamberi.spec.ts:import { legacyProgressionUrl } from "./support/legacyProgression";
-e2e/expansion1-pesto-gamberi.spec.ts:  await page.goto(legacyProgressionUrl("/"));
-e2e/shop-catalog-3a.spec.ts:import { LEGACY_PROGRESSION_QUERY } from "./support/legacyProgression";
-e2e/discovery3-no27-pesto-pollo.spec.ts:import { legacyProgressionUrl } from "./support/legacyProgression";
-e2e/discovery3-no27-pesto-pollo.spec.ts:    await page.goto(legacyProgressionUrl());
-e2e/discovery3-no27-pesto-pollo.spec.ts:    await page.goto(legacyProgressionUrl());
-e2e/issue-758-shiso.spec.ts:import { legacyProgressionUrl } from "./support/legacyProgression";
-e2e/issue-758-shiso.spec.ts:  await page.goto(legacyProgressionUrl("/"));
-e2e/ingredient-shelf-inventory.spec.ts:import { legacyProgressionUrl } from "./support/legacyProgression";
-e2e/ingredient-shelf-inventory.spec.ts:  await page.goto(legacyProgressionUrl("/"));
-e2e/pan-switch-f4b.spec.ts:import { legacyProgressionUrl } from "./support/legacyProgression";
-e2e/pan-switch-f4b.spec.ts:  await page.goto(legacyProgressionUrl(`/${query}`));
-e2e/cheese-pool-s2b2-cut.spec.ts:import { legacyProgressionUrl } from "./support/legacyProgression";
-e2e/cheese-pool-s2b2-cut.spec.ts:  await page.goto(legacyProgressionUrl(`/?cheese=${query}&cheesePx=62`));
-e2e/b23.spec.ts:import { legacyProgressionUrl } from "./support/legacyProgression";
-e2e/b23.spec.ts:  await page.goto(legacyProgressionUrl("/"));
-e2e/save-forward-compat-3-4b.spec.ts:import { legacyProgressionUrl } from "./support/legacyProgression";
-e2e/save-forward-compat-3-4b.spec.ts:  await page.goto(legacyProgressionUrl("/"));
-e2e/cheese-pool-s2b-capture.spec.ts:import { legacyProgressionUrl } from "./support/legacyProgression";
-e2e/cheese-pool-s2b-capture.spec.ts:  await page.goto(legacyProgressionUrl(`/?cheese=${mode}`));
-e2e/discovery3-oracle-neutralization.spec.ts:import { legacyProgressionUrl } from "./support/legacyProgression";
-e2e/discovery3-oracle-neutralization.spec.ts:  await page.goto(legacyProgressionUrl());
-e2e/b16.spec.ts:import { legacyProgressionUrl } from "./support/legacyProgression";
-e2e/b16.spec.ts:  await page.goto(legacyProgressionUrl("/"));
-e2e/b20a.spec.ts:import { legacyProgressionUrl } from "./support/legacyProgression";
-e2e/b20a.spec.ts:  await page.goto(legacyProgressionUrl("/"));
-e2e/order-board.spec.ts:import { LEGACY_PROGRESSION_QUERY } from "./support/legacyProgression";
-e2e/expansion-batch7a.spec.ts:import { legacyProgressionUrl } from "./support/legacyProgression";
-e2e/expansion-batch7a.spec.ts:  await page.goto(legacyProgressionUrl("/"));
-e2e/dex-silhouette-422.spec.ts:import { legacyProgressionUrl } from "./support/legacyProgression";
-e2e/dex-silhouette-422.spec.ts:  await page.goto(legacyProgressionUrl());
-e2e/discovery-recipe-discovery-s0.spec.ts:import { legacyProgressionUrl } from "./support/legacyProgression";
-e2e/discovery-recipe-discovery-s0.spec.ts:  await page.goto(legacyProgressionUrl());
-e2e/discovery-recipe-discovery-s0.spec.ts:  await page.goto(legacyProgressionUrl());
-e2e/batch6-pr3-star-notice.spec.ts:import { legacyProgressionUrl } from "./support/legacyProgression";
-e2e/batch6-pr3-star-notice.spec.ts:  await page.goto(legacyProgressionUrl(`/${query}`));
-e2e/research-ux-phase1.spec.ts:import { legacyProgressionUrl } from "./support/legacyProgression";
-e2e/research-ux-phase1.spec.ts:  await page.goto(legacyProgressionUrl("/"));
-e2e/research-ux-phase1.spec.ts:  await page.goto(legacyProgressionUrl("/"));
-e2e/new-sauces-u2.spec.ts:import { legacyProgressionUrl } from "./support/legacyProgression";
-e2e/new-sauces-u2.spec.ts:    await page.goto(legacyProgressionUrl("/"));
-e2e/new-sauces-u2.spec.ts:    await page.goto(legacyProgressionUrl("/"));
-e2e/save-dinner-records-dm4-2.spec.ts:import { legacyProgressionUrl } from "./support/legacyProgression";
-e2e/save-dinner-records-dm4-2.spec.ts:  await page.goto(legacyProgressionUrl());
-e2e/save-dinner-records-dm4-2.spec.ts:  await page.goto(legacyProgressionUrl());
-e2e/support/legacyProgression.ts:export function legacyProgressionUrl(path = "/") {
-e2e/support/familyTray.ts:import { legacyProgressionUrl } from "./legacyProgression";
-e2e/support/familyTray.ts:  await page.goto(legacyProgressionUrl());
-e2e/making-ui-1screen.spec.ts:import { legacyProgressionUrl } from "./support/legacyProgression";
-e2e/making-ui-1screen.spec.ts:  await page.goto(legacyProgressionUrl("/"));
-e2e/making-ui-1screen.spec.ts:    await page.goto(legacyProgressionUrl("/"));
-e2e/b21.spec.ts:import { legacyProgressionUrl } from "./support/legacyProgression";
-e2e/b21.spec.ts:  await page.goto(legacyProgressionUrl("/"));
-e2e/discovery-research-dex.spec.ts:import { legacyProgressionUrl } from "./support/legacyProgression";
-e2e/discovery-research-dex.spec.ts:  await page.goto(legacyProgressionUrl());
-e2e/t25.spec.ts:import { legacyProgressionUrl } from "./support/legacyProgression";
-e2e/t25.spec.ts:  await page.goto(legacyProgressionUrl("/"));
-e2e/ingredient-icons-417-phase1-2.spec.ts:import { legacyProgressionUrl } from "./support/legacyProgression";
-e2e/ingredient-icons-417-phase1-2.spec.ts:  await page.goto(legacyProgressionUrl(root));
-e2e/discovery-result-dex-link-457.spec.ts:import { legacyProgressionUrl } from "./support/legacyProgression";
-e2e/discovery-result-dex-link-457.spec.ts:  await page.goto(legacyProgressionUrl());
-e2e/discovery-hint5-ladder.spec.ts:import { legacyProgressionUrl } from "./support/legacyProgression";
-e2e/discovery-hint5-ladder.spec.ts:  await page.goto(legacyProgressionUrl());
-e2e/canvas-mozzarella-optin-486.spec.ts:import { legacyProgressionUrl } from "./support/legacyProgression";
-e2e/canvas-mozzarella-optin-486.spec.ts:  await page.goto(legacyProgressionUrl(`/${query}`));
-e2e/canvas-mozzarella-optin-486.spec.ts:    await page.goto(legacyProgressionUrl("/"));
-e2e/canvas-mozzarella-optin-486.spec.ts:    await page.goto(legacyProgressionUrl("/?cheeseCanvas=1"));
-e2e/t24.spec.ts:import { legacyProgressionUrl } from "./support/legacyProgression";
-e2e/t24.spec.ts:  await page.goto(legacyProgressionUrl("/"));
-e2e/original-result-duplicate-notice.spec.ts:import { legacyProgressionUrl } from "./support/legacyProgression";
-e2e/original-result-duplicate-notice.spec.ts:  await page.goto(legacyProgressionUrl("/"));
-e2e/progression2-p3-3-onboarding.spec.ts:import { legacyProgressionUrl } from "./support/legacyProgression";
-e2e/progression2-p3-3-onboarding.spec.ts:  await page.goto(legacyProgressionUrl());
-e2e/progression2-p3-3-onboarding.spec.ts:    await page.goto(legacyProgressionUrl());
-e2e/new-bbq.spec.ts:import { legacyProgressionUrl } from "./support/legacyProgression";
-e2e/new-bbq.spec.ts:    await page.goto(legacyProgressionUrl("/"));
-e2e/new-bbq.spec.ts:    await page.goto(legacyProgressionUrl("/"));
-e2e/tq-1d-no-sauce.spec.ts:import { legacyProgressionUrl } from "./support/legacyProgression";
-e2e/tq-1d-no-sauce.spec.ts:  await page.goto(legacyProgressionUrl("/"));
-e2e/pilot-e-ingredient-icons.spec.ts:import { legacyProgressionUrl } from "./support/legacyProgression";
-e2e/pilot-e-ingredient-icons.spec.ts:    await page.goto(legacyProgressionUrl("/"));
-e2e/dinner-mission.spec.ts:import { LEGACY_PROGRESSION_QUERY } from "./support/legacyProgression";
-e2e/late4.spec.ts:import { legacyProgressionUrl } from "./support/legacyProgression";
-e2e/late4.spec.ts:      await page.goto(legacyProgressionUrl("/"));
-e2e/late4.spec.ts:    await page.goto(legacyProgressionUrl("/"));
-e2e/shop-research-points-3c.spec.ts:import { LEGACY_PROGRESSION_QUERY } from "./support/legacyProgression";
-e2e/completion-gate-partial-quantity.spec.ts:import { legacyProgressionUrl } from "./support/legacyProgression";
-e2e/completion-gate-partial-quantity.spec.ts:    await page.goto(legacyProgressionUrl("/"));
-e2e/new-sauces-a.spec.ts:import { legacyProgressionUrl } from "./support/legacyProgression";
-e2e/new-sauces-a.spec.ts:    await page.goto(legacyProgressionUrl("/"));
-e2e/new-sauces-a.spec.ts:    await page.goto(legacyProgressionUrl("/"));
-e2e/shop-stage-3b.spec.ts:import { LEGACY_PROGRESSION_QUERY } from "./support/legacyProgression";
-e2e/shop-buttons-sticky-tabs-455.spec.ts:import { legacyProgressionUrl } from "./support/legacyProgression";
-e2e/shop-buttons-sticky-tabs-455.spec.ts:  await page.goto(legacyProgressionUrl("/"));
-e2e/free-cooking-phase3-2.spec.ts:import { legacyProgressionUrl } from "./support/legacyProgression";
-e2e/free-cooking-phase3-2.spec.ts:  await page.goto(legacyProgressionUrl());
-e2e/discovery3-notebook-n1.spec.ts:import { legacyProgressionUrl } from "./support/legacyProgression";
-e2e/discovery3-notebook-n1.spec.ts:  await page.goto(legacyProgressionUrl());
-e2e/stage-size-stability.spec.ts:import { legacyProgressionUrl } from "./support/legacyProgression";
-e2e/stage-size-stability.spec.ts:  await page.goto(legacyProgressionUrl("/"));
-e2e/stage-size-stability.spec.ts:    await page.goto(legacyProgressionUrl("/?dinnerDuration=900"));
-e2e/shop-locked-422.spec.ts:import { legacyProgressionUrl } from "./support/legacyProgression";
-e2e/shop-locked-422.spec.ts:  await page.goto(legacyProgressionUrl());
-e2e/expansion2-wave2.spec.ts:import { legacyProgressionUrl } from "./support/legacyProgression";
-e2e/expansion2-wave2.spec.ts:  await page.goto(legacyProgressionUrl("/"));
-e2e/discovery3-ip1-open-pool-nav.spec.ts:import { legacyProgressionUrl } from "./support/legacyProgression";
-e2e/discovery3-ip1-open-pool-nav.spec.ts:  await page.goto(legacyProgressionUrl());
-e2e/failed-hint-676.spec.ts:import { legacyProgressionUrl } from "./support/legacyProgression";
-e2e/failed-hint-676.spec.ts:  await page.goto(legacyProgressionUrl("/"));
-e2e/pizza-cutting-phase4b.spec.ts:import { legacyProgressionUrl } from "./support/legacyProgression";
-e2e/pizza-cutting-phase4b.spec.ts:    await page.goto(legacyProgressionUrl("/")); がゼロ |
-| 4-1c |  と  の legacy 起動 | shop の起動に置換（セーブ seed は shop の評判・メニューを含む形に） | すべての e2e の入口 | 置換後に全 e2e（Chromium、WebKit 390×844 / 360×800、Layout Contract Gate）が通ること |
-| 4-1d | （ で legacy に入ること、Preview/DEV キーを読まないことの検査） |  が無視されて shop で起動する検査に書き換え（1-1c）。無指定・未知値・旧セーブの検査は残す | 本番ビルドの起動 | 本番ビルドを配信して実行（Phase 4 設計 §5 の入口） |
+| 4-1a | `src/test/legacyProgression.ts` | 4-3 の付け替え・削除がすべて済んだ後に削除 | なし | `grep -r "legacyProgression" src` がゼロ |
+| 4-1b | `e2e/support/legacyProgression.ts`（`LEGACY_PROGRESSION_QUERY`、`legacyProgressionUrl`） | 4-4 の付け替え後に削除 | なし | `grep -r "legacyProgression" e2e` がゼロ |
+| 4-1c | `e2e/gestures.ts:466,588,665,788,874,916` と `e2e/support/familyTray.ts:51` の legacy 起動 | shop の起動に置換（セーブ seed は shop の評判・メニューを含む形に） | すべての e2e の入口 | 置換後に全 e2e（Chromium、WebKit 390×844 / 360×800、Layout Contract Gate）が通ること |
+| 4-1d | `e2e-production/progression-startup.spec.ts`（`?progression=legacy` で legacy に入ること、Preview/DEV キーを読まないことの検査） | `?progression=legacy` が無視されて shop で起動する検査に書き換え（1-1c）。無指定・未知値・旧セーブの検査は残す | 本番ビルドの起動 | 本番ビルドを配信して実行（Phase 4 設計 §5 の入口） |
 
 ### 4-2. 切替の仕組みそのものを検証するテスト（削除）
 
 | # | 対象 | 撤去内容 | 残す検証 |
 |---|---|---|---|
-| 4-2a |  | 削除 | — |
-| 4-2b |  | 削除（ の等価性） | — |
-| 4-2c | 、、、、 | 削除（「legacy では shop の機能が動かない」ことの対照） | 対応する shop 側テストは残す |
-| 4-2d |  | 一部残す：起点モードのない v1 ジャーナル・ のジャーナルを読めること（§6 K4 の決定に従う） | 旧ジャーナルの読込 |
-| 4-2e |  の進行モデルのキー検査部分 | 該当ケースだけ削除 | 他の Preview キーの隔離検査 |
-| 4-2f |  の  のケース | 1-1e の決定に従う | 表の完備・単調性の検査 |
+| 4-2a | `src/logic/progression/progressionModelFlag.test.ts` | 削除 | — |
+| 4-2b | `src/logic/progression/progressionModel.legacyEquivalence.test.ts` | 削除（`LEGACY_PROGRESSION` の等価性） | — |
+| 4-2c | `src/state/gameReducer.progressionFlagOff.test.ts`、`gameReducer.shop{Progress,Service,Practice}.flagOff.test.ts`、`gameReducer.shop{ResearchPoints3c,Hints3d}.legacy.test.ts`、`gameReducer.orderBoard.legacy.test.ts`、`src/components/shopModelUi.phase{2b,3a,3b,3c}.legacy.test.tsx` | 削除（「legacy では shop の機能が動かない」ことの対照） | 対応する shop 側テストは残す |
+| 4-2d | `src/state/pendingRound.modeSwitch.test.ts` | 一部残す：起点モードのない v1 ジャーナル・`originMode: "legacy"` のジャーナルを読めること（§6 K4 の決定に従う） | 旧ジャーナルの読込 |
+| 4-2e | `src/preview/previewIsolation.gate.test.ts` の進行モデルのキー検査部分 | 該当ケースだけ削除 | 他の Preview キーの隔離検査 |
+| 4-2f | `src/logic/progression/reputationTable.gate.test.ts` の `canEnableShopProgression` のケース | 1-1e の決定に従う | 表の完備・単調性の検査 |
+
+名前に `flagOff` を含むが進行モデルと無関係なもの（**対象外**）：`src/logic/prep/prepIngredient.flagOff.test.ts`、`src/logic/steam/steamIngredient.flagOff.test.ts`（調理工程の本番フラグ）。`src/state/persistence.legacyPantry.test.ts` は旧セーブの食材庫キーの互換検査なので**残す**（§7-A）。
+
+### 4-3. Vitest（legacy 固定 170 ファイル）の仕分け
+
+（実測中。結果が出たらここに記入する。）
 
 ### 4-4. e2e の一覧（初回仕分け）
 
 直接 legacy を指定している spec のうち、shop の対照も持つもの（legacy のケースだけ削除し、ファイルは残す）：
-、、、、、、、、
+`e2e/order-board.spec.ts`、`e2e/shop-catalog-3a.spec.ts`、`e2e/shop-hints-3d.spec.ts`、`e2e/shop-practice-2b.spec.ts`、`e2e/shop-research-points-3c.spec.ts`、`e2e/shop-service-orders-2a.spec.ts`、`e2e/shop-stage-3b.spec.ts`、`e2e/discovery-hint-sheet.spec.ts`、`e2e/layout-contract.spec.ts`
 
 legacy 専用の画面・処理を検証している spec（2-x・3-x の撤去と一緒に削除候補）：
-- 旧生地 UI（2-7）：、、、、、（いずれも起動ヘルパー経由。Dough 2.0 で同等の検証があるかを撤去 PR で照合）
-- Pitz のヒント購入・Hint 5.0（3-3）：、、、（後者は購入済みヒントの保存互換を含むので、保存部分は §7-A に移す）
-- 発見数ラダー・★ゲート（3-1・3-2）：、、、、
-- 旧 HOME 導線（2-1）：、
+- 旧生地 UI（2-7）：`e2e/square-dough-b.spec.ts`、`square-dough-corners.spec.ts`、`square-dough-diag.spec.ts`、`square-dough-touch.spec.ts`、`square-dough-visual.spec.ts`、`dough-size-status-474.spec.ts`（いずれも起動ヘルパー経由。Dough 2.0 で同等の検証があるかを撤去 PR で照合）
+- Pitz のヒント購入・Hint 5.0（3-3）：`e2e/discovery-hint5-ladder.spec.ts`、`hint5-preview.spec.ts`、`discovery-dex-hint.spec.ts`、`discovery-hint-facts-save.spec.ts`（後者は購入済みヒントの保存互換を含むので、保存部分は §7-A に移す）
+- 発見数ラダー・★ゲート（3-1・3-2）：`e2e/progression2-discovery-ladder.spec.ts`、`batch6-pr3-star-notice.spec.ts`、`batch6-pr3-hv.spec.ts`、`dev-state-star-presets.spec.ts`、`shop-locked-422.spec.ts`
+- 旧 HOME 導線（2-1）：`e2e/progression2-p3-3-onboarding.spec.ts`、`home-research-entry-parity.spec.ts`
 
-上記以外（コンテンツ列車 〜・・・・・ 等、調理・焼成・カット・結果画面・Lunch Rush・Dinner・セーブ系）は、**検証内容がモデル非依存で入口だけ legacy** の見込みが高い。4-1c の起動ヘルパー置換後に shop で実行し、通らないものだけ個別に仕分ける（→ §6 K10）。
+上記以外（コンテンツ列車 `b11`〜`b23b`・`t24`・`t25*`・`expansion*`・`new-sauces-*`・`late4` 等、調理・焼成・カット・結果画面・Lunch Rush・Dinner・セーブ系）は、**検証内容がモデル非依存で入口だけ legacy** の見込みが高い。4-1c の起動ヘルパー置換後に shop で実行し、通らないものだけ個別に仕分ける（→ §6 K10）。
 
 <details><summary>e2e：直接 legacy を指定する spec（114 本）</summary>
 
-- 
-- 
-- 
-- 
-- 
-- 
-- 
-- 
-- 
-- 
-- 
-- 
-- 
-- 
-- 
-- 
-- 
-- 
-- 
-- 
-- 
-- 
-- 
-- 
-- 
-- 
-- 
-- 
-- 
-- 
-- 
-- 
-- 
-- 
-- 
-- 
-- 
-- 
-- 
-- 
-- 
-- 
-- 
-- 
-- 
-- 
-- 
-- 
-- 
-- 
-- 
-- 
-- 
-- 
-- 
-- 
-- 
-- 
-- 
-- 
-- 
-- 
-- 
-- 
-- 
-- 
-- 
-- 
-- 
-- 
-- 
-- 
-- 
-- 
-- 
-- 
-- 
-- 
-- 
-- 
-- 
-- 
-- 
-- 
-- 
-- 
-- 
-- 
-- 
-- 
-- 
-- 
-- 
-- 
-- 
-- 
-- 
-- 
-- 
-- 
-- 
-- 
-- 
-- 
-- 
-- 
-- 
-- 
-- 
-- 
-- 
-- 
-- 
-- 
+- `e2e/b11-s1.spec.ts`
+- `e2e/b12.spec.ts`
+- `e2e/b15.spec.ts`
+- `e2e/b16.spec.ts`
+- `e2e/b17.spec.ts`
+- `e2e/b18-hv-preview.spec.ts`
+- `e2e/b18.spec.ts`
+- `e2e/b19.spec.ts`
+- `e2e/b20a.spec.ts`
+- `e2e/b21.spec.ts`
+- `e2e/b22.spec.ts`
+- `e2e/b23.spec.ts`
+- `e2e/b23b.spec.ts`
+- `e2e/batch12-supreme-norma.spec.ts`
+- `e2e/batch13-potato-mayo.spec.ts`
+- `e2e/batch14-moussaka.spec.ts`
+- `e2e/batch6-pr3-hv.spec.ts`
+- `e2e/batch6-pr3-star-notice.spec.ts`
+- `e2e/canvas-mozzarella-optin-486.spec.ts`
+- `e2e/changelog.spec.ts`
+- `e2e/cheese-pool-s2b-capture.spec.ts`
+- `e2e/cheese-pool-s2b-perf.spec.ts`
+- `e2e/cheese-pool-s2b2-cut.spec.ts`
+- `e2e/cheese-pool-s2b2-video.spec.ts`
+- `e2e/completion-gate-partial-quantity.spec.ts`
+- `e2e/contract-2-1-final.spec.ts`
+- `e2e/cooking-prep.spec.ts`
+- `e2e/cooking-sear-hv.spec.ts`
+- `e2e/dev-state-star-presets.spec.ts`
+- `e2e/dex-silhouette-422.spec.ts`
+- `e2e/dinner-mission.spec.ts`
+- `e2e/dinner-settlement-dm4-3.spec.ts`
+- `e2e/discovery-dex-aggregated.spec.ts`
+- `e2e/discovery-dex-hint.spec.ts`
+- `e2e/discovery-hint-facts-save.spec.ts`
+- `e2e/discovery-hint-sheet.spec.ts`
+- `e2e/discovery-hint5-ladder.spec.ts`
+- `e2e/discovery-inspector-scroll.spec.ts`
+- `e2e/discovery-near-miss-result.spec.ts`
+- `e2e/discovery-recipe-discovery-s0.spec.ts`
+- `e2e/discovery-research-choice.spec.ts`
+- `e2e/discovery-research-dex.spec.ts`
+- `e2e/discovery-research-result.spec.ts`
+- `e2e/discovery-research-rows.spec.ts`
+- `e2e/discovery-research-target.spec.ts`
+- `e2e/discovery-result-dex-link-457.spec.ts`
+- `e2e/discovery3-ip1-open-pool-nav.spec.ts`
+- `e2e/discovery3-no27-pesto-pollo.spec.ts`
+- `e2e/discovery3-notebook-n1.spec.ts`
+- `e2e/discovery3-oracle-neutralization.spec.ts`
+- `e2e/discovery3-pool2-production.spec.ts`
+- `e2e/dough-kind-chips-p2.spec.ts`
+- `e2e/dynamic-cooking-steps.spec.ts`
+- `e2e/expansion-batch10-pr1.spec.ts`
+- `e2e/expansion-batch7a.spec.ts`
+- `e2e/expansion-batch8a.spec.ts`
+- `e2e/expansion-batch8b.spec.ts`
+- `e2e/expansion1-pesto-gamberi.spec.ts`
+- `e2e/expansion2-wave2.spec.ts`
+- `e2e/expansion3-pesto-trapanese.spec.ts`
+- `e2e/failed-hint-676.spec.ts`
+- `e2e/free-cooking-phase3-2.spec.ts`
+- `e2e/held-journal-discard.spec.ts`
+- `e2e/herb-glyphs-417.spec.ts`
+- `e2e/hint5-preview.spec.ts`
+- `e2e/home-research-entry-parity.spec.ts`
+- `e2e/ingredient-icons-417-phase1-2.spec.ts`
+- `e2e/ingredient-shelf-inventory.spec.ts`
+- `e2e/ingredient-shelf-shop.spec.ts`
+- `e2e/issue-733-icons.spec.ts`
+- `e2e/issue-758-shiso.spec.ts`
+- `e2e/late4.spec.ts`
+- `e2e/layout-contract.spec.ts`
+- `e2e/lunch-rush-material-shortage.spec.ts`
+- `e2e/lunch-rush-r8-restore.spec.ts`
+- `e2e/lunch-rush-result-ranking-phase4.spec.ts`
+- `e2e/making-ui-1screen.spec.ts`
+- `e2e/new-bbq.spec.ts`
+- `e2e/new-sauces-a.spec.ts`
+- `e2e/new-sauces-b1.spec.ts`
+- `e2e/new-sauces-u1.spec.ts`
+- `e2e/new-sauces-u2.spec.ts`
+- `e2e/new-sauces-u3.spec.ts`
+- `e2e/order-board.spec.ts`
+- `e2e/original-result-duplicate-notice.spec.ts`
+- `e2e/pan-switch-f4b.spec.ts`
+- `e2e/pilot-e-ingredient-icons.spec.ts`
+- `e2e/pizza-cutting-phase4b.spec.ts`
+- `e2e/progression2-discovery-ladder.spec.ts`
+- `e2e/progression2-p3-3-onboarding.spec.ts`
+- `e2e/r8-hv.spec.ts`
+- `e2e/r8-pending-round.spec.ts`
+- `e2e/research-failed-trial.spec.ts`
+- `e2e/research-stable-identity.spec.ts`
+- `e2e/research-stock-blocked-378.spec.ts`
+- `e2e/research-ux-phase1.spec.ts`
+- `e2e/save-dinner-records-dm4-2.spec.ts`
+- `e2e/save-forward-compat-3-4b.spec.ts`
+- `e2e/save-protection-pr2.spec.ts`
+- `e2e/shop-buttons-sticky-tabs-455.spec.ts`
+- `e2e/shop-catalog-3a.spec.ts`
+- `e2e/shop-hints-3d.spec.ts`
+- `e2e/shop-locked-422.spec.ts`
+- `e2e/shop-practice-2b.spec.ts`
+- `e2e/shop-research-points-3c.spec.ts`
+- `e2e/shop-service-orders-2a.spec.ts`
+- `e2e/shop-stage-3b.spec.ts`
+- `e2e/stage-size-stability.spec.ts`
+- `e2e/t24.spec.ts`
+- `e2e/t25.spec.ts`
+- `e2e/t25i7-yogurt-gestures.spec.ts`
+- `e2e/t25i7.spec.ts`
+- `e2e/tq-1d-no-sauce.spec.ts`
+- `e2e/viewport-1screen.spec.ts`
 
 </details>
 
 <details><summary>e2e：起動ヘルパー経由で legacy になる spec（36 本）</summary>
 
-- 
-- 
-- 
-- 
-- 
-- 
-- 
-- 
-- 
-- 
-- 
-- 
-- 
-- 
-- 
-- 
-- 
-- 
-- 
-- 
-- 
-- 
-- 
-- 
-- 
-- 
-- 
-- 
-- 
-- 
-- 
-- 
-- 
-- 
-- 
-- 
+- `e2e/bake-free-just-520.spec.ts`
+- `e2e/bake-one-way.spec.ts`
+- `e2e/cooking-sear-pill-position.spec.ts`
+- `e2e/cooking-sear.spec.ts`
+- `e2e/cooking-tray-family-expanded.spec.ts`
+- `e2e/cooking-tray-family-row-stable.spec.ts`
+- `e2e/cut-home-leave-confirm.spec.ts`
+- `e2e/cut-skip-failed-bake.spec.ts`
+- `e2e/cut-topping-reach-s3.spec.ts`
+- `e2e/dough-size-status-474.spec.ts`
+- `e2e/expansion-grandma.spec.ts`
+- `e2e/family-layout-contract.spec.ts`
+- `e2e/finished-pizza-visual-2.0.spec.ts`
+- `e2e/free-finish-e3b.spec.ts`
+- `e2e/gestures-helper.spec.ts`
+- `e2e/pinsa-oval-dough.spec.ts`
+- `e2e/result-1screen-2.0.spec.ts`
+- `e2e/result-detail-bar-overlap-423.spec.ts`
+- `e2e/result-scale-514.spec.ts`
+- `e2e/sauce-edge-475.spec.ts`
+- `e2e/sauce-gauge-489.spec.ts`
+- `e2e/sauce-layers-b2.spec.ts`
+- `e2e/sauce-oil-over-519.spec.ts`
+- `e2e/sauce-staging-defer.spec.ts`
+- `e2e/square-dough-b.spec.ts`
+- `e2e/square-dough-corners.spec.ts`
+- `e2e/square-dough-diag.spec.ts`
+- `e2e/square-dough-touch.spec.ts`
+- `e2e/square-dough-visual.spec.ts`
+- `e2e/square-pizza-bake-d2b1.spec.ts`
+- `e2e/square-pizza-cooking-d2a2.spec.ts`
+- `e2e/square-pizza-dough-side-d2b2.spec.ts`
+- `e2e/timing-transparency.spec.ts`
+- `e2e/topping-size-final-compare.spec.ts`
+- `e2e/topping-size-s2b1-compare.spec.ts`
+- `e2e/undo-placement-449.spec.ts`
 
 </details>
