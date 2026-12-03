@@ -1,7 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import { enterBakePaused, completeDoughStep, landNeedleAndTakeOut, paintSauceRing, tapDoughPercent } from "./gestures";
 import { base, HAND_ON_OWNED, SAVE_KEY } from "./support/familyTray";
-import { startTargetlessFreeCook } from "./support/startFreeCook";
+import { pickResearchTargetIfPrompted, startTargetlessFreeCook } from "./support/startFreeCook";
 
 /**
  * FINISH FIN-E3b (Issue #608 / #294): the Free Cooking 仕上げ step on the real app at 390x844 and 360x800 (Chromium and WebKit projects).
@@ -23,6 +23,7 @@ async function boot(page: Page, query: string, owned: readonly string[] | null) 
   await page.waitForSelector(".app-frame");
   await startTargetlessFreeCook(page);
   await page.waitForSelector(".pizza-stage");
+  await pickResearchTargetIfPrompted(page);
 }
 
 /** A margherita-shaped Free pizza (the starter trio), up to the 焼く tap. */

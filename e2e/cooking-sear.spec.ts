@@ -1,7 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import { completeDoughStep, tapDoughPercent } from "./gestures";
 import { base, HAND_ON_OWNED, SAVE_KEY } from "./support/familyTray";
-import { startTargetlessFreeCook } from "./support/startFreeCook";
+import { pickResearchTargetIfPrompted, startTargetlessFreeCook } from "./support/startFreeCook";
 
 /**
  * Cooking Sear Phase 1 (#724, 焼き目をつける・長押し炙り): the optional sausage sear in the TOPPING step, on both authority viewports (390x844, 360x800).
@@ -23,6 +23,7 @@ async function toTopping(page: Page, query: string) {
   await page.waitForSelector(".app-frame");
   await startTargetlessFreeCook(page);
   await page.waitForSelector(".pizza-stage");
+  await pickResearchTargetIfPrompted(page);
   await completeDoughStep(page);
   for (let i = 0; i < 3; i += 1) await page.getByRole("button", { name: /次へ/ }).click();
   await expect(page.getByTestId("prepare-dock")).toBeVisible();
@@ -109,10 +110,23 @@ test.describe("Cooking Sear: the long press", () => {
 
     const stage = (await rect(page, ".pizza-stage"))!;
     const p = (await rect(page, ".cooking-sear-pill"))!;
-    expect(p.h).toBeGreaterThanOrEqual(44);
-    expect(Math.abs(stage.b - 18 - p.b)).toBeLessThanOrEqual(1);
     const dough = (await rect(page, ".pizza-dough"))!;
-    expect(p.t).toBeGreaterThan(dough.b); // never touching the dough
+    const placement = await pill(page).getAttribute("data-placement");
+    expect(p.h).toBeGreaterThanOrEqual(44);
+    if (placement === "corner") {
+      // Short stage with the Menu Development target card + 2-row family tray: SearLayer moves the pill to the bottom-right corner outside the round dough.
+      expect(p.h).toBeGreaterThanOrEqual(52);
+      expect(Math.abs(stage.b - 8 - p.b)).toBeLessThanOrEqual(1);
+      const cx = (dough.l + dough.r) / 2;
+      const cy = (dough.t + dough.b) / 2;
+      const r = Math.min(dough.w, dough.h) / 2;
+      const nx = Math.min(Math.max(cx, p.l), p.r);
+      const ny = Math.min(Math.max(cy, p.t), p.b);
+      expect(Math.hypot(nx - cx, ny - cy) - r).toBeGreaterThan(0); // never touching the round dough
+    } else {
+      expect(Math.abs(stage.b - 18 - p.b)).toBeLessThanOrEqual(1);
+      expect(p.t).toBeGreaterThan(dough.b); // never touching the dough
+    }
     await shot(page, "01-pill");
 
     await tapDoughPercent(page, 38, 48);
