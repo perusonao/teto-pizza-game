@@ -353,7 +353,8 @@ export function HomeScreen({
            only the emphasis moves (メニュー開発 becomes primary); the four slots never move. Legacy keeps the block below (Q12). */
         <div className="home-cta-row home-cta-row--grid" data-testid="home-actions">
           <button type="button" className="cta-button cta-button--primary cta-button--home home-action--order" onClick={onTakeOrder}>
-            {"\u{1F9FE}"} 注文を受ける
+            <span className="home-action__icon" aria-hidden="true">{"\u{1F9FE}"}</span>{" "}
+            <span className="home-action__label">注文を受ける</span>
           </button>
           {onStartFreeCook && (
             <button
@@ -365,7 +366,8 @@ export function HomeScreen({
               }
               onClick={onStartFreeCook}
             >
-              {"\u{1F3A8}"} メニュー開発
+              <span className="home-action__icon" aria-hidden="true">{"\u{1F3A8}"}</span>{" "}
+              <span className="home-action__label">メニュー開発</span>
             </button>
           )}
           <button
@@ -374,7 +376,8 @@ export function HomeScreen({
             onClick={onOpenShop}
             data-testid="home-action-shop"
           >
-            {"\u{1F6D2}"} 市場
+            <span className="home-action__icon" aria-hidden="true">{"\u{1F6D2}"}</span>{" "}
+            <span className="home-action__label">市場</span>
           </button>
           <button
             type="button"
@@ -383,7 +386,8 @@ export function HomeScreen({
             disabled={lunchRushLocked || lunchRushNoCookable}
             aria-disabled={lunchRushLocked || lunchRushNoCookable}
           >
-            {"\u{23F1}\u{FE0F}"} ランチラッシュ
+            <span className="home-action__icon" aria-hidden="true">{"\u{23F1}\u{FE0F}"}</span>{" "}
+            <span className="home-action__label">ランチラッシュ</span>
           </button>
           {lunchRushLocked && (
             <p className="home-lunch-rush-hint">
