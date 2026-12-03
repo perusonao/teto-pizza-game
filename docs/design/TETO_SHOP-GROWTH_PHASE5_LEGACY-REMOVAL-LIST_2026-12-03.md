@@ -21,9 +21,9 @@
 | §2 ② legacy 専用の画面・導線 | 完了 |
 | §3 ③ legacy 専用の状態・進行ロジック | 未着手 |
 | §4 ④ legacy 専用のテスト・フィクスチャ | 途中（4-3 Vitest の実測待ち） |
-| §5 ⑤ 文言・ドキュメント | 未着手 |
-| §6 要確認 | 未着手 |
-| §7 共通のデグレ確認（セーブ互換を含む） | 未着手 |
+| §5 ⑤ 文言・ドキュメント | 完了 |
+| §6 要確認 | 完了（K1〜K13） |
+| §7 共通のデグレ確認（セーブ互換を含む） | 完了 |
 
 ## 読み方
 
@@ -313,3 +313,134 @@ legacy 専用の画面・処理を検証している spec（2-x・3-x の撤去�
 - `e2e/undo-placement-449.spec.ts`
 
 </details>
+
+## 5. カテゴリ⑤ legacy 前提の文言・ドキュメント
+
+### 5-1. `shopCopy(legacy, shop)` の畳み込み（51 か所、1-2f と同じ PR）
+
+`shopCopy(a, b)` を `b` に置き換えると、`a`（legacy の文言）がコードから消える。表示は変わらない。
+
+| ファイル | 件数 | 主な legacy 文言（消えるもの） |
+|---|---|---|
+| `src/components/ResultPanel.tsx` | 12（＋`SHOP_COPY_ACTIVE` 1：`:325`「別のピザを作る」） | 「NEW PIZZA!」「を発見しました！」「初回発見ボーナス」「（発見済み）」「…作ると「発見」＆Pitzがもらえるよ。」（`:500–503`） |
+| `src/screens/HomeScreen.tsx` | 7 | 「レシピ発見」「まず1枚ピザを発見しよう」「発見で解放」「発見数」 |
+| `src/screens/DinnerMissionScreen.tsx` | 7 | 「レシピ発見の進み具合」「種類」「コンプリート」「発見すると解放！」 |
+| `src/components/DexOverlay.tsx` | 5 | 図鑑の発見表記 |
+| `src/screens/PizzaSelectScreen.tsx` | 5（＋`SHOP_COPY_ACTIVE` 1：`:209`） | 「作るピザを選ぼう！」「レシピ発見へ」 |
+| `src/components/HintSheet.tsx` | 2 | 「まだ発見できるピザがあるよ！」「レシピ発見を試してみよう」 |
+| `src/components/anonymousLockHints.ts` | 2 | 発見表記 |
+| `src/state/homeBubble.ts` | 2 | 発見表記 |
+| `src/state/roundNoticeCopy.ts` | 2 | 発見表記 |
+| `src/screens/GameScreen.tsx` | 2 | 「レシピ発見の試作」 |
+| `src/components/ShopOverlay.tsx` | 1 | 「レシピ発見で使ってみよう」 |
+| `src/components/trialNotebookCopy.ts` | 1 | 発見表記 |
+
+デグレ確認：文言を固定している shop 側テスト（`shopModelUi.phase*.test.tsx`、`DexOverlay.p7.test.tsx`、Result 系）が無修正で通ること。§7-F。
+
+### 5-2. legacy の枝と一緒に消える文言
+
+§2 の各項目の削除で消える（個別の作業は不要）：`ShopOverlay.tsx:259,266–268,273`（「あと○つ発見で…」「⭐あと○個で…」「新しいピザを発見すると…」）、`HomeScreen.tsx` 旧 CTA（「🍕 ピザを作る」）、`DexOverlay.tsx` の `chapter.titleJa`（「第○章」）、`GameScreen.tsx:286` の旧生地文「四隅まで伸ばして、厚みをそろえよう」と `DOUGH_SIZE_STATUS_TEXT`、`HintSheet.tsx` の `SELECTABLE_COPY` / `HINT5_COPY`（「以前のヒント」「これまでにわかったこと」を含む。→ §6 K7）。
+
+### 5-3. shop でも表示されうる legacy 前提の文言（`shopCopy` を通っていないもの）
+
+**要確認**（→ §6 K12）。撤去ではなく文言変更になり、表示が変わるので HV 対象。
+
+| 箇所 | 文言 | 気になる点 |
+|---|---|---|
+| `src/components/HintSheet.tsx:87–88,92` | 「ホームのお店で、新しい材料をチェックしてみよう。」「ホームのお店で、持っている材料を補充しよう。」 | shop の HOME では「市場」表記 |
+| `src/components/HintSheet.tsx:102–103` | 「ピザ図鑑コンプリート！」「ぜんぶのピザを見つけたよ。」 | shop の「メニュー完成」表記と不一致 |
+| `src/logic/discovery/hintSteps.ts:48` | 「今の材料で、まだ見つけていないピザが作れそう！」 | 発見表記 |
+| `src/state/roundNoticeCopy.ts:158` | 「破棄すると、そのピザの登録（発見・ベスト・Pitz）は行われません。」 | 評判・研究ポイントに触れていない |
+| `src/logic/resultBreakdownSections.ts:230` | 既定ラベル「初回発見ボーナス」 | 呼び出し側は shop の文言を渡しているので、既定値の扱いだけ |
+| `src/state/pizzaSelect.ts:106–107,135`、`recipeChapters.ts` の章名 | 「第1章」「第2章」 | 2-12 の削除対象に含まれるものと、shop の段階名で上書きされるものの区別 |
+
+### 5-4. コード内コメント
+
+`legacy:` / `Legacy:` / 「legacy では」で始まる注記は、1-2・3-x の畳み込みと同じ PR で整理する（動作に影響しない）。`grep -rn -i "legacy" src --include=*.ts --include=*.tsx` で 60 余りのファイルが出るが、**進行モデルと無関係な "legacy" が多数ある**ので機械的に消さないこと：
+- 対象外の例：`src/logic/panProfile/legacyAdapter.ts`・`runtimeCompatibility.ts`（パンの旧プロファイル）、`src/logic/scoringV2/toLegacyScoreBreakdown.ts`（Scoring 2.0 の旧形式出力）、`src/logic/discovery/hintFactMigration.ts`（旧ヒント記録の読み替え。shop が使う）、`src/state/persistence.ts`（旧セーブ形式の互換）、`src/shared/*`、`src/logic/cheesePool.ts`。
+
+### 5-5. ドキュメント
+
+| # | 対象 | 対応 |
+|---|---|---|
+| 5-5a | `docs/PROJECT_HANDOFF.md` | Phase 5 完了時に addendum を追加（撤去範囲、`?progression=legacy` の終了、ロールバック手段の変化 → §6 K11）。過去の addendum は書き換えない |
+| 5-5b | `docs/design/TETO_SHOP-GROWTH_PHASE4_SWITCH_DESIGN_2026-11-28.md` §0-1・§2・§6 | 「Phase 5 まで維持」「定数を戻すロールバック」が終了したことを冒頭に追記（本文は記録として残す） |
+| 5-5c | `docs/design/TETO_SHOP-GROWTH_R4_DISCOVERY-DEPENDENCY_READTHROUGH_2026-11-26.md`（「legacy 限定」の行） | 撤去済み／残置（K9 の決定）を追記 |
+| 5-5d | `docs/design/TETO_SHOP-GROWTH-RESTRUCTURE_PHASE0-1_DESIGN_2026-11-25.md` §6 Q11 | 「一覧表の Owner 承認」の記録先として本書と撤去 PR を追記 |
+| 5-5e | `docs/reports/TETO_DOUGH-SHAPING-2.0_IMPL-S1S2_Result.md`「legacy の扱いと Phase 5」 | 2-7 の実施結果を追記 |
+| 5-5f | `tools/train-kit/README.md`、`tools/train-kit/templates/e2e.spec.ts.tmpl` | テンプレートは `page.goto("/")`（＝現在は shop）で起動しつつ、図鑑の数を全レシピ数（`CATALOG_COUNTS.recipes`）で照合するなど legacy 前提。既存の生成済み spec（`e2e/b23.spec.ts`・`t25.spec.ts` 等）は Phase 4 の有効化コミット `e9e4e8f` で legacy 指定に書き換えられている。→ §6 K10 |
+| 5-5g | `CLAUDE.md`、`AGENTS.md`、`README.md`、`docs/decisions/TETO_HUMAN-VERIFICATION-POLICY.md` | legacy／進行モデル切替の記述なし（確認済み）。変更不要 |
+| 5-5h | `src/data/changelog.ts`（プレイヤー向け更新情報。「レシピ発見アップデート」など） | 過去の告知なので書き換えない。Phase 5 は表示上の変更がない想定なので新しい告知も不要（表示が変わる K12 を実施する場合は別途判断） |
+| 5-5i | `docs/reports/**` の過去の Result Report | 書き換えない（当時の記録） |
+
+## 6. 要確認（推測で確定させない項目）
+
+| # | 論点 | 理由 | 選択肢（判断材料） |
+|---|---|---|---|
+| K1 | shop の準備条件が満たされないときの扱い | 現在は `canEnableShopProgression()` が偽なら legacy に退避し（`progressionModelFlag.ts:55`）、`SHOP_PROGRESSION` も表が未完なら `LEGACY_PROGRESSION` を返す（`progressionModel.ts:134–136`）。`activeShopCatalog()` には `MENU_CATALOG` が空のときの暫定カタログ（`shopProgression.ts:79–92`）、`shopReputationStatus` には `null` 経路がある。legacy を消すと退避先がなくなる | (a) 実行時の退避をやめ、`reputationTable.gate.test.ts` などの CI ゲートで「表と採用カタログが完備」を保証する（暫定カタログと `null` 経路も削除）、(b) 退避経路だけ残す。いずれも本番の現行データでは条件は常に真 |
+| K2 | Preview／DEV の選択キー `teto-pizza-preview-progression-model`・`teto.dev.progressionModel` | 1-1b・1-1d で読まなくなる。利用者の `localStorage` に残る（セーブとは別キー） | (a) 放置（読まれないだけ）、(b) 起動時に削除。**本番セーブキー `teto-pizza-save-v1` には触れない** |
+| K3 | `activeProgressionModel()` という間接参照を残すか | port（`ProgressionModel` インターフェース）は 1 実装になる | (a) インターフェースと関数を残し `SHOP_PROGRESSION` を返すだけにする（差分最小）、(b) 呼び出し元を直接参照へ置換（差分大、`gameReducer.ts` は HOT ファイル） |
+| K4 | **legacy 起点の R8 ジャーナルの精算** | 既存セーブに「v1（起点モードなし）」または「v2 で `originMode: "legacy"`」の未完ラウンドが残っていると、現在は legacy の規則で精算する（`pendingRoundSettle.ts:44`、`startup.ts:37–40`）。切替（2026-11-28）前に焼いて終える前に閉じたプレイヤー、切替後に `?progression=legacy` で遊んだプレイヤーに残りうる | (a) shop の規則で精算する（その 1 ラウンドの報酬が変わる：例えば Pizza Select の legacy ラウンドが練習扱いで無報酬になる）、(b) 既存の保留扱い（`held`）にして既存の「破棄」導線（`App.heldJournalDiscard`）に乗せる、(c) legacy の精算に必要な最小限だけ残す。Phase 4 設計 §2 の「元のモードのルールで精算する」決定との整合を Owner が判断 |
+| K5 | `legacyRecipeChapter` の扱い | shop も採用外レシピの章（`progressionModel.ts:118` の `?? legacyRecipeChapter`）と暫定カタログ（`shopProgression.ts:66–70`）で使う。`recipeChapter(recipe, ladder)` はカタログ検査（`catalogComposition.test.ts`、train-kit）でも使われる | (a) 名前を変えて残す（例：価格帯に基づく章）、(b) 採用外レシピの章を不要にして削除（K1 で暫定カタログを消す場合） |
+| K6 | 生地の文 `DOUGH_HINT` / `DOUGH_HINT_EXPLICIT` | ゲーム状態（`state.hint`）に入る legacy の文で、shop は表示時に `dough2HintText` で差し替えている（`GameScreen.tsx:279–284,1338`）。発生源を差し替えると R8 ジャーナル・保存との関係を確認する必要がある | (a) 発生源を shop の文に変える、(b) 表示時差し替えのまま残す |
+| K7 | Pitz ヒントの処理と旧ヒントの表示 | 購入（3-3）は shop で到達不能。一方、旧購入記録は shop のヒント盤が `legacyHintMapping`・`parseHintFactId` で読む。HintSheet の「以前のヒント」「これまでにわかったこと」アーカイブは shop では描かれていない見込み（`shopBody` 時は Selectable/Hint 5.0 の枝に入らない）が、実機で未確認 | 撤去 PR で、購入済みヒントを持つ旧セーブを shop で開き、ヒント盤・図鑑に旧ヒントがどう出るかを確認してから、純関数モジュール単位の残置／削除を決める |
+| K8 | 開発・HV 用ツールの legacy 前提部分 | `src/dev/discoveryProgressionModel.ts`・`DiscoveryProgressionInspector.tsx`、`src/devtools/stateModel.ts`・`starStates.ts`・`presets.ts`・`StateEditor.tsx`、`src/preview/hvSeeds.ts`・`b18HvSeeds.ts`、`src/logic/economySimulation.ts`・`testSupport/*EconomySim.ts` が発見数・★ゲート・`resolveShopEntitlement` を前提にしている。本番バンドル外 | 削除するか、shop 版に作り直すか（HV seed は今後の HV で使うかどうか） |
+| K9 | データ項目 `ladderCredit`・`starGates`・`LATE_ENTITLEMENT_FLOORS` と `DISCOVERY_LADDER` | R4 読み替え表で「価格順・legacy 回帰・Phase 5 撤去判断のため残す」。shop の入荷順は `DISCOVERY_LADDER` の順を使う（`shopProgression.ts:211–216,224–240`）。`ladderCredit` は train-kit の入力・Owner 判断項目（`tools/train-kit/README.md:13,66,73`）で、#780 のコンテンツ列車に影響 | (a) データは残し、legacy の読み手だけ消す、(b) `ladderCredit`・`starGates` をデータ・train-kit から外す（列車の手順変更を伴う） |
+| K10 | e2e の起動ヘルパーと train-kit の E2E テンプレート | 150 本の e2e が legacy 起動。テンプレート（5-5f）は shop 既定で起動しつつ legacy 前提の照合を持つので、**次のコンテンツ列車の生成 E2E が shop で失敗する可能性がある**（未検証） | 起動ヘルパー置換を Phase 5 の最初の PR にするか、列車側で先に直すか。生成 E2E を shop で 1 本試走して確かめる |
+| K11 | ロールバック手段の消滅 | Phase 4 のロールバックは「既定定数を legacy に戻す revert」（Phase 4 設計 §6）。Phase 5 後はこの手段がなく、戻すには撤去 PR 自体の revert が要る | Owner の受け入れ確認。撤去前の最後のコミット（例：撤去 PR の親）を記録しておくか |
+| K12 | shop でも出る legacy 前提の文言（5-3） | 撤去ではなく文言の変更になり、表示が変わる（HV 対象） | Phase 5 に含めるか、別 Issue にするか |
+| K13 | legacy だけが書いていたセーブ項目 | `starterGrantClaimedRecipeIds`（EP4 退役済み、`persistence.ts:180`）、`discoveryHintPurchases`（Hint 2.0 のレベル台帳、shop は読むだけ）。書き手が消える | **不変事項に従い、保存キー・スキーマ・項目は変えない**（読み込み・保持のみ続ける）ことを推奨。消去や移行を行わないことの確認 |
+
+## 7. 共通のデグレ確認
+
+撤去 PR ごとに、該当する項目を実施する。**§7-A はすべての撤去 PR で必須。**
+
+### 7-A（必須）既存セーブ `teto-pizza-save-v1` の読込
+
+撤去前のビルド（`main`）で作った、または既存テストの fixture から作ったセーブを、撤去後のビルドで読み込み、次を確認する。
+
+| ケース | セーブの内容 | 期待 |
+|---|---|---|
+| A1 | 切替前の legacy セーブ（`shopProgress` なし、発見・★・Pitz・在庫・入荷済み材料あり） | 起動できる。評判 0 から。図鑑の発見記録、Pitz 残高、在庫、入荷済み材料（`unlockedForShopIngredientIds`）、所持材料が減らない。リセットされない |
+| A2 | 切替後の shop セーブ（`shopProgress`・注文ボードあり） | 評判・研究ポイント・判明待ち・支払済み・注文ボードがそのまま |
+| A3 | 購入済みヒントを持つセーブ（`discoveryHintPurchases`・`discoveryHintFacts`） | 記録が保持され、shop のヒント盤で判明済みとして扱われる（K7） |
+| A4 | 特別注文の記録（`clears: 1, firstClearRewarded: false` の未払い記録、支払済み記録、破損記録） | 未払いは次の成功で初回額、支払済みは再挑戦額。破損はブロック。Phase 4 設計 §4 の受入例と同じ |
+| A5 | R8 ジャーナル（v1・v2 legacy・v2 shop、pending・settled、held） | K4 の決定どおりに精算または保留される。二重精算しない。保存テキストを書き換えない（held） |
+| A6 | 旧形式・未知形式・旧食材庫キー | `persistence.compat*.test.ts`、`persistence.legacyPantry.test.ts`、`save-forward-compat-3-4b.spec.ts` が通る |
+| A7 | 保存キー | 書き込み先が `teto-pizza-save-v1`（Preview は `teto-pizza-preview-save-v1`）のまま。新しいキーを作らない |
+
+方法：`src/state/persistence.*.test.ts`・`pendingRound*.test.ts`・`App.saveProtectionUi.test.tsx` などの既存テスト、e2e `save-protection-pr2.spec.ts`・`r8-pending-round.spec.ts`・`held-journal-discard.spec.ts`・`save-dinner-records-dm4-2.spec.ts`、加えて**本番ビルドを配信して旧セーブを置いた別プロファイルで起動**（Phase 4 設計 §5 の本番ビルド入口）。
+
+### 7-B 本番ビルドの起動
+
+`e2e-production/progression-startup.spec.ts`（4-1d で書き換え後）：無指定・`?progression=legacy`・`?progression=shop`・未知値で shop の HOME。Preview/DEV キーを読み書きしない。
+
+### 7-C 注文の一巡
+
+HOME →「注文を受ける」→ 注文ボード → 調理 → 提供 → 結果で Pitz・評判・段階係数・条件ボーナス → 再起動で保持。練習（Pizza Select・もう一度つくる）は無報酬。
+
+### 7-D メニュー開発
+
+Free Cooking で採用品に一致 → メニュー入り＋ボーナス（+50 Pitz・評判 +3）・研究ポイント。段階が未開放なら判明待ち、HOME 到達で精算。採用外・失敗の扱い。
+
+### 7-E 特別注文（Dinner）・Lunch Rush
+
+特別注文のロック、メニュー・在庫ガード、初回精算と判明の別精算、再挑戦、時間切れ。Lunch Rush の候補と報酬（評判なし）。
+
+### 7-F 画面（HV）
+
+UI に差分が出る PR（§2・5-3）は Human Verification Policy に従う：390×844 の動画（リポジトリにはコミットしない）と、前後スクリーンショット（`docs/reports/screenshots/<task-name>/`）。対象画面：HOME、図鑑、市場、ヒントシート、結果、Pizza Select、特別注文、生地工程。
+
+### 7-G テストスイート全体
+
+`npm run typecheck`、`npm run lint`、`npm run build`、Vitest 全体（3 シャード）、Chromium e2e、WebKit 390×844 / 360×800、Layout Contract Gate。**テストの削除・スキップ・緩和で通さない**（Epic #901 ガード）。④で削除するテストは Q11 の一覧表で Owner 承認済みのものだけ。
+
+## 8. 撤去 PR の分け方（案）
+
+依存の順。`gameReducer.ts` は HOT ファイルなので Epic #901 で claim とマージ順を管理する。
+
+1. **テスト基盤の付け替え**（コード無変更）：e2e 起動ヘルパー（4-1c）と train-kit テンプレート（K10）を shop にし、4-3「そのまま通る」Vitest の legacy 固定を外す。ここで shop での全テストの緑を確保する。
+2. **切替の仕組みの撤去**（§1、4-2、4-1）：K1・K2・K3・K4 の決定が前提。
+3. **legacy 専用の状態・ロジックの撤去**（§3）と対応テスト（4-3 の削除・書き換え）：K5・K7・K8・K9 の決定が前提。
+4. **legacy 専用の画面・文言の撤去**（§2、5-1、5-2）：UI 差分なしを前後スクリーンショットで確認。2-7（旧生地 UI）は K6 と合わせて別 PR でもよい。
+5. **ドキュメント**（5-5）と、実施する場合は K12 の文言変更（HV 対象）。
