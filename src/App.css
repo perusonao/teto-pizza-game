@@ -9959,6 +9959,189 @@ p.hint-sheet__step {
   }
 }
 
+/*
+ * Issue #982 画面3: 注文が 1〜2 件（メニュー 3 品未満）のとき、空いた枠を案内パネルで埋める。カードと同じ列に並び、
+ * 残りの高さを等分して、最後のカード→ランクバーの間に何もない空白を残さない。
+ */
+/* 空き枠があるときは本物のカードを内容の高さに留め（内側に間延びした余白を作らない）、残りを空き枠が受け持つ。 */
+.order-board__cards--partial .board-order-card {
+  flex: 0 0 auto;
+}
+
+.board-empty-slot {
+  flex: 1 1 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  padding: 8px 16px;
+  overflow: hidden;
+  border-radius: 18px;
+  border: 2px dashed rgba(107, 66, 38, 0.26);
+  background: rgba(255, 253, 247, 0.6);
+  color: #7a4d28;
+  text-align: center;
+}
+
+.board-empty-slot__icon {
+  font-size: 26px;
+  line-height: 1;
+  opacity: 0.85;
+}
+
+.board-empty-slot__title {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 800;
+  line-height: 1.3;
+  color: var(--teto-ink-brown);
+}
+
+.board-empty-slot__text {
+  margin: 0;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.board-empty-slot__text--sub {
+  margin-top: 4px;
+  font-weight: 800;
+  color: var(--teto-ink-brown);
+}
+
+@media (max-height: 810px), (max-width: 370px) {
+  .board-empty-slot {
+    border-radius: 15px;
+    padding: 6px 12px;
+  }
+}
+
+/*
+ * Issue #982 画面3（Owner 実機確認）: 縦の短い画面（375×667・ホーム画面起動の iPhone など）では 3 枚目のカード下部
+ * （条件・報酬・ボタン）がランクバーに隠れていた。高さ基準でカード内の余白・行間・アイコンを詰め、3 枚＋スクロールなしを保つ。
+ * 幅基準のルール（上の max-width: 370px）とは独立。390×844 / 360×800 には効かない。
+ */
+@media (max-height: 740px) {
+  .order-board__body {
+    gap: 4px;
+    padding: 5px 10px 5px;
+  }
+
+  .order-board__lead {
+    font-size: 11.5px;
+    line-height: 1.2;
+  }
+
+  .order-board__cards {
+    gap: 5px;
+  }
+
+  .board-order-card {
+    gap: 2px;
+    padding: 4px 10px 5px;
+    border-radius: 14px;
+  }
+
+  .board-order-card__head {
+    gap: 8px;
+  }
+
+  .board-order-card__head .pizza-thumbnail {
+    width: 32px;
+    height: 32px;
+    --thumb-piece-scale: 0.19;
+  }
+
+  .board-order-card__title {
+    flex-direction: row;
+    align-items: baseline;
+    flex-wrap: wrap;
+    column-gap: 8px;
+    row-gap: 0;
+  }
+
+  .board-order-card__name {
+    font-size: 14.5px;
+  }
+
+  .board-order-card__stage {
+    font-size: 10.5px;
+  }
+
+  .board-order-card__avatar {
+    width: 28px;
+    height: 28px;
+  }
+
+  .board-order-card__customer-name {
+    bottom: -3px;
+    font-size: 8.5px;
+  }
+
+  .board-order-card__line {
+    font-size: 11px;
+    line-height: 1.22;
+  }
+
+  .board-order-card__ingredients {
+    gap: 2px 4px;
+  }
+
+  .board-order-card__ingredient {
+    font-size: 10.5px;
+    line-height: 1.25;
+    padding: 1px 6px;
+  }
+
+  .board-order-card__condition {
+    font-size: 10.5px;
+    line-height: 1.22;
+    padding: 1px 6px;
+    border-radius: 7px;
+  }
+
+  .board-order-card__reward {
+    font-size: 12.5px;
+  }
+
+  .board-order-card__shortage-text {
+    font-size: 10.5px;
+    line-height: 1.2;
+  }
+
+  .board-order-card__cta {
+    min-height: 38px;
+    padding: 3px 12px;
+    font-size: 12.5px;
+  }
+
+  .board-empty-slot {
+    gap: 2px;
+    padding: 4px 12px;
+    border-radius: 14px;
+  }
+
+  .board-empty-slot__icon {
+    font-size: 20px;
+  }
+
+  .board-empty-slot__title {
+    font-size: 13px;
+  }
+
+  .board-empty-slot__text {
+    font-size: 11px;
+    line-height: 1.3;
+  }
+
+  .order-board__rank-bar {
+    padding: 5px 12px calc(5px + env(safe-area-inset-bottom, 0px));
+  }
+}
+
 .shop-overlay__order-need {
   margin: 0 0 8px;
   font-size: 12.5px;
