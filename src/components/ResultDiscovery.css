@@ -16,15 +16,22 @@
   padding: 4px 16px 4px;
 }
 
-/* No event slot: give leftover space to the hero pizza (§4.2: up to 200px at 390, 172px at 360). */
+/* No event slot: give leftover space to the hero pizza (§4.2: up to 200px at 390, 172px at 360).
+   Keep height scoped to :not(.pizza-dough--oval) so Pinsa oval dough keeps App.css's 3:2 aspect ratio. */
 .game-screen:has(> .result-panel--discovery) > .pizza-stage--result .pizza-dough {
   width: min(56vw, 200px);
+}
+
+.game-screen:has(> .result-panel--discovery) > .pizza-stage--result .pizza-dough:not(.pizza-dough--oval) {
   height: min(56vw, 200px);
 }
 
 /* With event slot (promotion / material arrival): shrink pizza into §4.1 budget (<= 176px at 390). */
 .game-screen:has(> .result-panel--discovery-has-event) > .pizza-stage--result .pizza-dough {
   width: min(48vw, 176px);
+}
+
+.game-screen:has(> .result-panel--discovery-has-event) > .pizza-stage--result .pizza-dough:not(.pizza-dough--oval) {
   height: min(48vw, 176px);
 }
 
@@ -294,11 +301,17 @@
 
   .game-screen:has(> .result-panel--discovery) > .pizza-stage--result .pizza-dough {
     width: min(50vw, 172px);
+  }
+
+  .game-screen:has(> .result-panel--discovery) > .pizza-stage--result .pizza-dough:not(.pizza-dough--oval) {
     height: min(50vw, 172px);
   }
 
   .game-screen:has(> .result-panel--discovery-has-event) > .pizza-stage--result .pizza-dough {
     width: min(44vw, 152px);
+  }
+
+  .game-screen:has(> .result-panel--discovery-has-event) > .pizza-stage--result .pizza-dough:not(.pizza-dough--oval) {
     height: min(44vw, 152px);
   }
 
@@ -388,9 +401,13 @@
   padding: 4px 16px 6px;
 }
 
-/* S2 has no stars/Dex/event slot, so give hero pizza the §4.2 expanded budget (<= 200px at 390, <= 172px at 360). */
+/* S2 has no stars/Dex/event slot, so give hero pizza the §4.2 expanded budget (<= 200px at 390, <= 172px at 360).
+   Keep height scoped to :not(.pizza-dough--oval) so Pinsa oval dough keeps App.css's 3:2 aspect ratio. */
 .game-screen:has(> .result-panel--s2) > .pizza-stage--result .pizza-dough {
   width: min(56vw, 200px);
+}
+
+.game-screen:has(> .result-panel--s2) > .pizza-stage--result .pizza-dough:not(.pizza-dough--oval) {
   height: min(56vw, 200px);
 }
 
@@ -713,11 +730,17 @@
 
 .game-screen:has(> .result-panel--identified) > .pizza-stage--result .pizza-dough {
   width: min(56vw, 200px);
+}
+
+.game-screen:has(> .result-panel--identified) > .pizza-stage--result .pizza-dough:not(.pizza-dough--oval) {
   height: min(56vw, 200px);
 }
 
 .game-screen:has(> .result-panel--identified-has-event) > .pizza-stage--result .pizza-dough {
   width: min(48vw, 176px);
+}
+
+.game-screen:has(> .result-panel--identified-has-event) > .pizza-stage--result .pizza-dough:not(.pizza-dough--oval) {
   height: min(48vw, 176px);
 }
 
@@ -900,6 +923,9 @@
 
   .game-screen:has(> .result-panel--s2) > .pizza-stage--result .pizza-dough {
     width: min(50vw, 172px);
+  }
+
+  .game-screen:has(> .result-panel--s2) > .pizza-stage--result .pizza-dough:not(.pizza-dough--oval) {
     height: min(50vw, 172px);
   }
 
@@ -959,11 +985,17 @@
 
   .game-screen:has(> .result-panel--identified) > .pizza-stage--result .pizza-dough {
     width: min(50vw, 172px);
+  }
+
+  .game-screen:has(> .result-panel--identified) > .pizza-stage--result .pizza-dough:not(.pizza-dough--oval) {
     height: min(50vw, 172px);
   }
 
   .game-screen:has(> .result-panel--identified-has-event) > .pizza-stage--result .pizza-dough {
     width: min(44vw, 152px);
+  }
+
+  .game-screen:has(> .result-panel--identified-has-event) > .pizza-stage--result .pizza-dough:not(.pizza-dough--oval) {
     height: min(44vw, 152px);
   }
 

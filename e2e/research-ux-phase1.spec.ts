@@ -182,12 +182,14 @@ test("Research UX Phase 1: PREPARE guidance / notebook / hint label -> RESULT no
   await expect(bar(page).getByRole("button", { name: "ヒント" })).toBeEnabled(); // controls work again
   await expect(page.getByTestId("research-context")).toHaveCount(0);
 
-  // P1-e: RESULT note
+  // P1-e: RESULT note (Issue #956 O-6: moved inside the 「？」 help popover)
   await cookOriginalFromPrepare(page);
   const result = page.locator(".result-panel--original");
-  await expect(result).toContainText("試作結果とノートを見て、次に試す材料を考えてみよう。");
+  await result.getByTestId("original-help-btn").click();
+  await expect(result.getByTestId("original-help-popover")).toContainText("試作結果とノートを見て、次に試す材料を考えてみよう。");
   await expect(result).not.toContainText("ピザ図鑑のピザと同じ組み合わせ");
   expect(await result.innerText()).not.toMatch(ORACLE);
+  await result.getByTestId("original-help-btn").click();
   await expectNoOverflow(page, "RESULT");
   await shot(page, "p1-04-result");
 
@@ -213,8 +215,11 @@ test("Research UX Phase 1: last-stock retry has no ○× promise; targetless FRE
   await startResearch(page);
   await expectPrepareFits(page, "PREPARE before the last stock", PREPARE_GUIDANCE);
   await cookOriginalFromPrepare(page); // uses the one chicken
-  await expect(page.locator(".result-panel--original")).toContainText("試作結果とノートを見て");
-  await page.locator(".result-panel--original").getByRole("button", { name: "もう一度試す" }).click();
+  const resultCard = page.locator(".result-panel--original");
+  await resultCard.getByTestId("original-help-btn").click();
+  await expect(resultCard.getByTestId("original-help-popover")).toContainText("試作結果とノートを見て");
+  await resultCard.getByTestId("original-help-btn").click();
+  await resultCard.getByRole("button", { name: "もう一度試す" }).click();
   await expectPrepareFits(page, "PREPARE retry after the last stock", NOTEBOOK_GUIDANCE);
   await bar(page).getByRole("button", { name: "ヒント" }).click();
   expect(await page.locator("[data-hint-research]").innerText()).not.toMatch(/○|×/);

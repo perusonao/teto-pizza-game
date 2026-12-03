@@ -98,19 +98,22 @@ interface Metrics {
   liveRegionsInNotice: number;
   notice: { left: number; right: number; top: number; bottom: number; height: number } | null;
   p2Bottom: number | null;
-  noteTop: number | null;
+  terminalTop: number | null;
   primary: { top: number; bottom: number; height: number };
   secondary: { top: number; bottom: number; height: number };
   bar: { top: number; bottom: number };
-  reachable: { noticeBottom: number | null; noteBottom: number; barTop: number };
+  reachable: { noticeBottom: number | null; terminalBottom: number; barTop: number };
   scroll: { clientHeight: number; scrollHeight: number };
 }
 
 async function measure(page: Page): Promise<Metrics> {
   return page.evaluate((selector) => {
     const r = (el: Element | null) => (el ? el.getBoundingClientRect() : null);
+    const panel = document.querySelector(".result-panel--original")!;
     const notice = document.querySelector(selector);
-    const note = document.querySelector(".original-pizza__note")!;
+    // Issue #956 O-6 moved `.original-pizza__note` into the `？` popover; measure the terminal non-actions child of the card.
+    const contentChildren = [...panel.children].filter((el) => !el.classList.contains("result-panel__actions"));
+    const terminal = contentChildren[contentChildren.length - 1] ?? panel;
     const p2 = document.querySelector(".result-near-miss");
     const actions = document.querySelector(".result-panel__actions")!;
     const primary = r(document.querySelector(".result-panel__actions .cta-button--primary"))!;
@@ -118,7 +121,7 @@ async function measure(page: Page): Promise<Metrics> {
     // The RESULT scrolls inside `.game-screen` (overflow auto) while the action bar is fixed: scroll to the very end,
     // measure what is reachable above the bar, then restore.
     let scroller: HTMLElement = document.scrollingElement as HTMLElement;
-    for (let el = note.parentElement; el; el = el.parentElement) {
+    for (let el = panel.parentElement; el; el = el.parentElement) {
       const oy = getComputedStyle(el).overflowY;
       if ((oy === "auto" || oy === "scroll") && el.scrollHeight > 0) {
         scroller = el;
@@ -130,7 +133,7 @@ async function measure(page: Page): Promise<Metrics> {
     const barRect = actions.getBoundingClientRect();
     const reachable = {
       noticeBottom: notice ? notice.getBoundingClientRect().bottom : null,
-      noteBottom: note.getBoundingClientRect().bottom,
+      terminalBottom: terminal.getBoundingClientRect().bottom,
       barTop: barRect.top,
     };
     scroller.scrollTop = before;
@@ -141,7 +144,7 @@ async function measure(page: Page): Promise<Metrics> {
       liveRegionsInNotice: notice ? (notice.hasAttribute("aria-live") ? 1 : 0) + (notice.closest("[aria-live]") ? 1 : 0) : 0,
       notice: n ? { left: n.left, right: n.right, top: n.top, bottom: n.bottom, height: n.height } : null,
       p2Bottom: p2 ? p2.getBoundingClientRect().bottom : null,
-      noteTop: note.getBoundingClientRect().top,
+      terminalTop: terminal.getBoundingClientRect().top,
       primary: { top: primary.top, bottom: primary.bottom, height: primary.height },
       secondary: { top: secondary.top, bottom: secondary.bottom, height: secondary.height },
       bar: { top: barRect.top, bottom: barRect.bottom },
@@ -186,10 +189,10 @@ async function checkState(
       expect.soft(m.notice.height, `${where}: notice has a box`).toBeGreaterThan(0);
       expect.soft(m.liveRegionsInNotice, `${where}: no live region on or around the notice`).toBe(0);
       expect.soft(m.notice.top, `${where}: order P2 row -> notice`).toBeGreaterThanOrEqual((m.p2Bottom ?? 0) - 0.5);
-      expect.soft(m.noteTop ?? 0, `${where}: order notice -> note`).toBeGreaterThanOrEqual(m.notice.bottom - 0.5);
+      expect.soft(m.terminalTop ?? 0, `${where}: order notice -> terminal content`).toBeGreaterThanOrEqual(m.notice.bottom - 0.5);
       expect.soft(m.reachable.noticeBottom ?? 0, `${where}: notice reachable above the fixed action bar`).toBeLessThanOrEqual(m.reachable.barTop + 0.5);
     }
-    expect.soft(m.reachable.noteBottom, `${where}: content end reachable above the fixed action bar`).toBeLessThanOrEqual(m.reachable.barTop + 0.5);
+    expect.soft(m.reachable.terminalBottom, `${where}: content end reachable above the fixed action bar`).toBeLessThanOrEqual(m.reachable.barTop + 0.5);
     if ((FOUR as readonly string[]).includes(profile.id)) await capture(page, `${shot}-${profile.id}`);
   }
   await driver.apply(PROFILES.N390);
