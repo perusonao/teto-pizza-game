@@ -107,7 +107,7 @@ test.describe("Issue #215 Completion Gate partial-quantity", () => {
 
     await playMargherita(page, 1, FREE_COOK_BAKE_TARGET);
     await expect(page.locator(".discovered-banner--new-pizza")).toHaveText(/NEW PIZZA!.*マルゲリータを発見しました！/);
-    await expect(page.locator(".result-panel__quantity-note")).toHaveText(
+    await expect(page.getByTestId("score-breakdown-panel-notes")).toHaveText(
       "モッツァレラがお手本より少なめ（1個／お手本3個）",
     );
     expect(await starCount(page, ".result-panel__stars")).toBeLessThanOrEqual(3);

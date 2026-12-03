@@ -9,7 +9,7 @@ vi.mock("../logic/progression/progressionModelFlag", () => ({
   progressionModelId: () => "shop",
 }));
 
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { SHOP_MODEL_ACTIVE } from "../logic/progression/shopStatus";
 import type { ShopProgressState } from "../logic/progression/shopProgress";
 import { HomeScreen } from "../screens/HomeScreen";
@@ -110,9 +110,14 @@ describe("RESULT: this trial's +N and the balance, on every Free Cooking card", 
     expect(line).toHaveTextContent(NOT_YET);
   };
 
-  it("a matched trial (menu development)", () => {
+  it("a matched trial (menu development): concise chip on screen, balance and usage note in the 内訳 modal", () => {
     result({ freeCook: true, discovery: { kind: "NEW_DISCOVERY" } as never, justDiscovered: true, researchPointGain: GAIN });
-    expectLine();
+    expect(screen.getByTestId("result-research-points")).toHaveTextContent("研究 +2");
+    fireEvent.click(screen.getByTestId("score-breakdown-panel-details-btn"));
+    const row = screen.getByTestId("pitz-row-research-points");
+    expect(row).toHaveTextContent("研究ポイント");
+    expect(row).toHaveTextContent("+2（所持 9）");
+    expect(row).toHaveTextContent(NOT_YET);
   });
 
   it("an original pizza", () => {

@@ -187,8 +187,8 @@ test.describe("TQ-1D: Aussie and the Technique 「ソースなし」", () => {
     await expect(discovery).toBeVisible();
     await expect(discovery).toContainText(AUSSIE);
     await expect(page.locator("[data-technique-reveal]")).toHaveCount(0);
-    const barLabels = await page.locator(".score-bar__label").allTextContents();
-    expect(barLabels).toEqual(["具材", "配置", "焼き"]); // no ソース row, no zero-point sauce row
+    const barLabels = await page.locator(".score-breakdown-panel__label-text").allTextContents();
+    expect(barLabels).toEqual(["具材の数", "並べ方", "焼き"]); // no ソース row, no zero-point sauce row
     expect(await withoutTechniqueBlock(page)).not.toMatch(/ソース\s*[：:]?\s*なし|ソース不要/);
     await noOverflow(page, "NEW RECIPE");
     await capture(page, "tq1d-04-result-new-recipe-aussie", project);
@@ -240,7 +240,7 @@ test.describe("TQ-1D: Aussie and the Technique 「ソースなし」", () => {
       return t && r ? Boolean(t.compareDocumentPosition(r) & Node.DOCUMENT_POSITION_FOLLOWING) : null;
     });
     expect(order).toBe(true);
-    expect(await page.locator(".score-bar__label").allTextContents()).toEqual(["具材", "配置", "焼き"]);
+    expect(await page.locator(".score-breakdown-panel__label-text").allTextContents()).toEqual(["具材の数", "並べ方", "焼き"]);
     // The name appears only inside the technique stage; nowhere else on the result (no row, no line).
     expect(await withoutTechniqueBlock(page)).not.toMatch(/ソース\s*[：:]?\s*なし|ソース不要/);
     await noOverflow(page, "technique then recipe");

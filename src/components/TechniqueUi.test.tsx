@@ -94,9 +94,9 @@ describe("RESULT: the technique stage", () => {
       <ResultPanel {...baseResult} freeCook discovery={{ kind: "NEW_DISCOVERY", recipeId: "aussie", targetId: "aussie-pizzadb" }} techniqueReveal={null} />,
     );
     expect(container.textContent).not.toMatch(/ソース\s*[：:]\s*なし|ソースなし|ソース不要/);
-    // sauceScore null -> no sauce row at all (never a fabricated 0): the rows are 具材 / 配置 / 焼き only.
-    const labels = [...container.querySelectorAll(".score-bar__label")].map((e) => e.textContent);
-    expect(labels).toEqual(["具材", "配置", "焼き"]);
+    // sauceScore null -> no sauce row at all (never a fabricated 0): ScoreBreakdownPanel lists 具材の数 / 並べ方 / 焼き only.
+    const labels = [...container.querySelectorAll(".score-breakdown-panel__label-text")].map((e) => e.textContent);
+    expect(labels).toEqual(["具材の数", "並べ方", "焼き"]);
     expect(container.textContent).not.toContain(NAME);
   });
 });

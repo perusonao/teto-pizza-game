@@ -655,72 +655,80 @@ describe("W1-d: Discovery Result hierarchy", () => {
     return all.indexOf(document.querySelector(sel)!);
   };
 
-  it("orders name -> Dex registration -> ★ / Pitz -> material arrival (no bottom CTA bar)", () => {
+  it("Issue #956 PR-2: orders blessing -> ★/score -> Pitz chip -> Dex link -> event slot -> ScoreBreakdownPanel -> bottom CTAs", () => {
     renderDiscovery();
     const order = [
       ".discovered-banner--new-pizza",
-      ".dex-registration-row",
       ".result-panel__stars",
+      "[data-testid='result-pitz']",
+      ".dex-registration-row",
       ".material-unlock-notice",
+      "[data-testid='score-breakdown-panel']",
+      ".result-panel__actions",
     ].map(pos);
     expect(order.every((p) => p >= 0)).toBe(true);
     expect([...order].sort((a, b) => a - b)).toEqual(order);
     expect(document.querySelector(".discovered-banner--new-pizza")).toHaveTextContent("NEW PIZZA! ✨ ビスマルクを発見しました！");
-    expect(document.querySelector(".dex-registration-row")).toHaveTextContent("📖 ピザ図鑑に登録！ No.02（第1章 2/6）");
-    // ★ / score / Pitz on one line, first-discovery bonus named; no second Pitz headline.
-    expect(document.querySelector(".result-panel__headline")).toHaveTextContent("+156 Pitz（初回発見 +50）");
+    expect(document.querySelector(".dex-registration-row")).toHaveTextContent("📖 図鑑 No.02 に登録（第1章 2/6）");
+    // Total Pitz sits in the chip row; discovery bonus detail lives in the 「点数の内訳」 modal.
+    expect(screen.getByTestId("result-pitz")).toHaveTextContent("+156 Pitz");
     expect(document.querySelector(".pitz-credit-summary__headline")).toBeNull();
+    fireEvent.click(screen.getByTestId("score-breakdown-panel-details-btn"));
+    const dialog = screen.getByRole("dialog", { name: "点数の内訳" });
+    expect(within(dialog).getByText("初回発見ボーナス")).toBeInTheDocument();
+    expect(within(dialog).getByText("+50 Pitz")).toBeInTheDocument();
     // Teto's heading and the bake badge are left out of this variant only.
     expect(screen.queryByText("いいできばえだね！")).not.toBeInTheDocument();
     expect(document.querySelector(".result-panel__bake-badge")).toBeNull();
   });
 
-  it("#358: a NEW PIZZA result has no bottom CTA bar -- no 「もう一度試す」 / 「レシピを選んで作る」; 「📖 ピザ図鑑を見る」 stays on the registration row", async () => {
+  it("Issue #956 O-4: S1 removes 「もう一度試す」; whole Dex registration row opens the Dex; bottom bar keeps 「レシピを選んで作る」", async () => {
     const { onOpenDex } = renderDiscovery();
-    const dexCta = screen.getByRole("button", { name: /ピザ図鑑を見る/ });
-    expect(document.querySelector(".dex-registration-row")!.contains(dexCta)).toBe(true);
-    expect(document.querySelector(".result-panel__actions")).toBeNull();
+    const dexRow = screen.getByTestId("dex-registration-row");
+    expect(dexRow.tagName).toBe("BUTTON");
     expect(screen.queryByRole("button", { name: "もう一度試す" })).not.toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "レシピを選んで作る" })).not.toBeInTheDocument();
-    await userEvent.click(dexCta);
+    expect(screen.getByRole("button", { name: "レシピを選んで作る" })).toBeInTheDocument();
+    await userEvent.click(dexRow);
     expect(onOpenDex).toHaveBeenCalledTimes(1);
   });
 
-  it("#358 OD-358-4: with a new material the Shop has ONE CTA (the primary 「新しい食材を見る」); the notice keeps its message only", async () => {
+  it("#358 OD-358-4 / #956 §3.5: with a new material the Shop has ONE CTA (the primary 「新しい食材を見る」); the event slot is non-interactive (no arrow)", async () => {
     const { onOpenShop } = renderDiscovery({
       postDiscovery: { kind: "SHOP_NEW_MATERIAL", labelJa: "🛒 新しい食材を見る", directResearchId: null },
     });
     const notice = document.querySelector(".material-unlock-notice")!;
     expect(notice).toHaveTextContent("新しい材料が入荷：ベーコン");
+    expect(notice.tagName).not.toBe("BUTTON");
     expect(notice.querySelector("button")).toBeNull();
+    expect(notice.textContent).not.toContain("›");
     expect(screen.queryByRole("button", { name: /お店へ/ })).not.toBeInTheDocument();
     const shopButtons = screen.getAllByRole("button", { name: /新しい食材を見る/ });
     expect(shopButtons).toHaveLength(1);
     await userEvent.click(shopButtons[0]);
     expect(onOpenShop).toHaveBeenCalledTimes(1);
-    // #457: the primary stays the Shop; the Dex is a secondary link beside it (not a second primary).
-    const dexLink = screen.getByRole("button", { name: /ピザ図鑑を見る/ });
-    expect(dexLink).not.toHaveClass("dex-registration-row__cta--primary");
-    expect(document.querySelector(".dex-registration-row")!.contains(dexLink)).toBe(true);
-    expect(document.querySelectorAll(".dex-registration-row__cta--primary")).toHaveLength(1);
+    // Dex stays 1 tap away via the Dex registration row link.
+    expect(screen.getByTestId("dex-registration-row").tagName).toBe("BUTTON");
   });
 
-  it("#358: a different primary (次のピザを研究する) keeps the notice's own Shop link (a distinct destination, not a duplicate)", () => {
-    renderDiscovery({
+  it("#358 / #956 §3.5: a different primary (次のピザを研究する) keeps the material event slot interactive to open Shop", async () => {
+    const { onOpenShop } = renderDiscovery({
       postDiscovery: { kind: "RESEARCH_NEXT", labelJa: "🔎 次のピザを研究する", directResearchId: null },
       onResearchNext: vi.fn(),
     });
     expect(screen.getByRole("button", { name: /次のピザを研究する/ })).toBeInTheDocument();
-    expect(screen.getAllByRole("button", { name: /お店へ/ })).toHaveLength(1);
-    expect(document.querySelector(".result-panel__actions")).toBeNull();
+    const eventSlot = screen.getByTestId("result-event-slot");
+    expect(eventSlot.tagName).toBe("BUTTON");
+    expect(eventSlot).toHaveTextContent("新しい材料が入荷：ベーコン");
+    await userEvent.click(eventSlot);
+    expect(onOpenShop).toHaveBeenCalledTimes(1);
   });
 
-  it("OD-DISC-6: the material arrival stays generic (material names only) with its own Shop link", async () => {
+  it("OD-DISC-6: the material arrival stays generic (material names only) and opens Shop on tap", async () => {
     const { onOpenShop } = renderDiscovery();
     const notice = document.querySelector(".material-unlock-notice")!;
     expect(notice).toHaveTextContent("新しい材料が入荷：ベーコン");
     expect(notice).not.toHaveTextContent(/作れる|ピザ/);
-    await userEvent.click(screen.getByRole("button", { name: /お店へ/ }));
+    await userEvent.click(notice);
     expect(onOpenShop).toHaveBeenCalledTimes(1);
   });
 

@@ -253,7 +253,7 @@ describe("Issue #956 PR-2: Event slot (§3.5)", () => {
 
 describe("Issue #956 PR-2: Bottom CTAs (§7.2, O-4)", () => {
   it("never renders 「もう一度試す」 on S1 across all postDiscovery states", () => {
-    const cases: Parameters<typeof renderS1>[0]["postDiscovery"][] = [
+    const cases: Parameters<typeof ResultPanel>[0]["postDiscovery"][] = [
       { kind: "RESEARCH_NEXT", labelJa: "🔎 次のピザを研究する", directResearchId: "funghi" },
       { kind: "SHOP_NEW_MATERIAL", labelJa: "🛒 新しい食材を見る", directResearchId: null },
       { kind: "DEX", labelJa: "📖 ピザ図鑑を見る", directResearchId: null },

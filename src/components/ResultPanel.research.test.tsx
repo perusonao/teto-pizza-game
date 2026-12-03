@@ -153,8 +153,8 @@ describe("post-discovery primary CTA on a NEW_DISCOVERY result", () => {
     const one = discovered(postDiscoveryPrimary({ researchableEntryIds: ["e1"], newMaterialAvailable: true }));
     fireEvent.click(screen.getByRole("button", { name: "🔎 次のピザを研究する" }));
     expect(one.onResearchNext).toHaveBeenCalledWith("e1");
-    // #457: the Dex link is a secondary beside the primary, never the primary itself.
-    expect(screen.getByRole("button", { name: "📖 ピザ図鑑を見る" })).toBeInTheDocument();
+    // Issue #956 O-4: the Dex link is the registration row itself (1 tap away, not a second primary).
+    expect(screen.getByTestId("dex-registration-row").tagName).toBe("BUTTON");
     const many = discovered(postDiscoveryPrimary({ researchableEntryIds: ["e1", "e2"], newMaterialAvailable: false }));
     fireEvent.click(screen.getByRole("button", { name: "🔎 次のピザを選んで研究する" }));
     expect(many.onResearchNext).toHaveBeenCalledWith(null);
@@ -166,40 +166,39 @@ describe("post-discovery primary CTA on a NEW_DISCOVERY result", () => {
     expect(cb.onOpenShop).toHaveBeenCalledTimes(1);
   });
 
-  it("#457: with a Shop / Research primary the Dex link is added beside it and opens the Dex", () => {
+  it("#457 / #956 O-4: with a Shop / Research primary the Dex registration row itself opens the Dex", () => {
     for (const input of [
       { researchableEntryIds: [], newMaterialAvailable: true },
       { researchableEntryIds: ["e1"], newMaterialAvailable: false },
       { researchableEntryIds: ["e1", "e2"], newMaterialAvailable: false },
     ]) {
       const cb = discovered(postDiscoveryPrimary(input));
-      const row = document.querySelector(".dex-registration-row")!;
-      const dex = screen.getAllByRole("button", { name: "📖 ピザ図鑑を見る" });
-      expect(dex).toHaveLength(1);
-      expect(row.contains(dex[0])).toBe(true);
-      expect(dex[0]).not.toHaveClass("dex-registration-row__cta--primary");
-      fireEvent.click(dex[0]);
+      const dexRow = screen.getByTestId("dex-registration-row");
+      expect(dexRow.tagName).toBe("BUTTON");
+      expect(dexRow).not.toHaveClass("cta-button--primary");
+      fireEvent.click(dexRow);
       expect(cb.onOpenDex).toHaveBeenCalledTimes(1);
       expect(cb.onOpenShop).not.toHaveBeenCalled();
       expect(cb.onResearchNext).not.toHaveBeenCalled();
     }
   });
 
-  it("H: neither -> 「ピザ図鑑を見る」 opens the Dex", () => {
+  it("H: neither -> the Dex registration row opens the Dex (and no 「もう一度試す」)", () => {
     const cb = discovered(postDiscoveryPrimary({ researchableEntryIds: [], newMaterialAvailable: false }));
-    fireEvent.click(screen.getByRole("button", { name: "📖 ピザ図鑑を見る" }));
+    fireEvent.click(screen.getByTestId("dex-registration-row"));
     expect(cb.onOpenDex).toHaveBeenCalledTimes(1);
+    expect(screen.queryByRole("button", { name: "もう一度試す" })).toBeNull();
   });
 
-  it("no count / remaining wording on any of the three", () => {
+  it("no count / remaining wording on any of the three primary CTAs", () => {
     for (const p of [
       postDiscoveryPrimary({ researchableEntryIds: ["e1", "e2"], newMaterialAvailable: false }),
       postDiscoveryPrimary({ researchableEntryIds: [], newMaterialAvailable: true }),
       postDiscoveryPrimary({ researchableEntryIds: [], newMaterialAvailable: false }),
     ]) {
       discovered(p);
-      const row = document.querySelector(".dex-registration-row__cta") as HTMLElement;
-      expect(row.textContent).not.toMatch(/[0-9０-９]|残り|あと|全部|すべて/);
+      const primary = document.querySelector(".result-panel__actions .cta-button--primary") as HTMLElement;
+      expect(primary.textContent).not.toMatch(/[0-9０-９]|残り|あと|全部|すべて/);
     }
   });
 });
