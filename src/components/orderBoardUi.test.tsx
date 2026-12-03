@@ -2,6 +2,7 @@ import "@testing-library/jest-dom/vitest";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { STARTER_INGREDIENT_IDS } from "../data/ingredients";
+import { orderCustomerForRecipe } from "../data/orderCustomers";
 import type { RecipeId } from "../data/recipes";
 import { applyPitzCredit } from "../logic/pitzReward";
 import { OrderBoardScreen } from "../screens/OrderBoardScreen";
@@ -103,14 +104,27 @@ describe("OrderBoardScreen", () => {
 
   it("Issue #964: 報酬は 1 行向けの短縮表記（約 100 Pitz）で、各カードにお客さんの顔が表示される", () => {
     const cards = board();
-    const customerKeys = cards.map((c) => {
+    for (const c of cards) {
       const img = c.querySelector<HTMLImageElement>(".board-order-card__avatar");
       expect(img).not.toBeNull();
       expect(img).toHaveAttribute("aria-hidden", "true");
       expect(within(c).getByTestId("order-card-reward")).toHaveTextContent(/^🪙 報酬 約 100 Pitz$/);
-      return img?.dataset.customerKey;
-    });
-    expect(new Set(customerKeys).size).toBe(3);
+    }
+  });
+
+  it("Issue #980: 各カードの注文客（顔と名前）はレシピで決まり、注文 ID が変わっても同じ", () => {
+    const expected = BOARD.orders.map((o) => orderCustomerForRecipe(o.recipeId));
+    const read = () =>
+      screen.getAllByTestId("order-card").map((c) => ({
+        key: c.querySelector<HTMLImageElement>(".board-order-card__avatar")?.dataset.customerKey,
+        name: within(c).getByTestId("order-card-customer-name").textContent,
+      }));
+    render(<OrderBoardScreen board={BOARD} inputs={INPUTS} onTakeOrder={vi.fn()} onOpenShop={vi.fn()} onBack={vi.fn()} />);
+    expect(read()).toEqual(expected.map((c) => ({ key: c.key, name: c.nameJa })));
+    cleanup();
+    const renumbered: OrderBoard = { ...BOARD, orders: BOARD.orders.map((o, i) => ({ ...o, id: `board-${i + 41}` })) };
+    render(<OrderBoardScreen board={renumbered} inputs={INPUTS} onTakeOrder={vi.fn()} onOpenShop={vi.fn()} onBack={vi.fn()} />);
+    expect(read()).toEqual(expected.map((c) => ({ key: c.key, name: c.nameJa })));
   });
 
   it("Issue #964: shopStatus を渡すと下部のランク進捗バーに日本語称号と残り評判が表示される", () => {

@@ -195,7 +195,10 @@ test.describe("注文ボード (shop model)", () => {
 
     for (const order of await cards.all()) {
       await expect(order).toBeInViewport({ ratio: 1 });
+      // Issue #980: the customer's face and name are shown on every card (recipe-fixed: fugazza = ケンジ, marinara / margherita = フミさん).
+      await expect(order.getByTestId("order-card-customer-name")).toBeInViewport({ ratio: 1 });
     }
+    await expect(page.getByTestId("order-card-customer-name")).toHaveText(["ケンジ", "フミさん", "フミさん"]);
     const layout = await page.evaluate(() => {
       const screen = document.querySelector(".order-board-screen")!;
       const body = document.querySelector(".order-board__body")!;
