@@ -6,6 +6,7 @@ import { DINNER_MISSIONS, type DinnerMenuMembership, type DinnerMissionDefinitio
 import type { DexState } from "../state/dex";
 import type { InventoryState } from "../state/inventory";
 import {
+  dinnerLockedCardProgress,
   dinnerLockedProgressView,
   dinnerMissionCardView,
   dinnerReadiness,
@@ -101,6 +102,9 @@ export function DinnerMissionScreen({
 
 function DinnerMissionCard({ card, onOpen }: { card: DinnerMissionCardView; onOpen: () => void }) {
   if (!card.unlocked) {
+    const progress = dinnerLockedCardProgress(card);
+    const unit = shopCopy("種類", "品");
+    const completedLabel = shopCopy("発見済み", "メニュー入り");
     return (
       <div className="dinner-mission-card dinner-mission-card--locked" aria-disabled="true">
         <div className="dinner-mission-card__head">
@@ -122,6 +126,33 @@ function DinnerMissionCard({ card, onOpen }: { card: DinnerMissionCardView; onOp
                 `あと${card.undiscoveredCount}品メニュー開発すると解放`,
               )}
             </span>
+          </div>
+        </div>
+        <div className="dinner-mission-card__progress" data-testid="dinner-mission-progress">
+          <div className="dinner-mission-card__progress-head">
+            <span className="dinner-mission-card__progress-count">
+              {completedLabel}{" "}
+              <strong>
+                {progress.completedTargets}/{progress.totalTargets}
+              </strong>
+              {unit}
+            </span>
+            <span className="dinner-mission-card__progress-remain">
+              あと{progress.remainingTargets}
+              {unit}
+            </span>
+          </div>
+          <div className="dinner-mission-card__meter" aria-hidden="true">
+            {Array.from({ length: progress.totalTargets }, (_, i) => (
+              <span
+                key={i}
+                className={
+                  i < progress.completedTargets
+                    ? "dinner-mission-card__segment dinner-mission-card__segment--done"
+                    : "dinner-mission-card__segment"
+                }
+              />
+            ))}
           </div>
         </div>
       </div>
