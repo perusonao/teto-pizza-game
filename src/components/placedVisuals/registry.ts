@@ -1,4 +1,5 @@
 import { createElement, type ComponentType, type ReactElement } from "react";
+import { MushroomSlices } from "./MushroomSlices";
 import { ParmigianoShavings } from "./ParmigianoShavings";
 
 /**
@@ -8,9 +9,11 @@ import { ParmigianoShavings } from "./ParmigianoShavings";
  *
  * Strict guards (Owner D6): an ingredient is added here only by an Owner-approved PR; `eggplant` in particular must never gain a `pieceVisual`
  * through this file (a registered drawing is not a catalogue `pieceVisual`, so nothing downstream changes for any other cooking method).
- * PR-1 registers parmigiano only.
  */
-const PLACED_VISUALS: ReadonlyMap<string, ComponentType> = new Map<string, ComponentType>([["parmigiano", ParmigianoShavings]]);
+const PLACED_VISUALS: ReadonlyMap<string, ComponentType> = new Map<string, ComponentType>([
+  ["parmigiano", ParmigianoShavings],
+  ["mushroom", MushroomSlices],
+]);
 
 /** The placed drawing for an ingredient id as an element, or `null` when none is registered (the caller then draws its usual representation). */
 export function renderPlacedVisual(ingredientId: string): ReactElement | null {

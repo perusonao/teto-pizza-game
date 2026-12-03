@@ -469,12 +469,22 @@ describe("Issue #417 Phase 1–2 icon-only pilot completion", () => {
     expect(html).not.toContain("<text");
   });
 
-  it("keeps icon-only topping pieces on their legacy fallback so #824 remains untouched", () => {
+  it("keeps unregistered icon-only topping pieces on their legacy fallback while registered placed-only toppings draw their placed SVG on the pizza", () => {
+    const placedOnly = new Set(placedVisualIds());
     for (const id of ["basil", "bacon", "mushroom"]) {
       const ingredient = getIngredient(id)!;
-      const html = renderToStaticMarkup(<IngredientPieceVisual ingredient={ingredient} />);
-      expect(html).toContain(ingredient.emoji);
-      expect(html).not.toContain("data-ingredient-visual");
+      const selectionHtml = renderToStaticMarkup(<IngredientPieceVisual ingredient={ingredient} surface="selection" />);
+      expect(selectionHtml).toContain(ingredient.emoji);
+      expect(selectionHtml).not.toContain("data-ingredient-visual");
+
+      const placedHtml = renderToStaticMarkup(<IngredientPieceVisual ingredient={ingredient} />);
+      if (placedOnly.has(id)) {
+        expect(placedHtml).toContain("data-ingredient-visual");
+        expect(placedHtml).not.toContain(ingredient.emoji);
+      } else {
+        expect(placedHtml).toContain(ingredient.emoji);
+        expect(placedHtml).not.toContain("data-ingredient-visual");
+      }
     }
   });
 

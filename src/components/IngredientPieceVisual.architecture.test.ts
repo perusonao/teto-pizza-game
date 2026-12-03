@@ -57,8 +57,9 @@ describe("IngredientPieceVisual call sites", () => {
 });
 
 describe("placedVisuals boundary", () => {
-  it("registers parmigiano only (PR-1); eggplant is never registered and never gains a pieceVisual", () => {
-    expect(placedVisualIds()).toEqual(["parmigiano"]);
+  it("registers parmigiano (PR-1) and mushroom (funghi); neither mushroom nor eggplant gains a pieceVisual", () => {
+    expect(placedVisualIds()).toEqual(["parmigiano", "mushroom"]);
+    expect(getIngredient("mushroom")?.pieceVisual).toBeUndefined();
     expect(getIngredient("eggplant")?.pieceVisual).toBeUndefined();
   });
 
