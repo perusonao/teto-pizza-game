@@ -23,7 +23,8 @@
 - 配置直後: 殻付き卵 → 白身が波打つ目玉焼き 1 個。黄身は橙黄で縁が濃く、白身は青み寄りの白で生地・ソースの上で輪郭が読める。
 - RESULT（ジャスト焼成）: 約 24 CSS px（390×844）でも黄身の円が判別でき、溶けたモッツァレラの暖色クリームとは色相で分かれる。
 - **正直な所見**: このテストの配置では卵が中央にあり、カットの 3 本線が交わる点が黄身の真上に重なる（実プレイでも中央に置けば同じ）。また RESULT の `0.75×` 縮小は変えていないため、卵はモッツァレラの溶け溜まりより小さいまま（監査 §3-3 の大きさの問題は本 PR の範囲外、`PizzaStage.tsx` 無変更の第 1 段階のため）。実機 iPhone Safari での見え方は Owner の HV 判断。
-- 不変の確認: トレイ chip（🥚）と見本ポップオーバー（🥚）は before と同じ。
+- 不変の確認（before/after の画素比較）: 見本ポップオーバーは両 viewport で差分 0 px、トレイ（画面下部）も両 viewport で差分 0 px。`1-tray` の差分はピザ上のモッツァレラ（着地アニメの時刻差）のみ。
+- Human Verification 動画: `teto-pr-p0-egg_bismarck_390x844.mp4`（390×844・H.264・35.5 秒・712 KB、セッション内で直接提出、repository には commit しない）。生地 → ソース → モッツァレラ 3 → 見本ポップオーバー開閉 → たまご配置 → 焼成 → カット → RESULT を 1〜3 秒ずつ保持。Video Verification: PASS（ffprobe で codec・解像度・長さを確認、各工程のフレームを目視確認）。
 
 ## 3. テスト（ローカル）
 | 区分 | 結果 |
@@ -32,7 +33,7 @@
 | `npm run lint`（oxlint） | 新規警告 0（既存の警告 3 件は本 PR と無関係のファイル） |
 | `npm run build` | 成功 |
 | focused（placedVisuals・`IngredientPieceVisual`・architecture・`PizzaVisualPieces`・`IngredientGlyph`） | 6 files・290 tests passed |
-| 全 Vitest | VITEST_RESULT |
+| 全 Vitest | **757 files passed・3 skipped（760）／13,990 tests passed・20 skipped・2 todo、失敗 0** |
 | E2E（Chromium、390×844・360×800） | 新規 `topping-visuals-egg` と既存 `topping-visuals-parmigiano`・`finished-pizza-visual-2.0` 計 14 passed。**WebKit はローカルに無く CI で確認** |
 
 新規 SVG テスト（7 件）: 自己完結の 64×64 SVG／**白身 1 枚・黄身 1 個**（白身は単一の閉じた輪郭）／**白身が非対称で波打つ**（半径の最大/最小 ≥ 1.2、波の山谷 ≥ 6、左右非対称）／viewBox 内・黄身は白身の内側で中心からオフセット（≥ 3）・黄身の周囲に白身が見える・黄身の直径 ≥ 幅の 1/3／設計パレットの色・焼き縁の線幅 ≤ 2.5／**白身は青み寄り（B > R、色相 180〜260°）でモッツァレラのクリーム（`#fdf6e3`・`#fffdf5`・`#f3ead0`）と色相差 ≥ 120°、黄身は彩度 ≥ 0.9 の橙黄、黄身の輪郭と白身のコントラスト ≥ 4.5**／殻付き卵の絵文字ではない。
