@@ -12,7 +12,8 @@ describe("orderCustomerArtFor", () => {
   it("Issue #980: レシピ固定で顔と名前が決まる（同じレシピは常に同じ客）", () => {
     expect(orderCustomerArtFor("margherita")).toMatchObject({ key: "fumi", nameJa: "フミさん" });
     expect(orderCustomerArtFor("pescatore")).toMatchObject({ key: "marco", nameJa: "マルコ" });
-    expect(orderCustomerArtFor("ikura-salmon-pizza")).toMatchObject({ key: "gen", nameJa: "ゲンさん" });
+    expect(orderCustomerArtFor("porcini-pizza")).toMatchObject({ key: "gen", nameJa: "ゲンさん" });
+    expect(orderCustomerArtFor("ikura-salmon-pizza")).toMatchObject({ key: "akari", nameJa: "アカリ" });
     expect(orderCustomerArtFor("bambino")).toEqual(orderCustomerArtFor("bambino"));
   });
 });

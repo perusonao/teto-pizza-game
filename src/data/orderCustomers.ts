@@ -1,7 +1,7 @@
 /**
  * 客の顔 v1（Issue #980）：注文ボードのカードに出す「注文客」のキャストと、レシピ ID → 客 の対応表。
  *
- * - 割り当ては **レシピ固定**（Owner 決定 2026-12-02）。同じレシピの注文には、いつ・どの枠に出ても同じ客が付く。
+ * - 割り当ては **レシピ固定**（Owner 決定 2026-12-02／2026-12-03 人物設定に合わせて再割り当て）。同じレシピの注文には、いつ・どの枠に出ても同じ客が付く。
  *   セッション・抽選・注文 ID では変わらない（セーブにも保存しない：顔はレシピから決まる）。
  * - 各レシピの客は、そのレシピの段階（./menuCatalog.ts の chapter）までに登場している客（`debutStage` ≦ chapter）から、
  *   好みの傾向が合う 1 人を選んでいる。整合性は ./orderCustomers.test.ts が固定する。
@@ -36,16 +36,16 @@ export interface OrderCustomer {
 export const ORDER_CUSTOMERS: readonly OrderCustomer[] = Object.freeze(
   (
     [
-      { key: "fumi", nameJa: "フミさん", debutStage: 1, tasteJa: "昔ながらのシンプルな味・野菜" },
-      { key: "sota", nameJa: "ソウタ", debutStage: 1, tasteJa: "子どもが好きな食べやすい味・甘め" },
-      { key: "kenji", nameJa: "ケンジ", debutStage: 1, tasteJa: "ボリューム・肉・たまご" },
-      { key: "takuya", nameJa: "タクヤ", debutStage: 2, tasteJa: "本場イタリアの定番・魚介の塩味" },
-      { key: "yui", nameJa: "ユイ", debutStage: 2, tasteJa: "チーズ・バジル・さわやかな味" },
-      { key: "ren", nameJa: "レン", debutStage: 2, tasteJa: "世界のボリュームピザ・ピリ辛" },
-      { key: "mika", nameJa: "ミカ", debutStage: 3, tasteJa: "野菜たっぷり・彩り・ヘルシー" },
-      { key: "akari", nameJa: "アカリ", debutStage: 3, tasteJa: "各国のご当地ピザ・見た目が楽しい" },
-      { key: "marco", nameJa: "マルコ", debutStage: 4, tasteJa: "地中海の魚介・イタリアの本格派" },
-      { key: "gen", nameJa: "ゲンさん", debutStage: 5, tasteJa: "素材の味・通好みの逸品" },
+      { key: "fumi", nameJa: "フミさん", debutStage: 1, tasteJa: "あっさり系（マリナーラ、野菜）" },
+      { key: "sota", nameJa: "ソウタ", debutStage: 1, tasteJa: "ペパロニ、コーン系、子ども向け" },
+      { key: "kenji", nameJa: "ケンジ", debutStage: 1, tasteJa: "野菜たっぷり、あっさり系（健康志向）" },
+      { key: "takuya", nameJa: "タクヤ", debutStage: 2, tasteJa: "ガッツリ系（仕事帰りの肉・ボリューム系）" },
+      { key: "yui", nameJa: "ユイ", debutStage: 2, tasteJa: "チーズ系、新作好き" },
+      { key: "ren", nameJa: "レン", debutStage: 2, tasteJa: "ボリューム系、肉多め" },
+      { key: "mika", nameJa: "ミカ", debutStage: 3, tasteJa: "バランス系、野菜も入るもの" },
+      { key: "akari", nameJa: "アカリ", debutStage: 3, tasteJa: "新作・見た目が映えるもの" },
+      { key: "marco", nameJa: "マルコ", debutStage: 4, tasteJa: "本場イタリアの王道系" },
+      { key: "gen", nameJa: "ゲンさん", debutStage: 5, tasteJa: "シンプルなもので真価を見る" },
     ] satisfies OrderCustomer[]
   ).map((c) => Object.freeze(c)),
 );
@@ -58,45 +58,45 @@ export const RECIPE_CUSTOMER: Readonly<Partial<Record<RecipeId, OrderCustomerKey
   // 第1段階（屋台）：フミさん・ソウタ・ケンジ
   margherita: "fumi",
   marinara: "fumi",
-  funghi: "fumi",
-  bismarck: "kenji",
+  funghi: "kenji",
+  bismarck: "sota",
   "breakfast-pizza": "sota",
   pepperoni: "sota",
-  salsiccia: "kenji",
+  salsiccia: "sota",
   bambino: "sota",
   hawaiian: "sota",
-  "melanzane-pizza": "fumi",
+  "melanzane-pizza": "kenji",
   "parmigiana-pizza": "fumi",
   fugazza: "kenji",
   // 第2段階（小さな店）：＋タクヤ・ユイ・レン
-  napoletana: "takuya",
-  "tonno-e-cipolla": "takuya",
+  napoletana: "fumi",
+  "tonno-e-cipolla": "kenji",
   genovese: "yui",
   capricciosa: "takuya",
-  "meat-lovers": "kenji",
+  "meat-lovers": "ren",
   "pizza-portuguesa": "ren",
   aussie: "ren",
-  "brazilian-calabresa": "ren",
+  "brazilian-calabresa": "takuya",
   "grandma-pizza": "fumi",
-  "pizza-bianca": "yui",
+  "pizza-bianca": "fumi",
   "quattro-formaggi": "yui",
   "pesto-caprese": "yui",
   // 第3段階（人気店）：＋ミカ・アカリ
   "spinach-artichoke-pizza": "mika",
-  "full-english-pizza": "akari",
-  "pesto-pollo": "kenji",
+  "full-english-pizza": "takuya",
+  "pesto-pollo": "mika",
   "pesto-gamberi": "mika",
-  "puttanesca-pizza": "takuya",
-  vongole: "takuya",
+  "puttanesca-pizza": "fumi",
+  vongole: "kenji",
   "chilean-napolitana": "akari",
   "new-haven-apizza": "akari",
   "pesto-vegetariana": "mika",
-  "ratatouille-pizza": "mika",
-  "prosciutto-funghi": "yui",
-  "veggie-supreme-pizza": "mika",
+  "ratatouille-pizza": "kenji",
+  "prosciutto-funghi": "mika",
+  "veggie-supreme-pizza": "kenji",
   // 第4段階（有名店）：＋マルコ
-  flammkuchen: "akari",
-  "sichuan-eggplant-pizza": "ren",
+  flammkuchen: "yui",
+  "sichuan-eggplant-pizza": "akari",
   "curry-pizza-japan": "sota",
   "cuban-pizza": "ren",
   "california-style-pizza": "mika",
@@ -108,18 +108,18 @@ export const RECIPE_CUSTOMER: Readonly<Partial<Record<RecipeId, OrderCustomerKey
   "peking-duck-pizza": "akari",
   "thai-chicken-pizza": "akari",
   // 第5段階（伝説の店）：＋ゲンさん
-  "diavola-pizza": "ren",
+  "diavola-pizza": "marco",
   "porcini-pizza": "gen",
-  "goulash-pizza": "gen",
-  "baingan-bharta-pizza": "akari",
-  "pesto-burrata-pizza": "marco",
-  "pesto-noci-pizza": "mika",
+  "goulash-pizza": "takuya",
+  "baingan-bharta-pizza": "mika",
+  "pesto-burrata-pizza": "gen",
+  "pesto-noci-pizza": "gen",
   "buffalo-chicken": "ren",
   "speck-e-brie": "gen",
-  "apple-cinnamon-dessert": "sota",
+  "apple-cinnamon-dessert": "yui",
   "peruvian-aji-amarillo": "akari",
-  "south-african-boerewors": "kenji",
-  "ikura-salmon-pizza": "gen",
+  "south-african-boerewors": "takuya",
+  "ikura-salmon-pizza": "akari",
 });
 
 const CUSTOMER_BY_KEY: ReadonlyMap<OrderCustomerKey, OrderCustomer> = new Map(ORDER_CUSTOMERS.map((c) => [c.key, c]));
