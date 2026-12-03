@@ -157,24 +157,28 @@ for (const research of [false, true]) {
   });
 }
 
-test("C3: the targetless ORIGINAL note is the fixed sentence, under the hint row, and the card still fits", async ({ page }) => {
+test("C3: the targetless ORIGINAL note is the fixed sentence inside the O-6 help popover, and the card still fits", async ({ page }) => {
   test.setTimeout(240_000);
   await open(page, false);
   await cook(page, false, FREE_BAKE);
   const card = page.locator(".result-panel--original");
   await expect(card).toBeVisible();
-  const note = card.locator(".original-pizza__note");
-  await expect(note).toHaveText(NOTE);
-  await expect(card).not.toContainText("ピザ図鑑のピザと同じ組み合わせ");
+  // Issue #956 O-6: the explanation note moved into the 「？」 speech-bubble popover.
+  await expect(card.locator(".original-pizza__note")).toHaveCount(0);
   const hint = card.getByRole("button", { name: /ヒントを見る/ });
   await expect(hint).toHaveCount(1);
-  const noteBox = (await note.boundingBox())!;
-  const hintBox = (await hint.boundingBox())!;
-  expect(noteBox.y, "the note sits under the hint row").toBeGreaterThanOrEqual(hintBox.y + hintBox.height - 1);
   const g = await geometry(page);
   expect(g.pageScroll).toBeLessThanOrEqual(0);
   expect(g.hOverflow).toBeLessThanOrEqual(0);
   expect(g.gap!).toBeGreaterThanOrEqual(16);
+  const helpBtn = card.getByTestId("original-help-btn");
+  await expect(helpBtn).toBeVisible();
+  await helpBtn.click();
+  const popover = card.getByTestId("original-help-popover");
+  await expect(popover).toBeVisible();
+  const note = popover.locator(".original-pizza__note");
+  await expect(note).toHaveText(NOTE);
+  await expect(card).not.toContainText("ピザ図鑑のピザと同じ組み合わせ");
   // no Notebook button / Dex bridge on a targetless card (C2 / C5 stay out)
   await expect(card.getByRole("button", { name: /試作ノート|図鑑|研究/ })).toHaveCount(0);
   await shot(page, "c3-free-original");

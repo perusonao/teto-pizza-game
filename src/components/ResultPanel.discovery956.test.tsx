@@ -277,8 +277,8 @@ describe("Issue #956 PR-2: Bottom CTAs (§7.2, O-4)", () => {
   });
 });
 
-describe("Issue #956 PR-2: Scope isolation (S2 / S3 / ALREADY_DISCOVERED untouched)", () => {
-  it("does not render ScoreBreakdownPanel on S2 (ORIGINAL), S3 (identifiedAwaiting), or ALREADY_DISCOVERED", () => {
+describe("Issue #956 PR-2/PR-3: Scope isolation (S2 no score / S3 wired in PR-3 / ALREADY_DISCOVERED untouched)", () => {
+  it("renders ScoreBreakdownPanel on S3 (PR-3), and keeps it absent on S2 (ORIGINAL) and ALREADY_DISCOVERED", () => {
     const s2 = renderS1({ score: null, discovery: { kind: "ORIGINAL", blockedTargetIds: [] }, justDiscovered: false });
     expect(screen.queryByTestId("score-breakdown-panel")).toBeNull();
     s2.unmount();
@@ -286,7 +286,7 @@ describe("Issue #956 PR-2: Scope isolation (S2 / S3 / ALREADY_DISCOVERED untouch
     const s3 = renderS1({
       identifiedAwaiting: { recipeNameJa: "ミートラヴァーズ", chapter: 2, firstTime: true },
     });
-    expect(screen.queryByTestId("score-breakdown-panel")).toBeNull();
+    expect(screen.getByTestId("score-breakdown-panel")).toBeInTheDocument();
     expect(screen.getByTestId("result-identified")).toBeInTheDocument();
     s3.unmount();
 

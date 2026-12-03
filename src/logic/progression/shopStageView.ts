@@ -49,12 +49,12 @@ export function stageUnlockLabel(chapter: number): string | null {
   return `${rankAtFloor(floor).title}（評判${floor}）で解放`;
 }
 
-/** RESULT: an exact match for a recipe whose stage is not open yet. */
+/** RESULT: an exact match for a recipe whose stage is not open yet (Issue #956 O-5 shortened copy). */
 export function identifiedAwaitingCopy(recipeNameJa: string, chapter: number, firstTime: boolean): { titleJa: string; bodyJa: string } {
   const form = stageShopForm(chapter);
   return {
     titleJa: firstTime ? `${recipeNameJa}のレシピが判明した！` : `${recipeNameJa}ができた！（レシピ判明ずみ）`,
-    bodyJa: `でも今のお店では、仕込みも設備もまだ追いつかなくて、お店には出せないみたい。${form}になったらメニューに載せよう！`,
+    bodyJa: `${form}になったらメニューに載せよう！`,
   };
 }
 

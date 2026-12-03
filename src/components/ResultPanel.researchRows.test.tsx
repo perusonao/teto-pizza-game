@@ -105,9 +105,9 @@ describe("topping over-cap (K = 3)", () => {
 });
 
 describe("placement and neighbours", () => {
-  it("sits after the lead and before the bake badge / advice; the used-ingredients list is kept", () => {
+  it("sits after the lead and before the advice / bake badge chip; the used-ingredients list is kept", () => {
     const el = show({ rows: [row("pesto", "sauce", "POSITIVE")], toppingOverCap: false }, { executionAdviceJa: "ADVICE-LINE" });
-    const order = ["original-pizza__lead", "research-rows", "result-panel__bake-badge", "original-pizza__advice"].map((c) => el.innerHTML.indexOf(c));
+    const order = ["original-pizza__lead", "research-rows", "original-pizza__advice", "result-panel__bake-badge"].map((c) => el.innerHTML.indexOf(c));
     expect(order.every((i) => i >= 0)).toBe(true);
     expect([...order].sort((a, b) => a - b)).toEqual(order);
     const used = within(el).getByRole("list", { name: "使った材料" });

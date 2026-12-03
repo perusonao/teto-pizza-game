@@ -16,15 +16,22 @@
   padding: 4px 16px 4px;
 }
 
-/* No event slot: give leftover space to the hero pizza (§4.2: up to 200px at 390, 172px at 360). */
+/* No event slot: give leftover space to the hero pizza (§4.2: up to 200px at 390, 172px at 360).
+   Keep height scoped to :not(.pizza-dough--oval) so the oval dough keeps App.css's 3:2 aspect ratio. */
 .game-screen:has(> .result-panel--discovery) > .pizza-stage--result .pizza-dough {
   width: min(56vw, 200px);
+}
+
+.game-screen:has(> .result-panel--discovery) > .pizza-stage--result .pizza-dough:not(.pizza-dough--oval) {
   height: min(56vw, 200px);
 }
 
 /* With event slot (promotion / material arrival): shrink pizza into §4.1 budget (<= 176px at 390). */
 .game-screen:has(> .result-panel--discovery-has-event) > .pizza-stage--result .pizza-dough {
   width: min(48vw, 176px);
+}
+
+.game-screen:has(> .result-panel--discovery-has-event) > .pizza-stage--result .pizza-dough:not(.pizza-dough--oval) {
   height: min(48vw, 176px);
 }
 
@@ -294,11 +301,17 @@
 
   .game-screen:has(> .result-panel--discovery) > .pizza-stage--result .pizza-dough {
     width: min(50vw, 172px);
+  }
+
+  .game-screen:has(> .result-panel--discovery) > .pizza-stage--result .pizza-dough:not(.pizza-dough--oval) {
     height: min(50vw, 172px);
   }
 
   .game-screen:has(> .result-panel--discovery-has-event) > .pizza-stage--result .pizza-dough {
     width: min(44vw, 152px);
+  }
+
+  .game-screen:has(> .result-panel--discovery-has-event) > .pizza-stage--result .pizza-dough:not(.pizza-dough--oval) {
     height: min(44vw, 152px);
   }
 
@@ -369,6 +382,675 @@
   }
 
   .result-panel.result-panel--discovery .score-breakdown-panel__row {
+    min-height: 22px;
+  }
+}
+
+/* ==========================================================================
+   Issue #956 (PR-3): S2 (unmatched / ORIGINAL) & S3 (identifiedAwaiting)
+   Scoped to `.result-panel--s2` and `.result-panel--identified` only;
+   ALREADY_DISCOVERED, FAILED, and order results (!freeCook) are untouched.
+   ========================================================================== */
+
+/* ---------- S2: Unmatched / Trial Result (試作の結果) ---------- */
+.game-screen:has(> .result-panel--s2) > .pizza-stage--result {
+  padding: 4px 16px 8px;
+}
+
+.game-screen:has(> .result-panel--s2-has-rows) > .pizza-stage--result {
+  padding: 4px 16px 6px;
+}
+
+/* S2 has no stars/Dex/event slot, so give hero pizza the §4.2 expanded budget (<= 200px at 390, <= 172px at 360).
+   Keep height scoped to :not(.pizza-dough--oval) so the oval dough keeps App.css's 3:2 aspect ratio. */
+.game-screen:has(> .result-panel--s2) > .pizza-stage--result .pizza-dough {
+  width: min(56vw, 200px);
+}
+
+.game-screen:has(> .result-panel--s2) > .pizza-stage--result .pizza-dough:not(.pizza-dough--oval) {
+  height: min(56vw, 200px);
+}
+
+.result-panel.result-panel--original.result-panel--s2 {
+  flex: 1 0 auto;
+  justify-content: space-evenly;
+  gap: 10px;
+  --result-action-bar-reserve: 130px;
+  padding: 4px 20px calc(var(--result-action-bar-reserve) + 22px + env(safe-area-inset-bottom, 0px));
+}
+
+.result-panel.result-panel--original.result-panel--s2.result-panel--s2-has-rows {
+  gap: 8px;
+  padding: 4px 20px calc(var(--result-action-bar-reserve) + 20px + env(safe-area-inset-bottom, 0px));
+}
+
+/* Pair heading + lead tightly so vertical distribution never separates them. */
+.result-panel.result-panel--s2 .result-s2-intro {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+
+/* §3.2 #3: 1-line heading + Research target context */
+.result-panel.result-panel--s2 .result-s2-header {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: nowrap;
+  gap: 6px;
+  min-width: 0;
+}
+
+.result-panel.result-panel--s2 .result-panel__heading--original {
+  margin: 0;
+  flex-shrink: 0;
+  font-size: 16px;
+  font-weight: 800;
+  line-height: 1.25;
+  color: #5b381e;
+  white-space: nowrap;
+}
+
+.result-panel.result-panel--s2 .result-panel__research-context {
+  margin: 0;
+  min-width: 0;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: #f3ecff;
+  border: 1px solid #d5c3f0;
+  font-size: 11.5px;
+  font-weight: 700;
+  line-height: 1.3;
+  color: #4a2f73;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.result-panel.result-panel--s2 .original-pizza__lead {
+  width: 100%;
+  margin: 0;
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.3;
+  color: #5a4632;
+  text-align: center;
+}
+
+/* §3.2 #5: Findings panel styled identically to ScoreBreakdownPanel */
+.result-panel.result-panel--s2 .result-findings-panel {
+  position: relative;
+  width: 100%;
+  box-sizing: border-box;
+  background: #fffaf0;
+  border: 1px solid #f0c48a;
+  border-radius: 14px;
+  padding: 10px 12px;
+  box-shadow: 0 2px 8px rgba(209, 134, 52, 0.14);
+  color: var(--teto-ink-brown, #4a2e1b);
+  text-align: left;
+  overflow: visible;
+}
+
+.result-panel.result-panel--s2 .result-findings-panel__header {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 22px;
+  margin-bottom: 6px;
+}
+
+.result-panel.result-panel--s2 .result-findings-panel__title {
+  margin: 0;
+  font-size: 13.5px;
+  font-weight: 800;
+  line-height: 1.2;
+  color: var(--teto-ink-brown, #4a2e1b);
+  white-space: nowrap;
+}
+
+/* O-6: 「？」 help icon button & speech-bubble popover */
+.result-panel.result-panel--s2 .result-help-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  min-width: 24px;
+  min-height: 24px;
+  padding: 0;
+  border: 1px solid #e2c598;
+  border-radius: 999px;
+  background: #fff4df;
+  color: #6b4226;
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 800;
+  line-height: 1;
+  flex-shrink: 0;
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.result-panel.result-panel--s2 .result-help-btn:active {
+  background: #f5e2bf;
+}
+
+.result-panel.result-panel--s2 .result-help-btn:focus-visible {
+  outline: 2px solid #c0712a;
+  outline-offset: 2px;
+}
+
+.result-panel.result-panel--s2 .result-help-popover {
+  position: absolute;
+  top: calc(100% + 7px);
+  right: 0;
+  z-index: 25;
+  width: min(296px, 100%);
+  box-sizing: border-box;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: #fffdf7;
+  border: 1.5px solid #d9a45b;
+  box-shadow: 0 6px 18px rgba(74, 46, 27, 0.2);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.result-panel.result-panel--s2 .result-help-popover::before {
+  content: "";
+  position: absolute;
+  top: -6px;
+  right: 8px;
+  width: 10px;
+  height: 10px;
+  background: #fffdf7;
+  border-top: 1.5px solid #d9a45b;
+  border-left: 1.5px solid #d9a45b;
+  transform: rotate(45deg);
+}
+
+.result-panel.result-panel--s2 .result-help-popover .original-pizza__note {
+  max-width: none;
+  margin: 0;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.45;
+  color: #4a2e1b;
+  text-align: left;
+}
+
+.result-panel.result-panel--s2 .result-help-popover__rp {
+  margin: 0;
+  padding-top: 5px;
+  border-top: 1px solid #f0dec0;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.4;
+  color: #1f547a;
+}
+
+.result-panel.result-panel--s2 .research-rows--embedded {
+  max-width: none;
+  padding: 0;
+  border: none;
+  border-radius: 0;
+  background: transparent;
+  gap: 4px;
+}
+
+.result-panel.result-panel--s2 .research-rows--embedded .research-rows__category {
+  min-width: 4.3em;
+  font-size: 11px;
+}
+
+.result-panel.result-panel--s2 .research-rows--embedded .research-rows__chip {
+  padding: 1px 7px;
+  font-size: 11.5px;
+}
+
+.result-panel.result-panel--s2 .research-rows--embedded .research-rows__mark {
+  font-size: 12px;
+}
+
+.result-panel.result-panel--s2 .result-findings-panel__body {
+  padding: 6px 0 4px;
+}
+
+.result-panel.result-panel--s2 .result-findings-panel__used {
+  margin-top: 6px;
+  padding-top: 5px;
+  border-top: 1px solid #f0dec0;
+}
+
+.result-panel.result-panel--s2 .result-findings-panel__used .original-pizza__ingredients {
+  justify-content: flex-start;
+  gap: 3px 5px;
+}
+
+.result-panel.result-panel--s2 .result-findings-panel__used .original-pizza__ingredient {
+  padding: 1px 7px;
+  font-size: 11px;
+}
+
+.result-panel.result-panel--s2 .result-findings-panel__body .original-pizza__ingredients {
+  justify-content: center;
+  gap: 5px 6px;
+}
+
+.result-panel.result-panel--s2 .result-near-miss {
+  max-width: none;
+}
+
+.result-panel.result-panel--s2 .result-near-miss__cta {
+  min-height: 36px;
+  padding: 6px 14px;
+  font-size: 13px;
+}
+
+.result-panel.result-panel--s2 .original-pizza__advice,
+.result-panel.result-panel--s2 .original-pizza__trial-notice {
+  max-width: none;
+  font-size: 12px;
+  line-height: 1.3;
+}
+
+/* §3.2 #7: 1-row chips (🔬 研究 +N + compact bake badge) */
+.result-panel.result-panel--s2 .result-chips {
+  display: flex;
+  flex-wrap: nowrap;
+  justify-content: center;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+}
+
+.result-panel.result-panel--s2 .result-chip {
+  margin: 0;
+  padding: 5px 10px;
+  border-radius: 999px;
+  font-size: 12.5px;
+  font-weight: 800;
+  line-height: 1.25;
+  white-space: nowrap;
+  flex-shrink: 1;
+  min-width: 0;
+}
+
+.result-panel.result-panel--s2 .result-chip--research {
+  background: #e8f4fd;
+  box-shadow: inset 0 0 0 1.5px #7bb4dc;
+  color: #1f547a;
+}
+
+.result-panel.result-panel--s2 .result-chips .result-panel__bake-badge {
+  flex-basis: auto;
+  flex-shrink: 1;
+  min-width: 0;
+  margin: 0;
+  padding: 5px 10px;
+  font-size: 12px;
+  line-height: 1.25;
+  white-space: nowrap;
+}
+
+/* §3.2 #8: 2nd row of the fixed bottom action bar (📓 試作ノート | レシピを選んで作る side-by-side) */
+.result-panel.result-panel--s2 .result-panel__secondary-row {
+  display: flex;
+  flex-direction: row;
+  align-items: stretch;
+  gap: 8px;
+  width: 100%;
+}
+
+.result-panel.result-panel--s2 .result-panel__secondary-btn {
+  flex: 1 1 0;
+  min-width: 0;
+  min-height: 44px;
+  padding: 8px 6px;
+  font-size: 13px;
+  white-space: nowrap;
+}
+
+/* ---------- S3: Identified Awaiting Stage (判明) ---------- */
+.game-screen:has(> .result-panel--identified) > .pizza-stage--result {
+  padding: 4px 16px 8px;
+}
+
+.game-screen:has(> .result-panel--identified-has-event) > .pizza-stage--result {
+  padding: 4px 16px 4px;
+}
+
+.game-screen:has(> .result-panel--identified) > .pizza-stage--result .pizza-dough {
+  width: min(56vw, 200px);
+}
+
+.game-screen:has(> .result-panel--identified) > .pizza-stage--result .pizza-dough:not(.pizza-dough--oval) {
+  height: min(56vw, 200px);
+}
+
+.game-screen:has(> .result-panel--identified-has-event) > .pizza-stage--result .pizza-dough {
+  width: min(48vw, 176px);
+}
+
+.game-screen:has(> .result-panel--identified-has-event) > .pizza-stage--result .pizza-dough:not(.pizza-dough--oval) {
+  height: min(48vw, 176px);
+}
+
+.result-panel.result-panel--identified {
+  flex: 1 0 auto;
+  justify-content: space-evenly;
+  gap: 10px;
+  --result-action-bar-reserve: 130px;
+  padding: 4px 20px calc(var(--result-action-bar-reserve) + 22px + env(safe-area-inset-bottom, 0px));
+}
+
+.result-panel.result-panel--identified.result-panel--identified-has-event {
+  gap: 8px;
+  padding: 2px 20px calc(var(--result-action-bar-reserve) + env(safe-area-inset-bottom, 0px));
+}
+
+/* Calm S3 header (no NEW MENU celebration; title 1 tier smaller than S1 blessing, fits 1 line cleanly) */
+.result-panel.result-panel--identified .result-identified--compact {
+  width: 100%;
+  max-width: none;
+  margin: 0;
+  padding: 10px 12px;
+  background: #eef6ff;
+  border: 1.5px solid #8cb9eb;
+  border-radius: 14px;
+  color: #1f3f66;
+  text-align: center;
+  box-sizing: border-box;
+}
+
+.result-panel.result-panel--identified .result-identified--compact .result-identified__title {
+  margin: 0;
+  font-size: 16.5px;
+  font-weight: 800;
+  line-height: 1.25;
+  color: #183a61;
+}
+
+.result-panel.result-panel--identified .result-identified--compact .result-identified__body {
+  margin: 4px 0 0 !important;
+  font-size: 12.5px;
+  font-weight: 700;
+  line-height: 1.35;
+  color: #2f5682;
+  text-align: center;
+}
+
+/* Shared S1/S3 ★ + total score, chips, event slot, ScoreBreakdownPanel spacing */
+.result-panel.result-panel--identified .result-panel__headline--discovery {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: nowrap;
+  align-items: baseline;
+  justify-content: center;
+  gap: 8px;
+  margin: 0;
+  padding: 2px 0;
+}
+
+.result-panel.result-panel--identified .result-panel__headline--discovery .result-panel__stars {
+  font-size: 24px;
+  letter-spacing: 1.5px;
+  line-height: 1.1;
+}
+
+.result-panel.result-panel--identified .result-panel__headline--discovery .result-panel__score {
+  font-size: 20px;
+  font-weight: 800;
+  line-height: 1.1;
+  color: #6b4226;
+}
+
+.result-panel.result-panel--identified .result-chips {
+  display: flex;
+  flex-wrap: nowrap;
+  justify-content: center;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+}
+
+.result-panel.result-panel--identified .result-chip {
+  margin: 0;
+  padding: 6px 11px;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 800;
+  line-height: 1.25;
+  white-space: nowrap;
+  flex-shrink: 1;
+  min-width: 0;
+}
+
+.result-panel.result-panel--identified .result-chip--research {
+  background: #e8f4fd;
+  box-shadow: inset 0 0 0 1.5px #7bb4dc;
+  color: #1f547a;
+}
+
+.result-panel.result-panel--identified .result-event-slot {
+  margin: 0;
+  width: 100%;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  min-height: 44px;
+  padding: 6px 12px;
+  border-radius: 12px;
+  font-family: inherit;
+  font-size: 12.5px;
+  font-weight: 700;
+  line-height: 1.3;
+  text-align: left;
+}
+
+.result-panel.result-panel--identified .result-event-slot--promotion {
+  background: #fff7db;
+  border: 1.5px solid #ebba3b;
+  color: #6b3d12;
+}
+
+.result-panel.result-panel--identified .result-event-slot--material {
+  background: #eef7e8;
+  border: 1.5px solid #96c47e;
+  color: #2f5720;
+}
+
+.result-panel.result-panel--identified .result-event-slot--action {
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.result-panel.result-panel--identified .result-event-slot__text {
+  margin: 0;
+  flex: 1 1 auto;
+  min-width: 0;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+}
+
+.result-panel.result-panel--identified .result-event-slot__chevron {
+  flex-shrink: 0;
+  font-size: 16px;
+  font-weight: 800;
+  line-height: 1;
+  color: currentColor;
+  opacity: 0.8;
+}
+
+.result-panel.result-panel--identified .score-breakdown-panel {
+  padding: 10px 12px;
+}
+
+.result-panel.result-panel--identified .score-breakdown-panel__header {
+  margin-bottom: 7px;
+}
+
+.result-panel.result-panel--identified .score-breakdown-panel__rows {
+  gap: 7px;
+}
+
+.result-panel.result-panel--identified .score-breakdown-panel__row {
+  min-height: 23px;
+}
+
+/* ---------- Narrow viewport (360x800) for S2 & S3 ---------- */
+@media (max-width: 365px) {
+  .game-screen:has(> .result-panel--s2) > .pizza-stage--result {
+    padding: 4px 16px 6px;
+  }
+
+  .game-screen:has(> .result-panel--s2-has-rows) > .pizza-stage--result {
+    padding: 4px 16px 4px;
+  }
+
+  .game-screen:has(> .result-panel--s2) > .pizza-stage--result .pizza-dough {
+    width: min(50vw, 172px);
+  }
+
+  .game-screen:has(> .result-panel--s2) > .pizza-stage--result .pizza-dough:not(.pizza-dough--oval) {
+    height: min(50vw, 172px);
+  }
+
+  .result-panel.result-panel--original.result-panel--s2 {
+    gap: 9px;
+    padding: 4px 16px calc(var(--result-action-bar-reserve) + 16px + env(safe-area-inset-bottom, 0px));
+  }
+
+  .result-panel.result-panel--original.result-panel--s2.result-panel--s2-has-rows {
+    gap: 7px;
+    padding: 4px 16px calc(var(--result-action-bar-reserve) + 14px + env(safe-area-inset-bottom, 0px));
+  }
+
+  .result-panel.result-panel--s2 .result-panel__heading--original {
+    font-size: 15px;
+  }
+
+  .result-panel.result-panel--s2 .result-panel__research-context {
+    font-size: 11px;
+    padding: 2px 7px;
+  }
+
+  .result-panel.result-panel--s2 .original-pizza__lead {
+    font-size: 12.5px;
+  }
+
+  .result-panel.result-panel--s2 .result-findings-panel {
+    padding: 8px 10px;
+  }
+
+  .result-panel.result-panel--s2 .result-findings-panel__header {
+    margin-bottom: 5px;
+  }
+
+  .result-panel.result-panel--s2 .result-panel__secondary-btn {
+    font-size: 12px;
+    padding: 8px 4px;
+  }
+
+  .result-panel.result-panel--s2 .result-chips {
+    gap: 4px;
+  }
+
+  .result-panel.result-panel--s2 .result-chip,
+  .result-panel.result-panel--s2 .result-chips .result-panel__bake-badge {
+    padding: 5px 8px;
+    font-size: 11.5px;
+  }
+
+  .game-screen:has(> .result-panel--identified) > .pizza-stage--result {
+    padding: 4px 16px 6px;
+  }
+
+  .game-screen:has(> .result-panel--identified-has-event) > .pizza-stage--result {
+    padding: 4px 16px 3px;
+  }
+
+  .game-screen:has(> .result-panel--identified) > .pizza-stage--result .pizza-dough {
+    width: min(50vw, 172px);
+  }
+
+  .game-screen:has(> .result-panel--identified) > .pizza-stage--result .pizza-dough:not(.pizza-dough--oval) {
+    height: min(50vw, 172px);
+  }
+
+  .game-screen:has(> .result-panel--identified-has-event) > .pizza-stage--result .pizza-dough {
+    width: min(44vw, 152px);
+  }
+
+  .game-screen:has(> .result-panel--identified-has-event) > .pizza-stage--result .pizza-dough:not(.pizza-dough--oval) {
+    height: min(44vw, 152px);
+  }
+
+  .result-panel.result-panel--identified {
+    gap: 9px;
+    padding: 4px 16px calc(var(--result-action-bar-reserve) + 16px + env(safe-area-inset-bottom, 0px));
+  }
+
+  .result-panel.result-panel--identified.result-panel--identified-has-event {
+    gap: 7px;
+    padding: 2px 16px calc(var(--result-action-bar-reserve) + env(safe-area-inset-bottom, 0px));
+  }
+
+  .result-panel.result-panel--identified .result-identified--compact {
+    padding: 8px 10px;
+  }
+
+  .result-panel.result-panel--identified .result-identified--compact .result-identified__title {
+    font-size: 15.5px;
+  }
+
+  .result-panel.result-panel--identified .result-identified--compact .result-identified__body {
+    font-size: 12px;
+  }
+
+  .result-panel.result-panel--identified .result-panel__headline--discovery .result-panel__stars {
+    font-size: 23px;
+  }
+
+  .result-panel.result-panel--identified .result-panel__headline--discovery .result-panel__score {
+    font-size: 19px;
+  }
+
+  .result-panel.result-panel--identified .result-chips {
+    gap: 4px;
+  }
+
+  .result-panel.result-panel--identified .result-chip {
+    padding: 6px 9px;
+    font-size: 12.5px;
+  }
+
+  .result-panel.result-panel--identified .score-breakdown-panel {
+    padding: 9px 10px;
+  }
+
+  .result-panel.result-panel--identified .score-breakdown-panel__header {
+    margin-bottom: 6px;
+  }
+
+  .result-panel.result-panel--identified .score-breakdown-panel__rows {
+    gap: 6px;
+  }
+
+  .result-panel.result-panel--identified .score-breakdown-panel__row {
     min-height: 22px;
   }
 }
