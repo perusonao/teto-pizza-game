@@ -3,7 +3,7 @@ import { INGREDIENTS, ingredientsByCategory } from "../src/data/ingredients";
 import { ingredientShelf } from "../src/data/ingredientShelf";
 import { runOnlyOnWidth } from "./support/projectGuard";
 import { completeDoughStep, paintSauceRing, tapDoughPercent } from "./gestures";
-import { startTargetlessFreeCook } from "./support/startFreeCook";
+import { pickResearchTargetIfPrompted, startTargetlessFreeCook } from "./support/startFreeCook";
 
 /**
  * Cooking Tray family filter (Issue #396): on the normal 具材 step the family chips sit right above the tray (no 食材庫
@@ -44,6 +44,7 @@ async function boot(page: Page, width: number, height: number, owned: readonly s
   await page.waitForSelector(".app-frame");
   await startTargetlessFreeCook(page);
   await page.waitForSelector(".pizza-stage");
+  await pickResearchTargetIfPrompted(page);
   await completeDoughStep(page);
 }
 

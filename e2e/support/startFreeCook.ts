@@ -21,3 +21,17 @@ export async function startTargetlessFreeCook(page: Page): Promise<void> {
     throw new Error("test hook missing: stop any dev server on :5183 started without TETO_TEST_HOOKS=1 (see tools/testHooksPlugin.ts)");
   }
 }
+
+/**
+ * Issue #967 + #900 (shop model): when a fixture enters Menu Development on a save with cookable Research Entries
+ * and no target selected, the mandatory Research Target Picker blocks the stage until a target is chosen. Specs
+ * testing unrelated cooking mechanics (sear, tray family filter, FINISH tray) call this after `startTargetlessFreeCook`
+ * to pick the first research target and proceed to the dough.
+ */
+export async function pickResearchTargetIfPrompted(page: Page): Promise<void> {
+  const picker = page.getByTestId("research-target-picker");
+  if (await picker.isVisible()) {
+    await picker.locator(".research-picker__card").first().click();
+    await picker.waitFor({ state: "hidden" });
+  }
+}

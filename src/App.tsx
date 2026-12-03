@@ -69,7 +69,7 @@ import {
 } from "./state/roundNoticeCopy";
 import { discardHeldJournal, inspectHeldJournal, type HeldJournalInspection } from "./state/heldJournalDiscard";
 import { HeldJournalDiscardDialog, HeldRoundNotice, RoundSaveFailureNotice, SettledRoundNotice } from "./components/RoundSaveNotices";
-import { homeDiscoveryRoute, isHintSheetVisible } from "./state/discoveryHint";
+import { homeDiscoveryRoute, isHintSheetVisible, isValidResearchTarget } from "./state/discoveryHint";
 import {
   loadMissionBest,
   persistProgress,
@@ -329,6 +329,8 @@ function App() {
   // Research UX Phase 1: GameScreen's PREPARE 試作ノート sheet is UI-local; this only relays "is it open" so reading it never
   // costs cooking time (same as the Hint sheet, OD-HINT-8). Nothing is stored or dispatched from it.
   const [isPrepareNotebookOpen, setPrepareNotebookOpen] = useState(false);
+  // Issue #967 + #900: relays whether GameScreen's ResearchTargetPicker modal is open so cooking time stays paused.
+  const [isTargetPickerOpen, setTargetPickerOpen] = useState(false);
   // Phase 4A-1A (Post-Codex-Fix) MUST FIX 7 -- Cancel Transaction: the current in-progress
   // dispense session's not-yet-committed deposits, mirrored up from PizzaStage purely so
   // Prototype Metrics can show live numbers while holding -- see handleDispenseProgress/
@@ -587,6 +589,7 @@ function App() {
     // Discovery Hint 2.0 (229-B, OD-HINT-8 no penalty): reading hints never costs cooking time.
     isHintSheetOpen,
     isPrepareNotebookOpen,
+    isTargetPickerOpen,
     isLeaveHomeConfirmActive,
     isDocumentHidden,
     isWindowBlurred,
@@ -1310,7 +1313,12 @@ function App() {
   // to the automatic target.
   function handleDexShowHint(recipeId: string) {
     setGlobalOverlay(null);
-    handleStartFreeCook();
+    if (SHOP_MODEL_ACTIVE && isValidResearchTarget(state, recipeId)) {
+      dispatch({ type: "START_FREE_COOK", now: Date.now(), researchTargetId: recipeId });
+      setScreen("GAME");
+    } else {
+      handleStartFreeCook();
+    }
     dispatch({ type: "SHOW_HINT", pinnedRecipeId: recipeId });
   }
 
@@ -1324,9 +1332,11 @@ function App() {
   }
 
   // #346 S4 / OD-RX-4: the post-discovery 「次のピザを研究する」. One researchable entry left -> start it;
-  // 2+ -> back to the Dex's anonymous Research cards (the player picks; nothing is chosen for them).
+  // 2+ -> under the shop model (#967/#900) enter Menu Development with the mandatory Research Target Picker;
+  // under legacy -> back to the Dex's anonymous Research cards (the player picks; nothing is chosen for them).
   function handleResearchNext(recipeId: string | null) {
     if (recipeId) handleStartResearch(recipeId);
+    else if (SHOP_MODEL_ACTIVE) handleStartFreeCook();
     else setGlobalOverlay("DEX");
   }
 
@@ -1338,15 +1348,17 @@ function App() {
     setScreen("GAME");
   }
 
-  // Issue #373: HOME's 「レシピ発見」 follows the cookable Research Entries so it researches like the Dex's
-  // 「このピザを研究する」 does: none -> targetless Free Cook; one -> that entry is the Research Target; 2+ -> the
-  // Dex's anonymous Research cards (the player picks; nothing is chosen for them). HOME and Pizza Select (#377,
-  // OD-377-1) share this one routing.
+  // Issue #373 + #967/#900: HOME's 「メニュー開発 / レシピ発見」 follows the cookable Research Entries:
+  // none -> targetless Free Cook; one -> that entry is the Research Target; 2+ -> under the shop model
+  // enter Menu Development where the mandatory Research Target Picker blocks trial start until chosen
+  // (under legacy, open the Dex's anonymous Research cards). HOME and Pizza Select share this routing.
   function handleStartDiscovery() {
     const route = homeDiscoveryRoute(state);
     if (route.kind === "RESEARCH") handleStartResearch(route.recipeId);
-    else if (route.kind === "CHOOSE" && mission.mode === "FREE") setGlobalOverlay("DEX");
-    else handleStartFreeCook();
+    else if (route.kind === "CHOOSE" && mission.mode === "FREE") {
+      if (SHOP_MODEL_ACTIVE) handleStartFreeCook();
+      else setGlobalOverlay("DEX");
+    } else handleStartFreeCook();
   }
 
   // Pizza Select's own back button. No confirmation needed -- Pizza Select never has an
@@ -1661,6 +1673,8 @@ function App() {
           onShowRanking={() => setGlobalOverlay("RANKING")}
           onReferencePopoverChange={setReferencePopoverOpen}
           onPrepareNotebookOpenChange={setPrepareNotebookOpen}
+          onSelectResearchTarget={(recipeId) => dispatch({ type: "SELECT_RESEARCH_TARGET", recipeId })}
+          onTargetPickerOpenChange={setTargetPickerOpen}
           onDispenseProgress={handleDispenseProgress}
           onDispenseCommit={handleDispenseCommit}
           onDoughStretchProgress={handleDoughStretchProgress}
@@ -1700,7 +1714,8 @@ function App() {
             mission.mode === "FREE"
               ? () => {
                   setGlobalOverlay(null);
-                  handleStartFreeCook();
+                  if (SHOP_MODEL_ACTIVE) handleStartDiscovery();
+                  else handleStartFreeCook();
                 }
               : undefined
           }
