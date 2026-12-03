@@ -95,6 +95,30 @@ export function dinnerMissionCardView(
 }
 
 /**
+ * Issue #982: per-mission unlock progress for a locked card, derived solely from the card's
+ * privacy-safe counts (`totalTargets`, `undiscoveredCount`). Because `dinnerMissionCardView`
+ * computes `undiscoveredCount` via `dinnerMissionUnlock` (`isOnMenu` in shop mode, `isDiscovered`
+ * in legacy), `completedTargets + remainingTargets === totalTargets` always holds and matches the
+ * real unlock condition without carrying any target recipe id or name.
+ */
+export interface DinnerLockedCardProgressView {
+  completedTargets: number;
+  totalTargets: number;
+  remainingTargets: number;
+}
+
+export function dinnerLockedCardProgress(
+  card: Extract<DinnerMissionCardView, { unlocked: false }>,
+): DinnerLockedCardProgressView {
+  const remainingTargets = Math.max(0, Math.min(card.totalTargets, card.undiscoveredCount));
+  return {
+    completedTargets: card.totalTargets - remainingTargets,
+    totalTargets: card.totalTargets,
+    remainingTargets,
+  };
+}
+
+/**
  * Issue #965: goal / menu-development progress summary shown below locked Special Order cards.
  * Purely derived from the stage's menu-development counts (same authority as the Dex) and the
  * already privacy-safe locked cards -- carries no target recipe id, name or description.

@@ -9,6 +9,7 @@ import {
   DINNER_PREVIEW_MINIMUM_STARS_PLACEHOLDER,
   dinnerAttemptCopy,
   dinnerLastPizzaLabel,
+  dinnerLockedCardProgress,
   dinnerLockedProgressView,
   dinnerStarGap,
   dinnerMissionCardView,
@@ -18,6 +19,8 @@ import {
   resolveDinnerDurationMs,
   resolveDinnerMinimumStars,
 } from "./dinnerView";
+import { EMPTY_SHOP_PROGRESS } from "../logic/progression/shopProgress";
+import { dinnerMenuMembership } from "./dinnerProgression";
 
 /** Dinner Mission DM-3 (Issue #242) / DM-3R-2 (Issue #250): the pure view models behind the Dinner screens. */
 
@@ -78,6 +81,43 @@ describe("dinnerMissionCardView (privacy)", () => {
       "ブレックファストピザ",
       "フンギ",
     ]);
+  });
+});
+
+describe("dinnerLockedCardProgress (Issue #982)", () => {
+  it("derives completedTargets and remainingTargets from the real menu-membership unlock rule", () => {
+    // Brand-new shop save (empty dex): starter margherita is already on menu -> 1/4 + remaining 3.
+    const emptyDex: DexEntry[] = [];
+    const shop = { ...EMPTY_SHOP_PROGRESS, reputation: 0 };
+    const brandNewCard = dinnerMissionCardView(DM_A, emptyDex, dinnerMenuMembership({ dex: emptyDex, shop }));
+    if (brandNewCard.unlocked) throw new Error("expected locked");
+    expect(dinnerLockedCardProgress(brandNewCard)).toEqual({
+      completedTargets: 1,
+      totalTargets: 4,
+      remainingTargets: 3,
+    });
+
+    // Granted menu + discovered targets count consistently with unlock.
+    const grantedShop = { ...EMPTY_SHOP_PROGRESS, reputation: 0, grantedMenuRecipeIds: ["funghi"] };
+    const grantedDex = dexOf(["bismarck"]);
+    const isOnMenu = dinnerMenuMembership({ dex: grantedDex, shop: grantedShop });
+    const dmACard = dinnerMissionCardView(DM_A, grantedDex, isOnMenu);
+    const dmBCard = dinnerMissionCardView(DM_B, grantedDex, isOnMenu);
+    if (dmACard.unlocked || dmBCard.unlocked) throw new Error("expected locked");
+    expect(dinnerLockedCardProgress(dmACard)).toEqual({ completedTargets: 3, totalTargets: 4, remainingTargets: 1 });
+    expect(dinnerLockedCardProgress(dmBCard)).toEqual({ completedTargets: 2, totalTargets: 4, remainingTargets: 2 });
+  });
+
+  it("carries counts only and leaks no recipe identity", () => {
+    const card = dinnerMissionCardView(DM_B, dexOf(["margherita", "funghi"]));
+    if (card.unlocked) throw new Error("expected locked");
+    const progress = dinnerLockedCardProgress(card);
+    expect(progress).toEqual({ completedTargets: 2, totalTargets: 4, remainingTargets: 2 });
+    const json = JSON.stringify(progress);
+    for (const r of RECIPES) {
+      expect(json, r.id).not.toContain(r.id);
+      expect(json, r.id).not.toContain(r.nameJa);
+    }
   });
 });
 

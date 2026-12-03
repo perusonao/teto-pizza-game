@@ -33,7 +33,11 @@ async function expectOneScreenNoOverflow(page: Page, label: string) {
   const m = await page.evaluate(() => {
     const screen = document.querySelector<HTMLElement>(".dinner-screen");
     const body = document.querySelector<HTMLElement>(".dinner-screen__body");
+    const preview = document.querySelector<HTMLElement>('[data-testid="dinner-next-preview"]');
     const footer = document.querySelector<HTMLElement>(".dinner-progress-footer");
+    const previewBottom = preview?.getBoundingClientRect().bottom ?? 0;
+    const footerTop = footer?.getBoundingClientRect().top ?? 0;
+    const footerBottom = footer?.getBoundingClientRect().bottom ?? 0;
     return {
       docScrollH: document.documentElement.scrollHeight,
       winH: window.innerHeight,
@@ -44,7 +48,11 @@ async function expectOneScreenNoOverflow(page: Page, label: string) {
       screenScrollW: screen?.scrollWidth ?? 0,
       screenClientW: screen?.clientWidth ?? 0,
       bodyBottom: body?.getBoundingClientRect().bottom ?? 0,
-      footerBottom: footer?.getBoundingClientRect().bottom ?? 0,
+      previewBottom,
+      footerTop,
+      footerBottom,
+      previewToScreenBottom: window.innerHeight - previewBottom,
+      previewToFooter: footerTop - previewBottom,
     };
   });
   expect(m.docScrollH, `${label}: document must not vertically scroll`).toBeLessThanOrEqual(m.winH + 1);
@@ -54,8 +62,29 @@ async function expectOneScreenNoOverflow(page: Page, label: string) {
   return m;
 }
 
-test.describe("Issue #965: Special Order locked screen layout and copy", () => {
-  test("all locked (5/12 developed): separated labels, progress panel fills lower half in 1 screen, zero leaks", async ({ page }) => {
+test.describe("Issue #965 / #982: Special Order locked screen layout, fill and per-mission progress", () => {
+  test("all locked initial (1/12): per-mission 1/4 + あと3品, blank below Next Unlock <= 120px, zero leaks", async ({ page }) => {
+    const discovered = ["margherita"];
+    await openWithSave(page, shopSave(discovered, 10), SHOP);
+    await page.getByRole("button", { name: /特別注文/ }).click();
+    await expect(page.locator(".dinner-screen")).toBeVisible();
+
+    const lockedCards = page.locator(".dinner-mission-card--locked");
+    await expect(lockedCards).toHaveCount(2);
+    for (let i = 0; i < 2; i += 1) {
+      const progress = lockedCards.nth(i).getByTestId("dinner-mission-progress");
+      await expect(progress).toContainText("メニュー入り 1/4品");
+      await expect(progress).toContainText("あと3品");
+    }
+
+    const m = await expectOneScreenNoOverflow(page, "all-locked initial 1/12");
+    expect(m.previewToScreenBottom, "blank below Next Unlock card to screen bottom <= 120px").toBeLessThanOrEqual(120);
+    expect(m.previewToFooter, "continuous blank between Next Unlock card and footer <= 120px").toBeLessThanOrEqual(120);
+
+    await expectNoUndiscoveredIdentity(page, discovered, "Issue #982 locked initial screen");
+  });
+
+  test("all locked (5/12 developed): distinct per-mission progress, blank below Next Unlock <= 120px, zero leaks", async ({ page }) => {
     const discovered = ["margherita", "funghi", "bismarck", "marinara", "pepperoni"];
     await openWithSave(page, shopSave(discovered, 25), SHOP);
     await page.getByRole("button", { name: /特別注文/ }).click();
@@ -69,8 +98,12 @@ test.describe("Issue #965: Special Order locked screen layout and copy", () => {
     await expect(lockedCards.nth(0).locator(".dinner-mission-card__count")).toHaveText("ピザ 4 種類");
     await expect(lockedCards.nth(0).locator(".dinner-mission-card__spec-label").nth(1)).toHaveText("解放条件");
     await expect(lockedCards.nth(0).locator(".dinner-mission-card__lock")).toHaveText("あと1品メニュー開発すると解放");
+    await expect(lockedCards.nth(0).getByTestId("dinner-mission-progress")).toContainText("メニュー入り 3/4品");
+    await expect(lockedCards.nth(0).getByTestId("dinner-mission-progress")).toContainText("あと1品");
 
     await expect(lockedCards.nth(1).locator(".dinner-mission-card__lock")).toHaveText("あと2品メニュー開発すると解放");
+    await expect(lockedCards.nth(1).getByTestId("dinner-mission-progress")).toContainText("メニュー入り 2/4品");
+    await expect(lockedCards.nth(1).getByTestId("dinner-mission-progress")).toContainText("あと2品");
 
     const panel = page.getByTestId("dinner-locked-progress");
     await expect(panel).toBeVisible();
@@ -83,10 +116,11 @@ test.describe("Issue #965: Special Order locked screen layout and copy", () => {
     await expect(page.getByTestId("dinner-next-preview")).toContainText("次の解放：特別注文 1");
 
     const m = await expectOneScreenNoOverflow(page, "all-locked 5/12");
-    // The lower goal area must fill the screen rather than leaving >60% blank.
     expect(m.footerBottom, "goal area reaches into the lower half of the viewport").toBeGreaterThan(m.winH * 0.72);
+    expect(m.previewToScreenBottom, "blank below Next Unlock card to screen bottom <= 120px").toBeLessThanOrEqual(120);
+    expect(m.previewToFooter, "continuous blank between Next Unlock card and footer <= 120px").toBeLessThanOrEqual(120);
 
-    await expectNoUndiscoveredIdentity(page, discovered, "Issue #965 locked screen");
+    await expectNoUndiscoveredIdentity(page, discovered, "Issue #965 / #982 locked screen");
   });
 
   test("one unlocked + one locked: unlocked card opens Detail and progress targets 特別注文 2 in 1 screen", async ({ page }) => {
@@ -94,10 +128,15 @@ test.describe("Issue #965: Special Order locked screen layout and copy", () => {
     await page.getByRole("button", { name: /特別注文/ }).click();
 
     await expect(page.getByRole("button", { name: /特別注文 1/ })).toContainText("くわしく見る →");
-    await expect(page.locator(".dinner-mission-card--locked")).toHaveCount(1);
+    const lockedCards = page.locator(".dinner-mission-card--locked");
+    await expect(lockedCards).toHaveCount(1);
+    await expect(lockedCards.nth(0).getByTestId("dinner-mission-progress")).toContainText("メニュー入り 2/4品");
+    await expect(lockedCards.nth(0).getByTestId("dinner-mission-progress")).toContainText("あと2品");
     await expect(page.getByTestId("dinner-next-unlock-pill")).toContainText("あと2品で特別注文 2が解放");
 
-    await expectOneScreenNoOverflow(page, "one-unlocked + one-locked");
+    const m = await expectOneScreenNoOverflow(page, "one-unlocked + one-locked");
+    expect(m.previewToScreenBottom, "blank below Next Unlock card to screen bottom <= 120px").toBeLessThanOrEqual(120);
+    expect(m.previewToFooter, "continuous blank between Next Unlock card and footer <= 120px").toBeLessThanOrEqual(120);
 
     await page.getByRole("button", { name: /特別注文 1/ }).click();
     await expect(page.locator(".dinner-detail")).toBeVisible();

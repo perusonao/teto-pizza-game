@@ -54,6 +54,11 @@ describe("DinnerMissionScreen (shop mode, Issue #965)", () => {
       expect(within(card as HTMLElement).getByText("ピザ 4 種類")).toBeInTheDocument();
       expect(within(card as HTMLElement).getByText("解放条件")).toBeInTheDocument();
       expect(within(card as HTMLElement).getByText("あと3品メニュー開発すると解放")).toBeInTheDocument();
+      const missionProgress = within(card as HTMLElement).getByTestId("dinner-mission-progress");
+      expect(missionProgress).toHaveTextContent("メニュー入り 1/4品");
+      expect(missionProgress).toHaveTextContent("あと3品");
+      expect(card.querySelectorAll(".dinner-mission-card__segment")).toHaveLength(4);
+      expect(card.querySelectorAll(".dinner-mission-card__segment--done")).toHaveLength(1);
     }
 
     const panel = screen.getByTestId("dinner-locked-progress");
@@ -74,11 +79,44 @@ describe("DinnerMissionScreen (shop mode, Issue #965)", () => {
     }
   });
 
-  it("shows 5/12 stage progress and closest locked mission (特別注文 1: あと1品, 特別注文 2: あと2品)", () => {
-    renderShopScreen(["margherita", "funghi", "bismarck", "marinara", "pepperoni"], {
+  it("matches real menu-membership unlock on brand-new save (empty dex) and granted menu recipes (Issue #982)", () => {
+    const { container } = renderShopScreen([], { ...EMPTY_SHOP_PROGRESS, reputation: 0 });
+    const lockedCards = container.querySelectorAll(".dinner-mission-card--locked");
+    expect(lockedCards).toHaveLength(2);
+    for (const card of lockedCards) {
+      const missionProgress = within(card as HTMLElement).getByTestId("dinner-mission-progress");
+      // Margherita is already on the starter shop menu even before cooking it once.
+      expect(missionProgress).toHaveTextContent("メニュー入り 1/4品");
+      expect(missionProgress).toHaveTextContent("あと3品");
+    }
+
+    cleanup();
+    const granted = renderShopScreen(["bismarck"], {
+      ...EMPTY_SHOP_PROGRESS,
+      reputation: 0,
+      grantedMenuRecipeIds: ["funghi"],
+    });
+    const cards = granted.container.querySelectorAll(".dinner-mission-card--locked");
+    expect(within(cards[0] as HTMLElement).getByTestId("dinner-mission-progress")).toHaveTextContent("メニュー入り 3/4品");
+    expect(within(cards[0] as HTMLElement).getByTestId("dinner-mission-progress")).toHaveTextContent("あと1品");
+    expect(within(cards[1] as HTMLElement).getByTestId("dinner-mission-progress")).toHaveTextContent("メニュー入り 2/4品");
+    expect(within(cards[1] as HTMLElement).getByTestId("dinner-mission-progress")).toHaveTextContent("あと2品");
+  });
+
+  it("shows 5/12 stage progress and distinct per-mission progress (特別注文 1: 3/4 あと1品, 特別注文 2: 2/4 あと2品)", () => {
+    const { container } = renderShopScreen(["margherita", "funghi", "bismarck", "marinara", "pepperoni"], {
       ...EMPTY_SHOP_PROGRESS,
       reputation: 25,
     });
+
+    const lockedCards = container.querySelectorAll(".dinner-mission-card--locked");
+    expect(within(lockedCards[0] as HTMLElement).getByTestId("dinner-mission-progress")).toHaveTextContent("メニュー入り 3/4品");
+    expect(within(lockedCards[0] as HTMLElement).getByTestId("dinner-mission-progress")).toHaveTextContent("あと1品");
+    expect(lockedCards[0].querySelectorAll(".dinner-mission-card__segment--done")).toHaveLength(3);
+
+    expect(within(lockedCards[1] as HTMLElement).getByTestId("dinner-mission-progress")).toHaveTextContent("メニュー入り 2/4品");
+    expect(within(lockedCards[1] as HTMLElement).getByTestId("dinner-mission-progress")).toHaveTextContent("あと2品");
+    expect(lockedCards[1].querySelectorAll(".dinner-mission-card__segment--done")).toHaveLength(2);
 
     const panel = screen.getByTestId("dinner-locked-progress");
     expect(panel).toHaveTextContent("5 / 12品");
@@ -93,6 +131,11 @@ describe("DinnerMissionScreen (shop mode, Issue #965)", () => {
     const unlockedBtn = screen.getByRole("button", { name: /特別注文 1/ });
     expect(unlockedBtn).toHaveTextContent("マルゲリータ・ビスマルク・ブレックファストピザ・フンギ");
     expect(unlockedBtn).toHaveTextContent("くわしく見る →");
+
+    const lockedCards = container.querySelectorAll(".dinner-mission-card--locked");
+    expect(lockedCards).toHaveLength(1);
+    expect(within(lockedCards[0] as HTMLElement).getByTestId("dinner-mission-progress")).toHaveTextContent("メニュー入り 2/4品");
+    expect(within(lockedCards[0] as HTMLElement).getByTestId("dinner-mission-progress")).toHaveTextContent("あと2品");
 
     expect(screen.getByTestId("dinner-next-unlock-pill")).toHaveTextContent("あと2品で特別注文 2が解放");
     expect(screen.getByTestId("dinner-next-preview")).toHaveTextContent("次の解放：特別注文 2");

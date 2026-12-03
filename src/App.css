@@ -6901,6 +6901,69 @@ p.hint-sheet__step {
   line-height: 1.35;
 }
 
+/* Issue #982: per-mission unlock progress strip on locked cards */
+.dinner-mission-card__progress {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding: 7px 10px 8px;
+  border-radius: 10px;
+  background: rgba(243, 228, 195, 0.52);
+  border: 1px solid #e7d6b1;
+  box-sizing: border-box;
+}
+
+.dinner-mission-card__progress-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.dinner-mission-card__progress-count {
+  font-size: 12px;
+  font-weight: 700;
+  color: #5c3a1a;
+  line-height: 1.25;
+}
+
+.dinner-mission-card__progress-count strong {
+  font-size: 13.5px;
+  font-weight: 900;
+  color: #3f2412;
+}
+
+.dinner-mission-card__progress-remain {
+  flex-shrink: 0;
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: #fdf4dc;
+  border: 1px solid #e4cf9f;
+  font-size: 11px;
+  font-weight: 800;
+  color: #9a5510;
+  line-height: 1.4;
+}
+
+.dinner-mission-card__meter {
+  display: flex;
+  gap: 5px;
+  width: 100%;
+  height: 7px;
+}
+
+.dinner-mission-card__segment {
+  flex: 1 1 0;
+  height: 100%;
+  border-radius: 999px;
+  background: #e3d0a8;
+}
+
+.dinner-mission-card__segment--done {
+  background: linear-gradient(90deg, #c1831d 0%, #dda132 100%);
+}
+
 .dinner-mission-card__cta {
   align-self: flex-end;
   font-size: 13px;
@@ -6908,20 +6971,20 @@ p.hint-sheet__step {
   color: var(--dinner-night);
 }
 
-/* ---------- Issue #965: locked Special Order goal / menu-development progress area ---------- */
+/* ---------- Issue #965 / #982: locked Special Order goal / menu-development progress area ---------- */
 .dinner-goal-area {
   flex: 1;
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: 12px;
   min-height: 0;
 }
 
 .dinner-progress-card {
   display: flex;
   flex-direction: column;
-  gap: 12px;
-  padding: 20px 16px 18px;
+  gap: 11px;
+  padding: 16px 16px 15px;
   border-radius: 18px;
   border: 1.5px solid #d5bc8f;
   background: linear-gradient(180deg, #f3e3c3 0%, #ead3a8 100%);
@@ -7070,7 +7133,7 @@ p.hint-sheet__step {
 
 .dinner-progress-footer {
   margin: auto 0 0;
-  padding: 8px 0 4px;
+  padding: 6px 0 2px;
   text-align: center;
   font-size: 13.5px;
   font-weight: 700;
@@ -7095,7 +7158,7 @@ p.hint-sheet__step {
   }
 
   .dinner-screen__body--has-progress .dinner-mission-card--locked {
-    padding: 10px 12px;
+    padding: 9px 12px;
     gap: 6px;
   }
 
@@ -7107,13 +7170,22 @@ p.hint-sheet__step {
     padding-top: 4px;
   }
 
+  .dinner-screen__body--has-progress .dinner-mission-card__progress {
+    padding: 6px 9px;
+    gap: 4px;
+  }
+
+  .dinner-screen__body--has-progress .dinner-mission-card__meter {
+    height: 6px;
+  }
+
   .dinner-goal-area {
-    gap: 10px;
+    gap: 12px;
   }
 
   .dinner-progress-card {
-    padding: 14px 14px 13px;
-    gap: 9px;
+    padding: 16px 14px 15px;
+    gap: 10px;
   }
 
   .dinner-progress-card__title {
@@ -7121,41 +7193,41 @@ p.hint-sheet__step {
   }
 
   .dinner-progress-card__fraction {
-    font-size: 19px;
+    font-size: 19.5px;
   }
 
   .dinner-progress-bar {
-    height: 16px;
+    height: 17px;
   }
 
   .dinner-progress-card__next-pill {
     margin-top: 2px;
-    padding: 8px 12px;
-    font-size: 13px;
+    padding: 9px 12px;
+    font-size: 13.5px;
   }
 
   .dinner-preview-card {
-    padding: 14px 13px;
+    padding: 16px 14px;
     gap: 12px;
   }
 
   .dinner-preview-card__emblem {
-    flex-basis: 56px;
-    width: 56px;
-    height: 56px;
+    flex-basis: 60px;
+    width: 60px;
+    height: 60px;
   }
 
   .dinner-preview-card__title {
-    font-size: 14.5px;
+    font-size: 15px;
   }
 
   .dinner-preview-card__desc {
-    font-size: 11.5px;
+    font-size: 12px;
   }
 
   .dinner-progress-footer {
     padding: 4px 0 2px;
-    font-size: 12.5px;
+    font-size: 13px;
   }
 }
 

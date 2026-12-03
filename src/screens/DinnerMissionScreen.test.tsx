@@ -49,6 +49,12 @@ describe("Mission Select privacy", () => {
     expect(screen.getAllByText(/あと3種類のピザを発見すると解放/)).toHaveLength(2);
     expect(screen.getAllByText("作るピザ")).toHaveLength(2);
     expect(screen.getAllByText("解放条件")).toHaveLength(2);
+    const missionProgress = screen.getAllByTestId("dinner-mission-progress");
+    expect(missionProgress).toHaveLength(2);
+    for (const el of missionProgress) {
+      expect(el).toHaveTextContent("発見済み 1/4種類");
+      expect(el).toHaveTextContent("あと3種類");
+    }
     expect(screen.getByTestId("dinner-locked-progress")).toBeInTheDocument();
     expect(screen.getByTestId("dinner-next-unlock-pill")).toHaveTextContent("あと3種類で特別注文 1が解放");
     const dom = domStrings(container);
@@ -65,6 +71,8 @@ describe("Mission Select privacy", () => {
   it("DM-A unlocked lists its names; DM-B stays anonymous", () => {
     const { container } = renderScreen(DM_A_IDS, {});
     expect(screen.getByRole("button", { name: /特別注文 1/ })).toHaveTextContent("ブレックファストピザ");
+    expect(screen.getByTestId("dinner-mission-progress")).toHaveTextContent("発見済み 2/4種類");
+    expect(screen.getByTestId("dinner-mission-progress")).toHaveTextContent("あと2種類");
     expect(screen.getByTestId("dinner-next-unlock-pill")).toHaveTextContent("あと2種類で特別注文 2が解放");
     const dom = domStrings(container);
     for (const id of ["melanzane-pizza", "parmigiana-pizza"]) {
