@@ -603,7 +603,7 @@ describe("render sites with every current ingredient (emoji path)", () => {
     }
   });
 
-  it("pizza pieces (IngredientPieceVisual) show each non-cheese emoji text, except those with a placed-only drawing", () => {
+  it("pizza pieces without a placed drawing show each non-cheese emoji", () => {
     const placedOnly = new Set(placedVisualIds());
     for (const ingredient of nonCheese.filter((i) => !placedOnly.has(i.id))) {
       const { container, unmount } = render(<IngredientPieceVisual ingredient={ingredient} />);

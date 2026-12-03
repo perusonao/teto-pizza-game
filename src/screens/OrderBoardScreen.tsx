@@ -4,6 +4,7 @@ import { REPUTATION_TABLE } from "../logic/progression/reputationTable";
 import { rankAtFloor } from "../logic/progression/shopRank";
 import type { ShopReputationStatus } from "../logic/progression/shopStatus";
 import {
+  ORDER_BOARD_SIZE,
   orderBoardCardView,
   type OrderBoard,
   type OrderBoardInputs,
@@ -190,10 +191,45 @@ function OrderBoardRankBar({ shopStatus }: { shopStatus: ShopReputationStatus })
   );
 }
 
+/**
+ * Issue #982 画面3: 注文が 1〜2 件のとき（メニューが 3 品未満）、空いた枠を「メニューが増えると注文が入る」案内で埋める。
+ * 表示のみ。枠数は ORDER_BOARD_SIZE から引くだけで、抽選・補充・保存には一切触れない。
+ */
+function OrderBoardEmptySlot({ index, total }: { index: number; total: number }) {
+  const devHint = index === 1;
+  return (
+    <div className="board-empty-slot" data-testid="order-board-empty-slot" aria-label="空いている注文枠">
+      <span className="board-empty-slot__icon" aria-hidden="true">
+        {devHint ? "\u{1F4A1}" : "\u{1F4CB}"}
+      </span>
+      {devHint ? (
+        <>
+          <p className="board-empty-slot__title">メニュー開発でメニューを増やそう</p>
+          <p className="board-empty-slot__text">メニューが増えるほど、届く注文の種類も増えます</p>
+        </>
+      ) : (
+        <>
+          <p className="board-empty-slot__title">空いている注文枠</p>
+          <p className="board-empty-slot__text">
+            メニューが {ORDER_BOARD_SIZE} 品以上になると、注文が {ORDER_BOARD_SIZE} 件並びます
+          </p>
+          {total === 1 && (
+            <p className="board-empty-slot__text board-empty-slot__text--sub">
+              {"\u{1F4A1}"} メニュー開発でメニューを増やそう
+            </p>
+          )}
+        </>
+      )}
+    </div>
+  );
+}
+
 export function OrderBoardScreen({ board, inputs, shopStatus = null, onTakeOrder, onOpenShop, onBack }: OrderBoardScreenProps) {
   const cards = (board?.orders ?? [])
     .map((o) => orderBoardCardView(o, inputs, recipeStageOf(o.recipeId)))
     .filter((c): c is OrderCardView => c !== null);
+  // 注文が 1 件以上あるときだけ空き枠を出す（0 件は従来どおり何も出さない）。
+  const emptySlots = cards.length > 0 ? Math.max(0, ORDER_BOARD_SIZE - cards.length) : 0;
   return (
     <div className="order-board-screen" data-testid="order-board">
       <header className="app-header">
@@ -207,7 +243,10 @@ export function OrderBoardScreen({ board, inputs, shopStatus = null, onTakeOrder
       </header>
       <div className="order-board__body">
         <p className="order-board__lead">どの注文を受ける？ 材料がそろった注文から作れます</p>
-        <div className="order-board__cards">
+        <div
+          className={`order-board__cards${emptySlots > 0 ? " order-board__cards--partial" : ""}`}
+          data-card-count={cards.length}
+        >
           {cards.map((card) => (
             <OrderCard
               key={card.order.id}
@@ -216,6 +255,9 @@ export function OrderBoardScreen({ board, inputs, shopStatus = null, onTakeOrder
               onTakeOrder={() => onTakeOrder(card.order.id)}
               onOpenShop={() => onOpenShop(card.feasibility.shortages.map((s) => s.ingredientId))}
             />
+          ))}
+          {Array.from({ length: emptySlots }, (_, i) => (
+            <OrderBoardEmptySlot key={`empty-${i}`} index={i} total={emptySlots} />
           ))}
         </div>
       </div>

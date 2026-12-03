@@ -146,7 +146,7 @@ describe("Topping Visuals 2.0 (#824 PR-1): surface boundary and the parmigiano p
     expect(container.innerHTML).toBe(legacyHtml);
   });
 
-  it.each(["mozzarella", "feta", "basil", "cucumber", "eggplant"])(
+  it.each(["mozzarella", "feta", "basil", "cucumber"])(
     "%s (no registered placed drawing) renders identically on both surfaces",
     (id) => {
       const ingredient = getIngredient(id);
@@ -157,6 +157,21 @@ describe("Topping Visuals 2.0 (#824 PR-1): surface boundary and the parmigiano p
       expect(placed).toBe(selection);
     },
   );
+
+  it("draws eggplant slices on the pizza and keeps the whole eggplant in selection", () => {
+    const eggplant = getIngredient("eggplant");
+    if (!eggplant) throw new Error("Missing eggplant fixture");
+    const { container, rerender } = render(<IngredientPieceVisual ingredient={eggplant} surface="placed" />);
+
+    const slices = container.querySelector('svg[data-ingredient-visual="eggplant-slices"]');
+    expect(slices).toBeInTheDocument();
+    expect(slices?.querySelectorAll('[data-part="flesh"]')).toHaveLength(2);
+    expect(container).not.toHaveTextContent("🍆");
+
+    rerender(<IngredientPieceVisual ingredient={eggplant} surface="selection" />);
+    expect(container.querySelector("svg")).toBeNull();
+    expect(container).toHaveTextContent("🍆");
+  });
 
   it("the placed drawing never replaces a catalogue pieceVisual, and eggplant stays without one (Fry stays dormant)", () => {
     expect(getIngredient("eggplant")?.pieceVisual).toBeUndefined();

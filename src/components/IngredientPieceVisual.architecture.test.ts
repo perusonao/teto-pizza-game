@@ -57,9 +57,8 @@ describe("IngredientPieceVisual call sites", () => {
 });
 
 describe("placedVisuals boundary", () => {
-  it("registers exactly parmigiano (PR-1) and egg (PR-P0-Egg); eggplant is never registered and never gains a pieceVisual", () => {
-    expect(placedVisualIds()).toEqual(["parmigiano", "egg"]);
-    expect(placedVisualIds()).not.toContain("eggplant");
+  it("registers the placed pilots (parmigiano, eggplant, egg) while keeping eggplant ineligible for frying", () => {
+    expect(placedVisualIds()).toEqual(["parmigiano", "eggplant", "egg"]);
     expect(getIngredient("eggplant")?.pieceVisual).toBeUndefined();
   });
 
