@@ -1,0 +1,5 @@
+/* Issue #956 (PR-1): always-visible 「点数の内訳」 panel (skeleton — full layout in next commit). */
+.score-breakdown-panel {
+  width: 100%;
+  box-sizing: border-box;
+}
