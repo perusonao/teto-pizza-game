@@ -1,4 +1,4 @@
-import type { BakeState } from "../logic/bake";
+import type { BakeLevel5, BakeState } from "../logic/bake";
 import type { ScoreBreakdown } from "../logic/scoring";
 import { getRecipeIndex, type Recipe } from "./recipes";
 
@@ -78,10 +78,13 @@ export function buildTetoResultLine(
   recipe: Recipe,
   bakeState: BakeState,
   bakeResult: number | null,
-  nearMiss = false,
+  bakeLevel5: BakeLevel5 | null = null,
 ): DialogueLine {
-  const all = TETO_RESULT_VARIANTS[bakeState];
-  const variants = nearMiss ? withoutPerfectWording(all) : all;
+  // Issue #968: the RESULT pill uses the finer five-level bake judgement. When that pill says
+  // 「惜しい」, select an existing direction-specific correction instead of praising the bake
+  // merely because the coarser scoring/dialogue state is still `perfect`.
+  const commentState = bakeLevel5 === "underdone" ? "raw" : bakeLevel5 === "overdone" ? "burnt" : bakeState;
+  const variants = TETO_RESULT_VARIANTS[commentState];
   const seed = getRecipeIndex(recipe.id) + Math.floor(bakeResult ?? 0);
   const template = pickVariant(variants, seed);
   return {

@@ -14,7 +14,7 @@ import { PizzaStage } from "../components/PizzaStage";
 import { IngredientTray } from "../components/IngredientTray";
 import { MakingStepTabs } from "../components/MakingStepTabs";
 import { preBakeSteps, postBakeSteps } from "../data/cookingProfiles";
-import { classifyBake5, isNearMiss } from "../logic/bake";
+import { classifyBake5 } from "../logic/bake";
 import { stepTimingRows } from "../logic/cookingTimingDisplay";
 import { finishTrayIngredients, prepareDockReserve } from "../logic/prepareDock";
 import { requiredCutCount } from "../logic/cut/evaluation";
@@ -706,7 +706,7 @@ export function GameScreen({
 
   const resultHeadingJa =
     isFreeResultScreen && state.score && state.bakeState && state.completion?.status !== "FAILED"
-      ? buildTetoResultLine(state.recipe, state.bakeState, state.pizza.bakeResult, isNearMiss(resultBakeLevel5)).textJa
+      ? buildTetoResultLine(state.recipe, state.bakeState, state.pizza.bakeResult, resultBakeLevel5).textJa
       : "";
 
   // Issue #159 P0 (bullet 5): computed once, independent of whether this recipe has a Scoring

@@ -167,9 +167,17 @@ describe("JUST band and near-miss dialogue through GameScreen (#481)", () => {
     expect(parseFloat(band.style.width)).toBe(14);
   });
 
-  it.each([52, 58, 78, 85])("FREE Cooking near-miss RESULT at %s never says 完璧 (#520)", (bake) => {
+  it.each([
+    [52, "惜しい（焼き不足）", /もう少し焼|早く出しすぎ/],
+    [58, "惜しい（焼き不足）", /もう少し焼|早く出しすぎ/],
+    [78, "惜しい（焼きすぎ）", /焼きすぎ|早めに取り出/],
+    [85, "惜しい（焼きすぎ）", /焼きすぎ|早めに取り出/],
+  ] as const)("FREE Cooking near-miss RESULT at %s aligns its comment with %s (#520/#968)", (bake, label, correction) => {
     render(<Screen state={playFreeRound(freeRound(), MARGHERITA, bake)} dispatch={() => {}} />);
-    expect(document.body.textContent).not.toContain("完璧");
+    const text = document.body.textContent ?? "";
+    expect(text).toContain(`焼き加減: ${label}`);
+    expect(text).toMatch(correction);
+    expect(text).not.toMatch(/完璧|いい焼き色|うまく焼け/);
   });
 
   it.each([56, 84])("guided near-miss RESULT at %s never says 完璧", (bake) => {
