@@ -88,3 +88,31 @@ Video Verification: PASS（`ffmpeg` で `vp8` / `390×844` / `28.04s` / `1,493,5
 - 「注文を受ける」が全幅行として色・面積の両面で主役になり、下段 3 列（`メニュー開発` / `仕入れ` / `ランチラッシュ`）との階層が明快なこと
 - 各アクション（注文ボード・仕入れ・ピザ図鑑・特別注文）への遷移とホームへの戻りが正常に動作すること
 - 初期（屋台）・中盤（人気店・研究 18）・最高ランク（伝説の店・研究 32）のいずれでもステータスカード統合と「研究 N」ラベル・1 画面収まりが崩れないこと
+
+---
+
+## 5. 最新 `main` への rebase・競合解消（2026-12-03）
+
+- rebase 先 `main`: `125715e`（PR #979 / PR #981 / PR #986 / PR #987 マージ後）
+- 判断に迷う競合（Owner 判断待ち）: **なし**
+
+### 競合内容と解消方針
+
+| ファイル | rebase 時の状態 | 競合・重複箇所と解消方針 |
+|---|---|---|
+| `src/screens/HomeScreen.tsx` | **コンフリクト発生**（手動解消） | `main` 側（PR #981）の「仕入れ」→「市場」改称と、本 PR（#983）の `.home-action__icon` / `.home-action__label` span 分割が `data-testid="home-action-shop"` ボタンで衝突。両方を統合し、`<span className="home-action__icon" aria-hidden="true">{"\u{1F6D2}"}</span>{" "}<span className="home-action__label">市場</span>` とした。 |
+| `src/App.css` | 自動マージ成功（内容検証済み） | `main` 側（PR #979）の `.hint-sheet` / `.hint-sheet--u3` の余白・`max-height` 修正（6011〜6470 行付近）と、本 PR（#983）の `.home-screen--tabbed` ホーム余白圧縮・1＋3 グリッド改修（10377 行以降）は別領域で競合なし。双方の変更が残っていることを目視およびテストで確認済み。 |
+| `src/components/shopModelUi.phase2b.test.tsx` | 自動マージ成功（内容検証済み） | `main` 側（PR #987）の「点数の内訳」モーダル検証と、本 PR（#983）の `aria-hidden` アイコン除外に伴う `メニュー開発` ボタンのアクセシブル名検証が共存していることを確認済み。 |
+
+### rebase 後の対象テスト・ビルド検証結果（全量テストは PR の CI に委任）
+
+- `npm run lint`: PASS（0 errors）
+- `npm run build`（`tsc -b && vite build`）: PASS
+- Vitest（対象 12 files / **101 tests ALL PASS** — `App.homeHero.p4.test.tsx`, `App.homeTabBar.p5.test.tsx`, `HomeScreen.ctaLayout.test.tsx`, `HomeScreen.discovery.test.tsx`, `HomeScreen.rankingLabel.test.tsx`, `shopModelUi.phase2a.test.tsx`, `shopModelUi.phase2b.test.tsx`, `shopModelUi.phase3a.test.tsx`, `shopModelUi.phase3c.test.tsx`, `App.dialogStacking.test.tsx`, `TrialNotebookSheet.test.tsx`, `GameScreen.researchContext.test.tsx`）: PASS
+- Playwright E2E（対象 5 specs、`iphone-390x844` + `iphone-360x800`、**計 48 tests ALL PASS**）:
+  - `e2e/home-hero-stage-p4.spec.ts` / `e2e/home-one-screen-p5.spec.ts` / `e2e/ui-color-foundation.spec.ts` / `e2e/shop-research-points-3c.spec.ts` / `e2e/research-ux-phase1.spec.ts`（PR #979 の二重ダイアログ解消の回帰確認を含む）
+
+### スクリーンショット差し替え
+
+- `docs/reports/screenshots/home-fill-982/` 配下の全 14 枚（Before 7 枚＝`main` `125715e`、After 7 枚＝rebase 後 `feat/home-fill-982`）を、本番ビルド `vite preview`（Chromium）上で **「市場」表示（アクションボタン・下部タブバー双方）** にて撮り直し差し替え済み。
+- DOM 実測値（390×844 縦空白合計 34.5px・主 CTA `362×82` vs 他 3 ボタン `115×78`、360×800 縦空白合計 10.2px、Safari 可視高 390×664 / 360×640 で 1 画面収まり）は rebase 前と完全一致することを確認済み。
