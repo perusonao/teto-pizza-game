@@ -1,5 +1,197 @@
-/* Issue #956 (PR-1): always-visible 「点数の内訳」 panel (skeleton — full layout in next commit). */
+/* Issue #956 (PR-1): always-visible 「点数の内訳」 panel. Its own file: App.css is a hot file.
+   Height budget (design doc §4.1 / §4.2): <= 172px at 390x844 and <= 164px at 360x800 (even with a 1-line note),
+   no internal scrolling, and 3-row NO_SAUCE panels shrink naturally without reserving an empty 4th row (§6.1). */
+
 .score-breakdown-panel {
   width: 100%;
   box-sizing: border-box;
+  background: #fffaf0;
+  border: 1px solid #f0c48a;
+  border-radius: 14px;
+  padding: 8px 12px;
+  box-shadow: 0 2px 8px rgba(209, 134, 52, 0.14);
+  color: var(--teto-ink-brown, #4a2e1b);
+  overflow: visible;
+  text-align: left;
+}
+
+.score-breakdown-panel__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 22px;
+  margin-bottom: 5px;
+}
+
+.score-breakdown-panel__heading {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  min-width: 0;
+}
+
+.score-breakdown-panel__title {
+  margin: 0;
+  font-size: 13.5px;
+  font-weight: 800;
+  line-height: 1.2;
+  color: var(--teto-ink-brown, #4a2e1b);
+  white-space: nowrap;
+}
+
+.score-breakdown-panel__subtitle {
+  font-size: 10.5px;
+  font-weight: 600;
+  line-height: 1.2;
+  color: #8a6a44;
+  white-space: nowrap;
+}
+
+.score-breakdown-panel__details-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 2px 8px;
+  min-height: 22px;
+  border: 1px solid #e2c598;
+  border-radius: 999px;
+  background: #fff4df;
+  color: #6b4226;
+  font-family: inherit;
+  font-size: 11.5px;
+  font-weight: 700;
+  line-height: 1.2;
+  white-space: nowrap;
+  flex-shrink: 0;
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.score-breakdown-panel__details-btn:active {
+  background: #f5e2bf;
+}
+
+.score-breakdown-panel__details-btn:focus-visible {
+  outline: 2px solid #c0712a;
+  outline-offset: 2px;
+}
+
+.score-breakdown-panel__rows {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.score-breakdown-panel__row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 20px;
+}
+
+.score-breakdown-panel__label {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  width: 82px;
+  flex-shrink: 0;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.2;
+  color: #5b381e;
+  white-space: nowrap;
+}
+
+.score-breakdown-panel__icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  flex-shrink: 0;
+  font-size: 13px;
+  line-height: 1;
+}
+
+.score-breakdown-panel__label-text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.score-breakdown-panel__track {
+  flex: 1 1 auto;
+  min-width: 0;
+  height: 11px;
+  background: #f1e3c6;
+  border: 1px solid #dfc89e;
+  border-radius: 999px;
+  overflow: hidden;
+  box-sizing: border-box;
+}
+
+.score-breakdown-panel__fill {
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #f6ad55, #e67e22);
+}
+
+.score-breakdown-panel__value {
+  width: 26px;
+  flex-shrink: 0;
+  text-align: right;
+  font-size: 12.5px;
+  font-weight: 800;
+  line-height: 1.2;
+  font-variant-numeric: tabular-nums;
+  color: var(--teto-ink-brown, #4a2e1b);
+}
+
+.score-breakdown-panel__notes {
+  margin-top: 5px;
+  padding-top: 4px;
+  border-top: 1px solid #f0dec0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.score-breakdown-panel__note {
+  margin: 0;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.3;
+  color: #8a6a44;
+}
+
+@media (max-width: 365px) {
+  .score-breakdown-panel {
+    padding: 6px 10px;
+  }
+
+  .score-breakdown-panel__header {
+    margin-bottom: 4px;
+  }
+
+  .score-breakdown-panel__rows {
+    gap: 4px;
+  }
+
+  .score-breakdown-panel__row {
+    min-height: 19px;
+    gap: 6px;
+  }
+
+  .score-breakdown-panel__label {
+    width: 78px;
+    font-size: 11.5px;
+  }
+
+  .score-breakdown-panel__notes {
+    margin-top: 4px;
+    padding-top: 3px;
+  }
 }

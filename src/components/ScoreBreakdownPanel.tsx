@@ -23,6 +23,11 @@ const SCORE_BREAKDOWN_AXIS_ICONS: Readonly<Record<string, string>> = {
   bake: "\u{1F525}",
 };
 
+function clampComponentScore(raw: number): number {
+  if (!Number.isFinite(raw)) return 0;
+  return Math.max(0, Math.min(100, Math.round(raw)));
+}
+
 export interface ScoreBreakdownPanelProps {
   /** Axis bar rows from `buildResultBreakdownSections` ("total" section). */
   readonly bars: readonly BreakdownBar[];
@@ -52,6 +57,8 @@ export function ScoreBreakdownPanel({
   const titleId = useId();
   if (bars.length === 0) return null;
 
+  const visibleNotes = (notesJa ?? []).filter((note) => note.trim().length > 0);
+
   return (
     <section
       className={`score-breakdown-panel${className ? ` ${className}` : ""}`}
@@ -78,9 +85,11 @@ export function ScoreBreakdownPanel({
           </button>
         )}
       </div>
+
       <ul className="score-breakdown-panel__rows">
         {bars.map((bar) => {
           const icon = SCORE_BREAKDOWN_AXIS_ICONS[bar.key];
+          const scoreValue = clampComponentScore(bar.value);
           return (
             <li key={bar.key} className="score-breakdown-panel__row" data-bar={bar.key}>
               <span className="score-breakdown-panel__label">
@@ -89,16 +98,29 @@ export function ScoreBreakdownPanel({
                     {icon}
                   </span>
                 )}
-                <span>{bar.labelJa}</span>
+                <span className="score-breakdown-panel__label-text">{bar.labelJa}</span>
               </span>
-              <span className="score-breakdown-panel__value">{bar.value}</span>
+              <div
+                className="score-breakdown-panel__track"
+                role="progressbar"
+                aria-label={bar.labelJa}
+                aria-valuemin={0}
+                aria-valuemax={100}
+                aria-valuenow={scoreValue}
+              >
+                <div className="score-breakdown-panel__fill" style={{ width: `${scoreValue}%` }} />
+              </div>
+              <span className="score-breakdown-panel__value" data-testid={`score-breakdown-value-${bar.key}`}>
+                {scoreValue}
+              </span>
             </li>
           );
         })}
       </ul>
-      {notesJa && notesJa.length > 0 && (
+
+      {visibleNotes.length > 0 && (
         <div className="score-breakdown-panel__notes" data-testid="score-breakdown-panel-notes">
-          {notesJa.map((note, index) => (
+          {visibleNotes.map((note, index) => (
             <p key={`${index}-${note}`} className="score-breakdown-panel__note">
               {note}
             </p>
