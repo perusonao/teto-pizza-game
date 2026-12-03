@@ -62,7 +62,7 @@ describe("OrderBoardScreen", () => {
     expect(cards).toHaveLength(3);
     const [margherita, funghi, marinara] = cards;
     expect(within(margherita).getByText("マルゲリータ")).toBeInTheDocument();
-    expect(within(margherita).getByText(/マルゲリータが食べたいな/)).toBeInTheDocument();
+    expect(within(margherita).getByText(/マルゲリータをひとつちょうだい/)).toBeInTheDocument();
     expect(within(margherita).getByTestId("order-card-condition")).toHaveTextContent("★3 以上で提供（達成で +30 Pitz・評判 +1）");
     expect(within(margherita).getByTestId("order-card-reward")).toHaveTextContent("約 100 Pitz");
     expect(funghi.querySelector('li[data-ingredient-id="mushroom"]')).toHaveTextContent("✗ マッシュルーム 不足 ×3");

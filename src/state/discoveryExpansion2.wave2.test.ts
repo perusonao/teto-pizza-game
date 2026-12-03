@@ -73,7 +73,7 @@ describe("Expansion Wave 2 authoring: exact production data", () => {
     expect(r.description).toBe("オリーブオイルを塗った生地に、あさりとにんにく、パセリをのせた、磯の香りのシンプルな一枚。");
     expect(findOrderForRecipe(VONGOLE as RecipeId)).toMatchObject({
       requestedBy: "mito",
-      lineJa: "あさりとパセリのヴォンゴレピザ、香りがよさそう！食べてみたいな！",
+      lineJa: "あさりとパセリのヴォンゴレピザを頼むよ。あっさり食べられそうだね。",
     });
     expect(r.requiredIngredients).toEqual([
       { ingredientId: "olive-oil", minCount: 1 },
@@ -92,7 +92,7 @@ describe("Expansion Wave 2 authoring: exact production data", () => {
     expect(r.description).toBe("ジェノベーゼソースにナス、ズッキーニ、パプリカ、モッツァレラを合わせた、香り豊かな野菜の一枚。");
     expect(findOrderForRecipe(PESTO_VEG as RecipeId)).toMatchObject({
       requestedBy: "mito",
-      lineJa: "ズッキーニとパプリカのペストベジタリアーナピザ、彩りがきれい！食べてみたいな！",
+      lineJa: "ペストベジタリアーナピザをお願いします。野菜の彩りがきれいですね。",
     });
     expect(r.requiredIngredients).toEqual([
       { ingredientId: "pesto", minCount: 1 },
@@ -111,7 +111,7 @@ describe("Expansion Wave 2 authoring: exact production data", () => {
     expect(r.description).toBe("トマトソースにナス、ズッキーニ、パプリカ、オレガノをのせた、プロヴァンス風の彩り野菜の一枚。");
     expect(findOrderForRecipe(RATATOUILLE as RecipeId)).toMatchObject({
       requestedBy: "mito",
-      lineJa: "ナスとズッキーニのラタトゥイユピザ、野菜がたっぷりでおいしそう！食べてみたいな！",
+      lineJa: "野菜たっぷりのラタトゥイユピザを頼むよ！運動帰りにはこういうのが一番だ。",
     });
     expect(r.requiredIngredients).toEqual([
       { ingredientId: "tomato-sauce", minCount: 1 },
