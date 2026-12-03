@@ -1,0 +1,132 @@
+import { useId, type Ref } from "react";
+import type { BreakdownBar } from "../logic/resultBreakdownSections";
+import "./ScoreBreakdownPanel.css";
+
+/**
+ * Issue #956 (PR-1): reusable always-visible 「点数の内訳」 panel for result screens.
+ *
+ * Renders the bar rows produced by `buildResultBreakdownSections` ("total" section) without recomputing any score.
+ * Under Scoring 2.0, each axis is a 0–100 component score that does NOT sum to the total, so values are displayed
+ * without a denominator alongside 「各 100 点満点」 (design doc §6.2; Owner decision O-10 keeps current 2.0 labels).
+ * Scoring 3.0 weights (30/25/25/20) and the CUT bonus row belong to PR-5 and are intentionally out of scope here.
+ */
+
+export const SCORE_BREAKDOWN_PANEL_TITLE_JA = "点数の内訳";
+export const SCORE_BREAKDOWN_PANEL_SUBTITLE_V2_JA = "各 100 点満点";
+export const SCORE_BREAKDOWN_PANEL_DETAILS_LABEL_JA = "くわしく";
+
+/** Axis icons aligned with the design doc §6.1 & mock (🍅 / 🍕 / ▦ / 🔥). */
+const SCORE_BREAKDOWN_AXIS_ICONS: Readonly<Record<string, string>> = {
+  sauce: "\u{1F345}",
+  ingredients: "\u{1F355}",
+  placement: "\u25A6",
+  bake: "\u{1F525}",
+};
+
+function clampComponentScore(raw: number): number {
+  if (!Number.isFinite(raw)) return 0;
+  return Math.max(0, Math.min(100, Math.round(raw)));
+}
+
+export interface ScoreBreakdownPanelProps {
+  /** Axis bar rows from `buildResultBreakdownSections` ("total" section). */
+  readonly bars: readonly BreakdownBar[];
+  /** Always-visible notes rendered at the bottom of the panel (e.g. `quantityNoteJa`). */
+  readonly notesJa?: readonly string[];
+  /** Panel heading. Defaults to 「点数の内訳」. */
+  readonly titleJa?: string;
+  /** Small caption beside the heading. Defaults to 「各 100 点満点」 (Scoring 2.0); pass `null` to omit. */
+  readonly subtitleJa?: string | null;
+  /** Opens the detail modal when provided; omits the top-right 「📊 くわしく」 button when undefined. */
+  readonly onOpenDetails?: () => void;
+  /** Forwarded to the 「📊 くわしく」 button so callers can restore focus after closing the modal. */
+  readonly detailsButtonRef?: Ref<HTMLButtonElement>;
+  /** Optional extra CSS class on the root element. */
+  readonly className?: string;
+}
+
+export function ScoreBreakdownPanel({
+  bars,
+  notesJa,
+  titleJa = SCORE_BREAKDOWN_PANEL_TITLE_JA,
+  subtitleJa = SCORE_BREAKDOWN_PANEL_SUBTITLE_V2_JA,
+  onOpenDetails,
+  detailsButtonRef,
+  className = "",
+}: ScoreBreakdownPanelProps) {
+  const titleId = useId();
+  if (bars.length === 0) return null;
+
+  const visibleNotes = (notesJa ?? []).filter((note) => note.trim().length > 0);
+
+  return (
+    <section
+      className={`score-breakdown-panel${className ? ` ${className}` : ""}`}
+      aria-labelledby={titleId}
+      data-testid="score-breakdown-panel"
+    >
+      <div className="score-breakdown-panel__header">
+        <div className="score-breakdown-panel__heading">
+          <h3 id={titleId} className="score-breakdown-panel__title">
+            {titleJa}
+          </h3>
+          {subtitleJa && <span className="score-breakdown-panel__subtitle">{subtitleJa}</span>}
+        </div>
+        {onOpenDetails && (
+          <button
+            ref={detailsButtonRef}
+            type="button"
+            className="score-breakdown-panel__details-btn"
+            aria-haspopup="dialog"
+            onClick={onOpenDetails}
+            data-testid="score-breakdown-panel-details-btn"
+          >
+            <span aria-hidden="true">{"\u{1F4CA}"}</span> {SCORE_BREAKDOWN_PANEL_DETAILS_LABEL_JA}
+          </button>
+        )}
+      </div>
+
+      <ul className="score-breakdown-panel__rows">
+        {bars.map((bar) => {
+          const icon = SCORE_BREAKDOWN_AXIS_ICONS[bar.key];
+          const scoreValue = clampComponentScore(bar.value);
+          return (
+            <li key={bar.key} className="score-breakdown-panel__row" data-bar={bar.key}>
+              <span className="score-breakdown-panel__label">
+                {icon && (
+                  <span className="score-breakdown-panel__icon" aria-hidden="true">
+                    {icon}
+                  </span>
+                )}
+                <span className="score-breakdown-panel__label-text">{bar.labelJa}</span>
+              </span>
+              <div
+                className="score-breakdown-panel__track"
+                role="progressbar"
+                aria-label={bar.labelJa}
+                aria-valuemin={0}
+                aria-valuemax={100}
+                aria-valuenow={scoreValue}
+              >
+                <div className="score-breakdown-panel__fill" style={{ width: `${scoreValue}%` }} />
+              </div>
+              <span className="score-breakdown-panel__value" data-testid={`score-breakdown-value-${bar.key}`}>
+                {scoreValue}
+              </span>
+            </li>
+          );
+        })}
+      </ul>
+
+      {visibleNotes.length > 0 && (
+        <div className="score-breakdown-panel__notes" data-testid="score-breakdown-panel-notes">
+          {visibleNotes.map((note, index) => (
+            <p key={`${index}-${note}`} className="score-breakdown-panel__note">
+              {note}
+            </p>
+          ))}
+        </div>
+      )}
+    </section>
+  );
+}
