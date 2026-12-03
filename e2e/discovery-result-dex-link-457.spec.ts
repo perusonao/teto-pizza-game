@@ -60,14 +60,14 @@ test.describe("#457 discovery result -> Dex link", () => {
     const shot = (name: string) =>
       process.env.TETO_SHOTS ? page.screenshot({ path: `${process.env.TETO_SHOTS}/${testInfo.project.name}-${name}.png` }) : Promise.resolve();
 
-    const row = page.locator(".dex-registration-row");
-    const shop = row.getByRole("button", { name: "🛒 新しい食材を見る" });
-    const dexLink = row.getByRole("button", { name: "📖 ピザ図鑑を見る" });
-    await expect(shop).toHaveClass(/dex-registration-row__cta--primary/);
+    // Issue #956 PR-2: primary CTA sits in the bottom bar (.result-panel__actions); the whole Dex registration row opens the Dex; no 「もう一度試す」 (O-4).
+    const actions = page.locator(".result-panel__actions");
+    const shop = actions.getByRole("button", { name: "🛒 新しい食材を見る" });
+    const dexLink = page.getByTestId("dex-registration-row");
+    await expect(shop).toHaveClass(/cta-button--primary/);
     await expect(dexLink).toBeVisible();
-    await expect(dexLink).not.toHaveClass(/dex-registration-row__cta--primary/);
-    // Still no bottom CTA bar on a NEW PIZZA result (#358).
-    await expect(page.locator(".result-panel__actions")).toHaveCount(0);
+    await expect(dexLink).not.toHaveClass(/cta-button--primary/);
+    await expect(page.getByRole("button", { name: "もう一度試す" })).toHaveCount(0);
     await expectTapTargetInViewport(page, shop);
     await expectTapTargetInViewport(page, dexLink);
     await expectNoHorizontalOverflow(page);

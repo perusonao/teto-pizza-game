@@ -350,7 +350,7 @@ describe("W1-d: Discovery Result from a real Free Cooking discovery", () => {
     expect(state.lastDiscovery).toMatchObject({ kind: "NEW_DISCOVERY", recipeId: "bismarck" });
     renderAt(state);
     const row = document.querySelector(".dex-registration-row")!;
-    expect(row).toHaveTextContent("No.02（第1章 2/6）");
+    expect(row).toHaveTextContent("図鑑 No.02 に登録（第1章 2/6）");
     expect(document.querySelector(".discovered-banner--new-pizza")).toHaveTextContent("ビスマルクを発見しました！");
   });
 });

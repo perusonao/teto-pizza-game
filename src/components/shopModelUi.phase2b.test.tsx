@@ -10,7 +10,7 @@ vi.mock("../logic/progression/progressionModelFlag", () => ({
   progressionModelId: () => "shop",
 }));
 
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { STARTER_INGREDIENT_IDS } from "../data/ingredients";
 import { SHOP_COPY_ACTIVE } from "../logic/progression/shopCopy";
 import { SHOP_MODEL_ACTIVE } from "../logic/progression/shopStatus";
@@ -106,7 +106,13 @@ describe("「発見」 reads 「メニュー開発」 under the shop model", () 
     });
     expect(screen.getByText(/NEW MENU!/)).toBeInTheDocument();
     expect(screen.getByText(/を新メニューとして開発しました！/)).toBeInTheDocument();
-    expect(screen.getByText(/メニュー開発 \+50/)).toBeInTheDocument();
+    expect(screen.getByTestId("result-pitz")).toHaveTextContent("+150 Pitz");
+    expect(screen.queryByText(/発見/)).toBeNull();
+    // Issue #956 PR-2: discovery bonus breakdown moved into the 「点数の内訳」 modal.
+    fireEvent.click(screen.getByTestId("score-breakdown-panel-details-btn"));
+    const dialog = screen.getByRole("dialog", { name: "点数の内訳" });
+    expect(dialog).toHaveTextContent("メニュー開発ボーナス");
+    expect(dialog).toHaveTextContent("+50 Pitz");
     expect(screen.queryByText(/発見/)).toBeNull();
   });
 

@@ -44,7 +44,7 @@ import {
 import { getDinnerMission } from "../mission/dinner/dinnerMission";
 import { getReferencePizza } from "../data/referencePizza";
 import { getRecipe, type RecipeId } from "../data/recipes";
-import { stageOpeningView } from "../logic/progression/shopStageView";
+import { stageMenuHeading, stageOpeningView } from "../logic/progression/shopStageView";
 import { ReferencePreview } from "../components/ReferencePreview";
 import { PlayerReferencePreview } from "../components/PlayerReferencePreview";
 import { ReferenceThumbnail } from "../components/ReferenceThumbnail";
@@ -689,7 +689,8 @@ export function GameScreen({
           const progress = chapterProgress(chapter, state.dex);
           return {
             slot: recipeChapterSlot(state.recipe),
-            chapterTitleJa: chapter.titleJa,
+            // Issue #956 O-3: shop model uses title notation (e.g. 「一人前のメニュー」); legacy keeps 「第○章」.
+            chapterTitleJa: SHOP_MODEL_ACTIVE ? stageMenuHeading(chapter.chapter) : chapter.titleJa,
             discovered: progress.discovered,
             total: progress.total,
           };

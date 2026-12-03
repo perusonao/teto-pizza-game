@@ -115,13 +115,13 @@ test.describe("Discovery Ladder Shop (I4b)", () => {
     const notice = page.locator(".material-unlock-notice");
     await expect(notice).toContainText("新しい材料が入荷：たまご");
     await expect(notice).not.toContainText(/プレゼント|無料|🎁/);
-    // #358: ONE Shop CTA -- the discovery's primary 「新しい食材を見る」; the notice itself carries no button.
+    // #358 / #956 §3.5: ONE Shop CTA -- the primary 「新しい食材を見る」 in the bottom bar; the event slot carries no button.
     await expect(page.locator(".material-unlock-notice button")).toHaveCount(0);
     await expect(page.getByRole("button", { name: /お店へ/ })).toHaveCount(0);
-    await expectFullyVisible(page, ".dex-registration-row__cta--primary", "RESULT: 新しい食材を見る CTA");
-    // The sole way forward keeps the 44px minimum touch target (PIZZA_GAME_UI_SPEC §5).
-    expect((await page.locator(".dex-registration-row__cta--primary").boundingBox())!.height).toBeGreaterThanOrEqual(44);
-    await expect(page.locator(".result-panel__actions")).toHaveCount(0);
+    await expectFullyVisible(page, ".result-panel__actions .cta-button--primary", "RESULT: 新しい食材を見る CTA");
+    // Primary CTA keeps the 44px minimum touch target (PIZZA_GAME_UI_SPEC §5).
+    expect((await page.locator(".result-panel__actions .cta-button--primary").boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    await expect(page.getByRole("button", { name: "もう一度試す" })).toHaveCount(0);
     await expectNoHorizontalOverflow(page, "RESULT with NEW MATERIAL");
     const pitzAfterMargherita = (await readSave(page)).pitzBalance;
     expect(pitzAfterMargherita).toBeGreaterThanOrEqual(60);
@@ -240,7 +240,7 @@ test.describe("Discovery Ladder Shop (I4b)", () => {
       await cookPizza(page, [{ name: /たまご/, at: [[50, 50]] }]);
       await expect(page.locator(".discovered-banner--new-pizza")).toHaveText(/ビスマルクを発見しました！/);
       const notice = page.locator(".material-unlock-notice__message");
-      await expect(notice).toHaveText(`\u{1F195} 新しい材料が入荷：${c.names}`);
+      await expect(notice).toHaveText(`\u{1F9FA} 新しい材料が入荷：${c.names}`);
       const m = await page.evaluate(() => {
         const msg = document.querySelector(".material-unlock-notice__message")!;
         const range = document.createRange();
@@ -260,7 +260,7 @@ test.describe("Discovery Ladder Shop (I4b)", () => {
       expect(m.textRight, "notice text stays inside its box").toBeLessThanOrEqual(m.msgRight + 0.5);
       await expect(page.locator(".material-unlock-notice button"), "#358: the notice has no CTA of its own").toHaveCount(0);
       expect(m.overflow, "RESULT stays within its 1-screen budget").toBeLessThanOrEqual(0);
-      await expectFullyVisible(page, ".dex-registration-row__cta--primary", `RESULT: 新しい食材を見る CTA (step ${c.step})`);
+      await expectFullyVisible(page, ".result-panel__actions .cta-button--primary", `RESULT: 新しい食材を見る CTA (step ${c.step})`);
       await expectNoHorizontalOverflow(page, `RESULT with a step-${c.step} notice`);
     });
   }

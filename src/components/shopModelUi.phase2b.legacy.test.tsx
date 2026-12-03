@@ -1,7 +1,7 @@
 import "../test/legacyProgression";
 import "@testing-library/jest-dom/vitest";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { STARTER_INGREDIENT_IDS } from "../data/ingredients";
 import { SHOP_COPY_ACTIVE } from "../logic/progression/shopCopy";
 import { HomeScreen } from "../screens/HomeScreen";
@@ -61,7 +61,11 @@ describe("the legacy wording is unchanged", () => {
     });
     expect(screen.getByText(/NEW PIZZA!/)).toBeInTheDocument();
     expect(screen.getByText(/を発見しました！/)).toBeInTheDocument();
-    expect(screen.getByText(/初回発見 \+50/)).toBeInTheDocument();
+    expect(screen.getByTestId("result-pitz")).toHaveTextContent("+150 Pitz");
+    fireEvent.click(screen.getByTestId("score-breakdown-panel-details-btn"));
+    const dialog = screen.getByRole("dialog", { name: "点数の内訳" });
+    expect(dialog).toHaveTextContent("初回発見ボーナス");
+    expect(dialog).toHaveTextContent("+50 Pitz");
   });
 
   it("HOME", () => {

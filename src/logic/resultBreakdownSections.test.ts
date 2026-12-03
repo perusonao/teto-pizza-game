@@ -146,3 +146,61 @@ describe("Owner 2026-11-30: the stage bonus reads by title", () => {
     }
   });
 });
+
+describe("Issue #956 PR-2: researchPointGain row and promotion お店 section", () => {
+  it("appends 研究ポイント with balance and usage note to the 報酬 section (with or without Pitz)", () => {
+    const withPitz = buildResultBreakdownSections({
+      score: SCORE,
+      sauceScore: 38,
+      pitzCredit: PITZ,
+      researchPointGain: { earned: 2, balanceAfter: 9 },
+    }).find((s) => s.id === "reward")!;
+    const row = withPitz.rows!.find((r) => r.key === "research-points")!;
+    expect(row).toMatchObject({
+      labelJa: "研究ポイント",
+      valueJa: "+2（所持 9）",
+      noteJa: "ピザ図鑑やヒント画面で、ヒントと交換できます",
+      testId: "pitz-row-research-points",
+    });
+
+    const withoutPitz = buildResultBreakdownSections({
+      score: SCORE,
+      sauceScore: null,
+      researchPointGain: { earned: 1, balanceAfter: 3 },
+    }).find((s) => s.id === "reward")!;
+    expect(withoutPitz.rows!.map((r) => r.key)).toEqual(["research-points"]);
+  });
+
+  it("adds the お店 section when stageOpening has items and omits it when empty/null", () => {
+    const sections = buildResultBreakdownSections({
+      score: SCORE,
+      sauceScore: 38,
+      pitzCredit: PITZ,
+      promotedRankLabelJa: "一人前（小さな店）",
+      stageOpening: {
+        newRecipeCount: 8,
+        waitingRecipeCount: 4,
+        waitingArrivalReputations: [275],
+        materialNamesJa: ["アンチョビ", "ツナ"],
+        enteredRecipeNamesJa: ["ミートラヴァーズ"],
+      },
+      menuEntries: { bonusPitz: 50, reputation: 3 },
+    });
+    expect(sections.map((s) => s.id)).toEqual(["total", "shop", "reward"]);
+    const shop = sections.find((s) => s.id === "shop")!;
+    expect(shop.titleJa).toBe("お店");
+    expect(shop.headlineJa).toBe("一人前（小さな店）に昇格");
+    expect(shop.notesJa).toEqual([
+      "🍕 新しいメニューを開発できるようになった：8品／あと4品は材料の入荷待ち（評判275で入荷）",
+      "🧺 新しい材料が入荷：アンチョビ・ツナ",
+      "📋 お店が大きくなって、メニューに追加：ミートラヴァーズ（メニュー開発ボーナス +50 Pitz・評判 +3）",
+    ]);
+
+    const none = buildResultBreakdownSections({
+      score: SCORE,
+      sauceScore: null,
+      stageOpening: { newRecipeCount: 0, waitingRecipeCount: 0, waitingArrivalReputations: [], materialNamesJa: [], enteredRecipeNamesJa: [] },
+    });
+    expect(none.find((s) => s.id === "shop")).toBeUndefined();
+  });
+});

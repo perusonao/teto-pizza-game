@@ -148,15 +148,19 @@ test.describe("B案 Phase 3c: research points (shop model)", () => {
     await capture(page, "01-home-shop-rp0");
     await hold(page, 2000);
 
-    // 1. Free Cooking: meat-lovers (stage 2) -> +2 research points.
+    // 1. Free Cooking: meat-lovers (stage 2) -> +2 research points (Issue #956 PR-2: chip on screen, balance/note in modal).
     await cookMeatLoversFreely(page);
     const line = page.getByTestId("result-research-points");
     if (STRICT) {
-      await expect(line).toContainText("研究ポイント +2");
-      await expect(line).toContainText("所持 2");
-      await expect(line).toContainText("ピザ図鑑やヒント画面で、ヒントと交換できます");
+      await expect(line).toContainText("研究 +2");
       await noOverflow(page, "RESULT research points");
       expect((await saved(page)).shopProgress.researchPointsEarned).toBe(2);
+      await page.getByTestId("score-breakdown-panel-details-btn").click();
+      const dialog = page.getByRole("dialog", { name: "点数の内訳" });
+      const row = dialog.getByTestId("pitz-row-research-points");
+      await expect(row).toContainText("+2（所持 2）");
+      await expect(row).toContainText("ピザ図鑑やヒント画面で、ヒントと交換できます");
+      await dialog.getByRole("button", { name: "閉じる" }).click();
     }
     if (await line.count()) await line.scrollIntoViewIfNeeded();
     await capture(page, "02-result-research-points");

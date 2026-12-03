@@ -238,16 +238,16 @@ test.describe("I5b-5 Layout Contract", () => {
     }
     await page.waitForSelector(".result-panel--discovery");
     await expect(page.locator(".discovered-banner__name")).toHaveText("マルゲリータ");
-    // #358: a NEW PIZZA result has no bottom CTA bar; its one primary CTA sits on the Dex-registration row.
+    // #358 / #956 PR-2: S1 places its primary CTA in the fixed bottom bar (.result-panel__actions), and the Dex registration row itself opens the Dex.
     await cp({ label: "FREE Discovery RESULT", meta: { phase: "RESULT", discovery: "margherita" } }, ["L-A", "L-D", "L-L"], {
-      primary: ".dex-registration-row button",
-      ctaBar: ".dex-registration-row",
+      primary: ".result-panel__actions .cta-button--primary",
+      ctaBar: ".result-panel__actions",
       names: { name: ".discovered-banner__name", card: ".result-panel" },
     });
-    // 「📖 ピザ図鑑を見る」 on the Dex-registration row is reachable too.
+    // The Dex registration row link stays reachable too.
     await cp({ label: "FREE Discovery RESULT (ピザ図鑑を見る)", meta: { phase: "RESULT" } }, ["L-A"], {
-      primary: ".dex-registration-row button",
-      ctaBar: ".dex-registration-row",
+      primary: '[data-testid="dex-registration-row"]',
+      ctaBar: ".result-panel__actions",
     });
   });
 

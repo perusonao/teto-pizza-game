@@ -109,12 +109,13 @@ test.describe("Progression 2.0 Phase 3-3 onboarding (Issue #198)", () => {
     await expect(page.locator(".discovered-banner--new-pizza")).toHaveText(
       /NEW PIZZA!.*マルゲリータを発見しました！/,
     );
-    // OD-02: the ★1 floor + first-discovery bonus both apply to this first-ever registration --
-    // earned Pitz alone is at least the floor (20), and the itemized breakdown shows the +50
-    // bonus explicitly.
-    await page.locator(".pitz-credit-summary__breakdown-summary").click();
-    await expect(page.locator(".pitz-credit-summary")).toContainText("初回発見ボーナス");
-    await expect(page.locator(".pitz-credit-summary")).toContainText("+50 Pitz");
+    // OD-02 / Issue #956 PR-2: the ★1 floor + first-discovery bonus both apply to this first-ever
+    // registration -- the itemized breakdown lives in the 「点数の内訳」 modal.
+    await page.getByTestId("score-breakdown-panel-details-btn").click();
+    const breakdownDialog = page.getByRole("dialog", { name: "点数の内訳" });
+    await expect(breakdownDialog).toContainText("初回発見ボーナス");
+    await expect(breakdownDialog).toContainText("+50 Pitz");
+    await breakdownDialog.getByRole("button", { name: "閉じる" }).click();
     const save1 = await page.evaluate(() =>
       JSON.parse(localStorage.getItem("teto-pizza-save-v1")!),
     );
