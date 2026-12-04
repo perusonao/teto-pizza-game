@@ -1349,11 +1349,13 @@ export function PizzaStage({
         // the Canvas mozzarella is drawn wider than a topping's usual reach once melted: reach as far as the pool really extends (#421).
         // Every other topping reaches as far as its own drawing (its size class x the dough's measured width, #479 S3): the circle round it is intersected with each piece's outline
         const glyphScale = DOUGH_SCALED_GLYPHS.get(t.ingredientId);
+        // the baked white extends past the egg SVG's viewBox; reserve enough reach on both sides of a cut.
+        const footprintScale = t.ingredientId === "egg" ? 1.34 : 1;
         const reach =
           t.ingredientId === "mozzarella" && CHEESE_RENDER_MODE.kind === "canvas"
             ? Math.max(TOPPING_REACH, cheesePoolReachPercent(Math.round(CHEESE_RENDER_MODE.sizePx * activeToppingRankScale(t.ingredientId)), doughPx))
             : glyphScale !== undefined
-              ? toppingFootprintRadiusPercent((doughPx * glyphScale) / TOPPING_BOX_PX, doughPx)
+              ? toppingFootprintRadiusPercent((doughPx * glyphScale * footprintScale) / TOPPING_BOX_PX, doughPx)
               : toppingFootprintRadiusPercent(activeToppingRankScale(t.ingredientId) * toppingPhaseScale(t.ingredientId, resultCompact), doughPx);
         const own = placeTopping(pieceLayout, t.x, t.y, reach);
         if (!t.trail || t.trail.length < 2) return [t.id, own] as const;

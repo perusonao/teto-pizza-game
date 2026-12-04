@@ -74,13 +74,20 @@ describe("EggSunnySideUp (placed-only drawing)", () => {
     expect(container.querySelector('[data-egg-part="yolk-gloss"]')).toHaveAttribute("opacity", gloss);
   });
 
-  it("spreads and toasts the white as it sets", () => {
+  it("changes the white outline at each stage while the baked edge becomes translucent", () => {
     const { container, rerender } = render(<EggSunnySideUp />);
     const white = () => container.querySelector('[data-egg-part="white"]');
-    const rawOutline = white()?.getAttribute("d");
-    rerender(<EggSunnySideUp bakeHeat={1} />);
-    expect(white()?.getAttribute("d")).not.toBe(rawOutline);
-    expect(white()?.getAttribute("stroke")).not.toBe(EGG_WHITE.edge);
+    const outlines = new Set([white()?.getAttribute("d")]);
+    let previousOpacity = Number(white()?.getAttribute("fill-opacity"));
+    for (const bakeHeat of [0.5, 1, 1.8]) {
+      rerender(<EggSunnySideUp bakeHeat={bakeHeat} />);
+      outlines.add(white()?.getAttribute("d"));
+      const rimOpacity = Number(white()?.getAttribute("fill-opacity"));
+      expect(rimOpacity).toBeLessThan(previousOpacity);
+      expect(white()).not.toHaveAttribute("stroke");
+      previousOpacity = rimOpacity;
+    }
+    expect(outlines.size).toBe(4);
   });
 
   it("is ONE egg: exactly one white (outer + body) and exactly one yolk, so it can never read as several cheese blobs", () => {
