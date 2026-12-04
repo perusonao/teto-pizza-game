@@ -26,7 +26,7 @@
   "devDependencies": {
     "@capacitor/cli": "^8.6.2",
     "@firebase/rules-unit-testing": "^5.0.2",
-    "@playwright/test": "^1.56.1",
+    "@playwright/test": "1.65.2",
     "@testing-library/jest-dom": "^7.0.1",
     "@testing-library/react": "^16.3.3",
     "@testing-library/user-event": "^14.6.7",
