@@ -13,6 +13,8 @@ export type PieceVisualSurface = "placed" | "selection";
 
 interface IngredientPieceVisualProps {
   ingredient: Ingredient;
+  /** Visual heat from PizzaStage. Static references use the glyph default. */
+  bakeHeat?: number;
   /** Extra class(es) appended to the rendered piece -- e.g. PizzaStage's bake `meltClass`. */
   className?: string;
   /** Extra inline style merged onto the rendered piece -- e.g. PizzaStage's continuous bake
@@ -34,10 +36,10 @@ interface IngredientPieceVisualProps {
  * physical shape (or, when it declares a `pieceVisual`, that SVG inside the same wrapper); every other
  * ingredient renders its emoji / dedicated glyph.
  */
-export function IngredientPieceVisual({ ingredient, className, style, surface = "placed" }: IngredientPieceVisualProps) {
+export function IngredientPieceVisual({ ingredient, bakeHeat, className, style, surface = "placed" }: IngredientPieceVisualProps) {
   const isCheese = ingredient.category === "cheese";
   // A placed-only drawing (parmigiano sprinkles) never replaces an ingredient's own catalogue `pieceVisual`.
-  const placedVisual = surface === "placed" && !ingredient.pieceVisual ? renderPlacedVisual(ingredient.id) : null;
+  const placedVisual = surface === "placed" && !ingredient.pieceVisual ? renderPlacedVisual(ingredient.id, bakeHeat) : null;
 
   // A cheese WITHOUT a dedicated `pieceVisual` (un-migrated, mozzarella included) keeps its CSS physical shape.
   if (isCheese && !ingredient.pieceVisual && !placedVisual) {

@@ -9,7 +9,7 @@ import { legacyProgressionUrl } from "./support/legacyProgression";
  */
 const EGG_EMOJI = "\u{1F95A}";
 
-async function expectWhiteProportion(egg: Locator) {
+async function expectWhiteProportion(egg: Locator, minimum: number, maximum: number) {
   const ratio = await egg.locator('[data-egg-part="white"]').evaluate((element) => {
     const white = element as SVGPathElement;
     const glyphWidth = parseFloat(getComputedStyle(white.ownerSVGElement!).width);
@@ -17,8 +17,8 @@ async function expectWhiteProportion(egg: Locator) {
     const outerWidth = white.getBBox().width + Number(white.getAttribute("stroke-width"));
     return (glyphWidth * outerWidth) / (64 * doughWidth);
   });
-  expect(ratio).toBeGreaterThanOrEqual(0.25);
-  expect(ratio).toBeLessThanOrEqual(0.30);
+  expect(ratio).toBeGreaterThanOrEqual(minimum);
+  expect(ratio).toBeLessThanOrEqual(maximum);
 }
 
 async function startBismarck(page: Page) {
@@ -68,12 +68,15 @@ test.describe("Topping Visuals 2.0 PR-P0-Egg: egg placed drawing (bismarck)", ()
     const placed = page.locator('.pizza-topping--egg svg[data-ingredient-visual="egg-sunny-side-up"]');
     await expect(placed).toHaveCount(1);
     await expect(placed).toBeVisible();
+    await expect(placed).toHaveAttribute("data-egg-bake-state", "raw");
     await expect(page.locator(".pizza-topping--egg")).not.toContainText(EGG_EMOJI);
-    await expectWhiteProportion(placed);
+    await expectWhiteProportion(placed, 0.25, 0.30);
     await expect(page.getByRole("button", { name: /たまご/ }).first().locator("svg")).toHaveCount(0);
 
     await bakeToTarget(page, { start: 45, end: 85 }); // bismarck's own bakeTarget (src/data/recipes.ts)
     if (await page.getByRole("button", { name: /切り終わる/ }).count()) {
+      await expect(placed.first()).toHaveAttribute("data-egg-bake-state", "cooked");
+      await expectWhiteProportion(placed.first(), 0.40, 0.45);
       await cutThreeLines(page);
       await page.getByRole("button", { name: /切り終わる/ }).click();
     }
@@ -81,7 +84,8 @@ test.describe("Topping Visuals 2.0 PR-P0-Egg: egg placed drawing (bismarck)", ()
 
     const baked = page.locator('.pizza-topping--egg svg[data-ingredient-visual="egg-sunny-side-up"]');
     await expect(baked.first()).toBeVisible();
-    await expectWhiteProportion(baked.first());
+    await expect(baked.first()).toHaveAttribute("data-egg-bake-state", "cooked");
+    await expectWhiteProportion(baked.first(), 0.40, 0.45);
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
     expect(overflow).toBeLessThanOrEqual(0);
   });
