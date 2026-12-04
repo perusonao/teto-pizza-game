@@ -613,11 +613,31 @@ describe("render sites with every current ingredient (emoji path)", () => {
     }
   });
 
-  it("pizza pieces (IngredientPieceVisual) show each non-cheese emoji text", () => {
-    for (const ingredient of nonCheese) {
+  it("pizza pieces without a placed drawing show each non-cheese emoji", () => {
+    const placedOnly = new Set(placedVisualIds());
+    for (const ingredient of nonCheese.filter((i) => !placedOnly.has(i.id))) {
       const { container, unmount } = render(<IngredientPieceVisual ingredient={ingredient} />);
       expect(container.querySelector(".ingredient-piece-visual__emoji")!.innerHTML).toBe(ingredient.emoji);
       unmount();
+    }
+  });
+
+  // Topping Visuals 2.0 (#824 PR-P0-Egg): a non-cheese ingredient with a placed-only drawing (egg) keeps its emoji on surface="selection" and draws the placed SVG
+  // on the pizza, inside the same `.ingredient-piece-visual__emoji` wrapper (its roast filter is unchanged).
+  it("a non-cheese ingredient with a placed-only drawing keeps its emoji on surface=\"selection\" and draws its placed SVG on the pizza", () => {
+    const placedOnly = new Set(placedVisualIds());
+    const placedOnlyNonCheese = nonCheese.filter((i) => placedOnly.has(i.id));
+    expect(placedOnlyNonCheese.map((i) => i.id)).toContain("egg");
+    for (const ingredient of placedOnlyNonCheese) {
+      const selection = render(<IngredientPieceVisual ingredient={ingredient} surface="selection" />);
+      expect(selection.container.querySelector(".ingredient-piece-visual__emoji")!.innerHTML).toBe(ingredient.emoji);
+      selection.unmount();
+      const placed = render(<IngredientPieceVisual ingredient={ingredient} style={{ filter: "sepia(0.08)" }} />);
+      const wrapper = placed.container.querySelector(".ingredient-piece-visual__emoji") as HTMLElement;
+      expect(wrapper.style.filter).toBe("sepia(0.08)");
+      expect(wrapper.querySelector("svg[data-ingredient-visual]")).not.toBeNull();
+      expect(wrapper.textContent).toBe("");
+      placed.unmount();
     }
   });
 

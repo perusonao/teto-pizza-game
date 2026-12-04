@@ -127,6 +127,37 @@ describe("OrderBoardScreen", () => {
     expect(read()).toEqual(expected.map((c) => ({ key: c.key, name: c.nameJa })));
   });
 
+  it.each([
+    [1, 2],
+    [2, 1],
+    [3, 0],
+  ] as const)("Issue #982 画面3: 注文 %i 件のとき空き枠の案内は %i 枠（表示のみ・カードの中身は変えない）", (count, empty) => {
+    const orders = BOARD.orders.slice(0, count);
+    render(
+      <OrderBoardScreen board={{ orders, nextSeq: 4 }} inputs={INPUTS} onTakeOrder={vi.fn()} onOpenShop={vi.fn()} onBack={vi.fn()} />,
+    );
+    expect(screen.getAllByTestId("order-card")).toHaveLength(count);
+    const slots = screen.queryAllByTestId("order-board-empty-slot");
+    expect(slots).toHaveLength(empty);
+    if (empty > 0) {
+      expect(slots[0]).toHaveTextContent("空いている注文枠");
+      expect(slots[0]).toHaveTextContent("メニューが 3 品以上になると、注文が 3 件並びます");
+      // メニュー開発への案内は 1 件時は 2 枠目、2 件時は 1 枠の中に出る（どちらの状態でも 1 回だけ）。
+      expect(screen.getAllByText(/メニュー開発でメニューを増やそう/)).toHaveLength(1);
+      // 空き枠はボタンではない（押しても何も起きない、操作の導線は既存どおり）。
+      for (const slot of slots) expect(within(slot).queryByRole("button")).toBeNull();
+    }
+    // 顔と名前（#980）は空き枠の有無に関係なく全カードに出る。
+    expect(screen.getAllByTestId("order-card-customer-name")).toHaveLength(count);
+  });
+
+  it("Issue #982 画面3: 注文が 0 件のときは空き枠の案内も出さない", () => {
+    render(
+      <OrderBoardScreen board={{ orders: [], nextSeq: 1 }} inputs={INPUTS} onTakeOrder={vi.fn()} onOpenShop={vi.fn()} onBack={vi.fn()} />,
+    );
+    expect(screen.queryAllByTestId("order-board-empty-slot")).toHaveLength(0);
+  });
+
   it("Issue #964: shopStatus を渡すと下部のランク進捗バーに日本語称号と残り評判が表示される", () => {
     render(
       <OrderBoardScreen

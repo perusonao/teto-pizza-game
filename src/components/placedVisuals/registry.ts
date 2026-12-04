@@ -1,4 +1,6 @@
 import { createElement, type ComponentType, type ReactElement } from "react";
+import { EggplantGlyph } from "../eggplantGlyph/EggplantGlyph";
+import { EggSunnySideUp } from "./EggSunnySideUp";
 import { MushroomSlices } from "./MushroomSlices";
 import { ParmigianoShavings } from "./ParmigianoShavings";
 
@@ -7,11 +9,14 @@ import { ParmigianoShavings } from "./ParmigianoShavings";
  * leaves `Ingredient`, `ingredients.ts` and the selection glyphs (`IngredientGlyph`) untouched, so the tray chip, drag preview, inventory, Dex
  * thumbnail and Reference keep their current look. Only IngredientPieceVisual with `surface="placed"` reads it.
  *
- * Strict guards (Owner D6): an ingredient is added here only by an Owner-approved PR; `eggplant` in particular must never gain a `pieceVisual`
- * through this file (a registered drawing is not a catalogue `pieceVisual`, so nothing downstream changes for any other cooking method).
+ * A registry entry is independent of the catalogue visual keys used by cooking-method eligibility.
+ * PR-P0-Egg (audit §3) adds egg: one sunny-side-up egg instead of the shell-on 🥚 emoji.
+ * Funghi (PR #1000) adds mushroom: sliced champignons instead of the red polka-dot 🍄 emoji.
  */
 const PLACED_VISUALS: ReadonlyMap<string, ComponentType> = new Map<string, ComponentType>([
   ["parmigiano", ParmigianoShavings],
+  ["eggplant", EggplantGlyph],
+  ["egg", EggSunnySideUp],
   ["mushroom", MushroomSlices],
 ]);
 

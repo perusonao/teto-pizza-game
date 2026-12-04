@@ -80,7 +80,7 @@ import { partitionPiecesByBakeClass } from "../state/pieceBakeClass";
 import { resolveRequestedSliceCount, type CutLine } from "../logic/cut/types";
 import { buildCutVisual } from "../logic/cut/cutVisual";
 import { PIECE_CLIP_DEPTH, TOPPING_REACH, computePieceLayout, placeTopping } from "../logic/cut/pieces";
-import { toppingFootprintRadiusPercent } from "../logic/cut/toppingFootprint";
+import { TOPPING_BOX_PX, toppingFootprintRadiusPercent } from "../logic/cut/toppingFootprint";
 import { buildDragCutPath, buildTracedCutLine } from "../logic/cut/trace";
 import { requiredCutCount } from "../logic/cut/evaluation";
 import type { CutState } from "../logic/cut/state";
@@ -423,6 +423,9 @@ export function PizzaStage({
    *  Read again whenever the stage becomes / stops being the RESULT's (`resultCompact`: the dough's width class changes, 196px there), not only on the
    *  ResizeObserver: a read that stayed at the CUT width made the footprint far too small on the RESULT (#514, WebKit 360x800). */
   const [doughPx, setDoughPx] = useState(0);
+  // The larger eggplant slice spans 42.4 units (40 plus its outline) in the 64-unit glyph.
+  // Render that slice at one fifth of the dough diameter, including on the smaller RESULT stage.
+  const eggplantGlyphPx = doughPx * 0.2 * (64 / 42.4);
   const [doughEl, setDoughEl] = useState<HTMLDivElement | null>(null);
   useLayoutEffect(() => {
     if (!doughEl) return;
@@ -1165,9 +1168,11 @@ export function PizzaStage({
   // never additive across a class + inline style on the same element -- the inline value used
   // to silently drop it) so toppings keep their visual "pop" through every bake stage.
   const toppingPieceStyle = (ingredient: Ingredient): CSSProperties | undefined => {
-    if (bakeProgress === null) return undefined;
+    const size = ingredient.id === "eggplant" && eggplantGlyphPx > 0 ? { fontSize: eggplantGlyphPx } : undefined;
+    if (bakeProgress === null) return size;
     const frame = toppingVisualFrame(bakeHeat, ingredient.bakeRoastResistant === true);
     return {
+      ...size,
       filter: `brightness(${frame.brightness.toFixed(3)}) saturate(${frame.saturate.toFixed(3)}) sepia(${frame.sepia.toFixed(3)}) drop-shadow(0 2px 2px rgba(0, 0, 0, 0.3))`,
     } as CSSProperties;
   };
@@ -1342,7 +1347,9 @@ export function PizzaStage({
         const reach =
           t.ingredientId === "mozzarella" && CHEESE_RENDER_MODE.kind === "canvas"
             ? Math.max(TOPPING_REACH, cheesePoolReachPercent(Math.round(CHEESE_RENDER_MODE.sizePx * activeToppingRankScale(t.ingredientId)), doughPx))
-            : toppingFootprintRadiusPercent(activeToppingRankScale(t.ingredientId) * toppingPhaseScale(t.ingredientId, resultCompact), doughPx);
+            : t.ingredientId === "eggplant"
+              ? toppingFootprintRadiusPercent(eggplantGlyphPx / TOPPING_BOX_PX, doughPx)
+              : toppingFootprintRadiusPercent(activeToppingRankScale(t.ingredientId) * toppingPhaseScale(t.ingredientId, resultCompact), doughPx);
         const own = placeTopping(pieceLayout, t.x, t.y, reach);
         if (!t.trail || t.trail.length < 2) return [t.id, own] as const;
         // A squeezed stroke is long: it belongs to EVERY piece it crosses (not only the ones round its anchor), and each piece draws it through its own clip.
@@ -1356,7 +1363,7 @@ export function PizzaStage({
         return [t.id, { home: own.home, halves: [...crossed] }] as const;
       }),
     );
-  }, [pieceLayout, pizza.toppings, doughPx, resultCompact]);
+  }, [pieceLayout, pizza.toppings, doughPx, eggplantGlyphPx, resultCompact]);
   /** Toppings drawn in one piece: those whose centre is in it whole, plus the sliced part of any
    *  topping that straddles into it. With no `piece` (uncut pizza) every topping, whole. */
   // FINISH D2-1: pieces placed after the bake (`stage === "post"`) are drawn by `PostBakePiece`, apart from the pre-bake
