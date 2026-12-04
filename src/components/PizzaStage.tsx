@@ -1173,7 +1173,7 @@ export function PizzaStage({
   const toppingPieceStyle = (ingredient: Ingredient): CSSProperties | undefined => {
     const glyphScale = DOUGH_SCALED_GLYPHS.get(ingredient.id);
     const size = glyphScale && doughPx > 0 ? { fontSize: doughPx * glyphScale } : undefined;
-    if (bakeProgress === null) return size;
+    if (bakeProgress === null || ingredient.id === "egg") return size;
     const frame = toppingVisualFrame(bakeHeat, ingredient.bakeRoastResistant === true);
     return {
       ...size,
@@ -1602,6 +1602,7 @@ export function PizzaStage({
               const m1Piece = (
                 <IngredientPieceVisual
                   ingredient={ingredient}
+                  bakeHeat={ingredient.id === "egg" ? bakeHeat : undefined}
                   className={preparedLook?.className ?? searLook?.className}
                   style={
                     ingredient.category === "cheese"

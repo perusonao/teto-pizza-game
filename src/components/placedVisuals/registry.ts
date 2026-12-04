@@ -16,7 +16,9 @@ import { SPRINKLE_BOX_PX } from "./sprinkleLayout";
  * Funghi (PR #1000) adds mushroom: sliced champignons instead of the red polka-dot 🍄 emoji.
  * Breakfast-pizza (Cycle 4) adds bacon: cut tanzaku bacon strips instead of the thin 🥓 emoji.
  */
-const PLACED_VISUALS: ReadonlyMap<string, ComponentType> = new Map<string, ComponentType>([
+type PlacedVisual = ComponentType<{ bakeHeat?: number }>;
+
+const PLACED_VISUALS: ReadonlyMap<string, PlacedVisual> = new Map<string, PlacedVisual>([
   ["parmigiano", ParmigianoSprinkle],
   ["eggplant", EggplantGlyph],
   ["egg", EggSunnySideUp],
@@ -25,9 +27,9 @@ const PLACED_VISUALS: ReadonlyMap<string, ComponentType> = new Map<string, Compo
 ]);
 
 /** The placed drawing for an ingredient id as an element, or `null` when none is registered (the caller then draws its usual representation). */
-export function renderPlacedVisual(ingredientId: string): ReactElement | null {
+export function renderPlacedVisual(ingredientId: string, bakeHeat?: number): ReactElement | null {
   const Visual = PLACED_VISUALS.get(ingredientId);
-  return Visual ? createElement(Visual) : null;
+  return Visual ? createElement(Visual, { bakeHeat }) : null;
 }
 
 export function placedVisualIds(): readonly string[] {
