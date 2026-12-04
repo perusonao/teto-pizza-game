@@ -139,7 +139,7 @@ describe("Reference Truth: ingredient identity/count across representative recip
   const cases = ["margherita", "salsiccia", "quattro-formaggi", "napoletana"] as const;
 
   for (const recipeId of cases) {
-    it(`${recipeId}: every reference piece renders the correct ingredient identity (cheese shape or matching emoji), correct count`, () => {
+    it(`${recipeId}: every reference piece renders the correct ingredient identity (cheese shape, SVG or matching emoji), correct count`, () => {
       const recipe = getRecipe(recipeId)!;
       const reference = getReferencePizza(recipeId)!;
       expect(reference).not.toBeNull();
@@ -156,14 +156,14 @@ describe("Reference Truth: ingredient identity/count across representative recip
           if (ingredient.category === "cheese") {
             expect(piece.querySelector(`.pizza-cheese.pizza-cheese--${ingredient.id}`)).not.toBeNull();
           } else {
-            const emoji = piece.querySelector(".ingredient-piece-visual__emoji");
-            expect(emoji).not.toBeNull();
-            if (ingredient.pieceVisual) {
-              // Dedicated SVG visual (e.g. Ingredient Icons 2.0): identity is the declared visual, never the emoji text.
-              expect(emoji!.querySelector(`svg[data-ingredient-visual="${ingredient.pieceVisual}"]`)).not.toBeNull();
-              expect(emoji!.textContent).toBe("");
+            const visual = piece.querySelector(".ingredient-piece-visual__emoji");
+            expect(visual).not.toBeNull();
+            const expectedGlyph = ingredient.id === "basil" ? "basil-leaf-pair" : ingredient.pieceVisual;
+            if (expectedGlyph) {
+              expect(visual!.querySelector(`svg[data-ingredient-visual="${expectedGlyph}"]`)).not.toBeNull();
+              expect(visual!.textContent).toBe("");
             } else {
-              expect(emoji!.textContent).toBe(ingredient.emoji);
+              expect(visual!.textContent).toBe(ingredient.emoji);
             }
           }
         }
