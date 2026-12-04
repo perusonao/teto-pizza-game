@@ -102,7 +102,7 @@ async function cookMeatLoversFreely(page: Page) {
   await finishAfterBake(page);
 }
 
-/** The FREE Mito order for margherita, from HOME. */
+/** The FREE service order for margherita, from HOME. */
 async function serveMargheritaOrder(page: Page) {
   await page.getByRole("button", { name: /注文を受ける/ }).click();
   // 注文ボード: the save has served margherita, so the order entry opens the board.

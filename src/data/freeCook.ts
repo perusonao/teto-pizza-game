@@ -51,7 +51,7 @@ export const FREE_COOK_RECIPE: Recipe = {
 export const FREE_COOK_ORDER: Order = {
   id: "order-free-cook",
   recipeId: FREE_COOK_RECIPE_ID,
-  requestedBy: "mito",
+  requestedBy: "yui",
   lineJa: "今日は材料を組み合わせて、新しいレシピを試してみよう！",
 };
 

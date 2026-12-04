@@ -1,26 +1,16 @@
-import type { DialogueLine, Speaker } from "../data/dialogue";
+import type { DialogueLine } from "../data/dialogue";
+import { orderCustomerByKey } from "../data/orderCustomers";
+import { ORDER_CUSTOMER_PORTRAITS } from "../screens/orderCustomerArt";
 import tetoImg from "../assets/characters/teto.webp";
-import mitoImg from "../assets/characters/mito.webp";
-import blueImg from "../assets/characters/blue.webp";
-
-const PORTRAITS: Record<Speaker, string> = {
-  teto: tetoImg,
-  mito: mitoImg,
-  blue: blueImg,
-};
-
-const SPEAKER_LABEL: Record<Speaker, string> = {
-  teto: "てっちゃん",
-  mito: "ミト",
-  blue: "ブルー",
-};
 
 export function DialogueBox({ speaker, textJa }: DialogueLine) {
+  const name = speaker === "teto" ? "てっちゃん" : orderCustomerByKey(speaker).nameJa;
+  const portrait = speaker === "teto" ? tetoImg : ORDER_CUSTOMER_PORTRAITS[speaker];
   return (
     <div className={`dialogue-box dialogue-box--${speaker}`}>
-      <img className="dialogue-box__portrait" src={PORTRAITS[speaker]} alt={SPEAKER_LABEL[speaker]} />
+      <img className="dialogue-box__portrait" src={portrait} alt={name} />
       <div className="dialogue-box__bubble">
-        <span className="dialogue-box__name">{SPEAKER_LABEL[speaker]}</span>
+        <span className="dialogue-box__name">{name}</span>
         <p className="dialogue-box__text">{textJa}</p>
       </div>
     </div>

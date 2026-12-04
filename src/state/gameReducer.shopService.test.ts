@@ -61,7 +61,7 @@ describe("the shop model is selected", () => {
 });
 
 describe("the first order (Q2)", () => {
-  it("a new save opens on a Mito order for margherita -- an order, not a Free Cooking round", () => {
+  it("a new save opens on a service order for margherita -- an order, not a Free Cooking round", () => {
     const s = fresh();
     expect(s.phase).toBe("ORDER");
     expect(s.freeCook).toBe(false);

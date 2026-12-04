@@ -24,9 +24,9 @@ const KIT: KitTrain = withDefaults({
     { id: "zz-cheese", nameJa: "プローブチーズ", category: "cheese", family: null, color: "#010206", emoji: "zzC", sizeClass: "l" },
   ],
   recipes: [
-    { id: "zz-ordinary", nameJa: "プローブ1", description: "d", placement: "ordinary", requiredIngredients: [{ ingredientId: "zz-sauce", minCount: 1 }, { ingredientId: "mozzarella", minCount: 2 }, { ingredientId: "zz-topping-a", minCount: 2 }], evidenceId: "zz-1", order: { requestedBy: "mito", lineJa: "l" }, sauceProfile: { ingredientId: "zz-sauce", interaction: "PAINT" }, ladderStep: { ingredientIds: ["zz-sauce", "zz-topping-a"] } },
-    { id: "zz-late", nameJa: "プローブ2", description: "d", placement: "late", requiredIngredients: [{ ingredientId: "zz-cheese", minCount: 2 }, { ingredientId: "zz-topping-b", minCount: 2, applicationPhase: "POST_BAKE" }], evidenceId: "zz-2", order: { requestedBy: "mito", lineJa: "l" }, sauceProfile: null, ladderStep: { ingredientIds: ["zz-cheese", "zz-topping-b"] } },
-    { id: "zz-rider", nameJa: "プローブ3", description: "d", placement: "ordinary", requiredIngredients: [{ ingredientId: "mozzarella", minCount: 2 }, { ingredientId: "zz-topping-a", minCount: 1 }], ladderCredit: false, evidenceId: "zz-3", order: { requestedBy: "mito", lineJa: "l" }, sauceProfile: null, ladderStep: null },
+    { id: "zz-ordinary", nameJa: "プローブ1", description: "d", placement: "ordinary", requiredIngredients: [{ ingredientId: "zz-sauce", minCount: 1 }, { ingredientId: "mozzarella", minCount: 2 }, { ingredientId: "zz-topping-a", minCount: 2 }], evidenceId: "zz-1", order: { requestedBy: "yui", lineJa: "l" }, sauceProfile: { ingredientId: "zz-sauce", interaction: "PAINT" }, ladderStep: { ingredientIds: ["zz-sauce", "zz-topping-a"] } },
+    { id: "zz-late", nameJa: "プローブ2", description: "d", placement: "late", requiredIngredients: [{ ingredientId: "zz-cheese", minCount: 2 }, { ingredientId: "zz-topping-b", minCount: 2, applicationPhase: "POST_BAKE" }], evidenceId: "zz-2", order: { requestedBy: "yui", lineJa: "l" }, sauceProfile: null, ladderStep: { ingredientIds: ["zz-cheese", "zz-topping-b"] } },
+    { id: "zz-rider", nameJa: "プローブ3", description: "d", placement: "ordinary", requiredIngredients: [{ ingredientId: "mozzarella", minCount: 2 }, { ingredientId: "zz-topping-a", minCount: 1 }], ladderCredit: false, evidenceId: "zz-3", order: { requestedBy: "yui", lineJa: "l" }, sauceProfile: null, ladderStep: null },
   ],
 });
 const slot = [{ ingredientId: "mozzarella", positions: [{ x: 50, y: 24 }] }];

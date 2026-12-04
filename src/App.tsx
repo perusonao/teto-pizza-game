@@ -1253,7 +1253,7 @@ function App() {
     setScreen("PIZZA_SELECT");
   }
 
-  // B案 Phase 2a (shop model, Preview only): 「注文を受ける」 / RESULT's 「次の注文へ」 -- a service order. The FREE Mito order
+  // B案 Phase 2a (shop model, Preview only): 「注文を受ける」 / RESULT's 「次の注文へ」 -- a service order. The FREE service order
   // (the ORDER phase) drawn from the menu ∩ cookable by PLAY_AGAIN's `nextOrderState`; a FREE ORDER already waiting is kept.
   // 注文ボード (Owner 2026-11-29): once the save's first order (the margherita guidance) has been served, 「注文を受ける」 /
   // 「次の注文へ」 open the board instead (shop model only; legacy never reaches this handler's board branch).

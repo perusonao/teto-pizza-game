@@ -1,7 +1,5 @@
 import type { ReactNode } from "react";
 import tetoImg from "../assets/characters/teto.webp";
-import mitoImg from "../assets/characters/mito.webp";
-import blueImg from "../assets/characters/blue.webp";
 import type { ShopProgressState } from "../logic/progression/shopProgress";
 import { dexDiscoveredCount, dexRecipes, menuCountableDex } from "../state/recipeChapters";
 import type { DexState } from "../state/dex";
@@ -24,9 +22,7 @@ import { useRef } from "react";
  * (Pitz, Dex progress) comes from `GameState`/`persistence.ts` via props, never hard-coded,
  * and every action is a callback into App.tsx, which owns all real state/reducers. This keeps
  * HOME and GAME (./GameScreen.tsx) as two thin views over one shared App-level state, not two
- * copies of game logic. The hero shows all three official character portraits already used
- * elsewhere in the game (Teto/Mito/Blue, `../assets/characters/*.webp`) -- no generated or
- * substitute artwork.
+ * copies of game logic. The hero shows てっちゃん using the official artwork.
  *
  * HOME Weekly Ranking route: the sub-navigation grid's 4th card was "実績" (Achievements,
  * disabled/"近日公開" -- no backing mission/stat system exists in this codebase yet, see Issue
@@ -93,7 +89,7 @@ interface HomeScreenProps {
   onAcknowledgeSaveNotice?: () => void;
   /** R8 (#617): the round journal's notices (a round completed for the player, a kept journal, a failed save). Optional. */
   roundNotices?: ReactNode;
-  /** B案 Phase 2a (shop model, Preview only): takes a service order (the Mito order from the menu). When wired, the primary
+  /** B案 Phase 2a (shop model, Preview only): takes a service order from the menu. When wired, the primary
    *  CTA becomes 「注文を受ける」 and Pizza Select moves to a small link under the CTAs. Absent under the legacy model. */
   onTakeOrder?: () => void;
   /** B案 Phase 2a (shop model only): the reputation line under the header. `null` / absent: nothing renders. */
@@ -135,7 +131,7 @@ export function HomeScreen({
   const totalRecipes = dexRecipes().length;
   const discoveredCount = dexDiscoveredCount(menuCountableDex(dex, shop));
   // Phase 4 UI P5 (Q5(a)) + Issue #959: under the shop model HOME uses the cream title bar, 1-row status + rank pill badge,
-  // clean cream hero stage (no bricks, no bubble, no Mito/Blue dogs), 2x2 actions, 特別注文 wide card, and bottom tab bar.
+  // clean cream hero stage (no bricks, no bubble, no sidekicks), 2x2 actions, 特別注文 wide card, and bottom tab bar.
   // Legacy HOME keeps its own skeleton (Q12).
   const shopHome = onTakeOrder !== undefined;
   const screenRef = useRef<HTMLDivElement>(null);
@@ -329,7 +325,6 @@ export function HomeScreen({
             {homeBubbleJa({ lunchRushLocked, newShopMaterialCount, discoverableCount })}
           </div>
           <div className="home-hero__cast">
-            <img className="home-hero__sidekick home-hero__sidekick--mito" src={mitoImg} alt="ミト" />
             {heroArt ? (
               <img
                 key={heroArt.key}
@@ -342,7 +337,6 @@ export function HomeScreen({
             ) : (
               <img className="home-hero__teto" src={tetoImg} alt="てっちゃん" />
             )}
-            <img className="home-hero__sidekick home-hero__sidekick--blue" src={blueImg} alt="ブルー" />
           </div>
         </section>
       )}

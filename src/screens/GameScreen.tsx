@@ -74,7 +74,7 @@ import type { SauceDeposit } from "../state/pizzaState";
 import type { DoughShape } from "../logic/doughShape";
 import { DOUGH_SIZE_STATUS_TEXT, type DoughSizeStatus } from "../logic/doughFeedback";
 import {
-  buildMitoOrderLine,
+  buildCustomerOrderLine,
   buildTetoBakeLine,
   buildTetoOrderLine,
   buildTetoShortageLine,
@@ -679,9 +679,8 @@ export function GameScreen({
   const dinnerReferenceRecipe = dinnerReferenceId ? (getRecipe(dinnerReferenceId as RecipeId) ?? null) : null;
   const dinnerReferencePizza = dinnerReferenceId ? getReferencePizza(dinnerReferenceId) : null;
 
-  const mitoOrderLine = buildMitoOrderLine(
-    state.order.id,
-    state.order.lineJa,
+  const customerOrderLine = buildCustomerOrderLine(
+    state.order,
     state.recipe,
     discoveredRecipeIds(state.dex),
   );
@@ -689,10 +688,7 @@ export function GameScreen({
   // RESULT 2.0 Slice 1: Teto's existing short reaction line (`buildTetoResultLine`, unchanged
   // -- same authored-variant-line pattern, same seeding) is now the merged screen's own short
   // heading (`ResultPanel`'s `headingJa`), rendered directly under the completed-pizza hero
-  // instead of in a separate two-portrait DialogueBox stack above it. Blue's longer reaction
-  // line is dropped from this screen (not from `dialogue.ts` -- still a pure, independently
-  // testable function) to keep the merged screen to one short line, per the task's own "短い
-  // RESULT heading" requirement.
+  // instead of in a separate portrait DialogueBox above it.
   // Completion Gate Phase 1: a FAILED round never computes this quality-based reaction line --
   // ResultPanel renders its own "失敗" heading instead once `state.completion` is FAILED (see
   // its own file header), so a congratulatory/neutral bake line can never appear alongside a
@@ -797,7 +793,7 @@ export function GameScreen({
           so the tabs stay right under the header on every cooking step. */}
       {state.phase === "ORDER" && state.dinner === null && (
         <section className="dialogue-area">
-          <DialogueBox {...mitoOrderLine} />
+          <DialogueBox {...customerOrderLine} />
           <DialogueBox {...(isMissionShortOrder ? buildTetoShortageLine(state.recipe) : buildTetoOrderLine(state.recipe))} />
         </section>
       )}
@@ -969,7 +965,7 @@ export function GameScreen({
           row -- same `.order-card`-style component PREPARE already uses, reused verbatim rather
           than inventing a second layout for what is structurally the same "recipe name + short
           instruction" row. */}
-      {/* FINISH FIN-A: the same compact row as CUT's, carrying Mito's FINISH hint (buildFinishHintLine -- derived from the
+      {/* FINISH FIN-A: the same compact row as CUT's, carrying the FINISH hint (buildFinishHintLine -- derived from the
           pieces placed so far, so it follows the pizza without the reducer storing it). */}
       {isFinishStep && state.dinner === null && (
         <div className="order-card" data-testid="finish-order-card">

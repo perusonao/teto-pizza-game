@@ -35,7 +35,7 @@ import type { GameAction, MakingStep } from "./gameReducer";
 const LEGACY_PRE954_MARGHERITA_MOZZARELLA = "とろっとしたモッツァレラをドラッグしてたっぷりのせよう！";
 function legacyPre954Hint(recipe: (typeof RECIPES)[number], pizza: PizzaState, makingStep: MakingStep) {
   if (makingStep === "DOUGH") {
-    return { speaker: "mito" as const, id: `hint.dough.${recipe.id}`, textJa: DOUGH_HINT };
+    return { speaker: "yui" as const, id: `hint.dough.${recipe.id}`, textJa: DOUGH_HINT };
   }
   const hints = RECIPE_HINTS[recipe.id];
   const sauceReqs = recipe.requiredIngredients.filter((req) => getIngredient(req.ingredientId)?.category === "sauce");
@@ -62,7 +62,7 @@ function legacyPre954Hint(recipe: (typeof RECIPES)[number], pizza: PizzaState, m
       text = hints?.ready ?? "いい感じ！「焼く！」を押してみよう。";
     }
   }
-  return { speaker: "mito" as const, id: `hint.${recipe.id}`, textJa: text };
+  return { speaker: "yui" as const, id: `hint.${recipe.id}`, textJa: text };
 }
 
 /**
