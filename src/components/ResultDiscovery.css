@@ -1749,15 +1749,11 @@
 
 .result-panel.result-panel--known .free-cook-known {
   margin: 0;
-  font-size: 14px;
+  font-size: 13.5px;
   font-weight: 800;
   line-height: 1.25;
   color: #5a381a;
-}
-
-.result-panel.result-panel--known .free-cook-known__suffix {
-  display: inline-block;
-  white-space: nowrap;
+  text-wrap: balance;
 }
 
 .result-panel.result-panel--known .discovered-banner--best {

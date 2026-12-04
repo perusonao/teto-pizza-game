@@ -1414,8 +1414,7 @@ export function ResultPanel({
         {/* §3.4 #3: Calm known-recipe heading + optional 🌟 NEW BEST! (replaces S1 blessing) */}
         <div className="result-known-header" data-testid="result-known">
           <p className="free-cook-known" aria-live="polite">
-            {"\u{1F4D6}"} {recipeNameJa}ができた！
-            <span className="free-cook-known__suffix">{shopCopy("（発見済み）", "（メニューにあります）")}</span>
+            {"\u{1F4D6}"} {recipeNameJa}ができた！{shopCopy("（発見済み）", "（メニューにあります）")}
           </p>
           {justGotNewBest && (
             <p className="discovered-banner discovered-banner--best" aria-live="polite">
