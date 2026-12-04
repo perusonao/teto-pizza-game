@@ -373,3 +373,80 @@ describe("Topping Visuals 2.0 (#824 funghi): the mushroom placed drawing", () =>
     expect(wrapper?.textContent).toBe("");
   });
 });
+
+describe("Topping Visuals 2.0 (#824 breakfast-pizza): the bacon placed drawing", () => {
+  const bacon = () => {
+    const ingredient = getIngredient("bacon");
+    if (!ingredient) throw new Error("Missing bacon fixture");
+    return ingredient;
+  };
+
+  it("placed (the default): bacon draws the cut strips SVG inside the existing topping wrapper (roast filter still applied), not the emoji", () => {
+    const { container } = render(
+      <IngredientPieceVisual ingredient={bacon()} style={{ filter: "brightness(0.97) saturate(1.04) sepia(0.08)" }} />,
+    );
+    const piece = container.firstElementChild as HTMLElement;
+    expect(piece.className).toBe("ingredient-piece-visual__emoji");
+    expect(piece.style.filter).toBe("brightness(0.97) saturate(1.04) sepia(0.08)");
+    expect(piece.querySelector('svg[data-ingredient-visual="bacon-strips"]')).not.toBeNull();
+    expect(container.textContent).not.toContain("\u{1F953}");
+  });
+
+  it("selection: bacon renders the legacy selection-surface fallback (no placed SVG)", () => {
+    const { container } = render(<IngredientPieceVisual ingredient={bacon()} surface="selection" />);
+    expect(container.querySelector(".ingredient-piece-visual__emoji")?.textContent).toBe("\u{1F953}");
+    expect(container.querySelector('svg[data-ingredient-visual="bacon-strips"]')).toBeNull();
+  });
+
+  it("bacon keeps its iconVisual and never gains a catalogue pieceVisual (placed drawing lives only in placedVisuals/registry)", () => {
+    expect(bacon().iconVisual).toBe("bacon-rashers");
+    expect(bacon().pieceVisual).toBeUndefined();
+    expect(bacon().emoji).toBe("\u{1F953}");
+  });
+
+  it("bacon and egg placed on PizzaStage (breakfast-pizza) render bacon-strips and egg-sunny-side-up SVGs", () => {
+    const recipe = getRecipe("breakfast-pizza");
+    if (!recipe) throw new Error("Missing breakfast-pizza recipe fixture");
+    const pizza = {
+      ...createEmptyPizza(),
+      toppings: [
+        { id: "e1", ingredientId: "egg", x: 50, y: 58 },
+        { id: "b1", ingredientId: "bacon", x: 50, y: 26 },
+      ],
+    };
+    const { container } = render(
+      <PizzaStage
+        pizza={pizza}
+        recipe={recipe}
+        interactive={false}
+        activeIngredient={bacon()}
+        bakeProgress={null}
+        placement={null}
+        resultRevealed={false}
+        referenceModeEnabled={false}
+        resetToken={0}
+        makingStepToken={0}
+        makingStep="TOPPING"
+        showDoughShape={false}
+        onTap={() => {}}
+        onDispenseProgress={() => {}}
+        onDispenseCommit={() => {}}
+        onDoughStretchProgress={() => {}}
+        onDoughStretchCommit={() => {}}
+        cutState={createCutState()}
+        onAddCutLine={() => {}}
+      />,
+    );
+
+    const baconWrapper = container.querySelector(".pizza-topping--bacon .ingredient-piece-visual__emoji");
+    expect(baconWrapper).toBeInTheDocument();
+    expect(baconWrapper?.querySelector('svg[data-ingredient-visual="bacon-strips"]')).not.toBeNull();
+    expect(baconWrapper?.textContent).toBe("");
+
+    const eggWrapper = container.querySelector(".pizza-topping--egg .ingredient-piece-visual__emoji");
+    expect(eggWrapper).toBeInTheDocument();
+    expect(eggWrapper?.querySelector('svg[data-ingredient-visual="egg-sunny-side-up"]')).not.toBeNull();
+    expect(eggWrapper?.textContent).toBe("");
+  });
+});
+
