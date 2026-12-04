@@ -32,7 +32,7 @@ async function playMargherita(page: Page, query: string) {
   await page.waitForTimeout(500);
 }
 
-/** the basil's emoji font-size in px, the sliced-basil count and the mozzarella canvas's width, at this moment */
+/** the basil glyph's font-size in px, the sliced-basil count and the mozzarella canvas's width, at this moment */
 async function read(page: Page) {
   return page.evaluate(() => {
     const basil = document.querySelector<HTMLElement>(".pizza-topping--basil .ingredient-piece-visual__emoji");
@@ -81,13 +81,13 @@ test.describe("#514 RESULT topping scale (?resultScale=)", () => {
     expect(seen[0.75].result.sliced).toBeGreaterThan(0);
   });
 
-  test("an unknown value gives the production scale: the RESULT's basil is drawn at 0.75", async ({ page }) => {
+  test("an unknown value gives the production basil-to-dough proportion", async ({ page }) => {
     test.setTimeout(240_000);
     await playMargherita(page, "?resultScale=0.7");
     await page.getByRole("button", { name: /切り終わる/ }).click();
     await page.waitForTimeout(800);
     const r = await read(page);
-    expect(r.fontPx).toBeCloseTo(28 * 1.3 * 0.75, 1); // basil xl x1.3 (36.4px) x the production RESULT scale 0.75
+    expect(r.fontPx / r.doughW).toBeCloseTo(0.26, 2);
     await expect(page.locator(".preview-badge")).toHaveCount(0); // dev server: no VITE_PREVIEW_MODE badge
   });
 

@@ -219,7 +219,7 @@ describe("PizzaStage: a topping a cut slices shows its part in the neighbouring 
     }
   });
 
-  it("the same basil 14% from the cut is sliced on the RESULT's small dough but not on the CUT screen's larger one (its drawing does not reach there)", () => {
+  it("the same basil 14% from the cut is sliced at both widths when its drawing scales with the dough", () => {
     atDoughWidth(196);
     const small = render(stage(basilBelowTheCut(14), [through(0)], null as unknown as GameState["makingStep"]));
     expect(copiesIn(small.container)).toBe(1);
@@ -227,7 +227,7 @@ describe("PizzaStage: a topping a cut slices shows its part in the neighbouring 
     vi.restoreAllMocks();
     atDoughWidth(358);
     const large = render(stage(basilBelowTheCut(14), [through(0)], "CUT"));
-    expect(copiesIn(large.container)).toBe(0);
+    expect(copiesIn(large.container)).toBe(1);
   });
 
   it("a basil far from every cut is whole in one piece and has no copies", () => {
