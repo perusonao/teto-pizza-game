@@ -1,4 +1,5 @@
 import { createElement, type ComponentType, type ReactElement } from "react";
+import { BaconStrips } from "./BaconStrips";
 import { EggplantGlyph } from "../eggplantGlyph/EggplantGlyph";
 import { EggSunnySideUp } from "./EggSunnySideUp";
 import { MushroomSlices } from "./MushroomSlices";
@@ -13,12 +14,14 @@ import { SPRINKLE_BOX_PX } from "./sprinkleLayout";
  * A registry entry is independent of the catalogue visual keys used by cooking-method eligibility.
  * PR-P0-Egg (audit §3) adds egg: one sunny-side-up egg instead of the shell-on 🥚 emoji.
  * Funghi (PR #1000) adds mushroom: sliced champignons instead of the red polka-dot 🍄 emoji.
+ * Breakfast-pizza (Cycle 4) adds bacon: cut tanzaku bacon strips instead of the thin 🥓 emoji.
  */
 const PLACED_VISUALS: ReadonlyMap<string, ComponentType> = new Map<string, ComponentType>([
   ["parmigiano", ParmigianoSprinkle],
   ["eggplant", EggplantGlyph],
   ["egg", EggSunnySideUp],
   ["mushroom", MushroomSlices],
+  ["bacon", BaconStrips],
 ]);
 
 /** The placed drawing for an ingredient id as an element, or `null` when none is registered (the caller then draws its usual representation). */

@@ -57,10 +57,12 @@ describe("IngredientPieceVisual call sites", () => {
 });
 
 describe("placedVisuals boundary", () => {
-  it("registers the placed visuals (parmigiano, eggplant, egg, mushroom) while keeping eggplant and mushroom without a pieceVisual", () => {
-    expect(placedVisualIds()).toEqual(["parmigiano", "eggplant", "egg", "mushroom"]);
+  it("registers the placed visuals (parmigiano, eggplant, egg, mushroom, bacon) while keeping eggplant, mushroom, and bacon without a pieceVisual", () => {
+    expect(placedVisualIds()).toEqual(["parmigiano", "eggplant", "egg", "mushroom", "bacon"]);
     expect(getIngredient("eggplant")?.pieceVisual).toBeUndefined();
     expect(getIngredient("mushroom")?.pieceVisual).toBeUndefined();
+    expect(getIngredient("bacon")?.pieceVisual).toBeUndefined();
+    expect(getIngredient("bacon")?.iconVisual).toBe("bacon-rashers");
   });
 
   it("the placed drawings are self-contained and name no other cooking method", () => {
