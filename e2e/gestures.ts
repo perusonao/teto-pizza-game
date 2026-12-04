@@ -2,7 +2,7 @@ import { expect, type Page } from "@playwright/test";
 import { JUST_HALF_WIDTH_PT } from "../src/logic/bake";
 import { BAKE_SPEED_PCT_PER_S } from "../src/logic/bakeProgress";
 import { cutMarkCount, diagMouse, installPointerTrace, reportCutCommit } from "./support/diag";
-import { legacyProgressionUrl } from "./support/legacyProgression";
+import { startBoardOrder } from "./support/orderBoard";
 
 /**
  * Real-mouse (not synthetic PointerEvent dispatch) gesture helpers for driving a FREE round
@@ -339,9 +339,9 @@ export async function completeDough2Step(page: Page) {
   const square = (await page.locator(".pizza-dough--square-pan").count()) > 0;
   const at = (x: number, y: number) => ({ x: box.x + (box.width * x) / 100, y: box.y + (box.height * y) / 100 });
   const next = page.getByRole("button", { name: /^次へ/ });
+  await waitUntilDoughReady(page, at(50, 50));
   for (let i = 0; i < 5; i += 1) {
     const p = at(50 + (i % 2), 50);
-    await waitUntilDoughReady(page, p);
     await mouse.move(p.x, p.y);
     await mouse.down();
     await mouse.up();
@@ -351,14 +351,10 @@ export async function completeDough2Step(page: Page) {
     if (await next.isEnabled()) return;
     const angle = (k / 8) * Math.PI * 2 + Math.floor(k / 8) * 0.39;
     const from = at(50 + Math.cos(angle) * 8, 50 + Math.sin(angle) * 8);
-    await waitUntilDoughReady(page, from);
+    const to = at(50 + Math.cos(angle) * reach, 50 + Math.sin(angle) * reach);
     await mouse.move(from.x, from.y);
     await mouse.down();
-    for (let i = 1; i <= 10; i += 1) {
-      const r = 8 + ((reach - 8) * i) / 10;
-      const p = at(50 + Math.cos(angle) * r, 50 + Math.sin(angle) * r);
-      await mouse.move(p.x, p.y);
-    }
+    await mouse.move(to.x, to.y, { steps: 10 });
     await mouse.up();
   }
 }
@@ -455,21 +451,23 @@ export async function startFreshMargherita(page: Page, query = "") {
     localStorage.setItem(
       "teto-pizza-save-v1",
       JSON.stringify({
-        schemaVersion: 1,
+        schemaVersion: 2,
         dex: [{ recipeId: "margherita", discovered: true, bestScore: 60, bestStars: 1, timesMade: 1 }],
         pitzBalance: 0,
         ownedIngredientIds: ["tomato-sauce", "mozzarella", "basil"],
         missionBest: {},
+        shopProgress: { reputation: 0, grantedMenuRecipeIds: [] },
+        orderBoard: { v: 1, orders: [{ id: "board-1", recipeId: "margherita", condition: null }], nextSeq: 2 },
       }),
     );
   });
-  await page.goto(legacyProgressionUrl(`/${query}`));
+  await page.goto(`/${query}`);
   await page.evaluate(() => localStorage.clear());
   await page.reload();
   await page.waitForSelector(".app-frame");
-  await page.getByRole("button", { name: /ピザを作る/ }).click();
-  await page.getByRole("button", { name: /マルゲリータ、/ }).click();
-  await page.getByRole("button", { name: /このピザを作る/ }).click();
+  await page.getByRole("button", { name: /注文を受ける/ }).click();
+  await startBoardOrder(page, "margherita");
+  await page.waitForSelector(".pizza-stage");
 }
 
 /** Drives a full margherita round (DOUGH -> SAUCE -> CHEESE -> TOPPING -> BAKE -> CUT) from
@@ -566,6 +564,8 @@ export async function startQuattroFormaggiHeavyInventory(page: Page) {
       mushroom: 99,
     },
     starterGrantClaimedRecipeIds: ["margherita", "funghi", "marinara", "bismarck", "genovese"],
+    shopProgress: { reputation: 40, grantedMenuRecipeIds: [] },
+    orderBoard: { v: 1, orders: [{ id: "board-1", recipeId: "quattro-formaggi", condition: null }], nextSeq: 2 },
   };
 
   // Issue #167 PR-C (Verification Hardening): seed localStorage via an init script rather than
@@ -585,11 +585,10 @@ export async function startQuattroFormaggiHeavyInventory(page: Page) {
   await page.addInitScript((rawSave) => {
     localStorage.setItem("teto-pizza-save-v1", JSON.stringify(rawSave));
   }, save);
-  await page.goto(legacyProgressionUrl());
+  await page.goto("/");
   await page.waitForSelector(".app-frame");
-  await page.getByRole("button", { name: /ピザを作る/ }).click();
-  await page.getByRole("button", { name: /クアトロ/ }).click();
-  await page.getByRole("button", { name: /このピザを作る/ }).click();
+  await page.getByRole("button", { name: /注文を受ける/ }).click();
+  await startBoardOrder(page, "quattro-formaggi");
   await page.waitForSelector(".pizza-stage");
 }
 
@@ -657,16 +656,17 @@ export async function startCapricciosaUnlocked(page: Page, query = "") {
     missionBest: {},
     inventory: { mushroom: 99, oregano: 99, ham: 99, "black-olive": 99 },
     starterGrantClaimedRecipeIds: chain,
+    shopProgress: { reputation: 40, grantedMenuRecipeIds: [] },
+    orderBoard: { v: 1, orders: [{ id: "board-1", recipeId: "capricciosa", condition: null }], nextSeq: 2 },
   };
 
   await page.addInitScript((rawSave) => {
     localStorage.setItem("teto-pizza-save-v1", JSON.stringify(rawSave));
   }, save);
-  await page.goto(legacyProgressionUrl(`/${query}`));
+  await page.goto(`/${query}`);
   await page.waitForSelector(".app-frame");
-  await page.getByRole("button", { name: /ピザを作る/ }).click();
-  await page.getByRole("button", { name: /カプリチョーザ、/ }).click();
-  await page.getByRole("button", { name: /このピザを作る/ }).click();
+  await page.getByRole("button", { name: /注文を受ける/ }).click();
+  await startBoardOrder(page, "capricciosa");
   await page.waitForSelector(".pizza-stage");
 }
 
@@ -777,15 +777,16 @@ export async function startLunchRushMission(page: Page, durationSeconds: number)
     localStorage.setItem(
       "teto-pizza-save-v1",
       JSON.stringify({
-        schemaVersion: 1,
+        schemaVersion: 2,
         dex: [{ recipeId: "margherita", discovered: true, bestScore: 60, bestStars: 1, timesMade: 1 }],
         pitzBalance: 0,
         ownedIngredientIds: ["tomato-sauce", "mozzarella", "basil"],
         missionBest: {},
+        shopProgress: { reputation: 0, grantedMenuRecipeIds: [] },
       }),
     );
   });
-  await page.goto(legacyProgressionUrl(`/?missionDuration=${durationSeconds}`));
+  await page.goto(`/?missionDuration=${durationSeconds}`);
   await page.evaluate(() => localStorage.clear());
   await page.reload();
   await page.waitForSelector(".app-frame");
@@ -866,16 +867,17 @@ export async function startSalsicciaUnlocked(page: Page) {
     missionBest: {},
     inventory: { sausage: 99 },
     starterGrantClaimedRecipeIds: ["margherita", "funghi", "fugazza"],
+    shopProgress: { reputation: 0, grantedMenuRecipeIds: [] },
+    orderBoard: { v: 1, orders: [{ id: "board-1", recipeId: "salsiccia", condition: null }], nextSeq: 2 },
   };
 
   await page.addInitScript((rawSave) => {
     localStorage.setItem("teto-pizza-save-v1", JSON.stringify(rawSave));
   }, save);
-  await page.goto(legacyProgressionUrl());
+  await page.goto("/");
   await page.waitForSelector(".app-frame");
-  await page.getByRole("button", { name: /ピザを作る/ }).click();
-  await page.getByRole("button", { name: /サルシッチャ、/ }).click();
-  await page.getByRole("button", { name: /このピザを作る/ }).click();
+  await page.getByRole("button", { name: /注文を受ける/ }).click();
+  await startBoardOrder(page, "salsiccia");
   await page.waitForSelector(".pizza-stage");
 }
 
@@ -908,16 +910,17 @@ export async function startMarinaraUnlocked(page: Page) {
     missionBest: {},
     inventory: { garlic: 99, oregano: 99 },
     starterGrantClaimedRecipeIds: ["margherita", "funghi"],
+    shopProgress: { reputation: 0, grantedMenuRecipeIds: [] },
+    orderBoard: { v: 1, orders: [{ id: "board-1", recipeId: "marinara", condition: null }], nextSeq: 2 },
   };
 
   await page.addInitScript((rawSave) => {
     localStorage.setItem("teto-pizza-save-v1", JSON.stringify(rawSave));
   }, save);
-  await page.goto(legacyProgressionUrl());
+  await page.goto("/");
   await page.waitForSelector(".app-frame");
-  await page.getByRole("button", { name: /ピザを作る/ }).click();
-  await page.getByRole("button", { name: /マリナーラ、/ }).click();
-  await page.getByRole("button", { name: /このピザを作る/ }).click();
+  await page.getByRole("button", { name: /注文を受ける/ }).click();
+  await startBoardOrder(page, "marinara");
   await page.waitForSelector(".pizza-stage");
 }
 

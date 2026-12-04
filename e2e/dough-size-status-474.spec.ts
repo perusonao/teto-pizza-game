@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { startFreshMargherita } from "./gestures";
+import { startLegacyMargherita as startFreshMargherita } from "./support/legacyProgression";
 
 /**
  * Issue #474 A-0/A-1: the DOUGH step's one-line status under the pizza. Runs in the 390x844 and

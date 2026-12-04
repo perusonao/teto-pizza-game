@@ -4,8 +4,7 @@ import { INGREDIENTS, ingredientsByCategory } from "../../src/data/ingredients";
 import { FAMILY_DISPLAY } from "../../src/data/familyDisplay";
 import { CHIP_ROW_FADE_PX } from "../../src/logic/chipRowAlign";
 import { completeDoughStep, paintSauceRing, tapDoughPercent } from "../gestures";
-import { legacyProgressionUrl } from "./legacyProgression";
-import { startTargetlessFreeCook } from "./startFreeCook";
+import { pickResearchTargetIfPrompted, startTargetlessFreeCook } from "./startFreeCook";
 
 /**
  * Shared by the family filter specs (Issue #399): the saves, the boots, and the measures of the family row. The row is
@@ -48,7 +47,7 @@ export async function openWith(page: Page, width: number, height: number, save: 
     localStorage.clear();
     localStorage.setItem(k, v);
   }, [SAVE_KEY, JSON.stringify(save)] as const);
-  await page.goto(legacyProgressionUrl());
+  await page.goto("/");
   await page.waitForSelector(".app-frame");
 }
 
@@ -56,10 +55,11 @@ export async function bootFree(page: Page, width: number, height: number, owned:
   await openWith(page, width, height, base(owned));
   await startTargetlessFreeCook(page);
   await page.waitForSelector(".pizza-stage");
+  await pickResearchTargetIfPrompted(page);
   await completeDoughStep(page);
 }
 
-/** Research: a save whose only open Research Entry is researched from the Dex (the same entry the Discovery specs use),
+/** Research: a save with an open Research Entry researched from the Dex (the same entry the Discovery specs use),
  *  with every ingredient owned so the 具材 tray pages and carries the family row. */
 export async function bootResearch(page: Page, width: number, height: number) {
   const step = 25;
@@ -71,6 +71,7 @@ export async function bootResearch(page: Page, width: number, height: number) {
     pitzBalance: 999,
     unlockedForShopIngredientIds: materials,
     discoveryHintFacts: {},
+    shopProgress: { reputation: 340, grantedMenuRecipeIds: [] },
   });
   await page.getByRole("button", { name: /ピザ図鑑/ }).click();
   await page.waitForSelector(".dex-overlay");

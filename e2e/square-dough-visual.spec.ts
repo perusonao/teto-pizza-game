@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { startFreshMargherita } from "./gestures";
+import { startLegacyMargherita as startFreshMargherita } from "./support/legacyProgression";
 
 /**
  * #535 B2 visual feedback (Owner iPhone HV: the change was too faint to see). Real touch input, real clock. The smoothness gauge must

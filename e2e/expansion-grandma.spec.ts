@@ -2,7 +2,8 @@ import { mkdirSync } from "node:fs";
 import { expect, test, type Page } from "@playwright/test";
 import { DISCOVERY_LADDER } from "../src/data/discoveryLadder";
 import { bakeToTarget, completeDoughStep, tapDoughPercent } from "./gestures";
-import { base, openWith } from "./support/familyTray";
+import { base } from "./support/familyTray";
+import { openLegacyWith as openWith } from "./support/legacyProgression";
 import { chipOnTrayOrPin } from "./support/handPick";
 import { startTargetlessFreeCook } from "./support/startFreeCook";
 

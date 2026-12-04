@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { startFreshMargherita } from "./gestures";
+import { startLegacyMargherita as startFreshMargherita } from "./support/legacyProgression";
 
 /**
  * #535 B2 (Square-Pan Dough, Epic #532): the square DOUGH step through the real game, Preview switch `?pan=square&squareStart=lumpy`.
