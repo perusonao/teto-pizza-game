@@ -2,7 +2,8 @@ import { createElement, type ComponentType, type ReactElement } from "react";
 import { EggplantGlyph } from "../eggplantGlyph/EggplantGlyph";
 import { EggSunnySideUp } from "./EggSunnySideUp";
 import { MushroomSlices } from "./MushroomSlices";
-import { ParmigianoShavings } from "./ParmigianoShavings";
+import { ParmigianoSprinkle } from "./ParmigianoSprinkle";
+import { SPRINKLE_BOX_PX } from "./sprinkleLayout";
 
 /**
  * Topping Visuals 2.0 (Issue #824): the PLACED-only drawings, looked up by ingredient id. This is a separate registry on purpose (Owner D1): it
@@ -14,7 +15,7 @@ import { ParmigianoShavings } from "./ParmigianoShavings";
  * Funghi (PR #1000) adds mushroom: sliced champignons instead of the red polka-dot 🍄 emoji.
  */
 const PLACED_VISUALS: ReadonlyMap<string, ComponentType> = new Map<string, ComponentType>([
-  ["parmigiano", ParmigianoShavings],
+  ["parmigiano", ParmigianoSprinkle],
   ["eggplant", EggplantGlyph],
   ["egg", EggSunnySideUp],
   ["mushroom", MushroomSlices],
@@ -29,3 +30,14 @@ export function renderPlacedVisual(ingredientId: string): ReactElement | null {
 export function placedVisualIds(): readonly string[] {
   return [...PLACED_VISUALS.keys()];
 }
+
+/**
+ * The size of the placed box in CSS px for a registered drawing that needs more room than the default 28px glyph box (a wide sprinkle). `undefined` = keep the default.
+ * IngredientPieceVisual sets it as `--cheese-glyph-size` on the piece's wrapper, only on the placed surface.
+ */
+const PLACED_BOX_PX: ReadonlyMap<string, number> = new Map<string, number>([["parmigiano", SPRINKLE_BOX_PX]]);
+
+export function placedBoxPx(ingredientId: string): number | undefined {
+  return PLACED_BOX_PX.get(ingredientId);
+}
+
