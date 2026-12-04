@@ -890,7 +890,9 @@ export function GameScreen({
       {state.phase === "PREPARE" && menuDevTarget && (
         <MenuDevTargetCard
           view={menuDevTarget}
-          hintAction={{ onOpen: onShowHint, disabled: !hintActive, buttonRef: hintButtonRef }}
+          onShowHint={onShowHint}
+          hintDisabled={!hintActive}
+          ref={hintButtonRef}
           onChangeTarget={menuDevTarget.canChangeTarget && onSelectResearchTarget ? () => setTargetPickerOpen(true) : undefined}
         />
       )}
