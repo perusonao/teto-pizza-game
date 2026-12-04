@@ -57,9 +57,10 @@ describe("IngredientPieceVisual call sites", () => {
 });
 
 describe("placedVisuals boundary", () => {
-  it("registers the placed pilots (parmigiano, eggplant, egg) while keeping eggplant ineligible for frying", () => {
-    expect(placedVisualIds()).toEqual(["parmigiano", "eggplant", "egg"]);
+  it("registers the placed visuals (parmigiano, eggplant, egg, mushroom) while keeping eggplant and mushroom without a pieceVisual", () => {
+    expect(placedVisualIds()).toEqual(["parmigiano", "eggplant", "egg", "mushroom"]);
     expect(getIngredient("eggplant")?.pieceVisual).toBeUndefined();
+    expect(getIngredient("mushroom")?.pieceVisual).toBeUndefined();
   });
 
   it("the placed drawings are self-contained and name no other cooking method", () => {

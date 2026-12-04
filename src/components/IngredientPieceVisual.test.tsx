@@ -288,3 +288,71 @@ describe("Topping Visuals 2.0 (#824 PR-P0-Egg): the egg placed drawing", () => {
     expect(piece?.textContent).not.toContain("\u{1F95A}");
   });
 });
+
+describe("Topping Visuals 2.0 (#824 funghi): the mushroom placed drawing", () => {
+  const mushroom = () => {
+    const ingredient = getIngredient("mushroom");
+    if (!ingredient) throw new Error("Missing mushroom fixture");
+    return ingredient;
+  };
+
+  it("placed (the default): mushroom draws the sliced champignons SVG inside the existing topping wrapper (roast filter still applied), not the toadstool emoji", () => {
+    const { container } = render(
+      <IngredientPieceVisual ingredient={mushroom()} style={{ filter: "brightness(0.97) saturate(1.04) sepia(0.08)" }} />,
+    );
+    const piece = container.firstElementChild as HTMLElement;
+    expect(piece.className).toBe("ingredient-piece-visual__emoji");
+    expect(piece.style.filter).toBe("brightness(0.97) saturate(1.04) sepia(0.08)");
+    expect(piece.querySelector('svg[data-ingredient-visual="mushroom-slices"]')).not.toBeNull();
+    expect(container.textContent).not.toContain("\u{1F344}");
+  });
+
+  it('selection: mushroom renders the legacy selection-surface fallback (no placed SVG)', () => {
+    const { container } = render(<IngredientPieceVisual ingredient={mushroom()} surface="selection" />);
+    expect(container.querySelector(".ingredient-piece-visual__emoji")?.textContent).toBe("\u{1F344}");
+    expect(container.querySelector('svg[data-ingredient-visual="mushroom-slices"]')).toBeNull();
+  });
+
+  it("mushroom keeps its iconVisual and never gains a catalogue pieceVisual (placed drawing lives only in placedVisuals/registry)", () => {
+    expect(mushroom().iconVisual).toBe("button-mushrooms");
+    expect(mushroom().pieceVisual).toBeUndefined();
+    expect(mushroom().emoji).toBe("\u{1F344}");
+  });
+
+  it("a mushroom placed on PizzaStage (funghi) renders the mushroom-slices SVG inside .pizza-topping--mushroom", () => {
+    const recipe = getRecipe("funghi");
+    if (!recipe) throw new Error("Missing funghi recipe fixture");
+    const pizza = {
+      ...createEmptyPizza(),
+      toppings: [{ id: "m1", ingredientId: "mushroom", x: 50, y: 50 }],
+    };
+    const { container } = render(
+      <PizzaStage
+        pizza={pizza}
+        recipe={recipe}
+        interactive={false}
+        activeIngredient={mushroom()}
+        bakeProgress={null}
+        placement={null}
+        resultRevealed={false}
+        referenceModeEnabled={false}
+        resetToken={0}
+        makingStepToken={0}
+        makingStep="TOPPING"
+        showDoughShape={false}
+        onTap={() => {}}
+        onDispenseProgress={() => {}}
+        onDispenseCommit={() => {}}
+        onDoughStretchProgress={() => {}}
+        onDoughStretchCommit={() => {}}
+        cutState={createCutState()}
+        onAddCutLine={() => {}}
+      />,
+    );
+
+    const wrapper = container.querySelector(".pizza-topping--mushroom .ingredient-piece-visual__emoji");
+    expect(wrapper).toBeInTheDocument();
+    expect(wrapper?.querySelector('svg[data-ingredient-visual="mushroom-slices"]')).not.toBeNull();
+    expect(wrapper?.textContent).toBe("");
+  });
+});
