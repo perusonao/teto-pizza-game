@@ -8,7 +8,7 @@ import { ordinaryRecipes } from "../logic/catalog/testSupport/lateIds";
 describe("buildFinishHintLine (FINISH D2-0)", () => {
   it("names the missing late ingredient of a Guided recipe, and only that one", () => {
     const line = buildFinishHintLine(FX, preBakePizza());
-    expect(line).toEqual({ speaker: "mito", id: `hint.finish.${FX.id}`, textJa: "パセリを仕上げにのせよう！" });
+    expect(line).toEqual({ speaker: "yui", id: `hint.finish.${FX.id}`, textJa: "パセリを仕上げにのせよう！" });
     expect(line.textJa).not.toContain("チキン");
   });
 
@@ -40,7 +40,7 @@ describe("buildFinishHintLine (FINISH D2-0)", () => {
       for (const explicit of [false, true]) {
         const line = buildFinishHintLine(FREE_COOK_RECIPE, pizza, explicit);
         expect(line.id).toBe("hint.finish.free-cook");
-        expect(line.speaker).toBe("mito");
+        expect(line.speaker).toBe("yui");
         expect(line.textJa).not.toContain("次へ");
         if (explicit) expect(line.textJa).toContain("完成");
         for (const name of ["パセリ", "チキン", "モッツァレラ"]) expect(line.textJa).not.toContain(name);

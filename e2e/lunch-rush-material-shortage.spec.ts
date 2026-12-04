@@ -80,6 +80,16 @@ async function hudSeconds(page: Page) {
 }
 
 test.describe("Lunch Rush material shortage (Issue #212)", () => {
+  test("the salsiccia order shows Takuya before cooking", async ({ page }) => {
+    await openWithSave(page, save(["margherita", "salsiccia"], ["sausage"], { sausage: 10 }));
+    await startRun(page);
+
+    const dialogue = page.locator(".dialogue-area");
+    await expect(dialogue.locator(".dialogue-box__name")).toHaveText(["タクヤ", "てっちゃん"]);
+    await expect(dialogue.getByRole("img", { name: "タクヤ" })).toHaveAttribute("src", /customer-takuya/);
+    await expect(dialogue).toContainText("サルシッチャ");
+  });
+
   test("short order -> skip -> cookable PREPARE; the clock keeps running; the skipped recipe never returns", async ({ page }) => {
     test.setTimeout(120_000);
     await openWithSave(page, SHORT_BISMARCK, "?missionDuration=120");

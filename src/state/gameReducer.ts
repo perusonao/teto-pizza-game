@@ -938,7 +938,7 @@ function nextOrderState(
 }
 
 /** Recipe ids a guided round may start for right now (the menu ∩ cookable), in RECIPES order. B案 Phase 2a: the menu comes
- *  from the progression model (legacy: DISCOVERED, the same list as before; shop: the shop menu -- the FREE Mito orders
+ *  from the progression model (legacy: DISCOVERED, the same list as before; shop: the shop menu -- the FREE service orders
  *  are the shop model's service orders). */
 function guidedRecipeIds(carry: Pick<ProgressionCarry, "dex" | "ownedIngredientIds" | "inventory" | "shop">): RecipeId[] {
   return activeProgressionModel()
@@ -1022,7 +1022,7 @@ function startPreparingRecipe(
   if (!order) return null;
   const round = buildOrderState(order, carry, false);
   // B案 Phase 2b (design §6 Q7): under the shop model a recipe the player picks themself (Pizza Select, a retry) is practice --
-  // the same guided round, without Pitz or reputation. Only a service order (the FREE Mito order, `nextOrderState`) pays. The
+  // the same guided round, without Pitz or reputation. Only a service order (the FREE service order, `nextOrderState`) pays. The
   // legacy model (Production) never takes this branch: its picked rounds stay `GUIDED`, byte for byte.
   const practice = activeProgressionModel().id === "shop" ? { ...round, roundKind: "PRACTICE" as const } : round;
   return startPreparing(practice, now);

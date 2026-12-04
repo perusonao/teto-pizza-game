@@ -31,6 +31,7 @@ import type { GameAction, MakingStep } from "./gameReducer";
  * Like FIN-E2 (#604) below, the frozen pre-B1 golden file is left untouched: we assert `end.hint` directly
  * against the live `buildHintLine`, then restore the pre-#954 hint solely for the frozen `state` hash so
  * every sauce field (`sauceIds`, `sauceOrigin`, `sauceToken`, `sauceDeposits`, `makingStep`) stays pinned.
+ * Issue #1001 also changed the live speaker. Keep the historical speaker here, solely for that frozen hash.
  */
 const LEGACY_PRE954_MARGHERITA_MOZZARELLA = "とろっとしたモッツァレラをドラッグしてたっぷりのせよう！";
 function legacyPre954Hint(recipe: (typeof RECIPES)[number], pizza: PizzaState, makingStep: MakingStep) {

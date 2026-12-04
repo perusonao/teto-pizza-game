@@ -79,7 +79,9 @@ test.describe("注文ボード (shop model)", () => {
   test("a new save keeps the margherita guidance (no board for the first order)", async ({ page }) => {
     await open(page, "?progression=shop", null);
     await page.getByRole("button", { name: /注文を受ける/ }).click();
-    await expect(page.locator(".dialogue-area")).toBeVisible();
+    const dialogue = page.locator(".dialogue-area");
+    await expect(dialogue.locator(".dialogue-box__name")).toHaveText(["ユイ", "てっちゃん"]);
+    await expect(dialogue.getByRole("img", { name: "ユイ" })).toHaveAttribute("src", /customer-yui/);
     await expect(page.getByTestId("order-board")).toHaveCount(0);
   });
 

@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { RECIPES } from "./recipes";
-import { buildBlueResultLine, buildTetoResultLine } from "./dialogue";
-import type { ScoreBreakdown } from "../logic/scoring";
+import { buildTetoResultLine } from "./dialogue";
 
 /** Issues #481/#968: the five-level pill and the selected result comment must never contradict each other. */
 describe("result dialogue for near-miss (Issue #481)", () => {
@@ -30,14 +29,5 @@ describe("result dialogue for near-miss (Issue #481)", () => {
     expect(buildTetoResultLine(r, "perfect", 70, "underdone").id).toBe(`result.teto.perfect.${r.id}`);
     expect(buildTetoResultLine(r, "raw", 10, "raw")).toEqual(buildTetoResultLine(r, "raw", 10));
     expect(buildTetoResultLine(r, "burnt", 95, "burnt")).toEqual(buildTetoResultLine(r, "burnt", 95));
-  });
-
-  it("Blue's mid-band 完璧 variant is suppressed on a near-miss", () => {
-    const mid = { stars: 3 } as ScoreBreakdown;
-    for (const r of RECIPES.slice(0, 20)) {
-      for (let v = 55; v < 85; v += 1) {
-        expect(buildBlueResultLine(r, mid, "perfect", v, true).textJa).not.toContain("完璧");
-      }
-    }
   });
 });

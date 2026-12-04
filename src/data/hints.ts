@@ -193,7 +193,7 @@ export function buildHintLine(
 ): DialogueLine {
   if (makingStep === "DOUGH") {
     return {
-      speaker: "mito",
+      speaker: "yui",
       id: `hint.dough.${recipe.id}`,
       textJa: isExplicitHint ? DOUGH_HINT_EXPLICIT : DOUGH_HINT,
     };
@@ -203,14 +203,14 @@ export function buildHintLine(
     const discoveryHintLevel = Math.min(Math.max(preDiscoveryFreeCookAttempts, 0), 3);
     if (discoveryHintLevel > 0) {
       return {
-        speaker: "mito",
+        speaker: "yui",
         id: `hint.free-cook.discovery-level-${discoveryHintLevel}`,
         textJa: FREE_COOK_DISCOVERY_HINT_LEVELS[discoveryHintLevel],
       };
     }
     const stepHint = FREE_COOK_STEP_HINTS[makingStep];
     return {
-      speaker: "mito",
+      speaker: "yui",
       id: `hint.free-cook.${makingStep}`,
       textJa: stepHint ? (isExplicitHint ? stepHint.explicit : stepHint.text) : FREE_COOK_FALLBACK_HINT,
     };
@@ -269,5 +269,5 @@ export function buildHintLine(
     text = readyText;
   }
 
-  return { speaker: "mito", id: `hint.${recipe.id}`, textJa: text };
+  return { speaker: "yui", id: `hint.${recipe.id}`, textJa: text };
 }

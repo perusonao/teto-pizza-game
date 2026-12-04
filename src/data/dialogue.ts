@@ -1,8 +1,8 @@
 import type { BakeLevel5, BakeState } from "../logic/bake";
-import type { ScoreBreakdown } from "../logic/scoring";
+import type { Order, OrderRequester } from "./orders";
 import { getRecipeIndex, type Recipe } from "./recipes";
 
-export type Speaker = "teto" | "mito" | "blue";
+export type Speaker = "teto" | OrderRequester;
 
 export interface DialogueLine {
   speaker: Speaker;
@@ -16,13 +16,6 @@ export interface DialogueLine {
  * different recipes/outcomes land on different variants so lines don't feel identical
  * across a run of several pizzas.
  */
-/** Issue #481: a near-miss ("惜しい") result must not say 「完璧」. Existing variants only -- no new
- *  near-miss line set; if every variant is filtered the full list is kept. */
-function withoutPerfectWording<T extends (name: string) => string>(variants: readonly T[]): readonly T[] {
-  const kept = variants.filter((v) => !v("").includes("完璧"));
-  return kept.length > 0 ? kept : variants;
-}
-
 function pickVariant<T>(variants: readonly T[], seed: number): T {
   const index = ((seed % variants.length) + variants.length) % variants.length;
   return variants[index];
@@ -94,79 +87,27 @@ export function buildTetoResultLine(
   };
 }
 
-type BlueBand = "high" | "mid" | "low" | "lowRaw" | "lowBurnt";
-
-const BLUE_RESULT_VARIANTS: Record<BlueBand, readonly ((name: string) => string)[]> = {
-  high: [
-    (name) => `${name}、最高だよ！これぞ職人の仕事だね！また作ってよ！`,
-    (name) => `うまい…！${name}がこんなに美味しくなるとはね！また食べたいな。`,
-  ],
-  mid: [
-    (name) => `${name}、なかなかいいじゃないか。あと一息で完璧だね。`,
-    (name) => `おいしいよ、${name}！でももう少し極められそうだね。`,
-  ],
-  low: [
-    (name) => `${name}、うーん、次はレシピどおりの材料で挑戦してみて！`,
-    (name) => `${name}か…次はもっとおいしくなりそうだな。材料を見直してみよう！`,
-  ],
-  lowRaw: [
-    (name) => `うわ、${name}の真ん中がまだ生っぽいや…次はもう少し長めに焼いてみよう！`,
-    (name) => `おっと、${name}が生焼けだ…！もうちょい火を通してみて。`,
-  ],
-  lowBurnt: [
-    (name) => `うっ、${name}が香ばしいを通り越して焦げてるよ…次は早めに取り出してみて！`,
-    (name) => `おおっと、${name}が真っ黒だ…！次はもっと早く取り出そう。`,
-  ],
-};
-
-function classifyBlueBand(score: ScoreBreakdown, bakeState: BakeState | null): BlueBand {
-  // Raw/burnt gets its own doneness-specific line regardless of how good the rest of the
-  // pizza is — scoring.ts already caps such a round below ★5, but a ★4 raw/burnt pizza
-  // should still hear about the bake, not the generic "amazing!" line.
-  if (bakeState === "raw") return "lowRaw";
-  if (bakeState === "burnt") return "lowBurnt";
-  if (score.stars >= 4) return "high";
-  if (score.stars === 3) return "mid";
-  return "low";
-}
-
-export function buildBlueResultLine(
-  recipe: Recipe,
-  score: ScoreBreakdown,
-  bakeState: BakeState | null,
-  bakeResult: number | null,
-  nearMiss = false,
-): DialogueLine {
-  const band = classifyBlueBand(score, bakeState);
-  const all = BLUE_RESULT_VARIANTS[band];
-  const variants = nearMiss ? withoutPerfectWording(all) : all;
-  const seed = getRecipeIndex(recipe.id) + Math.floor(bakeResult ?? 0);
-  const template = pickVariant(variants, seed);
-  return { speaker: "blue", id: `result.blue.${band}.${recipe.id}`, textJa: template(recipe.nameJa) };
-}
-
-const MITO_REPEAT_ORDER_VARIANTS = [
+const REPEAT_ORDER_VARIANTS = [
   (name: string) => `また${name}が食べたいな！今日もお願いしてもいい？`,
   (name: string) => `${name}、また食べたくなっちゃった！今日はそれでお願い！`,
   (name: string) => `今日の気分は${name}かな。また作ってくれる？`,
 ] as const;
 
 /**
- * Order-time line for Mito. Undiscovered recipes keep their existing hand-written
+ * Order-time line for the regular who requested it. Undiscovered recipes keep their existing hand-written
  * flavor text from ORDERS (unchanged, including the first-play Margherita intro).
  * Once a recipe is already in the dex, a rotating "repeat order" line is used instead
  * so replaying the same recipe doesn't show the exact same request every time.
  */
-export function buildMitoOrderLine(
-  orderId: string,
-  orderLineJa: string,
+export function buildCustomerOrderLine(
+  order: Order,
   recipe: Recipe,
   dex: string[],
 ): DialogueLine {
   const alreadyDiscovered = dex.includes(recipe.id);
   if (!alreadyDiscovered) {
-    return { speaker: "mito", id: orderId, textJa: orderLineJa };
+    return { speaker: order.requestedBy, id: order.id, textJa: order.lineJa };
   }
-  const template = pickVariant(MITO_REPEAT_ORDER_VARIANTS, getRecipeIndex(recipe.id));
-  return { speaker: "mito", id: `${orderId}.repeat`, textJa: template(recipe.nameJa) };
+  const template = pickVariant(REPEAT_ORDER_VARIANTS, getRecipeIndex(recipe.id));
+  return { speaker: order.requestedBy, id: `${order.id}.repeat`, textJa: template(recipe.nameJa) };
 }

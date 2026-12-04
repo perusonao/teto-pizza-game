@@ -28,7 +28,7 @@ import { walkPostBakeToResult } from "./testSupport/postBakeFlow";
 /**
  * B案 Phase 2b (Issue #901), design §6 Q7: under the shop model Pizza Select is a no-reward 「練習」. A recipe the player picks
  * (Pizza Select, a retry) is a `PRACTICE` round: cooked and registered to the Dex like a guided round, but no Pitz (quality,
- * menu-development bonus, efficiency) and no reputation. A service order (the FREE Mito order) pays exactly as in Phase 2a. The
+ * menu-development bonus, efficiency) and no reputation. A service order (the FREE service order) pays exactly as in Phase 2a. The
  * R8 journal carries the kind, so a practice round completed from it stays practice. The legacy side is pinned by
  * ./gameReducer.shopPractice.flagOff.test.ts.
  */
@@ -76,7 +76,7 @@ describe("which rounds are practice", () => {
     expect(s.recipe.id).toBe("margherita");
   });
 
-  it("the service order (the FREE Mito order) stays GUIDED -- an order, as in Phase 2a", () => {
+  it("the service order (the FREE service order) stays GUIDED -- an order, as in Phase 2a", () => {
     const s = gameReducer(fresh(), { type: "PLAY_AGAIN" });
     expect(s.phase).toBe("ORDER");
     expect(s.roundKind).toBe("GUIDED");

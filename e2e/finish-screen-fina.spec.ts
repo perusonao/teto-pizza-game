@@ -2,7 +2,7 @@ import { expect, test, type Page } from "@playwright/test";
 
 /**
  * FINISH FIN-A (Issue #294): the real GameScreen at the FINISH step (e2e/harness/finish-screen.html, the test-only BBQ-shaped fixture
- * recipe driven through the real reducer). Measured at 390x844 and 360x800 (the two projects): the 仕上げ tab, Mito's hint row, the
+ * recipe driven through the real reducer). Measured at 390x844 and 360x800 (the two projects): the 仕上げ tab, the customer's hint row, the
  * stage and the post-bake layer all fit on one screen without page scroll. FIN-B adds the tray (see finish-tray-finb.spec.ts); 1つ戻す and the
  * completion control are FIN-C and are not there. Production does not reach this screen: no shipped profile has FINISH (src/state/finishD2Inert.test.ts).
  */

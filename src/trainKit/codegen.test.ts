@@ -11,7 +11,7 @@ const kit = (): KitTrain => withDefaults({
     { id: "ponzu", nameJa: "ポン酢", category: "sauce", family: null, color: "#3c1a0a", emoji: "P" },
   ],
   recipes: [
-    { id: "yuzu-pizza", nameJa: "ゆずピザ", description: "ゆずの一枚。", placement: "late", requiredIngredients: [{ ingredientId: "ponzu", minCount: 1 }, { ingredientId: "mozzarella", minCount: 2 }, { ingredientId: "yuzu", minCount: 2, applicationPhase: "POST_BAKE" }], evidenceId: "yuzu-pizza-x", order: { requestedBy: "mito", lineJa: "ゆず！" }, sauceProfile: { ingredientId: "ponzu", interaction: "PAINT" }, ladderStep: { ingredientIds: ["ponzu", "yuzu"] } },
+    { id: "yuzu-pizza", nameJa: "ゆずピザ", description: "ゆずの一枚。", placement: "late", requiredIngredients: [{ ingredientId: "ponzu", minCount: 1 }, { ingredientId: "mozzarella", minCount: 2 }, { ingredientId: "yuzu", minCount: 2, applicationPhase: "POST_BAKE" }], evidenceId: "yuzu-pizza-x", order: { requestedBy: "yui", lineJa: "ゆず！" }, sauceProfile: { ingredientId: "ponzu", interaction: "PAINT" }, ladderStep: { ingredientIds: ["ponzu", "yuzu"] } },
   ],
 });
 const broken = (patch: (k: any) => void): string[] => {

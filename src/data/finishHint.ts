@@ -18,7 +18,7 @@ const NO_LATE_FINISH_HINT = "仕上げはなくてもOK。「完成」で進も�
 export function buildFinishHintLine(recipe: Recipe, pizza: Pick<PizzaState, "toppings">, isExplicitHint = false): DialogueLine {
   if (isFreeCookRecipe(recipe)) {
     return {
-      speaker: "mito",
+      speaker: "yui",
       id: "hint.finish.free-cook",
       textJa: isExplicitHint ? FREE_COOK_FINISH_HINT.explicit : FREE_COOK_FINISH_HINT.text,
     };
@@ -31,12 +31,12 @@ export function buildFinishHintLine(recipe: Recipe, pizza: Pick<PizzaState, "top
     if (have >= req.minCount) continue;
     const name = getIngredient(req.ingredientId)?.nameJa ?? "材料";
     return {
-      speaker: "mito",
+      speaker: "yui",
       id: `hint.finish.${recipe.id}`,
       textJa: isExplicitHint ? `${name}をあと${req.minCount - have}個、仕上げにのせてね。` : `${name}を仕上げにのせよう！`,
     };
   }
-  return { speaker: "mito", id: `hint.finish.${recipe.id}`, textJa: late.length > 0 ? READY_FINISH_HINT : NO_LATE_FINISH_HINT };
+  return { speaker: "yui", id: `hint.finish.${recipe.id}`, textJa: late.length > 0 ? READY_FINISH_HINT : NO_LATE_FINISH_HINT };
 }
 
 const FINISH_TRAY_EMPTY = {

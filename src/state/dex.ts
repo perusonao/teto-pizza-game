@@ -31,7 +31,7 @@ export function isDiscovered(dex: DexState, recipeId: string): boolean {
 }
 
 /** Ids of every discovered recipe, in Dex order — the shape older call sites (order
- *  selection, Mito's repeat-order dialogue) already expect. */
+ *  selection, the customer's repeat-order dialogue) already expect. */
 export function discoveredRecipeIds(dex: DexState): string[] {
   return dex.filter((e) => e.discovered).map((e) => e.recipeId);
 }

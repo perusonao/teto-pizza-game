@@ -14,7 +14,7 @@ import { ingredientsByCategory } from "../data/ingredients";
 import { referencePizzaFor } from "../state/testSupport/confirmBakeMatrix";
 
 /**
- * FINISH FIN-A (Issue #294): `GameScreen` renders the FINISH step -- the 仕上げ tab, the cooking stage layout and Mito's FINISH
+ * FINISH FIN-A (Issue #294): `GameScreen` renders the FINISH step -- the 仕上げ tab, the cooking stage layout and the customer's FINISH
  * hint -- for a Guided round whose profile carries FINISH. Driven by the test-only BBQ-shaped fixture (never in RECIPES), so
  * Production is unchanged. The tray is FIN-B and the ↩ / 完成 bar is FIN-C (see the describes below).
  */
@@ -101,7 +101,7 @@ describe("FINISH on the screen (Guided, profile with FINISH)", () => {
     expect(container.querySelector(".pizza-stage--roomy")).toBeNull();
   });
 
-  it("names the late ingredient in Mito's FINISH hint, then says it is done once enough are placed", () => {
+  it("names the late ingredient in the customer's FINISH hint, then says it is done once enough are placed", () => {
     renderAt(atFinish());
     expect(screen.getByTestId("finish-hint")).toHaveTextContent("パセリを仕上げにのせよう！");
     cleanup();

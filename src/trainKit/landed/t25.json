@@ -36,7 +36,7 @@
    "ladderCredit": true,
    "evidenceId": "buffalo-cauliflower-pizza-pizzadb-p6",
    "order": {
-    "requestedBy": "mito",
+    "requestedBy": "yui",
     "lineJa": "カリフラワーのバッファローピザ、どんな味か気になるな！"
    },
    "sauceProfile": {
@@ -78,7 +78,7 @@
    "ladderCredit": true,
    "evidenceId": "swedish-kebab-pizza-pizzadb-p4",
    "order": {
-    "requestedBy": "mito",
+    "requestedBy": "yui",
     "lineJa": "スウェーデンのケバブピザ、食べてみたいな！"
    },
    "sauceProfile": {
@@ -131,7 +131,7 @@
    "ladderCredit": true,
    "evidenceId": "banh-mi-pizza-pizzadb-p6",
    "order": {
-    "requestedBy": "mito",
+    "requestedBy": "yui",
     "lineJa": "バインミーみたいなピザ、香りがよさそう！"
    },
    "sauceProfile": null,
@@ -183,7 +183,7 @@
    "ladderCredit": true,
    "evidenceId": "mexican-elote-pizza-pizzadb-p13",
    "order": {
-    "requestedBy": "mito",
+    "requestedBy": "yui",
     "lineJa": "エロテのピザ、ライムの香りが楽しみ！"
    },
    "sauceProfile": {
@@ -234,7 +234,7 @@
    "ladderCredit": true,
    "evidenceId": "pizza-asparagi-limone-pizzadb-p8",
    "order": {
-    "requestedBy": "mito",
+    "requestedBy": "yui",
     "lineJa": "アスパラとレモンのピザ、爽やかでおいしそう！"
    },
    "sauceProfile": {

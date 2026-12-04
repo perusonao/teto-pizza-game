@@ -18,7 +18,7 @@ async function scene(query, caption, ms = 2400) {
   }, caption);
   await page.waitForTimeout(ms);
 }
-await scene("bake=perfect&post=0", "FINISH: 仕上げタブが選択中。Mito のヒントが後乗せ食材を示す（ジャスト焼き・後乗せ 0）");
+await scene("bake=perfect&post=0", "FINISH: 仕上げタブが選択中。ユイのヒントが後乗せ食材を示す（ジャスト焼き・後乗せ 0）");
 await scene("bake=perfect&post=1", "後乗せ 1 個。ヒントは変わらず（あと 1 個）");
 await scene("bake=perfect&post=3", "後乗せ 3 個。ヒントが「仕上げはここまで！」に変わる");
 await scene("bake=raw&post=3", "生焼け: 後乗せのパセリは焼成フィルターで変色しない");

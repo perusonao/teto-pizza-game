@@ -20,7 +20,7 @@ import { createInitialGameState, gameReducer, type GameState } from "./gameReduc
 import { canStartGuidedRound, isRecipeCookable } from "./recipeDiscoveryState";
 
 /**
- * B案 Phase 3a (Issue #901): the service orders (the FREE Mito orders) and Lunch Rush draw only from the curated 60, read
+ * B案 Phase 3a (Issue #901): the service orders (the FREE service orders) and Lunch Rush draw only from the curated 60, read
  * through the Phase 2a `menuRecipeIds` path. A recipe the catalog does not adopt stays in `RECIPES` and can still be
  * recorded in the Dex (its "original pizza" treatment is Phase 3e), but it is never on the menu, so never ordered.
  */

@@ -32,7 +32,7 @@
    "ladderCredit": true,
    "evidenceId": "diavola-pizza-pizzadb-p5",
    "order": {
-    "requestedBy": "mito",
+    "requestedBy": "yui",
     "lineJa": "ディアボラをひとつ頼むよ！辛いサラミの王道ピザが恋しくなってね！"
    },
    "sauceProfile": {
@@ -81,7 +81,7 @@
    "ladderCredit": true,
    "evidenceId": "frutti-di-mare-pizzadb-p11",
    "order": {
-    "requestedBy": "mito",
+    "requestedBy": "yui",
     "lineJa": "おっ、フルッティ・ディ・マーレがあるのかい！海の幸をたっぷり頼むよ！"
    },
    "sauceProfile": {
@@ -126,7 +126,7 @@
    "ladderCredit": true,
    "evidenceId": "peruvian-aji-amarillo-pizzadb-p12",
    "order": {
-    "requestedBy": "mito",
+    "requestedBy": "yui",
     "lineJa": "ペルーのアヒアマリージョのピザ、黄色いソースが気になるな！食べてみたいな！"
    },
    "sauceProfile": {
@@ -171,7 +171,7 @@
    "ladderCredit": true,
    "evidenceId": "south-african-boerewors-pizzadb-p14",
    "order": {
-    "requestedBy": "mito",
+    "requestedBy": "takuya",
     "lineJa": "ボアヴォースピザをお願いします。ソーセージとチャツネが気になります。"
    },
    "sauceProfile": {
@@ -216,7 +216,7 @@
    "ladderCredit": true,
    "evidenceId": "thai-chicken-pizza-pizzadb-p4",
    "order": {
-    "requestedBy": "mito",
+    "requestedBy": "yui",
     "lineJa": "タイ風チキンピザ、ピーナッツの香りがしそう！食べてみたいな！"
    },
    "sauceProfile": {
@@ -265,7 +265,7 @@
    "ladderCredit": true,
    "evidenceId": "peking-duck-pizza",
    "order": {
-    "requestedBy": "mito",
+    "requestedBy": "yui",
     "lineJa": "北京ダックのピザ、甘いたれが合いそう！食べてみたいな！"
    },
    "sauceProfile": {
