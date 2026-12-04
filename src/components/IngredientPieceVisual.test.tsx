@@ -5,6 +5,7 @@ import { getIngredient, STARTER_INGREDIENT_IDS } from "../data/ingredients";
 import { getRecipe } from "../data/recipes";
 import { createEmptyPizza } from "../state/pizzaState";
 import { IngredientPieceVisual } from "./IngredientPieceVisual";
+import { IngredientGlyph } from "./IngredientGlyph";
 import { PizzaStage } from "./PizzaStage";
 import { createCutState } from "../logic/cut/state";
 
@@ -145,7 +146,7 @@ describe("Topping Visuals 2.0 (#824 PR-1): surface boundary and the parmigiano p
     expect(container.innerHTML).toBe(legacyHtml);
   });
 
-  it.each(["mozzarella", "feta", "basil", "cucumber", "egg"])(
+  it.each(["mozzarella", "feta", "basil", "cucumber"])(
     "%s (no registered placed drawing) renders identically on both surfaces",
     (id) => {
       const ingredient = getIngredient(id);
@@ -217,5 +218,73 @@ describe("Topping Visuals 2.0 (#824 PR-1): surface boundary and the parmigiano p
     const wrapper = container.querySelector(".pizza-topping--parmigiano .pizza-cheese.pizza-cheese--parmigiano.pizza-cheese--glyph");
     expect(wrapper).toBeInTheDocument();
     expect(wrapper?.querySelector('svg[data-ingredient-visual="parmigiano-shavings"]')).not.toBeNull();
+  });
+});
+
+describe("Topping Visuals 2.0 (#824 PR-P0-Egg): the egg placed drawing", () => {
+  const egg = () => {
+    const ingredient = getIngredient("egg");
+    if (!ingredient) throw new Error("Missing egg fixture");
+    return ingredient;
+  };
+
+  it("placed (the default): egg draws the sunny-side-up SVG inside the existing topping wrapper (roast filter still applied there), not the shell-on emoji", () => {
+    const { container } = render(<IngredientPieceVisual ingredient={egg()} style={{ filter: "brightness(0.97) saturate(1.04) sepia(0.08)" }} />);
+    const piece = container.firstElementChild as HTMLElement;
+    expect(piece.className).toBe("ingredient-piece-visual__emoji");
+    expect(piece.style.filter).toBe("brightness(0.97) saturate(1.04) sepia(0.08)");
+    expect(piece.querySelector('svg[data-ingredient-visual="egg-sunny-side-up"]')).not.toBeNull();
+    expect(container.textContent).not.toContain("\u{1F95A}");
+  });
+
+  it("selection: egg is exactly the legacy markup (the IngredientGlyph placed variant, i.e. the emoji)", () => {
+    const legacy = render(
+      <span className="ingredient-piece-visual__emoji">
+        <IngredientGlyph ingredient={egg()} variant="placed" />
+      </span>,
+    ).container.innerHTML;
+    cleanup();
+    const { container } = render(<IngredientPieceVisual ingredient={egg()} surface="selection" />);
+    expect(container.innerHTML).toBe(legacy);
+    expect(container.textContent).toContain("\u{1F95A}");
+    expect(container.querySelector("svg")).toBeNull();
+  });
+
+  it("egg keeps no catalogue pieceVisual / iconVisual (the drawing lives only in placedVisuals/registry)", () => {
+    expect(egg().pieceVisual).toBeUndefined();
+    expect(egg().iconVisual).toBeUndefined();
+    expect(egg().emoji).toBe("\u{1F95A}");
+  });
+
+  it("an egg placed on PizzaStage uses the sunny-side-up drawing", () => {
+    const recipe = getRecipe("bismarck");
+    if (!recipe) throw new Error("Missing bismarck recipe fixture");
+    const pizza = { ...createEmptyPizza(), toppings: [{ id: "t1", ingredientId: "egg", x: 50, y: 50 }] };
+    const { container } = render(
+      <PizzaStage
+        pizza={pizza}
+        recipe={recipe}
+        interactive={false}
+        activeIngredient={getIngredient(STARTER_INGREDIENT_IDS[0]) ?? null}
+        bakeProgress={null}
+        placement={null}
+        resultRevealed={false}
+        referenceModeEnabled={false}
+        resetToken={0}
+        makingStepToken={0}
+        makingStep="TOPPING"
+        showDoughShape={false}
+        onTap={() => {}}
+        onDispenseProgress={() => {}}
+        onDispenseCommit={() => {}}
+        onDoughStretchProgress={() => {}}
+        onDoughStretchCommit={() => {}}
+        cutState={createCutState()}
+        onAddCutLine={() => {}}
+      />,
+    );
+    const piece = container.querySelector(".pizza-topping--egg .ingredient-piece-visual__emoji");
+    expect(piece?.querySelector('svg[data-ingredient-visual="egg-sunny-side-up"]')).not.toBeNull();
+    expect(piece?.textContent).not.toContain("\u{1F95A}");
   });
 });
