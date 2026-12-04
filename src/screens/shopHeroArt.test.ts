@@ -37,6 +37,9 @@ describe("shopHeroArtFor", () => {
     const arts = stages.map((stage) => shopHeroArtFor({ stage }));
     expect(arts.map((a) => a.stage)).toEqual(stages);
     expect(new Set(arts.map((a) => a.src)).size).toBe(5);
+    for (const art of arts) {
+      expect(art.src).toMatch(new RegExp(`/shop-${art.key}-bg\\.webp$`));
+    }
   });
 
   it("an unknown stage falls back to the 屋台", () => {

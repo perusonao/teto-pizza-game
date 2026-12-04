@@ -1,5 +1,5 @@
 /**
- * Phase 4 UI P4: the HOME hero's shop picture follows the shop's stage.
+ * Phase 4 UI P4: the HOME hero's shop background follows the shop's stage.
  *
  * The stage is not decided here: it is `ShopRank.stage` from the existing title ladder (../logic/progression/shopRank.ts,
  * `rankForReputation`), which the HOME already receives as `ShopReputationStatus.rank`. The ladder's stages start on the chapter
@@ -8,11 +8,11 @@
  *
  * A later 「店の規模」 system (paying for an expansion) may pick the picture instead; that is a separate change.
  */
-import shopStallImg from "../assets/shops/shop-stall.webp";
-import shopSmallImg from "../assets/shops/shop-small.webp";
-import shopPopularImg from "../assets/shops/shop-popular.webp";
-import shopFamousImg from "../assets/shops/shop-famous.webp";
-import shopLegendaryImg from "../assets/shops/shop-legendary.webp";
+import shopStallImg from "../assets/shops/shop-stall-bg.webp";
+import shopSmallImg from "../assets/shops/shop-small-bg.webp";
+import shopPopularImg from "../assets/shops/shop-popular-bg.webp";
+import shopFamousImg from "../assets/shops/shop-famous-bg.webp";
+import shopLegendaryImg from "../assets/shops/shop-legendary-bg.webp";
 import type { ShopRank } from "../logic/progression/shopRank";
 
 export interface ShopHeroArt {

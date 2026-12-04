@@ -1,5 +1,4 @@
-import type { ReactNode } from "react";
-import tetoImg from "../assets/characters/teto.webp";
+import { useRef, useState, type ReactNode } from "react";
 import type { ShopProgressState } from "../logic/progression/shopProgress";
 import { dexDiscoveredCount, dexRecipes, menuCountableDex } from "../state/recipeChapters";
 import type { DexState } from "../state/dex";
@@ -12,7 +11,7 @@ import { shopCopy } from "../logic/progression/shopCopy";
 import { rankLabel } from "../logic/progression/shopRank";
 import { HomeTabBar } from "./HomeTabBar";
 import { shopHeroArtFor } from "./shopHeroArt";
-import { useRef } from "react";
+import { pickHomeTetoVariant } from "./homeTetoVariants";
 
 /**
  * HOME screen (Issue #24, visual pass Issue #39 PS3). The app's landing screen and
@@ -138,6 +137,15 @@ export function HomeScreen({
   // Phase 4 UI P4 + Issue #959: the hero's shop picture follows the stage of the title ladder (`shopStatus.rank`); legacy: none.
   const heroArt = shopStatus ? shopHeroArtFor(shopStatus.rank) : null;
   const stageHeroArt = heroArt ?? shopHeroArtFor({ stage: "屋台" });
+  const [tetoVariant] = useState(pickHomeTetoVariant);
+  const tetoLayer = (
+    <img
+      className="home-hero__variant"
+      data-testid="home-hero-teto"
+      src={tetoVariant}
+      alt="てっちゃん"
+    />
+  );
 
   return (
     <div className={shopHome ? "home-screen home-screen--tabbed" : "home-screen"} ref={screenRef}>
@@ -317,6 +325,7 @@ export function HomeScreen({
             src={stageHeroArt.src}
             alt={`てっちゃんの${stageHeroArt.stage}`}
           />
+          {tetoLayer}
         </section>
       ) : (
         <section className="home-hero">
@@ -325,7 +334,7 @@ export function HomeScreen({
             {homeBubbleJa({ lunchRushLocked, newShopMaterialCount, discoverableCount })}
           </div>
           <div className="home-hero__cast">
-            {heroArt ? (
+            {heroArt && (
               <img
                 key={heroArt.key}
                 className="home-hero__shop"
@@ -334,10 +343,9 @@ export function HomeScreen({
                 src={heroArt.src}
                 alt={`てっちゃんの${heroArt.stage}`}
               />
-            ) : (
-              <img className="home-hero__teto" src={tetoImg} alt="てっちゃん" />
             )}
           </div>
+          {tetoLayer}
         </section>
       )}
 

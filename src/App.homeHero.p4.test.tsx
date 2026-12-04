@@ -1,7 +1,9 @@
 import "@testing-library/jest-dom/vitest";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import App from "./App";
+import { HOME_TETO_VARIANTS } from "./screens/homeTetoVariants";
 import { STARTER_INGREDIENT_IDS } from "./data/ingredients";
 import { SAVE_STORAGE_KEY } from "./state/persistence";
 
@@ -29,6 +31,7 @@ function seedReputation(reputation: number): void {
 beforeEach(() => window.localStorage.clear());
 afterEach(() => {
   cleanup();
+  vi.restoreAllMocks();
   window.localStorage.clear();
 });
 
@@ -43,7 +46,10 @@ describe("P4 / #959 HOME hero (shop model): the shop picture follows the stage w
     expect(document.querySelector(".home-hero__sidekick")).toBeNull();
     expect(document.querySelector(".home-hero__bubble")).toBeNull();
     expect(document.querySelector(".home-hero__oven-glow")).toBeNull();
-    expect(document.querySelector(".home-hero__teto")).toBeNull();
+    const teto = screen.getByTestId("home-hero-teto");
+    expect(teto).toHaveAccessibleName("てっちゃん");
+    expect(teto.parentElement).toBe(hero.parentElement);
+    expect(HOME_TETO_VARIANTS).toContain(teto.getAttribute("src"));
     expect(document.querySelector(".app-header--shop-sign")).toBeNull();
     expect(screen.getByTestId("home-sign")).toHaveClass("home-sign--cream");
     expect(screen.getByTestId("home-rank-badge")).toHaveTextContent("見習い（屋台）");
@@ -64,6 +70,23 @@ describe("P4 / #959 HOME hero (shop model): the shop picture follows the stage w
     expect(screen.getByTestId("home-rank-badge").textContent).toContain(`（${stage}）`);
     expect(screen.queryByAltText("ミト")).toBeNull();
     expect(screen.queryByAltText("ブルー")).toBeNull();
+  });
+
+  it("keeps the chosen cutout on rerender and draws again on navigation back to HOME", async () => {
+    const user = userEvent.setup();
+    const random = vi.spyOn(Math, "random").mockReturnValue(0);
+    const { rerender } = render(<App />);
+    expect(screen.getByTestId("home-hero-teto")).toHaveAttribute("src", HOME_TETO_VARIANTS[0]);
+
+    random.mockReturnValue(0.99);
+    rerender(<App />);
+    expect(screen.getByTestId("home-hero-teto")).toHaveAttribute("src", HOME_TETO_VARIANTS[0]);
+
+    await user.click(screen.getByRole("button", { name: /注文を受ける/ }));
+    expect(screen.queryByTestId("home-hero-teto")).toBeNull();
+    await user.click(screen.getByRole("button", { name: /ホーム/ }));
+    expect(screen.getByTestId("home-hero-teto")).toHaveAttribute("src", HOME_TETO_VARIANTS.at(-1));
+    expect(screen.getByTestId("home-hero-shop")).toHaveAttribute("data-shop-hero", "stall");
   });
 
   it("#966: consolidates rank badge and next-rank countdown in one rank panel and labels the research point pill", () => {

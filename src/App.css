@@ -4104,26 +4104,25 @@
 
 .home-hero__cast {
   position: relative;
+  min-height: 174px;
   display: flex;
   align-items: flex-end;
   justify-content: center;
   gap: 6px;
 }
 
-.home-hero__teto {
-  width: 176px;
-  height: 176px;
-  border-radius: 50%;
-  object-fit: cover;
-  border: 4px solid #fff3df;
-  box-shadow: 0 6px 14px rgba(0, 0, 0, 0.35);
-  margin-bottom: -2px;
-  z-index: 1;
+.home-hero__variant {
+  position: absolute;
+  right: 4%;
+  bottom: 0;
+  height: 65%;
+  width: auto;
+  max-width: 58%;
+  object-fit: contain;
+  object-position: right bottom;
+  z-index: 2;
 }
 
-/* Phase 4 UI P4 (shop model): the centre of the hero is the current stage's shop picture (portrait art with てっちゃん
-   full-body). Same height as the old Teto portrait (176px); the art's empty top / bottom
-   margin is trimmed with a 4:5 crop so the shop and てっちゃん stay large. */
 .home-hero__shop {
   height: 176px;
   aspect-ratio: 4 / 5;
@@ -4152,10 +4151,7 @@
   text-align: center;
   max-width: 80%;
   box-shadow: 0 2px 6px rgba(0, 0, 0, 0.25);
-  /* Issue #47 Finding A: was tied at z-index: 1 with .home-hero__teto (a flex item that
-     honors z-index even though it's not itself positioned), so equal-z-index painting fell
-     back to DOM order and Teto's portrait (later in the markup) painted over line 2 of this
-     bubble. Raised above every .home-hero__cast child so the full message is never occluded. */
+  /* Keep the full message above both illustration layers. */
   z-index: 5;
 }
 
@@ -10916,7 +10912,7 @@ p.hint-sheet__step {
   color: #b8460b;
 }
 
-/* Full-width pale-cream stage hero for the 1024x640 (16:10) wide illustrations:
+/* Full-width pale-cream stage hero for the 16:10 shop backgrounds:
    Issue #982 compresses total vertical whitespace (status card bottom -> hero -> CTA top)
    to <= 60px at 390x844 while keeping all 5 stage illustrations cleanly framed without clipping. */
 .home-screen--tabbed .home-hero.home-hero--stage {
