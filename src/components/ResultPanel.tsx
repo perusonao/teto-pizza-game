@@ -352,45 +352,141 @@ export function ResultPanel({
     </div>
   );
 
-  // Completion Gate Phase 1: a FAILED round gets its own small, distinct card -- reusing the
-  // same outer structure/CTAs as the PASS branch below (per the Result Report's RESULT UI
-  // section: "reuse the RESULT structure, don't build new UI"), but never the stars/score/
-  // Dex/Pitz-credit markup, so a FAILED pizza can never be misread as a normal ★1 result.
+  // Completion Gate Phase 1 / Issue #956 (§3.4): a FAILED round gets its own small, distinct card --
+  // never the stars/score/Dex/Pitz-credit markup, so a FAILED pizza can never be misread as a normal ★1 result.
+  // For freeCook (menu development), §3.4 aligns layout only to S2 (1-line header + research context, findings frame,
+  // 1-row chips, 2-row bottom CTA bar) without altering any copy; non-freeCook FAILED stays untouched.
   if (completion?.status === "FAILED") {
     const failureMessage = buildCompletionFailureMessage(completion);
     // OD-R3-1: a bake-FAILED Research trial that used an ingredient discloses the same ○× panel as the ORIGINAL card
     // (rows are only ever set by the reducer for such a trial); nothing else about the failed card changes.
     const failedResearch = freeCook && researchLabelJa !== null && researchRows !== null;
+    const hasFailedResearchRows =
+      failedResearch && researchRows !== null && (researchRows.rows.length > 0 || researchRows.toppingOverCap);
     const failedTrialNoticeText = failedResearch ? duplicateTrialNoticeJa(trialNoticeNumber) : null;
+
+    if (freeCook) {
+      const failedClasses = [
+        "result-panel",
+        "result-panel--failed",
+        "result-panel--failed-free",
+        onShowHint ? "result-panel--failed-hint" : "",
+        hasFailedResearchRows ? "result-panel--failed-has-rows" : "",
+      ]
+        .filter(Boolean)
+        .join(" ");
+
+      return (
+        <div className={failedClasses}>
+          {/* §3.4: S2-aligned 1-line header + Research target context paired with fixed failure reason (copy unchanged) */}
+          <div className="result-panel__headline result-failed-intro">
+            <div className="result-failed-header">
+              <p className="result-panel__heading result-panel__heading--failed">失敗</p>
+              {failedResearch && (
+                <p className="result-panel__research-context" data-research-context="">
+                  {"\u{1F50E}"} 研究中 <ResearchLabel labelJa={researchLabelJa} />
+                </p>
+              )}
+            </div>
+            <p className="result-panel__failed-reason" role="alert">
+              {failureMessage}
+            </p>
+          </div>
+
+          {/* S2-aligned findings frame when Research ○× rows or topping-cap note exist (copy unchanged) */}
+          {hasFailedResearchRows && researchRows && (
+            <section
+              className="result-findings-panel"
+              data-testid="result-findings-panel"
+              aria-label="今回の試作結果"
+            >
+              <div className="result-findings-panel__header">
+                <h3 className="result-findings-panel__title">{"\u{1F9EA}"} 今回の試作結果</h3>
+              </div>
+              <ResearchRowsPanel rows={researchRows.rows} toppingOverCap={researchRows.toppingOverCap} embedded />
+              {researchRowsHaveChips(researchRows.rows) && (
+                <p className="result-panel__research-kept" data-testid="research-failed-kept">
+                  {RESEARCH_UX_COPY.failedKept}
+                </p>
+              )}
+            </section>
+          )}
+
+          {failedTrialNoticeText && <p className="original-pizza__trial-notice">{failedTrialNoticeText}</p>}
+
+          {/* Issue #676 (C1): the same 「💡 ヒントを見る」 row an ORIGINAL card has (same condition: Free Cook with a hint
+              handler, so Guided / Lunch Rush / Dinner never show it). */}
+          {hintRow(null, true)}
+
+          {/* S2-aligned 1-row chips: 🔬 研究 +N + compact bake badge */}
+          {(researchPointGain || bakeState) && (
+            <div className="result-chips" data-testid="result-chips">
+              {researchPointGain && (
+                <p
+                  className="result-chip result-chip--research"
+                  data-testid="result-research-points"
+                  aria-label={`${RESEARCH_POINTS_COPY.label} +${researchPointGain.earned}（所持 ${researchPointGain.balanceAfter}）`}
+                >
+                  <span aria-hidden="true">{RESEARCH_POINTS_COPY.icon}</span> 研究{" "}
+                  <strong>+{researchPointGain.earned}</strong>
+                </p>
+              )}
+              {bakeState && <BakeBadge bakeState={bakeState} level={bakeLevel5} />}
+            </div>
+          )}
+
+          <div className="pitz-credit-summary pitz-credit-summary--failed">
+            <p className="pitz-credit-summary__headline">
+              今回の獲得 <strong>+0 Pitz</strong>
+            </p>
+            <p className="pitz-credit-summary__zero-note">
+              今回は料理として成立しなかったため、提供できませんでした。
+            </p>
+          </div>
+
+          {/* §3.4: S2-aligned 2-row fixed bottom action bar */}
+          {failedResearch && onOpenAttemptLog ? (
+            <div className="action-row action-row--column result-panel__actions">
+              <button type="button" className="cta-button cta-button--primary" onClick={onRetrySameRecipe}>
+                もう一度試す
+              </button>
+              <div className="result-panel__secondary-row">
+                <button
+                  ref={attemptLogEntryRef}
+                  type="button"
+                  className="cta-button cta-button--secondary result-panel__secondary-btn"
+                  aria-haspopup="dialog"
+                  onClick={onOpenAttemptLog}
+                >
+                  {"\u{1F4D3}"} 試作ノート
+                </button>
+                <button
+                  type="button"
+                  className="cta-button cta-button--secondary result-panel__secondary-btn"
+                  onClick={onBackToPizzaSelect}
+                >
+                  レシピを選んで作る
+                </button>
+              </div>
+            </div>
+          ) : (
+            actions
+          )}
+        </div>
+      );
+    }
+
     return (
-      <div className={`result-panel result-panel--failed${freeCook && onShowHint ? " result-panel--failed-hint" : ""}`}>
+      <div className="result-panel result-panel--failed">
         <p className="result-panel__heading result-panel__heading--failed">失敗</p>
-        {failedResearch && (
-          <p className="result-panel__research-context" data-research-context="">
-            {"\u{1F50E}"} 研究中 <ResearchLabel labelJa={researchLabelJa} />
-          </p>
-        )}
         <div className="result-panel__headline">
           <p className="result-panel__failed-reason" role="alert">
             {failureMessage}
           </p>
-          {failedResearch && researchRows && (
-            <ResearchRowsPanel rows={researchRows.rows} toppingOverCap={researchRows.toppingOverCap} />
-          )}
-          {failedResearch && researchRows && researchRowsHaveChips(researchRows.rows) && (
-            <p className="result-panel__research-kept" data-testid="research-failed-kept">
-              {RESEARCH_UX_COPY.failedKept}
-            </p>
-          )}
-          {failedTrialNoticeText && <p className="original-pizza__trial-notice">{failedTrialNoticeText}</p>}
           {bakeState && (
             <BakeBadge bakeState={bakeState} level={bakeLevel5} />
           )}
         </div>
-        {/* Issue #676 (C1): the same 「💡 ヒントを見る」 row an ORIGINAL card has (same condition: a Free Cook round with a hint
-            handler, so Guided / Lunch Rush / Dinner never show it). It runs the existing retry-with-hint, and the sheet it opens
-            does not read how the last round ended (a FAILED and an ORIGINAL round open the same sheet). */}
-        {freeCook && hintRow(null, true)}
 
         {researchPointGain && <ResearchPointsResultLine gain={researchPointGain} />}
 
@@ -403,29 +499,7 @@ export function ResultPanel({
           </p>
         </div>
 
-        {failedResearch && onOpenAttemptLog ? (
-          <div className="action-row action-row--column result-panel__actions">
-            <button type="button" className="cta-button cta-button--primary" onClick={onRetrySameRecipe}>
-              もう一度試す
-            </button>
-            <div className="result-panel__research-actions">
-              <button
-                ref={attemptLogEntryRef}
-                type="button"
-                className="result-near-miss__cta"
-                aria-haspopup="dialog"
-                onClick={onOpenAttemptLog}
-              >
-                {"\u{1F4D3}"} 試作ノート
-              </button>
-            </div>
-            <button type="button" className="cta-button cta-button--secondary" onClick={onBackToPizzaSelect}>
-              レシピを選んで作る
-            </button>
-          </div>
-        ) : (
-          actions
-        )}
+        {actions}
       </div>
     );
   }
@@ -1267,6 +1341,203 @@ export function ResultPanel({
             もう一度試す
           </button>
         </div>
+
+        {discoveryModalOpen && modalSections.length > 0 && (
+          <ScoreBreakdownModal sections={modalSections} onClose={closeDiscoveryModal} />
+        )}
+      </div>
+    );
+  }
+
+  // Issue #956 (§3.4): ALREADY_DISCOVERED (既知) 1-screen hierarchy aligned with PR-1..PR-3 (S1/S3).
+  // Replaces S1 #3 with 「📖 ○○ができた！（メニューにあります）」 (+ optional 🌟 NEW BEST!), places the optional
+  // near-miss row at slot #6, unifies numeric gains into 1-row chips, wires always-visible ScoreBreakdownPanel + modal
+  // without duplicating 「総合」, and keeps the 2-row bottom CTA bar. Display only: no score or reward recomputation.
+  const isKnownResult = freeCookMatch === "ALREADY_DISCOVERED" && !identifiedAwaiting;
+  if (isKnownResult) {
+    const reputationShown = !practice && reputationGain && reputationGain.gained > 0 ? reputationGain : null;
+    const promotedRank =
+      reputationShown !== null && rankForReputation(reputationShown.after).level > rankForReputation(reputationShown.before).level
+        ? rankForReputation(reputationShown.after)
+        : null;
+    const promotedRankLabelJa = promotedRank ? rankLabel(promotedRank) : null;
+
+    const breakdownInput = {
+      score,
+      sauceScore,
+      quantityNoteJa,
+      cutEvaluation,
+      pitzCredit,
+      efficiencyCredit,
+      orderCredit,
+      reputationGain: practice ? null : reputationGain,
+      researchPointGain,
+      researchPointNoteJa: RESEARCH_POINTS_COPY.usable,
+      stepTimingRows,
+      menuEntryBonusPitz,
+      discoveryBonusLabelJa: shopCopy("初回発見ボーナス", "メニュー開発ボーナス"),
+      stageOpening: promotedRank ? stageOpening : null,
+      menuEntries: promotedRank ? menuEntries : null,
+      promotedRankLabelJa,
+    };
+    const sections = buildResultBreakdownSections(breakdownInput);
+    const totalBreakdown = sections.find((s) => s.id === "total") ?? null;
+    const modalSections = sections.filter((s) => s.id !== "total");
+    const hasShopSection = modalSections.some((s) => s.id === "shop");
+
+    const hasChips = totalPitz !== null || reputationShown !== null || researchPointGain !== null;
+
+    const promotionParts: string[] = [];
+    if (promotedRank && stageOpening) {
+      if (stageOpening.newRecipeCount > 0) promotionParts.push(`新メニュー ${stageOpening.newRecipeCount}品`);
+      if (stageOpening.materialNamesJa.length > 0) promotionParts.push(`入荷 ${stageOpening.materialNamesJa.length}品`);
+      if (stageOpening.enteredRecipeNamesJa.length > 0) promotionParts.push(`メニュー追加 ${stageOpening.enteredRecipeNamesJa.length}品`);
+    }
+    const showPromotionEvent = promotedRankLabelJa !== null;
+    const showMaterialEvent = !showPromotionEvent && materialUnlockNotice !== null;
+    const hasEventSlot = showPromotionEvent || showMaterialEvent;
+    const hasCompactExtra = hasEventSlot || nearMiss !== null;
+
+    const knownClasses = [
+      "result-panel",
+      "result-panel--known",
+      hasCompactExtra ? "result-panel--known-has-event" : "",
+      justGotNewBest ? "result-panel--known-has-best" : "",
+    ]
+      .filter(Boolean)
+      .join(" ");
+
+    return (
+      <div className={knownClasses}>
+        <TechniqueReveal techniqueIds={techniqueReveal} />
+
+        {/* §3.4 #3: Calm known-recipe heading + optional 🌟 NEW BEST! (replaces S1 blessing) */}
+        <div className="result-known-header" data-testid="result-known">
+          <p className="free-cook-known" aria-live="polite">
+            {"\u{1F4D6}"} {recipeNameJa}ができた！
+            <span className="free-cook-known__suffix">{shopCopy("（発見済み）", "（メニューにあります）")}</span>
+          </p>
+          {justGotNewBest && (
+            <p className="discovered-banner discovered-banner--best" aria-live="polite">
+              {"\u{1F31F}"} NEW BEST!
+            </p>
+          )}
+        </div>
+
+        {/* §3.4 #4: ★ + total score (same 1-row treatment as S1/S3) */}
+        <div className="result-panel__headline result-panel__headline--discovery">
+          <div className="result-panel__stars" role="img" aria-label={`星${score.stars}個 / 5個`}>
+            {filledStars}
+            <span className="result-panel__stars-empty" aria-hidden="true">
+              {emptyStars}
+            </span>
+          </div>
+          <div className="result-panel__score">{Math.round(score.total)}点</div>
+        </div>
+
+        {/* §3.4 #5: Unified 1-row numeric chips (Pitz -> 評判 -> 研究) */}
+        {hasChips && (
+          <div className="result-chips" data-testid="result-chips">
+            {totalPitz !== null && (
+              <p className="result-chip result-chip--pitz" data-testid="result-pitz">
+                <strong>+{totalPitz}</strong> Pitz
+              </p>
+            )}
+            {reputationShown && (
+              <p className="result-chip result-chip--reputation" data-testid="result-reputation" aria-live="polite">
+                <span aria-hidden="true">{"\u{2B50}"}</span> 評判 <strong>+{reputationShown.gained}</strong>
+              </p>
+            )}
+            {researchPointGain && (
+              <p className="result-chip result-chip--research" data-testid="result-research-points" aria-live="polite">
+                <span aria-hidden="true">{RESEARCH_POINTS_COPY.icon}</span> 研究 <strong>+{researchPointGain.earned}</strong>
+              </p>
+            )}
+          </div>
+        )}
+
+        {/* §3.4 #6: Optional d=1 near-miss row (1 compact row at slot #6) */}
+        {nearMiss && hintRow(nearMiss, true)}
+
+        {/* §3.5: Shared event slot (renders only when promotion / material unlock occurred) */}
+        {showPromotionEvent &&
+          (hasShopSection ? (
+            <button
+              ref={discoveryEventBtnRef}
+              type="button"
+              className="result-event-slot result-event-slot--promotion result-event-slot--action"
+              data-testid="result-event-slot"
+              aria-haspopup="dialog"
+              onClick={openDiscoveryModalFromEvent}
+            >
+              <span className="result-event-slot__text" data-testid="result-rank-up">
+                <span aria-hidden="true">{"\u{1F389}"}</span> {promotedRankLabelJa}に昇格！
+                {promotionParts.length > 0 ? ` ${promotionParts.join("・")}` : ""}
+              </span>
+              <span className="result-event-slot__chevron" aria-hidden="true">
+                ›
+              </span>
+            </button>
+          ) : (
+            <p className="result-event-slot result-event-slot--promotion" data-testid="result-event-slot" aria-live="polite">
+              <span className="result-event-slot__text" data-testid="result-rank-up">
+                <span aria-hidden="true">{"\u{1F389}"}</span> {promotedRankLabelJa}に昇格！
+              </span>
+            </p>
+          ))}
+
+        {showMaterialEvent &&
+          materialUnlockNotice &&
+          (onOpenShop ? (
+            <button
+              type="button"
+              className="result-event-slot result-event-slot--material result-event-slot--action material-unlock-notice"
+              data-testid="result-event-slot"
+              onClick={onOpenShop}
+            >
+              <span className="result-event-slot__text material-unlock-notice__message">
+                <span aria-hidden="true">{"\u{1F9FA}"}</span> 新しい材料が入荷：
+                {materialUnlockNotice.namesJa.map((name, i) => (
+                  <span key={materialUnlockNotice.ingredientIds[i]} className="material-unlock-notice__name">
+                    {name}
+                    {i < materialUnlockNotice.namesJa.length - 1 ? "・" : ""}
+                  </span>
+                ))}
+              </span>
+              <span className="result-event-slot__chevron" aria-hidden="true">
+                ›
+              </span>
+            </button>
+          ) : (
+            <div
+              className="result-event-slot result-event-slot--material material-unlock-notice"
+              data-testid="result-event-slot"
+              aria-live="polite"
+            >
+              <span className="result-event-slot__text material-unlock-notice__message">
+                <span aria-hidden="true">{"\u{1F9FA}"}</span> 新しい材料が入荷：
+                {materialUnlockNotice.namesJa.map((name, i) => (
+                  <span key={materialUnlockNotice.ingredientIds[i]} className="material-unlock-notice__name">
+                    {name}
+                    {i < materialUnlockNotice.namesJa.length - 1 ? "・" : ""}
+                  </span>
+                ))}
+              </span>
+            </div>
+          ))}
+
+        {/* §6: Always-visible 4-axis breakdown panel (PR-1 ScoreBreakdownPanel) */}
+        {totalBreakdown?.bars && totalBreakdown.bars.length > 0 && (
+          <ScoreBreakdownPanel
+            bars={totalBreakdown.bars}
+            notesJa={totalBreakdown.notesJa}
+            onOpenDetails={modalSections.length > 0 ? openDiscoveryModalFromDetails : undefined}
+            detailsButtonRef={discoveryDetailsBtnRef}
+          />
+        )}
+
+        {/* 2-row fixed bottom CTA bar (もう一度試す / レシピを選んで作る) */}
+        {actions}
 
         {discoveryModalOpen && modalSections.length > 0 && (
           <ScoreBreakdownModal sections={modalSections} onClose={closeDiscoveryModal} />

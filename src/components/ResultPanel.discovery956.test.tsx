@@ -277,8 +277,8 @@ describe("Issue #956 PR-2: Bottom CTAs (§7.2, O-4)", () => {
   });
 });
 
-describe("Issue #956 PR-2/PR-3: Scope isolation (S2 no score / S3 wired in PR-3 / ALREADY_DISCOVERED untouched)", () => {
-  it("renders ScoreBreakdownPanel on S3 (PR-3), and keeps it absent on S2 (ORIGINAL) and ALREADY_DISCOVERED", () => {
+describe("Issue #956: ScoreBreakdownPanel wiring across menu-development states (S1 / S2 / S3 / ALREADY_DISCOVERED)", () => {
+  it("renders ScoreBreakdownPanel on S3 and ALREADY_DISCOVERED, and keeps it absent on S2 (ORIGINAL)", () => {
     const s2 = renderS1({ score: null, discovery: { kind: "ORIGINAL", blockedTargetIds: [] }, justDiscovered: false });
     expect(screen.queryByTestId("score-breakdown-panel")).toBeNull();
     s2.unmount();
@@ -291,6 +291,7 @@ describe("Issue #956 PR-2/PR-3: Scope isolation (S2 no score / S3 wired in PR-3 
     s3.unmount();
 
     renderS1({ discovery: { kind: "ALREADY_DISCOVERED", recipeId: "bismarck", targetId: "shipped:bismarck" }, justDiscovered: false });
-    expect(screen.queryByTestId("score-breakdown-panel")).toBeNull();
+    expect(screen.getByTestId("score-breakdown-panel")).toBeInTheDocument();
+    expect(screen.getByTestId("result-known")).toBeInTheDocument();
   });
 });

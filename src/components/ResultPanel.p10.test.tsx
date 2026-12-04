@@ -210,7 +210,7 @@ describe("P10 main screen (practice)", () => {
 });
 
 describe("P10 menu development result is untouched", () => {
-  it("a free-cook result keeps its own layout (no Teto line, no 内訳 modal button)", () => {
+  it("a free-cook result keeps its own layout (no P10 service panel, no Teto line, uses ScoreBreakdownPanel)", () => {
     const { container } = order({
       freeCook: true,
       discovery: { kind: "ALREADY_DISCOVERED" } as never,
@@ -218,9 +218,10 @@ describe("P10 menu development result is untouched", () => {
       onNextOrder: undefined,
     });
     expect(container.querySelector(".result-panel--service")).toBeNull();
+    expect(container.querySelector(".result-panel--known")).not.toBeNull();
     expect(screen.queryByTestId("result-teto")).toBeNull();
     expect(screen.queryByRole("button", { name: /点数の内訳/ })).toBeNull();
-    expect(screen.getByText("くわしいスコアを見る")).toBeInTheDocument();
+    expect(screen.getByTestId("score-breakdown-panel")).toBeInTheDocument();
   });
 });
 
