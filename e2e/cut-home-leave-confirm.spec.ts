@@ -7,6 +7,7 @@ import {
   tapDoughPercent,
   cutThreeLines,
 } from "./gestures";
+import { startBoardOrder } from "./support/orderBoard";
 
 /**
  * Issue #453: leaving Guided POST_BAKE/CUT via 🏠ホーム asks for confirmation (cancel keeps the
@@ -61,9 +62,8 @@ test("Guided CUT: HOME asks first; cancel stays, OK leaves and the next round is
   await expect(page.locator(".home-screen")).toBeVisible();
   await shot("03-home-after-confirm");
 
-  await page.getByRole("button", { name: /ピザを作る/ }).click();
-  await page.getByRole("button", { name: /^マルゲリータ、/ }).click();
-  await page.getByRole("button", { name: /このピザを作る/ }).click();
+  await page.getByRole("button", { name: /注文を受ける/ }).click();
+  await startBoardOrder(page, "margherita");
   await expect(page.getByRole("button", { name: /切り終わる/ })).toHaveCount(0);
   await expect(page.locator(".pizza-cut-mark")).toHaveCount(0);
   await shot("04-next-round-fresh");

@@ -2,10 +2,9 @@ import { expect, type Page } from "@playwright/test";
 import { test } from "./support/failureEvidence"; // #394: DOM / waiting location on failure
 import { runOnlyOnWidth } from "./support/projectGuard";
 import { tapDoughPercent } from "./gestures";
+import { bootLegacyFree as bootFree, bootLegacyResearch as bootResearch } from "./support/legacyProgression";
 import {
   ALL_FAMILIES_OWNED,
-  bootFree,
-  bootResearch,
   dough,
   expectNoPageOverflow,
   expectSelectedClear,

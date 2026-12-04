@@ -1,7 +1,8 @@
 import { expect, test as base, type Page } from "@playwright/test";
 import { LayoutContract } from "./support/layoutContract";
 import { type ProfileId } from "./support/layoutProfiles";
-import { bootFree, HAND_ON_OWNED, toTopping } from "./support/familyTray";
+import { HAND_ON_OWNED, toTopping } from "./support/familyTray";
+import { bootLegacyFree as bootFree } from "./support/legacyProgression";
 
 /**
  * Cooking Tray family row x the Layout Contract profiles (Issue #399). On every profile of the project (the Layout Contract's

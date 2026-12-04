@@ -308,13 +308,13 @@ export async function squeezeDoughPath(page: Page, waypoints: readonly [number, 
 }
 
 export async function completeDoughStep(page: Page) {
+  const { cx, cy, r, box } = await doughBox(page);
   // Dough Shaping 2.0 (shop model): the press / spread step has its own canvas; the radial taps below are the legacy model's.
   if ((await page.locator('[data-testid="dough2-canvas"]').count()) > 0) {
     await completeDough2Step(page);
     return;
   }
   const mouse = diagMouse(page, "dough");
-  const { cx, cy, r, box } = await doughBox(page);
   // An oval dough (3:2) keeps the circular percent space, so the ring is an ellipse with the box's own aspect; a round dough has ry === r.
   const ry = r * (box.height / box.width);
   for (let i = 0; i < 8; i += 1) {
@@ -348,7 +348,7 @@ export async function completeDough2Step(page: Page) {
   }
   const reach = square ? 62 : 46;
   for (let k = 0; k < 48; k += 1) {
-    if (await next.isEnabled()) return;
+    if (k % 8 === 0 && (await next.isEnabled())) return;
     const angle = (k / 8) * Math.PI * 2 + Math.floor(k / 8) * 0.39;
     const from = at(50 + Math.cos(angle) * 8, 50 + Math.sin(angle) * 8);
     const to = at(50 + Math.cos(angle) * reach, 50 + Math.sin(angle) * reach);
