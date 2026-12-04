@@ -213,12 +213,27 @@ async function advanceThroughMakingSteps(user: ReturnType<typeof userEvent.setup
   await selectAndTapPizza(user, "たまご", 50, 65);
 }
 
-// Gameplay UX PR-C (Timing Transparency) / P10: a free-cook (menu development) result keeps 調理時間 as the
-// `.cooking-timing-summary` headline (its `<strong>`); the order / practice / guided result shows it as the small
-// `result-cooking-time` chip beside the bake badge. Reads whichever this result has.
+// Gameplay UX PR-C (Timing Transparency) / P10 / Issue #956 (O-7):
+// - Order / practice / guided results show 調理時間 as the `result-cooking-time` chip beside the bake badge.
+// - Menu-development results (Issue #956 O-7) move 調理時間 into the 「点数の内訳」 modal (`score-breakdown-panel-details-btn`).
+// - Legacy fallback keeps `.cooking-timing-summary`.
+// Reads whichever this result has without recomputing anything.
 function readDisplayedCookingTime(): string {
   const chip = document.querySelector('[data-testid="result-cooking-time"]');
   if (chip) return chip.textContent?.match(/\d+:\d{2}/)?.[0] ?? "";
+  const detailsBtn = document.querySelector<HTMLButtonElement>('[data-testid="score-breakdown-panel-details-btn"]');
+  if (detailsBtn) {
+    fireEvent.click(detailsBtn);
+    const dialog = document.querySelector('[role="dialog"]');
+    const row = Array.from(dialog?.querySelectorAll(".score-breakdown__row") ?? []).find((el) =>
+      el.querySelector("dt")?.textContent?.includes("調理時間"),
+    );
+    const value = row?.querySelector("dd")?.textContent?.match(/\d+:\d{2}/)?.[0] ?? "";
+    const closeBtn = Array.from(dialog?.querySelectorAll("button") ?? []).find((b) => b.textContent?.trim() === "閉じる");
+    if (closeBtn) fireEvent.click(closeBtn);
+    if (!value) throw new Error("Cooking Time row missing from ScoreBreakdownModal");
+    return value;
+  }
   const timing = document.querySelector(".cooking-timing-summary");
   if (!timing) throw new Error("Cooking Time summary missing from RESULT");
   return timing.querySelector("strong")?.textContent ?? "";

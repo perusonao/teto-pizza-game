@@ -230,9 +230,12 @@ test.describe("B案 Phase 3c: research points (shop model)", () => {
     await hold(page);
     await cookMargherita(page);
     const line = page.getByTestId("result-research-points");
-    await expect(line).toContainText("研究ポイント +1");
-    await expect(line).toContainText("所持 1");
+    await expect(line).toContainText("研究 +1");
     expect((await saved(page)).shopProgress.researchPointsEarned).toBe(1);
+    await page.getByTestId("score-breakdown-panel-details-btn").click();
+    const dialog = page.getByRole("dialog", { name: "点数の内訳" });
+    await expect(dialog.getByTestId("pitz-row-research-points")).toContainText("+1（所持 1）");
+    await dialog.getByRole("button", { name: "閉じる" }).click();
     await line.scrollIntoViewIfNeeded();
     await capture(page, "07-lower-stage-match");
     await hold(page, 3000);

@@ -746,7 +746,7 @@ describe("W1-d: Discovery Result hierarchy", () => {
     }
   });
 
-  it("known / guided results keep the quality-first layout (no registration row, heading + badge + Pitz headline)", () => {
+  it("known free-cook results use the Issue #956 known layout (no discovery/registration row, known heading + Pitz chip + breakdown panel)", () => {
     render(
       <ResultPanel
         {...baseProps()}
@@ -757,10 +757,11 @@ describe("W1-d: Discovery Result hierarchy", () => {
       />,
     );
     expect(document.querySelector(".result-panel--discovery")).toBeNull();
+    expect(document.querySelector(".result-panel--known")).not.toBeNull();
     expect(document.querySelector(".dex-registration-row")).toBeNull();
-    expect(screen.getByText("いいできばえだね！")).toBeInTheDocument();
-    expect(document.querySelector(".result-panel__bake-badge")).not.toBeNull();
-    expect(document.querySelector(".pitz-credit-summary__headline")).toHaveTextContent("今回の獲得 +106 Pitz");
+    expect(screen.getByText(/マルゲリータができた！/)).toBeInTheDocument();
+    expect(screen.getByTestId("result-pitz")).toHaveTextContent("+106 Pitz");
+    expect(screen.getByTestId("score-breakdown-panel")).toBeInTheDocument();
   });
 });
 

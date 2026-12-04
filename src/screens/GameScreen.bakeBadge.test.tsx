@@ -91,13 +91,13 @@ describe("the RESULT bake badge by round kind (#469 / #520)", () => {
     [68, "ジャスト"],
     [78, "惜しい（焼きすぎ）"],
     [85, "惜しい（焼きすぎ）"],
-  ])("FREE Cooking, recipe matched, at %s: 5-level %s on the GENERIC window, while the round carries the matched recipe", (bake, label) => {
+  ])("FREE Cooking, recipe matched (ALREADY_DISCOVERED), at %s: omits inline bake badge per Issue #956 §3.1/§3.4 and renders 焼き in ScoreBreakdownPanel", (bake) => {
     const state = free(bake);
     expect(state.freeCook).toBe(true);
     expect(state.recipe.id).toBe("margherita");
     const texts = badges(state);
-    expect(texts.length).toBeGreaterThan(0);
-    for (const t of texts) expect(t).toContain(`焼き加減: ${label}`);
+    expect(texts).toHaveLength(0);
+    expect(document.querySelector('[data-testid="score-breakdown-value-bake"]')).not.toBeNull();
   });
 
   it.each([
@@ -167,23 +167,23 @@ describe("JUST band and near-miss dialogue through GameScreen (#481)", () => {
     expect(parseFloat(band.style.width)).toBe(14);
   });
 
-  it.each([
-    [52, "惜しい（焼き不足）", /もう少し焼|早く出しすぎ/],
-    [58, "惜しい（焼き不足）", /もう少し焼|早く出しすぎ/],
-    [78, "惜しい（焼きすぎ）", /焼きすぎ|早めに取り出/],
-    [85, "惜しい（焼きすぎ）", /焼きすぎ|早めに取り出/],
-  ] as const)("FREE Cooking near-miss RESULT at %s aligns its comment with %s (#520/#968)", (bake, label, correction) => {
+  it.each([52, 58, 78, 85])("FREE Cooking near-miss ALREADY_DISCOVERED RESULT at %s omits Teto comment & badge per Issue #956 and never says 完璧 (#520)", (bake) => {
     render(<Screen state={playFreeRound(freeRound(), MARGHERITA, bake)} dispatch={() => {}} />);
+    const text = document.body.textContent ?? "";
+    expect(document.querySelector('[data-testid="score-breakdown-panel"]')).not.toBeNull();
+    expect(text).not.toMatch(/完璧|いい焼き色|うまく焼け/);
+  });
+
+  it.each([
+    [56, "惜しい（焼き不足）", /もう少し焼|早く出しすぎ/],
+    [84, "惜しい（焼きすぎ）", /焼きすぎ|早めに取り出/],
+  ] as const)("guided near-miss RESULT at %s aligns its comment with %s and never says 完璧 (#481/#968)", (bake, label, correction) => {
+    const start = gameReducer(createGuidedInitialState("margherita"), { type: "BEGIN_PREPARE", now: NOW });
+    render(<Screen state={cook(start, MARGHERITA, bake)} dispatch={() => {}} />);
     const text = document.body.textContent ?? "";
     expect(text).toContain(`焼き加減: ${label}`);
     expect(text).toMatch(correction);
     expect(text).not.toMatch(/完璧|いい焼き色|うまく焼け/);
-  });
-
-  it.each([56, 84])("guided near-miss RESULT at %s never says 完璧", (bake) => {
-    const start = gameReducer(createGuidedInitialState("margherita"), { type: "BEGIN_PREPARE", now: NOW });
-    render(<Screen state={cook(start, MARGHERITA, bake)} dispatch={() => {}} />);
-    expect(document.body.textContent).not.toContain("完璧");
   });
 });
 
