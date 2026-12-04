@@ -97,7 +97,7 @@ describe("other results", () => {
     expect(screen.queryByText(NEAR_MISS_COPY.ADD_ONE)).not.toBeInTheDocument();
   });
 
-  it("ALREADY_DISCOVERED with a d=1 line: one extra row after the known-pizza line; hierarchy intact", () => {
+  it("ALREADY_DISCOVERED with a d=1 line: one extra row at slot #6 (after chips, before ScoreBreakdownPanel); hierarchy intact (Issue #956 §3.4)", () => {
     render(
       <ResultPanel
         {...props({
@@ -110,11 +110,11 @@ describe("other results", () => {
     );
     const all = [...document.querySelectorAll(".result-panel *")];
     const at = (sel: string) => all.indexOf(document.querySelector(sel)!);
-    expect(screen.getByText("いいできばえだね！")).toBeInTheDocument();
-    expect(at(".result-panel__stars")).toBeLessThan(at(".free-cook-known"));
-    expect(at(".free-cook-known")).toBeLessThan(at(".result-near-miss"));
-    expect(at(".result-near-miss")).toBeLessThan(at(".pitz-credit-summary"));
-    expect(at(".pitz-credit-summary")).toBeLessThan(at(".result-panel__actions"));
+    expect(at(".free-cook-known")).toBeLessThan(at(".result-panel__stars"));
+    expect(at(".result-panel__stars")).toBeLessThan(at("[data-testid='result-chips']"));
+    expect(at("[data-testid='result-chips']")).toBeLessThan(at(".result-near-miss"));
+    expect(at(".result-near-miss")).toBeLessThan(at("[data-testid='score-breakdown-panel']"));
+    expect(at("[data-testid='score-breakdown-panel']")).toBeLessThan(at(".result-panel__actions"));
     expect(screen.getByRole("button", { name: /ヒントを見る/ })).toBeInTheDocument();
   });
 

@@ -103,13 +103,6 @@ describe("HOME: the balance beside Pitz", () => {
 });
 
 describe("RESULT: this trial's +N and the balance, on every Free Cooking card", () => {
-  const expectLine = () => {
-    const line = screen.getByTestId("result-research-points");
-    expect(line).toHaveTextContent("研究ポイント +2");
-    expect(line).toHaveTextContent("（所持 9）");
-    expect(line).toHaveTextContent(NOT_YET);
-  };
-
   it("a matched trial (menu development): concise chip on screen, balance and usage note in the 内訳 modal", () => {
     result({ freeCook: true, discovery: { kind: "NEW_DISCOVERY" } as never, justDiscovered: true, researchPointGain: GAIN });
     expect(screen.getByTestId("result-research-points")).toHaveTextContent("研究 +2");
@@ -130,14 +123,16 @@ describe("RESULT: this trial's +N and the balance, on every Free Cooking card", 
     expect(rp).toHaveTextContent(NOT_YET);
   });
 
-  it("a failed (burnt) trial", () => {
+  it("a failed (burnt) trial (Issue #956): S2-aligned concise chip with accessible balance label", () => {
     result({
       freeCook: true,
       score: null,
       completion: { status: "FAILED", reason: "OVERBAKED", failures: [{ reason: "OVERBAKED" }] } as never,
       researchPointGain: GAIN,
     });
-    expectLine();
+    const chip = screen.getByTestId("result-research-points");
+    expect(chip).toHaveTextContent("研究 +2");
+    expect(chip).toHaveAttribute("aria-label", "研究ポイント +2（所持 9）");
   });
 
   it("no gain (an order, practice, legacy): nothing", () => {

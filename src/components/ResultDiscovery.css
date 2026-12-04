@@ -1682,3 +1682,1095 @@
   }
 }
 
+/* ==========================================================================
+   Issue #956: ALREADY_DISCOVERED (既知) & freeCook FAILED (失敗)
+   Scoped strictly to `.result-panel--known` and `.result-panel--failed-free`;
+   S1 (--discovery), S2 (--s2), S3 (--identified), non-freeCook FAILED, and
+   order results (!freeCook) are untouched.
+   Includes narrow (<= 365px) and Issue #995 height-adaptive tiers (<= 760px,
+   <= 700px) in ascending override order.
+   ========================================================================== */
+
+/* ---------- ALREADY_DISCOVERED (既知) ---------- */
+.game-screen:has(> .result-panel--known) > .pizza-stage--result {
+  padding: 4px 16px 8px;
+}
+
+.game-screen:has(> .result-panel--known-has-event) > .pizza-stage--result {
+  padding: 4px 16px 4px;
+}
+
+/* Give leftover vertical room to the hero pizza (<= 200px at 390, <= 176px with event/near-miss).
+   Keep height scoped to :not(.pizza-dough--oval) so the oval dough keeps App.css's 3:2 aspect ratio. */
+.game-screen:has(> .result-panel--known) > .pizza-stage--result .pizza-dough {
+  width: min(56vw, 200px);
+}
+
+.game-screen:has(> .result-panel--known) > .pizza-stage--result .pizza-dough:not(.pizza-dough--oval) {
+  height: min(56vw, 200px);
+}
+
+.game-screen:has(> .result-panel--known-has-event) > .pizza-stage--result .pizza-dough {
+  width: min(48vw, 176px);
+}
+
+.game-screen:has(> .result-panel--known-has-event) > .pizza-stage--result .pizza-dough:not(.pizza-dough--oval) {
+  height: min(48vw, 176px);
+}
+
+.result-panel.result-panel--known {
+  flex: 1 0 auto;
+  justify-content: space-evenly;
+  gap: 10px;
+  --result-action-bar-reserve: 130px;
+  padding: 4px 20px calc(var(--result-action-bar-reserve) + 22px + env(safe-area-inset-bottom, 0px));
+}
+
+.result-panel.result-panel--known.result-panel--known-has-event {
+  gap: 8px;
+  padding: 2px 20px calc(var(--result-action-bar-reserve) + env(safe-area-inset-bottom, 0px));
+}
+
+/* Calm known-recipe heading + optional 🌟 NEW BEST! (replaces S1 blessing, §3.4) */
+.result-panel.result-panel--known .result-known-header {
+  width: 100%;
+  box-sizing: border-box;
+  margin: 0;
+  padding: 9px 12px;
+  background: #fff8ea;
+  border: 1.5px solid #e6c68a;
+  border-radius: 14px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  text-align: center;
+}
+
+.result-panel.result-panel--known .free-cook-known {
+  margin: 0;
+  font-size: 13.5px;
+  font-weight: 800;
+  line-height: 1.25;
+  color: #5a381a;
+  text-wrap: balance;
+}
+
+.result-panel.result-panel--known .discovered-banner--best {
+  margin: 0;
+  font-size: 13.5px;
+  font-weight: 900;
+  line-height: 1.2;
+  color: #b8860b;
+}
+
+/* Shared S1/S3 ★ + total score */
+.result-panel.result-panel--known .result-panel__headline--discovery {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: nowrap;
+  align-items: baseline;
+  justify-content: center;
+  gap: 8px;
+  margin: 0;
+  padding: 2px 0;
+}
+
+.result-panel.result-panel--known .result-panel__headline--discovery .result-panel__stars {
+  font-size: 24px;
+  letter-spacing: 1.5px;
+  line-height: 1.1;
+}
+
+.result-panel.result-panel--known .result-panel__headline--discovery .result-panel__score {
+  font-size: 20px;
+  font-weight: 800;
+  line-height: 1.1;
+  color: #6b4226;
+}
+
+/* Shared 1-row numeric chips */
+.result-panel.result-panel--known .result-chips {
+  display: flex;
+  flex-wrap: nowrap;
+  justify-content: center;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+}
+
+.result-panel.result-panel--known .result-chip {
+  margin: 0;
+  padding: 6px 11px;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 800;
+  line-height: 1.25;
+  white-space: nowrap;
+  flex-shrink: 1;
+  min-width: 0;
+}
+
+.result-panel.result-panel--known .result-chip--research {
+  background: #e8f4fd;
+  box-shadow: inset 0 0 0 1.5px #7bb4dc;
+  color: #1f547a;
+}
+
+/* §3.4 #6: Optional d=1 near-miss row compacted to 1 row */
+.result-panel.result-panel--known .result-near-miss {
+  max-width: none;
+  flex-wrap: nowrap;
+  gap: 6px;
+}
+
+.result-panel.result-panel--known .result-near-miss__text {
+  flex: 1 1 auto;
+  min-width: 0;
+  font-size: 12px;
+  line-height: 1.25;
+  text-align: left;
+}
+
+.result-panel.result-panel--known .result-near-miss__cta {
+  min-height: 34px;
+  padding: 5px 12px;
+  font-size: 12.5px;
+  white-space: nowrap;
+}
+
+/* Shared event slot (§3.5) */
+.result-panel.result-panel--known .result-event-slot {
+  margin: 0;
+  width: 100%;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  min-height: 44px;
+  padding: 6px 12px;
+  border-radius: 12px;
+  font-family: inherit;
+  font-size: 12.5px;
+  font-weight: 700;
+  line-height: 1.3;
+  text-align: left;
+}
+
+.result-panel.result-panel--known .result-event-slot--promotion {
+  background: #fff7db;
+  border: 1.5px solid #ebba3b;
+  color: #6b3d12;
+}
+
+.result-panel.result-panel--known .result-event-slot--material {
+  background: #eef7e8;
+  border: 1.5px solid #96c47e;
+  color: #2f5720;
+}
+
+.result-panel.result-panel--known .result-event-slot--action {
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.result-panel.result-panel--known .result-event-slot__text {
+  margin: 0;
+  flex: 1 1 auto;
+  min-width: 0;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+}
+
+.result-panel.result-panel--known .result-event-slot__chevron {
+  flex-shrink: 0;
+  font-size: 16px;
+  font-weight: 800;
+  line-height: 1;
+  color: currentColor;
+  opacity: 0.8;
+}
+
+.result-panel.result-panel--known .score-breakdown-panel {
+  padding: 10px 12px;
+}
+
+.result-panel.result-panel--known .score-breakdown-panel__header {
+  margin-bottom: 7px;
+}
+
+.result-panel.result-panel--known .score-breakdown-panel__rows {
+  gap: 7px;
+}
+
+.result-panel.result-panel--known .score-breakdown-panel__row {
+  min-height: 23px;
+}
+
+/* Keep ScoreBreakdownPanel within the §4.1 172px / 164px budget even when quantityNoteJa is rendered. */
+.result-panel.result-panel--known .score-breakdown-panel:has(.score-breakdown-panel__notes) {
+  padding: 8px 12px;
+}
+
+.result-panel.result-panel--known .score-breakdown-panel:has(.score-breakdown-panel__notes) .score-breakdown-panel__header {
+  margin-bottom: 5px;
+}
+
+.result-panel.result-panel--known .score-breakdown-panel:has(.score-breakdown-panel__notes) .score-breakdown-panel__rows {
+  gap: 4px;
+}
+
+.result-panel.result-panel--known .score-breakdown-panel:has(.score-breakdown-panel__notes) .score-breakdown-panel__row {
+  min-height: 20px;
+}
+
+.result-panel.result-panel--known .score-breakdown-panel:has(.score-breakdown-panel__notes) .score-breakdown-panel__notes {
+  margin-top: 4px;
+  padding-top: 4px;
+}
+
+/* ---------- freeCook FAILED (失敗, §3.4 S2-aligned layout) ---------- */
+.game-screen:has(> .result-panel--failed-free) > .pizza-stage--result {
+  padding: 4px 16px 8px;
+}
+
+.game-screen:has(> .result-panel--failed-has-rows) > .pizza-stage--result {
+  padding: 4px 16px 4px;
+}
+
+.game-screen:has(> .result-panel--failed-free) > .pizza-stage--result .pizza-dough {
+  width: min(56vw, 200px);
+}
+
+.game-screen:has(> .result-panel--failed-free) > .pizza-stage--result .pizza-dough:not(.pizza-dough--oval) {
+  height: min(56vw, 200px);
+}
+
+.game-screen:has(> .result-panel--failed-has-rows) > .pizza-stage--result .pizza-dough {
+  width: min(48vw, 176px);
+}
+
+.game-screen:has(> .result-panel--failed-has-rows) > .pizza-stage--result .pizza-dough:not(.pizza-dough--oval) {
+  height: min(48vw, 176px);
+}
+
+.result-panel.result-panel--failed.result-panel--failed-free {
+  flex: 1 0 auto;
+  justify-content: space-evenly;
+  gap: 10px;
+  --result-action-bar-reserve: 130px;
+  padding: 4px 20px calc(var(--result-action-bar-reserve) + 22px + env(safe-area-inset-bottom, 0px));
+}
+
+.result-panel.result-panel--failed.result-panel--failed-free.result-panel--failed-has-rows {
+  gap: 8px;
+  padding: 4px 20px calc(var(--result-action-bar-reserve) + 18px + env(safe-area-inset-bottom, 0px));
+}
+
+.result-panel.result-panel--failed-free .result-panel__headline.result-failed-intro {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+}
+
+.result-panel.result-panel--failed-free .result-failed-header {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: nowrap;
+  gap: 6px;
+  min-width: 0;
+}
+
+.result-panel.result-panel--failed-free .result-panel__heading--failed {
+  margin: 0;
+  flex-shrink: 0;
+  font-size: 16.5px;
+  font-weight: 800;
+  line-height: 1.25;
+  white-space: nowrap;
+}
+
+.result-panel.result-panel--failed-free .result-panel__research-context {
+  margin: 0;
+  min-width: 0;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: #f3ecff;
+  border: 1px solid #d5c3f0;
+  font-size: 11.5px;
+  font-weight: 700;
+  line-height: 1.3;
+  color: #4a2f73;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.result-panel.result-panel--failed-free .result-panel__failed-reason {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.3;
+  text-align: center;
+}
+
+/* S2-aligned findings panel for Research FAILED ○× rows + kept note */
+.result-panel.result-panel--failed-free .result-findings-panel {
+  position: relative;
+  width: 100%;
+  box-sizing: border-box;
+  background: #fffaf0;
+  border: 1px solid #f0c48a;
+  border-radius: 14px;
+  padding: 10px 12px;
+  box-shadow: 0 2px 8px rgba(209, 134, 52, 0.14);
+  color: var(--teto-ink-brown, #4a2e1b);
+  text-align: left;
+  overflow: visible;
+}
+
+.result-panel.result-panel--failed-free .result-findings-panel__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 20px;
+  margin-bottom: 6px;
+}
+
+.result-panel.result-panel--failed-free .result-findings-panel__title {
+  margin: 0;
+  font-size: 13.5px;
+  font-weight: 800;
+  line-height: 1.2;
+  color: var(--teto-ink-brown, #4a2e1b);
+  white-space: nowrap;
+}
+
+.result-panel.result-panel--failed-free .research-rows--embedded {
+  max-width: none;
+  padding: 0;
+  border: none;
+  border-radius: 0;
+  background: transparent;
+  gap: 4px;
+}
+
+.result-panel.result-panel--failed-free .research-rows--embedded .research-rows__category {
+  min-width: 4.3em;
+  font-size: 11px;
+}
+
+.result-panel.result-panel--failed-free .research-rows--embedded .research-rows__chip {
+  padding: 1px 7px;
+  font-size: 11.5px;
+}
+
+.result-panel.result-panel--failed-free .research-rows--embedded .research-rows__mark {
+  font-size: 12px;
+}
+
+.result-panel.result-panel--failed-free .result-panel__research-kept {
+  margin: 6px 0 0;
+  padding-top: 5px;
+  border-top: 1px solid #f0dec0;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.3;
+  color: #5b381e;
+  text-align: center;
+}
+
+.result-panel.result-panel--failed-free .original-pizza__trial-notice {
+  max-width: none;
+  font-size: 12px;
+  line-height: 1.3;
+}
+
+.result-panel.result-panel--failed-free .result-near-miss {
+  max-width: none;
+}
+
+.result-panel.result-panel--failed-free .result-near-miss__cta {
+  min-height: 36px;
+  padding: 6px 14px;
+  font-size: 13px;
+}
+
+/* S2-aligned 1-row chips (🔬 研究 +N + compact bake badge) */
+.result-panel.result-panel--failed-free .result-chips {
+  display: flex;
+  flex-wrap: nowrap;
+  justify-content: center;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+}
+
+.result-panel.result-panel--failed-free .result-chip {
+  margin: 0;
+  padding: 5px 10px;
+  border-radius: 999px;
+  font-size: 12.5px;
+  font-weight: 800;
+  line-height: 1.25;
+  white-space: nowrap;
+  flex-shrink: 1;
+  min-width: 0;
+}
+
+.result-panel.result-panel--failed-free .result-chip--research {
+  background: #e8f4fd;
+  box-shadow: inset 0 0 0 1.5px #7bb4dc;
+  color: #1f547a;
+}
+
+.result-panel.result-panel--failed-free .result-chips .result-panel__bake-badge {
+  flex-basis: auto;
+  flex-shrink: 1;
+  min-width: 0;
+  margin: 0;
+  padding: 5px 10px;
+  font-size: 12px;
+  line-height: 1.25;
+  white-space: nowrap;
+}
+
+/* Compact +0 Pitz failure summary (copy unchanged) */
+.result-panel.result-panel--failed-free .pitz-credit-summary--failed {
+  width: 100%;
+  max-width: none;
+  box-sizing: border-box;
+  margin: 0;
+  padding: 7px 12px;
+  border-radius: 12px;
+}
+
+.result-panel.result-panel--failed-free .pitz-credit-summary--failed .pitz-credit-summary__headline {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.25;
+}
+
+.result-panel.result-panel--failed-free .pitz-credit-summary--failed .pitz-credit-summary__zero-note {
+  margin: 2px 0 0;
+  font-size: 11px;
+  line-height: 1.25;
+}
+
+/* S2-aligned 2nd row of fixed bottom CTA bar (📓 試作ノート | レシピを選んで作る side-by-side) */
+.result-panel.result-panel--failed-free .result-panel__secondary-row {
+  display: flex;
+  flex-direction: row;
+  align-items: stretch;
+  gap: 8px;
+  width: 100%;
+}
+
+.result-panel.result-panel--failed-free .result-panel__secondary-btn {
+  flex: 1 1 0;
+  min-width: 0;
+  min-height: 44px;
+  padding: 8px 6px;
+  font-size: 13px;
+  white-space: nowrap;
+}
+
+/* ---------- Narrow viewport (360x800) for KNOWN & freeCook FAILED ---------- */
+@media (max-width: 365px) {
+  .game-screen:has(> .result-panel--known) > .pizza-stage--result {
+    padding: 4px 16px 6px;
+  }
+
+  .game-screen:has(> .result-panel--known-has-event) > .pizza-stage--result {
+    padding: 4px 16px 3px;
+  }
+
+  .game-screen:has(> .result-panel--known) > .pizza-stage--result .pizza-dough {
+    width: min(50vw, 172px);
+  }
+
+  .game-screen:has(> .result-panel--known) > .pizza-stage--result .pizza-dough:not(.pizza-dough--oval) {
+    height: min(50vw, 172px);
+  }
+
+  .game-screen:has(> .result-panel--known-has-event) > .pizza-stage--result .pizza-dough {
+    width: min(44vw, 152px);
+  }
+
+  .game-screen:has(> .result-panel--known-has-event) > .pizza-stage--result .pizza-dough:not(.pizza-dough--oval) {
+    height: min(44vw, 152px);
+  }
+
+  .result-panel.result-panel--known {
+    gap: 9px;
+    padding: 4px 16px calc(var(--result-action-bar-reserve) + 16px + env(safe-area-inset-bottom, 0px));
+  }
+
+  .result-panel.result-panel--known.result-panel--known-has-event {
+    gap: 7px;
+    padding: 2px 16px calc(var(--result-action-bar-reserve) + env(safe-area-inset-bottom, 0px));
+  }
+
+  .result-panel.result-panel--known .result-known-header {
+    padding: 8px 10px;
+  }
+
+  .result-panel.result-panel--known .free-cook-known {
+    font-size: 13px;
+  }
+
+  .result-panel.result-panel--known .discovered-banner--best {
+    font-size: 12.5px;
+  }
+
+  .result-panel.result-panel--known .result-panel__headline--discovery .result-panel__stars {
+    font-size: 23px;
+  }
+
+  .result-panel.result-panel--known .result-panel__headline--discovery .result-panel__score {
+    font-size: 19px;
+  }
+
+  .result-panel.result-panel--known .result-chips {
+    gap: 4px;
+  }
+
+  .result-panel.result-panel--known .result-chip {
+    padding: 6px 9px;
+    font-size: 12.5px;
+  }
+
+  .result-panel.result-panel--known .score-breakdown-panel {
+    padding: 9px 10px;
+  }
+
+  .result-panel.result-panel--known .score-breakdown-panel__header {
+    margin-bottom: 6px;
+  }
+
+  .result-panel.result-panel--known .score-breakdown-panel__rows {
+    gap: 6px;
+  }
+
+  .result-panel.result-panel--known .score-breakdown-panel__row {
+    min-height: 22px;
+  }
+
+  .result-panel.result-panel--known .score-breakdown-panel:has(.score-breakdown-panel__notes) {
+    padding: 7px 10px;
+  }
+
+  .result-panel.result-panel--known .score-breakdown-panel:has(.score-breakdown-panel__notes) .score-breakdown-panel__header {
+    margin-bottom: 4px;
+  }
+
+  .result-panel.result-panel--known .score-breakdown-panel:has(.score-breakdown-panel__notes) .score-breakdown-panel__rows {
+    gap: 3px;
+  }
+
+  .result-panel.result-panel--known .score-breakdown-panel:has(.score-breakdown-panel__notes) .score-breakdown-panel__row {
+    min-height: 19px;
+  }
+
+  .result-panel.result-panel--known .score-breakdown-panel:has(.score-breakdown-panel__notes) .score-breakdown-panel__notes {
+    margin-top: 3px;
+    padding-top: 3px;
+  }
+
+  .game-screen:has(> .result-panel--failed-free) > .pizza-stage--result {
+    padding: 4px 16px 6px;
+  }
+
+  .game-screen:has(> .result-panel--failed-has-rows) > .pizza-stage--result {
+    padding: 4px 16px 3px;
+  }
+
+  .game-screen:has(> .result-panel--failed-free) > .pizza-stage--result .pizza-dough {
+    width: min(50vw, 172px);
+  }
+
+  .game-screen:has(> .result-panel--failed-free) > .pizza-stage--result .pizza-dough:not(.pizza-dough--oval) {
+    height: min(50vw, 172px);
+  }
+
+  .game-screen:has(> .result-panel--failed-has-rows) > .pizza-stage--result .pizza-dough {
+    width: min(44vw, 152px);
+  }
+
+  .game-screen:has(> .result-panel--failed-has-rows) > .pizza-stage--result .pizza-dough:not(.pizza-dough--oval) {
+    height: min(44vw, 152px);
+  }
+
+  .result-panel.result-panel--failed.result-panel--failed-free {
+    gap: 9px;
+    padding: 4px 16px calc(var(--result-action-bar-reserve) + 18px + env(safe-area-inset-bottom, 0px));
+  }
+
+  .result-panel.result-panel--failed.result-panel--failed-free.result-panel--failed-has-rows {
+    gap: 7px;
+    padding: 4px 16px calc(var(--result-action-bar-reserve) + 16px + env(safe-area-inset-bottom, 0px));
+  }
+
+  .result-panel.result-panel--failed-free .result-panel__heading--failed {
+    font-size: 15.5px;
+  }
+
+  .result-panel.result-panel--failed-free .result-panel__research-context {
+    font-size: 11px;
+    padding: 2px 7px;
+  }
+
+  .result-panel.result-panel--failed-free .result-panel__failed-reason {
+    font-size: 13px;
+  }
+
+  .result-panel.result-panel--failed-free .result-findings-panel {
+    padding: 8px 10px;
+  }
+
+  .result-panel.result-panel--failed-free .result-findings-panel__header {
+    margin-bottom: 5px;
+  }
+
+  .result-panel.result-panel--failed-free .result-chips {
+    gap: 4px;
+  }
+
+  .result-panel.result-panel--failed-free .result-chip,
+  .result-panel.result-panel--failed-free .result-chips .result-panel__bake-badge {
+    padding: 5px 8px;
+    font-size: 11.5px;
+  }
+
+  .result-panel.result-panel--failed-free .pitz-credit-summary--failed {
+    padding: 6px 10px;
+  }
+
+  .result-panel.result-panel--failed-free .pitz-credit-summary--failed .pitz-credit-summary__headline {
+    font-size: 12.5px;
+  }
+
+  .result-panel.result-panel--failed-free .pitz-credit-summary--failed .pitz-credit-summary__zero-note {
+    font-size: 10.5px;
+  }
+
+  .result-panel.result-panel--failed-free .result-panel__secondary-btn {
+    font-size: 12px;
+    padding: 8px 4px;
+  }
+}
+
+/* ---------- Issue #995 Tier 1 (max-height: 760px) for KNOWN & freeCook FAILED ---------- */
+@media (max-height: 760px) {
+  .game-screen:has(> .result-panel--known) > .pizza-stage--result {
+    padding: 2px 16px 4px;
+  }
+
+  .game-screen:has(> .result-panel--known-has-event) > .pizza-stage--result {
+    padding: 2px 16px 2px;
+  }
+
+  .game-screen:has(> .result-panel--known) > .pizza-stage--result .pizza-dough {
+    width: min(48vw, 168px);
+  }
+
+  .game-screen:has(> .result-panel--known) > .pizza-stage--result .pizza-dough:not(.pizza-dough--oval) {
+    height: min(48vw, 168px);
+  }
+
+  .game-screen:has(> .result-panel--known-has-event) > .pizza-stage--result .pizza-dough {
+    width: min(42vw, 144px);
+  }
+
+  .game-screen:has(> .result-panel--known-has-event) > .pizza-stage--result .pizza-dough:not(.pizza-dough--oval) {
+    height: min(42vw, 144px);
+  }
+
+  .result-panel.result-panel--known {
+    gap: 8px;
+    padding: 2px 16px calc(var(--result-action-bar-reserve) + env(safe-area-inset-bottom, 0px));
+  }
+
+  .result-panel.result-panel--known.result-panel--known-has-event {
+    gap: 6px;
+    padding: 0 16px calc(var(--result-action-bar-reserve) + env(safe-area-inset-bottom, 0px));
+  }
+
+  .result-panel.result-panel--known .result-known-header {
+    padding: 7px 10px;
+  }
+
+  .result-panel.result-panel--known .free-cook-known {
+    font-size: 14.5px;
+    line-height: 1.22;
+  }
+
+  .result-panel.result-panel--known .discovered-banner--best {
+    font-size: 12.5px;
+  }
+
+  .result-panel.result-panel--known .result-panel__headline--discovery {
+    padding: 0;
+  }
+
+  .result-panel.result-panel--known .result-panel__headline--discovery .result-panel__stars {
+    font-size: 21px;
+  }
+
+  .result-panel.result-panel--known .result-panel__headline--discovery .result-panel__score {
+    font-size: 18px;
+  }
+
+  .result-panel.result-panel--known .result-chips {
+    gap: 5px;
+  }
+
+  .result-panel.result-panel--known .result-chip {
+    padding: 4px 10px;
+    font-size: 12.5px;
+  }
+
+  .result-panel.result-panel--known .result-event-slot {
+    min-height: 40px;
+    padding: 5px 10px;
+    font-size: 12px;
+    line-height: 1.25;
+  }
+
+  .result-panel.result-panel--known .score-breakdown-panel {
+    padding: 8px 10px;
+  }
+
+  .result-panel.result-panel--known .score-breakdown-panel__header {
+    margin-bottom: 5px;
+  }
+
+  .result-panel.result-panel--known .score-breakdown-panel__rows {
+    gap: 5px;
+  }
+
+  .result-panel.result-panel--known .score-breakdown-panel__row {
+    min-height: 20px;
+  }
+
+  .game-screen:has(> .result-panel--failed-free) > .pizza-stage--result {
+    padding: 2px 16px 4px;
+  }
+
+  .game-screen:has(> .result-panel--failed-has-rows) > .pizza-stage--result {
+    padding: 2px 16px 2px;
+  }
+
+  .game-screen:has(> .result-panel--failed-free) > .pizza-stage--result .pizza-dough {
+    width: min(48vw, 168px);
+  }
+
+  .game-screen:has(> .result-panel--failed-free) > .pizza-stage--result .pizza-dough:not(.pizza-dough--oval) {
+    height: min(48vw, 168px);
+  }
+
+  .game-screen:has(> .result-panel--failed-has-rows) > .pizza-stage--result .pizza-dough {
+    width: min(42vw, 144px);
+  }
+
+  .game-screen:has(> .result-panel--failed-has-rows) > .pizza-stage--result .pizza-dough:not(.pizza-dough--oval) {
+    height: min(42vw, 144px);
+  }
+
+  .result-panel.result-panel--failed.result-panel--failed-free {
+    gap: 7px;
+    padding: 2px 16px calc(var(--result-action-bar-reserve) + 10px + env(safe-area-inset-bottom, 0px));
+  }
+
+  .result-panel.result-panel--failed.result-panel--failed-free.result-panel--failed-has-rows {
+    gap: 6px;
+    padding: 2px 16px calc(var(--result-action-bar-reserve) + 10px + env(safe-area-inset-bottom, 0px));
+  }
+
+  .result-panel.result-panel--failed-free .result-findings-panel {
+    padding: 8px 10px;
+  }
+
+  .result-panel.result-panel--failed-free .result-findings-panel__header {
+    margin-bottom: 5px;
+  }
+
+  .result-panel.result-panel--failed-free .result-chip,
+  .result-panel.result-panel--failed-free .result-chips .result-panel__bake-badge {
+    padding: 4px 9px;
+    font-size: 12px;
+  }
+}
+
+/* ---------- Issue #995 Tier 2 (max-height: 700px, e.g. 375x667) for KNOWN & freeCook FAILED ---------- */
+@media (max-height: 700px) {
+  .result-panel.result-panel--known,
+  .result-panel.result-panel--failed.result-panel--failed-free {
+    --result-action-bar-reserve: 114px;
+  }
+
+  .result-panel.result-panel--known .result-panel__actions,
+  .result-panel.result-panel--failed-free .result-panel__actions {
+    gap: 6px;
+    padding: 6px 16px calc(6px + env(safe-area-inset-bottom, 0px));
+  }
+
+  .result-panel.result-panel--known .result-panel__actions .cta-button,
+  .result-panel.result-panel--failed-free .result-panel__actions .cta-button {
+    min-height: 44px;
+    padding: 8px 14px;
+    font-size: 14px;
+  }
+
+  .result-panel.result-panel--failed-free .result-panel__actions .result-panel__secondary-btn {
+    padding: 8px 6px;
+    font-size: 12.5px;
+  }
+
+  /* KNOWN compact */
+  .game-screen:has(> .result-panel--known) > .pizza-stage--result {
+    padding: 2px 16px 2px;
+  }
+
+  .game-screen:has(> .result-panel--known) > .pizza-stage--result .pizza-dough {
+    width: min(46vw, clamp(104px, calc(100dvh - 495px), 172px));
+  }
+
+  .game-screen:has(> .result-panel--known) > .pizza-stage--result .pizza-dough:not(.pizza-dough--oval) {
+    height: min(46vw, clamp(104px, calc(100dvh - 495px), 172px));
+  }
+
+  .game-screen:has(> .result-panel--known-has-best) > .pizza-stage--result .pizza-dough {
+    width: min(42vw, clamp(96px, calc(100dvh - 515px), 152px));
+  }
+
+  .game-screen:has(> .result-panel--known-has-best) > .pizza-stage--result .pizza-dough:not(.pizza-dough--oval) {
+    height: min(42vw, clamp(96px, calc(100dvh - 515px), 152px));
+  }
+
+  .game-screen:has(> .result-panel--known-has-event) > .pizza-stage--result .pizza-dough {
+    width: min(38vw, clamp(88px, calc(100dvh - 535px), 132px));
+  }
+
+  .game-screen:has(> .result-panel--known-has-event) > .pizza-stage--result .pizza-dough:not(.pizza-dough--oval) {
+    height: min(38vw, clamp(88px, calc(100dvh - 535px), 132px));
+  }
+
+  .result-panel.result-panel--known {
+    gap: 7px;
+    padding: 2px 16px calc(var(--result-action-bar-reserve) + env(safe-area-inset-bottom, 0px));
+  }
+
+  .result-panel.result-panel--known.result-panel--known-has-event {
+    gap: 5px;
+    padding: 0 16px calc(var(--result-action-bar-reserve) + env(safe-area-inset-bottom, 0px));
+  }
+
+  .result-panel.result-panel--known .result-known-header {
+    padding: 6px 10px;
+    gap: 2px;
+  }
+
+  .result-panel.result-panel--known .free-cook-known {
+    font-size: 13px;
+    line-height: 1.2;
+  }
+
+  .result-panel.result-panel--known .discovered-banner--best {
+    font-size: 12px;
+    line-height: 1.15;
+  }
+
+  .result-panel.result-panel--known .result-panel__headline--discovery .result-panel__stars {
+    font-size: 19px;
+    line-height: 1.05;
+  }
+
+  .result-panel.result-panel--known .result-panel__headline--discovery .result-panel__score {
+    font-size: 16px;
+    line-height: 1.05;
+  }
+
+  .result-panel.result-panel--known .result-chips {
+    gap: 4px;
+  }
+
+  .result-panel.result-panel--known .result-chip {
+    padding: 3px 9px;
+    font-size: 11.5px;
+    line-height: 1.2;
+  }
+
+  .result-panel.result-panel--known .result-event-slot {
+    min-height: 36px;
+    padding: 4px 10px;
+    font-size: 11.5px;
+    line-height: 1.22;
+  }
+
+  .result-panel.result-panel--known .score-breakdown-panel {
+    padding: 6px 10px;
+  }
+
+  .result-panel.result-panel--known .score-breakdown-panel__header {
+    min-height: 20px;
+    margin-bottom: 4px;
+  }
+
+  .result-panel.result-panel--known .score-breakdown-panel__title {
+    font-size: 12.5px;
+  }
+
+  .result-panel.result-panel--known .score-breakdown-panel__details-btn {
+    min-height: 20px;
+    padding: 1px 7px;
+    font-size: 11px;
+  }
+
+  .result-panel.result-panel--known .score-breakdown-panel__rows {
+    gap: 3px;
+  }
+
+  .result-panel.result-panel--known .score-breakdown-panel__row {
+    min-height: 18px;
+    gap: 6px;
+  }
+
+  .result-panel.result-panel--known .score-breakdown-panel__label {
+    width: 78px;
+    font-size: 11.5px;
+  }
+
+  .result-panel.result-panel--known .score-breakdown-panel__track {
+    height: 9px;
+  }
+
+  .result-panel.result-panel--known .score-breakdown-panel__value {
+    font-size: 11.5px;
+  }
+
+  .result-panel.result-panel--known .score-breakdown-panel__notes {
+    margin-top: 3px;
+    padding-top: 3px;
+  }
+
+  .result-panel.result-panel--known .score-breakdown-panel__note {
+    font-size: 10.5px;
+    line-height: 1.22;
+  }
+
+  /* freeCook FAILED compact */
+  .game-screen:has(> .result-panel--failed-free) > .pizza-stage--result {
+    padding: 2px 16px 2px;
+  }
+
+  .game-screen:has(> .result-panel--failed-free) > .pizza-stage--result .pizza-dough {
+    width: min(44vw, clamp(96px, calc(100dvh - 510px), 156px));
+  }
+
+  .game-screen:has(> .result-panel--failed-free) > .pizza-stage--result .pizza-dough:not(.pizza-dough--oval) {
+    height: min(44vw, clamp(96px, calc(100dvh - 510px), 156px));
+  }
+
+  .game-screen:has(> .result-panel--failed-has-rows) > .pizza-stage--result .pizza-dough {
+    width: min(36vw, clamp(84px, calc(100dvh - 548px), 116px));
+  }
+
+  .game-screen:has(> .result-panel--failed-has-rows) > .pizza-stage--result .pizza-dough:not(.pizza-dough--oval) {
+    height: min(36vw, clamp(84px, calc(100dvh - 548px), 116px));
+  }
+
+  .result-panel.result-panel--failed.result-panel--failed-free {
+    gap: 6px;
+    padding: 2px 16px calc(var(--result-action-bar-reserve) + 8px + env(safe-area-inset-bottom, 0px));
+  }
+
+  .result-panel.result-panel--failed.result-panel--failed-free.result-panel--failed-has-rows {
+    gap: 5px;
+    padding: 0 16px calc(var(--result-action-bar-reserve) + 8px + env(safe-area-inset-bottom, 0px));
+  }
+
+  .result-panel.result-panel--failed-free .result-panel__headline.result-failed-intro {
+    gap: 2px;
+  }
+
+  .result-panel.result-panel--failed-free .result-panel__heading--failed {
+    font-size: 14.5px;
+  }
+
+  .result-panel.result-panel--failed-free .result-panel__research-context {
+    font-size: 10.5px;
+    padding: 1px 7px;
+  }
+
+  .result-panel.result-panel--failed-free .result-panel__failed-reason {
+    font-size: 12.5px;
+    line-height: 1.25;
+  }
+
+  .result-panel.result-panel--failed-free .result-findings-panel {
+    padding: 6px 10px;
+  }
+
+  .result-panel.result-panel--failed-free .result-findings-panel__header {
+    min-height: 18px;
+    margin-bottom: 4px;
+  }
+
+  .result-panel.result-panel--failed-free .result-findings-panel__title {
+    font-size: 12.5px;
+  }
+
+  .result-panel.result-panel--failed-free .research-rows--embedded {
+    gap: 3px;
+  }
+
+  .result-panel.result-panel--failed-free .result-panel__research-kept {
+    margin-top: 4px;
+    padding-top: 4px;
+    font-size: 11px;
+  }
+
+  .result-panel.result-panel--failed-free .result-near-miss__cta {
+    min-height: 32px;
+    padding: 4px 12px;
+    font-size: 12px;
+  }
+
+  .result-panel.result-panel--failed-free .result-chips {
+    gap: 4px;
+  }
+
+  .result-panel.result-panel--failed-free .result-chip,
+  .result-panel.result-panel--failed-free .result-chips .result-panel__bake-badge {
+    padding: 3px 9px;
+    font-size: 11.5px;
+    line-height: 1.2;
+  }
+
+  .result-panel.result-panel--failed-free .pitz-credit-summary--failed {
+    padding: 5px 10px;
+  }
+
+  .result-panel.result-panel--failed-free .pitz-credit-summary--failed .pitz-credit-summary__headline {
+    font-size: 12px;
+  }
+
+  .result-panel.result-panel--failed-free .pitz-credit-summary--failed .pitz-credit-summary__zero-note {
+    font-size: 10.5px;
+    line-height: 1.22;
+  }
+}
+
+

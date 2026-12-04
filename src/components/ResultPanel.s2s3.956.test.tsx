@@ -296,12 +296,13 @@ describe("Issue #956 PR-3: S3 (判明・identifiedAwaiting)", () => {
     expect(repeat.onBackToPizzaSelect).toHaveBeenCalledTimes(1);
   });
 
-  it("keeps ALREADY_DISCOVERED and FAILED untouched (PR-3 scope isolation)", () => {
+  it("routes ALREADY_DISCOVERED to .result-panel--known and FAILED to .result-panel--failed-free without leaking S3/S2 classes", () => {
     const known = renderS3({
       identifiedAwaiting: null,
       discovery: { kind: "ALREADY_DISCOVERED", recipeId: "bismarck", targetId: "shipped:bismarck" },
     });
-    expect(screen.queryByTestId("score-breakdown-panel")).toBeNull();
+    expect(screen.getByTestId("score-breakdown-panel")).toBeInTheDocument();
+    expect(known.container.querySelector(".result-panel--known")).not.toBeNull();
     expect(known.container.querySelector(".result-panel--identified")).toBeNull();
     known.unmount();
 
@@ -310,6 +311,7 @@ describe("Issue #956 PR-3: S3 (判明・identifiedAwaiting)", () => {
       bakeState: "raw",
     });
     expect(failed.container.querySelector(".result-panel--failed")).not.toBeNull();
+    expect(failed.container.querySelector(".result-panel--failed-free")).not.toBeNull();
     expect(failed.container.querySelector(".result-panel--s2")).toBeNull();
   });
 });
