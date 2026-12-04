@@ -971,7 +971,6 @@ export function ResultPanel({
       "result-panel",
       "result-panel--discovery",
       hasEventSlot ? "result-panel--discovery-has-event" : "",
-      !hasPrimaryAction ? "result-panel--discovery-single-cta" : "",
     ]
       .filter(Boolean)
       .join(" ");
@@ -1116,7 +1115,7 @@ export function ResultPanel({
           />
         )}
 
-        {/* P1: Fixed bottom CTA bar (§7.2, O-4: no 「もう一度試す」 on S1). */}
+        {/* The S1 footer reserves its own space beneath the breakdown. */}
         <div className="action-row action-row--column result-panel__actions">
           {hasResearchPrimary && postDiscovery && onResearchNext && (
             <button

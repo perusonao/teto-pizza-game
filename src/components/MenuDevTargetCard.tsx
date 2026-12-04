@@ -8,7 +8,7 @@
  *
  * Anti-spoiler: reads only `MenuDevTargetView`, never renders `recipeId` or undiscovered recipe names.
  */
-import { useEffect, useId, useRef } from "react";
+import { useEffect, useId, useRef, type Ref } from "react";
 import { getIngredient } from "../data/ingredients";
 import type {
   MenuDevConditionChip,
@@ -116,10 +116,12 @@ function ConditionChipItem({ chip }: { chip: MenuDevConditionChip }) {
 export function MenuDevTargetCard({
   view,
   onChangeTarget,
+  hintAction,
 }: {
   view: MenuDevTargetView;
   /** Opens the Research Target Picker when 2+ cookable Research Entries exist. */
   onChangeTarget?: () => void;
+  hintAction?: { onOpen: () => void; disabled: boolean; buttonRef: Ref<HTMLButtonElement> };
 }) {
   const { status, researchPointBalance, canChangeTarget } = view;
   const isComplete = status.kind === "EMPTY" && status.emptyKind === "COMPLETE";
@@ -128,12 +130,20 @@ export function MenuDevTargetCard({
   const ariaChipsSummary = chips.map((c) => c.labelJa).join("、");
 
   return (
-    <section className="dev-target-card" data-testid="dev-target-card" aria-label="メニュー開発の目標">
-      <div className="dev-target-card__top">
-        <span className="dev-target-card__badge">
-          <span aria-hidden="true">{"\u{1F9EA}"}</span> メニュー開発
-        </span>
-        <div className="dev-target-card__top-right">
+    <section className="order-card dev-target-card" data-testid="dev-target-card" aria-label="メニュー開発の目標">
+      <div className="order-card__text dev-target-card__info">
+        <p className="order-card__recipe-name dev-target-card__title" data-testid="dev-target-title">
+          {status.kind === "TARGET" ? (
+            <>
+              開発中のレシピ：<ResearchLabel labelJa={status.targetLabelJa} />
+            </>
+          ) : status.kind === "NEEDS_SELECTION" ? (
+            "開発中のレシピ：未選択"
+          ) : (
+            EMPTY_CARD_COPY[status.emptyKind].titleJa
+          )}
+        </p>
+        <div className="dev-target-card__meta">
           {canChangeTarget && onChangeTarget && (
             <button
               type="button"
@@ -156,55 +166,54 @@ export function MenuDevTargetCard({
             <strong className="dev-target-card__rp-value">{researchPointBalance}</strong>
           </span>
         </div>
-      </div>
 
-      <div className="dev-target-card__body">
-        <MenuDevSilhouette complete={isComplete} />
-        <div className="dev-target-card__info">
-          <p className="dev-target-card__title" data-testid="dev-target-title">
-            {status.kind === "TARGET" ? (
-              <>
-                開発中のレシピ：<ResearchLabel labelJa={status.targetLabelJa} />
-              </>
-            ) : status.kind === "NEEDS_SELECTION" ? (
-              "開発中のレシピ：未選択"
-            ) : (
-              EMPTY_CARD_COPY[status.emptyKind].titleJa
+        {status.kind === "TARGET" && chips.length > 0 ? (
+          <div className="dev-target-card__chips-row">
+            <ul
+              className="dev-target-card__chips"
+              data-testid="shop-hint-strip"
+              aria-label={`わかっていること：${ariaChipsSummary}`}
+            >
+              {chips.map((chip, i) => (
+                <ConditionChipItem key={`${chip.kind}-${i}`} chip={chip} />
+              ))}
+            </ul>
+            {status.stockShortage && (
+              <span className="dev-target-chip dev-target-chip--warn" data-testid="dev-target-shortage">
+                {"\u{1F4E6}"} 材料不足（市場で補充しよう）
+              </span>
             )}
+          </div>
+        ) : status.kind === "TARGET" ? (
+          <p className="dev-target-card__prompt" data-testid="dev-target-empty-chips">
+            {status.stockShortage
+              ? "\u{1F4E6} 材料不足のため○×判定なし（市場で補充しよう）"
+              : "\u{1F4A1} 「ヒント」で条件をひらけるよ"}
           </p>
-
-          {status.kind === "TARGET" && chips.length > 0 ? (
-            <div className="dev-target-card__chips-row">
-              <ul
-                className="dev-target-card__chips"
-                data-testid="shop-hint-strip"
-                aria-label={`わかっていること：${ariaChipsSummary}`}
-              >
-                {chips.map((chip, i) => (
-                  <ConditionChipItem key={`${chip.kind}-${i}`} chip={chip} />
-                ))}
-              </ul>
-              {status.stockShortage && (
-                <span className="dev-target-chip dev-target-chip--warn" data-testid="dev-target-shortage">
-                  {"\u{1F4E6}"} 材料不足（市場で補充しよう）
-                </span>
-              )}
-            </div>
-          ) : status.kind === "TARGET" ? (
-            <p className="dev-target-card__prompt" data-testid="dev-target-empty-chips">
-              {status.stockShortage
-                ? "\u{1F4E6} 材料不足のため○×判定なし（市場で補充しよう）"
-                : "\u{1F4A1} 下の「ヒント」で条件をひらけるよ"}
-            </p>
-          ) : status.kind === "NEEDS_SELECTION" ? (
-            <p className="dev-target-card__prompt">開発するレシピを選んでから試作しよう</p>
-          ) : (
-            <p className="dev-target-card__prompt" data-testid="dev-target-empty-status">
-              {EMPTY_CARD_COPY[status.emptyKind].chipJa}
-            </p>
-          )}
-        </div>
+        ) : status.kind === "NEEDS_SELECTION" ? (
+          <p className="dev-target-card__prompt">開発するレシピを選んでから試作しよう</p>
+        ) : (
+          <p className="dev-target-card__prompt" data-testid="dev-target-empty-status">
+            {EMPTY_CARD_COPY[status.emptyKind].chipJa}
+          </p>
+        )}
       </div>
+      {hintAction ? (
+        <button
+          type="button"
+          className="mini-reference dev-target-card__hint-button"
+          data-testid="hint-button"
+          ref={hintAction.buttonRef}
+          onClick={hintAction.onOpen}
+          disabled={hintAction.disabled}
+          aria-haspopup="dialog"
+        >
+          <MenuDevSilhouette complete={isComplete} />
+          <span className="mini-reference__label">ヒント</span>
+        </button>
+      ) : (
+        <MenuDevSilhouette complete={isComplete} />
+      )}
     </section>
   );
 }

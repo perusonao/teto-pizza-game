@@ -2,6 +2,7 @@ import { mkdirSync } from "node:fs";
 import { test, expect, type Page } from "@playwright/test";
 import { bakeToTarget, completeDoughStep, completeEmptyFinishIfOffered, cutThreeLines, paintSauceRing, tapDoughPercent } from "./gestures";
 import { chipOnTrayOrPin } from "./support/handPick";
+import { ProfileDriver } from "./support/layoutProfiles";
 import { runOnlyOnWidth } from "./support/projectGuard";
 import { RECIPES } from "../src/data/recipes";
 
@@ -332,6 +333,34 @@ test.describe("Issue #995: Short viewport (375x667) 1-screen fit for S1 / S2 / S
     await hold(page, 1400);
     await dialog.getByRole("button", { name: "閉じる" }).click();
     await expect(dialog).toHaveCount(0);
+  });
+
+  test("Issue #1016: S1 promotion fits the full standalone viewport including safe areas", async ({
+    page,
+    browserName,
+  }) => {
+    await openShopHome(page, s1ShopSave(38));
+    const viewport = await ProfileDriver.create(page, browserName);
+    await viewport.apply({
+      id: "P390i",
+      width: 402,
+      height: 874,
+      inset: browserName === "chromium" ? { top: 62, bottom: 34 } : null,
+    });
+    await cookBismarckFreely(page, { withQuantityNote: true });
+
+    await expect(page.getByTestId("result-event-slot")).toBeVisible();
+    await expect(page.getByTestId("score-breakdown-panel-notes")).toBeVisible();
+    const layout = await measureShortViewportLayout(page);
+    expect(layout.overflow).toBe(0);
+    expect(layout.docOverflow).toBe(0);
+    expect(layout.horizOverflow).toBe(0);
+    expect(layout.chipRowCount).toBe(1);
+    expect(layout.pizzaHeight).toBeGreaterThanOrEqual(176);
+    expect(layout.breakdownRowBottoms.map((row) => row.key)).toEqual(["sauce", "ingredients", "placement", "bake"]);
+    expect(layout.lastContentBottom).toBeLessThanOrEqual(layout.actionsTop! - 8);
+    expect(layout.actionsBottom).toBeLessThanOrEqual(874);
+    expect(layout.minActionBtnHeight).toBeGreaterThanOrEqual(44);
   });
 
   test("S2 research (未発見・研究中) at 375x667: 1-screen fit without scroll", async ({ page }) => {

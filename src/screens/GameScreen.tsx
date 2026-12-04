@@ -886,11 +886,11 @@ export function GameScreen({
 
       {/* Owner decision (#401 HV): the targetless Free Cooking note card above the pizza is gone too; it is in the ヒント sheet. */}
 
-      {/* Issue #967 + #900 (shop model only): permanent compact target card showing the target silhouette (？？？),
-          revealed condition chips, research point balance, and optional target switch button. */}
-      {SHOP_MODEL_ACTIVE && state.phase === "PREPARE" && state.freeCook && menuDevTarget && (
+      {/* Menu development uses the order-card slot. The silhouette opens the public hint sheet. */}
+      {state.phase === "PREPARE" && menuDevTarget && (
         <MenuDevTargetCard
           view={menuDevTarget}
+          hintAction={{ onOpen: onShowHint, disabled: !hintActive, buttonRef: hintButtonRef }}
           onChangeTarget={menuDevTarget.canChangeTarget && onSelectResearchTarget ? () => setTargetPickerOpen(true) : undefined}
         />
       )}
@@ -1325,8 +1325,8 @@ export function GameScreen({
                 次へ {"→"}
               </button>
             )}
-            {/* DM-3R-2: no hint in a Dinner round (the reducer refuses SHOW_HINT during a run). */}
-            {state.dinner === null && (
+            {/* During menu development the hint button lives in the target card. */}
+            {state.dinner === null && !menuDevTarget && (
               <button
                 ref={hintButtonRef}
                 type="button"
