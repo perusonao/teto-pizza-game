@@ -5,34 +5,27 @@ import { renderPizzaVisualPieces } from "./PizzaVisualPieces";
 import { PizzaThumbnail } from "./PizzaThumbnail";
 import { getRecipe } from "../data/recipes";
 
-/**
- * Topping Visuals 2.0 (#824 PR-1, Owner Q3): the Reference view (ReferenceThumbnail / ReferencePreview / PlayerReferencePreview all render their pieces
- * through `renderPizzaVisualPieces`) and the recipe-card thumbnail keep the EXISTING representation of parmigiano -- the CSS plate -- even though the
- * player's own pizza now draws the placed shavings. `IngredientPieceVisual` defaults to `placed`, so this pins the explicit `surface="selection"`.
- */
 afterEach(() => {
   cleanup();
 });
 
 describe("renderPizzaVisualPieces (the shared Reference boundary)", () => {
-  it("draws parmigiano as the existing CSS plate, not the placed shavings", () => {
+  it.each([
+    ["egg", "egg-sunny-side-up"],
+    ["eggplant", "eggplant-slices"],
+    ["mushroom", "mushroom-slices"],
+    ["parmigiano", "parmigiano-shavings"],
+  ])("uses placed art in the reference for %s", (ingredientId, glyph) => {
     const { container } = render(
       <div>
         {renderPizzaVisualPieces({
-          pieceGroups: [{ ingredientId: "parmigiano", positions: [{ x: 40, y: 45 }, { x: 60, y: 55 }] }],
+          pieceGroups: [{ ingredientId, positions: [{ x: 40, y: 45 }, { x: 60, y: 55 }] }],
           wrapperClassName: (id) => `reference-piece reference-piece--${id}`,
         })}
       </div>,
     );
 
-    const plates = container.querySelectorAll(".reference-piece--parmigiano > .pizza-cheese.pizza-cheese--parmigiano");
-    expect(plates).toHaveLength(2);
-    for (const plate of plates) {
-      expect(plate.className).toBe("pizza-cheese pizza-cheese--parmigiano");
-      expect(plate.innerHTML).toBe("");
-    }
-    expect(container.querySelector("svg")).toBeNull();
-    expect(container.querySelector(".pizza-cheese--glyph")).toBeNull();
+    expect(container.querySelectorAll(`svg[data-ingredient-visual="${glyph}"]`)).toHaveLength(2);
   });
 
   it("is unchanged for an ingredient with no placed drawing (mozzarella, basil)", () => {

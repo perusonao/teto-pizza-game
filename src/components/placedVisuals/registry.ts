@@ -7,9 +7,9 @@ import { ParmigianoSprinkle } from "./ParmigianoSprinkle";
 import { SPRINKLE_BOX_PX } from "./sprinkleLayout";
 
 /**
- * Topping Visuals 2.0 (Issue #824): the PLACED-only drawings, looked up by ingredient id. This is a separate registry on purpose (Owner D1): it
+ * Topping Visuals 2.0 (Issue #824): the on-pizza drawings, looked up by ingredient id. This is a separate registry on purpose (Owner D1): it
  * leaves `Ingredient`, `ingredients.ts` and the selection glyphs (`IngredientGlyph`) untouched, so the tray chip, drag preview, inventory, Dex
- * thumbnail and Reference keep their current look. Only IngredientPieceVisual with `surface="placed"` reads it.
+ * thumbnail keep their current look. PizzaStage and the cooking reference views use `surface="placed"`.
  *
  * A registry entry is independent of the catalogue visual keys used by cooking-method eligibility.
  * PR-P0-Egg (audit §3) adds egg: one sunny-side-up egg instead of the shell-on 🥚 emoji.

@@ -39,13 +39,14 @@ describe("PlayerReferencePreview (Bismarck, no Scoring 2.0 fixture)", () => {
     expect(dialog.querySelectorAll(".pizza-cheese.pizza-cheese--mozzarella")).toHaveLength(3);
   });
 
-  it("renders egg using the shared emoji visual", () => {
+  it("renders one sunny-side-up egg using the shared placed visual", () => {
     render(<Harness recipeId="bismarck" />);
     const dialog = screen.getByRole("dialog");
-    const eggPieces = Array.from(dialog.querySelectorAll(".ingredient-piece-visual__emoji")).filter(
-      (el) => el.textContent === "\u{1F95A}",
-    );
-    expect(eggPieces).toHaveLength(1);
+    const eggs = dialog.querySelectorAll('svg[data-ingredient-visual="egg-sunny-side-up"]');
+    expect(eggs).toHaveLength(1);
+    expect(eggs[0].querySelector('[data-egg-part="white"]')).toBeInTheDocument();
+    expect(eggs[0].querySelector('[data-egg-part="yolk"]')).toBeInTheDocument();
+    expect(dialog).not.toHaveTextContent("🥚");
   });
 
   it("never shows numeric quantity/coverage precision bars (Finding F: no misleading precision)", () => {

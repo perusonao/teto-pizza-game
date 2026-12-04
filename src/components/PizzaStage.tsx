@@ -88,6 +88,12 @@ import { computeGuideOpacity } from "../logic/bakeGuideFade";
 import { pizzaIngredientListItems } from "./pizzaIngredientList";
 
 /** Screen-space finger/mouse movement (px) before a press becomes a drag instead of a tap. */
+// Scale the placed SVG box with the pizza in PREPARE, CUT and RESULT.
+const DOUGH_SCALED_GLYPHS: ReadonlyMap<string, number> = new Map([
+  ["egg", 0.34], // The white spans about 85% of the viewBox with its outline, so it covers about 29% of the pizza.
+  ["eggplant", 0.2 * (64 / 42.4)], // The larger slice (with outline) spans 42.4 viewBox units.
+]);
+
 const DRAG_THRESHOLD_PX = 10;
 /** How far (CSS px) each piece of a cut pizza is nudged away from the centre -- a hair, not an explosion. */
 const PIECE_SEPARATION_PX = 1.5;
@@ -423,9 +429,6 @@ export function PizzaStage({
    *  Read again whenever the stage becomes / stops being the RESULT's (`resultCompact`: the dough's width class changes, 196px there), not only on the
    *  ResizeObserver: a read that stayed at the CUT width made the footprint far too small on the RESULT (#514, WebKit 360x800). */
   const [doughPx, setDoughPx] = useState(0);
-  // The larger eggplant slice spans 42.4 units (40 plus its outline) in the 64-unit glyph.
-  // Render that slice at one fifth of the dough diameter, including on the smaller RESULT stage.
-  const eggplantGlyphPx = doughPx * 0.2 * (64 / 42.4);
   const [doughEl, setDoughEl] = useState<HTMLDivElement | null>(null);
   useLayoutEffect(() => {
     if (!doughEl) return;
@@ -1168,7 +1171,8 @@ export function PizzaStage({
   // never additive across a class + inline style on the same element -- the inline value used
   // to silently drop it) so toppings keep their visual "pop" through every bake stage.
   const toppingPieceStyle = (ingredient: Ingredient): CSSProperties | undefined => {
-    const size = ingredient.id === "eggplant" && eggplantGlyphPx > 0 ? { fontSize: eggplantGlyphPx } : undefined;
+    const glyphScale = DOUGH_SCALED_GLYPHS.get(ingredient.id);
+    const size = glyphScale && doughPx > 0 ? { fontSize: doughPx * glyphScale } : undefined;
     if (bakeProgress === null) return size;
     const frame = toppingVisualFrame(bakeHeat, ingredient.bakeRoastResistant === true);
     return {
@@ -1344,11 +1348,12 @@ export function PizzaStage({
       pizza.toppings.map((t) => {
         // the Canvas mozzarella is drawn wider than a topping's usual reach once melted: reach as far as the pool really extends (#421).
         // Every other topping reaches as far as its own drawing (its size class x the dough's measured width, #479 S3): the circle round it is intersected with each piece's outline
+        const glyphScale = DOUGH_SCALED_GLYPHS.get(t.ingredientId);
         const reach =
           t.ingredientId === "mozzarella" && CHEESE_RENDER_MODE.kind === "canvas"
             ? Math.max(TOPPING_REACH, cheesePoolReachPercent(Math.round(CHEESE_RENDER_MODE.sizePx * activeToppingRankScale(t.ingredientId)), doughPx))
-            : t.ingredientId === "eggplant"
-              ? toppingFootprintRadiusPercent(eggplantGlyphPx / TOPPING_BOX_PX, doughPx)
+            : glyphScale !== undefined
+              ? toppingFootprintRadiusPercent((doughPx * glyphScale) / TOPPING_BOX_PX, doughPx)
               : toppingFootprintRadiusPercent(activeToppingRankScale(t.ingredientId) * toppingPhaseScale(t.ingredientId, resultCompact), doughPx);
         const own = placeTopping(pieceLayout, t.x, t.y, reach);
         if (!t.trail || t.trail.length < 2) return [t.id, own] as const;
@@ -1363,7 +1368,7 @@ export function PizzaStage({
         return [t.id, { home: own.home, halves: [...crossed] }] as const;
       }),
     );
-  }, [pieceLayout, pizza.toppings, doughPx, eggplantGlyphPx, resultCompact]);
+  }, [pieceLayout, pizza.toppings, doughPx, resultCompact]);
   /** Toppings drawn in one piece: those whose centre is in it whole, plus the sliced part of any
    *  topping that straddles into it. With no `piece` (uncut pizza) every topping, whole. */
   // FINISH D2-1: pieces placed after the bake (`stage === "post"`) are drawn by `PostBakePiece`, apart from the pre-bake
