@@ -213,3 +213,23 @@ describe("the dough is measured again when the stage becomes the RESULT's (#514)
     expect(copiesOf(container, "basil-1")).toBe(1);
   });
 });
+
+it("scales placed eggplant to the dough diameter and carries the larger drawing across a RESULT cut", () => {
+  const state = withTopping(baked(), [{ id: "eggplant-1", ingredientId: "eggplant", x: DOUGH_CENTER, y: DOUGH_CENTER + 18 }]);
+  const unbaked = { ...state, pizza: { ...state.pizza, bakeResult: null } };
+
+  const sliceDiameter = (container: HTMLElement) => {
+    const wrapper = container.querySelector<HTMLElement>('[data-topping-id="eggplant-1"] .ingredient-piece-visual__emoji')!;
+    const skin = wrapper.querySelectorAll('[data-part="skin"]')[1];
+    return parseFloat(wrapper.style.fontSize) * (2 * Number(skin.getAttribute("r")) + Number(skin.getAttribute("stroke-width"))) / 64;
+  };
+
+  atDoughWidth(290);
+  const { container, rerender } = render(stage(unbaked, [], false));
+  expect(sliceDiameter(container)).toBeCloseTo(58);
+
+  atDoughWidth(DOUGH_PX);
+  rerender(stage(state, [through(0)], true));
+  expect(sliceDiameter(container)).toBeCloseTo(DOUGH_PX / 5);
+  expect(copiesOf(container, "eggplant-1")).toBe(1);
+});
