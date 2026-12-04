@@ -33,7 +33,9 @@
 }
 
 .result-panel.result-panel--discovery .result-panel__actions {
-  position: static;
+  position: sticky;
+  bottom: 0;
+  left: auto;
   width: calc(100% + 32px);
   max-width: none;
   transform: none;
@@ -1274,12 +1276,13 @@
   }
 
   .game-screen:has(> .result-panel--discovery) > .pizza-stage--result {
-    --discovery-hero-size: min(48vw, clamp(96px, calc(100dvh - 485px), 176px));
+    --discovery-short-height: calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+    --discovery-hero-size: min(48vw, clamp(96px, calc(var(--discovery-short-height) - 465px), 176px));
     padding: 2px 16px 2px;
   }
 
   .game-screen:has(> .result-panel--discovery-has-event) > .pizza-stage--result {
-    --discovery-hero-size: min(44vw, clamp(88px, calc(100dvh - 517px), 152px));
+    --discovery-hero-size: min(44vw, clamp(88px, calc(var(--discovery-short-height) - 497px), 152px));
   }
 
   .result-panel.result-panel--discovery .discovered-banner--new-pizza {
