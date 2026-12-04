@@ -26,8 +26,8 @@ const PLACED_VISUALS: ReadonlyMap<string, ComponentType> = new Map<string, Compo
 
 /** The placed drawing for an ingredient id as an element, or `null` when none is registered (the caller then draws its usual representation). */
 export function renderPlacedVisual(ingredientId: string, bakeHeat?: number): ReactElement | null {
+  if (ingredientId === "egg") return createElement<{ bakeHeat?: number }>(EggSunnySideUp, { bakeHeat });
   const Visual = PLACED_VISUALS.get(ingredientId);
-  if (Visual === EggSunnySideUp) return createElement(EggSunnySideUp, { bakeHeat });
   return Visual ? createElement(Visual) : null;
 }
 
