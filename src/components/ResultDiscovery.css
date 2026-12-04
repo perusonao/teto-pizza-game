@@ -7,29 +7,23 @@
    Keep the hero prominent and recover height from the supporting rows. */
 
 .game-screen:has(> .result-panel--discovery) > .pizza-stage--result {
+  --discovery-hero-size: min(64vw, 250px);
   padding: 4px 16px 8px;
 }
 
+/* Keep room for the additional event row and grow the hero when the safe areas permit. */
 .game-screen:has(> .result-panel--discovery-has-event) > .pizza-stage--result {
+  --discovery-hero-size: min(53vw, clamp(192px, calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 640px), 204px));
   padding: 4px 16px 4px;
 }
 
 /* Keep height scoped to round/square pizzas so oval dough retains its aspect ratio. */
 .game-screen:has(> .result-panel--discovery) > .pizza-stage--result .pizza-dough {
-  width: min(64vw, 250px);
+  width: var(--discovery-hero-size);
 }
 
 .game-screen:has(> .result-panel--discovery) > .pizza-stage--result .pizza-dough:not(.pizza-dough--oval) {
-  height: min(64vw, 250px);
-}
-
-/* Reserve room for an additional promotion or material arrival row. */
-.game-screen:has(> .result-panel--discovery-has-event) > .pizza-stage--result .pizza-dough {
-  width: min(50vw, 192px);
-}
-
-.game-screen:has(> .result-panel--discovery-has-event) > .pizza-stage--result .pizza-dough:not(.pizza-dough--oval) {
-  height: min(50vw, 192px);
+  height: var(--discovery-hero-size);
 }
 
 .result-panel.result-panel--discovery {
@@ -292,27 +286,13 @@
 /* Narrow viewport (360x800): fit <= 762px with zero overflow and gap <= 96px. */
 @media (max-width: 365px) {
   .game-screen:has(> .result-panel--discovery) > .pizza-stage--result {
+    --discovery-hero-size: min(61vw, 219px);
     padding: 4px 16px 6px;
   }
 
   .game-screen:has(> .result-panel--discovery-has-event) > .pizza-stage--result {
+    --discovery-hero-size: min(50vw, 180px);
     padding: 4px 16px 3px;
-  }
-
-  .game-screen:has(> .result-panel--discovery) > .pizza-stage--result .pizza-dough {
-    width: min(61vw, 219px);
-  }
-
-  .game-screen:has(> .result-panel--discovery) > .pizza-stage--result .pizza-dough:not(.pizza-dough--oval) {
-    height: min(61vw, 219px);
-  }
-
-  .game-screen:has(> .result-panel--discovery-has-event) > .pizza-stage--result .pizza-dough {
-    width: min(50vw, 180px);
-  }
-
-  .game-screen:has(> .result-panel--discovery-has-event) > .pizza-stage--result .pizza-dough:not(.pizza-dough--oval) {
-    height: min(50vw, 180px);
   }
 
   .result-panel.result-panel--discovery .discovered-banner__stamp {
@@ -1044,27 +1024,13 @@
 @media (max-height: 760px) {
   /* ---------- S1: NEW MENU ---------- */
   .game-screen:has(> .result-panel--discovery) > .pizza-stage--result {
+    --discovery-hero-size: min(52vw, 192px);
     padding: 2px 16px 4px;
   }
 
   .game-screen:has(> .result-panel--discovery-has-event) > .pizza-stage--result {
+    --discovery-hero-size: min(48vw, 176px);
     padding: 2px 16px 2px;
-  }
-
-  .game-screen:has(> .result-panel--discovery) > .pizza-stage--result .pizza-dough {
-    width: min(52vw, 192px);
-  }
-
-  .game-screen:has(> .result-panel--discovery) > .pizza-stage--result .pizza-dough:not(.pizza-dough--oval) {
-    height: min(52vw, 192px);
-  }
-
-  .game-screen:has(> .result-panel--discovery-has-event) > .pizza-stage--result .pizza-dough {
-    width: min(48vw, 176px);
-  }
-
-  .game-screen:has(> .result-panel--discovery-has-event) > .pizza-stage--result .pizza-dough:not(.pizza-dough--oval) {
-    height: min(48vw, 176px);
   }
 
   .result-panel.result-panel--discovery .discovered-banner--new-pizza {
@@ -1295,24 +1261,25 @@
   }
 
   /* ---------- S1: NEW MENU ---------- */
+  .result-panel.result-panel--discovery .result-panel__actions {
+    flex-direction: row;
+    align-items: stretch;
+  }
+
+  .result-panel.result-panel--discovery .result-panel__actions .cta-button {
+    flex: 1;
+    min-width: 0;
+    padding-inline: 8px;
+    font-size: 14px;
+  }
+
   .game-screen:has(> .result-panel--discovery) > .pizza-stage--result {
+    --discovery-hero-size: min(48vw, clamp(96px, calc(100dvh - 485px), 176px));
     padding: 2px 16px 2px;
   }
 
-  .game-screen:has(> .result-panel--discovery) > .pizza-stage--result .pizza-dough {
-    width: min(48vw, clamp(96px, calc(100dvh - 485px), 176px));
-  }
-
-  .game-screen:has(> .result-panel--discovery) > .pizza-stage--result .pizza-dough:not(.pizza-dough--oval) {
-    height: min(48vw, clamp(96px, calc(100dvh - 485px), 176px));
-  }
-
-  .game-screen:has(> .result-panel--discovery-has-event) > .pizza-stage--result .pizza-dough {
-    width: min(44vw, clamp(88px, calc(100dvh - 517px), 152px));
-  }
-
-  .game-screen:has(> .result-panel--discovery-has-event) > .pizza-stage--result .pizza-dough:not(.pizza-dough--oval) {
-    height: min(44vw, clamp(88px, calc(100dvh - 517px), 152px));
+  .game-screen:has(> .result-panel--discovery-has-event) > .pizza-stage--result {
+    --discovery-hero-size: min(44vw, clamp(88px, calc(100dvh - 517px), 152px));
   }
 
   .result-panel.result-panel--discovery .discovered-banner--new-pizza {
