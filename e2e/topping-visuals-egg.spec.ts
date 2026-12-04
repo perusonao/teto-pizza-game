@@ -1,4 +1,4 @@
-import { test, expect, type Page } from "@playwright/test";
+import { test, expect, type Locator, type Page } from "@playwright/test";
 import { bakeToTarget, completeDoughStep, cutThreeLines, paintSauceRing, tapDoughPercent } from "./gestures";
 import { legacyProgressionUrl } from "./support/legacyProgression";
 
@@ -8,6 +8,18 @@ import { legacyProgressionUrl } from "./support/legacyProgression";
  * 390x844 and 360x800; the visual judgement (does it read as a fried-style egg at RESULT size, distinct from melted mozzarella) is the Owner's iPhone HV.
  */
 const EGG_EMOJI = "\u{1F95A}";
+
+async function expectWhiteProportion(egg: Locator) {
+  const ratio = await egg.locator('[data-egg-part="white"]').evaluate((element) => {
+    const white = element as SVGPathElement;
+    const glyphWidth = parseFloat(getComputedStyle(white.ownerSVGElement!).width);
+    const doughWidth = white.closest(".pizza-dough")!.getBoundingClientRect().width;
+    const outerWidth = white.getBBox().width + Number(white.getAttribute("stroke-width"));
+    return (glyphWidth * outerWidth) / (64 * doughWidth);
+  });
+  expect(ratio).toBeGreaterThanOrEqual(0.25);
+  expect(ratio).toBeLessThanOrEqual(0.30);
+}
 
 async function startBismarck(page: Page) {
   const chain = ["margherita", "funghi", "marinara", "bismarck"];
@@ -57,8 +69,7 @@ test.describe("Topping Visuals 2.0 PR-P0-Egg: egg placed drawing (bismarck)", ()
     await expect(placed).toHaveCount(1);
     await expect(placed).toBeVisible();
     await expect(page.locator(".pizza-topping--egg")).not.toContainText(EGG_EMOJI);
-    const box = await placed.boundingBox();
-    expect(box!.width).toBeGreaterThanOrEqual(18);
+    await expectWhiteProportion(placed);
     await expect(page.getByRole("button", { name: /たまご/ }).first().locator("svg")).toHaveCount(0);
 
     await bakeToTarget(page, { start: 45, end: 85 }); // bismarck's own bakeTarget (src/data/recipes.ts)
@@ -70,8 +81,7 @@ test.describe("Topping Visuals 2.0 PR-P0-Egg: egg placed drawing (bismarck)", ()
 
     const baked = page.locator('.pizza-topping--egg svg[data-ingredient-visual="egg-sunny-side-up"]');
     await expect(baked.first()).toBeVisible();
-    const bakedBox = await baked.first().boundingBox();
-    expect(bakedBox!.width).toBeGreaterThanOrEqual(18);
+    await expectWhiteProportion(baked.first());
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
     expect(overflow).toBeLessThanOrEqual(0);
   });

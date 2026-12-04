@@ -1,12 +1,11 @@
 /**
  * Topping Visuals 2.0 PR-P0-Egg (Issue #824, design: docs/reports/TETO_TOPPING-VISUALS-2_Fresh-Audit.md §3): the egg as it lies on the pizza -- ONE sunny-side-up
  * egg, not the shell-on raw egg emoji. A single connected, asymmetric, softly wavy white with a round yolk set off-centre: never several round blobs that could read
- * as cheese. This is a PLACED-only drawing: the tray chip, drag preview, inventory, Dex / recipe-card thumbnail and Reference keep the existing selection
- * representation (`surface="selection"` in IngredientPieceVisual).
+ * as cheese. Cooking references also use this drawing. The tray chip, drag preview, inventory and Dex / recipe card retain the selection representation.
  *
- * Colour: the yolk is a vivid orange-yellow body / rim with a dark orange outline so it still jumps out at the ~24 CSS px RESULT size; the white is a clean,
+ * Colour: the yolk is a vivid orange-yellow body / rim with a dark orange outline so it still jumps out at the smaller RESULT size; the white is a clean,
  * blue-leaning white -- hue-separated from mozzarella's warm cream -- with a cooler edge band and a thin, lightly browned edge so its border still reads on top of
- * melted cheese. Stage 1 of the design (PizzaStage unchanged): the bake look is the existing topping wrapper's roast filter (`toppingPieceStyle`), and this palette
+ * melted cheese. The bake look uses the existing topping wrapper's roast filter (`toppingPieceStyle`), and this palette
  * is chosen so that filter neither dulls the yolk nor yellows the white.
  *
  * Self-contained, Style Lock V2 shaped: 64x64 viewBox, 1em, aria-hidden, no `id` / gradient / `defs` / url references, no state props. The contact shadow comes from

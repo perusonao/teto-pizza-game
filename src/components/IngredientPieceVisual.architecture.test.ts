@@ -4,21 +4,17 @@ import path from "node:path";
 import { placedVisualIds } from "./placedVisuals/registry";
 import { getIngredient } from "../data/ingredients";
 
-/**
- * Topping Visuals 2.0 (#824 PR-1, Owner Q2/Q3): pins WHERE `IngredientPieceVisual` is invoked and with which `surface`. The default is `"placed"`, so a
- * selection / Reference call site that forgot `surface="selection"` would silently switch to the placed drawing. Counting is by JSX invocation (the
- * seven direct call sites; the three Reference views reach `PizzaVisualPieces.tsx` through `renderPizzaVisualPieces`, so that one line is their boundary).
- */
+/** The shared reference renderer opts into on-pizza art. Identification surfaces explicitly opt into selection art. */
 const COMPONENTS = path.resolve(__dirname);
 
-/** file (relative to src/components) -> the `surface` each of its invocations must carry ("placed" = none passed, the default). */
-const EXPECTED: Readonly<Record<string, readonly ("selection" | "placed")[]>> = {
+/** file (relative to src/components) -> the `surface` each of its invocations must carry (null = default placed surface). */
+const EXPECTED: Readonly<Record<string, readonly ("selection" | "placed" | null)[]>> = {
   "IngredientTray.tsx": ["selection", "selection"], // tray chip + drag preview
   "InventoryOverlay.tsx": ["selection"],
   "PizzaThumbnail.tsx": ["selection"], // recipe card / Dex thumbnail
-  "PizzaVisualPieces.tsx": ["selection"], // the shared Reference boundary (Q3)
-  "PizzaStage.tsx": ["placed"], // the player's own pizza
-  "PostBakePiece.tsx": ["placed"], // POST_BAKE pieces
+  "PizzaVisualPieces.tsx": ["placed"], // the shared cooking reference boundary
+  "PizzaStage.tsx": [null], // the player's own pizza
+  "PostBakePiece.tsx": [null], // POST_BAKE pieces
 };
 
 function sourceFiles(dir: string): string[] {
@@ -50,7 +46,8 @@ describe("IngredientPieceVisual call sites", () => {
     const calls = found.get(file) ?? [];
     expect(calls).toHaveLength(surfaces.length);
     calls.forEach((call, index) => {
-      if (surfaces[index] === "selection") expect(call).toContain('surface="selection"');
+      const surface = surfaces[index];
+      if (surface) expect(call).toContain(`surface="${surface}"`);
       else expect(call).not.toContain("surface=");
     });
   });
