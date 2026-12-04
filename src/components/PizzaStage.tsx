@@ -91,6 +91,7 @@ import { pizzaIngredientListItems } from "./pizzaIngredientList";
 // Scale the placed SVG box with the pizza in PREPARE, CUT and RESULT.
 const DOUGH_SCALED_GLYPHS: ReadonlyMap<string, number> = new Map([
   ["egg", 0.34], // The white spans about 85% of the viewBox with its outline, so it covers about 29% of the pizza.
+  ["basil", 0.26], // Leaf tip-to-base lengths occupy about 60–74% of the glyph box.
   ["eggplant", 0.2 * (64 / 42.4)], // The larger slice (with outline) spans 42.4 viewBox units.
 ]);
 

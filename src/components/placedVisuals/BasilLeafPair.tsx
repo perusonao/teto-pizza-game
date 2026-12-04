@@ -7,7 +7,7 @@ export function BasilLeafPair() {
       viewBox="0 0 64 64"
       width="1em"
       height="1em"
-      style={{ width: "1.3em", height: "1.3em" }}
+      style={{ width: "var(--basil-glyph-width, 1em)", height: "auto" }}
       aria-hidden="true"
       focusable="false"
     >
