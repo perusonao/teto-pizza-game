@@ -4,11 +4,10 @@ import { BaseSequencer, type TestSpecification, type Vitest } from "vitest/node"
 /**
  * Approximate isolated wall-clock cost, in milliseconds.
  *
- * Snapshot source: PR #933 CI run 46238079764 (2026-11-29), all three Ubuntu
- * Vitest shard job logs. It is the calibration run after the initial PR #932
- * measurement exposed the stale table. The table records every suite at or
- * above 5,000 ms, plus the previously weighted suites so drift remains visible
- * even when one drops below that threshold. `scripts/ci/vitest-duration-report.mjs`
+ * Snapshot source: median of the three-shard Ubuntu logs from successful CI
+ * runs 47146273719, 47160611480, 47160742262, 47160875054, and 47161639722.
+ * Values are rounded to the nearest second. The table retains previously
+ * weighted suites and includes newly measured suites at or above five seconds. `scripts/ci/vitest-duration-report.mjs`
  * parses the same reporter lines and compares a future run with this snapshot.
  *
  * Exact values need not be perfect: LPT only needs the large files to be
@@ -16,42 +15,43 @@ import { BaseSequencer, type TestSpecification, type Vitest } from "vitest/node"
  * small, non-zero weight and remain evenly spread.
  */
 export const DURATION_WEIGHTS_MS: Readonly<Record<string, number>> = Object.freeze({
-  "src/logic/researchAttempt.sim.sweepFull.test.ts": 868_705,
-  "src/logic/researchAttempt.sim.sweepOne.test.ts": 662_766,
-  "src/logic/researchAttempt.replayAudit.test.ts": 637_093,
-  "src/logic/researchAttempt.sim.test.ts": 510_079,
-  "src/logic/researchAttempt.sim.mainOne.test.ts": 423_073,
-  "src/logic/discovery/deductionGuard.gate.test.ts": 175_664,
-  "src/logic/discovery/deductionProduction.gate.test.ts": 122_755,
-  "src/state/gameReducer.selectableHint.test.ts": 84_756,
-  "src/state/gameReducer.hint5.test.ts": 74_505,
-  "src/logic/discoveryHintEconomy.sim.test.ts": 73_470,
-  "src/data/staged/stagedWhatIf.research.test.ts": 48_302,
-  "src/components/DexOverlay.discovery.test.tsx": 34_785,
-  "src/screens/PizzaSelectScreen.test.tsx": 34_229,
-  "src/components/ShopOverlay.test.tsx": 25_879,
-  "src/state/gameReducer.deductionHint.test.ts": 23_863,
-  "src/components/HintSheet.test.tsx": 22_986,
-  "src/logic/discovery/hint5Production.gate.test.ts": 21_954,
-  "src/state/resultNearMiss.p2.test.ts": 18_993,
-  "src/logic/w1Reachability.test.ts": 15_952,
-  "src/App.test.tsx": 14_934,
-  "src/logic/discovery/deductionGuard.timing.test.ts": 14_782,
-  "src/logic/cheesePool.test.ts": 12_147,
-  "src/components/DexOverlay.hint.test.tsx": 10_505,
-  "src/App.cookingTimingBackground.test.tsx": 8_140,
-  "src/dev/DiscoveryProgressionInspector.test.tsx": 6_992,
-  "src/components/HintSheet.hint5.test.tsx": 6_819,
-  "src/App.hintSheet.test.tsx": 6_349,
-  "src/components/DexOverlay.silhouette.test.tsx": 6_152,
-  "src/state/finalizeRound.test.ts": 5_777,
-  "src/data/expansionBatch22.test.ts": 5_471,
-  "src/logic/hint5Economy.sim.test.ts": 5_426,
-  "src/preview/lcHandPreview.bundle.gate.test.ts": 5_242,
-  "src/data/staged/stagedWhatIf.research19.test.ts": 4_822,
-  "src/devtools/StateEditor.test.tsx": 3_882,
-  "src/data/expansionBatch23b.test.ts": 3_718,
-  "src/state/gameReducer.dinner.test.ts": 2_896,
+  "src/logic/researchAttempt.sim.sweepFull.test.ts": 735_000,
+  "src/logic/researchAttempt.sim.sweepOne.test.ts": 806_000,
+  "src/logic/researchAttempt.replayAudit.test.ts": 645_000,
+  "src/logic/researchAttempt.sim.test.ts": 425_000,
+  "src/logic/researchAttempt.sim.mainOne.test.ts": 481_000,
+  "src/logic/discovery/deductionGuard.gate.test.ts": 200_000,
+  "src/logic/discovery/deductionProduction.gate.test.ts": 103_000,
+  "src/state/gameReducer.selectableHint.test.ts": 47_000,
+  "src/state/gameReducer.hint5.test.ts": 45_000,
+  "src/logic/discoveryHintEconomy.sim.test.ts": 55_000,
+  "src/data/staged/stagedWhatIf.research.test.ts": 45_000,
+  "src/components/DexOverlay.discovery.test.tsx": 28_000,
+  "src/screens/PizzaSelectScreen.test.tsx": 32_000,
+  "src/components/ShopOverlay.test.tsx": 18_000,
+  "src/state/gameReducer.deductionHint.test.ts": 22_000,
+  "src/components/HintSheet.test.tsx": 24_000,
+  "src/logic/discovery/hint5Production.gate.test.ts": 11_000,
+  "src/state/resultNearMiss.p2.test.ts": 15_000,
+  "src/logic/w1Reachability.test.ts": 11_000,
+  "src/App.test.tsx": 11_000,
+  "src/logic/discovery/deductionGuard.timing.test.ts": 6_000,
+  "src/logic/cheesePool.test.ts": 9_000,
+  "src/components/DexOverlay.hint.test.tsx": 6_000,
+  "src/App.cookingTimingBackground.test.tsx": 8_000,
+  "src/dev/DiscoveryProgressionInspector.test.tsx": 6_000,
+  "src/components/HintSheet.hint5.test.tsx": 6_000,
+  "src/App.hintSheet.test.tsx": 5_000,
+  "src/components/DexOverlay.silhouette.test.tsx": 3_000,
+  "src/state/finalizeRound.test.ts": 3_000,
+  "src/data/expansionBatch22.test.ts": 4_000,
+  "src/logic/hint5Economy.sim.test.ts": 4_000,
+  "src/preview/lcHandPreview.bundle.gate.test.ts": 5_000,
+  "src/data/staged/stagedWhatIf.research19.test.ts": 4_000,
+  "src/devtools/StateEditor.test.tsx": 3_000,
+  "src/data/expansionBatch23b.test.ts": 3_000,
+  "src/state/gameReducer.dinner.test.ts": 2_000,
+  "src/logic/dough2/doughModel.test.ts": 7_000,
 });
 
 export const DEFAULT_SPEC_WEIGHT_MS = 1_000;
@@ -140,5 +140,26 @@ export default class DurationShardSequencer extends BaseSequencer {
       return { id: `${spec.project.name}:${path}`, path, value: spec };
     });
     return partitionDurationShards(items, count)[index - 1].items.map((item) => item.value);
+  }
+
+  async sort(specs: TestSpecification[]): Promise<TestSpecification[]> {
+    const ordered = await super.sort(specs);
+    if (!process.env.CI || this.ctx.config.shard?.count !== 3) return ordered;
+
+    // Vitest falls back to file size on a fresh runner. A small source file can
+    // contain a long simulation, leaving a worker running after its peer is idle.
+    // Prioritize the measured long-running suites within their Node project.
+    const root = this.ctx.config.root;
+    const priority = new Map<TestSpecification, number>();
+    for (const spec of ordered) {
+      if (spec.project.name !== "node") continue;
+      const weight = durationWeight(relative(root, spec.moduleId));
+      if (weight >= 300_000) priority.set(spec, weight);
+    }
+
+    const longSuites = [...priority.keys()].sort((a, b) => priority.get(b)! - priority.get(a)!);
+    const otherNodeSuites = ordered.filter((spec) => spec.project.name === "node" && !priority.has(spec));
+    const nodeSuites = [...longSuites, ...otherNodeSuites].values();
+    return ordered.map((spec) => spec.project.name === "node" ? nodeSuites.next().value! : spec);
   }
 }
