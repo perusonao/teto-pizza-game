@@ -1,16 +1,3 @@
-/**
- * Topping Visuals 2.0 (Issue #824, funghi / mushroom): sliced champignon mushrooms as they lie on the pizza -- two
- * overlapping T-shaped cross-section slices in cream-to-beige with a tan-brown cap skin rim and distinct warm-brown
- * gill pockets flanking each stem, instead of the red polka-dot toadstool emoji.
- *
- * This is a PLACED-only drawing: the tray chip, drag preview, inventory, Shop, Dex / recipe-card thumbnail and
- * Reference keep the existing selection representation (`iconVisual: "button-mushrooms"` / `surface="selection"` in
- * IngredientPieceVisual). `ingredients.ts` is untouched (no `pieceVisual` is added to `mushroom`).
- *
- * Self-contained, Style Lock V2 shaped: 64x64 viewBox, 1em, aria-hidden, no `id` / gradient / `defs` / url
- * references, no state props. Contact shadow and bake roast tint come from `.ingredient-piece-visual__emoji` and
- * PizzaStage's existing `toppingPieceStyle`. PROVISIONAL art: Owner-HV item (iPhone Safari).
- */
 import { MUSHROOM_PALETTE, MUSHROOM_SLICES, type MushroomSlicePlacement } from "./mushroomSlicesData";
 
 /** Canonical T-shaped champignon slice silhouette centered at (0, 0), spanning ~[-20..20] x [-17..18]. */
@@ -31,7 +18,11 @@ const GILL_RIGHT_D =
 const GILL_LINES_D =
   "M -13.8 0.6 L -9.4 -4.4 M -11.2 1.3 L -8 -3.2 M 13.8 0.6 L 9.4 -4.4 M 11.2 1.3 L 8 -3.2";
 
-/** Soft cream highlight along the upper cut flesh and a light beige grain line down the stem. */
+/** Offset the cut face only along its lower edge to show the thickness of the slice. */
+const CUT_EDGE_D =
+  "M -18.8 0.4 C -16.2 3.2 -11.2 2.8 -7.5 1.2 C -7.5 6.8 -8.4 12.2 -7.4 15.6 C -6.7 17.5 -4 18 0 18 C 4 18 6.7 17.5 7.4 15.6 C 8.4 12.2 7.5 6.8 7.5 1.2 C 11.2 2.8 16.2 3.2 18.8 0.4 C 19.1 4.7 14.3 7.2 10.5 5.9 C 10.5 11.5 11.4 17.7 8.3 19.4 C 5.2 21.7 -5.3 21.5 -8.5 19.7 C -11.3 17.9 -10.3 11.2 -10.2 6 C -14 7.5 -19.4 5.2 -18.8 0.4 Z";
+
+/** Highlights bring out the grain of the cut surface. */
 const FLESH_HIGHLIGHT_D = "M -8.4 -7.6 C -3.4 -10 3.4 -10 8.4 -7.6";
 const STEM_SHADE_D = "M -1.8 4.4 C -2 8.4 -1.6 11.8 -1 14.6";
 
@@ -42,6 +33,14 @@ function Slice({ slice }: { slice: MushroomSlicePlacement }) {
       data-mushroom-slice={slice.id}
       transform={`translate(${slice.cx} ${slice.cy}) rotate(${slice.angle}) scale(${slice.scale})`}
     >
+      <path
+        data-mushroom-part="cut-edge"
+        d={CUT_EDGE_D}
+        fill={MUSHROOM_PALETTE.cutEdge[tone]}
+        stroke={MUSHROOM_PALETTE.outline[tone]}
+        strokeWidth="1.5"
+        strokeLinejoin="round"
+      />
       <path data-mushroom-part="flesh" d={SLICE_OUTLINE_D} fill={MUSHROOM_PALETTE.flesh[tone]} />
       <path data-mushroom-part="cap-skin" d={CAP_SKIN_D} fill={MUSHROOM_PALETTE.capSkin[tone]} />
       <path data-mushroom-part="gill-left" d={GILL_LEFT_D} fill={MUSHROOM_PALETTE.gill[tone]} />
@@ -90,6 +89,7 @@ export function MushroomSlices() {
       viewBox="0 0 64 64"
       width="1em"
       height="1em"
+      style={{ width: "var(--mushroom-glyph-width, 1em)", height: "auto" }}
       aria-hidden="true"
       focusable="false"
     >

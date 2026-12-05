@@ -34,6 +34,21 @@ test.describe("Topping Visuals 2.0 (#824 funghi): mushroom placed drawing", () =
   test("chip keeps button-mushrooms icon; placed mushrooms draw mushroom-slices SVG and survive bake -> RESULT", async ({ page }) => {
     test.setTimeout(90_000);
     await startFunghi(page);
+    const reference = page.getByRole("button", { name: /の見本を拡大表示/ });
+    const referenceGlyph = reference.locator('svg[data-ingredient-visual="mushroom-slices"]');
+    await expect(referenceGlyph).toHaveCount(3);
+    const thumbnailRatio = await referenceGlyph.first().evaluate(
+      (svg) => parseFloat(getComputedStyle(svg).width) / svg.closest(".reference-thumbnail")!.clientWidth,
+    );
+    await reference.click();
+    const dialog = page.getByRole("dialog", { name: /の見本/ });
+    const dialogGlyph = dialog.locator('svg[data-ingredient-visual="mushroom-slices"]');
+    await expect(dialogGlyph).toHaveCount(3);
+    const dialogRatio = await dialogGlyph.first().evaluate((svg) =>
+      parseFloat(getComputedStyle(svg).width)
+      / svg.closest(".reference-mini-pizza, .player-reference-mini-pizza")!.clientWidth
+    );
+    await dialog.getByRole("button", { name: /閉じる/ }).click();
     await completeDoughStep(page);
     await page.getByRole("button", { name: /次へ/ }).click();
     await page.getByRole("button", { name: /トマトソース/ }).click();
@@ -60,9 +75,12 @@ test.describe("Topping Visuals 2.0 (#824 funghi): mushroom placed drawing", () =
     await expect(placed).toHaveCount(3);
     await expect(placed.first()).toBeVisible();
     await expect(page.locator(".pizza-topping--mushroom").first()).not.toContainText(MUSHROOM_EMOJI);
-    const box = await placed.first().boundingBox();
-    expect(box!.width).toBeGreaterThanOrEqual(18);
-    expect(box!.height).toBeGreaterThanOrEqual(18);
+    const doughRatio = () => placed.first().evaluate((svg) =>
+      parseFloat(getComputedStyle(svg).width) / svg.closest(".pizza-dough")!.getBoundingClientRect().width
+    );
+    await expect.poll(doughRatio).toBeCloseTo(0.265, 2);
+    expect(thumbnailRatio).toBeCloseTo(0.265, 2);
+    expect(dialogRatio).toBeCloseTo(0.265, 2);
 
     // Tray chip still shows `button-mushrooms` after placing.
     await expect(page.getByRole("button", { name: /マッシュルーム/ }).first().locator('svg[data-ingredient-visual="button-mushrooms"]')).toHaveCount(1);
@@ -76,8 +94,7 @@ test.describe("Topping Visuals 2.0 (#824 funghi): mushroom placed drawing", () =
 
     const baked = page.locator('.pizza-topping--mushroom svg[data-ingredient-visual="mushroom-slices"]');
     await expect(baked.first()).toBeVisible();
-    const bakedBox = await baked.first().boundingBox();
-    expect(bakedBox!.width).toBeGreaterThanOrEqual(16);
+    await expect.poll(doughRatio).toBeCloseTo(0.265, 2);
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
     expect(overflow).toBeLessThanOrEqual(0);
   });
