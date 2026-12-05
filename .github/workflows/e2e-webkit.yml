@@ -80,8 +80,8 @@ permissions:
 
 jobs:
   classify:
-    # Pinned (2026-11-10): `ubuntu-latest` moved to Ubuntu 26.04, where Playwright 1.56.1 cannot install its browsers and the apt process checks of
-    # scripts/ci/test-webkit-ci.sh fail. Move this pin only together with a Playwright version that supports the newer image.
+    # Keep the runner image fixed while upgrading Playwright so the browser and
+    # apt process tests keep using the same Ubuntu release.
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     permissions:
@@ -203,7 +203,7 @@ jobs:
           bash scripts/ci/install-with-retry.sh
           --status-file "$INSTALL_STATUS_FILE" --timeout 360 --attempts 2 --apt-tuning
           --apt-cache-dir "$HOME/apt-archives"
-          -- npx playwright install --with-deps webkit
+          -- npx playwright install --with-deps webkit --no-progress
 
       - name: Save apt .deb cache (main push, cache miss only)
         if: ${{ github.event_name == 'push' && steps.apt-cache.outputs.cache-hit != 'true' }}
@@ -215,11 +215,11 @@ jobs:
 
       # Evidence for the Result Report's "actual WebKit execution proof" requirement -- a green
       # job alone doesn't prove WebKit launched (it could have silently no-opped). This prints
-      # the resolved Playwright version and the actual installed WebKit revision directory.
+      # the resolved Playwright version and the installed browser revisions and paths.
       - name: Browser installation proof
         run: |
           npx playwright --version
-          find ~/.cache/ms-playwright -maxdepth 1 -type d -iname 'webkit-*'
+          npx playwright install --list
 
       # The coverage contract: this project's FULL selection (no --shard), i.e. every spec in
       # e2e/. WebKit Gate checks that the shards together executed exactly this list.
@@ -341,7 +341,7 @@ jobs:
           bash scripts/ci/install-with-retry.sh
           --status-file "$INSTALL_STATUS_FILE" --timeout 240 --attempts 2 --apt-tuning
           --apt-cache-dir "$HOME/apt-archives"
-          -- npx playwright install --with-deps chromium
+          -- npx playwright install --with-deps chromium --no-progress
 
       - name: Save apt .deb cache (Chromium; main push, cache miss only)
         if: ${{ github.event_name == 'push' && steps.apt-cache.outputs.cache-hit != 'true' }}
@@ -354,7 +354,7 @@ jobs:
       - name: Browser installation proof
         run: |
           npx playwright --version
-          find ~/.cache/ms-playwright -maxdepth 1 -type d -iname 'chromium-*'
+          npx playwright install --list
 
       - name: List full selection (layout-chromium)
         env:
