@@ -3,7 +3,9 @@ import { BaconStrips } from "./BaconStrips";
 import { BasilLeafPair } from "./BasilLeafPair";
 import { EggplantGlyph } from "../eggplantGlyph/EggplantGlyph";
 import { EggSunnySideUp } from "./EggSunnySideUp";
+import { GarlicSlices } from "./GarlicSlices";
 import { MushroomSlices } from "./MushroomSlices";
+import { OreganoScatter } from "./OreganoScatter";
 import { ParmigianoSprinkle } from "./ParmigianoSprinkle";
 import { PepperoniSlices } from "./PepperoniSlices";
 import { SPRINKLE_BOX_PX } from "./sprinkleLayout";
@@ -18,6 +20,7 @@ import { SPRINKLE_BOX_PX } from "./sprinkleLayout";
  * Funghi (PR #1000) adds mushroom: sliced champignons instead of the red polka-dot 🍄 emoji.
  * Breakfast-pizza (Cycle 4) adds bacon: cut tanzaku bacon strips instead of the thin 🥓 emoji.
  * Pepperoni (Cycle 7) adds pepperoni: overlapping cupped pepperoni slices instead of the 🔴 emoji.
+ * Marinara (Cycle 8) adds garlic (thin toasted slices instead of 🧄) and oregano (scattered dried flakes instead of the compact mound).
  */
 const PLACED_VISUALS: ReadonlyMap<string, ComponentType> = new Map<string, ComponentType>([
   ["parmigiano", ParmigianoSprinkle],
@@ -27,12 +30,15 @@ const PLACED_VISUALS: ReadonlyMap<string, ComponentType> = new Map<string, Compo
   ["bacon", BaconStrips],
   ["basil", BasilLeafPair],
   ["pepperoni", PepperoniSlices],
+  ["garlic", GarlicSlices],
+  ["oregano", OreganoScatter],
 ]);
 
 /** The placed drawing for an ingredient id as an element, or `null` when none is registered (the caller then draws its usual representation). */
 export function renderPlacedVisual(ingredientId: string, bakeHeat?: number): ReactElement | null {
   if (ingredientId === "egg") return createElement<{ bakeHeat?: number }>(EggSunnySideUp, { bakeHeat });
   if (ingredientId === "pepperoni") return createElement<{ bakeHeat?: number }>(PepperoniSlices, { bakeHeat });
+  if (ingredientId === "garlic") return createElement<{ bakeHeat?: number }>(GarlicSlices, { bakeHeat });
   const Visual = PLACED_VISUALS.get(ingredientId);
   return Visual ? createElement(Visual) : null;
 }

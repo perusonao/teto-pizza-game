@@ -85,7 +85,9 @@ import { buildDragCutPath, buildTracedCutLine } from "../logic/cut/trace";
 import { requiredCutCount } from "../logic/cut/evaluation";
 import type { CutState } from "../logic/cut/state";
 import { computeGuideOpacity } from "../logic/bakeGuideFade";
+import { GARLIC_GLYPH_DIAMETER_RATIO } from "./placedVisuals/garlicSlicesData";
 import { MUSHROOM_GLYPH_DIAMETER_RATIO } from "./placedVisuals/mushroomSlicesData";
+import { OREGANO_GLYPH_DIAMETER_RATIO } from "./placedVisuals/oreganoScatterData";
 import { PEPPERONI_GLYPH_DIAMETER_RATIO } from "./placedVisuals/pepperoniSlicesData";
 import { pizzaIngredientListItems } from "./pizzaIngredientList";
 
@@ -96,6 +98,8 @@ const DOUGH_SCALED_GLYPHS: ReadonlyMap<string, number> = new Map([
   ["basil", 0.26], // Leaf tip-to-base lengths occupy about 60–74% of the glyph box.
   ["mushroom", MUSHROOM_GLYPH_DIAMETER_RATIO],
   ["pepperoni", PEPPERONI_GLYPH_DIAMETER_RATIO],
+  ["garlic", GARLIC_GLYPH_DIAMETER_RATIO],
+  ["oregano", OREGANO_GLYPH_DIAMETER_RATIO],
   ["eggplant", 0.2 * (64 / 42.4)], // The larger slice (with outline) spans 42.4 viewBox units.
 ]);
 
@@ -1617,7 +1621,7 @@ export function PizzaStage({
               const m1Piece = (
                 <IngredientPieceVisual
                   ingredient={ingredient}
-                  bakeHeat={ingredient.id === "egg" || ingredient.id === "pepperoni" ? bakeHeat : undefined}
+                  bakeHeat={ingredient.id === "egg" || ingredient.id === "pepperoni" || ingredient.id === "garlic" ? bakeHeat : undefined}
                   className={preparedLook?.className ?? searLook?.className}
                   style={
                     ingredient.category === "cheese"
