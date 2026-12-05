@@ -38,8 +38,8 @@ interface IngredientPieceVisualProps {
  */
 export function IngredientPieceVisual({ ingredient, bakeHeat, className, style, surface = "placed" }: IngredientPieceVisualProps) {
   const isCheese = ingredient.category === "cheese";
-  // A placed-only drawing (parmigiano sprinkles) never replaces an ingredient's own catalogue `pieceVisual`.
-  const placedVisual = surface === "placed" && !ingredient.pieceVisual ? renderPlacedVisual(ingredient.id, bakeHeat) : null;
+  // On the placed surface, an explicit placedVisuals entry takes precedence so selection art (including catalogue pieceVisuals like oregano's mound icon) stays untouched.
+  const placedVisual = surface === "placed" ? renderPlacedVisual(ingredient.id, bakeHeat) : null;
 
   // A cheese WITHOUT a dedicated `pieceVisual` (un-migrated, mozzarella included) keeps its CSS physical shape.
   if (isCheese && !ingredient.pieceVisual && !placedVisual) {

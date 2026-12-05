@@ -522,4 +522,91 @@ describe("Topping Visuals 2.0 (#824 pepperoni): the pepperoni placed drawing", (
   });
 });
 
+describe("Topping Visuals 2.0 (#824 marinara): garlic and oregano placed drawings", () => {
+  const garlic = () => {
+    const ingredient = getIngredient("garlic");
+    if (!ingredient) throw new Error("Missing garlic fixture");
+    return ingredient;
+  };
+  const oregano = () => {
+    const ingredient = getIngredient("oregano");
+    if (!ingredient) throw new Error("Missing oregano fixture");
+    return ingredient;
+  };
 
+  it("placed (default): garlic draws toasted slices SVG and never 🧄; selection keeps 🧄 with no SVG", () => {
+    const { container, rerender } = render(
+      <IngredientPieceVisual
+        ingredient={garlic()}
+        bakeHeat={1}
+        style={{ filter: "brightness(0.97) saturate(1.04) sepia(0.08)" }}
+      />,
+    );
+    const piece = container.firstElementChild as HTMLElement;
+    expect(piece.className).toBe("ingredient-piece-visual__emoji");
+    expect(piece.style.filter).toBe("brightness(0.97) saturate(1.04) sepia(0.08)");
+    const svg = piece.querySelector('svg[data-ingredient-visual="garlic-slices"]');
+    expect(svg).not.toBeNull();
+    expect(svg).toHaveAttribute("data-garlic-bake-state", "toasted");
+    expect(container.textContent).not.toContain("\u{1F9C4}");
+
+    rerender(<IngredientPieceVisual ingredient={garlic()} surface="selection" />);
+    expect(container.querySelector(".ingredient-piece-visual__emoji")?.textContent).toBe("\u{1F9C4}");
+    expect(container.querySelector("svg")).toBeNull();
+  });
+
+  it("placed (default): oregano draws scattered flakes SVG; selection keeps the oregano-flakes mound SVG", () => {
+    const { container, rerender } = render(<IngredientPieceVisual ingredient={oregano()} />);
+    expect(container.querySelector('svg[data-ingredient-visual="oregano-scatter"]')).not.toBeNull();
+    expect(container.querySelector('svg[data-ingredient-visual="oregano-flakes"]')).toBeNull();
+
+    rerender(<IngredientPieceVisual ingredient={oregano()} surface="selection" />);
+    expect(container.querySelector('svg[data-ingredient-visual="oregano-flakes"]')).not.toBeNull();
+    expect(container.querySelector('svg[data-ingredient-visual="oregano-scatter"]')).toBeNull();
+  });
+
+  it("marinara toppings on PizzaStage transition garlic raw -> toasted and keep oregano scattered", () => {
+    const recipe = getRecipe("marinara");
+    if (!recipe) throw new Error("Missing marinara recipe fixture");
+    const pizza = {
+      ...createEmptyPizza(),
+      toppings: [
+        { id: "g1", ingredientId: "garlic", x: 33, y: 41 },
+        { id: "o1", ingredientId: "oregano", x: 38, y: 63 },
+      ],
+    };
+    const commonProps = {
+      pizza,
+      recipe,
+      interactive: false,
+      activeIngredient: garlic(),
+      placement: null,
+      resultRevealed: false,
+      referenceModeEnabled: false,
+      resetToken: 0,
+      makingStepToken: 0,
+      makingStep: "TOPPING" as const,
+      showDoughShape: false,
+      onTap: () => {},
+      onDispenseProgress: () => {},
+      onDispenseCommit: () => {},
+      onDoughStretchProgress: () => {},
+      onDoughStretchCommit: () => {},
+      cutState: createCutState(),
+      onAddCutLine: () => {},
+    };
+    const { container, rerender } = render(<PizzaStage {...commonProps} bakeProgress={null} />);
+    expect(container.querySelector('.pizza-topping--garlic svg[data-ingredient-visual="garlic-slices"]')).toHaveAttribute(
+      "data-garlic-bake-state",
+      "raw",
+    );
+    expect(container.querySelector('.pizza-topping--oregano svg[data-ingredient-visual="oregano-scatter"]')).not.toBeNull();
+
+    rerender(<PizzaStage {...commonProps} bakeProgress={55} />);
+    expect(container.querySelector('.pizza-topping--garlic svg[data-ingredient-visual="garlic-slices"]')).toHaveAttribute(
+      "data-garlic-bake-state",
+      "toasted",
+    );
+    expect(container.querySelector('.pizza-topping--oregano svg[data-ingredient-visual="oregano-scatter"]')).not.toBeNull();
+  });
+});

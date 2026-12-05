@@ -32,3 +32,18 @@
    - License: [CC0 1.0 Universal (Public Domain Dedication)](https://creativecommons.org/publicdomain/zero/1.0/deed.en)
    - Stored resolution: 960×734 JPEG (Wikimedia thumbnail of original 3851×2945)
 
+## Cycle 8: マリナーラピザ (`marinara`)
+
+1. **`marinara-pizza.jpg`**
+   - Subject: Authentic Neapolitan round pizza marinara (`pomodoro, aglio e origano`, Naples) with rich tomato sauce, visibly sliced/halved ivory garlic pieces with lightly toasted edges, and finely scattered dried oregano flakes (no cheese). Used as the primary real-world proportion / color / shape / balance reference for `marinara` (`tomato-sauce`, `garlic`, `oregano`).
+   - Source: [Wikimedia Commons — File:Pizza marinara (Napoli).jpg](https://commons.wikimedia.org/wiki/File:Pizza_marinara_(Napoli).jpg)
+   - Author: Ruthven
+   - License: [CC0 1.0 Universal (Public Domain Dedication)](https://creativecommons.org/publicdomain/zero/1.0/deed.en)
+   - Stored resolution: 960×641 JPEG (Wikimedia thumbnail of original 6016×4016)
+
+2. **`marinara-pizza-classic.jpg`**
+   - Subject: Classic round pizza marinara with evenly spread tomato sauce and loosely scattered dried oregano flakes across the sauce surface (no cheese). Used as a supplementary real-world oregano scatter / sauce balance reference for `marinara`.
+   - Source: [Wikimedia Commons — File:Pizza marinara.jpg](https://commons.wikimedia.org/wiki/File:Pizza_marinara.jpg)
+   - Author: Peter Van den Bossche (LHOON)
+   - License: [CC BY-SA 2.0](https://creativecommons.org/licenses/by-sa/2.0/)
+   - Stored resolution: 960×720 JPEG (Wikimedia thumbnail of original 2848×2136)

@@ -3,7 +3,9 @@ import { getIngredient } from "../data/ingredients";
 import { IngredientPieceVisual } from "./IngredientPieceVisual";
 import { stablePieceRotation } from "../logic/pieceDrag";
 import { activeToppingRankScale } from "../preview/toppingScalePreview";
+import { GARLIC_GLYPH_DIAMETER_RATIO } from "./placedVisuals/garlicSlicesData";
 import { MUSHROOM_GLYPH_DIAMETER_RATIO } from "./placedVisuals/mushroomSlicesData";
+import { OREGANO_GLYPH_DIAMETER_RATIO } from "./placedVisuals/oreganoScatterData";
 import { PEPPERONI_GLYPH_DIAMETER_RATIO } from "./placedVisuals/pepperoniSlicesData";
 
 export interface PizzaVisualPieceGroup {
@@ -77,6 +79,14 @@ export function renderPizzaVisualPieces({
               ...(ingredient.id === "pepperoni" ? {
                 width: `${PEPPERONI_GLYPH_DIAMETER_RATIO * 100}%`,
                 "--pepperoni-glyph-width": "100%",
+              } : {}),
+              ...(ingredient.id === "garlic" ? {
+                width: `${GARLIC_GLYPH_DIAMETER_RATIO * 100}%`,
+                "--garlic-glyph-width": "100%",
+              } : {}),
+              ...(ingredient.id === "oregano" ? {
+                width: `${OREGANO_GLYPH_DIAMETER_RATIO * 100}%`,
+                "--oregano-glyph-width": "100%",
               } : {}),
               ...(ingredient.id === "basil" ? { width: "28%", "--basil-glyph-width": "100%" } : {}),
             } as CSSProperties

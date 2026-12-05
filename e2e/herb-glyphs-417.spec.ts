@@ -19,7 +19,12 @@ const SAVE_KEY = "teto-pizza-save-v1";
 const STARTERS = ["tomato-sauce", "mozzarella", "basil"];
 const ALL_IDS = RECIPES.map((r) => r.id as string);
 const SPOTS: [number, number][] = [[50, 24], [73, 36], [76, 63], [58, 79], [38, 79], [22, 63], [25, 36], [50, 52]];
-const HERBS: [RegExp, string][] = [[/ローズマリー/, "rosemary-sprigs"], [/オレガノ/, "oregano-flakes"], [/ほうれん草/, "spinach-leaves"], [/アーティチョーク/, "artichoke-quarter"]];
+const HERBS: [name: RegExp, selectionVisual: string, placedVisual?: string][] = [
+  [/ローズマリー/, "rosemary-sprigs"],
+  [/オレガノ/, "oregano-flakes", "oregano-scatter"],
+  [/ほうれん草/, "spinach-leaves"],
+  [/アーティチョーク/, "artichoke-quarter"],
+];
 const HERB_STEP = Math.max(...["rosemary", "oregano", "spinach", "artichoke"].map((id) => DISCOVERY_LADDER.steps.findIndex((s) => s.ingredientIds.includes(id)) + 1));
 
 const saveJson = (discovered: readonly string[], owned: readonly string[]) =>
@@ -110,7 +115,9 @@ test.describe("Issue #417: rosemary / oregano / spinach / artichoke draw their d
         await hold(page, 900);
       }
     }
-    for (const [, visual] of HERBS) expect(await page.locator(`.pizza-stage svg.ingredient-glyph--${visual}`).count(), `${visual} pieces`).toBeGreaterThan(0);
+    for (const [, selectionVisual, placedVisual = selectionVisual] of HERBS) {
+      expect(await page.locator(`.pizza-stage svg.ingredient-glyph--${placedVisual}`).count(), `${placedVisual} pieces`).toBeGreaterThan(0);
+    }
     await noOverflow(page, "topped");
     await capture(page, "02-topped", project);
     await hold(page, 2500);
