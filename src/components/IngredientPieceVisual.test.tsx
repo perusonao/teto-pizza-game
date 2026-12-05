@@ -57,16 +57,15 @@ describe("IngredientPieceVisual", () => {
     expect(container.textContent).not.toContain("\u{1F9C0}");
   });
 
-  it("renders the emoji for a non-cheese ingredient (basil)", () => {
+  it("renders two broad basil leaves in the placed topping", () => {
     const basil = getIngredient("basil");
     if (!basil) throw new Error("Missing basil fixture");
 
     const { container } = render(<IngredientPieceVisual ingredient={basil} />);
-
-    expect(container.querySelector(".pizza-cheese")).not.toBeInTheDocument();
-    const emojiSpan = container.querySelector(".ingredient-piece-visual__emoji");
-    expect(emojiSpan).toBeInTheDocument();
-    expect(emojiSpan?.textContent).toBe(basil.emoji);
+    const glyph = container.querySelector('.ingredient-piece-visual__emoji svg[data-ingredient-visual="basil-leaf-pair"]');
+    expect(glyph).toBeInTheDocument();
+    expect(glyph?.querySelectorAll("[data-basil-leaf]")).toHaveLength(2);
+    expect(container).not.toHaveTextContent(basil.emoji);
   });
 });
 
@@ -147,7 +146,7 @@ describe("Topping Visuals 2.0 (#824 PR-1): surface boundary and the parmigiano p
     expect(container.innerHTML).toBe(legacyHtml);
   });
 
-  it.each(["mozzarella", "feta", "basil", "cucumber"])(
+  it.each(["mozzarella", "feta", "cucumber"])(
     "%s (no registered placed drawing) renders identically on both surfaces",
     (id) => {
       const ingredient = getIngredient(id);

@@ -25,7 +25,7 @@ import { preparedPieceVisual } from "../logic/prep/beefDoneness";
 import { searedPieceVisual } from "../logic/sear/sausageSear";
 import { PostBakePiece } from "./PostBakePiece";
 import { activeToppingRankScale } from "../preview/toppingScalePreview";
-import { toppingPhaseScale } from "../preview/resultScalePreview";
+import { RESULT_TOPPING_SCALE, toppingPhaseScale } from "../preview/resultScalePreview";
 import type { Recipe } from "../data/recipes";
 import type { PizzaState, PlacementFeedback, SauceDeposit } from "../state/pizzaState";
 import type { MakingStep } from "../state/gameReducer";
@@ -91,8 +91,17 @@ import { pizzaIngredientListItems } from "./pizzaIngredientList";
 // Scale the placed SVG box with the pizza in PREPARE, CUT and RESULT.
 const DOUGH_SCALED_GLYPHS: ReadonlyMap<string, number> = new Map([
   ["egg", 0.34], // The white spans about 85% of the viewBox with its outline, so it covers about 29% of the pizza.
+  ["basil", 0.26], // Leaf tip-to-base lengths occupy about 60–74% of the glyph box.
   ["eggplant", 0.2 * (64 / 42.4)], // The larger slice (with outline) spans 42.4 viewBox units.
 ]);
+
+function doughScaledGlyph(ingredientId: string, resultCompact: boolean): number | undefined {
+  const scale = DOUGH_SCALED_GLYPHS.get(ingredientId);
+  // Use the real-size basil at the production RESULT setting, while retaining Preview comparisons.
+  return ingredientId === "basil" && resultCompact && scale !== undefined
+    ? scale * (toppingPhaseScale(ingredientId, true) / RESULT_TOPPING_SCALE)
+    : scale;
+}
 
 const DRAG_THRESHOLD_PX = 10;
 /** How far (CSS px) each piece of a cut pizza is nudged away from the centre -- a hair, not an explosion. */
@@ -1171,7 +1180,7 @@ export function PizzaStage({
   // never additive across a class + inline style on the same element -- the inline value used
   // to silently drop it) so toppings keep their visual "pop" through every bake stage.
   const toppingPieceStyle = (ingredient: Ingredient): CSSProperties | undefined => {
-    const glyphScale = DOUGH_SCALED_GLYPHS.get(ingredient.id);
+    const glyphScale = doughScaledGlyph(ingredient.id, resultCompact);
     const size = glyphScale && doughPx > 0 ? { fontSize: doughPx * glyphScale } : undefined;
     if (bakeProgress === null || ingredient.id === "egg") return size;
     const frame = toppingVisualFrame(bakeHeat, ingredient.bakeRoastResistant === true);
@@ -1348,7 +1357,7 @@ export function PizzaStage({
       pizza.toppings.map((t) => {
         // the Canvas mozzarella is drawn wider than a topping's usual reach once melted: reach as far as the pool really extends (#421).
         // Every other topping reaches as far as its own drawing (its size class x the dough's measured width, #479 S3): the circle round it is intersected with each piece's outline
-        const glyphScale = DOUGH_SCALED_GLYPHS.get(t.ingredientId);
+        const glyphScale = doughScaledGlyph(t.ingredientId, resultCompact);
         // the baked white extends past the egg SVG's viewBox; reserve enough reach on both sides of a cut.
         const footprintScale = t.ingredientId === "egg" ? 1.34 : 1;
         const reach =

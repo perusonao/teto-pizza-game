@@ -67,6 +67,8 @@ export function renderPizzaVisualPieces({
               top: `${position.y}%`,
               transform: `translate(-50%, -50%) rotate(${rotationDeg}deg)`,
               "--piece-rank-scale": activeToppingRankScale(group.ingredientId),
+              // Reference positions and sizes share the same percentage coordinate system.
+              ...(ingredient.id === "basil" ? { width: "28%", "--basil-glyph-width": "100%" } : {}),
             } as CSSProperties
           }
         >

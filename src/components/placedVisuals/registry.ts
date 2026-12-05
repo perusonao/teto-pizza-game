@@ -1,5 +1,6 @@
 import { createElement, type ComponentType, type ReactElement } from "react";
 import { BaconStrips } from "./BaconStrips";
+import { BasilLeafPair } from "./BasilLeafPair";
 import { EggplantGlyph } from "../eggplantGlyph/EggplantGlyph";
 import { EggSunnySideUp } from "./EggSunnySideUp";
 import { MushroomSlices } from "./MushroomSlices";
@@ -22,6 +23,7 @@ const PLACED_VISUALS: ReadonlyMap<string, ComponentType> = new Map<string, Compo
   ["egg", EggSunnySideUp],
   ["mushroom", MushroomSlices],
   ["bacon", BaconStrips],
+  ["basil", BasilLeafPair],
 ]);
 
 /** The placed drawing for an ingredient id as an element, or `null` when none is registered (the caller then draws its usual representation). */

@@ -9,7 +9,7 @@ import { ReferencePreview } from "./ReferencePreview";
 /**
  * Issue #32 Phase 1: pins the Margherita Reference popover's visual-consistency fix --
  * mozzarella must render the same physical `.pizza-cheese` piece the player places (not the
- * old standalone 🧀 emoji), basil keeps its shared emoji artwork, and none of this touches the
+ * old standalone 🧀 emoji), basil uses the shared placed artwork, and none of this touches the
  * Reference's piece counts or target coordinates (those remain Scoring 2.0's authoritative
  * fixture, untouched by this phase).
  */
@@ -45,16 +45,14 @@ describe("ReferencePreview visual consistency (Issue #32 Phase 1)", () => {
     expect(mozzarellaPieces).toHaveLength(MARGHERITA_REFERENCE.pieceGroups[0].positions.length);
   });
 
-  it("renders basil using the shared emoji visual primitive", () => {
+  it("renders basil using the shared placed leaves", () => {
     render(<Harness />);
     const dialog = screen.getByRole("dialog");
     const basilPieces = dialog.querySelectorAll(
-      ".reference-mini-pizza__topping--basil .ingredient-piece-visual__emoji",
+      '.reference-mini-pizza__topping--basil svg[data-ingredient-visual="basil-leaf-pair"]',
     );
     expect(basilPieces).toHaveLength(MARGHERITA_REFERENCE.pieceGroups[1].positions.length);
-    for (const piece of basilPieces) {
-      expect(piece.textContent).toBe("\u{1F33F}");
-    }
+    expect(dialog).not.toHaveTextContent("\u{1F33F}");
   });
 
   it("piece counts remain unchanged: mozzarella 3, basil 2", () => {

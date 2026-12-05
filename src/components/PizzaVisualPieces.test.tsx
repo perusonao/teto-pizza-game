@@ -14,6 +14,7 @@ describe("renderPizzaVisualPieces (the shared Reference boundary)", () => {
     ["egg", "egg-sunny-side-up"],
     ["eggplant", "eggplant-slices"],
     ["mushroom", "mushroom-slices"],
+    ["basil", "basil-leaf-pair"],
     ["parmigiano", "parmigiano-shavings"],
   ])("uses placed art in the reference for %s", (ingredientId, glyph) => {
     const { container } = render(
@@ -28,13 +29,13 @@ describe("renderPizzaVisualPieces (the shared Reference boundary)", () => {
     expect(container.querySelectorAll(`svg[data-ingredient-visual="${glyph}"]`)).toHaveLength(2);
   });
 
-  it("is unchanged for an ingredient with no placed drawing (mozzarella, basil)", () => {
+  it("is unchanged for an ingredient with no placed drawing (mozzarella, cucumber)", () => {
     const { container } = render(
       <div>
         {renderPizzaVisualPieces({
           pieceGroups: [
             { ingredientId: "mozzarella", positions: [{ x: 50, y: 50 }] },
-            { ingredientId: "basil", positions: [{ x: 30, y: 30 }] },
+            { ingredientId: "cucumber", positions: [{ x: 30, y: 30 }] },
           ],
           wrapperClassName: (id) => `reference-piece reference-piece--${id}`,
         })}
