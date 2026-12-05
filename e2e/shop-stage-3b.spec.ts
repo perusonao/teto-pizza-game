@@ -197,14 +197,20 @@ test.describe("B案 Phase 3b: a recipe waits for its stage (shop model)", () => 
     const pitzBefore = (await saved(page)).pitzBalance as number;
     await serveMargheritaOrder(page);
     if (STRICT) {
-      await expect(page.getByTestId("result-rank-up")).toContainText("一人前（小さな店）に昇格しました！");
-      const list = page.getByTestId("result-stage-opening");
+      // Issue #956 PR-4 (§3.5): one event-slot line on the order result; what opened is listed (same wording) in the
+      // 「点数の内訳」 modal's お店 section, opened by tapping the line.
+      await expect(page.getByTestId("result-rank-up")).toContainText("一人前（小さな店）に昇格！");
+      await expect(page.getByTestId("result-rank-up")).toContainText(`新メニュー ${NEW_AT_40}品`);
+      await expect(page.getByTestId("result-rank-up")).toContainText("メニュー追加 1品");
+      await noOverflow(page, "RESULT stage opening");
+      await page.getByTestId("result-event-slot").click();
+      const list = page.getByRole("dialog", { name: "点数の内訳" }).locator('[data-breakdown-section="shop"]');
       await expect(list).toContainText(`新しいメニューを開発できるようになった：${NEW_AT_40}品`);
       await expect(list).toContainText("新しい材料が入荷：");
       await expect(list).toContainText("アンチョビ");
       await expect(list).toContainText("メニューに追加：ミートラヴァーズ");
       await expect(list).toContainText("メニュー開発ボーナス +50 Pitz・評判 +3");
-      await noOverflow(page, "RESULT stage opening");
+      await page.getByRole("dialog", { name: "点数の内訳" }).getByRole("button", { name: "閉じる" }).click();
       const s = await saved(page);
       expect(s.shopProgress.menuEntryPaidRecipeIds).toEqual(["meat-lovers"]);
       expect(s.shopProgress.reputation).toBeGreaterThanOrEqual(43);
@@ -246,11 +252,14 @@ test.describe("B案 Phase 3b: a recipe waits for its stage (shop model)", () => 
       shopProgress: { reputation: 209, grantedMenuRecipeIds: [] },
     });
     await serveMargheritaOrder(page);
-    await expect(page.getByTestId("result-rank-up")).toContainText("達人（有名店）に昇格しました！");
-    await expect(page.getByTestId("result-stage-opening")).toContainText(
+    // Issue #956 PR-4 (§3.5): the event-slot line, then the split in the modal's お店 section.
+    await expect(page.getByTestId("result-rank-up")).toContainText("達人（有名店）に昇格！");
+    await noOverflow(page, "RESULT stage 4");
+    await page.getByTestId("result-event-slot").click();
+    await expect(page.getByRole("dialog", { name: "点数の内訳" }).locator('[data-breakdown-section="shop"]')).toContainText(
       "新しいメニューを開発できるようになった：8品／あと4品は材料の入荷待ち（評判275で入荷）",
     );
-    await noOverflow(page, "RESULT stage 4");
+    await page.getByRole("dialog", { name: "点数の内訳" }).getByRole("button", { name: "閉じる" }).click();
     await page.getByTestId("result-reputation").scrollIntoViewIfNeeded();
     await capture(page, "07-result-stage4-split");
     await hold(page, 3500);

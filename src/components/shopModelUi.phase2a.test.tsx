@@ -63,14 +63,15 @@ describe("ResultPanel under the shop model", () => {
     result({ reputationGain: { gained: 3, before: 20, after: 23, chapterBefore: 1, chapterAfter: 1, nextFloor: 40 } });
     expect(screen.getByTestId("result-reputation")).toHaveTextContent("評判 +3");
     expect(screen.queryByText(/次のランクまで/)).not.toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: /点数の内訳/ }));
+    fireEvent.click(screen.getByTestId("score-breakdown-panel-details-btn"));
     expect(screen.getByTestId("pitz-row-reputation")).toHaveTextContent("評判+3（20 → 23）");
   });
 
   it("announces a rank reached (the chapter floor 40 is 一人前)", () => {
     result({ reputationGain: { gained: 5, before: 38, after: 43, chapterBefore: 1, chapterAfter: 2, nextFloor: 110 } });
     expect(screen.getByTestId("result-reputation")).toHaveTextContent("評判 +5");
-    expect(screen.getByTestId("result-rank-up")).toHaveTextContent("一人前（小さな店）に昇格しました！");
+    // Issue #956 PR-4 (design §3.5): the promotion is the event slot's one line, worded as on the menu-development screens.
+    expect(screen.getByTestId("result-rank-up")).toHaveTextContent("一人前（小さな店）に昇格！");
   });
 
   it("「次の注文へ」 is the primary CTA when wired; the retry stays, as secondary", () => {
@@ -78,8 +79,8 @@ describe("ResultPanel under the shop model", () => {
     result({ onNextOrder });
     const next = screen.getByRole("button", { name: /次の注文へ/ });
     expect(next).toHaveClass("cta-button--primary");
-    // Phase 2b (Q7): under the shop model a retry is practice, and its label says so.
-    expect(screen.getByRole("button", { name: "練習でもう一度つくる" })).toHaveClass("cta-button--secondary");
+    // Phase 2b (Q7): under the shop model a retry is practice, and its label says so (Issue #956 PR-4 / O-2 wording).
+    expect(screen.getByRole("button", { name: "🔁 同じピザを練習" })).toHaveClass("cta-button--secondary");
     fireEvent.click(next);
     expect(onNextOrder).toHaveBeenCalledTimes(1);
   });

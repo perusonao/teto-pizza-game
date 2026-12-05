@@ -525,7 +525,8 @@ test.describe("FREE RESULT: real content overflow scrolls .game-screen, never th
     expect(ctaBefore).not.toBeNull();
     expect(ctaBefore!.y + ctaBefore!.height).toBeLessThanOrEqual(vh + 1);
 
-    await page.getByRole("button", { name: /点数の内訳/ }).click();
+    // Issue #956 PR-4: the modal opens from the always-visible 内訳 panel's 「📊 くわしく」.
+    await page.getByTestId("score-breakdown-panel-details-btn").click();
     const dialog = page.getByRole("dialog", { name: "点数の内訳" });
     await expect(dialog).toBeVisible();
     const body = await page.evaluate(() => {

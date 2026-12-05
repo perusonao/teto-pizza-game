@@ -1,4 +1,4 @@
-import { breakdownSection, openScoreBreakdown } from "./support/resultBreakdown";
+import { openScoreBreakdown, scoreBreakdownPanel } from "./support/resultBreakdown";
 import { legacyProgressionUrl } from "./support/legacyProgression";
 import { test, expect, type Page } from "@playwright/test";
 import {
@@ -80,17 +80,16 @@ test.describe("Issue #215 Completion Gate partial-quantity", () => {
     await expect(page.locator(".result-panel--failed")).toHaveCount(0);
     expect(await starCount(page, ".result-panel__stars")).toBeLessThanOrEqual(4);
     await expect(page.getByTestId("result-pitz")).toContainText("Pitz");
-    // P10: the quantity line explains the 総合 score, so it sits in the 総合 section of the 「点数の内訳」.
-    const breakdown = await openScoreBreakdown(page);
-    await expect(breakdownSection(breakdown, "total").locator(".score-breakdown__note")).toHaveText(
+    // P10: the quantity line explains the 総合 score, so it sits under the 総合 bars -- Issue #956 PR-4: in the always-visible
+    // 「点数の内訳」 panel on the result itself.
+    await expect(scoreBreakdownPanel(page).getByTestId("score-breakdown-panel-notes")).toHaveText(
       "モッツァレラがお手本より少なめ（2個／お手本3個）",
     );
-    await breakdown.getByRole("button", { name: "閉じる" }).click();
     await expectNoHorizontalOverflow(page, "RESULT 2/3");
     const save = await page.evaluate(() => JSON.parse(localStorage.getItem("teto-pizza-save-v1")!));
     expect(save.dex.find((e: { recipeId: string }) => e.recipeId === "margherita").timesMade).toBe(2);
 
-    await page.getByRole("button", { name: "もう一度つくる" }).click();
+    await page.getByRole("button", { name: "🔁 同じピザを練習" }).click();
     await playMargherita(page, 0);
     await expect(page.locator(".result-panel__failed-reason")).toHaveText("モッツァレラが入っていません");
     await expect(page.locator(".result-panel__quantity-note")).toHaveCount(0);

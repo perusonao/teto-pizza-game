@@ -1,0 +1,170 @@
+/* Issue #956 PR-4: the order (注文) / practice result, aligned with the menu-development screens of PR-1..3.
+   Own stylesheet (App.css is a hot file), imported from ResultPanel.tsx. Every selector is scoped to
+   `.result-panel.result-panel--service`, so the menu-development screens (S1 / S2 / S3 / known / failed) are untouched.
+
+   Height budget (design §4.1 / §4.2; measured in e2e/issue-956-pr4-order-result.spec.ts at 390x844 and 360x800):
+   no `.game-screen` overflow, content bottom <= CTA bar top - 8, gap to the CTA bar <= 96px, panel <= 172px. */
+
+/* The CTA bar is two rows now (「次の注文へ」 + the two practice buttons side by side; a practice result: two stacked
+   buttons) -- 122px measured in Chromium, + 8px slack, the same reserve as the menu-development screens. */
+.result-panel.result-panel--service {
+  --result-action-bar-reserve: 130px;
+}
+
+.result-panel.result-panel--service .result-panel__secondary-row {
+  display: flex;
+  flex-direction: row;
+  align-items: stretch;
+  gap: 8px;
+  width: 100%;
+}
+
+.result-panel.result-panel--service .result-panel__secondary-btn {
+  flex: 1 1 0;
+  min-width: 0;
+  min-height: 44px;
+  padding: 8px 6px;
+  font-size: 14px;
+  white-space: nowrap;
+}
+
+.result-panel.result-panel--service .result-chip--research {
+  background: #e8f4fd;
+  box-shadow: inset 0 0 0 1.5px #7bb4dc;
+  color: #1f547a;
+}
+
+/* §3.5 event slot: one promotion line, at most 2 lines (<= 48px). When the promotion brought new materials, the existing
+   「お店へ」 shortcut sits beside it on the same row (the modal itself has no Shop button). */
+.result-panel.result-panel--service .result-event-row {
+  display: flex;
+  align-items: stretch;
+  gap: 6px;
+  width: 100%;
+  max-width: 350px;
+}
+
+.result-panel.result-panel--service .result-event-row__shop {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 38px;
+  padding: 0 10px;
+  border: 1.5px solid #e0a93a;
+  border-radius: 12px;
+  background: #fff4df;
+  color: #6b4226;
+  font-family: inherit;
+  font-size: 12.5px;
+  font-weight: 800;
+  white-space: nowrap;
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.result-panel.result-panel--service .result-event-row__shop:focus-visible {
+  outline: 2px solid #c0712a;
+  outline-offset: 2px;
+}
+
+.result-panel.result-panel--service .result-event-slot {
+  margin: 0;
+  flex: 1 1 auto;
+  min-width: 0;
+  width: 100%;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  min-height: 38px;
+  padding: 4px 12px;
+  border-radius: 12px;
+  font-family: inherit;
+  font-size: 12.5px;
+  font-weight: 700;
+  line-height: 1.3;
+  text-align: left;
+}
+
+.result-panel.result-panel--service .result-event-slot--promotion {
+  background: #fff7db;
+  border: 1.5px solid #ebba3b;
+  color: #6b3d12;
+}
+
+.result-panel.result-panel--service .result-event-slot--material {
+  background: #eef7e8;
+  border: 1.5px solid #96c47e;
+  color: #2f5720;
+}
+
+.result-panel.result-panel--service .result-event-slot--action {
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.result-panel.result-panel--service .result-event-slot--action:active {
+  filter: brightness(0.96);
+}
+
+.result-panel.result-panel--service .result-event-slot--action:focus-visible {
+  outline: 2px solid #c0712a;
+  outline-offset: 2px;
+}
+
+.result-panel.result-panel--service .result-event-slot__text {
+  margin: 0;
+  flex: 1 1 auto;
+  min-width: 0;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+}
+
+.result-panel.result-panel--service .result-event-slot__chevron {
+  flex-shrink: 0;
+  font-size: 16px;
+  font-weight: 800;
+  line-height: 1;
+  color: currentColor;
+  opacity: 0.8;
+}
+
+.result-panel.result-panel--service .score-breakdown-panel {
+  max-width: 350px;
+  padding: 7px 12px;
+}
+
+.result-panel.result-panel--service .score-breakdown-panel__header {
+  margin-bottom: 4px;
+}
+
+.result-panel.result-panel--service .score-breakdown-panel__rows {
+  gap: 4px;
+}
+
+/* §4.2: the height left over once the panel is on screen goes to the pizza (the visual anchor), not to a blank band above
+   the buttons. Measured (Chromium): with the 196px default the no-event order screen left 146px (390x844) / 106px (360x800)
+   above the CTA bar. The hero grows with the viewport height up to 250px (the S1 cap) and is never wider than 64vw;
+   on a short viewport it shrinks instead, so the screen still fits. With an event line it keeps the default 196px. */
+.game-screen:has(> .result-panel--service) > .pizza-stage--result {
+  --service-hero-size: min(64vw, clamp(140px, calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 580px), 250px));
+}
+
+.game-screen:has(> .result-panel--service-has-event) > .pizza-stage--result {
+  --service-hero-size: min(58vw, clamp(120px, calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 604px), 196px));
+}
+
+/* Height only for round / square dough, so an oval dough keeps its aspect ratio (same rule as S1). */
+.game-screen:has(> .result-panel--service) > .pizza-stage--result .pizza-dough {
+  width: var(--service-hero-size);
+}
+
+.game-screen:has(> .result-panel--service) > .pizza-stage--result .pizza-dough:not(.pizza-dough--oval) {
+  height: var(--service-hero-size);
+}

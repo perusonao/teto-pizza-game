@@ -86,6 +86,13 @@ describe("RESULT: identified before its stage opens", () => {
   });
 });
 
+// Issue #956 PR-4 (design §3.5): on the order result the promotion is one event-slot line (「…に昇格！ 新メニュー N品・入荷 N品」);
+// tapping it opens the 「点数の内訳」 modal, whose お店 section lists what the stage opened, with the same wording as before.
+function openShopSection(): HTMLElement {
+  fireEvent.click(screen.getByTestId("result-event-slot"));
+  return screen.getByRole("dialog", { name: "点数の内訳" }).querySelector('[data-breakdown-section="shop"]') as HTMLElement;
+}
+
 describe("RESULT: the promotion banner lists what the stage opened", () => {
   const gain = { gained: 5, before: 38, after: 43, chapterBefore: 1, chapterAfter: 2, nextFloor: 110 };
 
@@ -107,16 +114,19 @@ describe("RESULT: the promotion banner lists what the stage opened", () => {
       materialUnlockNotice: { ingredientIds: ["anchovy", "tuna"], namesJa: ["アンチョビ", "ツナ"], messageJa: "" } as never,
       onOpenShop: vi.fn(),
     });
-    expect(screen.getByTestId("result-rank-up")).toHaveTextContent("一人前（小さな店）に昇格しました！");
-    const list = screen.getByTestId("result-stage-opening");
+    expect(screen.getByTestId("result-rank-up")).toHaveTextContent("一人前（小さな店）に昇格！ 新メニュー 11品・入荷 2品・メニュー追加 1品");
+    // The Shop CTA stays on the main screen, beside the event line.
+    expect(screen.getByRole("button", { name: /お店へ/ })).toBeInTheDocument();
+    expect(screen.queryByText(/アンチョビ/)).toBeNull();
+    const list = openShopSection();
+    expect(list).toHaveTextContent("一人前（小さな店）に昇格");
     expect(list).toHaveTextContent("新しいメニューを開発できるようになった：11品");
     expect(list).not.toHaveTextContent("入荷待ち");
     expect(list).toHaveTextContent("新しい材料が入荷：アンチョビ・ツナ");
     expect(list).toHaveTextContent("メニューに追加：ミートラヴァーズ");
     expect(list).toHaveTextContent("メニュー開発ボーナス +50 Pitz・評判 +3");
-    // The materials are listed once (in the banner); the Shop CTA stays.
+    // The materials are listed once (in the modal's お店 section).
     expect(screen.getAllByText(/アンチョビ/)).toHaveLength(1);
-    expect(screen.getByRole("button", { name: /お店へ/ })).toBeInTheDocument();
     // The entry bonus is part of this round's Pitz.
     expect(screen.getByTestId("result-pitz")).toHaveTextContent("+150 Pitz");
   });
@@ -128,8 +138,8 @@ describe("RESULT: the promotion banner lists what the stage opened", () => {
     expect(view.waitingRecipeCount).toBe(4);
     expect(view.waitingArrivalReputations).toEqual([275]);
     result({ reputationGain: g4, onNextOrder: vi.fn(), stageOpening: view });
-    expect(screen.getByTestId("result-rank-up")).toHaveTextContent("達人（有名店）に昇格しました！");
-    expect(screen.getByTestId("result-stage-opening")).toHaveTextContent(
+    expect(screen.getByTestId("result-rank-up")).toHaveTextContent("達人（有名店）に昇格！ 新メニュー 8品");
+    expect(openShopSection()).toHaveTextContent(
       "新しいメニューを開発できるようになった：8品／あと4品は材料の入荷待ち（評判275で入荷）",
     );
   });
@@ -157,8 +167,10 @@ describe("RESULT: the promotion banner lists what the stage opened", () => {
     const g = { gained: 3, before: 13, after: 16, chapterBefore: 1, chapterAfter: 1, nextFloor: 40 };
     expect(stageOpeningView(g, dexOf("margherita"), [], [])).toBeNull();
     result({ reputationGain: g, onNextOrder: vi.fn(), stageOpening: null });
-    expect(screen.getByTestId("result-rank-up")).toHaveTextContent("駆け出し（屋台）に昇格しました！");
+    expect(screen.getByTestId("result-rank-up")).toHaveTextContent("駆け出し（屋台）に昇格！");
     expect(screen.queryByTestId("result-stage-opening")).toBeNull();
+    // Nothing opened: the line is not a button (there is no お店 section to open).
+    expect(screen.getByTestId("result-event-slot").tagName).toBe("P");
   });
 
   it("reputation 275 (stage 4's second-half materials) is no stage opening: the ordinary material notice", () => {

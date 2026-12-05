@@ -62,10 +62,16 @@ function baseProps() {
   };
 }
 
-/** P10: the score / CUT / reward / timing details now live in the 「点数の内訳」 modal (closed by default). */
+/** P10: the CUT / reward / timing details live in the 「点数の内訳」 modal (closed by default). Issue #956 PR-4: the modal opens
+ *  from the always-visible panel's 「📊 くわしく」, and its 総合 section moved onto the main screen (the panel). */
 function openBreakdown(): HTMLElement {
-  fireEvent.click(screen.getByRole("button", { name: /点数の内訳/ }));
+  fireEvent.click(screen.getByTestId("score-breakdown-panel-details-btn"));
   return screen.getByRole("dialog", { name: "点数の内訳" });
+}
+
+/** Issue #956 PR-4 (O-8): the 4-axis 総合 bars are on the main screen, always visible. */
+function breakdownPanel(): HTMLElement {
+  return screen.getByTestId("score-breakdown-panel");
 }
 
 function rewardRow(dialog: HTMLElement, key: string): HTMLElement {
@@ -87,24 +93,27 @@ describe("ResultPanel", () => {
 
   it("renders a ソース (Sauce) feedback row when sauceScore is available", () => {
     render(<ResultPanel {...baseProps()} sauceScore={42} />);
-    const dialog = openBreakdown();
-    expect(within(dialog).getByText("ソース")).toBeInTheDocument();
-    expect(dialog.querySelector('[data-bar="sauce"] .score-bar__value')).toHaveTextContent("42");
+    const panel = breakdownPanel();
+    expect(within(panel).getByText("ソース")).toBeInTheDocument();
+    expect(within(panel).getByTestId("score-breakdown-value-sauce")).toHaveTextContent("42");
   });
 
   it("omits the ソース row rather than fabricating a number when sauceScore is null", () => {
     render(<ResultPanel {...baseProps()} sauceScore={null} />);
-    const dialog = openBreakdown();
-    expect(within(dialog).queryByText("ソース")).not.toBeInTheDocument();
+    expect(within(breakdownPanel()).queryByText("ソース")).not.toBeInTheDocument();
+    expect(breakdownPanel().querySelector('[data-bar="sauce"]')).toBeNull();
+    // ... and nothing else on the screen brings it back (the modal's 総合 section is the panel now).
+    expect(screen.queryByText("ソース")).not.toBeInTheDocument();
   });
 
-  it("P10: renders the 具材の数/並べ方/焼き axes alongside ソース in the 内訳 modal, closed by default", () => {
+  it("P10 / Issue #956 PR-4: renders the 具材の数/並べ方/焼き axes alongside ソース in the always-visible panel; the modal stays closed", () => {
     render(<ResultPanel {...baseProps()} sauceScore={42} />);
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
-    const dialog = openBreakdown();
-    expect(within(dialog).getByText("具材の数")).toBeInTheDocument();
-    expect(within(dialog).getByText("並べ方")).toBeInTheDocument();
-    expect(within(dialog).getByText("焼き")).toBeInTheDocument();
+    const panel = breakdownPanel();
+    expect(within(panel).getByText("具材の数")).toBeInTheDocument();
+    expect(within(panel).getByText("並べ方")).toBeInTheDocument();
+    expect(within(panel).getByText("焼き")).toBeInTheDocument();
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   });
 
   it("renders the headline total/stars from score, unaffected by sauceScore", () => {
@@ -583,7 +592,7 @@ describe("ResultPanel", () => {
 });
 
 describe("ResultPanel: Issue #215 quantity line and near-miss copy", () => {
-  it("shows the quantity note (in the 総合 section of the 内訳) when one is given", () => {
+  it("shows the quantity note (under the 総合 bars of the always-visible panel) when one is given", () => {
     render(
       <ResultPanel
         {...baseProps()}
@@ -592,9 +601,11 @@ describe("ResultPanel: Issue #215 quantity line and near-miss copy", () => {
       />,
     );
     expect(screen.getAllByText("82点").length).toBeGreaterThan(0);
-    // P10: the quantity note explains the 総合 score, so it sits under the 総合 bars in the 内訳.
-    const total = openBreakdown().querySelector('[data-breakdown-section="total"]') as HTMLElement;
-    expect(within(total).getByText("マッシュルームがお手本より少なめ（2個／お手本3個）")).toBeVisible();
+    // P10: the quantity note explains the 総合 score, so it sits under the 総合 bars -- Issue #956 PR-4: in the always-visible
+    // panel (its last line), not behind a tap.
+    expect(within(breakdownPanel()).getByTestId("score-breakdown-panel-notes")).toHaveTextContent(
+      "マッシュルームがお手本より少なめ（2個／お手本3個）",
+    );
   });
 
   it("renders no quantity note when omitted", () => {

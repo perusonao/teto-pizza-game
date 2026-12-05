@@ -58,8 +58,9 @@ describe("RESULT of a practice round (Q7)", () => {
     expect(screen.getByTestId("result-practice")).toHaveTextContent("練習なので、Pitz・評判は入りません");
     expect(screen.queryByTestId("result-reputation")).toBeNull();
     expect(screen.queryByRole("button", { name: /次の注文へ/ })).toBeNull();
-    expect(screen.getByRole("button", { name: "もう一度練習する" })).toHaveClass("cta-button--primary");
-    expect(screen.getByRole("button", { name: "メニューから選んで練習する" })).toBeInTheDocument();
+    // Issue #956 PR-4 (O-2): the practice buttons are told apart by their verb.
+    expect(screen.getByRole("button", { name: "🔁 同じピザを練習" })).toHaveClass("cta-button--primary");
+    expect(screen.getByRole("button", { name: "📋 ほかのピザを練習" })).toBeInTheDocument();
   });
 
   it("an order's RESULT has no practice line; its retry is labelled as practice", () => {
@@ -67,15 +68,15 @@ describe("RESULT of a practice round (Q7)", () => {
     expect(screen.queryByTestId("result-practice")).toBeNull();
     expect(screen.getByTestId("result-reputation")).toHaveTextContent("評判 +3");
     expect(screen.getByRole("button", { name: /次の注文へ/ })).toHaveClass("cta-button--primary");
-    expect(screen.getByRole("button", { name: "練習でもう一度つくる" })).toHaveClass("cta-button--secondary");
+    expect(screen.getByRole("button", { name: "🔁 同じピザを練習" })).toHaveClass("cta-button--secondary");
   });
 });
 
 describe("the rank ladder replaces the chapter on RESULT", () => {
   it.each([
-    [{ gained: 3, before: 13, after: 16, chapterBefore: 1, chapterAfter: 1, nextFloor: 40 }, "駆け出し（屋台）に昇格しました！"],
-    [{ gained: 8, before: 105, after: 113, chapterBefore: 2, chapterAfter: 3, nextFloor: 210 }, "職人（人気店）に昇格しました！"],
-    [{ gained: 8, before: 335, after: 343, chapterBefore: 4, chapterAfter: 5, nextFloor: null }, "匠（伝説の店）に昇格しました！"],
+    [{ gained: 3, before: 13, after: 16, chapterBefore: 1, chapterAfter: 1, nextFloor: 40 }, "駆け出し（屋台）に昇格！"],
+    [{ gained: 8, before: 105, after: 113, chapterBefore: 2, chapterAfter: 3, nextFloor: 210 }, "職人（人気店）に昇格！"],
+    [{ gained: 8, before: 335, after: 343, chapterBefore: 4, chapterAfter: 5, nextFloor: null }, "匠（伝説の店）に昇格！"],
   ])("a promotion is announced by title (%#)", (gain, text) => {
     result({ reputationGain: gain, onNextOrder: vi.fn() });
     expect(screen.getByTestId("result-rank-up")).toHaveTextContent(text);

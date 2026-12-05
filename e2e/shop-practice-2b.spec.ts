@@ -90,7 +90,9 @@ test.describe("B案 Phase 2b: Pizza Select is practice (shop model)", () => {
     await expect(page.getByTestId("result-practice")).toContainText("練習なので、Pitz・評判は入りません");
     await expect(page.getByTestId("result-reputation")).toHaveCount(0);
     await expect(page.getByRole("button", { name: /次の注文へ/ })).toHaveCount(0);
-    await expect(page.getByRole("button", { name: "もう一度練習する" })).toBeVisible();
+    // Issue #956 PR-4 (O-2): the practice buttons are told apart by their verb.
+    await expect(page.getByRole("button", { name: "🔁 同じピザを練習" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "📋 ほかのピザを練習" })).toBeVisible();
     expect(await saved(page)).toEqual({ pitzBalance: 100, reputation: 20 });
 
     // the order: HOME -> 「注文を受ける」 pays Pitz and reputation as in Phase 2a

@@ -278,8 +278,9 @@ describe("ResultPanel: 条件の達成／未達と条件ボーナスの行", () 
   });
 
   // P10: the condition result is the 条件ボーナス row of the 「点数の内訳」 modal's 報酬 section; the main screen shows the total.
+  // Issue #956 PR-4: the modal opens from the always-visible 内訳 panel's 「📊 くわしく」.
   const openBreakdown = () => {
-    fireEvent.click(screen.getByRole("button", { name: /点数の内訳/ }));
+    fireEvent.click(screen.getByTestId("score-breakdown-panel-details-btn"));
     return screen.getByRole("dialog", { name: "点数の内訳" });
   };
 

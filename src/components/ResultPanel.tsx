@@ -34,6 +34,7 @@ import { ScoreBreakdownPanel } from "./ScoreBreakdownPanel";
 import { identifiedAwaitingCopy, type StageOpeningView } from "../logic/progression/shopStageView";
 import type { MenuEntryNotice } from "../state/gameReducer";
 import "./ResultDiscovery.css";
+import "./ResultService.css";
 
 interface ResultPanelProps {
   /** Completion Gate Phase 1: when this is `{ status: "FAILED" }`, every prop below except
@@ -198,6 +199,20 @@ interface ResultPanelProps {
 
 const MAX_STARS = 5;
 
+/** Issue #956 PR-4 (Owner O-2): the order / practice result's practice buttons (shop model; wording only). */
+export const ORDER_RETRY_PRACTICE_LABEL_JA = "\u{1F501} 同じピザを練習";
+export const ORDER_OTHER_PRACTICE_LABEL_JA = "\u{1F4CB} ほかのピザを練習";
+
+/** Issue #956 §3.5: the one-line summary of what a promotion opened (「新メニュー 3品・入荷 2品」). Details stay in the modal. */
+function promotionSummaryParts(stageOpening: StageOpeningView | null): string[] {
+  if (!stageOpening) return [];
+  const parts: string[] = [];
+  if (stageOpening.newRecipeCount > 0) parts.push(`新メニュー ${stageOpening.newRecipeCount}品`);
+  if (stageOpening.materialNamesJa.length > 0) parts.push(`入荷 ${stageOpening.materialNamesJa.length}品`);
+  if (stageOpening.enteredRecipeNamesJa.length > 0) parts.push(`メニュー追加 ${stageOpening.enteredRecipeNamesJa.length}品`);
+  return parts;
+}
+
 /** #346 S4: the Research ORIGINAL lead. One string for every original kind; says only that no new recipe was found. */
 export const RESEARCH_ORIGINAL_LEAD_COPY = "まだ新しいレシピは見つかっていません";
 
@@ -324,14 +339,14 @@ export function ResultPanel({
   // B案 Phase 2b: a practice RESULT never offers the next order (Q7). Under the shop model a retry and Pizza Select are practice,
   // so their labels say so; the legacy labels are unchanged.
   const onNextOrder = practice ? undefined : onNextOrderProp;
+  // Issue #956 PR-4 (Owner O-2, design §7.1 case X): the two practice buttons are told apart by their verb --
+  // 「同じピザを練習」 / 「ほかのピザを練習」. Wording only: each button still calls the same handler as before.
   const retryLabel = freeCook
     ? "もう一度試す"
-    : practice
-      ? "もう一度練習する"
-      : onNextOrder
-        ? "練習でもう一度つくる"
-        : "もう一度つくる";
-  const backLabel = freeCook ? "レシピを選んで作る" : SHOP_COPY_ACTIVE ? "メニューから選んで練習する" : "別のピザを作る";
+    : practice || onNextOrder
+      ? ORDER_RETRY_PRACTICE_LABEL_JA
+      : "もう一度つくる";
+  const backLabel = freeCook ? "レシピを選んで作る" : SHOP_COPY_ACTIVE ? ORDER_OTHER_PRACTICE_LABEL_JA : "別のピザを作る";
   const actions = (
     <div className="action-row action-row--column result-panel__actions">
       {!freeCook && onNextOrder && (
@@ -704,12 +719,22 @@ export function ResultPanel({
   }
 
   // P10 (UI review §5.4, Owner-approved direction 2026-11-29): the order / practice result (and legacy's guided result,
-  // which shares the common parts) is one screen without scrolling -- small Teto + one bubble line, the big ★ + total, a
-  // chip row (評判 / Pitz), the small bake badge with the cooking time beside it, NEW BEST! only when it was set, then the
-  // CTAs. Every detail (score axes, CUT, reward math, condition bonus, step times) lives in the 「点数の内訳」 modal. The
-  // free-cook (menu development) result below is untouched (PR #930's state). Display only: no number is recomputed.
+  // which shares the common parts) is one screen without scrolling. Every detail (CUT, reward math, condition bonus, step
+  // times, what a promotion opened) lives in the 「点数の内訳」 modal. Display only: no number is recomputed.
+  //
+  // Issue #956 PR-4 (Owner O-2 / O-8 / O-10, design §6 / §7.1 / §3.5): aligned with the menu-development screens (PR-1..3) --
+  // small Teto + one bubble line -> ★ + total -> one chip row -> the bake badge (+ cooking time) -> NEW BEST! -> at most one
+  // event-slot line (promotion > material arrival; its details are in the modal's お店 section) -> the always-visible 4-axis
+  // 「点数の内訳」 panel (2.0 labels, 「各 100 点満点」; its 「📊 くわしく」 opens the modal without the duplicate 総合 section) ->
+  // the fixed CTA bar: 「次の注文へ」 on its own row, the two practice buttons side by side below it.
   if (!freeCook) {
     const serviceMenuEntryBonusPitz = menuEntries?.bonusPitz ?? 0;
+    const reputationShown = !practice && reputationGain && reputationGain.gained > 0 ? reputationGain : null;
+    const promotedRank =
+      reputationShown !== null && rankForReputation(reputationShown.after).level > rankForReputation(reputationShown.before).level
+        ? rankForReputation(reputationShown.after)
+        : null;
+    const promotedRankLabelJa = promotedRank ? rankLabel(promotedRank) : null;
     const breakdownInput = {
       score,
       sauceScore,
@@ -719,21 +744,44 @@ export function ResultPanel({
       efficiencyCredit,
       orderCredit,
       reputationGain: practice ? null : reputationGain,
+      researchPointGain,
+      researchPointNoteJa: RESEARCH_POINTS_COPY.usable,
       stepTimingRows,
       menuEntryBonusPitz: serviceMenuEntryBonusPitz,
       discoveryBonusLabelJa: shopCopy("初回発見ボーナス", "メニュー開発ボーナス"),
+      stageOpening: promotedRank ? stageOpening : null,
+      menuEntries: promotedRank ? menuEntries : null,
+      promotedRankLabelJa,
     };
     const sections = buildResultBreakdownSections(breakdownInput);
+    const totalBreakdown = sections.find((s) => s.id === "total") ?? null;
+    // §6.1: the panel shows 総合 on screen, so the modal leaves that section out (filtered by id only).
+    const modalSections = sections.filter((s) => s.id !== "total");
+    const hasShopSection = modalSections.some((s) => s.id === "shop");
     const servicePitz = practice ? null : resultTotalPitz(breakdownInput);
-    const reputationShown = !practice && reputationGain && reputationGain.gained > 0 ? reputationGain : null;
-    const promoted =
-      reputationShown !== null && rankForReputation(reputationShown.after).level > rankForReputation(reputationShown.before).level;
     const shownTimeMs = efficiencyCredit?.cookingTimeMs ?? cookingTimeMs;
     // Owner 2026-11-30: an order with a board condition says met / missed on the main screen too (a small chip; the
     // condition bonus row itself stays in the 内訳). No condition, practice, special order: no chip.
     const conditionChip = !practice && orderCredit?.condition ? orderCredit : null;
+
+    // §3.5: one event at most -- a promotion first, else a material arrival (legacy's discovery ladder).
+    const promotionParts = promotedRank ? promotionSummaryParts(stageOpening) : [];
+    const showPromotionEvent = promotedRankLabelJa !== null;
+    const showMaterialEvent = !showPromotionEvent && materialUnlockNotice !== null;
+    const promotionMaterialShopCta =
+      showPromotionEvent && !!onOpenShop && materialUnlockNotice !== null && (stageOpening?.materialNamesJa.length ?? 0) > 0;
+
+    const panelClasses = [
+      "result-panel",
+      "result-panel--service",
+      onNextOrder ? "" : "result-panel--service-no-next",
+      showPromotionEvent || showMaterialEvent ? "result-panel--service-has-event" : "",
+    ]
+      .filter(Boolean)
+      .join(" ");
+
     return (
-      <div className="result-panel result-panel--service" data-testid="result-service">
+      <div className={panelClasses} data-testid="result-service">
         <TechniqueReveal techniqueIds={techniqueReveal} />
         <ResultTetoLine textJa={headingJa} />
         <ResultStarsScore stars={score.stars} total={score.total} />
@@ -744,7 +792,7 @@ export function ResultPanel({
             <p className="result-practice__sub">Pitz と評判は「注文を受ける」から入ります</p>
           </div>
         ) : (
-          (reputationShown || servicePitz !== null || conditionChip) && (
+          (reputationShown || servicePitz !== null || conditionChip || researchPointGain) && (
             <div className="result-chips" data-testid="result-chips">
               {reputationShown && (
                 <p className="result-chip result-chip--reputation" data-testid="result-reputation" aria-live="polite">
@@ -765,6 +813,11 @@ export function ResultPanel({
                   <span aria-hidden="true">{"\u{1F3AF}"}</span> {conditionChip.conditionMet ? "条件達成" : "条件 未達"}
                 </p>
               )}
+              {researchPointGain && (
+                <p className="result-chip result-chip--research" data-testid="result-research-points" aria-live="polite">
+                  <span aria-hidden="true">{RESEARCH_POINTS_COPY.icon}</span> 研究 <strong>+{researchPointGain.earned}</strong>
+                </p>
+              )}
             </div>
           )
         )}
@@ -779,62 +832,45 @@ export function ResultPanel({
           </p>
         )}
 
-        {/* B案 Phase 2b / 3b: a promotion is an event of its own -- it stays on the main screen with what it opened. */}
-        {promoted && reputationShown && (
-          <div className="result-reputation result-reputation--promotion">
-            <p className="result-reputation__chapter-up" data-testid="result-rank-up">
-              {"\u{1F389}"} {rankLabel(rankForReputation(reputationShown.after))}に昇格しました！
-            </p>
-            {stageOpening && (
-              <ul className="result-stage-opening" data-testid="result-stage-opening">
-                {(stageOpening.newRecipeCount > 0 || stageOpening.waitingRecipeCount > 0) && (
-                  <li className="result-stage-opening__item" data-stage-opening="recipes">
-                    {"\u{1F355}"} 新しいメニューを開発できるようになった：<strong>{stageOpening.newRecipeCount}品</strong>
-                    {stageOpening.waitingRecipeCount > 0 && (
-                      <span className="result-stage-opening__waiting" data-stage-opening="waiting">
-                        ／あと<strong>{stageOpening.waitingRecipeCount}品</strong>は材料の入荷待ち
-                        {stageOpening.waitingArrivalReputations.length > 0 &&
-                          `（評判${stageOpening.waitingArrivalReputations.join("・")}で入荷）`}
-                      </span>
-                    )}
-                  </li>
-                )}
-                {stageOpening.materialNamesJa.length > 0 && (
-                  <li className="result-stage-opening__item" data-stage-opening="materials">
-                    {"\u{1F9FA}"} 新しい材料が入荷：
-                    {stageOpening.materialNamesJa.map((name, i) => (
-                      <span key={name} className="material-unlock-notice__name">
-                        {name}
-                        {i < stageOpening.materialNamesJa.length - 1 ? "・" : ""}
-                      </span>
-                    ))}
-                  </li>
-                )}
-                {stageOpening.enteredRecipeNamesJa.length > 0 && (
-                  <li className="result-stage-opening__item" data-stage-opening="entered">
-                    {"\u{1F4CB}"} お店が大きくなって、メニューに追加：{stageOpening.enteredRecipeNamesJa.join("・")}
-                    {menuEntries && (
-                      <span className="result-stage-opening__bonus">
-                        （メニュー開発ボーナス +{menuEntries.bonusPitz} Pitz・評判 +{menuEntries.reputation}）
-                      </span>
-                    )}
-                  </li>
-                )}
-              </ul>
+        {/* §3.5 event slot: a promotion is an event of its own -- one line on the main screen, what it opened in the modal. When
+            it brought new materials, the existing 「お店へ」 shortcut stays beside it (the modal has no Shop button). */}
+        {showPromotionEvent && (
+          <div className="result-event-row" data-testid="result-event-row">
+            {hasShopSection ? (
+              <button
+                ref={discoveryEventBtnRef}
+                type="button"
+                className="result-event-slot result-event-slot--promotion result-event-slot--action"
+                data-testid="result-event-slot"
+                aria-haspopup="dialog"
+                onClick={openDiscoveryModalFromEvent}
+              >
+                <span className="result-event-slot__text" data-testid="result-rank-up">
+                  <span aria-hidden="true">{"\u{1F389}"}</span> {promotedRankLabelJa}に昇格！
+                  {promotionParts.length > 0 ? ` ${promotionParts.join("・")}` : ""}
+                </span>
+                <span className="result-event-slot__chevron" aria-hidden="true">
+                  ›
+                </span>
+              </button>
+            ) : (
+              <p className="result-event-slot result-event-slot--promotion" data-testid="result-event-slot" aria-live="polite">
+                <span className="result-event-slot__text" data-testid="result-rank-up">
+                  <span aria-hidden="true">{"\u{1F389}"}</span> {promotedRankLabelJa}に昇格！
+                </span>
+              </p>
+            )}
+            {promotionMaterialShopCta && (
+              <button type="button" className="result-event-row__shop" onClick={onOpenShop}>
+                {"\u{1F6D2}"} お店へ
+              </button>
             )}
           </div>
         )}
 
-        {researchPointGain && <ResearchPointsResultLine gain={researchPointGain} />}
-
-        {materialUnlockNotice && stageOpening && stageOpening.materialNamesJa.length > 0 && onOpenShop && (
-          <div className="material-unlock-notice material-unlock-notice--cta-only">
-            <button type="button" className="material-unlock-notice__cta" onClick={onOpenShop}>
-              {"\u{1F6D2}"} お店へ
-            </button>
-          </div>
-        )}
-        {materialUnlockNotice && !(stageOpening && stageOpening.materialNamesJa.length > 0) && (
+        {/* A material arrival without a promotion (legacy's discovery ladder): the existing notice, unchanged (its own
+            「お店へ」 button). Under the shop model materials open with a promotion, which the event slot above covers. */}
+        {showMaterialEvent && materialUnlockNotice && (
           <div className="material-unlock-notice" aria-live="polite">
             <p className="material-unlock-notice__message">
               {MATERIAL_UNLOCK_NOTICE_LEAD_JA}
@@ -853,9 +889,58 @@ export function ResultPanel({
           </div>
         )}
 
-        <ScoreBreakdownButton sections={sections} />
+        {/* O-8: the 4-axis panel is always on screen (PR-1 ScoreBreakdownPanel, Scoring 2.0 display per §6.2 / O-10). */}
+        {totalBreakdown?.bars && totalBreakdown.bars.length > 0 ? (
+          <ScoreBreakdownPanel
+            bars={totalBreakdown.bars}
+            notesJa={totalBreakdown.notesJa}
+            onOpenDetails={modalSections.length > 0 ? openDiscoveryModalFromDetails : undefined}
+            detailsButtonRef={discoveryDetailsBtnRef}
+          />
+        ) : (
+          <ScoreBreakdownButton sections={sections} />
+        )}
 
-        {actions}
+        {/* §7.1 case X: 「次の注文へ」 alone on the first row; the two practice buttons side by side below it. A practice result
+            (no next order) keeps the S1 two-CTA shape: 「同じピザを練習」 (primary) over 「ほかのピザを練習」. */}
+        <div className="action-row action-row--column result-panel__actions">
+          {onNextOrder ? (
+            <>
+              <button type="button" className="cta-button cta-button--primary" onClick={onNextOrder}>
+                {"\u{1F9FE}"} 次の注文へ
+              </button>
+              <div className="result-panel__secondary-row">
+                <button
+                  type="button"
+                  className="cta-button cta-button--secondary result-panel__secondary-btn"
+                  onClick={onRetrySameRecipe}
+                >
+                  {retryLabel}
+                </button>
+                <button
+                  type="button"
+                  className="cta-button cta-button--secondary result-panel__secondary-btn"
+                  onClick={onBackToPizzaSelect}
+                >
+                  {backLabel}
+                </button>
+              </div>
+            </>
+          ) : (
+            <>
+              <button type="button" className="cta-button cta-button--primary" onClick={onRetrySameRecipe}>
+                {retryLabel}
+              </button>
+              <button type="button" className="cta-button cta-button--secondary" onClick={onBackToPizzaSelect}>
+                {backLabel}
+              </button>
+            </>
+          )}
+        </div>
+
+        {discoveryModalOpen && modalSections.length > 0 && (
+          <ScoreBreakdownModal sections={modalSections} onClose={closeDiscoveryModal} />
+        )}
       </div>
     );
   }

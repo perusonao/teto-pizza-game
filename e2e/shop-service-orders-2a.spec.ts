@@ -105,7 +105,7 @@ test.describe("B案 Phase 2a: service orders (shop model)", () => {
     await expect(page.getByTestId("home-reputation")).toContainText(`評判 ${reputation}`);
   });
 
-  test("crossing a chapter floor: 「一人前（小さな店）に昇格しました！」 and the new materials are announced", async ({ page }) => {
+  test("crossing a chapter floor: 「一人前（小さな店）に昇格！」 and the new materials are announced", async ({ page }) => {
     test.setTimeout(120_000);
     await open(page, "?progression=shop", {
       schemaVersion: 2,
@@ -120,7 +120,13 @@ test.describe("B案 Phase 2a: service orders (shop model)", () => {
     await startBoardOrder(page);
     await cookMargherita(page);
     await expect(page.getByTestId("result-reputation")).toContainText(/評判 \+\d/);
-    await expect(page.getByTestId("result-rank-up")).toContainText("一人前（小さな店）に昇格しました！");
-    await expect(page.locator(".material-unlock-notice")).toBeVisible();
+    // Issue #956 PR-4 (§3.5): the promotion is one event-slot line with what it opened (「入荷 N品」) and the Shop shortcut
+    // beside it; the materials themselves are listed in the 「点数の内訳」 modal's お店 section.
+    await expect(page.getByTestId("result-rank-up")).toContainText("一人前（小さな店）に昇格！");
+    await expect(page.getByTestId("result-rank-up")).toContainText(/入荷 \d+品/);
+    await expect(page.getByTestId("result-event-row").getByRole("button", { name: /お店へ/ })).toBeVisible();
+    await page.getByTestId("result-event-slot").click();
+    const shop = page.getByRole("dialog", { name: "点数の内訳" }).locator('[data-breakdown-section="shop"]');
+    await expect(shop).toContainText("新しい材料が入荷：");
   });
 });
