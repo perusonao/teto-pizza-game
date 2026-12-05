@@ -15,3 +15,20 @@
    - Author: Stella
    - License: [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)
    - Stored resolution: 960×438 JPEG
+
+## Cycle 7: ペパロニピザ (`pepperoni`)
+
+1. **`pepperoni-pizza.jpg`**
+   - Subject: Whole top-down round pepperoni pizza with tomato sauce, melted mozzarella, and baked pepperoni slices showing fat marbling and crisp curled/cupped edges. Used as the primary real-world proportion / balance / visual reference for `pepperoni`.
+   - Source: [Wikimedia Commons — File:Pepperoni pizza Los Angeles, July 2022.jpg](https://commons.wikimedia.org/wiki/File:Pepperoni_pizza_Los_Angeles,_July_2022.jpg)
+   - Author: Benoît Prieur
+   - License: [CC0 1.0 Universal (Public Domain Dedication)](https://creativecommons.org/publicdomain/zero/1.0/deed.en)
+   - Stored resolution: 960×992 JPEG (Wikimedia thumbnail of original 3024×3125)
+
+2. **`pepperoni-cup-closeup.jpg`**
+   - Subject: Close-up of a baked pepperoni pizza with melted mozzarella pools, bright tomato sauce, and visibly cupped/curled pepperoni slices with crispy charred rims and rendered paprika-oil sheen. Used as the supplementary real-world edge-curl / color / texture reference for `pepperoni`.
+   - Source: [Wikimedia Commons — File:D'Oro Pizza Bar (Miami) Pepperoni pizza en janvier 2022.jpg](https://commons.wikimedia.org/wiki/File:D%27Oro_Pizza_Bar_%28Miami%29_Pepperoni_pizza_en_janvier_2022.jpg)
+   - Author: Benoît Prieur
+   - License: [CC0 1.0 Universal (Public Domain Dedication)](https://creativecommons.org/publicdomain/zero/1.0/deed.en)
+   - Stored resolution: 960×734 JPEG (Wikimedia thumbnail of original 3851×2945)
+

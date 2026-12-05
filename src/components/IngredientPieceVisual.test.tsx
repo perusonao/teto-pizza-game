@@ -449,3 +449,77 @@ describe("Topping Visuals 2.0 (#824 breakfast-pizza): the bacon placed drawing",
   });
 });
 
+describe("Topping Visuals 2.0 (#824 pepperoni): the pepperoni placed drawing", () => {
+  const pepperoni = () => {
+    const ingredient = getIngredient("pepperoni");
+    if (!ingredient) throw new Error("Missing pepperoni fixture");
+    return ingredient;
+  };
+
+  it("placed (the default): pepperoni draws the cupped slices SVG inside the existing topping wrapper (roast filter preserved), not 🔴", () => {
+    const { container } = render(
+      <IngredientPieceVisual
+        ingredient={pepperoni()}
+        bakeHeat={1}
+        style={{ filter: "brightness(0.97) saturate(1.04) sepia(0.08)" }}
+      />,
+    );
+    const piece = container.firstElementChild as HTMLElement;
+    expect(piece.className).toBe("ingredient-piece-visual__emoji");
+    expect(piece.style.filter).toBe("brightness(0.97) saturate(1.04) sepia(0.08)");
+    const svg = piece.querySelector('svg[data-ingredient-visual="pepperoni-slices"]');
+    expect(svg).not.toBeNull();
+    expect(svg).toHaveAttribute("data-pepperoni-bake-state", "cupped");
+    expect(container.textContent).not.toContain("\u{1F534}");
+  });
+
+  it("selection: pepperoni keeps the legacy emoji representation with no placed SVG", () => {
+    const { container } = render(<IngredientPieceVisual ingredient={pepperoni()} surface="selection" />);
+    expect(container.querySelector(".ingredient-piece-visual__emoji")?.textContent).toBe("\u{1F534}");
+    expect(container.querySelector('svg[data-ingredient-visual="pepperoni-slices"]')).toBeNull();
+  });
+
+  it("pepperoni keeps no catalogue pieceVisual / iconVisual (drawing lives only in placedVisuals/registry)", () => {
+    expect(pepperoni().pieceVisual).toBeUndefined();
+    expect(pepperoni().iconVisual).toBeUndefined();
+    expect(pepperoni().emoji).toBe("\u{1F534}");
+  });
+
+  it("pepperoni placed on PizzaStage transitions from raw to cupped when baked", () => {
+    const recipe = getRecipe("pepperoni");
+    if (!recipe) throw new Error("Missing pepperoni recipe fixture");
+    const pizza = {
+      ...createEmptyPizza(),
+      toppings: [{ id: "p1", ingredientId: "pepperoni", x: 30, y: 32 }],
+    };
+    const commonProps = {
+      pizza,
+      recipe,
+      interactive: false,
+      activeIngredient: pepperoni(),
+      placement: null,
+      resultRevealed: false,
+      referenceModeEnabled: false,
+      resetToken: 0,
+      makingStepToken: 0,
+      makingStep: "TOPPING" as const,
+      showDoughShape: false,
+      onTap: () => {},
+      onDispenseProgress: () => {},
+      onDispenseCommit: () => {},
+      onDoughStretchProgress: () => {},
+      onDoughStretchCommit: () => {},
+      cutState: createCutState(),
+      onAddCutLine: () => {},
+    };
+    const { container, rerender } = render(<PizzaStage {...commonProps} bakeProgress={null} />);
+    const rawSvg = container.querySelector('.pizza-topping--pepperoni svg[data-ingredient-visual="pepperoni-slices"]');
+    expect(rawSvg).toHaveAttribute("data-pepperoni-bake-state", "raw");
+
+    rerender(<PizzaStage {...commonProps} bakeProgress={70} />);
+    const bakedSvg = container.querySelector('.pizza-topping--pepperoni svg[data-ingredient-visual="pepperoni-slices"]');
+    expect(bakedSvg).toHaveAttribute("data-pepperoni-bake-state", "cupped");
+  });
+});
+
+
