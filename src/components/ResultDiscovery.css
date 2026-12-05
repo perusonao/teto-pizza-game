@@ -3,50 +3,50 @@
    Imported from ResultPanel.tsx (before App.css in App.tsx), so selectors use `.result-panel.result-panel--discovery`
    and `.game-screen:has(> .result-panel--discovery)` to stay cleanly scoped to S1 only.
 
-   Design doc §4.1–4.3 budgets:
-   - 390x844: total height <= 798 / 844, overflow = 0, gap to action bar <= 96px, pizza <= 176px (up to 200px without event slot)
-   - 360x800: total height <= 762 / 800, overflow = 0, gap to action bar <= 96px, pizza <= 152px (up to 172px without event slot)
-   - Pizza top <= 60px, recipe name >= 22px, chips strictly 1 row, no internal scroll in ScoreBreakdownPanel. */
+   The action bar takes up its own space in the column, including the bottom safe area.
+   Keep the hero prominent and recover height from the supporting rows. */
 
 .game-screen:has(> .result-panel--discovery) > .pizza-stage--result {
+  --discovery-hero-size: min(64vw, 250px);
   padding: 4px 16px 8px;
 }
 
+/* Keep room for the additional event row and grow the hero when the safe areas permit. */
 .game-screen:has(> .result-panel--discovery-has-event) > .pizza-stage--result {
+  --discovery-hero-size: min(53vw, clamp(192px, calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 640px), 204px));
   padding: 4px 16px 4px;
 }
 
-/* No event slot: give leftover space to the hero pizza (§4.2: up to 200px at 390, 172px at 360).
-   Keep height scoped to :not(.pizza-dough--oval) so the oval dough keeps App.css's 3:2 aspect ratio. */
+/* Keep height scoped to round/square pizzas so oval dough retains its aspect ratio. */
 .game-screen:has(> .result-panel--discovery) > .pizza-stage--result .pizza-dough {
-  width: min(56vw, 200px);
+  width: var(--discovery-hero-size);
 }
 
 .game-screen:has(> .result-panel--discovery) > .pizza-stage--result .pizza-dough:not(.pizza-dough--oval) {
-  height: min(56vw, 200px);
-}
-
-/* With event slot (promotion / material arrival): shrink pizza into §4.1 budget (<= 176px at 390). */
-.game-screen:has(> .result-panel--discovery-has-event) > .pizza-stage--result .pizza-dough {
-  width: min(48vw, 176px);
-}
-
-.game-screen:has(> .result-panel--discovery-has-event) > .pizza-stage--result .pizza-dough:not(.pizza-dough--oval) {
-  height: min(48vw, 176px);
+  height: var(--discovery-hero-size);
 }
 
 .result-panel.result-panel--discovery {
-  gap: 14px;
-  --result-action-bar-reserve: 130px;
-  padding: 2px 20px calc(var(--result-action-bar-reserve) + env(safe-area-inset-bottom, 0px));
+  flex: 1 0 auto;
+  gap: 8px;
+  padding: 2px 16px 0;
 }
 
-.result-panel.result-panel--discovery.result-panel--discovery-has-event {
-  gap: 9px;
+.result-panel.result-panel--discovery .result-panel__actions {
+  position: sticky;
+  bottom: 0;
+  left: auto;
+  width: calc(100% + 32px);
+  max-width: none;
+  transform: none;
+  margin-top: auto;
+  gap: 6px;
+  padding: 6px 16px calc(6px + env(safe-area-inset-bottom, 0px));
 }
 
-.result-panel.result-panel--discovery.result-panel--discovery-single-cta {
-  --result-action-bar-reserve: 74px;
+.result-panel.result-panel--discovery .result-panel__actions .cta-button {
+  min-height: 44px;
+  padding: 8px 14px;
 }
 
 /* P0 Hero: Blessing (stamp + big recipe name >= 22px + 1-line subtitle). */
@@ -56,7 +56,7 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 3px;
+  gap: 1px;
   text-align: center;
   color: #c0392b;
 }
@@ -96,7 +96,7 @@
   justify-content: center;
   gap: 8px;
   margin: 0;
-  padding: 2px 0;
+  padding: 0;
 }
 
 .result-panel.result-panel--discovery .result-panel__headline--discovery .result-panel__stars {
@@ -118,13 +118,13 @@
   flex-wrap: nowrap;
   justify-content: center;
   align-items: center;
-  gap: 6px;
+  gap: 4px;
   width: 100%;
 }
 
 .result-panel.result-panel--discovery .result-chip {
   margin: 0;
-  padding: 6px 11px;
+  padding: 3px 9px;
   border-radius: 999px;
   font-size: 13px;
   font-weight: 800;
@@ -150,7 +150,7 @@
   flex-wrap: nowrap;
   gap: 4px;
   min-height: 44px;
-  padding: 4px 12px;
+  padding: 2px 10px;
   border: none;
   border-radius: 12px;
   background: transparent;
@@ -161,10 +161,6 @@
   line-height: 1.3;
   text-align: center;
   box-sizing: border-box;
-}
-
-.result-panel.result-panel--discovery.result-panel--discovery-has-event .dex-registration-row {
-  min-height: 44px;
 }
 
 .result-panel.result-panel--discovery .dex-registration-row--link {
@@ -216,8 +212,8 @@
   align-items: center;
   justify-content: space-between;
   gap: 6px;
-  min-height: 44px;
-  padding: 6px 12px;
+  min-height: 38px;
+  padding: 4px 12px;
   border-radius: 12px;
   font-family: inherit;
   font-size: 12.5px;
@@ -274,54 +270,31 @@
 
 /* S1 breathing room inside ScoreBreakdownPanel (stays within 172px / 164px budget even with a 1-line note). */
 .result-panel.result-panel--discovery .score-breakdown-panel {
-  padding: 10px 12px;
+  padding: 7px 12px;
 }
 
 .result-panel.result-panel--discovery .score-breakdown-panel__header {
-  margin-bottom: 7px;
+  margin-bottom: 4px;
 }
 
 .result-panel.result-panel--discovery .score-breakdown-panel__rows {
-  gap: 7px;
+  gap: 4px;
 }
 
 .result-panel.result-panel--discovery .score-breakdown-panel__row {
-  min-height: 23px;
+  min-height: 20px;
 }
 
 /* Narrow viewport (360x800): fit <= 762px with zero overflow and gap <= 96px. */
 @media (max-width: 365px) {
   .game-screen:has(> .result-panel--discovery) > .pizza-stage--result {
+    --discovery-hero-size: min(61vw, 219px);
     padding: 4px 16px 6px;
   }
 
   .game-screen:has(> .result-panel--discovery-has-event) > .pizza-stage--result {
+    --discovery-hero-size: min(50vw, 180px);
     padding: 4px 16px 3px;
-  }
-
-  .game-screen:has(> .result-panel--discovery) > .pizza-stage--result .pizza-dough {
-    width: min(50vw, 172px);
-  }
-
-  .game-screen:has(> .result-panel--discovery) > .pizza-stage--result .pizza-dough:not(.pizza-dough--oval) {
-    height: min(50vw, 172px);
-  }
-
-  .game-screen:has(> .result-panel--discovery-has-event) > .pizza-stage--result .pizza-dough {
-    width: min(44vw, 152px);
-  }
-
-  .game-screen:has(> .result-panel--discovery-has-event) > .pizza-stage--result .pizza-dough:not(.pizza-dough--oval) {
-    height: min(44vw, 152px);
-  }
-
-  .result-panel.result-panel--discovery {
-    gap: 13px;
-    padding: 2px 16px calc(var(--result-action-bar-reserve) + env(safe-area-inset-bottom, 0px));
-  }
-
-  .result-panel.result-panel--discovery.result-panel--discovery-has-event {
-    gap: 8px;
   }
 
   .result-panel.result-panel--discovery .discovered-banner__stamp {
@@ -344,12 +317,8 @@
     font-size: 19px;
   }
 
-  .result-panel.result-panel--discovery .result-chips {
-    gap: 4px;
-  }
-
   .result-panel.result-panel--discovery .result-chip {
-    padding: 6px 9px;
+    padding: 3px 8px;
     font-size: 12.5px;
   }
 
@@ -367,18 +336,6 @@
     min-height: 42px;
     padding: 5px 10px;
     font-size: 12px;
-  }
-
-  .result-panel.result-panel--discovery .score-breakdown-panel {
-    padding: 9px 10px;
-  }
-
-  .result-panel.result-panel--discovery .score-breakdown-panel__header {
-    margin-bottom: 6px;
-  }
-
-  .result-panel.result-panel--discovery .score-breakdown-panel__rows {
-    gap: 6px;
   }
 
   .result-panel.result-panel--discovery .score-breakdown-panel__row {
@@ -1069,36 +1026,13 @@
 @media (max-height: 760px) {
   /* ---------- S1: NEW MENU ---------- */
   .game-screen:has(> .result-panel--discovery) > .pizza-stage--result {
+    --discovery-hero-size: min(52vw, 192px);
     padding: 2px 16px 4px;
   }
 
   .game-screen:has(> .result-panel--discovery-has-event) > .pizza-stage--result {
+    --discovery-hero-size: min(48vw, 176px);
     padding: 2px 16px 2px;
-  }
-
-  .game-screen:has(> .result-panel--discovery) > .pizza-stage--result .pizza-dough {
-    width: min(48vw, 168px);
-  }
-
-  .game-screen:has(> .result-panel--discovery) > .pizza-stage--result .pizza-dough:not(.pizza-dough--oval) {
-    height: min(48vw, 168px);
-  }
-
-  .game-screen:has(> .result-panel--discovery-has-event) > .pizza-stage--result .pizza-dough {
-    width: min(42vw, 144px);
-  }
-
-  .game-screen:has(> .result-panel--discovery-has-event) > .pizza-stage--result .pizza-dough:not(.pizza-dough--oval) {
-    height: min(42vw, 144px);
-  }
-
-  .result-panel.result-panel--discovery {
-    gap: 10px;
-    padding: 0 16px calc(var(--result-action-bar-reserve) + env(safe-area-inset-bottom, 0px));
-  }
-
-  .result-panel.result-panel--discovery.result-panel--discovery-has-event {
-    gap: 7px;
   }
 
   .result-panel.result-panel--discovery .discovered-banner--new-pizza {
@@ -1137,7 +1071,7 @@
   }
 
   .result-panel.result-panel--discovery .result-chip {
-    padding: 4px 10px;
+    padding: 3px 9px;
     font-size: 12.5px;
   }
 
@@ -1305,24 +1239,17 @@
 /* Tier 2: Short viewports (<= 700px, e.g. 375x667 iPhone SE, 390x664 Safari, 360x640). */
 @media (max-height: 700px) {
   /* Compact fixed bottom CTA bar while keeping every CTA >= 44px touch target (106px bar + 8px clearance = 114px). */
-  .result-panel.result-panel--discovery,
   .result-panel.result-panel--original.result-panel--s2,
   .result-panel.result-panel--identified {
     --result-action-bar-reserve: 114px;
   }
 
-  .result-panel.result-panel--discovery.result-panel--discovery-single-cta {
-    --result-action-bar-reserve: 64px;
-  }
-
-  .result-panel.result-panel--discovery .result-panel__actions,
   .result-panel.result-panel--s2 .result-panel__actions,
   .result-panel.result-panel--identified .result-panel__actions {
     gap: 6px;
     padding: 6px 16px calc(6px + env(safe-area-inset-bottom, 0px));
   }
 
-  .result-panel.result-panel--discovery .result-panel__actions .cta-button,
   .result-panel.result-panel--s2 .result-panel__actions .cta-button,
   .result-panel.result-panel--identified .result-panel__actions .cta-button {
     min-height: 44px;
@@ -1336,33 +1263,26 @@
   }
 
   /* ---------- S1: NEW MENU ---------- */
+  .result-panel.result-panel--discovery .result-panel__actions {
+    flex-direction: row;
+    align-items: stretch;
+  }
+
+  .result-panel.result-panel--discovery .result-panel__actions .cta-button {
+    flex: 1;
+    min-width: 0;
+    padding-inline: 8px;
+    font-size: 14px;
+  }
+
   .game-screen:has(> .result-panel--discovery) > .pizza-stage--result {
+    --discovery-short-height: calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+    --discovery-hero-size: min(48vw, clamp(96px, calc(var(--discovery-short-height) - 465px), 176px));
     padding: 2px 16px 2px;
   }
 
-  .game-screen:has(> .result-panel--discovery) > .pizza-stage--result .pizza-dough {
-    width: min(42vw, clamp(96px, calc(100dvh - 515px), 152px));
-  }
-
-  .game-screen:has(> .result-panel--discovery) > .pizza-stage--result .pizza-dough:not(.pizza-dough--oval) {
-    height: min(42vw, clamp(96px, calc(100dvh - 515px), 152px));
-  }
-
-  .game-screen:has(> .result-panel--discovery-has-event) > .pizza-stage--result .pizza-dough {
-    width: min(36vw, clamp(88px, calc(100dvh - 547px), 120px));
-  }
-
-  .game-screen:has(> .result-panel--discovery-has-event) > .pizza-stage--result .pizza-dough:not(.pizza-dough--oval) {
-    height: min(36vw, clamp(88px, calc(100dvh - 547px), 120px));
-  }
-
-  .result-panel.result-panel--discovery {
-    gap: 6px;
-    padding: 0 16px calc(var(--result-action-bar-reserve) + env(safe-area-inset-bottom, 0px));
-  }
-
-  .result-panel.result-panel--discovery.result-panel--discovery-has-event {
-    gap: 5px;
+  .game-screen:has(> .result-panel--discovery-has-event) > .pizza-stage--result {
+    --discovery-hero-size: min(44vw, clamp(88px, calc(var(--discovery-short-height) - 497px), 152px));
   }
 
   .result-panel.result-panel--discovery .discovered-banner--new-pizza {
@@ -1404,8 +1324,7 @@
     line-height: 1.2;
   }
 
-  .result-panel.result-panel--discovery .dex-registration-row,
-  .result-panel.result-panel--discovery.result-panel--discovery-has-event .dex-registration-row {
+  .result-panel.result-panel--discovery .dex-registration-row {
     min-height: 44px;
     padding: 2px 8px;
     font-size: 12px;

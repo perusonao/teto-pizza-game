@@ -11411,42 +11411,29 @@ p.hint-sheet__step {
 
 /* ---------- Issue #967 + #900: Menu Development target card & research target picker ---------- */
 
-.dev-target-card {
-  margin: 4px 10px 2px;
-  padding: 6px 10px 7px;
-  border-radius: 14px;
-  border: 2px solid #dfa668;
-  background:
-    radial-gradient(circle at 92% 18%, rgba(232, 162, 86, 0.16) 0, rgba(232, 162, 86, 0.16) 2px, transparent 2.5px) 0 0 / 10px 10px,
-    linear-gradient(155deg, #fff6e5 0%, #fde7c3 100%);
-  box-shadow: 0 2px 6px rgba(107, 66, 38, 0.14);
-  color: var(--teto-ink-brown, #4e2c15);
+.order-card.dev-target-card {
   flex-shrink: 0;
 }
 
-.dev-target-card__top {
+.dev-target-card__meta {
   display: flex;
   align-items: center;
-  justify-content: space-between;
   gap: 6px;
-  min-height: 24px;
 }
 
-.dev-target-card__badge {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  font-size: 12px;
-  font-weight: 900;
-  color: #5c3417;
-  white-space: nowrap;
+.mini-reference.dev-target-card__hint-button {
+  min-width: 44px;
+  min-height: 44px;
+  justify-content: center;
 }
 
-.dev-target-card__top-right {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  min-width: 0;
+.dev-target-card__hint-button:disabled {
+  opacity: 0.45;
+}
+
+.dev-target-card__hint-button .dev-target-silhouette {
+  width: 44px;
+  height: 44px;
 }
 
 .dev-target-card__change {
@@ -11510,13 +11497,6 @@ p.hint-sheet__step {
   line-height: 1;
 }
 
-.dev-target-card__body {
-  display: flex;
-  align-items: center;
-  gap: 9px;
-  margin-top: 4px;
-}
-
 .dev-target-silhouette {
   flex: none;
   width: 50px;
@@ -11533,10 +11513,6 @@ p.hint-sheet__step {
 
 .dev-target-card__info {
   flex: 1 1 auto;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
 }
 
 .dev-target-card__title {
@@ -11811,11 +11787,6 @@ p.hint-sheet__step {
 }
 
 @media (max-width: 375px) {
-  .dev-target-card {
-    margin: 3px 8px 2px;
-    padding: 5px 8px 6px;
-  }
-
   .dev-target-silhouette {
     width: 44px;
     height: 44px;
@@ -11846,27 +11817,9 @@ p.hint-sheet__step {
 }
 
 @media (max-height: 700px) {
-  .dev-target-card {
-    margin: 2px 8px 1px;
-    padding: 4px 8px 5px;
-  }
-
-  .dev-target-card__top {
-    min-height: 20px;
-  }
-
-  .dev-target-card__body {
-    margin-top: 2px;
-    gap: 7px;
-  }
-
-  .dev-target-silhouette {
-    width: 38px;
-    height: 38px;
-  }
-
-  .dev-target-card__title {
-    font-size: 12px;
+  .dev-target-card__hint-button .dev-target-silhouette {
+    width: 36px;
+    height: 36px;
   }
 }
 

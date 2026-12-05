@@ -167,6 +167,15 @@ test.describe("Issue #967 + #900: Menu Development target card & target selectio
   test.setTimeout(120_000);
 
   test("1. Fresh save (Dex 0): target card appears at entrance with ？？？ silhouette and RP 0", async ({ page }) => {
+    let orderBoardWidth = 0;
+    if (STRICT) {
+      await openShop(page, null);
+      await page.getByRole("button", { name: /注文を受ける/ }).click();
+      await page.getByRole("button", { name: /ピザを作る/ }).click();
+      const orderPizza = page.locator(".game-screen--order .pizza-dough");
+      await expect(orderPizza).toBeVisible();
+      orderBoardWidth = (await orderPizza.boundingBox())!.width;
+    }
     await openShop(page, null);
     await page.locator(".cta-button--free-cook").first().click();
     await page.waitForSelector(".pizza-stage");
@@ -176,12 +185,13 @@ test.describe("Issue #967 + #900: Menu Development target card & target selectio
     if (STRICT) {
       const card = page.getByTestId("dev-target-card");
       await expect(card).toBeVisible();
-      await expect(card).toContainText("メニュー開発");
+      await expect(card).toHaveAccessibleName("メニュー開発の目標");
       await expect(card).toContainText("開発中のレシピ：？？？");
       await expect(card).toContainText("研究ポイント");
       await expect(card).toContainText("0");
       await expect(card).not.toContainText("マルゲリータ");
       await assertOneScreen(page, "fresh DOUGH");
+      expect((await page.locator(".pizza-dough").boundingBox())!.width).toBeCloseTo(orderBoardWidth, 0);
     }
   });
 
@@ -205,6 +215,14 @@ test.describe("Issue #967 + #900: Menu Development target card & target selectio
       await expect(card).toContainText("3");
       await expect(card).not.toContainText("フンギ");
       await assertOneScreen(page, "single-hints DOUGH");
+      const hint = card.getByRole("button", { name: "ヒント", exact: true });
+      await hint.click();
+      const sheet = page.locator(".hint-sheet");
+      await expect(sheet).toBeVisible();
+      await expect(sheet).not.toContainText("フンギ");
+      await sheet.getByRole("button", { name: "閉じる" }).click();
+      await expect(sheet).toHaveCount(0);
+      await expect(hint).toBeFocused();
     }
   });
 
