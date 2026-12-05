@@ -1,6 +1,5 @@
 import { test, expect, type Locator, type Page } from "@playwright/test";
 import { RECIPES } from "../src/data/recipes";
-import { PROGRESSION_PREVIEW_KEY } from "../src/logic/progression/progressionPreviewOptIn";
 import { expectNoUndiscoveredIdentity } from "./support/antiSpoiler";
 import { PREVIEW_BASE, PREVIEW_KEY, PROD_BASE, PROD_KEY, startDevStateServers, type DevStateServers } from "./support/devStateBuilds";
 
@@ -44,7 +43,19 @@ async function seed(page: Page, entries: Record<string, string>) {
   await page.evaluate((e) => {
     localStorage.clear();
     for (const [k, v] of Object.entries(e)) localStorage.setItem(k, v);
-  }, { [PROGRESSION_PREVIEW_KEY]: "legacy", ...entries });
+  }, entries);
+}
+
+/**
+ * Phase 5 PR-2a: the Preview progression choice is no longer remembered, and these HV checks read the legacy game (発見数 /
+ * レシピ発見) until PR-2b. So the editor's game link is checked to point at the game, then the game is opened with
+ * `?progression=legacy` for that page load.
+ */
+async function openGameFromEditor(page: Page, name: string) {
+  const link = page.getByRole("link", { name });
+  await expect(link).toBeVisible();
+  expect(new URL((await link.getAttribute("href"))!, page.url()).pathname).toBe(new URL(`${servers.origin}${PREVIEW_BASE}`).pathname);
+  await page.goto(`${servers.origin}${PREVIEW_BASE}?progression=legacy`);
 }
 const stored = (page: Page, key = PREVIEW_KEY) => page.evaluate((k) => localStorage.getItem(k), key);
 const hold = (page: Page, ms = 1500) => (VIDEO ? page.waitForTimeout(ms) : Promise.resolve());
@@ -212,7 +223,7 @@ test("HV: edit, review, apply, reload, the game, backup, restore", async ({ page
   await hold(page);
 
   // -- the game reflects it
-  await page.getByRole("link", { name: "ゲームへ戻る" }).click();
+  await openGameFromEditor(page, "ゲームへ戻る");
   await page.waitForSelector(".app-frame");
   await expect(page.locator('[aria-label="Pitz残高 777"]')).toBeVisible();
   const dexLabel = await page.locator('[aria-label^="ピザ図鑑 発見数"]').getAttribute("aria-label");
@@ -267,7 +278,7 @@ test("HV: Step 12 A/B/C reaches the game's Research, and the acquisition order c
     await expect(page.getByRole("status").last()).toContainText("適用しました");
   };
   const researchFacts = async () => {
-    await page.getByRole("link", { name: "ゲームを開く" }).click();
+    await openGameFromEditor(page, "ゲームを開く");
     await page.waitForSelector(".app-frame");
     await page.getByRole("button", { name: /レシピ発見/ }).click();
     await expect(page.getByText("研究中のピザ")).toBeVisible();
@@ -306,7 +317,7 @@ test("HV: Step 12 A/B/C reaches the game's Research, and the acquisition order c
 
   // Step 12 Ready: the step's material is not owned yet, so there is no Research Entry for it
   await applyPreset(/Research Step 12 Ready/);
-  await page.getByRole("link", { name: "ゲームを開く" }).click();
+  await openGameFromEditor(page, "ゲームを開く");
   await page.waitForSelector(".app-frame");
   await page.getByRole("button", { name: /レシピ発見/ }).click();
   await expect(page.getByText(/^✓ .+を使う$/)).toHaveCount(0);
@@ -343,7 +354,7 @@ test("HV: Step 12 B discovered -> Apply -> the game shows Brazilian Calabresa di
   expect(discovered).not.toContain("pizza-portuguesa");
 
   // -- the game: Dex shows Brazilian Calabresa; Research shows A and C, never B
-  await page.getByRole("link", { name: "ゲームを開く" }).click();
+  await openGameFromEditor(page, "ゲームを開く");
   await page.waitForSelector(".app-frame");
   const researchTitles = async () => {
     await page.getByRole("button", { name: /ピザ図鑑/ }).click();
