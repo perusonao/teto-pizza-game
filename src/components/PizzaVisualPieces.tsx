@@ -3,6 +3,7 @@ import { getIngredient } from "../data/ingredients";
 import { IngredientPieceVisual } from "./IngredientPieceVisual";
 import { stablePieceRotation } from "../logic/pieceDrag";
 import { activeToppingRankScale } from "../preview/toppingScalePreview";
+import { ONION_GLYPH_DIAMETER_RATIO, ONION_ROTATION_RANGE_DEGREES } from "./placedVisuals/onionSlicesData";
 import { GARLIC_GLYPH_DIAMETER_RATIO } from "./placedVisuals/garlicSlicesData";
 import { MUSHROOM_GLYPH_DIAMETER_RATIO } from "./placedVisuals/mushroomSlicesData";
 import { OREGANO_GLYPH_DIAMETER_RATIO } from "./placedVisuals/oreganoScatterData";
@@ -60,7 +61,10 @@ export function renderPizzaVisualPieces({
     const ingredient = getIngredient(group.ingredientId);
     if (!ingredient) return [];
     return group.positions.map((position, index) => {
-      const rotationDeg = stablePieceRotation(group.ingredientId, position.x, position.y);
+      const rotationDeg = stablePieceRotation(
+        group.ingredientId, position.x, position.y,
+        ingredient.id === "onion" ? ONION_ROTATION_RANGE_DEGREES : undefined,
+      );
       return (
         <span
           key={`${group.ingredientId}-${index}`}
@@ -83,6 +87,10 @@ export function renderPizzaVisualPieces({
               ...(ingredient.id === "garlic" ? {
                 width: `${GARLIC_GLYPH_DIAMETER_RATIO * 100}%`,
                 "--garlic-glyph-width": "100%",
+              } : {}),
+              ...(ingredient.id === "onion" ? {
+                width: `${ONION_GLYPH_DIAMETER_RATIO * 100}%`,
+                "--onion-glyph-width": "100%",
               } : {}),
               ...(ingredient.id === "oregano" ? {
                 width: `${OREGANO_GLYPH_DIAMETER_RATIO * 100}%`,
