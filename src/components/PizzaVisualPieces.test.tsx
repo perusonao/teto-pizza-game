@@ -16,6 +16,7 @@ describe("renderPizzaVisualPieces (the shared Reference boundary)", () => {
     ["mushroom", "mushroom-slices"],
     ["basil", "basil-leaf-pair"],
     ["parmigiano", "parmigiano-shavings"],
+    ["pepperoni", "pepperoni-slices"],
   ])("uses placed art in the reference for %s", (ingredientId, glyph) => {
     const { container } = render(
       <div>
