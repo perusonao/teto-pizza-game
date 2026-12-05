@@ -137,6 +137,11 @@ describe("TQ-1D: a Reference without a sauce shows no sauce anywhere (aussie)", 
 
 describe("Reference Truth: ingredient identity/count across representative recipes (Issue #167 PR-B §13.7)", () => {
   const cases = ["margherita", "salsiccia", "quattro-formaggi", "napoletana"] as const;
+  const placedGlyphs = new Map([
+    ["basil", "basil-leaf-pair"],
+    ["garlic", "garlic-slices"],
+    ["oregano", "oregano-scatter"],
+  ]);
 
   for (const recipeId of cases) {
     it(`${recipeId}: every reference piece renders the correct ingredient identity (cheese shape, SVG or matching emoji), correct count`, () => {
@@ -158,7 +163,7 @@ describe("Reference Truth: ingredient identity/count across representative recip
           } else {
             const visual = piece.querySelector(".ingredient-piece-visual__emoji");
             expect(visual).not.toBeNull();
-            const expectedGlyph = ingredient.id === "basil" ? "basil-leaf-pair" : ingredient.pieceVisual;
+            const expectedGlyph = placedGlyphs.get(ingredient.id) ?? ingredient.pieceVisual;
             if (expectedGlyph) {
               expect(visual!.querySelector(`svg[data-ingredient-visual="${expectedGlyph}"]`)).not.toBeNull();
               expect(visual!.textContent).toBe("");

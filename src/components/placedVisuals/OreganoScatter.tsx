@@ -4,8 +4,7 @@
  * (`OreganoPile`) on the pizza.
  *
  * PLACED-only drawing: the tray chip, drag preview, inventory, Shop, and Dex / recipe-card thumbnail keep
- * the existing `oregano-flakes` mound SVG (`surface="selection"`). `ingredients.ts` and `herbGlyphs.tsx`
- * are untouched.
+ * the existing `oregano-flakes` mound SVG (`surface="selection"`).
  * Self-contained, Style Lock V2 shaped: 64x64 viewBox, 1em (scaled via `--oregano-glyph-width` in
  * references and `DOUGH_SCALED_GLYPHS` on PizzaStage), aria-hidden, no id / defs / gradients.
  */
