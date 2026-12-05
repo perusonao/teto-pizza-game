@@ -11415,13 +11415,23 @@ p.hint-sheet__step {
   flex-shrink: 0;
 }
 
+.dev-target-card__summary {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
 .dev-target-card__meta {
   display: flex;
+  flex: none;
   align-items: center;
   gap: 6px;
 }
 
 .mini-reference.dev-target-card__hint-button {
+  flex-direction: row;
+  gap: 2px;
   min-width: 44px;
   min-height: 44px;
   justify-content: center;
@@ -11432,8 +11442,8 @@ p.hint-sheet__step {
 }
 
 .dev-target-card__hint-button .dev-target-silhouette {
-  width: 44px;
-  height: 44px;
+  width: 28px;
+  height: 28px;
 }
 
 .dev-target-card__change {
@@ -11816,11 +11826,25 @@ p.hint-sheet__step {
   }
 }
 
-@media (max-height: 700px) {
-  .dev-target-card__hint-button .dev-target-silhouette {
-    width: 36px;
-    height: 36px;
-  }
+/* Menu development reserves its tallest ingredient tray even on DOUGH. Compact every row
+   of that tray, including FINISH, so the shared stage caps still fit with the safe areas. */
+.game-screen--menu-development .prepare-dock {
+  --chip-h: 48px;
+}
+
+.game-screen--menu-development .prepare-dock .ingredient-chip {
+  padding: 2px 6px;
+  gap: 1px;
+}
+
+.game-screen--menu-development .prepare-dock :is(.ingredient-chip__emoji, .ingredient-chip__cheese-slot) {
+  height: 18px;
+  line-height: 18px;
+  font-size: 18px;
+}
+
+.game-screen--menu-development .prepare-dock .ingredient-chip__name {
+  line-height: 12px;
 }
 
 

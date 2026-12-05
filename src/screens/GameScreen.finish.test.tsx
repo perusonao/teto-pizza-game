@@ -407,12 +407,12 @@ function atFreeFinish(over: Partial<GameState> = {}): GameState {
 }
 
 describe("FINISH on the screen (Free Cooking / Research, profile with FINISH)", () => {
-  it("shows the 仕上げ tab as the active step of six, and the cooking layout with the compact stage", () => {
+  it("shows the 仕上げ tab as the active step of six, and uses the same roomy stage as CUT", () => {
     const { container } = renderAt(atFreeFinish());
     expect(screen.getByRole("tab", { name: "仕上げ" })).toHaveAttribute("aria-current", "step");
     expect(visibleCookingTabCount(FREE_FINISH_PROFILE)).toBe(6);
     expect(container.querySelectorAll(".making-step-tabs > *")).toHaveLength(6);
-    expect(container.querySelector(".pizza-stage--compact")).not.toBeNull();
+    expect(container.querySelector(".pizza-stage--roomy")).not.toBeNull();
     expect(screen.getByTestId("finish-dock")).toBeInTheDocument();
   });
 

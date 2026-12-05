@@ -617,8 +617,8 @@ export function GameScreen({
   const isFinishStep = postBakeStep === "FINISH";
   // Issue #938: 「ヒント」 is enabled only while pressing it changes what the player sees.
   const hintActive = hintButtonActive(state, squareDoughRound, isFinishStep);
-  // FINISH FIN-B: FINISH carries the tray, so its stage is the compact one (PREPARE's), not CUT's roomy one.
-  const roomyStage = state.phase === "BAKE" || (postBakeStepRendered && !isFinishStep);
+  // Menu development uses the same post-bake board as CUT, with a compact FINISH tray below it.
+  const roomyStage = state.phase === "BAKE" || (postBakeStepRendered && (!isFinishStep || menuDevTarget !== null));
   const finishTray = isFinishStep ? finishTrayIngredients(state.recipe, state.ownedIngredientIds) : [];
   const finishTrayCount = finishTray.length;
   // Mayo squeeze (#708): the Stock Gate for the selected ingredient, so a squeeze press with no stock left is an ordinary tap (the refusal mark shows at
@@ -745,7 +745,7 @@ export function GameScreen({
   return (
     <>
     <div
-      className={`game-screen${isCookingLayout ? " game-screen--cooking" : ""}${prepBusy ? " game-screen--prep-busy" : ""}${state.freeCook ? " game-screen--research" : state.isMissionRound && state.dinner === null ? " game-screen--lunch" : state.dinner === null ? " game-screen--order" : ""}`}
+      className={`game-screen${isCookingLayout ? " game-screen--cooking" : ""}${prepBusy ? " game-screen--prep-busy" : ""}${menuDevTarget ? " game-screen--menu-development" : ""}${state.freeCook ? " game-screen--research" : state.isMissionRound && state.dinner === null ? " game-screen--lunch" : state.dinner === null ? " game-screen--order" : ""}`}
       // Research UX Phase 1: while the PREPARE 試作ノート is open nothing behind it can take focus or a keypress
       // (Shift+Tab / Enter would otherwise reset the pizza, advance a step or bake). The sheet itself is rendered
       // beside this root, below, so it is not inert. Same pattern as the Hint sheet's own notebook.
@@ -1020,7 +1020,7 @@ export function GameScreen({
         cutState={state.cutState}
         onAddCutLine={onAddCutLine}
         roomy={roomyStage}
-        compact={state.phase === "PREPARE" || isFinishStep}
+        compact={state.phase === "PREPARE" || (isFinishStep && !roomyStage)}
         resultCompact={isFreeResultScreen || isDinnerResult}
         preparedIngredientIds={state.preparedIngredientIds}
         preparedLook={state.preparedLook}

@@ -1,0 +1,129 @@
+import { mkdirSync } from "node:fs";
+import { test, expect, type Page } from "@playwright/test";
+import { completeDoughStep, enterBakePaused, landNeedleAndTakeOut, paintSauceRing, tapDoughPercent } from "./gestures";
+import { chipOnTrayOrPin } from "./support/handPick";
+import { ProfileDriver } from "./support/layoutProfiles";
+import { RECIPES } from "../src/data/recipes";
+
+const HEAVY_TOPPINGS = [
+  "mushroom",
+  "egg",
+  "bacon",
+  "pepperoni",
+  "sausage",
+  "ham",
+  "corn",
+  "pineapple",
+  "eggplant",
+  "parmigiano",
+  "onion",
+  "garlic",
+  "oregano",
+  "olive-oil",
+];
+const HEAVY_DISCOVERED = RECIPES.filter(
+  (r) => r.id !== "funghi" && r.requiredIngredients.every((q) => ["tomato-sauce", "mozzarella", "basil", ...HEAVY_TOPPINGS].includes(q.ingredientId)),
+).map((r) => r.id);
+
+const HEAVY_INVENTORY_SAVE = {
+  schemaVersion: 2,
+  dex: HEAVY_DISCOVERED.map((recipeId) => ({ recipeId, discovered: true, bestScore: 72, bestStars: 3, timesMade: 1 })),
+  pitzBalance: 500,
+  ownedIngredientIds: ["tomato-sauce", "mozzarella", "basil", ...HEAVY_TOPPINGS],
+  missionBest: {},
+  inventory: Object.fromEntries(HEAVY_TOPPINGS.map((id) => [id, 10])),
+  starterGrantClaimedRecipeIds: [],
+  unlockedForShopIngredientIds: HEAVY_TOPPINGS,
+  shopProgress: {
+    reputation: 45,
+    grantedMenuRecipeIds: [],
+    researchPointsEarned: 8,
+    researchPointsSpent: 3,
+    hintRevealsByRecipe: { funghi: ["shape", "sauce", "ing:mozzarella"] },
+  },
+};
+
+
+const STEPS = ["dough", "sauce", "cheese", "topping", "bake", "post-bake"];
+
+async function measure(page: Page, mode: string, step: string) {
+  const stage = page.locator(".game-screen--cooking > .pizza-stage");
+  const board = stage.locator(".pizza-dough");
+  await expect(board).toBeVisible();
+  const metrics = await stage.evaluate((el) => {
+    const screen = el.closest(".game-screen")!;
+    const childHeight = (selector: string) => screen.querySelector(selector)?.getBoundingClientRect().height;
+    return {
+      width: el.querySelector(".pizza-dough")!.getBoundingClientRect().width,
+      stageHeight: el.getBoundingClientRect().height,
+      header: childHeight(".order-card"),
+      dock: childHeight(".prepare-dock"),
+      overflow: screen.scrollHeight - screen.clientHeight,
+      viewport: window.innerWidth,
+    };
+  });
+  const dir = process.env.HV_SCREENSHOT_DIR;
+  if (dir) {
+    const folder = `${dir}/${page.viewportSize()!.width}x${page.viewportSize()!.height}`;
+    mkdirSync(folder, { recursive: true });
+    await page.screenshot({ path: `${folder}/${mode}-${step}.png`, animations: "disabled" });
+  }
+  console.log(`[1030 ${mode} ${step}]`, JSON.stringify(metrics));
+  if (!process.env.HV_BEFORE) expect(metrics.overflow, `${mode} ${step} scroll`).toBe(0);
+  return metrics;
+}
+
+async function cook(page: Page, mode: "order" | "development") {
+  const measurements = [];
+  const next = () => page.locator(".prepare-bake-bar").getByRole("button", { name: /次へ/ }).click();
+  measurements.push(await measure(page, mode, "dough"));
+  await completeDoughStep(page);
+  await next();
+  measurements.push(await measure(page, mode, "sauce"));
+  await (await chipOnTrayOrPin(page, /トマトソース/)).click();
+  await paintSauceRing(page, 25, 16);
+  await next();
+  measurements.push(await measure(page, mode, "cheese"));
+  await (await chipOnTrayOrPin(page, /モッツァレラ/)).click();
+  for (const [x, y] of [[40, 50], [60, 50], [50, 30]]) await tapDoughPercent(page, x, y);
+  await next();
+  measurements.push(await measure(page, mode, "topping"));
+  await (await chipOnTrayOrPin(page, /バジル/)).click();
+  await tapDoughPercent(page, 45, 60);
+  await tapDoughPercent(page, 58, 42);
+  await enterBakePaused(page);
+  measurements.push(await measure(page, mode, "bake"));
+  await landNeedleAndTakeOut(page, mode === "order" ? { start: 60, end: 80 } : { start: 58, end: 78 }, { finish: false });
+  await expect(page.getByRole("button", { name: mode === "order" ? /切り終わる/ : /^完成$/ })).toBeVisible();
+  measurements.push(await measure(page, mode, "post-bake"));
+  return measurements;
+}
+
+test("Issue #1030: order and stocked menu development share the cooking board size", async ({ page, browserName }) => {
+  test.setTimeout(120_000);
+  const { width, height } = page.viewportSize()!;
+  const open = async (target: Page, development: boolean) => {
+    await target.goto("icons/icon-16.png");
+    const driver = await ProfileDriver.create(target, browserName);
+    // Exercise the full standalone viewport with status bar and home indicator insets on Chromium.
+    await driver.apply({ id: "P390i", width, height, inset: browserName === "chromium" ? { top: 62, bottom: 34 } : null });
+    await target.evaluate((save) => {
+      localStorage.clear();
+      if (save) localStorage.setItem("teto-pizza-save-v1", JSON.stringify(save));
+    }, development ? HEAVY_INVENTORY_SAVE : null);
+    await target.goto("?progression=shop");
+  };
+  await open(page, false);
+  await page.getByRole("button", { name: /注文を受ける/ }).click();
+  await page.getByRole("button", { name: /ピザを作る/ }).click();
+  const order = await cook(page, "order");
+  const devPage = await page.context().newPage();
+  await open(devPage, true);
+  await devPage.locator(".cta-button--free-cook").first().click();
+  await expect(devPage.getByTestId("dev-target-card")).toBeVisible();
+  const development = await cook(devPage, "development");
+  if (process.env.HV_BEFORE) return;
+  for (const [i, step] of STEPS.entries()) {
+    expect(Math.abs(development[i].width - order[i].width) / width, `${step} board width difference`).toBeLessThanOrEqual(0.02);
+  }
+});
