@@ -63,7 +63,7 @@ test.describe("Scenario A: 390x844 Margherita full round -> RESULT", () => {
     expect(box!.y + box!.height, "the cooking time chip must fit within the first viewport").toBeLessThanOrEqual(vh + 1);
     await expect(chip).toContainText("調理時間");
 
-    const cta = page.getByRole("button", { name: "もう一度つくる" });
+    const cta = page.getByRole("button", { name: "🔁 同じピザを練習" });
     await expect(cta).toBeVisible();
 
     // margherita is a full-step, CUT-eligible recipe, so every step (DOUGH/SAUCE/CHEESE/TOPPING/CUT) has its own row.
@@ -95,7 +95,7 @@ test.describe("Scenario B: 360x800 heavy recipe (Capricciosa) -> RESULT", () => 
 
     await expect(page.getByTestId("result-cooking-time")).toBeVisible();
 
-    const cta = page.getByRole("button", { name: "もう一度つくる" });
+    const cta = page.getByRole("button", { name: "🔁 同じピザを練習" });
     await expect(cta).toBeVisible();
 
     const timing = await timingRows(page);

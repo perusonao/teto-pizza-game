@@ -376,7 +376,8 @@ test.describe("注文ボード (shop model)", () => {
       });
       expect(overflow).toBeLessThanOrEqual(0);
 
-      await page.getByRole("button", { name: /点数の内訳/ }).click();
+      // Issue #956 PR-4: the modal opens from the always-visible 内訳 panel's 「📊 くわしく」.
+      await page.getByTestId("score-breakdown-panel-details-btn").click();
       const dialog = page.getByRole("dialog", { name: "点数の内訳" });
       await expect(dialog.getByTestId("pitz-row-condition")).toContainText(`条件ボーナス「★${minStars} 以上で提供」（${met ? "達成" : "未達"}）`);
       await expect(dialog).not.toContainText(/第\d段階/);

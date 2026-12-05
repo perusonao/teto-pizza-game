@@ -14,7 +14,12 @@ import { runOnlyOnWidth } from "./support/projectGuard";
  * modal. The same contract now reads: the 「点数の内訳」 entry is never under the bar (at first view, or at the scroll end on a
  * short viewport); the modal sits above the bar, fits the screen and scrolls inside itself so its last line is readable; and
  * after closing it -- repeatedly -- both buttons are usable again.
+ *
+ * Issue #956 PR-4 (O-8): the 「点数の内訳」 entry is now the always-visible 内訳 panel's 「📊 くわしく」 button
+ * (`DETAILS_BTN`), and the practice buttons read 「🔁 同じピザを練習」 / 「📋 ほかのピザを練習」 (O-2). The contract is unchanged.
  */
+
+const DETAILS_BTN = '[data-testid="score-breakdown-panel-details-btn"]';
 
 /** Presence / visibility / opacity / tap-target checks for the two action buttons in the current state. */
 async function expectActionBarUsable(page: Page, label: string) {
@@ -40,7 +45,7 @@ async function expectActionBarUsable(page: Page, label: string) {
   expect(m.visible, `${label}: bar visible`).toBe(true);
   expect(m.opaque, `${label}: bar is opaque (nothing shows through it)`).toBe(true);
   expect(m.barBottom, `${label}: bar sits at the bottom of the screen`).toBeGreaterThanOrEqual(m.vh - 1);
-  expect(m.buttons.map((b) => b.text)).toEqual(["🧾 次の注文へ", "練習でもう一度つくる", "メニューから選んで練習する"]);
+  expect(m.buttons.map((b) => b.text)).toEqual(["🧾 次の注文へ", "🔁 同じピザを練習", "📋 ほかのピザを練習"]);
   for (const b of m.buttons) {
     expect(b.top, `${label}: ${b.text} top in screen`).toBeGreaterThanOrEqual(0);
     expect(b.bottom, `${label}: ${b.text} bottom in screen`).toBeLessThanOrEqual(m.vh);
@@ -52,13 +57,13 @@ const dialog = (page: Page) => page.getByRole("dialog", { name: "点数の内訳
 
 /** The 「点数の内訳」 entry: fully above the bar, inside the screen, and the topmost element at its centre. */
 async function expectBreakdownEntryAboveBar(page: Page, label: string) {
-  const m = await page.evaluate(() => {
+  const m = await page.evaluate((sel) => {
     const bar = document.querySelector(".result-panel__actions")!.getBoundingClientRect();
-    const b = document.querySelector<HTMLElement>(".result-breakdown-open")!;
+    const b = document.querySelector<HTMLElement>(sel)!;
     const r = b.getBoundingClientRect();
     const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
     return { barTop: bar.top, top: r.top, bottom: r.bottom, tappable: hit === b || b.contains(hit) };
-  });
+  }, DETAILS_BTN);
   expect(m.top, `${label}: 点数の内訳 starts inside the screen`).toBeGreaterThanOrEqual(0);
   expect(m.bottom, `${label}: 点数の内訳 ends above the fixed bar`).toBeLessThanOrEqual(m.barTop);
   expect(m.tappable, `${label}: 点数の内訳 is the topmost element at its centre`).toBe(true);
@@ -66,7 +71,7 @@ async function expectBreakdownEntryAboveBar(page: Page, label: string) {
 
 /** Opens the modal and checks it covers the bar, fits the screen and its last line can be read; then closes it. */
 async function openReadAndClose(page: Page, label: string, close: "button" | "escape" | "backdrop" = "button") {
-  await page.getByRole("button", { name: /点数の内訳/ }).click();
+  await page.locator(DETAILS_BTN).click();
   await expect(dialog(page)).toBeVisible();
   const m = await page.evaluate(() => {
     const panel = document.querySelector(".score-breakdown__panel")!.getBoundingClientRect();
@@ -103,7 +108,7 @@ async function openReadAndClose(page: Page, label: string, close: "button" | "es
 async function reachCutResult(page: Page) {
   await startFreshMargherita(page);
   await playFullMargheritaRound(page);
-  await expect(page.locator(".result-breakdown-open")).toBeVisible();
+  await expect(page.locator(DETAILS_BTN)).toBeVisible();
 }
 
 test.describe("#423 RESULT detail vs fixed action bar", () => {
@@ -126,7 +131,7 @@ test.describe("#423 RESULT detail vs fixed action bar", () => {
       await expectActionBarUsable(page, `scrollTop=${top}`);
     }
     // The primary button really works: a tap starts the next round (RESULT is left).
-    await page.getByRole("button", { name: "もう一度つくる" }).click();
+    await page.getByRole("button", { name: "🔁 同じピザを練習" }).click();
     await expect(page.locator(".result-panel")).toHaveCount(0);
   });
 
@@ -180,7 +185,7 @@ test.describe("#423 RESULT detail vs fixed action bar", () => {
     test.setTimeout(90_000);
     await page.setViewportSize({ width: 390, height: 560 });
     await reachCutResult(page);
-    await page.getByRole("button", { name: /点数の内訳/ }).focus();
+    await page.locator(DETAILS_BTN).focus();
     await page.keyboard.press("Enter");
     await expect(dialog(page)).toBeVisible();
     await expect(dialog(page).getByRole("button", { name: "閉じる" })).toBeFocused();

@@ -113,7 +113,8 @@ test.describe("P4 / #959 HOME hero: the shop picture follows the stage without d
     await page.getByRole("button", { name: /注文を受ける/ }).click();
     await startBoardOrder(page);
     await cookMargherita(page);
-    await expect(page.getByTestId("result-rank-up")).toContainText("一人前（小さな店）に昇格しました！");
+    // Issue #956 PR-4 (§3.5): the order result's promotion is the event-slot line.
+    await expect(page.getByTestId("result-rank-up")).toContainText("一人前（小さな店）に昇格！");
     await page.getByRole("button", { name: /次の注文へ/ }).click();
     await expect(page.getByTestId("order-board")).toBeVisible();
     await page.getByRole("button", { name: /ホーム/ }).first().click();

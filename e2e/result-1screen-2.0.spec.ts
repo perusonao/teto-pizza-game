@@ -63,18 +63,18 @@ test.describe("Scenario A: FREE / Margherita / CUT -- first-view Tier 1 content,
     await withinFirstView(".result-panel__stars", "★評価");
     await withinFirstView(".result-panel__score", "総合点");
     // P10: Teto's line, the chips, the bake badge (+ cooking time) and the 「点数の内訳」 entry replace the old inline
-    // CUT / Pitz summaries; every CTA stays on screen.
+    // CUT / Pitz summaries; every CTA stays on screen. Issue #956 PR-4: the entry is the always-visible 内訳 panel.
     await withinFirstView('[data-testid="result-teto"]', "てっちゃんのセリフ");
     await withinFirstView('[data-testid="result-pitz"]', "獲得Pitz");
     await withinFirstView(".result-badges", "焼き加減・調理時間");
-    await withinFirstView(".result-breakdown-open", "点数の内訳");
+    await withinFirstView('[data-testid="score-breakdown-panel"]', "点数の内訳");
     await withinFirstView(".result-panel__actions", "primary CTA");
-    for (const name of ["次の注文へ", "練習でもう一度つくる", "メニューから選んで練習する"]) {
+    for (const name of ["次の注文へ", "🔁 同じピザを練習", "📋 ほかのピザを練習"]) {
       const box = await page.getByRole("button", { name }).boundingBox();
       expect(box!.y + box!.height, `${name} fits the first viewport`).toBeLessThanOrEqual(vh + 1);
     }
 
-    const cta = page.getByRole("button", { name: "練習でもう一度つくる" });
+    const cta = page.getByRole("button", { name: "🔁 同じピザを練習" });
     await expect(cta).toBeVisible();
   });
 });
@@ -91,7 +91,7 @@ test.describe("Scenario B: 360x800 -- heavy RESULT (Capricciosa, CUT + max toppi
     expect(doc.docScrollHeight, "page itself must never scroll").toBeLessThanOrEqual(doc.innerHeight);
 
     // Primary CTA usable (visible + clickable) without any scroll.
-    const cta = page.getByRole("button", { name: "もう一度つくる" });
+    const cta = page.getByRole("button", { name: "🔁 同じピザを練習" });
     await expect(cta).toBeVisible();
     const ctaBox = await cta.boundingBox();
     expect(ctaBox).not.toBeNull();
@@ -101,17 +101,17 @@ test.describe("Scenario B: 360x800 -- heavy RESULT (Capricciosa, CUT + max toppi
     await expect(page.locator(".result-panel__stars")).toBeVisible();
     await expect(page.locator(".result-panel__score")).toBeVisible();
     await expect(page.getByTestId("result-pitz")).toBeVisible();
-    await expect(page.getByRole("button", { name: /点数の内訳/ })).toBeVisible();
+    await expect(page.getByTestId("score-breakdown-panel")).toBeVisible();
 
     // P10: the 「点数の内訳」 modal opens and closes normally (閉じる, then Escape), repeatedly.
     const dialog = page.getByRole("dialog", { name: "点数の内訳" });
     await expect(dialog).toHaveCount(0);
-    await page.getByRole("button", { name: /点数の内訳/ }).click();
+    await page.getByTestId("score-breakdown-panel-details-btn").click();
     await expect(dialog).toBeVisible();
     await expect(dialog.locator('[data-breakdown-section="cut"]')).toBeVisible();
     await dialog.getByRole("button", { name: "閉じる" }).click();
     await expect(dialog).toHaveCount(0);
-    await page.getByRole("button", { name: /点数の内訳/ }).click();
+    await page.getByTestId("score-breakdown-panel-details-btn").click();
     await expect(dialog).toBeVisible();
     await page.keyboard.press("Escape");
     await expect(dialog).toHaveCount(0);
@@ -128,12 +128,15 @@ test.describe("Scenario C: 点数の内訳 -- score/CUT/reward detail all presen
     await playFullMargheritaRound(page);
     await page.waitForTimeout(200);
 
-    // P10: every detail is in one 「点数の内訳」 modal -- 総合 (4 axes) / カット (4 elements + 2 notes) / 報酬 -- none lost.
-    await page.getByRole("button", { name: /点数の内訳/ }).click();
+    // P10: every detail is in the 「点数の内訳」 -- 総合 (4 axes) / カット (4 elements + 2 notes) / 報酬 -- none lost.
+    // Issue #956 PR-4 (O-8): 総合 is the always-visible panel on the result; the modal (from its 「くわしく」) holds カット / 報酬.
+    const axesPanel = page.getByTestId("score-breakdown-panel");
+    for (const label of ["ソース", "具材の数", "並べ方", "焼き"])
+      await expect(axesPanel.locator(".score-breakdown-panel__label-text", { hasText: label })).toBeVisible();
+    await page.getByTestId("score-breakdown-panel-details-btn").click();
     const dialog = page.getByRole("dialog", { name: "点数の内訳" });
     await expect(dialog).toBeVisible();
-    const total = dialog.locator('[data-breakdown-section="total"]');
-    for (const label of ["ソース", "具材の数", "並べ方", "焼き"]) await expect(total.locator(".score-bar__label", { hasText: label })).toBeVisible();
+    await expect(dialog.locator('[data-breakdown-section="total"]')).toHaveCount(0);
     const cut = dialog.locator('[data-breakdown-section="cut"]');
     for (const label of ["ピースの数", "均等さ", "中心", "切り分け"]) await expect(cut.getByText(label, { exact: true })).toBeVisible();
     await expect(cut.getByText("※総合スコアとは別の評価です")).toBeVisible();
@@ -158,7 +161,7 @@ test.describe("Scenario C: 点数の内訳 -- score/CUT/reward detail all presen
     expect(Math.round(ctaAfter!.y)).toBe(Math.round(ctaBefore!.y));
     expect((await gameScreenOverflow(page)).overflow).toBeLessThanOrEqual(0);
 
-    const onBackButton = page.getByRole("button", { name: "メニューから選んで練習する" });
+    const onBackButton = page.getByRole("button", { name: "📋 ほかのピザを練習" });
     await expect(onBackButton).toBeVisible();
     await onBackButton.click();
     await expect(page.locator(".pizza-select-screen")).toBeVisible();
@@ -195,7 +198,7 @@ test.describe("Scenario E: Dynamic Steps regression (PR #179) through RESULT 1-S
     await expect(page.locator(".pizza-stage--result")).toBeVisible();
     const overflow = await gameScreenOverflow(page);
     expect(overflow.overflow).toBeLessThanOrEqual(0);
-    await expect(page.getByRole("button", { name: "もう一度つくる" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "🔁 同じピザを練習" })).toBeVisible();
   });
 
   // quattro-formaggi (the repo's own no-TOPMING-step fixture, PR #179) already has dedicated
