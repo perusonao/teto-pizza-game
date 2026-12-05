@@ -240,6 +240,7 @@ test.describe("Issue #956 PR-4: order result screen", () => {
       test.setTimeout(150_000);
       const vp = testInfo.project.name.replace("iphone-", "");
       await serveMargheritaOrder(page, shopSave({ condition: { kind: "QUALITY", minStars } }));
+      await hold(page, 2500);
       const m = await measureServiceLayout(page);
       console.log(`[order-condition-${met ? "met" : "missed"} ${vp}]`, JSON.stringify(m));
       await capture(page, `02-order-condition-${met ? "met" : "missed"}-${vp}`);
