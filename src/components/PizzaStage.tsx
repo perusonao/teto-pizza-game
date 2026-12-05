@@ -85,6 +85,7 @@ import { buildDragCutPath, buildTracedCutLine } from "../logic/cut/trace";
 import { requiredCutCount } from "../logic/cut/evaluation";
 import type { CutState } from "../logic/cut/state";
 import { computeGuideOpacity } from "../logic/bakeGuideFade";
+import { MUSHROOM_GLYPH_DIAMETER_RATIO } from "./placedVisuals/mushroomSlicesData";
 import { pizzaIngredientListItems } from "./pizzaIngredientList";
 
 /** Screen-space finger/mouse movement (px) before a press becomes a drag instead of a tap. */
@@ -92,6 +93,7 @@ import { pizzaIngredientListItems } from "./pizzaIngredientList";
 const DOUGH_SCALED_GLYPHS: ReadonlyMap<string, number> = new Map([
   ["egg", 0.34], // The white spans about 85% of the viewBox with its outline, so it covers about 29% of the pizza.
   ["basil", 0.26], // Leaf tip-to-base lengths occupy about 60–74% of the glyph box.
+  ["mushroom", MUSHROOM_GLYPH_DIAMETER_RATIO],
   ["eggplant", 0.2 * (64 / 42.4)], // The larger slice (with outline) spans 42.4 viewBox units.
 ]);
 

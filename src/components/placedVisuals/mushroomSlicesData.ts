@@ -13,40 +13,44 @@ export interface MushroomSlicePlacement {
   readonly scale: number;
   /** Rotation in degrees. */
   readonly angle: number;
-  /** Surface palette tier: front slice is slightly brighter cream, back slice is a shade warmer for depth. */
+  /** Surface palette tier: front slice is slightly lighter, back slice is a shade darker for depth. */
   readonly tone: "front" | "back";
 }
 
-/**
- * Warm champignon palette harmonized with `ButtonMushrooms` (`src/components/PilotIngredientIcons.tsx`):
- * `#b9895f` / `#d2aa7e` cap browns, `#f0dfc3` / `#f4e6ce` cream tones, and `#513a29` dark-brown contour.
- */
+/** Dough-relative size for placed, cut, RESULT, and reference views. */
+export const MUSHROOM_GLYPH_DIAMETER_RATIO = 0.265;
+
+/** Toasted tan cut faces, darker cap skin and browned gills. */
 export const MUSHROOM_PALETTE = {
   outline: {
     front: "#513a29",
     back: "#5c422f",
   },
   capSkin: {
-    front: "#c89b6e",
-    back: "#b9895f",
+    front: "#ab784c",
+    back: "#956440",
   },
   flesh: {
-    front: "#f6ebd8",
-    back: "#eee0c5",
+    front: "#d7b791",
+    back: "#caa77e",
   },
   gill: {
-    front: "#8a6240",
-    back: "#7c5636",
+    front: "#67452e",
+    back: "#62412d",
+  },
+  cutEdge: {
+    front: "#a57750",
+    back: "#8c6141",
   },
   gillLine: "#5a3c24",
-  highlight: "#fff7ea",
-  stemShade: "#dec7a4",
+  highlight: "#e5cbaa",
+  stemShade: "#a67a55",
 } as const;
 
 /** Canonical local-space radius (half-width 20, half-height 18) used for viewBox bounds checks. */
 export const SLICE_LOCAL_RADIUS = 20;
 
-/** Two angled champignon cross-section slices that read clearly at both 28px (placed) and 21px (RESULT 0.75x). */
+/** Two angled champignon cross-section slices with different angles and sizes for a natural overlap. */
 export const MUSHROOM_SLICES: readonly MushroomSlicePlacement[] = [
   { id: "back", cx: 43, cy: 21, scale: 0.78, angle: 34, tone: "back" },
   { id: "front", cx: 22, cy: 40, scale: 0.96, angle: -18, tone: "front" },

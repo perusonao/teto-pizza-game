@@ -6,7 +6,7 @@ import { MUSHROOM_PALETTE, MUSHROOM_SLICES, SLICE_LOCAL_RADIUS } from "./mushroo
 
 /**
  * Topping Visuals 2.0 (Issue #824, funghi / mushroom): pins the structural and colour contract of the placed
- * champignon slices -- two distinct angled slices, each with cream flesh, tan cap skin, and clearly darker
+ * champignon slices -- two distinct angled slices, each with tan flesh, tan cap skin, and clearly darker
  * paired gill pockets inside a 64x64 viewBox, harmonized with `button-mushrooms` and never red toadstool.
  */
 afterEach(() => {
@@ -44,13 +44,14 @@ describe("MushroomSlices (placed-only drawing)", () => {
     expect(container.innerHTML).not.toMatch(/\sid=|url\(#|<defs|Gradient/);
   });
 
-  it("draws two angled slices, each with cream flesh, cap skin rim, paired gills, and contour outline", () => {
+  it("draws two angled slices, each with tan flesh, cap skin rim, paired gills, and contour outline", () => {
     const { container } = render(<MushroomSlices />);
     const slices = container.querySelectorAll("g[data-mushroom-slice]");
     expect(slices).toHaveLength(MUSHROOM_SLICES.length);
     expect(slices).toHaveLength(2);
     for (const slice of slices) {
       expect(slice.querySelector('[data-mushroom-part="flesh"]')).not.toBeNull();
+      expect(slice.querySelector('[data-mushroom-part="cut-edge"]')).not.toBeNull();
       expect(slice.querySelector('[data-mushroom-part="cap-skin"]')).not.toBeNull();
       expect(slice.querySelector('[data-mushroom-part="gill-left"]')).not.toBeNull();
       expect(slice.querySelector('[data-mushroom-part="gill-right"]')).not.toBeNull();
@@ -74,11 +75,13 @@ describe("MushroomSlices (placed-only drawing)", () => {
     }
   });
 
-  it("keeps clear visual separation between cream flesh, tan cap skin, and darker beige-brown gills (and uses no toadstool red)", () => {
+  it("keeps clear visual separation between tan flesh, tan cap skin, and darker beige-brown gills (and uses no toadstool red)", () => {
     expect(contrastRatio(MUSHROOM_PALETTE.flesh.front, MUSHROOM_PALETTE.gill.front)).toBeGreaterThanOrEqual(3.5);
     expect(contrastRatio(MUSHROOM_PALETTE.flesh.back, MUSHROOM_PALETTE.gill.back)).toBeGreaterThanOrEqual(3.5);
     expect(relativeLuminance(MUSHROOM_PALETTE.flesh.front)).toBeGreaterThan(relativeLuminance(MUSHROOM_PALETTE.capSkin.front));
     expect(relativeLuminance(MUSHROOM_PALETTE.capSkin.front)).toBeGreaterThan(relativeLuminance(MUSHROOM_PALETTE.gill.front));
+
+    expect(relativeLuminance(MUSHROOM_PALETTE.flesh.front)).toBeGreaterThan(relativeLuminance(MUSHROOM_PALETTE.cutEdge.front));
 
     // Harmonized with button-mushrooms contour (#513a29) and never red toadstool.
     expect(MUSHROOM_PALETTE.outline.front).toBe("#513a29");
