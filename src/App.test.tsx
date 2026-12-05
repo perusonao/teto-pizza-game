@@ -783,8 +783,8 @@ describe("HOME/GAME separation (Issue #24)", () => {
       tick(2_000);
       await completeCutStepIfPresent(user);
 
-      // P10: the per-step times are rows of the 「点数の内訳」 modal's 報酬 section.
-      await user.click(await screen.findByRole("button", { name: /点数の内訳/ }));
+      // P10: the per-step times are rows of the 「点数の内訳」 modal's 報酬 section (Issue #956 PR-4: opened from the panel's 「くわしく」).
+      await user.click(await screen.findByTestId("score-breakdown-panel-details-btn"));
       const details = screen.getByRole("dialog", { name: "点数の内訳" });
       expect(details).toHaveTextContent(/スムーズ/);
       const rows = Object.fromEntries(
@@ -913,8 +913,8 @@ describe("HOME/GAME separation (Issue #24)", () => {
     // Pizza Cutting 1.0 Phase 4B: bismarck is now CUT-eligible -- its RESULT now DOES show the
     // CUT evaluation card (positive case; regression for the "non-CUT recipe" case moved to
     // ResultPanel.test.tsx/cookingProfiles.test.ts/gameReducer.cutStep.test.ts as noted above).
-    // P10: the CUT evaluation is the カット section of the 「点数の内訳」 modal.
-    await user.click(screen.getByRole("button", { name: /点数の内訳/ }));
+    // P10: the CUT evaluation is the カット section of the 「点数の内訳」 modal (Issue #956 PR-4: opened from the panel's 「くわしく」).
+    await user.click(screen.getByTestId("score-breakdown-panel-details-btn"));
     const cutCard = document.querySelector('[data-breakdown-section="cut"]');
     expect(cutCard).toBeInTheDocument();
     expect(cutCard).toHaveTextContent(/カット/);
@@ -971,8 +971,8 @@ describe("HOME/GAME separation (Issue #24)", () => {
     await completeCutStepIfPresent(user);
 
     expect(screen.getByRole("button", { name: "もう一度つくる" })).toBeInTheDocument();
-    // P10: the CUT evaluation is the カット section of the 「点数の内訳」 modal.
-    await user.click(screen.getByRole("button", { name: /点数の内訳/ }));
+    // P10: the CUT evaluation is the カット section of the 「点数の内訳」 modal (Issue #956 PR-4: opened from the panel's 「くわしく」).
+    await user.click(screen.getByTestId("score-breakdown-panel-details-btn"));
     const cutCard = document.querySelector('[data-breakdown-section="cut"]');
     expect(cutCard).toBeInTheDocument();
     expect(cutCard).toHaveTextContent(/カット/);

@@ -293,6 +293,12 @@ test.describe("Issue #956 PR-4: order result screen", () => {
     await expect(page.getByTestId("result-rank-up")).toContainText("一人前（小さな店）に昇格！");
     const slotBox = await slot.boundingBox();
     expect(slotBox!.height, "event slot <= 48px (2 lines)").toBeLessThanOrEqual(48);
+    // The promotion brought materials: the existing 「お店へ」 shortcut stays, on the same row as the event line.
+    const shop = page.getByTestId("result-event-row").getByRole("button", { name: /お店へ/ });
+    await expect(shop).toBeVisible();
+    const shopBox = await shop.boundingBox();
+    expect(Math.abs(shopBox!.y + shopBox!.height / 2 - (slotBox!.y + slotBox!.height / 2)), "same row").toBeLessThanOrEqual(2);
+    expect(shopBox!.height, "touch target").toBeGreaterThanOrEqual(38);
     // The three detail lines moved to the modal (shown exactly once there, not on the main screen).
     await expect(page.locator(".result-panel--service > .result-reputation--promotion")).toHaveCount(0);
     await slot.click();

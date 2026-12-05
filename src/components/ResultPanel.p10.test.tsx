@@ -65,7 +65,7 @@ function order(overrides: Partial<Parameters<typeof ResultPanel>[0]> = {}) {
 }
 
 describe("P10 main screen (order)", () => {
-  it("Teto line -> ★ + total -> chips (評判 / Pitz) -> bake badge + cooking time, in that order", () => {
+  it("Teto line -> ★ + total -> chips (評判 / Pitz) -> bake badge + cooking time -> the 内訳 panel (Issue #956 PR-4), in that order", () => {
     const { container } = order();
     const panel = container.querySelector(".result-panel--service") as HTMLElement;
     expect(within(panel).getByRole("img", { name: "てっちゃん" })).toBeInTheDocument();
@@ -75,7 +75,7 @@ describe("P10 main screen (order)", () => {
     expect(screen.getByTestId("result-reputation")).toHaveTextContent("評判 +4");
     expect(screen.getByTestId("result-pitz")).toHaveTextContent("+113 Pitz");
     expect(screen.getByTestId("result-cooking-time")).toHaveTextContent("調理時間 0:42");
-    const positions: number[] = [".result-teto", ".result-panel__headline--hero", ".result-chips", ".result-badges", ".result-breakdown-open", ".result-panel__actions"].map(
+    const positions: number[] = [".result-teto", ".result-panel__headline--hero", ".result-chips", ".result-badges", "[data-testid='score-breakdown-panel']", ".result-panel__actions"].map(
       (sel): number => Array.prototype.indexOf.call(panel.querySelectorAll("*"), panel.querySelector(sel)),
     );
     expect(positions.every((i) => i >= 0)).toBe(true);
@@ -93,18 +93,19 @@ describe("P10 main screen (order)", () => {
     expect(screen.getByText(/NEW BEST!/)).toBeInTheDocument();
   });
 
-  it("「点数の内訳」 opens one modal with 総合 / カット / 報酬; every note is shown without another tap; it closes and returns focus", () => {
+  // Issue #956 PR-4 (O-8, design §6.1): 総合 is the always-visible panel; its 「📊 くわしく」 opens the modal with カット / 報酬.
+  it("the 内訳 panel shows 総合 on screen; 「くわしく」 opens one modal with カット / 報酬; every note is shown without another tap; it closes and returns focus", () => {
     order();
-    const opener = screen.getByRole("button", { name: /点数の内訳/ });
+    const panel = screen.getByTestId("score-breakdown-panel");
+    expect(within(panel).getByText("具材の数")).toBeVisible();
+    expect(within(panel).getByText("並べ方")).toBeVisible();
+    const opener = within(panel).getByRole("button", { name: /くわしく/ });
     fireEvent.click(opener);
     const dialog = screen.getByRole("dialog", { name: "点数の内訳" });
     expect([...dialog.querySelectorAll("[data-breakdown-section]")].map((s) => s.getAttribute("data-breakdown-section"))).toEqual([
-      "total",
       "cut",
       "reward",
     ]);
-    expect(within(dialog).getByText("具材の数")).toBeVisible();
-    expect(within(dialog).getByText("並べ方")).toBeVisible();
     expect(within(dialog).getByText("※総合スコアとは別の評価です")).toBeVisible();
     expect(within(dialog).getByText("切り分けの上手さの参考スコア。ピースが均等なほど高くなります")).toBeVisible();
     expect(within(dialog).getByText("調理が速いと付くボーナス（最大+10）。出来栄えが高いほど効きます")).toBeVisible();
@@ -119,7 +120,7 @@ describe("P10 main screen (order)", () => {
   // Codex review (PR #942): a keyboard user must not reach the CTAs behind the modal.
   it("keeps focus inside the modal and makes the result behind it inert while open", () => {
     order();
-    const opener = screen.getByRole("button", { name: /点数の内訳/ });
+    const opener = screen.getByTestId("score-breakdown-panel-details-btn");
     fireEvent.click(opener);
     const dialog = screen.getByRole("dialog", { name: "点数の内訳" });
     const close = within(dialog).getByRole("button", { name: "閉じる" });
@@ -146,7 +147,7 @@ describe("P10 main screen (order)", () => {
 
   it("Escape closes the modal", () => {
     order();
-    fireEvent.click(screen.getByRole("button", { name: /点数の内訳/ }));
+    fireEvent.click(screen.getByTestId("score-breakdown-panel-details-btn"));
     fireEvent.keyDown(window, { key: "Escape" });
     expect(screen.queryByRole("dialog")).toBeNull();
   });
@@ -192,7 +193,7 @@ describe("Owner 2026-11-30: the condition chip on the main screen", () => {
 
   it("the 内訳's condition bonus row is unchanged", () => {
     order();
-    fireEvent.click(screen.getByRole("button", { name: /点数の内訳/ }));
+    fireEvent.click(screen.getByTestId("score-breakdown-panel-details-btn"));
     expect(screen.getByTestId("pitz-row-condition")).toHaveTextContent("条件ボーナス「★3 以上で提供」（達成）+30 Pitz・評判 +1");
   });
 });
@@ -203,7 +204,8 @@ describe("P10 main screen (practice)", () => {
     expect(screen.getByTestId("result-practice")).toHaveTextContent("練習なので、Pitz・評判は入りません");
     expect(screen.queryByTestId("result-chips")).toBeNull();
     expect(screen.getByTestId("result-cooking-time")).toHaveTextContent("0:31");
-    fireEvent.click(screen.getByRole("button", { name: /点数の内訳/ }));
+    expect(screen.getByTestId("score-breakdown-panel")).toBeInTheDocument();
+    fireEvent.click(screen.getByTestId("score-breakdown-panel-details-btn"));
     const dialog = screen.getByRole("dialog", { name: "点数の内訳" });
     expect(dialog.querySelector("[data-breakdown-section='reward']")).toBeNull();
   });

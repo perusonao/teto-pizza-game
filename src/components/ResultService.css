@@ -34,11 +34,46 @@
   color: #1f547a;
 }
 
-/* §3.5 event slot: at most one event (promotion > material arrival), at most 2 lines (<= 48px). */
-.result-panel.result-panel--service .result-event-slot {
-  margin: 0;
+/* §3.5 event slot: one promotion line, at most 2 lines (<= 48px). When the promotion brought new materials, the existing
+   「お店へ」 shortcut sits beside it on the same row (the modal itself has no Shop button). */
+.result-panel.result-panel--service .result-event-row {
+  display: flex;
+  align-items: stretch;
+  gap: 6px;
   width: 100%;
   max-width: 350px;
+}
+
+.result-panel.result-panel--service .result-event-row__shop {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 38px;
+  padding: 0 10px;
+  border: 1.5px solid #e0a93a;
+  border-radius: 12px;
+  background: #fff4df;
+  color: #6b4226;
+  font-family: inherit;
+  font-size: 12.5px;
+  font-weight: 800;
+  white-space: nowrap;
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.result-panel.result-panel--service .result-event-row__shop:focus-visible {
+  outline: 2px solid #c0712a;
+  outline-offset: 2px;
+}
+
+.result-panel.result-panel--service .result-event-slot {
+  margin: 0;
+  flex: 1 1 auto;
+  min-width: 0;
+  width: 100%;
   box-sizing: border-box;
   display: flex;
   align-items: center;

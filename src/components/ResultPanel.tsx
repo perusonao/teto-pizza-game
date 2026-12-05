@@ -768,7 +768,8 @@ export function ResultPanel({
     const promotionParts = promotedRank ? promotionSummaryParts(stageOpening) : [];
     const showPromotionEvent = promotedRankLabelJa !== null;
     const showMaterialEvent = !showPromotionEvent && materialUnlockNotice !== null;
-    const materialEventInteractive = showMaterialEvent && !!onOpenShop;
+    const promotionMaterialShopCta =
+      showPromotionEvent && !!onOpenShop && materialUnlockNotice !== null && (stageOpening?.materialNamesJa.length ?? 0) > 0;
 
     const panelClasses = [
       "result-panel",
@@ -831,72 +832,62 @@ export function ResultPanel({
           </p>
         )}
 
-        {/* §3.5 event slot: a promotion is an event of its own -- one line on the main screen, what it opened in the modal. */}
-        {showPromotionEvent &&
-          (hasShopSection ? (
-            <button
-              ref={discoveryEventBtnRef}
-              type="button"
-              className="result-event-slot result-event-slot--promotion result-event-slot--action"
-              data-testid="result-event-slot"
-              aria-haspopup="dialog"
-              onClick={openDiscoveryModalFromEvent}
-            >
-              <span className="result-event-slot__text" data-testid="result-rank-up">
-                <span aria-hidden="true">{"\u{1F389}"}</span> {promotedRankLabelJa}に昇格！
-                {promotionParts.length > 0 ? ` ${promotionParts.join("・")}` : ""}
-              </span>
-              <span className="result-event-slot__chevron" aria-hidden="true">
-                ›
-              </span>
-            </button>
-          ) : (
-            <p className="result-event-slot result-event-slot--promotion" data-testid="result-event-slot" aria-live="polite">
-              <span className="result-event-slot__text" data-testid="result-rank-up">
-                <span aria-hidden="true">{"\u{1F389}"}</span> {promotedRankLabelJa}に昇格！
-              </span>
-            </p>
-          ))}
+        {/* §3.5 event slot: a promotion is an event of its own -- one line on the main screen, what it opened in the modal. When
+            it brought new materials, the existing 「お店へ」 shortcut stays beside it (the modal has no Shop button). */}
+        {showPromotionEvent && (
+          <div className="result-event-row" data-testid="result-event-row">
+            {hasShopSection ? (
+              <button
+                ref={discoveryEventBtnRef}
+                type="button"
+                className="result-event-slot result-event-slot--promotion result-event-slot--action"
+                data-testid="result-event-slot"
+                aria-haspopup="dialog"
+                onClick={openDiscoveryModalFromEvent}
+              >
+                <span className="result-event-slot__text" data-testid="result-rank-up">
+                  <span aria-hidden="true">{"\u{1F389}"}</span> {promotedRankLabelJa}に昇格！
+                  {promotionParts.length > 0 ? ` ${promotionParts.join("・")}` : ""}
+                </span>
+                <span className="result-event-slot__chevron" aria-hidden="true">
+                  ›
+                </span>
+              </button>
+            ) : (
+              <p className="result-event-slot result-event-slot--promotion" data-testid="result-event-slot" aria-live="polite">
+                <span className="result-event-slot__text" data-testid="result-rank-up">
+                  <span aria-hidden="true">{"\u{1F389}"}</span> {promotedRankLabelJa}に昇格！
+                </span>
+              </p>
+            )}
+            {promotionMaterialShopCta && (
+              <button type="button" className="result-event-row__shop" onClick={onOpenShop}>
+                {"\u{1F6D2}"} お店へ
+              </button>
+            )}
+          </div>
+        )}
 
-        {showMaterialEvent &&
-          materialUnlockNotice &&
-          (materialEventInteractive ? (
-            <button
-              type="button"
-              className="result-event-slot result-event-slot--material result-event-slot--action material-unlock-notice"
-              data-testid="result-event-slot"
-              onClick={onOpenShop}
-            >
-              <span className="result-event-slot__text material-unlock-notice__message">
-                <span aria-hidden="true">{"\u{1F9FA}"}</span> {MATERIAL_UNLOCK_NOTICE_LEAD_JA}
-                {materialUnlockNotice.namesJa.map((name, i) => (
-                  <span key={materialUnlockNotice.ingredientIds[i]} className="material-unlock-notice__name">
-                    {name}
-                    {i < materialUnlockNotice.namesJa.length - 1 ? "・" : ""}
-                  </span>
-                ))}
-              </span>
-              <span className="result-event-slot__chevron" aria-hidden="true">
-                ›
-              </span>
-            </button>
-          ) : (
-            <div
-              className="result-event-slot result-event-slot--material material-unlock-notice"
-              data-testid="result-event-slot"
-              aria-live="polite"
-            >
-              <span className="result-event-slot__text material-unlock-notice__message">
-                <span aria-hidden="true">{"\u{1F9FA}"}</span> {MATERIAL_UNLOCK_NOTICE_LEAD_JA}
-                {materialUnlockNotice.namesJa.map((name, i) => (
-                  <span key={materialUnlockNotice.ingredientIds[i]} className="material-unlock-notice__name">
-                    {name}
-                    {i < materialUnlockNotice.namesJa.length - 1 ? "・" : ""}
-                  </span>
-                ))}
-              </span>
-            </div>
-          ))}
+        {/* A material arrival without a promotion (legacy's discovery ladder): the existing notice, unchanged (its own
+            「お店へ」 button). Under the shop model materials open with a promotion, which the event slot above covers. */}
+        {showMaterialEvent && materialUnlockNotice && (
+          <div className="material-unlock-notice" aria-live="polite">
+            <p className="material-unlock-notice__message">
+              {MATERIAL_UNLOCK_NOTICE_LEAD_JA}
+              {materialUnlockNotice.namesJa.map((name, i) => (
+                <span key={materialUnlockNotice.ingredientIds[i]} className="material-unlock-notice__name">
+                  {name}
+                  {i < materialUnlockNotice.namesJa.length - 1 ? "・" : ""}
+                </span>
+              ))}
+            </p>
+            {onOpenShop && (
+              <button type="button" className="material-unlock-notice__cta" onClick={onOpenShop}>
+                {"\u{1F6D2}"} お店へ
+              </button>
+            )}
+          </div>
+        )}
 
         {/* O-8: the 4-axis panel is always on screen (PR-1 ScoreBreakdownPanel, Scoring 2.0 display per §6.2 / O-10). */}
         {totalBreakdown?.bars && totalBreakdown.bars.length > 0 ? (
