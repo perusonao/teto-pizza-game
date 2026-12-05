@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { startFreshMargherita } from "./gestures";
+import { startLegacyMargherita as startFreshMargherita } from "./support/legacyProgression";
 
 /**
  * #535 B2 on-device diagnostics (TEMPORARY, delete with ./src/preview/squareDoughDiag.ts): `?diag=1` shows what the phone delivers.

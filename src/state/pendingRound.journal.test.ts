@@ -1,4 +1,3 @@
-import "../test/legacyProgression";
 import { beforeEach, describe, expect, it } from "vitest";
 import { SAVE_STORAGE_KEY, commitProgress, loadSave, persistProgress, readStoredJournal } from "./persistence";
 import { gameReducer } from "./gameReducer";

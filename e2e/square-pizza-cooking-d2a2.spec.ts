@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
-import { bakeToTarget, completeDoughStep, startFreshMargherita, tapDoughPercent } from "./gestures";
+import { bakeToTarget, completeDoughStep, tapDoughPercent } from "./gestures";
+import { startLegacyMargherita as startFreshMargherita } from "./support/legacyProgression";
 
 /**
  * Square-Pan Dough D2-a2 (#537, Epic #532): the square pan through every cooking step of the real game -- DOUGH -> SAUCE -> CHEESE -> TOPPING -> BAKE ->

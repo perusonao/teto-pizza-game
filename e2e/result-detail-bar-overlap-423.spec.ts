@@ -40,7 +40,7 @@ async function expectActionBarUsable(page: Page, label: string) {
   expect(m.visible, `${label}: bar visible`).toBe(true);
   expect(m.opaque, `${label}: bar is opaque (nothing shows through it)`).toBe(true);
   expect(m.barBottom, `${label}: bar sits at the bottom of the screen`).toBeGreaterThanOrEqual(m.vh - 1);
-  expect(m.buttons.map((b) => b.text)).toEqual(["もう一度つくる", "別のピザを作る"]);
+  expect(m.buttons.map((b) => b.text)).toEqual(["🧾 次の注文へ", "練習でもう一度つくる", "メニューから選んで練習する"]);
   for (const b of m.buttons) {
     expect(b.top, `${label}: ${b.text} top in screen`).toBeGreaterThanOrEqual(0);
     expect(b.bottom, `${label}: ${b.text} bottom in screen`).toBeLessThanOrEqual(m.vh);

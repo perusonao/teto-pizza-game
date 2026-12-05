@@ -69,12 +69,12 @@ test.describe("Scenario A: FREE / Margherita / CUT -- first-view Tier 1 content,
     await withinFirstView(".result-badges", "焼き加減・調理時間");
     await withinFirstView(".result-breakdown-open", "点数の内訳");
     await withinFirstView(".result-panel__actions", "primary CTA");
-    for (const name of ["もう一度つくる", "別のピザを作る"]) {
+    for (const name of ["次の注文へ", "練習でもう一度つくる", "メニューから選んで練習する"]) {
       const box = await page.getByRole("button", { name }).boundingBox();
       expect(box!.y + box!.height, `${name} fits the first viewport`).toBeLessThanOrEqual(vh + 1);
     }
 
-    const cta = page.getByRole("button", { name: "もう一度つくる" });
+    const cta = page.getByRole("button", { name: "練習でもう一度つくる" });
     await expect(cta).toBeVisible();
   });
 });
@@ -158,7 +158,7 @@ test.describe("Scenario C: 点数の内訳 -- score/CUT/reward detail all presen
     expect(Math.round(ctaAfter!.y)).toBe(Math.round(ctaBefore!.y));
     expect((await gameScreenOverflow(page)).overflow).toBeLessThanOrEqual(0);
 
-    const onBackButton = page.getByRole("button", { name: "別のピザを作る" });
+    const onBackButton = page.getByRole("button", { name: "メニューから選んで練習する" });
     await expect(onBackButton).toBeVisible();
     await onBackButton.click();
     await expect(page.locator(".pizza-select-screen")).toBeVisible();

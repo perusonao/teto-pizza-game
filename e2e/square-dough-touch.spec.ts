@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { startFreshMargherita } from "./gestures";
+import { startLegacyMargherita as startFreshMargherita } from "./support/legacyProgression";
 
 /**
  * #535 B2 on-device regression: the Owner's iPhone Safari HV (PR #546, HEAD 9496acb) found the square dough drawn but neither tap nor

@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
-import { completeDoughStep, enterBakePaused, landNeedleAndTakeOut, startFreshMargherita, tapDoughPercent } from "./gestures";
+import { completeDoughStep, enterBakePaused, landNeedleAndTakeOut, tapDoughPercent } from "./gestures";
+import { startLegacyMargherita as startFreshMargherita } from "./support/legacyProgression";
 
 /**
  * Square-Pan Dough D2-b1 (#537, Epic #532): the bake overlays of a square pan -- the sheen / char layers, the char spots and the one-shot perfect-bake glow --

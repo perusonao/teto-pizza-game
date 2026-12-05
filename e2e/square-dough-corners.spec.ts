@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { startFreshMargherita } from "./gestures";
+import { startLegacyMargherita as startFreshMargherita } from "./support/legacyProgression";
 
 /**
  * #536 C square dough: STEP 1 「四隅まで伸ばす」 (the drag pulls the dough out of the small ball to the four corners) ->

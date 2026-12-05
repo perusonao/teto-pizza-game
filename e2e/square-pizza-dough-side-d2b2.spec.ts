@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
-import { completeDoughStep, enterBakePaused, landNeedleAndTakeOut, startFreshMargherita, tapDoughPercent } from "./gestures";
+import { completeDoughStep, enterBakePaused, landNeedleAndTakeOut, tapDoughPercent } from "./gestures";
+import { startLegacyMargherita as startFreshMargherita } from "./support/legacyProgression";
 
 /**
  * Square-Pan Dough D2-b2 (#537, Epic #532): how the square dough LOOKS on its tray -- render only. The production start (a small ball) is pulled to the four corners and along the

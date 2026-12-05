@@ -1,6 +1,7 @@
 import { legacyProgressionUrl } from "./support/legacyProgression";
 import { test, expect } from "@playwright/test";
 import {
+  completeDoughStep,
   playFullMargheritaRound,
   startFreshMargherita,
   startQuattroFormaggiHeavyInventory,
@@ -405,16 +406,7 @@ test.describe("PREPARE: ingredient selection never needs vertical scroll (Gamepl
 
       if (step !== "TOPPING") {
         if (step === "DOUGH") {
-          const box = await page.locator('[data-pizza-drop-target="true"]').boundingBox();
-          const cx = box!.x + box!.width / 2;
-          const cy = box!.y + box!.height / 2;
-          const r = box!.width * 0.46;
-          for (let i = 0; i < 8; i += 1) {
-            const angle = (i / 8) * Math.PI * 2;
-            await page.mouse.move(cx + Math.cos(angle) * r, cy + Math.sin(angle) * r);
-            await page.mouse.down();
-            await page.mouse.up();
-          }
+          await completeDoughStep(page);
         }
         await page.getByRole("button", { name: /次へ/ }).click();
       }
@@ -430,16 +422,7 @@ test.describe("PREPARE: ingredient selection never needs vertical scroll (Gamepl
     // DOUGH must be completed before SAUCE/CHEESE are reachable (one-way flow, Issue #32
     // Phase 2) -- not itself part of this fixture's reproduction (DOUGH never shows a
     // multi-item tray), so it's driven through without being asserted on here.
-    const box = await page.locator('[data-pizza-drop-target="true"]').boundingBox();
-    const cx = box!.x + box!.width / 2;
-    const cy = box!.y + box!.height / 2;
-    const r = box!.width * 0.46;
-    for (let i = 0; i < 8; i += 1) {
-      const angle = (i / 8) * Math.PI * 2;
-      await page.mouse.move(cx + Math.cos(angle) * r, cy + Math.sin(angle) * r);
-      await page.mouse.down();
-      await page.mouse.up();
-    }
+    await completeDoughStep(page);
     await page.getByRole("button", { name: /次へ/ }).click();
 
     // Gameplay UX / Scoring 3.0 PR-A (Dynamic Cooking Steps, see
