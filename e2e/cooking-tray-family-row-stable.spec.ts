@@ -96,8 +96,8 @@ for (const vp of VIEWPORTS) {
 
       const first = await stack(page);
       const pizza0 = (await dough(page))!;
-      const rowH = vp.height <= 700 ? 2 * 58 + 6 : 2 * 64 + 6;
-      expect(first.trayH, "the tray is two rows tall while the tabs are shown").toBeCloseTo(rowH, 0);
+      // The shop development tray reserves two 48px rows and the 6px gap (#1030).
+      expect(first.trayH, "the tray is two rows tall while the tabs are shown").toBeCloseTo(2 * 48 + 6, 0);
       await shot(page, `row-stable-${sc.name.replace(/ /g, "-").toLowerCase()}-01-arrival`);
 
       const labels = await labelsOf(page);
