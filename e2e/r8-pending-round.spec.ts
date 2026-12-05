@@ -133,7 +133,8 @@ test("Guided CUT: a reload in the middle of CUT registers the baked pizza once, 
   await shot(page, "r8-03-home-after-confirm", info.project.name);
 });
 
-for (const [origin, destination] of [["legacy", "shop"], ["shop", "legacy"]] as const) {
+// Phase 5 PR-2a (Owner K4 = (b)): legacy → shop no longer settles; it is held and discarded (the test after this loop).
+for (const [origin, destination] of [["shop", "legacy"]] as const) {
   test(`Guided CUT: ${origin} → ${destination} settles using the origin and preserves it on the return trip`, async ({ page }, info) => {
     test.setTimeout(90_000);
     const shopProgress = {
@@ -187,6 +188,50 @@ for (const [origin, destination] of [["legacy", "shop"], ["shop", "legacy"]] as 
     if (origin === "shop") await expect(page.getByTestId("home-reputation")).toContainText(`評判 ${settled?.shopProgress.reputation}`);
   });
 }
+
+test("Guided CUT (K4): a legacy-origin round is held on the shop page, kept untouched, then discarded", async ({ page }, info) => {
+  test.setTimeout(90_000);
+  const shopProgress = {
+    reputation: 39, grantedMenuRecipeIds: [], awaitingMenuRecipeIds: ["meat-lovers", "funghi"], menuEntryPaidRecipeIds: ["funghi"],
+  };
+  await seed(page, { ...guidedSave(), shopProgress });
+  await page.goto("about:blank");
+  await page.goto("./?progression=legacy");
+  await page.getByRole("button", { name: /ピザを作る/ }).click();
+  await page.getByRole("button", { name: /マルゲリータ、/ }).click();
+  await page.getByRole("button", { name: /このピザを作る/ }).click();
+  await prepareGuidedMargherita(page);
+  await bakeToTarget(page, MARGHERITA_BAKE);
+  await expect(page.getByRole("button", { name: /切り終わる/ })).toBeVisible();
+  const pending = await readSave(page);
+  expect(pending?.pendingRound).toMatchObject({ status: "pending", originMode: "legacy" });
+
+  // The shop page (the production model) holds it: no settlement, the stored journal and progress unchanged.
+  await page.goto("about:blank");
+  await page.goto("./");
+  const held = page.locator('[data-round-notice="held"]');
+  await expect(held).toBeVisible();
+  await expect(notice(page)).toHaveCount(0);
+  await expect(page.getByTestId("home-reputation")).toContainText("評判 39");
+  const kept = await readSave(page);
+  expect(kept?.pendingRound).toEqual(pending?.pendingRound);
+  expect(kept?.dex).toEqual(pending?.dex);
+  expect(kept?.pitzBalance).toBe(pending?.pitzBalance);
+  expect(kept?.inventory).toEqual(pending?.inventory);
+  expect(kept?.shopProgress).toEqual(shopProgress);
+  await shot(page, "r8-legacy-to-shop-held", info.project.name);
+
+  // The existing discard removes only the journal.
+  await held.getByRole("button", { name: "この記録を退避して破棄…" }).click();
+  for (const check of await page.locator("[data-held-discard-check]").all()) await check.check();
+  await page.locator("[data-held-discard-confirm]").click();
+  await expect(held).toHaveCount(0);
+  const after = await readSave(page);
+  expect(after?.pendingRound).toBeUndefined();
+  expect(after?.dex).toEqual(pending?.dex);
+  expect(after?.pitzBalance).toBe(pending?.pitzBalance);
+  expect(after?.shopProgress).toEqual(shopProgress);
+});
 
 test("Guided CUT: HOME completes the round the same way a restart does", async ({ page }, info) => {
   test.setTimeout(90_000);

@@ -9,7 +9,7 @@
  * - `LEGACY_PROGRESSION` only delegates to the existing functions. It writes no new logic, so its outputs are the current
  *   ones (pinned by ./progressionModel.legacyEquivalence.test.ts and ../../state/gameReducer.progressionFlagOff.test.ts).
  * - `SHOP_PROGRESSION` (Phase 2a) is the shop model: chapters from the reputation, materials from the chapters, the menu
- *   from the first menu / grants / Dex (./shopProgression.ts). Startup selects it through the readiness gate in the flag.
+ *   from the first menu / grants / Dex (./shopProgression.ts). Phase 5 PR-2a: bound to the production table with no fallback.
  *
  * Phase 1b (Issue #901) adds `ProgressionInputs.shop` (./shopProgress.ts). The legacy model never reads it, so every legacy
  * output is unchanged; the reducer passes it automatically (`{ ...state, dex }`), startup passes `save.shopProgress`.
@@ -130,14 +130,25 @@ export function shopProgressionFor(table: CompleteReputationTable): ProgressionM
   };
 }
 
-/** Bind the model to the real table. Startup only selects shop after its readiness gate passes. */
-export const SHOP_PROGRESSION: ProgressionModel = isReputationTableComplete(REPUTATION_TABLE)
-  ? shopProgressionFor(REPUTATION_TABLE)
-  : LEGACY_PROGRESSION;
+/**
+ * Phase 5 PR-2a (Owner K1 = (a)): the production table, with no runtime fallback. Its completeness is a CI guarantee
+ * (./reputationTable.gate.test.ts); an incomplete table is a build error that fails loudly here, never a silent switch to legacy.
+ */
+function productionReputationTable(): CompleteReputationTable {
+  if (!isReputationTableComplete(REPUTATION_TABLE)) {
+    throw new Error("REPUTATION_TABLE is incomplete (see src/logic/progression/reputationTable.gate.test.ts)");
+  }
+  return REPUTATION_TABLE;
+}
 
-/** The production table when complete (the reducer reads the reputation gains through it), else `null`. */
-export function completeReputationTable(): CompleteReputationTable | null {
-  return isReputationTableComplete(REPUTATION_TABLE) ? REPUTATION_TABLE : null;
+const PRODUCTION_REPUTATION_TABLE: CompleteReputationTable = productionReputationTable();
+
+/** The shop model bound to the real table and catalog. */
+export const SHOP_PROGRESSION: ProgressionModel = shopProgressionFor(PRODUCTION_REPUTATION_TABLE);
+
+/** The production table (the reducer reads the reputation gains through it). Always complete (K1). */
+export function completeReputationTable(): CompleteReputationTable {
+  return PRODUCTION_REPUTATION_TABLE;
 }
 
 export function progressionModelFor(id: ProgressionModelId): ProgressionModel {

@@ -104,7 +104,6 @@ export function runHomeMenuSettlement(
   const progression = activeProgressionModel();
   if (progression.id !== "shop" || state.dinner || !state.shop.awaitingMenuRecipeIds?.length) return { status: "ignored" };
   const table = completeReputationTable();
-  if (!table) return { status: "ignored" };
 
   const saved = loadSave(storage);
   const savedShop = saved.shopProgress ?? EMPTY_SHOP_PROGRESS;

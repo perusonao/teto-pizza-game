@@ -2,7 +2,6 @@ import { describe, expect, it } from "vitest";
 import { MENU_CATALOG } from "../../data/menuCatalog";
 import { RECIPES } from "../../data/recipes";
 import type { DexState } from "../../state/dex";
-import { legacyRecipeChapter } from "../../state/recipeChapters";
 import type { CutEvaluation } from "../cut/types";
 import type { ScoreBreakdown } from "../scoring";
 import { REPUTATION_TABLE, isReputationTableComplete, type CompleteReputationTable } from "./reputationTable";
@@ -15,7 +14,6 @@ import {
   catalogChapterOf,
   catalogRecipes,
   chapterForReputation,
-  interimMenuCatalog,
   isOnShopMenu,
   materialChapterOf,
   materialOpenReputationOf,
@@ -61,7 +59,6 @@ describe("chapters from the reputation", () => {
 describe("the catalog (Phase 3a: the curated 60; Phase 3b: the materials derived from it)", () => {
   it("the curated catalog drives the recipes", () => {
     const catalog = activeShopCatalog();
-    expect(catalog.interim).toBe(false);
     expect(catalog.entries).toBe(MENU_CATALOG);
     expect(activeShopCatalog()).toBe(catalog);
     for (const e of MENU_CATALOG) expect(catalogChapterOf(e.recipeId, catalog)).toBe(e.chapter);
@@ -89,24 +86,6 @@ describe("the catalog (Phase 3a: the curated 60; Phase 3b: the materials derived
       expect(got, id).toBe(expected);
     }
   });
-
-  it("the interim catalog is every recipe at its legacy chapter -- no chapter invented", () => {
-    const entries = interimMenuCatalog();
-    expect(entries.map((e) => e.recipeId)).toEqual(RECIPES.map((r) => r.id));
-    for (const r of RECIPES) expect(entries.find((e) => e.recipeId === r.id)?.chapter).toBe(legacyRecipeChapter(r));
-  });
-
-  it("every ladder material has a chapter under the interim catalog (none is unsellable)", () => {
-    // Phase 3b: the active catalog no longer derives materials from the interim one, so this pins the interim catalog itself.
-    const catalog: ShopCatalog = { entries: interimMenuCatalog(), materialOverrides: {}, interim: true };
-    const unlocked = resolveShopModelEntitlement(
-      { ownedIngredientIds: [], unlockedForShopIngredientIds: [], shop: { reputation: 10_000, grantedMenuRecipeIds: [] } },
-      TABLE,
-      catalog,
-    ).unlockedForShopIngredientIds;
-    for (const id of unlocked) expect(materialChapterOf(id, catalog)).not.toBeNull();
-    expect(unlocked.length).toBeGreaterThan(100);
-  });
 });
 
 describe("a material's chapter", () => {
@@ -117,7 +96,6 @@ describe("a material's chapter", () => {
       { recipeId: "quattro-formaggi", chapter: 2 },
     ],
     materialOverrides: {},
-    interim: false,
   };
 
   it("a starter is chapter 0 (always usable)", () => {
@@ -198,7 +176,7 @@ describe("the menu", () => {
   });
 
   it("a recipe the catalog does not adopt is never on the menu, even discovered (Q4)", () => {
-    const small: ShopCatalog = { entries: [{ recipeId: "margherita", chapter: 1 }], materialOverrides: {}, interim: false };
+    const small: ShopCatalog = { entries: [{ recipeId: "margherita", chapter: 1 }], materialOverrides: {} };
     expect(shopMenuRecipeIds({ dex: discovered("pepperoni"), shop: EMPTY_SHOP_PROGRESS }, small)).toEqual(["margherita"]);
     expect(isOnShopMenu("pepperoni", { dex: discovered("pepperoni"), shop: EMPTY_SHOP_PROGRESS }, small)).toBe(false);
   });
