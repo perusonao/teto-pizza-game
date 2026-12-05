@@ -156,16 +156,37 @@ test("HV: ⭐119 / 120 / 129 / 130 presets apply, the game's Shop follows the st
   await hold(page);
 });
 
-test("production: ?dev=state is inert, no star preset or backup key exists, the production save is untouched", async ({ page }) => {
-  await seed(page, { [PROD_KEY]: PROD_SAVE });
-  await page.goto("about:blank");
-  await page.goto(legacyProgressionUrl(`${servers.origin}${PROD_BASE}?dev=state`));
-  await page.waitForSelector(".app-frame");
+// Phase 5 PR-2a (Owner 2026-12-06, option (a)): production always runs the shop model and ignores `?progression=legacy`. Its
+// ordinary startup quarantines this unreadable save and starts a fresh one (the save-protection design), so "untouched by
+// ?dev=state" is checked by comparison with a load of the same save without the parameters -- and the unreadable text must
+// survive verbatim in the quarantine either way.
+test("production: ?dev=state is inert, no star preset or backup key exists, the production save is handled exactly as without it", async ({ page }) => {
+  const load = async (url: string) => {
+    await seed(page, { [PROD_KEY]: PROD_SAVE });
+    await page.goto("about:blank");
+    await page.goto(url);
+    await page.waitForSelector(".app-frame");
+    await expect.poll(() => stored(page, PROD_KEY)).not.toBe(PROD_SAVE);
+    return {
+      home: await page.locator(".app-frame").innerText(),
+      storage: await page.evaluate(() => Object.fromEntries(Object.keys(localStorage).sort().map((k) => [k, localStorage.getItem(k)]))),
+    };
+  };
+  const control = await load(`${servers.origin}${PROD_BASE}`);
+  const withParam = await load(legacyProgressionUrl(`${servers.origin}${PROD_BASE}?dev=state`));
   expect(await page.locator("[data-dev-state-editor]").count()).toBe(0);
   expect(await page.locator("[data-preset-id]").count()).toBe(0);
-  const dump = await page.evaluate(() => Object.keys(localStorage));
-  expect(dump.filter((k) => k.includes("dev-backup"))).toEqual([]);
-  expect(await stored(page, PROD_KEY)).toBe(PROD_SAVE);
+  expect(Object.keys(withParam.storage).filter((k) => k.includes("dev-backup"))).toEqual([]);
+  // The same screen and the same storage as without ?dev=state (no key added, changed or removed by it).
+  expect(withParam.home).toBe(control.home);
+  expect(Object.keys(withParam.storage)).toEqual(Object.keys(control.storage));
+  for (const key of Object.keys(control.storage)) {
+    if (key.includes("quarantine")) continue; // checked below: the quarantine records carry a timestamp
+    expect(withParam.storage[key], key).toBe(control.storage[key]);
+  }
+  // The unreadable production save is never lost: its text is kept verbatim in the save's quarantine.
+  const quarantined = Object.entries(withParam.storage).filter(([k]) => k.includes("quarantine")).map(([, v]) => JSON.parse(v!).raw);
+  expect(quarantined).toContain(PROD_SAVE);
   const text = await page.evaluate(() => document.body.innerText);
   for (const target of saves.targets) expect(text).not.toContain(`⭐${target}`);
 });
