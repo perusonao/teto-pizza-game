@@ -120,9 +120,9 @@ test("HV: ⭐119 / 120 / 129 / 130 presets apply, the game's Shop follows the st
     const original = JSON.parse((await stored(page, BACKUP_ORIGINAL_KEY))!) as { raw: string };
     expect(original.raw, "the Owner save is backed up byte for byte").toBe(OWNER_SAVE);
 
-    // -- the game: loader -> step reached -> Shop entitlement
+    // -- the game: loader -> step reached -> Shop entitlement (Phase 5 PR-2a: the legacy choice is per page load, no longer remembered)
     await page.goto("about:blank");
-    await page.goto(`${servers.origin}${PREVIEW_BASE}`);
+    await page.goto(legacyProgressionUrl(`${servers.origin}${PREVIEW_BASE}`));
     await page.waitForSelector(".app-frame");
     await expect(page.locator('[aria-label="Pitz残高 300"]')).toBeVisible();
     await page.getByRole("button", { name: /お店/ }).click();

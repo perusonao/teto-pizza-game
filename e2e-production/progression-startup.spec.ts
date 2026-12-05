@@ -53,7 +53,7 @@ test("production startup keeps the shared save and leaves the old remembered cho
       await page.goto(`./${search}`);
       await expectShopHome(page);
       await expect(page.getByLabel("Pitz残高 731")).toBeVisible();
-      await expect(page.getByLabel(/レシピ図鑑 開発数 1 \/ /)).toBeVisible();
+      await expect(page.getByLabel("ピザ図鑑 メニュー 1 / 60")).toBeVisible();
       const stored = await page.evaluate(([saveKey, previewKey, devKey]) => ({
         save: JSON.parse(localStorage.getItem(saveKey) ?? "null"),
         preview: localStorage.getItem(previewKey),
@@ -102,7 +102,7 @@ test("production startup settles a shop-origin journal exactly once", async ({ p
   };
   const notice = page.locator('[data-round-notice="settled"]');
   await page.goto("./");
-  await expectShopHome(page);
+  await expect(page.getByRole("button", { name: /注文を受ける/ })).toBeVisible();
   await expect(notice).toBeVisible();
   await expect.poll(readSave).toMatchObject({ ...expected, pendingRound: { originMode: "shop", status: "settled" } });
 
