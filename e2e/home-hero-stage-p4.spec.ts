@@ -69,6 +69,11 @@ test.describe("P4 / #959 HOME hero: the shop picture follows the stage without d
     await expect(page.locator(".app-header--shop-sign")).toHaveCount(0);
     await expect(page.getByTestId("home-sign")).toBeVisible();
     await expect(page.getByTestId("home-rank-badge")).toContainText("見習い（屋台）");
+    const teto = page.getByTestId("home-hero-teto");
+    await expect(teto).toBeVisible();
+    await expect(teto).toHaveAttribute("src", /\/variants\/teto-[a-z-]+\.webp$/);
+    await expect(teto).not.toHaveAttribute("src", /teto-sitting-legendary/);
+    await expect.poll(() => teto.evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth > 0)).toBe(true);
     const heroBox = await page.locator(".home-hero").boundingBox();
     const imgBox = await hero.boundingBox();
     const viewportWidth = page.viewportSize()!.width;
@@ -76,6 +81,11 @@ test.describe("P4 / #959 HOME hero: the shop picture follows the stage without d
     expect(imgBox!.y).toBeGreaterThanOrEqual(heroBox!.y);
     expect(imgBox!.y + imgBox!.height).toBeLessThanOrEqual(heroBox!.y + heroBox!.height + 4);
     expect(imgBox!.width).toBeGreaterThanOrEqual(viewportWidth - 8);
+    const tetoBox = (await teto.boundingBox())!;
+    expect(tetoBox.height / heroBox!.height).toBeGreaterThanOrEqual(0.55);
+    expect(tetoBox.height / heroBox!.height).toBeLessThanOrEqual(0.70);
+    expect(tetoBox.x + tetoBox.width / 2).toBeGreaterThan(heroBox!.x + heroBox!.width / 2);
+    expect(tetoBox.y + tetoBox.height).toBeCloseTo(heroBox!.y + heroBox!.height, 0);
   });
 
   for (const [reputation, key, badge] of [
