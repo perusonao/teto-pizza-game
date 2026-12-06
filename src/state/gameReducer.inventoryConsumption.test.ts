@@ -1,10 +1,10 @@
-import "../test/legacyProgression";
 import { describe, expect, it } from "vitest";
 import { createInitialGameState, gameReducer, type GameState } from "./gameReducer";
-import { EMPTY_DEX } from "./dex";
+import { EMPTY_DEX, type DexState } from "./dex";
+import { discoveredDex } from "./testSupport/guidedRound";
 import { getRecipe } from "../data/recipes";
 import { findOrderForRecipe } from "../data/orders";
-import { STARTER_INGREDIENT_IDS } from "../data/ingredients";
+import { getIngredient, STARTER_INGREDIENT_IDS } from "../data/ingredients";
 import { createEmptyPizza, type PizzaState } from "./pizzaState";
 import type { InventoryState } from "./inventory";
 import { getCookingProfile } from "../data/cookingProfiles";
@@ -49,11 +49,12 @@ function stateAtFugazzaBake(
   pizza: PizzaState,
   inventory: InventoryState,
   isMissionRound = false,
+  dex: DexState = EMPTY_DEX,
 ): GameState {
   const recipe = getRecipe("fugazza");
   const order = findOrderForRecipe("fugazza");
   if (!recipe || !order) throw new Error("Missing fugazza recipe/order fixture");
-  let state = createInitialGameState(EMPTY_DEX, [...STARTER_INGREDIENT_IDS, "onion"], 0, inventory);
+  let state = createInitialGameState(dex, [...STARTER_INGREDIENT_IDS, "onion"], 0, inventory);
   // Pizza Cutting 1.0 Phase 2: `createInitialGameState` always seeds margherita's own
   // CUT-enabled profile (../data/orders.ts's `preferFirst`) -- re-resolve `cookingProfile`/
   // `cutState` for fugazza (whose profile is the unmodified DEFAULT_COOKING_PROFILE), same fix
@@ -113,9 +114,26 @@ describe("Economy & Progression 1.0 EP2: CONFIRM_BAKE inventory consumption", ()
   });
 
   it("RETRY_SAME_RECIPE after a bake carries the already-consumed inventory forward unchanged", () => {
-    const baking = stateAtFugazzaBake(pizzaWithOnions(5), { onion: 20 });
+    // Phase 5 (Q11): a guided order round is for a recipe on the shop menu (fugazza: stage 1, developed), which is also what the retry
+    // checks (LK-8, which also wants the recipe cookable); the legacy suite let REGISTER_TO_DEX discover it on the way. fugazza's
+    // other finite materials (read from the recipe) are owned with stock so that the retry is cookable; onion stays the subject.
+    const others = getRecipe("fugazza")!
+      .requiredIngredients.map((q) => q.ingredientId)
+      .filter((id) => id !== "onion" && !!getIngredient(id)?.unlockCondition);
+    const fixture = stateAtFugazzaBake(
+      pizzaWithOnions(5),
+      { onion: 20, ...Object.fromEntries(others.map((id) => [id, 5])) },
+      false,
+      discoveredDex(["fugazza"]),
+    );
+    const baking = { ...fixture, ownedIngredientIds: [...fixture.ownedIngredientIds, ...others] };
     const afterBake = gameReducer(baking, { type: "CONFIRM_BAKE", value: 70 });
-    const discovered = gameReducer(afterBake, { type: "REGISTER_TO_DEX" });
+    // Phase 5 (Q11, Issue #901): the shop model offers RETRY_SAME_RECIPE from RESULT (the result screen's 「同じピザを練習」), so the round
+    // walks its POST_BAKE steps first; the stock was already taken at CONFIRM_BAKE.
+    expect(afterBake.inventory.onion).toBe(15);
+    const atResult = walkPostBakeToResult(afterBake);
+    expect(atResult.phase).toBe("RESULT");
+    const discovered = gameReducer(atResult, { type: "REGISTER_TO_DEX" });
     const retried = gameReducer(discovered, { type: "RETRY_SAME_RECIPE" });
     expect(retried.phase).toBe("PREPARE");
     expect(retried.inventory.onion).toBe(15);

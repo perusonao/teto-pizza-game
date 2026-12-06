@@ -1,4 +1,3 @@
-import "../test/legacyProgression";
 import { describe, expect, it } from "vitest";
 import { createInitialGameState, gameReducer, type GameAction, type GameState } from "./gameReducer";
 import { EMPTY_DEX, getDexEntry, type DexState } from "./dex";
@@ -257,13 +256,23 @@ describe("free cook -> NEW / KNOWN / ORIGINAL", () => {
   });
 
   it("an empty pizza or a burnt one is FAILED (not a dish), not ORIGINAL -- nothing registers", () => {
+    // Phase 5 (Q11, Issue #901): under the shop model a Free Cooking trial (menu development) earns its research points once its
+    // result is out, a failed one too (B案 Phase 3c, `registerToDexWithResearch`). That is the only change REGISTER_TO_DEX makes to
+    // a FAILED round: nothing reaches the Dex, the phase stays RESULT, and a second REGISTER_TO_DEX changes nothing at all.
+    const expectRegistersNothing = (failed: GameState) => {
+      const registered = register(failed);
+      expect(registered.lastResearchPointGain).not.toBeNull();
+      expect({ ...registered, shop: failed.shop, lastResearchPointGain: null }).toEqual(failed);
+      expect(registered.dex).toBe(failed.dex);
+      expect(register(registered)).toBe(registered);
+    };
     const empty = cook(start(), {});
     expect(empty.completion).toMatchObject({ status: "FAILED", reason: "MISSING_REQUIRED_INGREDIENT" });
-    expect(register(empty)).toBe(empty);
+    expectRegistersNothing(empty);
 
     const burnt = cook(start(), { sauce: "tomato-sauce" }, 99);
     expect(burnt.completion).toMatchObject({ status: "FAILED", reason: "OVERBAKED" });
-    expect(register(burnt)).toBe(burnt);
+    expectRegistersNothing(burnt);
   });
 });
 
