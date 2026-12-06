@@ -1,10 +1,14 @@
-import "../test/legacyProgression";
 import { describe, expect, it, vi } from "vitest";
 
 /**
  * Discovery 3.0 PR-4a post-merge hardening (gap in #327, the canonical PR-4a): #327's branching-pool suite is pure-layer, so the
  * REAL reducer (Free Cooking matcher -> REGISTER_TO_DEX -> entitlement) was never run over a pool of 2. This does that, for
  * both discovery orders, with the synthetic non-credit recipe B of `branchingFixture`.
+ *
+ * Phase 5 (Q11 wave 2, K14 (a), Owner 2026-12-06): under the shop model the synthetic B is outside the adopted catalog, so it is
+ * never developable -- cooking it exactly is an ORIGINAL (K14: "shop では開発できない（ORIGINAL）"). The legacy ladder-count /
+ * entitlement half has no shop counterpart (the shop entitles by reputation, not by discoveries); the "real reducer over a pool of 2,
+ * both orders" half is checked on the adopted catalog's own pair (the zucchini cohort, derived).
  *
  * Production data is untouched: the population is extended inside THIS file's module graph only (`vi.mock`). The base is the
  * credited recipes, so the meaning does not change if a production non-credit recipe is added later. `B_LITERAL` is a copy of
@@ -59,28 +63,21 @@ vi.mock("../data/discoveryCatalog", async (importOriginal) => {
 
 const { getIngredient } = await import("../data/ingredients");
 const { RECIPES } = await import("../data/recipes");
-const { branchPoint, poolOf, SYNTHETIC_BRANCH_B, SYNTHETIC_BRANCH_ID, W1_ORDER, walkState } = await import("../logic/testSupport/branchingFixture");
-const { createInitialGameState, gameReducer } = await import("./gameReducer");
+const { SYNTHETIC_BRANCH_B, SYNTHETIC_BRANCH_ID } = await import("../logic/testSupport/branchingFixture");
+const { discoverableHintCandidates } = await import("../logic/discovery/hintTarget");
+const { gameReducer } = await import("./gameReducer");
 const { createEmptyPizza } = await import("./pizzaState");
+const { isAdoptedRecipe, shopCohortState, shopEverythingOwnedState, shopResearchCohorts } = await import("./testSupport/shopResearch");
 type GameAction = Parameters<typeof gameReducer>[1];
 type GameState = ReturnType<typeof gameReducer>;
 
 const B = SYNTHETIC_BRANCH_ID as string;
-const { step: STEP, w1Recipe: A } = branchPoint(SYNTHETIC_BRANCH_B);
-const BASE = W1_ORDER.slice(0, STEP); // everything before the branch point
-const NEXT_W1 = W1_ORDER[STEP + 1];
 const BAKE = 68;
 const isSauce = (id: string) => getIngredient(id)?.category === "sauce";
 const act = (s: GameState, ...actions: GameAction[]) => actions.reduce(gameReducer, s);
-const poolIds = (s: GameState) => poolOf(s, RECIPES).sort();
-const ladderCount = (s: GameState) => walkState(s.dex.filter((e) => e.discovered).map((e) => e.recipeId), RECIPES).ladderCount;
-
-/** A save at the branch point: both A and B DISCOVERABLE, every entitled material bought and stocked. */
-function branchPointState(): GameState {
-  const w = walkState(BASE, RECIPES);
-  const base = createInitialGameState(undefined, undefined, 1_000_000);
-  return { ...base, dex: w.dex, ownedIngredientIds: w.ownedIngredientIds, unlockedForShopIngredientIds: w.unlockedForShopIngredientIds, inventory: { ...w.inventory } };
-}
+const poolIds = (s: GameState) => discoverableHintCandidates(s).map((r) => r.id as string).sort();
+const PAIR = shopResearchCohorts().find((c) => c.unlockId === "zucchini")!;
+const [A, A2] = PAIR.members;
 
 /** One Free Cooking round with exactly `recipeId`'s ingredients (each at its required count), baked and registered. */
 function cook(s: GameState, recipeId: string): GameState {
@@ -100,58 +97,45 @@ function cook(s: GameState, recipeId: string): GameState {
   expect(s.phase).toBe("RESULT");
   return act(s, { type: "REGISTER_TO_DEX" });
 }
+const discovered = (s: GameState) => s.dex.filter((e) => e.discovered).map((e) => e.recipeId as string).sort();
 
-describe("real reducer over a pool of 2 (A = next W1 recipe, B = non-credit)", () => {
-  it("the mocked B is the fixture's B, and both are DISCOVERABLE at the branch point", () => {
+describe("real reducer over a pool of 2 (the shop model)", () => {
+  it("the mocked B is the fixture's B; it is outside the adopted catalog, so it is no candidate even with every material owned (K14)", () => {
     expect(B_LITERAL).toEqual(SYNTHETIC_BRANCH_B);
     expect(RECIPES.map((r) => r.id)).toContain(B);
-    const s = branchPointState();
-    expect(ladderCount(s)).toBe(STEP);
-    expect(poolIds(s)).toEqual([A, B].sort());
-  });
-
-  it("A -> B: A advances the ladder and entitles the next material; B then changes neither count nor entitlement", () => {
-    let s = branchPointState();
-    const before = [...s.unlockedForShopIngredientIds];
-    s = cook(s, A);
-    expect(s.lastDiscovery).toMatchObject({ kind: "NEW_DISCOVERY", recipeId: A });
-    expect(ladderCount(s)).toBe(STEP + 1);
-    expect(s.unlockedForShopIngredientIds.length).toBeGreaterThan(before.length); // the next material is entitled
-    expect(poolIds(s)).toContain(B); // B is still discoverable beside whatever the new step offers
-    const entitled = [...s.unlockedForShopIngredientIds];
-    s = cook(s, B);
-    expect(s.lastDiscovery).toMatchObject({ kind: "NEW_DISCOVERY", recipeId: B });
-    expect(ladderCount(s)).toBe(STEP + 1); // a non-credit discovery never advances it
-    expect(s.unlockedForShopIngredientIds).toEqual(entitled);
+    expect(isAdoptedRecipe(B)).toBe(false);
+    const s = shopEverythingOwnedState();
+    for (const q of B_LITERAL.requiredIngredients) expect(s.ownedIngredientIds, q.ingredientId).toContain(q.ingredientId);
+    expect(poolIds(s).length).toBeGreaterThan(1);
     expect(poolIds(s)).not.toContain(B);
   });
 
-  it("B -> A: B changes neither count nor entitlement and leaves A the only target; A then advances the ladder", () => {
-    let s = branchPointState();
-    const entitled = [...s.unlockedForShopIngredientIds];
-    s = cook(s, B);
-    expect(s.lastDiscovery).toMatchObject({ kind: "NEW_DISCOVERY", recipeId: B });
-    expect(ladderCount(s)).toBe(STEP);
-    expect(s.unlockedForShopIngredientIds).toEqual(entitled);
-    expect(poolIds(s)).toEqual([A]);
-    s = cook(s, A);
-    expect(s.lastDiscovery).toMatchObject({ kind: "NEW_DISCOVERY", recipeId: A });
-    expect(ladderCount(s)).toBe(STEP + 1);
-    expect(s.unlockedForShopIngredientIds.length).toBeGreaterThan(entitled.length);
+  it("K14: cooking B exactly is an ORIGINAL, never a discovery; the Dex and the pool do not change", () => {
+    const s = shopEverythingOwnedState();
+    const after = cook(s, B);
+    expect(after.lastDiscovery).toMatchObject({ kind: "ORIGINAL" });
+    expect(discovered(after)).toEqual(discovered(s));
+    expect(poolIds(after)).toEqual(poolIds(s));
   });
 
-  it("both orders end in the same Dex, ladder count and entitlement (order is not authority); the next W1 recipe stays reachable", () => {
-    const run = (first: string, second: string) => cook(cook(branchPointState(), first), second);
-    const ab = run(A, B);
-    const ba = run(B, A);
-    expect(ab.dex.map((e) => e.recipeId).sort()).toEqual(ba.dex.map((e) => e.recipeId).sort());
-    expect(ladderCount(ab)).toBe(ladderCount(ba));
+  it("the adopted pair, one order then the other: the first is discovered and leaves the other the only target; then that one", () => {
+    let s = shopCohortState(PAIR);
+    expect(poolIds(s)).toEqual([A, A2].sort());
+    s = cook(s, A);
+    expect(s.lastDiscovery).toMatchObject({ kind: "NEW_DISCOVERY", recipeId: A });
+    expect(poolIds(s)).toEqual([A2]);
+    s = cook(s, A2);
+    expect(s.lastDiscovery).toMatchObject({ kind: "NEW_DISCOVERY", recipeId: A2 });
+    expect(poolIds(s)).toEqual([]);
+  });
+
+  it("both orders end in the same Dex and shop state (order is not authority)", () => {
+    const run = (first: string, second: string) => cook(cook(shopCohortState(PAIR), first), second);
+    const ab = run(A, A2);
+    const ba = run(A2, A);
+    expect(discovered(ab)).toEqual(discovered(ba));
+    expect(discovered(ab)).toEqual(expect.arrayContaining([A, A2]));
     expect([...ab.unlockedForShopIngredientIds].sort()).toEqual([...ba.unlockedForShopIngredientIds].sort());
-    // Entitled but not bought is a Shop state, not a softlock: buying the new material makes the next W1 recipe discoverable.
-    for (const s of [ab, ba]) {
-      const fresh = s.unlockedForShopIngredientIds.filter((id) => !s.ownedIngredientIds.includes(id));
-      const bought = fresh.reduce((acc, id) => act(acc, { type: "PURCHASE_INGREDIENT", ingredientId: id }), s);
-      expect(poolIds(bought)).toContain(NEXT_W1);
-    }
+    expect(ab.shop.reputation).toBe(ba.shop.reputation);
   });
 });
