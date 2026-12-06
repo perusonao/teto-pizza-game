@@ -1,51 +1,38 @@
-import { legacyProgressionUrl } from "./support/legacyProgression";
 import { expectResearchLead } from "./support/hintNote";
 import { test, expect, type Locator, type Page } from "@playwright/test";
-import { DISCOVERY_LADDER } from "../src/data/discoveryLadder";
 import { bakeToTarget, completeDoughStep, paintSauceRing, tapDoughPercent } from "./gestures";
 import { chipOnTrayOrPin } from "./support/handPick";
+import { shopResearchScene } from "../src/logic/testSupport/shopResearchScene";
+import { openShopScene, SHOP_SAVE_KEY } from "./support/shopResearchSave";
 
 /**
  * Anti-Oracle Contract 2.1 S6: final mobile verification at 390x844 and 360x800 (the two iphone projects), on the
  * Dex 25 ladder save (pesto-pollo = the single Research Entry; members: pesto, mozzarella, fresh tomato, chicken;
  * the unlock fact is chicken). Real gameplay only. Evidence screenshots: HV_SCREENSHOT_DIR.
+ *
+ * Phase 5 (Q11 wave 2, E5): the shop model. The save is the Vitest scene `shopResearchScene("pesto-pollo")` (pesto-pollo the lone
+ * entry, every material reached at its reputation stocked). Potato is not reached there, so the 3rd topping of B / C is corn.
  */
-const SAVE_KEY = "teto-pizza-save-v1";
+const SAVE_KEY = SHOP_SAVE_KEY;
 const OPT_OUT_KEY = "teto.dev.researchIdentify";
 const FREE_BAKE = { start: 58, end: 78 };
-const keysBefore = (step: number) => ["margherita", ...DISCOVERY_LADDER.steps.filter((s) => s.step < step).map((s) => s.keyRecipeId)];
-const materials = DISCOVERY_LADDER.steps.filter((s) => s.step <= 25).flatMap((s) => s.ingredientIds as readonly string[]);
-const discovered = [...keysBefore(25), "brazilian-calabresa", "aussie", "chilean-napolitana", "grandma-pizza"];
+const SCENE = shopResearchScene("pesto-pollo");
 const SPOTS: ReadonlyArray<readonly [number, number]> = [[38, 42], [50, 38], [62, 42], [42, 56], [58, 56], [50, 66], [34, 52], [66, 52]];
 
 interface SaveOpts {
   facts?: string[];
   stock?: Record<string, number>;
 }
-const saveJson = ({ facts, stock }: SaveOpts = {}) =>
-  JSON.stringify({
-    schemaVersion: 2,
-    dex: discovered.map((recipeId) => ({ recipeId, discovered: true, bestScore: 70, bestStars: 3, timesMade: 1 })),
-    pitzBalance: 999,
-    ownedIngredientIds: ["tomato-sauce", "mozzarella", "basil", ...materials],
-    missionBest: {},
-    inventory: { ...Object.fromEntries(materials.map((m) => [m, 30])), ...(stock ?? {}) },
-    starterGrantClaimedRecipeIds: [],
-    unlockedForShopIngredientIds: materials,
-    ...(facts ? { discoveryHintFacts: { "pesto-pollo": facts } } : {}),
-  });
 const bar = (page: Page) => page.locator(".prepare-bake-bar");
 const result = (page: Page) => page.locator(".result-panel--original");
 
 async function open(page: Page, opts: SaveOpts & { flagOff?: boolean } = {}) {
-  await page.goto("icons/icon-16.png");
-  await page.evaluate(([key, value, optKey, off]) => {
-    localStorage.clear();
-    localStorage.setItem(key, value);
-    if (off) localStorage.setItem(optKey, "0");
-  }, [SAVE_KEY, saveJson(opts), OPT_OUT_KEY, !!opts.flagOff] as const);
-  await page.goto(legacyProgressionUrl());
-  await page.waitForSelector(".app-frame");
+  await openShopScene(page, SCENE, {
+    stock: (id) => opts.stock?.[id] ?? 30,
+    pitzBalance: 999,
+    extra: opts.facts ? { discoveryHintFacts: { "pesto-pollo": opts.facts } } : {},
+    storage: opts.flagOff ? { [OPT_OUT_KEY]: "0" } : {},
+  });
 }
 
 async function pickChip(page: Page, name: RegExp) {
@@ -231,7 +218,7 @@ test.describe("Contract 2.1 final (mobile)", () => {
     await startResearch(page);
     await cookPrepared(page, {
       cheeses: [/モッツァレラ/, /ゴルゴンゾーラ/, /パルミジャーノ/, /フォンティーナ/],
-      toppings: [/ナス/, /パイナップル/, /じゃがいも/],
+      toppings: [/ナス/, /パイナップル/, /コーン/],
     });
     const chips = await chipsOf(page);
     expect(chips).toHaveLength(8);
@@ -248,7 +235,7 @@ test.describe("Contract 2.1 final (mobile)", () => {
   test("C. topping over-cap: exact explanation, no topping chips, sauce / cheese stay, Notebook has no hidden toppings", async ({ page }) => {
     await open(page);
     await startResearch(page);
-    await cookPrepared(page, { cheeses: [/モッツァレラ/], toppings: [/ナス/, /パイナップル/, /じゃがいも/, TOMATO] });
+    await cookPrepared(page, { cheeses: [/モッツァレラ/], toppings: [/ナス/, /パイナップル/, /コーン/, TOMATO] });
     const panel = page.getByTestId("research-rows");
     await expect(panel).toContainText("トッピングは一度に3種類まで調べられるよ");
     await expect(panel.locator('[data-research-category="topping"] li')).toHaveCount(0);
@@ -259,7 +246,7 @@ test.describe("Contract 2.1 final (mobile)", () => {
     const nb = await openNotebook(page);
     const text = await nb.locator("[data-trial-entry]").innerText();
     // the entry lists the player's own combination; no judgment of a hidden (over-cap) topping may be recorded
-    expect(text).not.toMatch(/(ナス|パイナップル|じゃがいも|トマト)[○×]/);
+    expect(text).not.toMatch(/(ナス|パイナップル|コーン|トマト)[○×]/);
     expect(text).toContain("モッツァレラ○");
     await closeNotebook(page);
   });
@@ -279,24 +266,8 @@ test.describe("Contract 2.1 final (mobile)", () => {
     await closeNotebook(page);
   });
 
-  test("E. Hint bought before cooking: that ingredient is not judged, shows ✓, and is not in the Notebook", async ({ page }) => {
-    await open(page);
-    await startResearch(page);
-    await bar(page).getByRole("button", { name: "ヒント" }).click();
-    const dialog = page.getByRole("dialog", { name: /ヒント/ });
-    await dialog.locator(".hint-sheet__h5-next .hint-sheet__next").click(); // SAUCE rung -> the sauce becomes known
-    await expect(dialog.locator(".hint-sheet__fact-line, .hint-sheet__chip").first()).toBeVisible();
-    await dialog.getByRole("button", { name: "閉じる" }).click();
-    await cookPrepared(page, { sauce: /ジェノベーゼ|ペスト/, toppings: [/ナス/] });
-    expect(await chipsOf(page)).toEqual(["ナス×"]);
-    await expect(usedItem(page, "ジェノベーゼ")).toContainText("✓");
-    await expect(usedItem(page, "ジェノベーゼ")).toHaveAttribute("aria-label", "ジェノベーゼソース、すでにわかっている材料");
-    const nb = await openNotebook(page);
-    const text = await nb.locator("[data-trial-entry]").innerText();
-    expect(text).toContain("ナス×");
-    expect(text).not.toContain("ジェノベーゼソース○");
-    await closeNotebook(page);
-  });
+  // E (a Hint bought before cooking is not judged) is the legacy Pitz Hint 5.0 case: `contract-2-1-final.hint5.spec.ts`, unchanged
+  // (K7). The shop research-point reveal is judged again today (PR #1054, finding 5), so no shop E until the Owner decides.
 
   test("F. retry: this attempt's ○ is ✓ next time, and the Notebook keeps only the latest line", async ({ page }) => {
     await open(page);
