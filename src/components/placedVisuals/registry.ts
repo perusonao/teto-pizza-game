@@ -4,6 +4,7 @@ import { BasilLeafPair } from "./BasilLeafPair";
 import { EggplantGlyph } from "../eggplantGlyph/EggplantGlyph";
 import { EggSunnySideUp } from "./EggSunnySideUp";
 import { GarlicSlices } from "./GarlicSlices";
+import { HamSlices } from "./HamSlices";
 import { MushroomSlices } from "./MushroomSlices";
 import { OnionSlices } from "./OnionSlices";
 import { OreganoScatter } from "./OreganoScatter";
@@ -22,6 +23,7 @@ import { SPRINKLE_BOX_PX } from "./sprinkleLayout";
  * Breakfast-pizza (Cycle 4) adds bacon: cut tanzaku bacon strips instead of the thin 🥓 emoji.
  * Pepperoni (Cycle 7) adds pepperoni: overlapping cupped pepperoni slices instead of the 🔴 emoji.
  * Marinara (Cycle 8) adds garlic (thin toasted slices instead of 🧄) and oregano (scattered dried flakes instead of the compact mound).
+ * Hawaiian (Cycle 12) adds ham: overlapping thin rosy-pink ham slices with caramelized bake edges instead of the 🍖 emoji.
  */
 const PLACED_VISUALS: ReadonlyMap<string, ComponentType> = new Map<string, ComponentType>([
   ["parmigiano", ParmigianoSprinkle],
@@ -34,6 +36,7 @@ const PLACED_VISUALS: ReadonlyMap<string, ComponentType> = new Map<string, Compo
   ["garlic", GarlicSlices],
   ["oregano", OreganoScatter],
   ["onion", OnionSlices],
+  ["ham", HamSlices],
 ]);
 
 /** The placed drawing for an ingredient id as an element, or `null` when none is registered (the caller then draws its usual representation). */
@@ -42,6 +45,7 @@ export function renderPlacedVisual(ingredientId: string, bakeHeat?: number): Rea
   if (ingredientId === "pepperoni") return createElement<{ bakeHeat?: number }>(PepperoniSlices, { bakeHeat });
   if (ingredientId === "garlic") return createElement<{ bakeHeat?: number }>(GarlicSlices, { bakeHeat });
   if (ingredientId === "onion") return createElement<{ bakeHeat?: number }>(OnionSlices, { bakeHeat });
+  if (ingredientId === "ham") return createElement<{ bakeHeat?: number }>(HamSlices, { bakeHeat });
   const Visual = PLACED_VISUALS.get(ingredientId);
   return Visual ? createElement(Visual) : null;
 }

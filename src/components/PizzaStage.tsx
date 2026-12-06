@@ -87,6 +87,7 @@ import type { CutState } from "../logic/cut/state";
 import { computeGuideOpacity } from "../logic/bakeGuideFade";
 import { ONION_GLYPH_DIAMETER_RATIO, ONION_ROTATION_RANGE_DEGREES } from "./placedVisuals/onionSlicesData";
 import { GARLIC_GLYPH_DIAMETER_RATIO } from "./placedVisuals/garlicSlicesData";
+import { HAM_GLYPH_DIAMETER_RATIO } from "./placedVisuals/hamSlicesData";
 import { MUSHROOM_GLYPH_DIAMETER_RATIO } from "./placedVisuals/mushroomSlicesData";
 import { OREGANO_GLYPH_DIAMETER_RATIO } from "./placedVisuals/oreganoScatterData";
 import { PEPPERONI_GLYPH_DIAMETER_RATIO } from "./placedVisuals/pepperoniSlicesData";
@@ -102,6 +103,7 @@ const DOUGH_SCALED_GLYPHS: ReadonlyMap<string, number> = new Map([
   ["garlic", GARLIC_GLYPH_DIAMETER_RATIO],
   ["onion", ONION_GLYPH_DIAMETER_RATIO],
   ["oregano", OREGANO_GLYPH_DIAMETER_RATIO],
+  ["ham", HAM_GLYPH_DIAMETER_RATIO],
   ["eggplant", 0.2 * (64 / 42.4)], // The larger slice (with outline) spans 42.4 viewBox units.
 ]);
 
@@ -1626,7 +1628,7 @@ export function PizzaStage({
               const m1Piece = (
                 <IngredientPieceVisual
                   ingredient={ingredient}
-                  bakeHeat={ingredient.id === "egg" || ingredient.id === "pepperoni" || ingredient.id === "garlic" || ingredient.id === "onion" ? bakeHeat : undefined}
+                  bakeHeat={ingredient.id === "egg" || ingredient.id === "pepperoni" || ingredient.id === "garlic" || ingredient.id === "onion" || ingredient.id === "ham" ? bakeHeat : undefined}
                   className={preparedLook?.className ?? searLook?.className}
                   style={
                     ingredient.category === "cheese"
