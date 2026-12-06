@@ -1,13 +1,11 @@
-import "../test/legacyProgression";
 import { describe, expect, it } from "vitest";
-import { DISCOVERY_LADDER } from "../data/discoveryLadder";
-import { getIngredient, STARTER_INGREDIENT_IDS } from "../data/ingredients";
+import { getIngredient } from "../data/ingredients";
 import { RECIPES } from "../data/recipes";
 import { notebookView } from "../logic/discovery/trialNotebook";
 import { researchAttemptContext, researchEntryViews, researchResultView, researchTargetView } from "./discoveryHint";
-import { createInitialGameState, gameReducer, type GameAction, type GameState } from "./gameReducer";
+import { gameReducer, type GameAction, type GameState } from "./gameReducer";
 import { createEmptyPizza, type PizzaState } from "./pizzaState";
-import { discoveredDex } from "./testSupport/guidedRound";
+import { shopCohortState, shopResearchCohorts } from "./testSupport/shopResearch";
 
 /**
  * Research 2.0 Phase 1 (OD-R2-1..5) through the real reducer: the one label authority is shared by the RESULT, the
@@ -15,18 +13,12 @@ import { discoveredDex } from "./testSupport/guidedRound";
  * step 12 = aussie (A) / brazilian-calabresa (B) / pizza-portuguesa (C), all unlock = たまねぎ.
  */
 const act = (s: GameState, ...actions: GameAction[]) => actions.reduce(gameReducer, s);
-const ladderOwned = (step: number) => [
-  ...STARTER_INGREDIENT_IDS,
-  ...DISCOVERY_LADDER.steps.filter((s) => s.step <= step).flatMap((s) => s.ingredientIds),
-];
-const keysBefore = (step: number) => ["margherita", ...DISCOVERY_LADDER.steps.filter((s) => s.step < step).map((s) => s.keyRecipeId)];
-function step12(): GameState {
-  const owned = ladderOwned(12);
-  const base = createInitialGameState(discoveredDex(keysBefore(12)), owned, 1000);
-  return { ...base, inventory: Object.fromEntries(owned.map((id) => [id, 10])) };
-}
+// Phase 5 (Q11 wave 2): the shop model's equivalent of ladder step 12 -- the onion cohort (derived from the adopted catalog,
+// members in letter order) at the reputation that opens it, every other open-stage recipe developed.
+const ONION = shopResearchCohorts().find((c) => c.unlockId === "onion")!;
+const step12 = (): GameState => shopCohortState(ONION);
 const LABEL = { A: "？？？ピザ A（たまねぎ）", B: "？？？ピザ B（たまねぎ）", C: "？？？ピザ C（たまねぎ）" } as const;
-const ID = { A: "aussie", B: "brazilian-calabresa", C: "pizza-portuguesa" } as const;
+const ID = { A: ONION.members[0], B: ONION.members[1], C: ONION.members[2] } as const;
 
 const isSauce = (id: string) => getIngredient(id)?.category === "sauce";
 const spot = (i: number) => ({ x: 30 + (i % 8) * 5, y: 40 + Math.floor(i / 8) * 8 });
