@@ -1,6 +1,8 @@
 import { createElement, type ComponentType, type ReactElement } from "react";
 import { AnchovyFillets } from "./AnchovyFillets";
 import { BlackOliveRings } from "./BlackOliveRings";
+import { BoiledEggSlices } from "./BoiledEggSlices";
+import { usesBoiledEggSlices } from "./eggPlacedData";
 import { BaconStrips } from "./BaconStrips";
 import { BasilLeafPair } from "./BasilLeafPair";
 import { CherryTomatoHalves } from "./CherryTomatoHalves";
@@ -56,7 +58,8 @@ const PLACED_VISUALS: ReadonlyMap<string, ComponentType> = new Map<string, Compo
 ]);
 
 /** The placed drawing for an ingredient id as an element, or `null` when none is registered (the caller then draws its usual representation). */
-export function renderPlacedVisual(ingredientId: string, bakeHeat?: number): ReactElement | null {
+export function renderPlacedVisual(ingredientId: string, bakeHeat?: number, recipeId?: string): ReactElement | null {
+  if (ingredientId === "egg" && usesBoiledEggSlices(recipeId)) return createElement(BoiledEggSlices);
   if (ingredientId === "egg") return createElement<{ bakeHeat?: number }>(EggSunnySideUp, { bakeHeat });
   if (ingredientId === "pepperoni") return createElement<{ bakeHeat?: number }>(PepperoniSlices, { bakeHeat });
   if (ingredientId === "garlic") return createElement<{ bakeHeat?: number }>(GarlicSlices, { bakeHeat });

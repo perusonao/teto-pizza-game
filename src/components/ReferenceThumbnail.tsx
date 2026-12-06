@@ -5,6 +5,7 @@ import { SauceHeatmapCanvas } from "./SauceHeatmapCanvas";
 import { renderPizzaVisualPieces, type PizzaVisualPieceGroup } from "./PizzaVisualPieces";
 
 interface ReferenceThumbnailProps {
+  recipeId?: string;
   sauceIngredientId: string | null;
   pieceGroups: readonly PizzaVisualPieceGroup[];
   /** Pinsa Romana (#577): draw the mini reference as the oval dough. */
@@ -40,7 +41,7 @@ const IDEAL_SAUCE_FIXTURE = buildIdealSauceFixture();
  * `renderPizzaVisualPieces` helper the modal popovers use, not a locally hand-rolled emoji/cheese
  * ternary (the emoji branch used to bypass `IngredientPieceVisual` entirely here).
  */
-export function ReferenceThumbnail({ sauceIngredientId, pieceGroups, oval = false }: ReferenceThumbnailProps) {
+export function ReferenceThumbnail({ sauceIngredientId, pieceGroups, recipeId, oval = false }: ReferenceThumbnailProps) {
   const sauceIngredient = sauceIngredientId ? getIngredient(sauceIngredientId) : null;
 
   return (
@@ -55,6 +56,7 @@ export function ReferenceThumbnail({ sauceIngredientId, pieceGroups, oval = fals
       )}
       {renderPizzaVisualPieces({
         pieceGroups,
+        recipeId,
         wrapperClassName: () => "reference-thumbnail__piece",
       })}
     </div>
