@@ -833,5 +833,85 @@ describe("Topping Visuals 2.0 (#824 Cycle 13 napoletana): anchovy fillets placed
   });
 });
 
+describe("Topping Visuals 2.0 (#824 Cycle 14 tonno-e-cipolla): tuna flakes placed drawing", () => {
+  const tuna = () => {
+    const ingredient = getIngredient("tuna");
+    if (!ingredient) throw new Error("Missing tuna fixture");
+    return ingredient;
+  };
+
+  it("placed (default): tuna draws tuna-flakes SVG (bake-aware); selection keeps the 🐠 emoji", () => {
+    const { container, rerender } = render(
+      <IngredientPieceVisual
+        ingredient={tuna()}
+        bakeHeat={1}
+        style={{ filter: "brightness(0.97) saturate(1.04) sepia(0.08)" }}
+      />,
+    );
+    const piece = container.firstElementChild as HTMLElement;
+    expect(piece.className).toBe("ingredient-piece-visual__emoji");
+    const svg = piece.querySelector('svg[data-ingredient-visual="tuna-flakes"]');
+    expect(svg).not.toBeNull();
+    expect(svg).toHaveAttribute("data-tuna-bake-state", "roasted");
+    expect(container.textContent).not.toContain("\u{1F420}");
+
+    rerender(<IngredientPieceVisual ingredient={tuna()} surface="selection" />);
+    expect(container.querySelector(".ingredient-piece-visual__emoji")?.textContent).toBe("\u{1F420}");
+    expect(container.querySelector("svg")).toBeNull();
+  });
+
+  it("tonno-e-cipolla toppings on PizzaStage render tuna-flakes (raw -> roasted) alongside onion-slices", () => {
+    const recipe = getRecipe("tonno-e-cipolla");
+    if (!recipe) throw new Error("Missing tonno-e-cipolla recipe fixture");
+    const pizza = {
+      ...createEmptyPizza(),
+      toppings: [
+        { id: "o1", ingredientId: "onion", x: 38, y: 66 },
+        { id: "t1", ingredientId: "tuna", x: 50, y: 26 },
+      ],
+    };
+    const commonProps = {
+      pizza,
+      recipe,
+      interactive: false,
+      activeIngredient: tuna(),
+      placement: null,
+      resultRevealed: false,
+      referenceModeEnabled: false,
+      resetToken: 0,
+      makingStepToken: 0,
+      makingStep: "TOPPING" as const,
+      showDoughShape: false,
+      onTap: () => {},
+      onDispenseProgress: () => {},
+      onDispenseCommit: () => {},
+      onDoughStretchProgress: () => {},
+      onDoughStretchCommit: () => {},
+      cutState: createCutState(),
+      onAddCutLine: () => {},
+    };
+    const { container, rerender } = render(<PizzaStage {...commonProps} bakeProgress={null} />);
+    expect(container.querySelector('.pizza-topping--tuna svg[data-ingredient-visual="tuna-flakes"]')).toHaveAttribute(
+      "data-tuna-bake-state",
+      "raw",
+    );
+    expect(container.querySelector('.pizza-topping--onion svg[data-ingredient-visual="onion-slices"]')).toHaveAttribute(
+      "data-onion-bake-state",
+      "fresh",
+    );
+
+    rerender(<PizzaStage {...commonProps} bakeProgress={65} />);
+    expect(container.querySelector('.pizza-topping--tuna svg[data-ingredient-visual="tuna-flakes"]')).toHaveAttribute(
+      "data-tuna-bake-state",
+      "roasted",
+    );
+    expect(container.querySelector('.pizza-topping--onion svg[data-ingredient-visual="onion-slices"]')).toHaveAttribute(
+      "data-onion-bake-state",
+      "toasted",
+    );
+  });
+});
+
+
 
 

@@ -4,6 +4,7 @@ import { IngredientPieceVisual } from "./IngredientPieceVisual";
 import { stablePieceRotation } from "../logic/pieceDrag";
 import { activeToppingRankScale } from "../preview/toppingScalePreview";
 import { ANCHOVY_GLYPH_DIAMETER_RATIO, ANCHOVY_ROTATION_RANGE_DEGREES } from "./placedVisuals/anchovyFilletsData";
+import { TUNA_GLYPH_DIAMETER_RATIO, TUNA_ROTATION_RANGE_DEGREES } from "./placedVisuals/tunaFlakesData";
 import { SAUSAGE_GLYPH_DIAMETER_RATIO } from "./placedVisuals/sausagePlacedData";
 import { CORN_GLYPH_DIAMETER_RATIO } from "./placedVisuals/cornKernelsData";
 import { ONION_GLYPH_DIAMETER_RATIO, ONION_ROTATION_RANGE_DEGREES } from "./placedVisuals/onionSlicesData";
@@ -71,7 +72,9 @@ export function renderPizzaVisualPieces({
           ? ONION_ROTATION_RANGE_DEGREES
           : ingredient.id === "anchovy"
             ? ANCHOVY_ROTATION_RANGE_DEGREES
-            : undefined,
+            : ingredient.id === "tuna"
+              ? TUNA_ROTATION_RANGE_DEGREES
+              : undefined,
       );
       return (
         <span
@@ -119,6 +122,10 @@ export function renderPizzaVisualPieces({
               ...(ingredient.id === "anchovy" ? {
                 width: `${ANCHOVY_GLYPH_DIAMETER_RATIO * 100}%`,
                 "--anchovy-glyph-width": "100%",
+              } : {}),
+              ...(ingredient.id === "tuna" ? {
+                width: `${TUNA_GLYPH_DIAMETER_RATIO * 100}%`,
+                "--tuna-glyph-width": "100%",
               } : {}),
               ...(ingredient.id === "basil" ? { width: "28%", "--basil-glyph-width": "100%" } : {}),
             } as CSSProperties
