@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { createInitialGameState, gameReducer, type GameAction, type GameState } from "./gameReducer";
 import { EMPTY_DEX, type DexEntry, type DexState } from "./dex";
-import { STARTER_INGREDIENT_IDS, getIngredient } from "../data/ingredients";
+import { INGREDIENTS, STARTER_INGREDIENT_IDS, getIngredient } from "../data/ingredients";
+import { activeProgressionModel } from "../logic/progression/progressionModel";
 import { buildIdealSauceFixture, getReferencePizza } from "../data/referencePizza";
 import { RECIPES, getRecipe, type RecipeId } from "../data/recipes";
 import { availableRecipeIds, recipeUnlocked } from "./progression";
@@ -77,22 +78,33 @@ function discovered(...ids: string[]): DexState {
 }
 
 describe("the REC-04 loop: discovery -> NEW MATERIAL -> first pack -> Free Cooking -> next discovery", () => {
-  it("new save: Margherita -> egg NEW (stock 0) -> buy egg (-60, +10) -> Free Cooking Bismarck -> bacon NEW", () => {
-    let state = createInitialGameState();
+  // Phase 5 (Q11, Issue #901): the shop model's loop. A first discovery unlocks, for the market at stock 0, every finite material
+  // reached at the shop's reputation stage (read from the model -- the legacy ladder unlocked one per discovery: egg, then bacon);
+  // the first pack is bought with Pitz; Free Cooking uses it; and a further discovery in the same stage unlocks nothing new (the
+  // next materials wait for the next stage).
+  const stageMaterials = (state: GameState) =>
+    INGREDIENTS.filter((i) => !!i.unlockCondition && activeProgressionModel().isMaterialReached(i.id, state)).map((i) => i.id);
+  const sorted = (ids: readonly string[] | undefined) => [...(ids ?? [])].sort();
+
+  it("new save: Margherita -> the stage's materials NEW (stock 0) -> buy egg (-60, +10) -> Free Cooking Bismarck -> nothing new", () => {
+    // Phase 5 (Q11): a menu development round pays research points, not Pitz, so the save starts with the first pack's price.
+    let state = createInitialGameState(EMPTY_DEX, STARTER_INGREDIENT_IDS, 60);
     expect(state.unlockedForShopIngredientIds).toEqual([]);
+    const stage = stageMaterials(state);
+    expect(stage).toContain("egg");
+    expect(stage).not.toContain("mayo"); // a material outside the stage stays locked
 
     // 1. Free Cooking Margherita (starters only) -> first discovery.
     state = register(freeCook(state, "margherita"));
     expect(state.phase).toBe("DISCOVERED");
     expect(state.justDiscovered).toBe(true);
-    expect(state.unlockedForShopIngredientIds).toEqual(["egg"]);
-    expect(state.lastMaterialUnlockNotice).toEqual(buildMaterialUnlockNotice(["egg"]));
+    expect(sorted(state.unlockedForShopIngredientIds)).toEqual(sorted(stage));
+    expect(sorted(state.lastMaterialUnlockNotice?.ingredientIds)).toEqual(sorted(stage));
     expect(state.lastMaterialUnlockNotice?.messageJa).toContain("たまご");
     // Zero stock, not owned, nothing granted (OD-REC04-2).
     expect(state.ownedIngredientIds).toEqual(STARTER_INGREDIENT_IDS);
-    expect(state.inventory.egg ?? 0).toBe(0);
+    for (const id of stage) expect(state.inventory[id] ?? 0).toBe(0);
     expect(state.starterGrantClaimedRecipeIds).toEqual([]);
-    // Margherita pays at least floor 20 + first-discovery 50 -- enough for the T1 first pack.
     expect(state.pitzBalance).toBeGreaterThanOrEqual(60);
     const pitzBefore = state.pitzBalance;
 
@@ -104,16 +116,15 @@ describe("the REC-04 loop: discovery -> NEW MATERIAL -> first pack -> Free Cooki
 
     // 3. Free Cooking Bismarck with the bought egg -> second discovery.
     state = gameReducer(state, { type: "PLAY_AGAIN" });
+    const unlockedBefore = state.unlockedForShopIngredientIds;
     const cooked = freeCook(state, "bismarck");
     state = register(cooked);
     expect(discoveredRecipeIds(state.dex)).toEqual(["margherita", "bismarck"]);
     expect(state.inventory.egg).toBe(10 - getReferencePizza("bismarck")!.pieceGroups.find((g) => g.ingredientId === "egg")!.positions.length);
 
-    // 4. The ladder advanced one step: bacon is NEW at stock 0.
-    expect(state.unlockedForShopIngredientIds).toEqual(["egg", "bacon"]);
-    expect(state.lastMaterialUnlockNotice?.ingredientIds).toEqual(["bacon"]);
-    expect(state.inventory.bacon ?? 0).toBe(0);
-    expect(state.ownedIngredientIds).not.toContain("bacon");
+    // 4. Same stage: nothing new is unlocked and no notice is shown.
+    expect(state.unlockedForShopIngredientIds).toBe(unlockedBefore);
+    expect(state.lastMaterialUnlockNotice).toBeNull();
   });
 
   it("the notice resets on the next round and is never re-shown", () => {
@@ -125,7 +136,7 @@ describe("the REC-04 loop: discovery -> NEW MATERIAL -> first pack -> Free Cooki
     const again = register(freeCook(gameReducer(state, { type: "PLAY_AGAIN" }), "margherita"));
     expect(again.justDiscovered).toBe(false);
     expect(again.lastMaterialUnlockNotice).toBeNull();
-    expect(again.unlockedForShopIngredientIds).toEqual(["egg"]);
+    expect(sorted(again.unlockedForShopIngredientIds)).toEqual(sorted(stageMaterials(state)));
   });
 
   it("the entitlement survives every round transition and never shrinks", () => {

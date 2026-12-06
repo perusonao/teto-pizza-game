@@ -9,6 +9,14 @@ import { buildIdealMargheritaSauceFixture, MARGHERITA_REFERENCE } from "../data/
 import { EMPTY_MISSION_METRICS, recordServe } from "../logic/missionScoring";
 import { EMPTY_INVENTORY, type InventoryState } from "./inventory";
 import { walkPostBakeToResult } from "./testSupport/postBakeFlow";
+import { activeProgressionModel } from "../logic/progression/progressionModel";
+import { SHOP_FIRST_MENU_RECIPE_IDS } from "../logic/progression/shopProgression";
+
+/** Phase 5 (Q11): the finite materials the shop model has reached for `state` (its reputation stage), sorted. */
+function stageMaterials(state: GameState): string[] {
+  const model = activeProgressionModel();
+  return INGREDIENTS.filter((i) => !!i.unlockCondition && model.isMaterialReached(i.id, state)).map((i) => i.id).sort();
+}
 import { createGuidedInitialState } from "./testSupport/guidedRound";
 
 function scoreOf(total: number, stars: QualityStars): ScoreBreakdown {
@@ -74,9 +82,13 @@ describe("REGISTER_TO_DEX (reducer)", () => {
     expect(resultState.phase).toBe("RESULT");
     expect(resultState.score).not.toBeNull();
 
+    // Phase 5 (Q11, Issue #901): under the shop model a fresh save's round is a guided order of the first menu (margherita is on
+    // the menu from the start), so registering it records the first BEST without being a discovery (development discovers).
+    expect(resultState.freeCook).toBe(false);
+    expect(activeProgressionModel().isOnMenu("margherita", resultState)).toBe(true);
     const after = gameReducer(resultState, { type: "REGISTER_TO_DEX" });
     expect(after.phase).toBe("DISCOVERED");
-    expect(after.justDiscovered).toBe(true);
+    expect(after.justDiscovered).toBe(false);
     expect(after.justGotNewBest).toBe(true);
 
     const entry = after.dex.find((e) => e.recipeId === "margherita");
@@ -535,22 +547,31 @@ describe("order selection availability (Phase 3C-3)", () => {
       0,
       Object.fromEntries(ownedIds.map((id) => [id, 99])),
     );
-    for (let i = 0; i < 60 && seen.size < 6; i++) {
+    // Phase 5 (Q11, Issue #901): under the shop model the orders come from the menu -- the discovered recipes whose stage is open
+    // (read from the model, not counted here). Every one of them is reached, and a discovered recipe off the menu never is.
+    const model = activeProgressionModel();
+    const onMenu = ALL_RECIPES_UNLOCKED_DEX.map((e) => e.recipeId).filter((id) => model.isOnMenu(id, state));
+    expect(onMenu.length).toBeGreaterThan(1);
+    for (let i = 0; i < 60; i++) {
       seen.add(state.recipe.id);
       state = gameReducer(state, { type: "PLAY_AGAIN" });
     }
-    expect(seen.size).toBe(6);
+    expect([...seen].sort()).toEqual([...onMenu].sort());
   });
 
-  it("a fresh save (empty Dex) never gets a guided order: every round is Free Cooking (Discovery 2.0, NF-1 fail closed)", () => {
-    // Before Discovery 2.0 this was an undiscovered margherita ORDER (LK-8c). The FREE pool is
-    // DISCOVERED ∩ cookable and never falls back to every order, so an empty pool is a Free
-    // Cooking round -- the one discovery path.
+  it("a fresh save (empty Dex) gets orders of the first menu only, never of a recipe off the menu (NF-1 fail closed)", () => {
+    // Before Discovery 2.0 this was an undiscovered margherita ORDER (LK-8c). The pool is the menu ∩ cookable and never falls back
+    // to every order. Phase 5 (Q11, Issue #901): under the shop model the first menu is on the menu from the start, so a fresh
+    // save's rounds are its guided orders (legacy: an empty pool, so Free Cooking); everything else stays off the pool.
+    const model = activeProgressionModel();
     let state = createInitialGameState(EMPTY_DEX, INGREDIENTS.map((i) => i.id));
+    const menu = RECIPES.map((r) => r.id).filter((id) => model.isOnMenu(id, state));
+    expect(menu).toEqual([...SHOP_FIRST_MENU_RECIPE_IDS]);
     for (let i = 0; i < 20; i++) {
-      expect(state.freeCook).toBe(true);
-      expect(state.recipe.id).toBe(FREE_COOK_RECIPE_ID);
-      expect(state.order.id).toBe(FREE_COOK_ORDER.id);
+      expect(state.freeCook).toBe(false);
+      expect(state.recipe.id).not.toBe(FREE_COOK_RECIPE_ID);
+      expect(state.order.id).not.toBe(FREE_COOK_ORDER.id);
+      expect(menu).toContain(state.recipe.id);
       state = gameReducer(state, { type: "PLAY_AGAIN" });
     }
   });
@@ -577,10 +598,8 @@ describe("order selection availability (Phase 3C-3)", () => {
 });
 
 describe("Mission order actions (Phase 3C-4)", () => {
-  it("MISSION_RESET_ORDER fails closed at Dex 0 instead of falling back to an undiscovered order", () => {
-    const state = createInitialGameState(EMPTY_DEX);
-    expect(gameReducer(state, { type: "MISSION_RESET_ORDER" })).toBe(state);
-  });
+  // Phase 5 (Q11, Issue #901): "MISSION_RESET_ORDER fails closed at Dex 0" needs an empty pool, which the shop model cannot produce
+  // (the first menu is always on it and cookable); the case is kept, legacy-pinned, in ./gameReducer.failClosed.legacy.test.ts.
 
   it("MISSION_RESET_ORDER picks a fresh available-pool order from any phase, including PREPARE/BAKE mid-round", () => {
     let state = createInitialGameState(MARGHERITA_DISCOVERED_DEX);
@@ -866,7 +885,8 @@ describe("inventory carry-through (Save v2 / Inventory E1)", () => {
     const discovered = gameReducer(resultState, { type: "REGISTER_TO_DEX" });
     expect(discovered.phase).toBe("DISCOVERED");
     expect(discovered.inventory).toEqual(seededInventory);
-    expect(discovered.unlockedForShopIngredientIds).toEqual(["egg"]);
+    // Phase 5 (Q11): the shop model unlocks the stage's finite materials (read from the model), at stock 0 -- inventory is as seeded.
+    expect([...discovered.unlockedForShopIngredientIds].sort()).toEqual(stageMaterials(resultState));
   });
 
   it("FREE retry (RETRY_SAME_RECIPE) carries inventory and the Shop entitlement through unchanged", () => {
@@ -876,7 +896,7 @@ describe("inventory carry-through (Save v2 / Inventory E1)", () => {
     const retried = gameReducer(discovered, { type: "RETRY_SAME_RECIPE" });
     expect(retried.phase).toBe("PREPARE");
     expect(retried.inventory).toEqual(seededInventory);
-    expect(retried.unlockedForShopIngredientIds).toEqual(["egg"]);
+    expect(retried.unlockedForShopIngredientIds).toBe(discovered.unlockedForShopIngredientIds);
   });
 
   it("PLAY_AGAIN carries inventory through unchanged", () => {
