@@ -85,6 +85,7 @@ import { buildDragCutPath, buildTracedCutLine } from "../logic/cut/trace";
 import { requiredCutCount } from "../logic/cut/evaluation";
 import type { CutState } from "../logic/cut/state";
 import { computeGuideOpacity } from "../logic/bakeGuideFade";
+import { BLACK_OLIVE_GLYPH_DIAMETER_RATIO } from "./placedVisuals/blackOliveRingsData";
 import { ANCHOVY_GLYPH_DIAMETER_RATIO, ANCHOVY_ROTATION_RANGE_DEGREES } from "./placedVisuals/anchovyFilletsData";
 import { CHERRY_TOMATO_GLYPH_DIAMETER_RATIO, CHERRY_TOMATO_ROTATION_RANGE_DEGREES } from "./placedVisuals/cherryTomatoHalvesData";
 import { SAUSAGE_GLYPH_DIAMETER_RATIO } from "./placedVisuals/sausagePlacedData";
@@ -112,6 +113,7 @@ const DOUGH_SCALED_GLYPHS: ReadonlyMap<string, number> = new Map([
   ["corn", CORN_GLYPH_DIAMETER_RATIO],
   ["anchovy", ANCHOVY_GLYPH_DIAMETER_RATIO],
   ["cherry-tomato", CHERRY_TOMATO_GLYPH_DIAMETER_RATIO],
+  ["black-olive", BLACK_OLIVE_GLYPH_DIAMETER_RATIO],
   ["eggplant", 0.2 * (64 / 42.4)], // The larger slice (with outline) spans 42.4 viewBox units.
 ]);
 
