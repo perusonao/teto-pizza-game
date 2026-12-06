@@ -11832,8 +11832,11 @@ p.hint-sheet__step {
   --chip-h: 48px;
 }
 
+/* Issue #1046: set only vertical padding so @media (max-width: 389px)'s 3px horizontal
+   padding (Issue #764) is not overridden on narrow screens. */
 .game-screen--menu-development .prepare-dock .ingredient-chip {
-  padding: 2px 6px;
+  padding-top: 2px;
+  padding-bottom: 2px;
   gap: 1px;
 }
 
