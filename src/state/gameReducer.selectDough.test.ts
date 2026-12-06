@@ -1,5 +1,4 @@
-import "../test/legacyProgression";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { resetDoughKindPreviewForTest } from "../preview/doughKindPreview";
 import { resetPreviewPanShapeForTest } from "../preview/panShapePreview";
 import { effectivePanShape } from "../logic/pan/effectivePan";
@@ -8,6 +7,25 @@ import { signatureOfPizza } from "../logic/discovery/signature";
 import { createEmptyPizza } from "./pizzaState";
 import { createInitialGameState, gameReducer, type GameState } from "./gameReducer";
 import { createGuidedInitialState } from "./testSupport/guidedRound";
+
+/** Phase 5 (Q11, Issue #901): under the shop model the tray affordance is open in Production from the first launch -- the catalog's
+ *  tray target (a `panShape: "square"` recipe) needs only stage-1 materials, which the shop reaches at once. The closed side is kept
+ *  as a real negative: the production context with every tray-requiring target removed (the reach rule stays the production one). */
+const technique = vi.hoisted(() => ({ withoutTrayTargets: false }));
+vi.mock("../logic/techniques/runtime", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("../logic/techniques/runtime")>();
+  const { requiredTechniquesOf } = await import("../logic/techniques/detection");
+  return {
+    ...actual,
+    productionTechniqueContext: () => {
+      const production = actual.productionTechniqueContext();
+      if (!technique.withoutTrayTargets) return production;
+      const catalog = production.catalog.filter((t) => !requiredTechniquesOf(t).includes("tray"));
+      expect(catalog.length).toBeLessThan(production.catalog.length);
+      return { ...production, catalog };
+    },
+  };
+});
 
 /**
  * Dough Kind P2 (#577): SELECT_DOUGH through the real reducer. No catalog recipe requires the dough technique (P3 is on HOLD), so in
@@ -20,7 +38,10 @@ function setSearch(search: string): void {
   resetPreviewPanShapeForTest();
 }
 beforeEach(() => setSearch(""));
-afterEach(() => setSearch(""));
+afterEach(() => {
+  setSearch("");
+  technique.withoutTrayTargets = false;
+});
 
 function freeCookDough(): GameState {
   const state = gameReducer(createInitialGameState(), { type: "START_FREE_COOK", now: 0 });
@@ -36,6 +57,7 @@ describe("SELECT_DOUGH", () => {
   });
 
   it("?doughSwitch=open alone opens nothing else: the ○/□ switch stays closed", () => {
+    technique.withoutTrayTargets = true; // Phase 5 (Q11): the ○/□ switch must be closed on its own rule for this to mean anything
     setSearch("?doughSwitch=open");
     const state = freeCookDough();
     expect(gameReducer(state, { type: "SELECT_PAN", pan: "tray" })).toBe(state);
