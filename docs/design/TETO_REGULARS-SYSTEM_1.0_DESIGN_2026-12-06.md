@@ -337,6 +337,9 @@ interface BoardOrder {
 
 ### 4.6 セーブ形式への追加分
 
+> **M2 で更新（2026-12-07）**: 保存形式の正本は `docs/design/TETO_SAVE-FORMAT_M2_DESIGN_2026-12-07.md` §4.1。下の (2)（`orderBoard.orders[].request`）は
+> 既存レコードを変えないため取りやめ、リクエストは `regulars.requests[]` に持つ。全体の間隔用の `reqGapAt` などを追加した。
+
 **(1) 新しい top-level 項目 `regulars`**（キー `teto-pizza-save-v1`・`schemaVersion: 2` のまま。`shopProgress`・`orderBoard` と同じ流儀）
 
 ```json
@@ -602,6 +605,8 @@ interface BoardOrder {
 - Dex（図鑑）: 変更なし。将来、レシピ詳細に「このピザが好きな常連: フミさん」を出す候補（表示のみ）。
 
 ### 7.6 M2 セーブ設計への引き継ぎ（P6）
+
+> **M2 で対応（2026-12-07）**: `docs/design/TETO_SAVE-FORMAT_M2_DESIGN_2026-12-07.md` §4.1・§7 を参照。全データリセットはセーブのキーごと消すため、追加の経路は不要（確認テストのみ）。
 
 M2 のセーブ形式の詳細設計で、次を扱う必要がある。
 
