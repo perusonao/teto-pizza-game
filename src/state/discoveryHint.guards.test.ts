@@ -1,4 +1,3 @@
-import "../test/legacyProgression";
 import { describe, expect, it } from "vitest";
 import { RECIPE_DISCOVERY_CATALOG } from "../data/discoveryCatalog";
 import { INGREDIENTS, STARTER_INGREDIENT_IDS } from "../data/ingredients";
@@ -11,6 +10,7 @@ import { hintSheetView, resolveHintSession, unlockNextHint, type DiscoveryHintSt
 import { resolveShopEntitlement } from "./materialEntitlement";
 import { createDefaultSave } from "./persistence";
 import { createEmptyPizza } from "./pizzaState";
+import { openStageRecipeIds, reachedFiniteMaterialIds, shopAt } from "../logic/testSupport/shopReach";
 
 /**
  * Discovery 3.0 PR-4b-A guards (OD-4b-A-1..3): production stays 25 recipes on save schema v2, a pool > 1
@@ -74,9 +74,25 @@ describe("PR-4b-A leaves production and the save schema alone", () => {
   });
 });
 
+/** Phase 5 (Q11 wave 2, Issue #901): the shop model's first stage (reputation 0, every reached material owned and stocked), with
+ *  margherita and the first `k` other stage-1 recipes developed -- pools of different sizes, as `legacy(n)` gave the ladder. */
+function shopPool(k: number): DiscoveryHintState {
+  const finite = reachedFiniteMaterialIds(0);
+  const owned = [...STARTER_INGREDIENT_IDS, ...finite];
+  const others = openStageRecipeIds(0).filter((id) => id !== "margherita");
+  return {
+    ...legacy(0),
+    dex: discover(["margherita", ...others.slice(0, k)]),
+    shop: shopAt(0),
+    ownedIngredientIds: owned,
+    unlockedForShopIngredientIds: finite,
+    inventory: Object.fromEntries(finite.map((m) => [m, 30])),
+  };
+}
+
 describe("anti-leak: the pool size never reaches the target or the sheet", () => {
   it("pools of different sizes (all > 1) give the same target result, sheet view and session", () => {
-    const states = [14, 15, 16].map(legacy);
+    const states = [0, 1, 2].map(shopPool);
     const sizes = states.map((s) => discoverableHintCandidates(s).length);
     expect(sizes.every((n) => n > 1)).toBe(true);
     expect(new Set(sizes).size).toBeGreaterThan(1);

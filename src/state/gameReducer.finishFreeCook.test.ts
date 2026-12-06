@@ -1,7 +1,5 @@
-import "../test/legacyProgression";
 import { describe, expect, it, vi } from "vitest";
 import { DEFAULT_COOKING_PROFILE, getCookingProfile, visibleCookingTabCount } from "../data/cookingProfiles";
-import { DISCOVERY_LADDER } from "../data/discoveryLadder";
 import { FREE_COOK_RECIPE_ID } from "../data/freeCook";
 import { getIngredient, STARTER_INGREDIENT_IDS } from "../data/ingredients";
 import { RECIPES } from "../data/recipes";
@@ -12,7 +10,7 @@ import { createInitialGameState, gameReducer, type GameAction, type GameState } 
 import { consumePizzaInventory } from "./inventory";
 import { createEmptyPizza, type PizzaState } from "./pizzaState";
 import { atBake, bakeValueFor, referencePizzaFor, UNMATCHED_FREE_PIZZAS } from "./testSupport/confirmBakeMatrix";
-import { discoveredDex } from "./testSupport/guidedRound";
+import { shopResearchState } from "./testSupport/shopResearch";
 import { ordinaryRecipes } from "../logic/catalog/testSupport/lateIds";
 
 /**
@@ -334,9 +332,9 @@ describe("ON: leaving FINISH midway", () => {
 });
 
 describe("ON: Research", () => {
-  const owned = [...STARTER_INGREDIENT_IDS, ...DISCOVERY_LADDER.steps.filter((s) => s.step <= 25).flatMap((s) => s.ingredientIds)];
-  const known = ["margherita", ...DISCOVERY_LADDER.steps.filter((s) => s.step < 25).map((s) => s.keyRecipeId), "brazilian-calabresa", "aussie", "chilean-napolitana"];
-  const save = () => ({ ...createInitialGameState(discoveredDex(known), owned, 1000), inventory: Object.fromEntries(owned.map((id) => [id, 10])) });
+  // Phase 5 (Q11 wave 2, Issue #901): pesto-pollo as the shop model's only research entry (its stage open, its materials
+  // reached and stocked, every other open-stage recipe developed) -- the legacy ladder's step 25 state.
+  const save = () => shopResearchState("pesto-pollo");
   const researchPizza = originalPizza;
   const research = (open: boolean, bakeValue: number) => {
     gate.open = open;
