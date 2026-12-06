@@ -5,6 +5,7 @@ import { searFullMsOverride } from "../preview/searPreview";
 import { SEAR_DONE_MS, SEAR_GUARD_MS, searOfferedIngredient } from "../logic/sear/searOffer";
 import { searPillNeedsCorner } from "../logic/sear/searPillPlacement";
 import { SEAR_FULL_MS, SEAR_IDLE, SEAR_LOOK_COPY, searAmountAt, searHoldReducer, searHoldingTitle, searLookOf } from "../logic/sear/searHold";
+import { SEAR_STAGE_LABEL_JA, SEAR_STAGES, searStageOf, type SearTarget } from "../logic/sear/searWindow";
 import { SEARED_PIECE_CLASS, sausageSearStyle } from "../logic/sear/sausageSear";
 import type { RoundKind } from "../state/roundKind";
 import { IngredientGlyph } from "./IngredientGlyph";
@@ -20,11 +21,16 @@ interface SearLayerProps {
   ownedIngredientIds: readonly string[];
   /** `GameState.searedLook`: its keys are the seared ingredients. */
   searedLook?: Readonly<Record<string, number>>;
+  /**
+   * Issue #941: recipe sear window for Guided / Practice rounds ONLY (e.g. `salsiccia` -> `[0.3, 0.9)`).
+   * MUST be `null`/`undefined` in Free Cooking (Anti-Oracle: never reveal whether a Research target needs searing).
+   */
+  searTarget?: SearTarget | null;
   /** Any change of these closes a sear screen that is open (a step change / "やり直す" discards it, like an in-flight gesture). */
   makingStepToken: number;
   resetToken: number;
-  /** Dispatches SEAR_INGREDIENT with the amount the long press reached (0..1). Called exactly once, when the player lets go after a real hold. */
-  onSear: (ingredientId: string, amount: number) => void;
+  /** Dispatches SEAR_INGREDIENT with the chosen amount (0..1). `replace: true` updates an already-seared ingredient (#941). */
+  onSear: (ingredientId: string, amount: number, replace?: boolean) => void;
   /** True while the sear screen (and the short guard after it) is up: GameScreen makes the dock inert meanwhile (the same busy state as the 炒める prep). */
   onBusyChange?: (busy: boolean) => void;
 }
@@ -41,14 +47,13 @@ function eventMoment(stamp: number): number {
 }
 
 /**
- * Cooking Sear Phase 1 (Issue #724): the optional "🔥 炙る" prep as a LONG PRESS, rendered INSIDE `.pizza-stage` after the dough.
+ * Cooking Sear (Issue #724 / #941): the "🔥 炙る" control rendered INSIDE `.pizza-stage` after the dough.
  *
- *   sausage selected -> [🔥 炙る] pill -> sear screen: press and HOLD the button -- the sausage browns for as long as the finger stays down;
- *   let go -> that look is kept (a tap that is too short keeps nothing) -> the words for the look -> the screen closes, "✓ 炙り済み"
- *
- * Optional (skip it and the round is unchanged); nothing is ever failed, graded or blocked. No gauge, bar, ring, number or countdown: the sausage's colour,
- * the glow and the smoke are the only clues. Only the release reaches the reducer, once. Renders nothing while the experience is OFF (production), so the
- * DOM is today's. Independent of the 炒める prep (./CookingPrepLayer.tsx), which is untouched.
+ * - Closed state: shows current sear stage on the pill (`🔥 炙る / 生`) or done button (`✓ 炙り済み・こんがり`),
+ *   which can be tapped again to re-adjust all sausage pieces on the pizza at once.
+ * - Open state: provides BOTH whole-pizza bulk controls (continuous range slider + 5 stage buttons + confirm)
+ *   AND the existing tactile long-press button (`🔥 長押しで炙る`), together with a visible stage badge and
+ *   progress gauge (with target window highlight in Guided rounds that require sear; neutral in Free Cooking).
  */
 export function SearLayer(props: SearLayerProps) {
   const { phase, makingStep, roundKind, active, selectedIngredientId, ownedIngredientIds, makingStepToken, resetToken } = props;
@@ -86,21 +91,27 @@ function useSearCorner(anchor: RefObject<HTMLElement | null>, deps: readonly unk
 }
 
 function SearOffer(props: SearLayerProps & { offered: string }) {
-  const { offered, searedLook, onSear, onBusyChange } = props;
-  const seared = searedLook?.[offered] !== undefined;
+  const { offered, searedLook, searTarget, onSear, onBusyChange } = props;
+  const currentSearedAmount = searedLook?.[offered];
+  const seared = currentSearedAmount !== undefined;
 
   const [hold, dispatchHold] = useReducer(searHoldReducer, SEAR_IDLE);
   const [screen, setScreen] = useState(false);
   const [amount, setAmount] = useState(0);
+  const [manualAmount, setManualAmount] = useState<number | null>(null);
   const [guard, setGuard] = useState(false);
   const downOnPill = useRef(false);
   const guardTimer = useRef<number | undefined>(undefined);
   const holdRef = useRef<HTMLButtonElement>(null);
   const anchorRef = useRef<HTMLElement>(null);
   const onSearRef = useRef(onSear);
+  const searedAtCommitRef = useRef(seared);
   useEffect(() => {
     onSearRef.current = onSear;
   }, [onSear]);
+  useEffect(() => {
+    searedAtCommitRef.current = seared;
+  }, [seared]);
 
   // The hold length that reaches the fully seared look: the shipped default, or the Preview / DEV comparison value (?cookSearMs=).
   const fullMs = searFullMsOverride() ?? SEAR_FULL_MS;
@@ -119,21 +130,27 @@ function SearOffer(props: SearLayerProps & { offered: string }) {
     dispatchHold({ type: "CANCEL" });
     setScreen(false);
     setAmount(0);
+    setManualAmount(null);
   }, []);
 
-  // A kept result: tell the reducer once, show the words for a moment, then close with the guard up.
+  const closeWithGuard = useCallback(() => {
+    close();
+    setGuard(true);
+    window.clearTimeout(guardTimer.current);
+    guardTimer.current = window.setTimeout(() => setGuard(false), SEAR_GUARD_MS);
+  }, [close]);
+
+  // A kept result from long press: tell the reducer once, show the words for a moment, then close with the guard up.
   const keptAmount = hold.status === "released" ? hold.amount : null;
   useEffect(() => {
     if (keptAmount === null) return;
-    onSearRef.current(offered, keptAmount);
+    if (searedAtCommitRef.current) onSearRef.current(offered, keptAmount, true);
+    else onSearRef.current(offered, keptAmount);
     const t = window.setTimeout(() => {
-      close();
-      setGuard(true);
-      window.clearTimeout(guardTimer.current);
-      guardTimer.current = window.setTimeout(() => setGuard(false), SEAR_GUARD_MS);
+      closeWithGuard();
     }, SEAR_DONE_MS);
     return () => window.clearTimeout(t);
-  }, [keptAmount, offered, close]);
+  }, [keptAmount, offered, closeWithGuard]);
 
   useEffect(() => () => window.clearTimeout(guardTimer.current), []);
 
@@ -166,7 +183,24 @@ function SearOffer(props: SearLayerProps & { offered: string }) {
   const corner = useSearCorner(anchorRef, [screen, seared]);
   const placement = corner ? "corner" : undefined;
 
+  const open = () => {
+    dispatchHold({ type: "CANCEL" });
+    setAmount(0);
+    setManualAmount(seared ? currentSearedAmount : null);
+    setScreen(true);
+  };
+
+  const onTriggerPointerUp = (event: ReactPointerEvent<HTMLButtonElement>) => {
+    const startedHere = downOnPill.current;
+    downOnPill.current = false;
+    if (!startedHere) return;
+    // Open only when the finger is released ON the pill, so a press that slides off it opens nothing.
+    const r = event.currentTarget.getBoundingClientRect();
+    if (event.clientX >= r.left && event.clientX <= r.right && event.clientY >= r.top && event.clientY <= r.bottom) open();
+  };
+
   const press = (stamp: number) => {
+    setManualAmount(null);
     setAmount(0);
     dispatchHold({ type: "PRESS", now: eventMoment(stamp) });
   };
@@ -174,30 +208,48 @@ function SearOffer(props: SearLayerProps & { offered: string }) {
     dispatchHold({ type: "RELEASE", now: eventMoment(stamp), fullMs });
   };
 
+  const applyManual = () => {
+    if (manualAmount === null || holding || released) return;
+    if (seared) onSearRef.current(offered, manualAmount, true);
+    else onSearRef.current(offered, manualAmount);
+    closeWithGuard();
+  };
+
   if (!screen) {
     if (seared) {
+      const doneStage = searStageOf(currentSearedAmount);
+      const doneLabel = SEAR_STAGE_LABEL_JA[doneStage];
       return (
         <>
-          <span ref={anchorRef} className="cooking-sear-done" role="status" data-testid="cooking-sear-done" data-placement={placement}>
-            ✓ 炙り済み
-          </span>
+          <button
+            ref={anchorRef as RefObject<HTMLButtonElement>}
+            type="button"
+            className="cooking-sear-done"
+            role="status"
+            data-testid="cooking-sear-done"
+            data-placement={placement}
+            data-stage={doneStage}
+            aria-label={`炙り済み（${doneLabel}）。タップして全体の炙り加減を調整`}
+            onPointerDown={() => {
+              downOnPill.current = true;
+            }}
+            onPointerUp={onTriggerPointerUp}
+            onPointerCancel={() => {
+              downOnPill.current = false;
+            }}
+            onClick={(event) => {
+              if (event.detail === 0) open();
+            }}
+          >
+            <span>✓ 炙り済み</span>
+            <span className="cooking-sear-done__stage" data-testid="cooking-sear-done-stage">
+              {doneLabel}
+            </span>
+          </button>
           {guard && <div className="cooking-sear-guard" data-testid="cooking-sear-guard" />}
         </>
       );
     }
-    const open = () => {
-      dispatchHold({ type: "CANCEL" });
-      setAmount(0);
-      setScreen(true);
-    };
-    const onPillPointerUp = (event: ReactPointerEvent<HTMLButtonElement>) => {
-      const startedHere = downOnPill.current;
-      downOnPill.current = false;
-      if (!startedHere) return;
-      // Open only when the finger is released ON the pill, so a press that slides off it opens nothing.
-      const r = event.currentTarget.getBoundingClientRect();
-      if (event.clientX >= r.left && event.clientX <= r.right && event.clientY >= r.top && event.clientY <= r.bottom) open();
-    };
     return (
       <>
         <button
@@ -206,10 +258,12 @@ function SearOffer(props: SearLayerProps & { offered: string }) {
           className="cooking-sear-pill"
           data-testid="cooking-sear-pill"
           data-placement={placement}
+          data-stage="raw"
+          aria-label="全体の炙り加減を調整（現在：生）"
           onPointerDown={() => {
             downOnPill.current = true;
           }}
-          onPointerUp={onPillPointerUp}
+          onPointerUp={onTriggerPointerUp}
           onPointerCancel={() => {
             downOnPill.current = false;
           }}
@@ -218,7 +272,10 @@ function SearOffer(props: SearLayerProps & { offered: string }) {
             if (event.detail === 0) open();
           }}
         >
-          🔥 炙る
+          <span>🔥 炙る</span>
+          <span className="cooking-sear-pill__stage" data-testid="cooking-sear-pill-stage">
+            生
+          </span>
         </button>
         {guard && <div className="cooking-sear-guard" data-testid="cooking-sear-guard" />}
       </>
@@ -226,13 +283,24 @@ function SearOffer(props: SearLayerProps & { offered: string }) {
   }
 
   const sausage = getIngredient(offered);
-  // What is on screen is only ever what the finger is doing now (holding) or what was kept (released). An idle hold -- never started, cancelled by the
-  // system (pointercancel), or a tap that was too short -- shows raw: the repaint `amount` is a leftover there, and showing it would paint a browning that
-  // was never kept (#725 review, P2).
-  const shownAmount = released ? hold.amount : holding ? amount : 0;
+  // What is on screen is: released hold > active hold > manual slider/stage pick > raw (0).
+  const shownAmount = released ? hold.amount : holding ? amount : manualAmount ?? 0;
   const look = searLookOf(shownAmount);
+  const stage = searStageOf(shownAmount);
+  const stageLabel = SEAR_STAGE_LABEL_JA[stage];
+  const pct = Math.round(shownAmount * 100);
   const mode = released ? "done" : holding ? "holding" : "idle";
-  const title = released ? SEAR_LOOK_COPY[searLookOf(hold.amount)] : holding ? searHoldingTitle(shownAmount) : hold.status === "idle" && hold.tooShort ? "もう少し押し続けてね" : "押している間、焼き目がつくよ";
+  const title = released
+    ? SEAR_LOOK_COPY[searLookOf(hold.amount)]
+    : holding
+      ? searHoldingTitle(shownAmount)
+      : hold.status === "idle" && hold.tooShort
+        ? "もう少し押し続けてね"
+        : manualAmount !== null
+          ? `全体の炙り加減：${stageLabel}`
+          : "押している間、焼き目がつくよ";
+
+  const canApplyManual = !holding && !released && manualAmount !== null && (seared || manualAmount > 0);
 
   const onHoldPointerDown = (event: ReactPointerEvent<HTMLButtonElement>) => {
     event.preventDefault();
@@ -255,10 +323,24 @@ function SearOffer(props: SearLayerProps & { offered: string }) {
   };
 
   return (
-    <div className="cooking-sear" data-testid="cooking-sear" data-mode={mode} data-look={look} data-full-ms={fullMs} style={{ "--sear-heat": shownAmount.toFixed(3) } as CSSProperties}>
-      <p className={`cooking-sear__title${released ? " cooking-sear__title--result" : ""}`} data-testid="cooking-sear-title">
-        {title}
-      </p>
+    <div
+      className="cooking-sear"
+      data-testid="cooking-sear"
+      data-mode={mode}
+      data-look={look}
+      data-stage={stage}
+      data-full-ms={fullMs}
+      style={{ "--sear-heat": shownAmount.toFixed(3) } as CSSProperties}
+    >
+      <div className="cooking-sear__header">
+        <p className={`cooking-sear__title${released ? " cooking-sear__title--result" : ""}`} data-testid="cooking-sear-title">
+          {title}
+        </p>
+        <span className={`cooking-sear__stage-badge cooking-sear__stage-badge--${stage}`} data-testid="cooking-sear-stage">
+          {stageLabel}
+        </span>
+      </div>
+
       <div className="cooking-sear__plate">
         <span className="cooking-sear__glow" aria-hidden="true" />
         <span className="cooking-sear__flames" aria-hidden="true" data-testid="cooking-sear-flames">
@@ -281,29 +363,118 @@ function SearOffer(props: SearLayerProps & { offered: string }) {
           </span>
         )}
       </div>
+
+      {/* Issue #941 (a) & (b): visible stage progress gauge + whole-pizza bulk controls (slider & stage buttons) */}
+      <div className="cooking-sear__bulk" data-testid="cooking-sear-bulk">
+        <div className="cooking-sear__gauge-wrap">
+          <div
+            className="cooking-sear__gauge"
+            role="progressbar"
+            aria-label="炙り加減の進み具合"
+            aria-valuemin={0}
+            aria-valuemax={100}
+            aria-valuenow={pct}
+            aria-valuetext={stageLabel}
+            data-testid="cooking-sear-gauge"
+          >
+            {searTarget && (
+              <span
+                className="cooking-sear__gauge-target"
+                data-testid="cooking-sear-target-band"
+                style={{
+                  left: `${Math.round(searTarget.min * 100)}%`,
+                  width: `${Math.round((searTarget.max - searTarget.min) * 100)}%`,
+                }}
+                aria-hidden="true"
+              />
+            )}
+            <span className="cooking-sear__gauge-fill" style={{ width: `${pct}%` }} />
+            <span className="cooking-sear__gauge-tick" style={{ left: "30%" }} aria-hidden="true" />
+            <span className="cooking-sear__gauge-tick" style={{ left: "62%" }} aria-hidden="true" />
+            <span className="cooking-sear__gauge-tick" style={{ left: "90%" }} aria-hidden="true" />
+          </div>
+          {searTarget && (
+            <span className="cooking-sear__target-hint" data-testid="cooking-sear-target-hint">
+              目標：こんがり〜しっかり
+            </span>
+          )}
+        </div>
+
+        <input
+          type="range"
+          min={0}
+          max={100}
+          step={1}
+          value={pct}
+          disabled={holding || released}
+          className="cooking-sear__slider"
+          data-testid="cooking-sear-slider"
+          aria-label="全体の炙り加減"
+          aria-valuetext={stageLabel}
+          onChange={(event) => {
+            const v = Number(event.currentTarget.value);
+            if (Number.isFinite(v)) {
+              dispatchHold({ type: "CANCEL" });
+              setManualAmount(Math.min(1, Math.max(0, v / 100)));
+            }
+          }}
+        />
+
+        <div className="cooking-sear__presets" role="group" aria-label="炙り段階を選択">
+          {SEAR_STAGES.map((s) => (
+            <button
+              key={s.stage}
+              type="button"
+              disabled={holding || released}
+              className={`cooking-sear__preset${stage === s.stage ? " cooking-sear__preset--active" : ""}`}
+              data-testid={`cooking-sear-stage-${s.stage}`}
+              aria-pressed={stage === s.stage}
+              onClick={() => {
+                dispatchHold({ type: "CANCEL" });
+                setManualAmount(s.presetAmount);
+              }}
+            >
+              {s.labelJa}
+            </button>
+          ))}
+        </div>
+      </div>
+
       {released ? (
         <div className="cooking-sear__holdslot" aria-hidden="true" />
       ) : (
-        <button
-          type="button"
-          ref={holdRef}
-          className="cooking-sear__hold"
-          data-testid="cooking-sear-hold"
-          data-holding={holding ? "true" : "false"}
-          aria-label={`長押しで炙る。押している間だけ焼き目がつき、離すと決まります。最大 ${Math.round(fullMs / 1000)} 秒で濃くなります`}
-          onPointerDown={onHoldPointerDown}
-          onPointerUp={(event) => release(event.nativeEvent.timeStamp)}
-          onPointerCancel={() => dispatchHold({ type: "CANCEL" })}
-          onBlur={() => dispatchHold({ type: "INTERRUPT" })}
-          onContextMenu={(event) => event.preventDefault()}
-          onKeyDown={onHoldKeyDown}
-          onKeyUp={onHoldKeyUp}
-        >
-          {holding ? "🔥 炙ってる…" : "🔥 長押しで炙る"}
-        </button>
+        <div className="cooking-sear__actions">
+          <button
+            type="button"
+            ref={holdRef}
+            className="cooking-sear__hold"
+            data-testid="cooking-sear-hold"
+            data-holding={holding ? "true" : "false"}
+            aria-label={`長押しで炙る。押している間だけ焼き目がつき、離すと決まります。最大 ${Math.round(fullMs / 1000)} 秒で濃くなります`}
+            onPointerDown={onHoldPointerDown}
+            onPointerUp={(event) => release(event.nativeEvent.timeStamp)}
+            onPointerCancel={() => dispatchHold({ type: "CANCEL" })}
+            onBlur={() => dispatchHold({ type: "INTERRUPT" })}
+            onContextMenu={(event) => event.preventDefault()}
+            onKeyDown={onHoldKeyDown}
+            onKeyUp={onHoldKeyUp}
+          >
+            {holding ? "🔥 炙ってる…" : "🔥 長押しで炙る"}
+          </button>
+          <button
+            type="button"
+            className="cooking-sear__apply"
+            data-testid="cooking-sear-apply"
+            disabled={!canApplyManual}
+            onClick={applyManual}
+          >
+            ✓ 決定
+          </button>
+        </div>
       )}
+
       <span className="cooking-sear-sr" role="status" aria-live="polite">
-        {released ? title : holding ? "炙っています。離すと決まります" : "長押しで炙ります"}
+        {released ? title : holding ? `${stageLabel}。炙っています。離すと決まります` : `現在 ${stageLabel}。スライダーや段階ボタン、または長押しで炙れます`}
       </span>
       {searFullMsOverride() !== null && (
         <span className="cooking-sear__tune" data-testid="cooking-sear-tune" aria-hidden="true">

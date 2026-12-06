@@ -1,5 +1,5 @@
-/* Cooking Sear Phase 1 (焼き目をつける・長押し炙り, Issue #724). Its own file: App.css and CookingPrep.css are not touched. Nothing here applies unless the
-   experience is ON (the class / elements below are only rendered then); with it OFF the DOM is today's. Colours / sizes are PROVISIONAL until the iPhone HV. */
+/* Cooking Sear (焼き目をつける・炙り, Issue #724 / #941). Its own file: App.css and CookingPrep.css are not touched. Nothing here applies unless the
+   experience is ON (the class / elements below are only rendered then); with it OFF the DOM is today's. */
 
 /* ---- A seared sausage piece. `fill` / `stroke` set by CSS beat the SVG presentation attributes, so `SausageSlices` stays byte-identical.
    Paths of the glyph, in drawing order: outer 1, inner 1, fat 1, outer 2, inner 2, fat 2; the seeds / flecks are the two <g fill=...> groups. ---- */
@@ -27,8 +27,7 @@
   filter: drop-shadow(0 -1px 0 rgba(255, 232, 190, calc(var(--sear-gloss, 0) * 0.6)));
 }
 
-/* ---- The pill, the "done" mark and the guard. All of them live INSIDE `.pizza-stage` (position: relative), after `.pizza-dough`. Same band and size as the
-   炒める pill (the two are never on screen together: one ingredient is selected at a time). ---- */
+/* ---- The pill, the "done" button (re-adjustable, #941) and the guard. All of them live INSIDE `.pizza-stage` (position: relative), after `.pizza-dough`. ---- */
 .cooking-sear-pill,
 .cooking-sear-done {
   position: absolute;
@@ -38,13 +37,14 @@
   box-sizing: border-box;
   height: 44px;
   min-width: 120px;
-  padding: 0 18px;
+  padding: 0 14px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  gap: 6px;
   border-radius: 22px;
   font-family: inherit;
-  font-size: 15px;
+  font-size: 14px;
   font-weight: 700;
   line-height: 1;
   white-space: nowrap;
@@ -58,21 +58,43 @@
   color: #3a0f06;
   cursor: pointer;
 }
-.cooking-sear-pill:focus-visible {
+.cooking-sear-pill__stage {
+  padding: 2px 6px;
+  border-radius: 999px;
+  background: rgba(58, 15, 6, 0.16);
+  font-size: 11px;
+  font-weight: 800;
+}
+.cooking-sear-pill:focus-visible,
+.cooking-sear-done:focus-visible {
   outline: 3px solid #1d4ed8;
   outline-offset: 2px;
 }
 .cooking-sear-done {
-  border: 2px solid transparent;
-  background: rgba(143, 63, 46, 0.14);
-  color: #6b2f1e;
-  pointer-events: none;
+  border: 2px solid rgba(107, 47, 30, 0.45);
+  background: rgba(255, 241, 224, 0.92);
+  color: #5c2414;
+  cursor: pointer;
 }
-/* SHORT STAGE (#724 iPhone HV follow-up). The centred band above is free only when the stage is tall enough for the ROUND dough (stage >= dough + ~124px). On a
-   real iPhone Safari the visible height is shorter (address / tab bar): the dough fills the stage, and the centred pill sat 30-58px ON it, hiding and blocking
-   its bottom. SearLayer measures the live rects (../logic/sear/searPillPlacement.ts) and sets data-placement="corner": the pill becomes a compact button in the
-   stage's bottom-right corner, which lies OUTSIDE the circle. Same element, same label, same tap target (>= 52px). No media / container query: the decision is
-   the geometry itself, so the address bar collapsing or any other size lands on the right side. Pinned by e2e/cooking-sear-pill-position.spec.ts. */
+.cooking-sear-done__stage {
+  padding: 2px 6px;
+  border-radius: 999px;
+  background: rgba(107, 47, 30, 0.14);
+  font-size: 11px;
+  font-weight: 800;
+}
+.cooking-sear-done[data-stage="golden"],
+.cooking-sear-done[data-stage="deep"] {
+  border-color: #9a4a1a;
+  background: rgba(255, 237, 213, 0.95);
+  color: #5c2414;
+}
+.cooking-sear-done[data-stage="charred"] {
+  border-color: #7f1d1d;
+  background: rgba(254, 226, 226, 0.95);
+  color: #7f1d1d;
+}
+/* SHORT STAGE (#724 iPhone HV follow-up): compact button in the stage's bottom-right corner outside the round dough. */
 .cooking-sear-pill[data-placement="corner"] {
   left: auto;
   right: 8px;
@@ -81,20 +103,34 @@
   width: 56px;
   min-width: 0;
   height: 52px;
-  padding: 0;
+  padding: 2px 0;
+  flex-direction: column;
+  gap: 2px;
   border-radius: 18px;
-  font-size: 13px;
+  font-size: 12px;
+}
+.cooking-sear-pill[data-placement="corner"] .cooking-sear-pill__stage {
+  padding: 1px 5px;
+  font-size: 10px;
 }
 .cooking-sear-done[data-placement="corner"] {
   left: auto;
   right: 8px;
   bottom: 8px;
   transform: none;
+  width: 60px;
   min-width: 0;
-  height: 28px;
-  padding: 0 8px;
-  border-radius: 14px;
-  font-size: 11px;
+  height: 36px;
+  padding: 2px 4px;
+  flex-direction: column;
+  gap: 1px;
+  border-radius: 12px;
+  font-size: 9px;
+  line-height: 1.05;
+}
+.cooking-sear-done[data-placement="corner"] .cooking-sear-done__stage {
+  padding: 0 4px;
+  font-size: 9px;
 }
 .cooking-sear-guard {
   position: absolute;
@@ -104,23 +140,23 @@
   touch-action: manipulation;
 }
 
-/* ---- The sear screen: three rows -- title / grill plate / hold button -- so the button is ALWAYS inside the panel (the plate takes whatever height is left;
-   the lesson of the 炒める HV fix, where a short real-iPhone stage of ~260-290px overflowed a centred column). The title keeps 72px on both sides, clear of the ×. ---- */
+/* ---- The sear screen: four compact rows -- header+stage / grill plate / gauge+bulk controls / action row --
+   sized to fit inside `.pizza-stage` on 360x800 and 390x844 with zero overflow. ---- */
 .cooking-sear {
-  --cooking-sear-close: 44px;
-  --cooking-sear-title-inset: 72px;
+  --cooking-sear-close: 40px;
+  --cooking-sear-title-inset: 56px;
   position: absolute;
   inset: 0;
   z-index: 30;
   box-sizing: border-box;
   display: grid;
-  grid-template-rows: auto minmax(0, 1fr) auto;
+  grid-template-rows: auto minmax(48px, 1fr) auto auto;
   justify-items: center;
   align-items: center;
-  row-gap: 6px;
-  padding: 8px 16px 12px;
+  row-gap: 4px;
+  padding: 6px 12px 10px;
   border-radius: 12px;
-  background: rgba(36, 18, 12, 0.88);
+  background: rgba(36, 18, 12, 0.92);
   color: #fff;
   container-type: size;
   touch-action: none; /* a long press must never become a scroll / zoom / callout */
@@ -128,39 +164,69 @@
   user-select: none;
   -webkit-touch-callout: none;
 }
-.cooking-sear__title {
+.cooking-sear__header {
   box-sizing: border-box;
-  margin: 0;
   width: 100%;
-  padding: 0 calc(var(--cooking-sear-title-inset) - 16px);
-  min-height: 2.5em;
+  padding: 0 calc(var(--cooking-sear-title-inset) - 12px);
   display: flex;
   align-items: center;
   justify-content: center;
-  text-align: center;
-  text-wrap: balance;
-  font-size: 16px;
-  font-weight: 800;
-  line-height: 1.25;
+  gap: 6px;
+  min-height: 28px;
   pointer-events: none;
 }
+.cooking-sear__title {
+  margin: 0;
+  text-align: center;
+  font-size: 13px;
+  font-weight: 800;
+  line-height: 1.2;
+}
 .cooking-sear__title--result {
-  font-size: 19px;
+  font-size: 16px;
   font-weight: 900;
   color: #ffd9a0;
   text-shadow: 0 0 12px rgba(255, 150, 60, 0.85);
   animation: cooking-sear-pop 0.35s ease-out;
 }
+.cooking-sear__stage-badge {
+  flex: none;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 800;
+  line-height: 1.2;
+  background: rgba(255, 255, 255, 0.16);
+  color: #fff;
+}
+.cooking-sear__stage-badge--raw {
+  background: rgba(255, 255, 255, 0.18);
+  color: #f3e8e2;
+}
+.cooking-sear__stage-badge--light {
+  background: rgba(251, 191, 36, 0.28);
+  color: #fde68a;
+}
+.cooking-sear__stage-badge--golden,
+.cooking-sear__stage-badge--deep {
+  background: rgba(34, 197, 94, 0.28);
+  color: #bbf7d0;
+}
+.cooking-sear__stage-badge--charred {
+  background: rgba(239, 68, 68, 0.35);
+  color: #fecaca;
+}
+
 /* The grill plate: warm iron (not near-black) with bars, so a charred sausage still stands out from it. */
 .cooking-sear__plate {
   position: relative;
   container-type: size; /* the sausage scales with the plate, not the stage */
-  height: min(100%, 64cqw);
+  height: min(100%, 48cqw);
   width: auto;
   max-width: 100%;
   aspect-ratio: 1;
-  border-radius: 18px;
-  border: 5px solid #1a1411;
+  border-radius: 16px;
+  border: 4px solid #1a1411;
   background:
     repeating-linear-gradient(90deg, rgba(0, 0, 0, 0) 0 11px, rgba(20, 12, 8, 0.55) 11px 15px),
     radial-gradient(circle at 50% 45%, #8a7466, #4f4038 78%);
@@ -188,22 +254,19 @@
 .cooking-sear__food {
   position: relative;
   display: inline-block;
-  font-size: 70px;
-  font-size: clamp(56px, 74cqw, 132px);
+  font-size: 56px;
+  font-size: clamp(36px, 72cqw, 108px);
   line-height: 1;
   filter: drop-shadow(0 0 6px rgba(255, 226, 170, 0.75));
 }
 .cooking-sear .cooking-sear__food .ingredient-glyph--sausage-slices {
   filter: drop-shadow(0 -2px 0 rgba(255, 236, 200, calc(var(--sear-gloss, 0) * 0.85)));
 }
-/* Grill marks: the same drawing in black, cut into diagonal bars (mask), laid over the food; they darken with the browning, so "焼き目" reads even where
-   the base colours are close. Only in the sear screen (a piece on the pizza is ~24px: colour carries it there). */
+/* Grill marks: the same drawing in black, cut into diagonal bars (mask), laid over the food; they darken with the browning. */
 .cooking-sear__marks {
   position: absolute;
   inset: 0;
   pointer-events: none;
-  /* Capped and thin (#724): at full strength the old 0.8 / wide bars blacked out a diagonal band across the slice and hid its flecks; now the bars stay
-     fine lines over a still-readable slice even when charred. */
   opacity: calc(var(--sear-heat, 0) * 0.4);
   -webkit-mask-image: repeating-linear-gradient(135deg, #000 0 3.5%, transparent 3.5% 15%);
   mask-image: repeating-linear-gradient(135deg, #000 0 3.5%, transparent 3.5% 15%);
@@ -259,20 +322,131 @@
 .cooking-sear[data-look="deep"] .cooking-sear__smoke { opacity: 0.55; }
 .cooking-sear[data-look="charred"] .cooking-sear__smoke { opacity: 0.95; }
 .cooking-sear[data-look="charred"] .cooking-sear__smoke i { background: radial-gradient(circle at 50% 70%, #6a625c, rgba(60, 56, 52, 0) 74%); }
-/* The hold button: tall, wide, low in the screen (thumb reach), far from the × at the top right. */
-.cooking-sear__hold,
+
+/* ---- Issue #941 (a) & (b): Progress gauge + whole-pizza slider + 5 stage buttons ---- */
+.cooking-sear__bulk {
+  width: 100%;
+  max-width: 310px;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.cooking-sear__gauge-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.cooking-sear__gauge {
+  position: relative;
+  width: 100%;
+  height: 8px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.16);
+  overflow: hidden;
+}
+.cooking-sear__gauge-target {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  background: rgba(74, 222, 128, 0.36);
+  border-left: 1px solid rgba(134, 239, 172, 0.85);
+  border-right: 1px solid rgba(134, 239, 172, 0.85);
+  z-index: 1;
+}
+.cooking-sear__gauge-fill {
+  position: relative;
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #f59e0b 0%, #ea580c 55%, #7c2d12 88%, #1f1410 100%);
+  z-index: 2;
+  transition: width 0.06s linear;
+}
+.cooking-sear__gauge-tick {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 1px;
+  background: rgba(255, 255, 255, 0.35);
+  z-index: 3;
+}
+.cooking-sear__target-hint {
+  font-size: 10px;
+  font-weight: 700;
+  color: #bbf7d0;
+  text-align: center;
+  line-height: 1.15;
+}
+.cooking-sear__slider {
+  width: 100%;
+  height: 20px;
+  margin: 0;
+  accent-color: #ff8a5c;
+  cursor: pointer;
+  touch-action: pan-x;
+}
+.cooking-sear__slider:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+.cooking-sear__presets {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 3px;
+}
+.cooking-sear__preset {
+  box-sizing: border-box;
+  height: 24px;
+  padding: 0 2px;
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  border-radius: 7px;
+  background: rgba(255, 255, 255, 0.1);
+  color: #fff;
+  font-family: inherit;
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 1;
+  white-space: nowrap;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.cooking-sear__preset--active {
+  border-color: #fde68a;
+  background: rgba(255, 138, 92, 0.45);
+  color: #fffbeb;
+}
+.cooking-sear__preset:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+.cooking-sear__preset:focus-visible {
+  outline: 2px solid #fde68a;
+  outline-offset: 1px;
+}
+
+/* ---- Action row: tactile long-press button (>= 56px tall, matching existing E2E contract) + confirm button ---- */
+.cooking-sear__actions,
 .cooking-sear__holdslot {
   box-sizing: border-box;
-  min-height: 64px;
-  width: min(78cqw, 280px);
+  min-height: 56px;
+  width: 100%;
+  max-width: 310px;
+}
+.cooking-sear__actions {
+  display: flex;
+  align-items: stretch;
+  gap: 8px;
 }
 .cooking-sear__hold {
+  flex: 1 1 auto;
+  min-height: 56px;
+  padding: 0 12px;
   border: 2px solid #7a1f12;
-  border-radius: 32px;
+  border-radius: 28px;
   background: #ff8a5c;
   color: #3a0f06;
   font-family: inherit;
-  font-size: 20px;
+  font-size: 16px;
   font-weight: 800;
   line-height: 1;
   cursor: pointer;
@@ -288,14 +462,38 @@
   transform: scale(0.97);
   box-shadow: 0 0 0 4px rgba(255, 160, 80, 0.45);
 }
-.cooking-sear__hold:focus-visible {
+.cooking-sear__hold:focus-visible,
+.cooking-sear__apply:focus-visible {
   outline: 3px solid #fde68a;
-  outline-offset: 3px;
+  outline-offset: 2px;
 }
+.cooking-sear__apply {
+  flex: 0 0 auto;
+  min-width: 82px;
+  min-height: 56px;
+  padding: 0 12px;
+  border: 2px solid #166534;
+  border-radius: 28px;
+  background: #4ade80;
+  color: #052e16;
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 800;
+  line-height: 1;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.cooking-sear__apply:disabled {
+  border-color: rgba(255, 255, 255, 0.25);
+  background: rgba(255, 255, 255, 0.12);
+  color: rgba(255, 255, 255, 0.45);
+  cursor: default;
+}
+
 .cooking-sear__close {
   position: absolute;
-  top: 8px;
-  right: 8px;
+  top: 6px;
+  right: 6px;
   width: var(--cooking-sear-close);
   height: var(--cooking-sear-close);
   padding: 0;
@@ -306,7 +504,7 @@
   border-radius: 50%;
   background: rgba(0, 0, 0, 0.35);
   color: #fff;
-  font-size: 20px;
+  font-size: 18px;
   line-height: 1;
   cursor: pointer;
   touch-action: manipulation;
@@ -316,11 +514,11 @@
   outline: 3px solid #fde68a;
   outline-offset: 2px;
 }
-/* Preview / DEV comparison only (?cookSearMs=): which hold length this page is set to. Top-left, clear of the title (72px inset) and of the ×. */
+/* Preview / DEV comparison only (?cookSearMs=): which hold length this page is set to. */
 .cooking-sear__tune {
   position: absolute;
-  top: 10px;
-  left: 10px;
+  top: 8px;
+  left: 8px;
   padding: 2px 6px;
   border-radius: 8px;
   background: rgba(255, 255, 255, 0.16);
@@ -351,8 +549,6 @@
   40% { transform: scale(1.08); opacity: 1; }
   100% { transform: scale(1); opacity: 1; }
 }
-/* "Reduce motion": flames do not flicker, smoke does not rise, nothing pops. Every look stays readable as a still frame (the sausage colour, the glow
-   and the smoke strength follow data-look / --sear-heat above). */
 @media (prefers-reduced-motion: reduce) {
   .cooking-sear__flames i,
   .cooking-sear__smoke i,
@@ -360,6 +556,7 @@
     animation: none;
   }
   .cooking-sear__glow,
+  .cooking-sear__gauge-fill,
   .cooking-sear__hold {
     transition: none;
   }

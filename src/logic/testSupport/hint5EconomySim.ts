@@ -159,8 +159,8 @@ export function simulateHint5Economy(options: { profile: Hint5Profile; qualityTo
   };
 
   function bakeRaw(ids: readonly string[], recipeId?: string): GameState {
-    const { post, dough } = answerVariantOf(ids, recipeId); // E5: the late recipe's post-bake part is placed in FINISH; Pinsa (#577): and its dough is chosen
-    s = { ...act(s, { type: "START_FREE_COOK" }), pizza: { ...pizzaOf(ids.filter((id) => !post.includes(id))), ...trayPanForIds(ids), ...(dough ? { dough } : {}) } };
+    const { post, dough, searedLook } = answerVariantOf(ids, recipeId); // E5: post-bake FINISH; Pinsa (#577): dough; Sear (#941): searedLook
+    s = { ...act(s, { type: "START_FREE_COOK" }), pizza: { ...pizzaOf(ids.filter((id) => !post.includes(id))), ...trayPanForIds(ids), ...(dough ? { dough } : {}), ...(searedLook ? { searedLook } : {}) } };
     s = act(s, { type: "START_BAKE" }, { type: "CONFIRM_BAKE", value: BAKE_VALUE });
     s = placeFinishPieces(s, post, piecesOf);
     for (let i = 0; i < 6 && s.phase !== "RESULT"; i += 1) s = act(s, { type: "CONFIRM_MAKING_STEP" });

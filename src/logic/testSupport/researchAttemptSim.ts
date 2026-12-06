@@ -279,8 +279,8 @@ export function simulateResearchAttempts(options: ResearchSimOptions): ResearchS
   function finishBake(ids: readonly string[], singles: ReadonlySet<string> = new Set(), variant?: MakeVariant) {
     // E5: the late recipe's post-bake part is placed in FINISH (the answer of the first recipe with this ingredient set). Pinsa (#577): a `variant` is how a player varies the
     // SAME set -- the dough chip and which ingredient goes on after the bake -- once the plain set has failed.
-    const { post, dough } = variant ? { post: [...variant.post], dough: variant.dough } : answerVariantOf(ids);
-    s = { ...s, pizza: { ...pizzaOf(ids.filter((id) => !post.includes(id)), singles), ...trayPanForIds(ids), ...(dough ? { dough } : {}) } };
+    const { post, dough, searedLook } = variant ? { post: [...variant.post], dough: variant.dough, searedLook: undefined } : answerVariantOf(ids);
+    s = { ...s, pizza: { ...pizzaOf(ids.filter((id) => !post.includes(id)), singles), ...trayPanForIds(ids), ...(dough ? { dough } : {}), ...(searedLook ? { searedLook } : {}) } };
     s = act(s, { type: "START_BAKE" }, { type: "CONFIRM_BAKE", value: BAKE_VALUE });
     s = placeFinishPieces(s, post, (id) => (singles.has(id) ? 1 : piecesOf(id)));
     for (let i = 0; i < 6 && s.phase !== "RESULT"; i += 1) s = act(s, { type: "CONFIRM_MAKING_STEP" });

@@ -35,6 +35,8 @@ export interface PendingRoundPizza {
   pan?: PanId | null;
   dough?: DoughKind;
   squareDough?: SquareDough;
+  /** Cooking Sear (Issue #941): optional seared amounts by ingredient id (0..1); absent when unseared. */
+  searedLook?: Readonly<Record<string, number>>;
 }
 
 /** What the player is told after a round was completed for them. Display only; nothing reads it back into gameplay. */
@@ -100,6 +102,8 @@ export interface JournalSource {
   researchTargetValidAtStart: boolean;
   /** Optional so a caller without a profile (tests) builds the same journal as before. */
   cookingProfile?: { steps: readonly string[] };
+  /** Cooking Sear (Issue #941): optional seared amounts by ingredient id (0..1). */
+  searedLook?: Readonly<Record<string, number>>;
 }
 
 /** JSON with object keys in sorted order: two journals are the same journal whatever order their keys were built in. */
@@ -119,7 +123,11 @@ export function pendingRoundByteLength(round: PendingRound): number {
   return utf8ByteLength(JSON.stringify(round));
 }
 
-function journalPizza(pizza: PizzaState): PendingRoundPizza {
+function journalPizza(pizza: PizzaState, searedLook?: Readonly<Record<string, number>>): PendingRoundPizza {
+  const effectiveSear = searedLook ?? pizza.searedLook;
+  const searEntries = effectiveSear
+    ? Object.entries(effectiveSear).filter(([, v]) => typeof v === "number" && Number.isFinite(v))
+    : [];
   return {
     toppings: pizza.toppings.map((t) => ({
       id: t.id,
@@ -140,6 +148,7 @@ function journalPizza(pizza: PizzaState): PendingRoundPizza {
     ...(pizza.pan !== undefined ? { pan: pizza.pan } : {}),
     ...(pizza.dough !== undefined ? { dough: pizza.dough } : {}),
     ...(pizza.squareDough ? { squareDough: { thickness: [...pizza.squareDough.thickness] } } : {}),
+    ...(searEntries.length > 0 ? { searedLook: Object.fromEntries(searEntries) } : {}),
   };
 }
 
@@ -157,7 +166,7 @@ export function buildPendingRound(source: JournalSource, roundId: string, bakeVa
     bakeValue,
     createdAt,
     ...(!freeCook && source.cookingProfile?.steps.includes("FINISH") ? { finishPending: true as const } : {}),
-    pizza: journalPizza(source.pizza),
+    pizza: journalPizza(source.pizza, source.searedLook),
     ...(freeCook ? { research: { targetId: source.researchTargetId, validAtStart: source.researchTargetValidAtStart } } : {}),
   };
 }
@@ -165,7 +174,13 @@ export function buildPendingRound(source: JournalSource, roundId: string, bakeVa
 /** The same round with a new pizza (FINISH confirmed while CUT still follows: the finished pizza is what must be registered). */
 export function withJournalPizza(round: PendingRound, pizza: PizzaState): PendingRound {
   const { research, settled, finishPending: _pending, ...rest } = round;
-  return { ...rest, finished: true, pizza: journalPizza(pizza), ...(research ? { research } : {}), ...(settled ? { settled } : {}) };
+  return {
+    ...rest,
+    finished: true,
+    pizza: journalPizza(pizza, round.pizza.searedLook),
+    ...(research ? { research } : {}),
+    ...(settled ? { settled } : {}),
+  };
 }
 
 export function settledPendingRound(round: PendingRound, summary: PendingRoundSummary): PendingRound {
@@ -185,6 +200,7 @@ export function pizzaFromJournal(pizza: PendingRoundPizza): PizzaState {
     ...(pizza.pan !== undefined ? { pan: pizza.pan } : {}),
     ...(pizza.dough !== undefined ? { dough: pizza.dough } : {}),
     ...(pizza.squareDough ? { squareDough: { thickness: [...pizza.squareDough.thickness] } } : {}),
+    ...(pizza.searedLook ? { searedLook: { ...pizza.searedLook } } : {}),
   };
 }
 
@@ -209,7 +225,7 @@ type PizzaCheck = { ok: true; pizza: PendingRoundPizza } | { ok: false; reason: 
 
 function readPizza(raw: unknown): PizzaCheck {
   if (!isRecord(raw)) return { ok: false, reason: "corrupt" };
-  const { toppings, sauceIds, sauceOrigin, sauceDeposits, doughShape, pan, dough, squareDough } = raw;
+  const { toppings, sauceIds, sauceOrigin, sauceDeposits, doughShape, pan, dough, squareDough, searedLook } = raw;
   if (!Array.isArray(toppings) || !Array.isArray(sauceIds) || !Array.isArray(sauceDeposits)) return { ok: false, reason: "corrupt" };
   if (!isRecord(doughShape) || !isNumberArray(doughShape.radii, DOUGH_SHAPE_POINTS)) return { ok: false, reason: "corrupt" };
   let unresolvable = false;
@@ -251,6 +267,16 @@ function readPizza(raw: unknown): PizzaCheck {
     if (!isRecord(squareDough) || !isNumberArray(squareDough.thickness, SQUARE_DOUGH_GRID ** 2)) return { ok: false, reason: "corrupt" };
     outSquare = { thickness: [...squareDough.thickness] };
   }
+  let outSearedLook: Record<string, number> | undefined;
+  if (searedLook !== undefined) {
+    if (!isRecord(searedLook)) return { ok: false, reason: "corrupt" };
+    const entries = Object.entries(searedLook);
+    for (const [id, v] of entries) {
+      if (!isSafeId(id) || !isFiniteNumber(v) || v < 0 || v > 1) return { ok: false, reason: "corrupt" };
+      if (!getIngredient(id)) unresolvable = true;
+    }
+    if (entries.length > 0) outSearedLook = Object.fromEntries(entries as [string, number][]);
+  }
   if (unresolvable) return { ok: false, reason: "unresolvable" };
   return {
     ok: true,
@@ -263,6 +289,7 @@ function readPizza(raw: unknown): PizzaCheck {
       ...(pan !== undefined ? { pan: pan as PanId | null } : {}),
       ...(dough !== undefined ? { dough: dough as DoughKind } : {}),
       ...(outSquare ? { squareDough: outSquare } : {}),
+      ...(outSearedLook ? { searedLook: outSearedLook } : {}),
     },
   };
 }

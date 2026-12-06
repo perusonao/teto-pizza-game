@@ -101,10 +101,10 @@ function sameJson(a: unknown, b: unknown): boolean {
 
 /**
  * Dimensions that are identity for the MATCHER but deliberately not for the player's attempt record. `late` (FIN-E2, #604; Owner
- * D-3): the same ingredients placed before and after the bake are ONE attempt, so a Notebook / duplicate check can never show two
- * rows for one combination and so reveal that timing matters. fp1 strings (and every stored Notebook identity) stay valid.
+ * D-3) and `prep` (Issue #941): the same ingredients are ONE attempt in the Notebook, so duplicate checks stay fp1-compatible
+ * and never leak whether a cooking method was right or wrong.
  */
-const NOT_ATTEMPT_IDENTITY: ReadonlySet<IdentityDimensionKey> = new Set<IdentityDimensionKey>(["late"]);
+const NOT_ATTEMPT_IDENTITY: ReadonlySet<IdentityDimensionKey> = new Set<IdentityDimensionKey>(["late", "prep"]);
 
 function extensionOf(signature: RuntimeSignature): AttemptFingerprintExtension {
   const ext: AttemptFingerprintExtension = {};

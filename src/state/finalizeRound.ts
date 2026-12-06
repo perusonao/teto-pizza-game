@@ -60,6 +60,8 @@ export interface FinalizeRoundInput {
    * finished pizza, consuming only the pieces placed in FINISH). Any other value is read as SINGLE.
    */
   finalization?: "SINGLE" | "PROVISIONAL" | "FINAL";
+  /** Cooking Sear (Issue #941): seared amounts by ingredient id (`GameState.searedLook`, 0..1). */
+  searedLook?: Readonly<Record<string, number>>;
 }
 
 /** A Free Cooking pizza the matcher did not resolve to a recipe (FAILED / ORIGINAL / AMBIGUOUS /
@@ -96,19 +98,25 @@ const SHOP_DEVELOPMENT_SOURCES: FreeCookResolveSources = {
 };
 
 /** Shared by finalizing and registering a finished Free Cooking pizza. */
-export function resolveMenuDevelopmentPizza(pizza: PizzaState, dex: DexState, mode = progressionModelId()): FreeCookResolution {
+export function resolveMenuDevelopmentPizza(
+  pizza: PizzaState,
+  dex: DexState,
+  mode = progressionModelId(),
+  searedLook?: Readonly<Record<string, number>>,
+): FreeCookResolution {
   return mode === "shop"
-    ? resolveFreeCookPizza(pizza, dex, SHOP_DEVELOPMENT_SOURCES)
-    : resolveFreeCookPizza(pizza, dex);
+    ? resolveFreeCookPizza(pizza, dex, SHOP_DEVELOPMENT_SOURCES, searedLook)
+    : resolveFreeCookPizza(pizza, dex, undefined, searedLook);
 }
 
 export function finalizeRound(input: FinalizeRoundInput, mode?: ProgressionModelId): FinalizedRound {
   const { bakeValue } = input;
   const pizza: PizzaState = { ...input.pizza, bakeResult: bakeValue };
+  const searedLook = input.searedLook ?? pizza.searedLook;
   // Progression 2.0 Phase 3-2: a free-cook pizza is identified here, once, by the Phase 3-1 matcher.
   // A MATCHED pizza becomes that recipe's round from this point on; anything else keeps the sentinel
   // and is either FAILED (not a dish) or an unscored ORIGINAL pizza.
-  const freeCook = input.freeCook ? resolveMenuDevelopmentPizza(pizza, input.dex, mode) : null;
+  const freeCook = input.freeCook ? resolveMenuDevelopmentPizza(pizza, input.dex, mode, searedLook) : null;
   if (freeCook && freeCook.kind !== "MATCHED") {
     return {
       kind: "UNMATCHED_FREE_COOK",
@@ -149,6 +157,7 @@ export function finalizeRound(input: FinalizeRoundInput, mode?: ProgressionModel
     freeCook ? withFreeCookBakeWindow(recipe) : gateRecipe,
     judgedPizza,
     input.isMissionRound ? "order" : completionPolicyForRound({ roundKind: input.roundKind }),
+    searedLook ? { searedLook } : undefined,
   );
   // EP2: the sole inventory-consumption transaction, from this exact pizza -- ingredients used on a
   // FAILED pizza were still genuinely used, so it does not depend on `completion`.

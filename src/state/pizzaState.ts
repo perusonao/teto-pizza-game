@@ -106,6 +106,9 @@ export interface PizzaState {
   sauceDeposits: SauceDeposit[];
   toppings: PlacedTopping[];
   bakeResult: number | null;
+  /** Cooking Sear (Issue #941): optional seared amounts by ingredient id (0..1). Absent on unseared pizzas
+   *  so `createEmptyPizza()` and all existing unseared pizzas remain unchanged. */
+  searedLook?: Readonly<Record<string, number>>;
 }
 
 export function createEmptyPizza(): PizzaState {

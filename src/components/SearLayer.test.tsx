@@ -85,7 +85,7 @@ describe("the long press", () => {
     expect(sear()).toHaveAttribute("data-mode", "idle");
   });
 
-  it("while the finger is down the sausage browns; there is no gauge, number or timer anywhere", () => {
+  it("while the finger is down the sausage browns and the stage/progress gauge updates (no timer/countdown)", () => {
     setup();
     openScreen();
     const before = food().getAttribute("style");
@@ -94,12 +94,14 @@ describe("the long press", () => {
     advance(SEAR_FULL_MS / 2);
     const mid = food().getAttribute("style");
     expect(mid).not.toBe(before);
+    expect(screen.getByTestId("cooking-sear-stage")).toHaveTextContent("こんがり");
+    expect(screen.getByRole("progressbar")).toHaveAttribute("aria-valuenow", "50");
     advance(SEAR_FULL_MS);
     const late = food().getAttribute("style");
     expect(late).not.toBe(mid);
+    expect(screen.getByTestId("cooking-sear-stage")).toHaveTextContent("まっくろ");
     const root = sear()!;
-    expect(root.querySelector("progress, meter, [role=progressbar], [role=timer]")).toBeNull();
-    expect(root.textContent).not.toMatch(/\d/);
+    expect(root.querySelector("[role=timer]")).toBeNull();
   });
 
   it("letting go keeps what the hold reached: ONE onSear with that amount, then the words, then it closes with the pill replaced by the done mark", () => {
@@ -235,22 +237,26 @@ describe("the 2 / 3 / 4 second comparison (?cookSearMs=)", () => {
   });
 });
 
-describe("#724 HV follow-up: the look is readable while the finger is down (words only: no gauge, no grade, no limit)", () => {
-  it("the title follows the colour: ほんのり -> こんがり -> しっかり -> まっくろ, and nothing is dispatched until the release", () => {
+describe("#724 / #941: the look and progress gauge are readable while the finger is down", () => {
+  it("the title and stage badge follow the colour: ほんのり -> こんがり -> しっかり -> まっくろ, and nothing is dispatched until the release", () => {
     const { onSear } = setup();
     openScreen();
     const start = now() + 1;
     fire("pointerdown", start);
     const title = () => screen.getByTestId("cooking-sear-title");
+    const stageBadge = () => screen.getByTestId("cooking-sear-stage");
     expect(title()).toHaveTextContent("いま ほんのり… 離すと決まるよ");
     advance(SEAR_FULL_MS * 0.45);
     expect(title()).toHaveTextContent("いま こんがり… 離すと決まるよ");
+    expect(stageBadge()).toHaveTextContent("こんがり");
     advance(SEAR_FULL_MS * 0.3);
     expect(title()).toHaveTextContent("いま しっかり… 離すと決まるよ");
+    expect(stageBadge()).toHaveTextContent("しっかり");
     advance(SEAR_FULL_MS * 0.4);
     expect(title()).toHaveTextContent("いま まっくろ… 離すと決まるよ");
+    expect(stageBadge()).toHaveTextContent("まっくろ");
     expect(onSear).not.toHaveBeenCalled();
-    expect(screen.queryByRole("progressbar")).toBeNull();
+    expect(screen.getByRole("progressbar")).toHaveAttribute("aria-valuenow", "100");
     expect(sear()).toHaveAttribute("data-mode", "holding"); // still holding: no time-out, nothing closed by itself
     advance(10_000);
     expect(sear()).toHaveAttribute("data-mode", "holding");
@@ -322,6 +328,58 @@ describe("#725 review: a keyboard hold does not survive the focus leaving the ho
     advance(SEAR_DONE_MS + 50);
     expect(sear()).toBeNull(); // closed by itself after the words, exactly once
     expect(onSear).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("#941: whole-pizza bulk controls (slider + stage buttons), target window visibility & re-adjustment", () => {
+  it("slider scrubs whole-pizza sear level and ✓ 決定 commits it once", () => {
+    const { onSear } = setup();
+    openScreen();
+    expect(screen.getByTestId("cooking-sear-apply")).toBeDisabled();
+    fireEvent.change(screen.getByTestId("cooking-sear-slider"), { target: { value: "55" } });
+    expect(screen.getByTestId("cooking-sear-stage")).toHaveTextContent("こんがり");
+    expect(screen.getByRole("progressbar")).toHaveAttribute("aria-valuenow", "55");
+    expect(screen.getByTestId("cooking-sear-apply")).toBeEnabled();
+    fireEvent.click(screen.getByTestId("cooking-sear-apply"));
+    expect(onSear).toHaveBeenCalledTimes(1);
+    expect(onSear).toHaveBeenCalledWith("sausage", 0.55);
+    expect(sear()).toBeNull();
+  });
+
+  it("5 stage preset buttons select each stage cleanly and commit on ✓ 決定", () => {
+    const { onSear } = setup();
+    openScreen();
+    fireEvent.click(screen.getByTestId("cooking-sear-stage-deep"));
+    expect(screen.getByTestId("cooking-sear-stage")).toHaveTextContent("しっかり");
+    expect(screen.getByTestId("cooking-sear-stage-deep")).toHaveAttribute("aria-pressed", "true");
+    fireEvent.click(screen.getByTestId("cooking-sear-apply"));
+    expect(onSear).toHaveBeenCalledWith("sausage", 0.75);
+  });
+
+  it("already seared button shows the stage name and re-opens to adjust with replace=true", () => {
+    const { onSear } = setup({ searedLook: { sausage: 0.95 } });
+    const doneBtn = screen.getByTestId("cooking-sear-done");
+    expect(doneBtn).toHaveTextContent("炙り済み");
+    expect(doneBtn).toHaveTextContent("まっくろ");
+    fireEvent.click(doneBtn);
+    expect(sear()).not.toBeNull();
+    expect(screen.getByTestId("cooking-sear-stage")).toHaveTextContent("まっくろ");
+    fireEvent.click(screen.getByTestId("cooking-sear-stage-golden"));
+    fireEvent.click(screen.getByTestId("cooking-sear-apply"));
+    expect(onSear).toHaveBeenCalledWith("sausage", 0.5, true);
+  });
+
+  it("Guided searTarget renders target window band + hint; Free Cooking (searTarget null) renders neutral gauge only", () => {
+    setup({ searTarget: { min: 0.3, max: 0.9 } });
+    openScreen();
+    expect(screen.getByTestId("cooking-sear-target-band")).toHaveStyle({ left: "30%", width: "60%" });
+    expect(screen.getByTestId("cooking-sear-target-hint")).toHaveTextContent("目標：こんがり〜しっかり");
+
+    cleanup();
+    setup({ roundKind: "FREE_COOK", searTarget: null });
+    openScreen();
+    expect(screen.queryByTestId("cooking-sear-target-band")).toBeNull();
+    expect(screen.queryByTestId("cooking-sear-target-hint")).toBeNull();
   });
 });
 

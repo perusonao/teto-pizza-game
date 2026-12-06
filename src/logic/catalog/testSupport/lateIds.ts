@@ -5,6 +5,7 @@
  */
 import { getIngredient } from "../../../data/ingredients";
 import { ALL_LATE_RECIPE_IDS, LATE_RECIPES, isInactiveLateRecipeId } from "../../../data/lateCatalog";
+import { defaultSearLookForRecipe, type SearTarget } from "../../sear/searWindow";
 import { createEmptyPizza, type PizzaState } from "../../../state/pizzaState";
 
 /** Late ids with a table row but no recipe in this build: all of them with the late catalog OFF, and Pinsa while its own gate (`PINSA_PRODUCTION`) is closed. */
@@ -41,13 +42,18 @@ export function isLateRecipeId(id: string): boolean {
  * FINISH step records). Ordinary recipes have no such requirement, so for them this is the plain reference pizza.
  */
 export function referencePizzaWithLateStage(
-  recipe: { readonly requiredIngredients: readonly { readonly ingredientId: string; readonly applicationPhase?: string }[]; readonly panShape?: string; readonly doughKind?: string },
+  recipe: {
+    readonly requiredIngredients: readonly { readonly ingredientId: string; readonly applicationPhase?: string; readonly searTarget?: SearTarget }[];
+    readonly panShape?: string;
+    readonly doughKind?: string;
+  },
   reference: {
     readonly sauce: { readonly ingredientId: string } | null;
     readonly pieceGroups: readonly { readonly ingredientId: string; readonly positions: readonly { readonly x: number; readonly y: number }[] }[];
   },
 ): PizzaState {
   const late = new Set(recipe.requiredIngredients.filter((q) => q.applicationPhase === "POST_BAKE").map((q) => q.ingredientId));
+  const searedLook = defaultSearLookForRecipe(recipe);
   return {
     ...createEmptyPizza(),
     // every required sauce, not only the Reference (primary) one: a two-sauce recipe (grandma-pizza) is only itself with both
@@ -56,6 +62,8 @@ export function referencePizzaWithLateStage(
     ...(recipe.panShape === "square" ? { pan: "tray" as const } : {}),
     // a recipe that fixes a non-standard dough (Pinsa, #577) is only itself on that dough
     ...(recipe.doughKind !== undefined && recipe.doughKind !== "standard" ? { dough: recipe.doughKind } : {}),
+    // a recipe whose requirement declares a searTarget (salsiccia, #941) is only itself when seared within its window
+    ...(searedLook ? { searedLook } : {}),
     toppings: reference.pieceGroups.flatMap((g, gi) =>
       g.positions.map((p, i) => ({ id: `${gi}-${i}`, ingredientId: g.ingredientId, ...p, ...(late.has(g.ingredientId) ? { stage: "post" as const } : {}) })),
     ),

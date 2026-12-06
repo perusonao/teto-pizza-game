@@ -22,6 +22,7 @@ import type { PanShape } from "./pan/panShape";
 import { sauceMetricsForPan, sauceTargetForPan } from "./pan/squareReference";
 import { sanitizeSauceDeposits, sanitizeStringArray, sanitizeToppings } from "./scoringV2/boundary";
 import { countUsedIngredient } from "./scoring";
+import { evaluateSearAmount } from "./sear/searWindow";
 
 /**
  * Issue #215 (Owner Decision OD-1 = G1, OD-4 = LR-A): how much of each required ingredient a
@@ -45,10 +46,12 @@ export type CompletionFailureReason =
   | "MISSING_REQUIRED_INGREDIENT"
   | "INSUFFICIENT_REQUIRED_AMOUNT"
   | "INSUFFICIENT_SAUCE"
+  | "UNDERSEARED"
+  | "OVERSEARED"
   | "UNDERBAKED"
   | "OVERBAKED";
 
-/** One failed condition. `ingredientId` is only ever set for the three ingredient/sauce
+/** One failed condition. `ingredientId` is only ever set for the ingredient/sauce/sear
  *  reasons -- UNDERBAKED/OVERBAKED describe the whole pizza, not one ingredient. */
 export interface CompletionFailureDetail {
   reason: CompletionFailureReason;
@@ -79,11 +82,15 @@ export type PizzaCompletionResult = PizzaCompletionPass | PizzaCompletionFailed;
  * insufficient one (a pizza with zero mushrooms is a bigger miss than one with two instead of
  * three), and a bad required-ingredient count outranks a thin sauce (the sauce check only fires
  * once the sauce ingredient itself already passed the generic presence/amount check below).
+ * Sear failures (Issue #941) fire only once the ingredient itself is present, after sauce and
+ * before whole-pizza bake failures.
  */
 const PRIORITY_ORDER: readonly CompletionFailureReason[] = [
   "MISSING_REQUIRED_INGREDIENT",
   "INSUFFICIENT_REQUIRED_AMOUNT",
   "INSUFFICIENT_SAUCE",
+  "UNDERSEARED",
+  "OVERSEARED",
   "UNDERBAKED",
   "OVERBAKED",
 ];
@@ -206,6 +213,37 @@ function checkBake(recipe: Recipe, pizza: PizzaState): CompletionFailureDetail |
   return null;
 }
 
+export interface CompletionEvaluationOptions {
+  /** Issue #941: sear amounts by ingredient id (`GameState.searedLook`, 0..1). Falls back to `pizza.searedLook`. */
+  searedLook?: Readonly<Record<string, number>>;
+}
+
+/**
+ * Cooking Sear (Issue #941): checks each required ingredient that declares a `searTarget` window.
+ * Only runs under `"recipe"` policy (GUIDED / PRACTICE / FREE_COOK); Lunch Rush and Dinner (`"order"`)
+ * do not offer the sear UI (`isCookingStepRound` is false) and keep their existing ruleset unchanged.
+ * Only fires once at least one piece of the ingredient is present (a missing ingredient reports
+ * `MISSING_REQUIRED_INGREDIENT` instead).
+ */
+function checkSear(
+  recipe: Recipe,
+  safePizza: PizzaState,
+  policy: CompletionPolicy,
+  searedLook?: Readonly<Record<string, number>>,
+): CompletionFailureDetail[] {
+  if (policy !== "recipe") return [];
+  const look = searedLook ?? safePizza.searedLook;
+  const failures: CompletionFailureDetail[] = [];
+  for (const req of recipe.requiredIngredients) {
+    if (!req.searTarget) continue;
+    if (countUsedIngredient(safePizza, req.ingredientId) === 0) continue;
+    const verdict = evaluateSearAmount(look?.[req.ingredientId], req.searTarget);
+    if (verdict === "UNDERSEARED") failures.push({ reason: "UNDERSEARED", ingredientId: req.ingredientId });
+    else if (verdict === "OVERSEARED") failures.push({ reason: "OVERSEARED", ingredientId: req.ingredientId });
+  }
+  return failures;
+}
+
 /**
  * The Completion Gate: PASS (this pizza is a real, servable dish -- Scoring 2.0 may now grade
  * *how well*) or FAILED (it never became one -- no score, no reward, no Dex/progression credit,
@@ -218,6 +256,7 @@ export function evaluatePizzaCompletion(
   recipe: Recipe,
   pizza: PizzaState,
   policy: CompletionPolicy = "recipe",
+  options?: CompletionEvaluationOptions,
 ): PizzaCompletionResult {
   const failures: CompletionFailureDetail[] = [];
   const safePizza = safePizzaForCompletionCheck(pizza);
@@ -233,6 +272,10 @@ export function evaluatePizzaCompletion(
 
   const sauceFailure = checkSauceQuantity(recipe, pizza, safePizza.sauceIds);
   if (sauceFailure) failures.push(sauceFailure);
+
+  for (const searFailure of checkSear(recipe, safePizza, policy, options?.searedLook)) {
+    failures.push(searFailure);
+  }
 
   const bakeFailure = checkBake(recipe, pizza);
   if (bakeFailure) failures.push(bakeFailure);

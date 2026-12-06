@@ -138,7 +138,9 @@ describe("Discovery: a two-sauce target is matched exactly, and adds no ambiguit
       if (isLateRecipeId(t.recipeId)) continue; // E5: needs post-bake pieces (late axis); collision is pinned in lateCatalog.ikura.test.ts
       const sauces = t.sauceBase ?? [];
       const pieces = t.items.filter((id) => !sauces.includes(id));
-      const match = matchDiscovery(signatureOfPizza(pizzaFrom([...sauces], pieces, t.identityDimensions?.pan === "tray" ? "tray" : null)), catalog);
+      const searEntry = t.identityDimensions?.prep?.find(([mode]) => mode === "sear");
+      const searedLook = searEntry ? Object.fromEntries(searEntry[1].map((id) => [id, 0.5])) : undefined;
+      const match = matchDiscovery(signatureOfPizza(pizzaFrom([...sauces], pieces, t.identityDimensions?.pan === "tray" ? "tray" : null), searedLook), catalog);
       expect(match, t.recipeId).toMatchObject({ kind: "UNIQUE_MATCH", target: { targetId: t.targetId } });
     }
   });

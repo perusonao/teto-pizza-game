@@ -2,6 +2,7 @@ import type { DoughKind } from "../logic/dough/doughKind";
 import type { DoughShapeTargetId } from "../logic/doughShapeTarget";
 import type { PanShape } from "../logic/pan/panShape";
 import type { PanProfileId } from "../logic/panProfile";
+import { SAUSAGE_SEAR_WINDOW, type SearTarget } from "../logic/sear/searWindow";
 import { LATE_RECIPES, lateCatalogEnabled, mergeLate } from "./lateCatalog";
 
 export interface RecipeRequirement {
@@ -14,6 +15,12 @@ export interface RecipeRequirement {
    * late addition. Inert in Production: no `RECIPES` entry sets it (pinned by test).
    */
   applicationPhase?: "POST_BAKE";
+  /**
+   * Cooking Sear (Issue #941): required sear window `[min, max)` (0..1) for this ingredient.
+   * Lives on the recipe (never on the ingredient master) so only recipes that explicitly declare it require searing.
+   * Scope for #941: `salsiccia`'s `sausage` only.
+   */
+  searTarget?: SearTarget;
 }
 
 export interface BakeTarget {
@@ -224,7 +231,7 @@ const BASE_RECIPES = [
     requiredIngredients: [
       { ingredientId: "tomato-sauce", minCount: 1 },
       { ingredientId: "mozzarella", minCount: 2 },
-      { ingredientId: "sausage", minCount: 3 },
+      { ingredientId: "sausage", minCount: 3, searTarget: SAUSAGE_SEAR_WINDOW },
     ],
     bakeTarget: { start: 52, end: 92 },
     baseRewardPitz: 100,

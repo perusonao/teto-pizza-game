@@ -34,6 +34,7 @@ export function registerDiscoveryToDex(
    *  block the discovery; the discovered recipe's own window is Scoring 2.0's Bake component only. Defaults to the
    *  discovered recipe's window (the pre-#482 behaviour) for a caller that has no selected window. */
   judgedBakeTarget?: BakeTarget,
+  searedLook?: Readonly<Record<string, number>>,
 ): DiscoveryRegistration {
   // The selected recipe itself was already registered by the caller; nothing else to write for
   // an original pizza, an ambiguous one, or a recipe that is already in the Dex.
@@ -43,7 +44,16 @@ export function registerDiscoveryToDex(
   const recipe = getRecipe(outcome.recipeId);
   // Issue #215 OD-5: the "recipe" policy -- one piece of each required ingredient discovers.
   const bakeWindow = judgedBakeTarget ?? recipe?.bakeTarget;
-  if (!recipe || !bakeWindow || evaluatePizzaCompletion({ ...recipe, bakeTarget: bakeWindow }, pizza, "recipe").status !== "PASS") {
+  if (
+    !recipe ||
+    !bakeWindow ||
+    evaluatePizzaCompletion(
+      { ...recipe, bakeTarget: bakeWindow },
+      pizza,
+      "recipe",
+      searedLook ? { searedLook } : undefined,
+    ).status !== "PASS"
+  ) {
     return {
       dex,
       outcome: { kind: "INCOMPLETE_MATCH", recipeId: outcome.recipeId, targetId: outcome.targetId },
