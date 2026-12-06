@@ -7,6 +7,7 @@ import { EMPTY_SHOP_PROGRESS } from "../logic/progression/shopProgress";
 import { initialTechniqueLedger } from "../logic/techniques/runtime";
 import { createInitialGameState, type GameState } from "./gameReducer";
 import { loadStartupSave, type StorageLike } from "./persistence";
+import { startupShopGrowth } from "./save/shopGrowthRecords";
 import type { HeldPendingRoundReason, PendingRound } from "./pendingRound";
 import { settlePendingRound } from "./pendingRoundSettle";
 
@@ -22,7 +23,7 @@ export interface Startup {
 export function buildStartup(storage?: StorageLike | null): Startup {
   // PR-3 (#560, N1): the startup load -- it also tells the write gate what this page loaded (see state/saveSession.ts).
   // R8: the same read also yields the round journal found in the save.
-  const { save, pendingRound } = storage === undefined ? loadStartupSave() : loadStartupSave(storage);
+  const { save, pendingRound, m2Reports } = storage === undefined ? loadStartupSave() : loadStartupSave(storage);
   // Progression 2.0 W1 Integration I4b-3 (REC-04; replaces EP4's load-time Starter Grant
   // catch-up, which is retired): resolve the Discovery Ladder once on load, before
   // `createInitialGameState`. For an existing save this is the migration -- the Shop
@@ -65,6 +66,10 @@ export function buildStartup(storage?: StorageLike | null): Startup {
     shop,
     // 注文ボード: the stored board (fail-soft; absent -> drawn afresh when first opened). OPEN_ORDER_BOARD re-checks it.
     save.orderBoard ?? null,
+    // M2-2 (M2 design §6): the stored shop growth, or -- for a save without a readable one -- the migration seed from the
+    // reputation (rank and `seededRank`). Written by the first save only when it differs from the default; once written it is
+    // never seeded again. A newer build's value is left alone (none held here). Nothing displayed or played changes.
+    startupShopGrowth(save.shopGrowth, m2Reports.shopGrowth.status, shop.reputation),
   );
   if (pendingRound.kind === "held") return { state: initial, settled: null, held: pendingRound.reason };
   if (pendingRound.kind === "none") return { state: initial, settled: null, held: null };

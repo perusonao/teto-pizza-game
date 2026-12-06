@@ -505,6 +505,8 @@ function App() {
     state.discoveredTechniqueIds,
     state.dinnerMissionRecordsState,
     state.shop,
+    // M2-2: the shop growth records (served normal orders, Lunch Rush best) -- usually changed with the Pitz above anyway.
+    state.shopGrowth,
     // 注文ボード: saved so a reload restores the same board (no manual reroll).
     state.orderBoard,
     state.unservedConsumption,
@@ -695,6 +697,9 @@ function App() {
       type: "CLAIM_MISSION_REWARD",
       runId: mission.runId,
       amount: calculateMissionReward(mission.metrics),
+      // M2-2: recorded as the Lunch Rush best (max) with the reward, once per run. RESULT is reached only by a run that ended
+      // normally (time up / nothing left to cook); a run left for HOME never gets here.
+      servedCount: mission.metrics.servedCount,
     });
   }, [mission.mode, mission.runId, mission.metrics]);
 
