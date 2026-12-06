@@ -248,7 +248,8 @@ describe("App.css: the family row height and the pizza cap have one authority ea
     expect(cssSource().match(/--family-h:\s*(\d+)px/)?.[1]).toBe(String(FAMILY_ROW_PX));
     const row = /\.tray-family-row\s*\{[^}]*height:\s*28px;[^}]*margin-bottom:\s*10px;/s.test(cssSource());
     const pager = /\.prepare-dock--family-above \.ingredient-page-nav\s*\{[^}]*margin-top:\s*10px;/s.test(cssSource());
-    expect(row && pager).toBe(true);
+    const stableTray = /\.ingredient-panel:has\(> \.tray-family-row, > \.ingredient-page-nav--with-family\) \.ingredient-tray\s*\{[^}]*min-height:\s*calc\(2 \* var\(--chip-h\) \+ var\(--tray-gap\)\);/s.test(cssSource());
+    expect(row && pager && stableTray).toBe(true);
     expect(28 + 10 + (10 - 6)).toBe(FAMILY_ROW_PX);
   });
 

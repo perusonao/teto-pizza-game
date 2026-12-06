@@ -982,6 +982,91 @@ describe("Topping Visuals 2.0 (#824 Cycle 15 genovese): cherry tomato halves pla
   });
 });
 
+describe("Topping Visuals 2.0 (#824 Cycle 17 meat-lovers): bake-aware bacon alongside ham, pepperoni, and sausage", () => {
+  const bacon = () => {
+    const ingredient = getIngredient("bacon");
+    if (!ingredient) throw new Error("Missing bacon fixture");
+    return ingredient;
+  };
+
+  it("placed (default): bacon draws bake-aware bacon-strips SVG (raw -> roasted); selection keeps iconVisual untouched", () => {
+    const { container, rerender } = render(
+      <IngredientPieceVisual
+        ingredient={bacon()}
+        bakeHeat={1}
+        style={{ filter: "brightness(0.97) saturate(1.04) sepia(0.08)" }}
+      />,
+    );
+    const svg = container.querySelector('svg[data-ingredient-visual="bacon-strips"]');
+    expect(svg).not.toBeNull();
+    expect(svg).toHaveAttribute("data-bacon-bake-state", "roasted");
+    expect(container.querySelectorAll('[data-bacon-part="roast-edge"]')).toHaveLength(2);
+
+    rerender(<IngredientGlyph ingredient={bacon()} variant="selection" />);
+    expect(container.querySelector('svg[data-ingredient-visual="bacon-rashers"]')).not.toBeNull();
+    expect(container.querySelector('svg[data-ingredient-visual="bacon-strips"]')).toBeNull();
+  });
+
+  it("meat-lovers toppings on PizzaStage render bacon-strips (raw -> roasted) alongside ham, pepperoni, and sausage", () => {
+    const recipe = getRecipe("meat-lovers");
+    if (!recipe) throw new Error("Missing meat-lovers recipe fixture");
+    const pizza = {
+      ...createEmptyPizza(),
+      toppings: [
+        { id: "m1", ingredientId: "mozzarella", x: 50, y: 24 },
+        { id: "b1", ingredientId: "bacon", x: 76, y: 63 },
+        { id: "h1", ingredientId: "ham", x: 38, y: 79 },
+        { id: "p1", ingredientId: "pepperoni", x: 22, y: 63 },
+        { id: "s1", ingredientId: "sausage", x: 25, y: 36 },
+      ],
+    };
+    const commonProps = {
+      pizza,
+      recipe,
+      interactive: false,
+      activeIngredient: bacon(),
+      placement: null,
+      resultRevealed: false,
+      referenceModeEnabled: false,
+      resetToken: 0,
+      makingStepToken: 0,
+      makingStep: "TOPPING" as const,
+      showDoughShape: false,
+      onTap: () => {},
+      onDispenseProgress: () => {},
+      onDispenseCommit: () => {},
+      onDoughStretchProgress: () => {},
+      onDoughStretchCommit: () => {},
+      cutState: createCutState(),
+      onAddCutLine: () => {},
+    };
+    const { container, rerender } = render(<PizzaStage {...commonProps} bakeProgress={null} />);
+    expect(
+      container.querySelector('.pizza-topping--bacon svg[data-ingredient-visual="bacon-strips"]'),
+    ).toHaveAttribute("data-bacon-bake-state", "raw");
+    expect(
+      container.querySelector('.pizza-topping--ham svg[data-ingredient-visual="ham-slices"]'),
+    ).toHaveAttribute("data-ham-bake-state", "raw");
+    expect(
+      container.querySelector('.pizza-topping--pepperoni svg[data-ingredient-visual="pepperoni-slices"]'),
+    ).toHaveAttribute("data-pepperoni-bake-state", "raw");
+    expect(
+      container.querySelector('.pizza-topping--sausage svg[data-ingredient-visual="sausage-slices"]'),
+    ).not.toBeNull();
+
+    rerender(<PizzaStage {...commonProps} bakeProgress={70} />);
+    expect(
+      container.querySelector('.pizza-topping--bacon svg[data-ingredient-visual="bacon-strips"]'),
+    ).toHaveAttribute("data-bacon-bake-state", "roasted");
+    expect(
+      container.querySelector('.pizza-topping--ham svg[data-ingredient-visual="ham-slices"]'),
+    ).toHaveAttribute("data-ham-bake-state", "roasted");
+    expect(
+      container.querySelector('.pizza-topping--pepperoni svg[data-ingredient-visual="pepperoni-slices"]'),
+    ).toHaveAttribute("data-pepperoni-bake-state", "cupped");
+  });
+});
+
 
 
 

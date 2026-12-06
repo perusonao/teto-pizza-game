@@ -85,8 +85,10 @@ import { buildDragCutPath, buildTracedCutLine } from "../logic/cut/trace";
 import { requiredCutCount } from "../logic/cut/evaluation";
 import type { CutState } from "../logic/cut/state";
 import { computeGuideOpacity } from "../logic/bakeGuideFade";
+import { EGG_GLYPH_DIAMETER_RATIO, usesBoiledEggSlices } from "./placedVisuals/eggPlacedData";
 import { BLACK_OLIVE_GLYPH_DIAMETER_RATIO } from "./placedVisuals/blackOliveRingsData";
 import { ANCHOVY_GLYPH_DIAMETER_RATIO, ANCHOVY_ROTATION_RANGE_DEGREES } from "./placedVisuals/anchovyFilletsData";
+import { BACON_GLYPH_DIAMETER_RATIO, BACON_ROTATION_RANGE_DEGREES } from "./placedVisuals/baconStripsData";
 import { CHERRY_TOMATO_GLYPH_DIAMETER_RATIO, CHERRY_TOMATO_ROTATION_RANGE_DEGREES } from "./placedVisuals/cherryTomatoHalvesData";
 import { TUNA_GLYPH_DIAMETER_RATIO, TUNA_ROTATION_RANGE_DEGREES } from "./placedVisuals/tunaFlakesData";
 import { SAUSAGE_GLYPH_DIAMETER_RATIO } from "./placedVisuals/sausagePlacedData";
@@ -102,8 +104,9 @@ import { pizzaIngredientListItems } from "./pizzaIngredientList";
 /** Screen-space finger/mouse movement (px) before a press becomes a drag instead of a tap. */
 // Scale the placed SVG box with the pizza in PREPARE, CUT and RESULT.
 const DOUGH_SCALED_GLYPHS: ReadonlyMap<string, number> = new Map([
-  ["egg", 0.34], // The white spans about 85% of the viewBox with its outline, so it covers about 29% of the pizza.
+  ["egg", EGG_GLYPH_DIAMETER_RATIO], // The white spans about 85% of the viewBox with its outline, so it covers about 29% of the pizza.
   ["basil", 0.26], // Leaf tip-to-base lengths occupy about 60–74% of the glyph box.
+  ["bacon", BACON_GLYPH_DIAMETER_RATIO],
   ["mushroom", MUSHROOM_GLYPH_DIAMETER_RATIO],
   ["pepperoni", PEPPERONI_GLYPH_DIAMETER_RATIO],
   ["garlic", GARLIC_GLYPH_DIAMETER_RATIO],
@@ -1383,7 +1386,7 @@ export function PizzaStage({
         // Every other topping reaches as far as its own drawing (its size class x the dough's measured width, #479 S3): the circle round it is intersected with each piece's outline
         const glyphScale = doughScaledGlyph(t.ingredientId, resultCompact);
         // the baked white extends past the egg SVG's viewBox; reserve enough reach on both sides of a cut.
-        const footprintScale = t.ingredientId === "egg" ? 1.34 : 1;
+        const footprintScale = t.ingredientId === "egg" && !usesBoiledEggSlices(recipe.id) ? 1.34 : 1;
         const reach =
           t.ingredientId === "mozzarella" && CHEESE_RENDER_MODE.kind === "canvas"
             ? Math.max(TOPPING_REACH, cheesePoolReachPercent(Math.round(CHEESE_RENDER_MODE.sizePx * activeToppingRankScale(t.ingredientId)), doughPx))
@@ -1403,7 +1406,7 @@ export function PizzaStage({
         return [t.id, { home: own.home, halves: [...crossed] }] as const;
       }),
     );
-  }, [pieceLayout, pizza.toppings, doughPx, resultCompact]);
+  }, [pieceLayout, pizza.toppings, doughPx, resultCompact, recipe.id]);
   /** Toppings drawn in one piece: those whose centre is in it whole, plus the sliced part of any
    *  topping that straddles into it. With no `piece` (uncut pizza) every topping, whole. */
   // FINISH D2-1: pieces placed after the bake (`stage === "post"`) are drawn by `PostBakePiece`, apart from the pre-bake
@@ -1625,6 +1628,9 @@ export function PizzaStage({
               ...(ingredient.id === "anchovy" ? {
                 "--anchovy-rotation": `${stablePieceRotation(t.ingredientId, t.x, t.y, ANCHOVY_ROTATION_RANGE_DEGREES)}deg`,
               } : {}),
+              ...(ingredient.id === "bacon" ? {
+                "--bacon-rotation": `${stablePieceRotation(t.ingredientId, t.x, t.y, BACON_ROTATION_RANGE_DEGREES)}deg`,
+              } : {}),
               ...(ingredient.id === "cherry-tomato" ? {
                 "--cherry-tomato-rotation": `${stablePieceRotation(t.ingredientId, t.x, t.y, CHERRY_TOMATO_ROTATION_RANGE_DEGREES)}deg`,
               } : {}),
@@ -1649,8 +1655,10 @@ export function PizzaStage({
               const m1Piece = (
                 <IngredientPieceVisual
                   ingredient={ingredient}
+                  recipeId={recipe.id}
                   bakeHeat={
                     ingredient.id === "egg" ||
+                    ingredient.id === "bacon" ||
                     ingredient.id === "pepperoni" ||
                     ingredient.id === "garlic" ||
                     ingredient.id === "onion" ||
