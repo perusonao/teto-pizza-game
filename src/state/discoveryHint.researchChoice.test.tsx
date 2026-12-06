@@ -1,11 +1,8 @@
-import "../test/legacyProgression";
 import "@testing-library/jest-dom/vitest";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { DISCOVERY_LADDER } from "../data/discoveryLadder";
-import { STARTER_INGREDIENT_IDS } from "../data/ingredients";
 import { RECIPES } from "../data/recipes";
-import { deriveResearchEntries } from "../logic/discovery/researchEntry";
+import { researchPointBalanceOf } from "../logic/progression/shopProgress";
 import { HintSheet } from "../components/HintSheet";
 import { createInitialGameState, gameReducer, type GameAction, type GameState } from "./gameReducer";
 import {
@@ -15,36 +12,32 @@ import {
   purchaseSelectableHintFact,
   requestDeductionHintFact,
   requestHint5RungFact,
+  researchEntryViews,
   resolveHintSession,
   unlockNextHint,
 } from "./discoveryHint";
-import { discoveredDex } from "./testSupport/guidedRound";
+import { shopHintBoardFor } from "./shopHintState";
+import { shopCohortState, shopResearchCohorts, shopResearchState } from "./testSupport/shopResearch";
 
 /**
  * #353 (Owner Option B): with 2+ REGISTERED Research Entries and no valid Research Target the system never picks a
  * recipe for the player (no legacy sticky / purchase / session pick); the player's own Dex choice still does.
  * Production data only: ladder step 12 = 3 entries (pizza-portuguesa + brazilian-calabresa + TQ-1D's aussie), step 25 = 1 entry
  * once calabresa and aussie are found.
+ *
+ * Phase 5 (Q11 wave 2): the scenes are the shop model's -- the three entries are the onion cohort (derived, the same trio) at the
+ * reputation that opens it; the single entry is pesto-pollo at its own (`shopResearchState`). The facts bought with Pitz are kept
+ * as saved records (K7: old purchase records stay readable), so the "bought facts" fixtures are unchanged.
  */
 
 afterEach(cleanup);
 
 const act = (s: GameState, ...actions: GameAction[]) => actions.reduce(gameReducer, s);
-const ladderOwned = (step: number) => [
-  ...STARTER_INGREDIENT_IDS,
-  ...DISCOVERY_LADDER.steps.filter((s) => s.step <= step).flatMap((s) => s.ingredientIds),
-];
-const keysBefore = (step: number) => ["margherita", ...DISCOVERY_LADDER.steps.filter((s) => s.step < step).map((s) => s.keyRecipeId)];
-
-function save(step: number, extraDiscovered: readonly string[] = [], over: Partial<GameState> = {}, stock = 10): GameState {
-  const owned = ladderOwned(step);
-  const base = createInitialGameState(discoveredDex([...keysBefore(step), ...extraDiscovered]), owned, 1000);
-  return { ...base, inventory: Object.fromEntries(owned.map((id) => [id, stock])), ...over };
-}
-
-const multi = (over: Partial<GameState> = {}, stock?: number) => save(12, [], over, stock);
-const single = (over: Partial<GameState> = {}) => save(25, ["brazilian-calabresa", "aussie", "chilean-napolitana", "grandma-pizza"], over);
-const entryIds = (s: GameState) => deriveResearchEntries(s).entries.map((e) => e.recipeId);
+const ONION = shopResearchCohorts().find((c) => c.unlockId === "onion")!;
+const withStock = (s: GameState, stock: number): GameState => ({ ...s, inventory: Object.fromEntries(Object.keys(s.inventory).map((id) => [id, stock])) });
+const multi = (over: Partial<GameState> = {}, stock = 10) => ({ ...withStock(shopCohortState(ONION), stock), ...over });
+const single = (over: Partial<GameState> = {}) => ({ ...shopResearchState("pesto-pollo"), ...over });
+const entryIds = (s: GameState) => researchEntryViews(s).map((e) => e.recipeId);
 const [A, B, C] = entryIds(multi());
 const BOUGHT = { discoveryHintFacts: { [A]: ["ing:tomato-sauce"] } } as const;
 const startFree = (s: GameState, researchTargetId?: string) => act(s, { type: "START_FREE_COOK", researchTargetId });
@@ -91,7 +84,7 @@ describe("multi-entry + targetless + bought facts: no implicit recipe", () => {
 
   it("reload: a state rebuilt from the saved facts alone behaves the same, and the facts are kept", () => {
     const fresh = multi();
-    const reloaded = createInitialGameState(fresh.dex, ladderOwned(12), 1000, fresh.inventory, [], [], {}, BOUGHT.discoveryHintFacts);
+    const reloaded = { ...createInitialGameState(fresh.dex, fresh.ownedIngredientIds, 1000, fresh.inventory, [], fresh.unlockedForShopIngredientIds, {}, BOUGHT.discoveryHintFacts), shop: fresh.shop };
     expect(reloaded.researchTargetId).toBeNull();
     const withFacts = startFree(reloaded);
     const opened = act(withFacts, { type: "SHOW_HINT" });
@@ -183,18 +176,21 @@ describe("unchanged states", () => {
   });
 
   it("three entries become one once two are discovered: the remaining one is the target again", () => {
-    const s = save(12, [B, C]);
+    const s = shopCohortState(ONION, [B, C]);
     expect(entryIds(s)).toHaveLength(1);
     expect(act(startFree({ ...s, ...BOUGHT }), { type: "SHOW_HINT" }).hintSession).not.toBeNull();
   });
 
   it("with a Research Target nothing changes: the target's Hint, and a purchase still works", () => {
-    const s = act(startFree(multi(), A), { type: "SHOW_HINT" });
-    const view = hint5SheetView(s);
-    expect(view?.next).toBeTruthy();
-    const bought = act(s, { type: "PURCHASE_HINT5_RUNG", expectedRungIndex: view!.next!.rungIndex });
-    expect(bought.pitzBalance).toBeLessThan(s.pitzBalance);
-    expect(bought.discoveryHintFacts[A]?.length ?? 0).toBeGreaterThan(0);
+    // Phase 5 (K7): the purchase is the shop's research-point hint (the Pitz rung is kept unchanged in the .hint5 file).
+    const s = act(startFree(multi({ shop: { ...multi().shop, researchPointsEarned: 100 } }), A), { type: "SHOW_HINT" });
+    expect(s.hintSession?.targetId).toBe(A);
+    const board = shopHintBoardFor(s, A)!;
+    expect(board.forSale.length).toBeGreaterThan(0);
+    const bought = act(s, { type: "PURCHASE_SHOP_HINT", recipeId: A, kind: board.forSale[0], expectedPrice: board.price });
+    expect(researchPointBalanceOf(bought.shop)).toBe(researchPointBalanceOf(s.shop) - board.price);
+    expect(bought.shop.hintRevealsByRecipe?.[A]?.length ?? 0).toBeGreaterThan(0);
+    expect(bought.pitzBalance).toBe(s.pitzBalance);
   });
 
   it("no registered entry (Dex-0 Margherita onboarding) is untouched", () => {
