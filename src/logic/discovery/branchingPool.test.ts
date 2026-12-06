@@ -1,9 +1,9 @@
-import "../../test/legacyProgression";
 import { describe, expect, it } from "vitest";
 import { RECIPE_DISCOVERY_CATALOG } from "../../data/discoveryCatalog";
 import { DISCOVERY_LADDER } from "../../data/discoveryLadder";
 import type { Recipe } from "../../data/recipes";
 import { resolveShopEntitlement } from "../../state/materialEntitlement";
+import { shopCohortState, shopResearchCohorts } from "../../state/testSupport/shopResearch";
 import { recordTrialAttempt } from "../../state/trialRecord";
 import { cook, freeRound, ORDINARY } from "../../state/testSupport/trialNotebookFlow";
 import { createTrialNotebook } from "./trialNotebook";
@@ -43,6 +43,13 @@ const W1_IDS = new Set(W1_RECIPES.map((r) => r.id));
 const CATALOG = [...RECIPE_DISCOVERY_CATALOG.filter((t) => W1_IDS.has(t.recipeId)), targetOf(SYNTHETIC_BRANCH_B)];
 const byId = (id: string): Recipe => POP.find((r) => r.id === id)!;
 const sorted = (xs: readonly string[]) => [...xs].sort();
+/**
+ * Phase 5 (Q11 wave 2): the hint target is the shop model's, which only ever names an adopted recipe of an open stage -- the
+ * synthetic B is in no catalog, so the pool-2 / sticky contracts are checked on the adopted catalog's own branching pair (the
+ * zucchini cohort, derived: two recipes that become researchable together). The fixture-only checks (ladder count, entitlement,
+ * Dex order, near-miss, Notebook, simulation) keep the synthetic population.
+ */
+const PAIR = shopResearchCohorts().find((c) => c.members.length === 2 && c.unlockId === "zucchini")!;
 const unlocked = (s: ReturnType<typeof walkState>) => sorted(resolveShopEntitlement(s.dex, [], [], DISCOVERY_LADDER, credit).unlockedForShopIngredientIds);
 
 describe("the fixture is a valid branching point", () => {
@@ -79,17 +86,20 @@ describe("pool size 0 / 1 / 2+ are explicit", () => {
   });
 
   it("pool 2: at the branch point A and B are both DISCOVERABLE; nothing is auto-targeted (PR-4b-A, D-1)", () => {
-    const s = walkState(BASE, POP);
-    const pool = discoverableHintCandidates(s, POP).map((r) => r.id);
-    expect(sorted(pool)).toEqual(sorted([A, B]));
-    expect(selectHintTarget(s, { recipes: POP })).toEqual({ kind: "OPEN_POOL" });
+    // The fixture's branch point: both A and B are DISCOVERABLE.
+    expect(sorted(poolOf(walkState(BASE, POP), POP))).toEqual(sorted([A, B]));
+    // The shop model's branch point: the derived pair, both researchable at once.
+    const s = shopCohortState(PAIR);
+    const pool = discoverableHintCandidates(s).map((r) => r.id as string);
+    expect(sorted(pool)).toEqual(sorted(PAIR.members));
+    expect(selectHintTarget(s)).toEqual({ kind: "OPEN_POOL" });
     // No per-candidate entry: a pin alone picks nothing while the pool is larger than one ...
-    for (const id of pool) expect(selectHintTarget(s, { recipes: POP, pinnedRecipeId: id })).toEqual({ kind: "OPEN_POOL" });
+    for (const id of pool) expect(selectHintTarget(s, { pinnedRecipeId: id })).toEqual({ kind: "OPEN_POOL" });
     // ... but a valid sticky (already chosen / paid) target is kept, and is never moved to the other recipe.
     for (const id of pool) {
-      expect(selectHintTarget(s, { recipes: POP, stickyRecipeId: id })).toEqual({ kind: "TARGET", recipeId: id, source: "auto" });
+      expect(selectHintTarget(s, { stickyRecipeId: id })).toEqual({ kind: "TARGET", recipeId: id, source: "auto" });
       const other = pool.find((x) => x !== id)!;
-      expect(selectHintTarget(s, { recipes: POP, stickyRecipeId: id, pinnedRecipeId: other })).toEqual({ kind: "TARGET", recipeId: id, source: "auto" });
+      expect(selectHintTarget(s, { stickyRecipeId: id, pinnedRecipeId: other })).toEqual({ kind: "TARGET", recipeId: id, source: "auto" });
     }
   });
 });
@@ -152,23 +162,26 @@ describe("both orders end in the same state (order is not authority)", () => {
   });
   it("same hint target for the same state, whatever the Dex / owned / population array order", () => {
     const s = walkState(BASE, POP);
-    const shuffled = { ...s, dex: [...s.dex].reverse(), ownedIngredientIds: [...s.ownedIngredientIds].reverse() };
     const reversedPop = [...POP].reverse();
-    const target = selectHintTarget(s, { recipes: POP });
-    expect(selectHintTarget(shuffled, { recipes: POP })).toEqual(target);
+    // The shop branch point, with its pair already chosen (sticky): the same target whatever the Dex / owned array order.
+    const shop = shopCohortState(PAIR);
+    const shuffledShop = { ...shop, dex: [...shop.dex].reverse(), ownedIngredientIds: [...shop.ownedIngredientIds].reverse() };
+    expect(selectHintTarget(shuffledShop)).toEqual(selectHintTarget(shop));
+    for (const id of PAIR.members) expect(selectHintTarget(shuffledShop, { stickyRecipeId: id })).toEqual(selectHintTarget(shop, { stickyRecipeId: id }));
     // A and B differ in key step or ingredient count, so the choice never depends on array order.
     const [a, b] = [byId(A), byId(B)];
     expect(compareHintCandidates(a, b, POP)).not.toBe(0);
     expect(compareHintCandidates(a, b, POP)).toBe(compareHintCandidates(a, b, reversedPop));
-    expect(selectHintTarget(s, { recipes: reversedPop })).toEqual(target);
+    expect(selectHintTarget(s, { recipes: reversedPop })).toEqual(selectHintTarget(s, { recipes: POP }));
   });
   it("sticky keeps a revealed target while it is DISCOVERABLE and lets go once found", () => {
-    const s = walkState(BASE, POP);
-    const [x, y] = discoverableHintCandidates(s, POP).map((r) => r.id);
-    expect(selectHintTarget(s, { recipes: POP, stickyRecipeId: y })).toEqual({ kind: "TARGET", recipeId: y, source: "auto" });
-    const found = walkState([...BASE, y], POP);
-    expect(selectHintTarget(found, { recipes: POP, stickyRecipeId: y })).not.toMatchObject({ recipeId: y });
-    expect(x).toBeDefined();
+    const s = shopCohortState(PAIR);
+    const [x, y] = discoverableHintCandidates(s).map((r) => r.id as string);
+    expect(selectHintTarget(s, { stickyRecipeId: y })).toEqual({ kind: "TARGET", recipeId: y, source: "auto" });
+    const found = shopCohortState(PAIR, [y]);
+    expect(selectHintTarget(found, { stickyRecipeId: y })).not.toMatchObject({ recipeId: y });
+    // once found, the other one is the lone remaining target
+    expect(selectHintTarget(found, { stickyRecipeId: y })).toEqual({ kind: "TARGET", recipeId: x, source: "auto" });
   });
 });
 
