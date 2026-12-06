@@ -1,16 +1,18 @@
-import "../test/legacyProgression";
 import { describe, expect, it } from "vitest";
-import { DISCOVERY_LADDER } from "../data/discoveryLadder";
-import { getIngredient, STARTER_INGREDIENT_IDS } from "../data/ingredients";
+import { getIngredient } from "../data/ingredients";
 import { RECIPES } from "../data/recipes";
-import { deriveResearchEntries } from "../logic/discovery/researchEntry";
 import { postDiscoveryPrimary } from "../logic/discovery/postDiscoveryPrimary";
-import { hint5SheetView, researchEntryViews, researchResultView, researchTargetView, researchableEntryIds } from "./discoveryHint";
+import { researchEntryViews, researchResultView, researchTargetView, researchableEntryIds } from "./discoveryHint";
 import { newShopMaterialCount } from "./materialEntitlement";
-import { createInitialGameState, gameReducer, type GameAction, type GameState } from "./gameReducer";
+import { gameReducer, type GameAction, type GameState } from "./gameReducer";
 import { createEmptyPizza } from "./pizzaState";
 import { notebookView } from "../logic/discovery/trialNotebook";
-import { discoveredDex } from "./testSupport/guidedRound";
+import { commitProgress } from "./persistence";
+import { progressionSnapshotOf } from "./roundCommit";
+import { shopHintBoardFor } from "./shopHintState";
+import { buildStartup } from "./startup";
+import { memoryStorage } from "./testSupport/memoryStorage";
+import { shopCohortState, shopResearchCohorts, shopResearchState } from "./testSupport/shopResearch";
 
 /**
  * Discovery 3.0 Research Recipe (#346 S4): the player loop around RESULT -- retry keeps the Research Target,
@@ -19,19 +21,17 @@ import { discoveredDex } from "./testSupport/guidedRound";
  */
 
 const act = (s: GameState, ...actions: GameAction[]) => actions.reduce(gameReducer, s);
-const ladderOwned = (step: number) => [
-  ...STARTER_INGREDIENT_IDS,
-  ...DISCOVERY_LADDER.steps.filter((s) => s.step <= step).flatMap((s) => s.ingredientIds),
-];
-const keysBefore = (step: number) => ["margherita", ...DISCOVERY_LADDER.steps.filter((s) => s.step < step).map((s) => s.keyRecipeId)];
-
-function save(step: number, extraDiscovered: readonly string[] = [], pitz = 1000): GameState {
-  const owned = ladderOwned(step);
-  const base = createInitialGameState(discoveredDex([...keysBefore(step), ...extraDiscovered]), owned, pitz);
-  return { ...base, inventory: Object.fromEntries(owned.map((id) => [id, 10])) };
-}
-const single = () => save(25, ["brazilian-calabresa", "aussie", "chilean-napolitana", "grandma-pizza"]);
-const entryIds = (s: GameState) => deriveResearchEntries(s).entries.map((e) => e.recipeId);
+// Phase 5 (Q11 wave 2): the shop model's seeds. `single`: pesto-pollo the single Research Entry at the reputation that opens it,
+// with research points to buy hints (Owner 2026-11-27 Phase 3d: hints are bought with research points, PURCHASE_SHOP_HINT; the
+// legacy Pitz Hint 5.0 rungs are removed under K7). `onion(...)`: the onion cohort (legacy step 12), `also` developed.
+const T = "pesto-pollo";
+const single = (): GameState => {
+  const s = shopResearchState(T);
+  return { ...s, shop: { ...s.shop, researchPointsEarned: 100 } };
+};
+const ONION = shopResearchCohorts().find((c) => c.unlockId === "onion")!;
+const onion = (also: readonly string[] = []) => shopCohortState(ONION, also);
+const entryIds = (s: GameState) => researchEntryViews(s).map((e) => e.recipeId as string);
 const startResearch = (s: GameState, recipeId: string) => act(s, { type: "START_FREE_COOK", researchTargetId: recipeId });
 const isSauce = (id: string) => getIngredient(id)?.category === "sauce";
 
@@ -69,10 +69,13 @@ function cookOriginal(s: GameState): GameState {
     68,
   );
 }
+/** What the hint board knows of the target (the shop's stored reveals). */
+const reveals = (s: GameState) => s.shop.hintRevealsByRecipe?.[T] ?? [];
+/** Buys the board's first item for sale (research points). */
 function buyNext(s: GameState): GameState {
-  const view = hint5SheetView(s);
-  expect(view?.next).toBeTruthy();
-  return act(s, { type: "PURCHASE_HINT5_RUNG", expectedRungIndex: view!.next!.rungIndex });
+  const board = shopHintBoardFor(s, T)!;
+  expect(board.forSale.length).toBeGreaterThan(0);
+  return act(s, { type: "PURCHASE_SHOP_HINT", recipeId: T, kind: board.forSale[0], expectedPrice: board.price });
 }
 
 describe("A. ORIGINAL -> retry keeps the Research Target (session-only)", () => {
@@ -134,22 +137,25 @@ describe("C. ORIGINAL -> Hint -> knowledge grows from the purchase only -> retry
   it("an attempt adds no Hint fact; a bought rung does; the retry keeps both and the target", () => {
     const started = startResearch(single(), "pesto-pollo");
     const factsBefore = JSON.stringify(started.discoveryHintFacts);
+    const revealsBefore = JSON.stringify(reveals(started));
     const original = cookOriginal(started);
     expect(JSON.stringify(original.discoveryHintFacts)).toBe(factsBefore); // OD-RX-3: attempts create no knowledge
+    expect(JSON.stringify(reveals(original))).toBe(revealsBefore);
     const retry = act(original, { type: "RETRY_SAME_RECIPE" }, { type: "SHOW_HINT" });
     expect(retry.hintSession?.targetId).toBe("pesto-pollo");
     const bought = buyNext(retry);
-    expect(JSON.stringify(bought.discoveryHintFacts)).not.toBe(factsBefore);
+    expect(JSON.stringify(reveals(bought))).not.toBe(revealsBefore);
     const again = act(bought, { type: "CLOSE_HINT" }, { type: "RETRY_SAME_RECIPE" });
     expect(again.researchTargetId).toBe("pesto-pollo");
-    expect(JSON.stringify(again.discoveryHintFacts)).toBe(JSON.stringify(bought.discoveryHintFacts));
+    expect(JSON.stringify(reveals(again))).toBe(JSON.stringify(reveals(bought)));
   });
 });
 
 describe("D/E. exact match promotes the entry; the target never constrains the matcher", () => {
   it("target A, exact B -> B is DISCOVERED and leaves the Research section; A stays an entry", () => {
-    const s = save(12, ["aussie"]); // portuguesa + calabresa are the two entries (TQ-1D's aussie already found)
+    const s = onion(["aussie"]); // portuguesa + calabresa are the two entries (TQ-1D's aussie already found)
     const [a, b] = entryIds(s);
+    expect([a, b].sort()).toEqual(["brazilian-calabresa", "pizza-portuguesa"]);
     const done = cookExactly(startResearch(s, a), b);
     expect(done.lastDiscovery).toMatchObject({ kind: "NEW_DISCOVERY", recipeId: b });
     expect(entryIds(done)).toEqual([a]);
@@ -167,9 +173,10 @@ describe("D/E. exact match promotes the entry; the target never constrains the m
     expect(researchTargetView(done)).toBeNull();
   });
 
-  it("knowledge complete alone never discovers: buying every rung without baking leaves it an entry", () => {
+  it("knowledge complete alone never discovers: buying every hint without baking leaves it an entry", () => {
     let s = act(startResearch(single(), "pesto-pollo"), { type: "SHOW_HINT" });
-    for (let i = 0; i < 12 && hint5SheetView(s)?.next; i += 1) s = buyNext(s);
+    for (let i = 0; i < 20 && shopHintBoardFor(s, T)!.forSale.length > 0; i += 1) s = buyNext(s);
+    expect(shopHintBoardFor(s, T)!.forSale).toEqual([]);
     expect(entryIds(s)).toEqual(["pesto-pollo"]);
     expect(s.dex.find((e) => e.recipeId === "pesto-pollo")?.discovered ?? false).toBe(false);
   });
@@ -183,7 +190,7 @@ describe("F/G/H. post-discovery primary CTA (OD-RX-4)", () => {
     });
 
   it("F. another researchable entry remains -> 「次のピザを研究する」", () => {
-    const s = save(12, ["aussie"]); // exactly two entries
+    const s = onion(["aussie"]); // exactly two entries
     const [a, b] = entryIds(s);
     const done = cookExactly(startResearch(s, a), b);
     const p = primaryOf(done);
@@ -209,7 +216,7 @@ describe("F/G/H. post-discovery primary CTA (OD-RX-4)", () => {
   });
 
   it("I. two or more entries left -> back to the anonymous Research cards (no direct pick)", () => {
-    const s = save(12); // all three entries, nothing discovered yet this round
+    const s = onion(); // all three entries, nothing discovered yet this round
     expect(primaryOf(s)).toMatchObject({ kind: "RESEARCH_NEXT", directResearchId: null });
   });
 });
@@ -218,10 +225,14 @@ describe("J. reload: knowledge stays, the entry is re-derived, the target is not
   it("a state rebuilt from the save has the bought facts and the entry but no Research Target", () => {
     let s = act(startResearch(single(), "pesto-pollo"), { type: "SHOW_HINT" });
     s = buyNext(s);
-    const reloaded = createInitialGameState(s.dex, s.ownedIngredientIds, s.pitzBalance, s.inventory, [], s.unlockedForShopIngredientIds, s.discoveryHintPurchases, s.discoveryHintFacts);
+    expect(reveals(s).length).toBeGreaterThan(0);
+    const storage = memoryStorage({});
+    expect(commitProgress(progressionSnapshotOf(s, undefined), storage).status).toBe("ok");
+    const reloaded = buildStartup(storage).state;
     expect(reloaded.researchTargetId).toBeNull();
     expect(entryIds(reloaded)).toEqual(["pesto-pollo"]);
     expect(JSON.stringify(reloaded.discoveryHintFacts)).toBe(JSON.stringify(s.discoveryHintFacts));
+    expect(reveals(reloaded)).toEqual(reveals(s));
     expect(researchTargetView(reloaded)).toBeNull();
   });
 });
