@@ -1,6 +1,6 @@
 import { test, expect, type Page } from "@playwright/test";
 import { bakeToTarget, completeDoughStep, cutThreeLines, paintSauceRing, tapDoughPercent } from "./gestures";
-import { legacyProgressionUrl } from "./support/legacyProgression";
+import { seedShopOrderSave, takeShopOrder } from "./support/orderBoard";
 
 /**
  * Topping Visuals 2.0 (Issue #824, Cycle 7 pepperoni): on pepperoni pizza, the pepperoni pieces the player
@@ -12,36 +12,11 @@ import { legacyProgressionUrl } from "./support/legacyProgression";
  */
 const PEPPERONI_EMOJI = "\u{1F534}";
 
+/** Phase 5 (Q11, Issue #901): pepperoni's order from the shop model's board (the legacy Pizza Select pick); the same menu and materials. */
 async function startPepperoniPizza(page: Page) {
-  const chain = [
-    "margherita",
-    "funghi",
-    "marinara",
-    "bismarck",
-    "genovese",
-    "quattro-formaggi",
-    "fugazza",
-    "salsiccia",
-    "pepperoni",
-  ];
-  const save = {
-    schemaVersion: 2,
-    dex: chain.map((recipeId) => ({ recipeId, discovered: true, bestScore: 80, bestStars: 3, timesMade: 1 })),
-    pitzBalance: 500,
-    ownedIngredientIds: ["pepperoni"],
-    missionBest: {},
-    inventory: { pepperoni: 99 },
-    starterGrantClaimedRecipeIds: chain,
-  };
-  await page.addInitScript((raw) => localStorage.setItem("teto-pizza-save-v1", JSON.stringify(raw)), save);
-  await page.goto(legacyProgressionUrl("/"));
-  await page.waitForSelector(".app-frame");
-  await page.getByRole("button", { name: /ピザを作る/ }).click();
-  const card = page.getByRole("button", { name: /ペパロニ、/ });
-  await card.scrollIntoViewIfNeeded();
-  await card.click();
-  await page.getByRole("button", { name: /このピザを作る/ }).click();
-  await page.waitForSelector(".pizza-stage");
+  await seedShopOrderSave(page, { discovered: ["pepperoni"], materials: ["pepperoni"], board: ["pepperoni"] });
+  await page.goto("/");
+  await takeShopOrder(page, "pepperoni");
 }
 
 test.describe("Topping Visuals 2.0 (#824 Cycle 7 pepperoni): pepperoni placed drawing", () => {

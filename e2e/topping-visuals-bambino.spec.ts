@@ -1,6 +1,6 @@
 import { test, expect, type Page } from "@playwright/test";
 import { bakeToTarget, completeDoughStep, cutThreeLines, paintSauceRing, tapDoughPercent } from "./gestures";
-import { legacyProgressionUrl } from "./support/legacyProgression";
+import { seedShopOrderSave, takeShopOrder } from "./support/orderBoard";
 
 /**
  * Topping Visuals 2.0 (Issue #824, Cycle 11 bambino): on bambino pizza, placed ham renders as
@@ -15,37 +15,11 @@ import { legacyProgressionUrl } from "./support/legacyProgression";
 const HAM_EMOJI = "\u{1F356}";
 const CORN_EMOJI = "\u{1F33D}";
 
+/** Phase 5 (Q11, Issue #901): bambino's order from the shop model's board (the legacy Pizza Select pick); the same menu and materials. */
 async function startBambinoPizza(page: Page) {
-  const chain = [
-    "margherita",
-    "funghi",
-    "marinara",
-    "bismarck",
-    "genovese",
-    "quattro-formaggi",
-    "fugazza",
-    "salsiccia",
-    "pepperoni",
-    "bambino",
-  ];
-  const save = {
-    schemaVersion: 2,
-    dex: chain.map((recipeId) => ({ recipeId, discovered: true, bestScore: 80, bestStars: 3, timesMade: 1 })),
-    pitzBalance: 500,
-    ownedIngredientIds: ["ham", "corn"],
-    missionBest: {},
-    inventory: { ham: 99, corn: 99 },
-    starterGrantClaimedRecipeIds: chain,
-  };
-  await page.addInitScript((raw) => localStorage.setItem("teto-pizza-save-v1", JSON.stringify(raw)), save);
-  await page.goto(legacyProgressionUrl("/"));
-  await page.waitForSelector(".app-frame");
-  await page.getByRole("button", { name: /ピザを作る/ }).click();
-  const card = page.getByRole("button", { name: /バンビーノ、/ });
-  await card.scrollIntoViewIfNeeded();
-  await card.click();
-  await page.getByRole("button", { name: /このピザを作る/ }).click();
-  await page.waitForSelector(".pizza-stage");
+  await seedShopOrderSave(page, { discovered: ["bambino"], materials: ["ham", "corn"], board: ["bambino"] });
+  await page.goto("/");
+  await takeShopOrder(page, "bambino");
 }
 
 test.describe("Topping Visuals 2.0 (#824 Cycle 11 bambino): ham and corn placed drawings", () => {

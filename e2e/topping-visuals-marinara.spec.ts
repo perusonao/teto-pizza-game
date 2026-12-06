@@ -1,6 +1,6 @@
 import { test, expect, type Page } from "@playwright/test";
 import { bakeToTarget, completeDoughStep, cutThreeLines, paintSauceRing, tapDoughPercent } from "./gestures";
-import { legacyProgressionUrl } from "./support/legacyProgression";
+import { seedShopOrderSave, takeShopOrder } from "./support/orderBoard";
 
 /**
  * Topping Visuals 2.0 (Issue #824, Cycle 8 marinara): on marinara pizza, placed garlic renders as
@@ -14,26 +14,11 @@ import { legacyProgressionUrl } from "./support/legacyProgression";
  */
 const GARLIC_EMOJI = "\u{1F9C4}";
 
+/** Phase 5 (Q11, Issue #901): marinara's order from the shop model's board (the legacy Pizza Select pick); the same menu and materials. */
 async function startMarinaraPizza(page: Page) {
-  const chain = ["margherita", "funghi", "marinara"];
-  const save = {
-    schemaVersion: 2,
-    dex: chain.map((recipeId) => ({ recipeId, discovered: true, bestScore: 80, bestStars: 3, timesMade: 1 })),
-    pitzBalance: 500,
-    ownedIngredientIds: ["garlic", "oregano"],
-    missionBest: {},
-    inventory: { garlic: 99, oregano: 99 },
-    starterGrantClaimedRecipeIds: chain,
-  };
-  await page.addInitScript((raw) => localStorage.setItem("teto-pizza-save-v1", JSON.stringify(raw)), save);
-  await page.goto(legacyProgressionUrl("/"));
-  await page.waitForSelector(".app-frame");
-  await page.getByRole("button", { name: /ピザを作る/ }).click();
-  const card = page.getByRole("button", { name: /マリナーラ、/ });
-  await card.scrollIntoViewIfNeeded();
-  await card.click();
-  await page.getByRole("button", { name: /このピザを作る/ }).click();
-  await page.waitForSelector(".pizza-stage");
+  await seedShopOrderSave(page, { discovered: ["marinara"], materials: ["garlic", "oregano"], board: ["marinara"] });
+  await page.goto("/");
+  await takeShopOrder(page, "marinara");
 }
 
 test.describe("Topping Visuals 2.0 (#824 Cycle 8 marinara): garlic and oregano placed drawings", () => {
