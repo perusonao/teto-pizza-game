@@ -7,6 +7,7 @@ import { EMPTY_SHOP_PROGRESS, type ShopProgressState } from "../logic/progressio
 import { createInitialGameState, gameReducer, type GameAction, type GameState } from "./gameReducer";
 import { SAVE_STORAGE_KEY } from "./persistence";
 import { progressionSnapshotOf } from "./roundCommit";
+import { DEFAULT_SHOP_GROWTH_SAVE } from "./save/shopGrowthSave";
 import { buildStartup } from "./startup";
 import { memoryStorage } from "./testSupport/memoryStorage";
 
@@ -86,7 +87,11 @@ describe("shop state with legacy selected", () => {
     const seeded = buildStartup(memoryStorage({ [SAVE_STORAGE_KEY]: JSON.stringify({ ...save, shopProgress: SHOP }) }));
     expect(plain.state.shop).toEqual(EMPTY_SHOP_PROGRESS);
     expect(seeded.state.shop).toEqual(SHOP);
-    expect(withoutShop(seeded.state)).toEqual(withoutShop(plain.state));
+    // M2-2 (M2 design §6): the stored reputation also seeds the shop growth (rank 5 at 250, once) -- the one other field the
+    // shop state feeds at startup, whichever model is selected. Pinned exactly, then left out of the comparison of the rest.
+    expect(plain.state.shopGrowth).toEqual(DEFAULT_SHOP_GROWTH_SAVE);
+    expect(seeded.state.shopGrowth).toEqual({ ...DEFAULT_SHOP_GROWTH_SAVE, rank: 5, seededRank: 5 });
+    expect({ ...withoutShop(seeded.state), shopGrowth: null }).toEqual({ ...withoutShop(plain.state), shopGrowth: null });
   });
 
   it("the save snapshot carries the shop state", () => {
