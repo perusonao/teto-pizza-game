@@ -47,11 +47,11 @@ function TargetThumbnail({ recipeId }: { recipeId: string }) {
   const reference = getReferencePizza(recipeId);
   const recipe = getRecipe(recipeId as RecipeId);
   if (reference) {
-    return <ReferenceThumbnail sauceIngredientId={reference.sauce?.ingredientId ?? null} pieceGroups={reference.pieceGroups} />;
+    return <ReferenceThumbnail recipeId={recipeId} sauceIngredientId={reference.sauce?.ingredientId ?? null} pieceGroups={reference.pieceGroups} />;
   }
   if (!recipe) return null;
   const player = getPlayerReferencePizza(recipe);
-  return <ReferenceThumbnail sauceIngredientId={player.sauceIngredientId} pieceGroups={player.pieceGroups} />;
+  return <ReferenceThumbnail recipeId={recipeId} sauceIngredientId={player.sauceIngredientId} pieceGroups={player.pieceGroups} />;
 }
 
 /**

@@ -148,5 +148,27 @@ Saved under `docs/reports/screenshots/topping-visuals-2/cycle15-genovese/`:
    - License: [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)
    - Stored resolution: 960×720 JPEG (Wikimedia thumbnail of original 4160×3120)
 
+## Cycle 17: ミートラヴァーズ (`meat-lovers`)
 
+Saved under `docs/reports/screenshots/topping-visuals-2/cycle17-meat-lovers/`:
 
+1. **`real-meat-lovers-classic.jpg`**
+   - Subject: Whole round Meat Lovers pizza topped with melted mozzarella, sliced ham, savory browned sausage pieces, bacon, and pepperoni. Used as the primary real-world overall meat-balance and multi-meat contrast reference for `meat-lovers`.
+   - Source: [Wikimedia Commons — File:Sammy's Pizza Falher Alberta Meat Lovers Pizza (10354092396).jpg](https://commons.wikimedia.org/wiki/File:Sammy%27s_Pizza_Falher_Alberta_Meat_Lovers_Pizza_(10354092396).jpg)
+   - Author: Elsie Hui
+   - License: [CC BY 2.0 Generic](https://creativecommons.org/licenses/by/2.0/)
+   - Stored resolution: 960×640 JPEG (Wikimedia thumbnail of original 5184×3456)
+
+2. **`real-bacon-pepperoni-baked.jpg`**
+   - Subject: Oven-baked pizza showing curled, crisply roasted cut bacon strips right alongside cupped charred pepperoni slices over tomato sauce and melted mozzarella. Used as the direct real-world proportion, curling, and bake-browning comparison between `bacon` and `pepperoni`.
+   - Source: [Wikimedia Commons — File:Bacon and pepperoni pizza (8442667614).jpg](https://commons.wikimedia.org/wiki/File:Bacon_and_pepperoni_pizza_%288442667614%29.jpg)
+   - Author: Devika
+   - License: [CC BY-SA 2.0 Generic](https://creativecommons.org/licenses/by-sa/2.0/)
+   - Stored resolution: 960×720 JPEG (Wikimedia thumbnail of original 4320×3240)
+
+3. **`real-bacon-strips-closeup.jpg`**
+   - Subject: Close-up of baked bacon strips on pizza showing layered rosy-to-mahogany lean bands, translucent rendered golden-cream fat ribbons, and crisped browned edges. Used as the primary real-world color, fat-rendering, and strip-texture reference for `bacon`.
+   - Source: [Wikimedia Commons — File:The bacon pizza (8882501187).jpg](https://commons.wikimedia.org/wiki/File:The_bacon_pizza_%288882501187%29.jpg)
+   - Author: Carlos Gracia
+   - License: [CC BY 2.0 Generic](https://creativecommons.org/licenses/by/2.0/)
+   - Stored resolution: 960×638 JPEG (Wikimedia thumbnail of original 4288×2848)

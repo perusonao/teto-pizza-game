@@ -129,6 +129,7 @@ export function ReferencePreview({
                 />
               )}
               {renderPizzaVisualPieces({
+                recipeId: reference.recipeId,
                 pieceGroups: reference.pieceGroups,
                 wrapperClassName: (ingredientId) =>
                   `reference-mini-pizza__topping reference-mini-pizza__topping--${ingredientId}`,

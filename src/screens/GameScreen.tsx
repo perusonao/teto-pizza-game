@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type CSSProperties, type MutableRefObject, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type MutableRefObject, type ReactNode } from "react";
 import { SHOP_MODEL_ACTIVE } from "../logic/progression/shopStatus";
 import { DOUGH2_ACTIVE } from "../logic/dough2/dough2Flag";
 import { isSquareDough2Complete } from "../logic/dough2/doughModel";
@@ -17,7 +17,7 @@ import { MakingStepTabs } from "../components/MakingStepTabs";
 import { preBakeSteps, postBakeSteps } from "../data/cookingProfiles";
 import { classifyBake5 } from "../logic/bake";
 import { stepTimingRows } from "../logic/cookingTimingDisplay";
-import { finishTrayIngredients, prepareDockReserve } from "../logic/prepareDock";
+import { familyRowFits, finishTrayIngredients, prepareDockReserve, SHORT_HEIGHT_QUERY } from "../logic/prepareDock";
 import { isThroughCut } from "../logic/cut/cutVisual";
 import { requiredCutCount } from "../logic/cut/evaluation";
 import { resolveRequestedSliceCount, type CutLine } from "../logic/cut/types";
@@ -559,9 +559,51 @@ export function GameScreen({
     sauceReadout: referenceModeEnabled && referencePizza !== null,
   });
 
-  // Issue #399 (Owner decision): the family filter is ALWAYS its own row ABOVE the ingredient cards, on every viewport
-  // height; the dock reserves that row (`--dock-family`) and the pizza gives way as it does for any other dock row.
-  const familyAbove = dockReserve.familyRow;
+  // Issue #399 (Owner decision) + Issue #1053 (Android short visible height):
+  // Keep the family filter on its own row ABOVE the ingredient cards wherever the stage can spare it (iPhone standalone
+  // 390x844, Android fullscreen 360x800 / 360x740 / 412x732, and always in legacy progression which has no
+  // MenuDevTargetCard above the stage). In shop-model menu development on short visible heights (e.g. Android Chrome
+  // with address bar visible <= 700px, or when the 42px row would shrink the pizza below its cap), fold the filter into
+  // the inline utility row so the board stays the same size as the Order flow.
+  const gameScreenRef = useRef<HTMLDivElement>(null);
+  const hasMenuDevTarget = menuDevTarget !== null;
+  const [menuDevFamilyFits, setMenuDevFamilyFits] = useState(() => {
+    if (typeof window === "undefined" || typeof window.matchMedia !== "function") return true;
+    return !window.matchMedia(SHORT_HEIGHT_QUERY).matches;
+  });
+  useLayoutEffect(() => {
+    if (state.phase !== "PREPARE" || !hasMenuDevTarget || !dockReserve.familyRow) return;
+    const screen = gameScreenRef.current;
+    if (!screen) return;
+    const stage = screen.querySelector<HTMLElement>(":scope > .pizza-stage--compact");
+    if (!stage) return;
+    const mq = typeof window.matchMedia === "function" ? window.matchMedia(SHORT_HEIGHT_QUERY) : null;
+    const measure = () => {
+      const shortViewport = mq?.matches ?? false;
+      if (shortViewport) {
+        setMenuDevFamilyFits(false);
+        return;
+      }
+      const cs = getComputedStyle(stage);
+      const contentHeight = stage.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
+      const cap = parseFloat(getComputedStyle(stage, "::before").width);
+      if (stage.clientHeight > 0 && Number.isFinite(cap) && cap > 0) {
+        setMenuDevFamilyFits((prev) => familyRowFits({ contentHeight, pizzaCap: cap, placedAbove: prev, shortViewport }));
+      }
+    };
+    measure();
+    const ro = typeof ResizeObserver === "function" ? new ResizeObserver(measure) : null;
+    ro?.observe(stage);
+    mq?.addEventListener?.("change", measure);
+    window.addEventListener("resize", measure);
+    return () => {
+      ro?.disconnect();
+      mq?.removeEventListener?.("change", measure);
+      window.removeEventListener("resize", measure);
+    };
+  }, [state.phase, hasMenuDevTarget, dockReserve.familyRow]);
+
+  const familyAbove = dockReserve.familyRow && (!hasMenuDevTarget || menuDevFamilyFits);
 
   const prepareNotebookVisible = prepareNotebookOpen && state.phase === "PREPARE" && researchResult !== null;
   const targetPickerVisible =
@@ -748,6 +790,7 @@ export function GameScreen({
   return (
     <>
     <div
+      ref={gameScreenRef}
       className={`game-screen${isCookingLayout ? " game-screen--cooking" : ""}${prepBusy ? " game-screen--prep-busy" : ""}${menuDevTarget ? " game-screen--menu-development" : ""}${state.freeCook ? " game-screen--research" : state.isMissionRound && state.dinner === null ? " game-screen--lunch" : state.dinner === null ? " game-screen--order" : ""}`}
       // Research UX Phase 1: while the PREPARE 試作ノート is open nothing behind it can take focus or a keypress
       // (Shift+Tab / Enter would otherwise reset the pizza, advance a step or bake). The sheet itself is rendered
@@ -921,6 +964,7 @@ export function GameScreen({
                 the same recipe (see ReferenceThumbnail.tsx's own header comment). */}
             <span className="mini-reference__thumb" aria-hidden="true">
               <ReferenceThumbnail
+                recipeId={referencePizza?.recipeId ?? playerReference.recipeId}
                 sauceIngredientId={
                   referencePizza ? (referencePizza.sauce?.ingredientId ?? null) : playerReference.sauceIngredientId
                 }

@@ -3,17 +3,22 @@ import { afterEach, describe, expect, it } from "vitest";
 import { cleanup, render } from "@testing-library/react";
 import { BaconStrips } from "./BaconStrips";
 import {
+  BACON_BAKE_PALETTE,
+  BACON_GLYPH_DIAMETER_RATIO,
   BACON_PALETTE,
+  BACON_ROTATION_RANGE_DEGREES,
   BACON_STRIPS,
   STRIP_LOCAL_HALF_HEIGHT,
   STRIP_LOCAL_HALF_WIDTH,
+  baconBakeState,
 } from "./baconStripsData";
 
 /**
- * Topping Visuals 2.0 (Issue #824, breakfast-pizza / bacon): pins the structural and colour contract of the
- * placed cut bacon strips -- two staggered wavy-curled tanzaku strips, each with rosy cured lean layers,
- * cream-ivory fat marbling, and a darker smoked thickness edge inside a 64x64 viewBox, harmonized with
- * `bacon-rashers` and never the emoji.
+ * Topping Visuals 2.0 (Issue #824, Cycle 4 breakfast-pizza / Cycle 17 meat-lovers): pins the structural,
+ * dough-relative proportion, bake-heat transition, and colour contract of the placed cut bacon strips --
+ * two staggered wavy-curled tanzaku strips, each with cured lean layers, muscle grain, cream-to-golden
+ * fat marbling, a darker smoked thickness edge, contact shadow, and oven-crisped roast rims inside a
+ * 64x64 viewBox, harmonized with `bacon-rashers` and never the emoji.
  */
 afterEach(() => {
   cleanup();
@@ -43,6 +48,7 @@ describe("BaconStrips (placed-only drawing)", () => {
     const { container } = render(<BaconStrips />);
     const svg = container.querySelector("svg");
     expect(svg).toHaveAttribute("data-ingredient-visual", "bacon-strips");
+    expect(svg).toHaveAttribute("data-bacon-bake-state", "raw");
     expect(svg).toHaveAttribute("viewBox", "0 0 64 64");
     expect(svg).toHaveAttribute("aria-hidden", "true");
     expect(svg).toHaveAttribute("focusable", "false");
@@ -51,27 +57,62 @@ describe("BaconStrips (placed-only drawing)", () => {
     expect(container.innerHTML).not.toMatch(/\sid=|url\(#|<defs|Gradient/);
   });
 
-  it("draws two staggered wavy cut strips, each with lean bands, cream fat marbling, thickness edge, and outline", () => {
-    const { container } = render(<BaconStrips />);
+  it("draws two staggered wavy cut strips, each with lean bands, cream fat marbling, thickness edge, contact shadow, and outline", () => {
+    const { container } = render(<BaconStrips bakeHeat={1} />);
     const strips = container.querySelectorAll("g[data-bacon-strip]");
     expect(strips).toHaveLength(BACON_STRIPS.length);
     expect(strips).toHaveLength(2);
     for (const strip of strips) {
+      expect(strip.querySelector('[data-bacon-part="contact-shadow"]')).not.toBeNull();
       expect(strip.querySelector('[data-bacon-part="lean"]')).not.toBeNull();
       expect(strip.querySelector('[data-bacon-part="lean-deep"]')).not.toBeNull();
+      expect(strip.querySelector('[data-bacon-part="muscle-grain"]')).not.toBeNull();
       expect(strip.querySelector('[data-bacon-part="thickness-edge"]')).not.toBeNull();
       expect(strip.querySelector('[data-bacon-part="fat-transition"]')).not.toBeNull();
       expect(strip.querySelector('[data-bacon-part="fat-cream"]')).not.toBeNull();
       expect(strip.querySelector('[data-bacon-part="fat-secondary"]')).not.toBeNull();
       expect(strip.querySelector('[data-bacon-part="fat-highlight"]')).not.toBeNull();
+      expect(strip.querySelector('[data-bacon-part="rendered-gloss"]')).not.toBeNull();
       expect(strip.querySelector('[data-bacon-part="outline"]')).not.toBeNull();
+      expect(strip.querySelector('[data-bacon-part="roast-edge"]')).not.toBeNull();
     }
     for (const path of container.querySelectorAll("path")) {
       expect(path.getAttribute("d")).not.toMatch(/NaN|undefined/);
     }
   });
 
-  it("strips are staggered with distinct angles/phases and fit inside the 64x64 viewBox", () => {
+  it.each([
+    [0, "raw", false],
+    [0.35, "raw", false],
+    [0.55, "warming", true],
+    [1.0, "roasted", true],
+    [1.8, "charred", true],
+  ] as const)("maps bakeHeat %s to %s state (roast edge & rendered gloss visible=%s)", (heat, expectedState, hasBakeDetails) => {
+    expect(baconBakeState(heat)).toBe(expectedState);
+    const { container } = render(<BaconStrips bakeHeat={heat} />);
+    expect(container.querySelector("svg")).toHaveAttribute("data-bacon-bake-state", expectedState);
+    expect(container.querySelectorAll('[data-bacon-part="roast-edge"]').length > 0).toBe(hasBakeDetails);
+    expect(container.querySelectorAll('[data-bacon-part="rendered-gloss"]').length > 0).toBe(hasBakeDetails);
+  });
+
+  it("deepens lean meat and warms rendered fat monotonically from raw -> roasted -> charred", () => {
+    expect(relativeLuminance(BACON_BAKE_PALETTE.raw.lean.front)).toBeGreaterThan(
+      relativeLuminance(BACON_BAKE_PALETTE.roasted.lean.front),
+    );
+    expect(relativeLuminance(BACON_BAKE_PALETTE.roasted.lean.front)).toBeGreaterThan(
+      relativeLuminance(BACON_BAKE_PALETTE.charred.lean.front),
+    );
+    expect(relativeLuminance(BACON_BAKE_PALETTE.raw.fatCream.front)).toBeGreaterThan(
+      relativeLuminance(BACON_BAKE_PALETTE.roasted.fatCream.front),
+    );
+    expect(BACON_BAKE_PALETTE.roasted.heatShrink).toBeLessThan(BACON_BAKE_PALETTE.raw.heatShrink);
+    expect(BACON_BAKE_PALETTE.charred.heatShrink).toBeLessThan(BACON_BAKE_PALETTE.roasted.heatShrink);
+  });
+
+  it("strips are staggered with distinct angles/phases, fit inside the 64x64 viewBox, and match real-world dough ratio", () => {
+    expect(BACON_GLYPH_DIAMETER_RATIO).toBeGreaterThanOrEqual(0.24);
+    expect(BACON_GLYPH_DIAMETER_RATIO).toBeLessThanOrEqual(0.3);
+    expect(BACON_ROTATION_RANGE_DEGREES).toBe(180);
     const [back, front] = BACON_STRIPS;
     expect(Math.hypot(back.cx - front.cx, back.cy - front.cy)).toBeGreaterThanOrEqual(20);
     expect(Math.abs(back.angle - front.angle)).toBeGreaterThanOrEqual(10);
@@ -93,6 +134,7 @@ describe("BaconStrips (placed-only drawing)", () => {
     expect(contrastRatio(BACON_PALETTE.fatCream.front, BACON_PALETTE.lean.front)).toBeGreaterThanOrEqual(3.5);
     expect(contrastRatio(BACON_PALETTE.fatCream.back, BACON_PALETTE.lean.back)).toBeGreaterThanOrEqual(3.5);
     expect(contrastRatio(BACON_PALETTE.fatCream.front, BACON_PALETTE.outline.front)).toBeGreaterThanOrEqual(9);
+    expect(contrastRatio(BACON_BAKE_PALETTE.roasted.fatCream.front, BACON_BAKE_PALETTE.roasted.lean.front)).toBeGreaterThanOrEqual(3.5);
     expect(relativeLuminance(BACON_PALETTE.fatCream.front)).toBeGreaterThan(relativeLuminance(BACON_PALETTE.fatTransition.front));
     expect(relativeLuminance(BACON_PALETTE.fatTransition.front)).toBeGreaterThan(relativeLuminance(BACON_PALETTE.lean.front));
     expect(relativeLuminance(BACON_PALETTE.lean.front)).toBeGreaterThan(relativeLuminance(BACON_PALETTE.thicknessEdge.front));
