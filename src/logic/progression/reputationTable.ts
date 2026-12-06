@@ -8,10 +8,9 @@
  * - menu development (a first discovery): reputation +3 (the +50 Pitz bonus itself is unchanged, Q5).
  * Change a value here only on a new Owner decision. ./reputationTable.gate.test.ts pins these exact values.
  *
- * `canEnableShopProgression` checks both the table and the curated catalog (`MENU_CATALOG`, Phase 3).
- * Startup uses this gate to resolve the effective model (./progressionModelFlag.ts).
+ * Phase 5 PR-2a (Owner K1 = (a)): there is no runtime readiness check any more. That the table is complete and the curated
+ * catalog (`MENU_CATALOG`) is not empty is guaranteed by the CI gate (./reputationTable.gate.test.ts), not at startup.
  */
-import { MENU_CATALOG, type MenuCatalogEntry } from "../../data/menuCatalog";
 
 /** Q12: five chapters (the curated list's 5 stages x 12 recipes). */
 export const SHOP_CHAPTER_COUNT = 5;
@@ -61,12 +60,4 @@ export function isReputationTableComplete(table: ReputationTable): table is Repu
   const gains = table.perOrderGain;
   if (gains === null || gains.length !== STAR_LEVEL_COUNT || !gains.every(isSetNumber)) return false;
   return isSetNumber(table.menuDevelopmentBonus);
-}
-
-/** True when the shop model has what it needs to run: a complete reputation table and a non-empty curated catalog. */
-export function canEnableShopProgression(
-  table: ReputationTable = REPUTATION_TABLE,
-  catalog: readonly MenuCatalogEntry[] = MENU_CATALOG,
-): boolean {
-  return isReputationTableComplete(table) && catalog.length > 0;
 }

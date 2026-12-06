@@ -15,7 +15,6 @@ import { isDoughKind, type DoughKind } from "../logic/dough/doughKind";
 import { DOUGH_SHAPE_POINTS, type DoughShape } from "../logic/doughShape";
 import { SQUARE_DOUGH_GRID, type SquareDough } from "../logic/pan/squareDough";
 import { progressionModelId, type ProgressionModelId } from "../logic/progression/progressionModelFlag";
-import { canEnableShopProgression } from "../logic/progression/reputationTable";
 import { SAVE_ID_PATTERN } from "./saveIdGrammar";
 import type { PanId, PizzaState, PlacedTopping, SauceDeposit, SauceOrigin } from "./pizzaState";
 
@@ -317,9 +316,6 @@ export function readStoredPendingRound(raw: unknown): StoredPendingRound {
   } else {
     const originMode = raw.originMode;
     if (originMode !== "legacy" && originMode !== "shop") return { kind: "held", reason: "corrupt" };
-    if (raw.status === "pending" && originMode === "shop" && !canEnableShopProgression()) {
-      return { kind: "held", reason: "unresolvable" };
-    }
     format = { v: PENDING_ROUND_VERSION, originMode };
   }
   if (raw.kind !== "GUIDED" && raw.kind !== "FREE_COOK") return { kind: "held", reason: "corrupt" };
@@ -347,6 +343,15 @@ export function readStoredPendingRound(raw: unknown): StoredPendingRound {
     const summary = readSummary(raw.settled);
     if (!summary) return { kind: "held", reason: "corrupt" };
     settled = summary;
+  }
+  // Phase 5 PR-2a (Owner K4 = (b), replacing Phase 4 design §2's "settle under the origin's rules" for this case only): a
+  // round baked under the legacy model (a v1 journal, which has no origin, or a v2 `originMode: "legacy"` one) and still
+  // pending is not settled by a shop page. It is held as `unresolvable` -- the stored text is kept byte for byte, it blocks a new
+  // journal, and the player can remove it through the existing discard (./heldJournalDiscard.ts). A `settled` journal (only a
+  // notice left to acknowledge) reads as before. The legacy model itself (Preview / DEV and the legacy-fixed suites, until
+  // Phase 5 PR-2b) still settles its own journals.
+  if (raw.status === "pending" && (format.originMode ?? "legacy") === "legacy" && progressionModelId() === "shop") {
+    return { kind: "held", reason: "unresolvable" };
   }
   return {
     kind: "round",

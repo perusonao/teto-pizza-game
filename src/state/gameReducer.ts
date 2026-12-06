@@ -955,8 +955,8 @@ function orderBoardContextOf(
   lastServedRecipeId: string | null,
   progression: ProgressionModel,
 ): OrderBoardContext | null {
+  if (progression.id !== "shop") return null;
   const table = completeReputationTable();
-  if (progression.id !== "shop" || !table) return null;
   return {
     menuRecipeIds: progression.menuRecipeIds(inputs),
     inputs,

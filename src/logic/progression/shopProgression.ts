@@ -21,7 +21,8 @@
  * **Phase 3b: the materials come from the curated list too.** A material's stage is the stage of the first adopted recipe
  * that uses it (77 materials: 17 / 9 / 13 / 23 / 15, the three starters in stage 1), with one split inside stage 4: twelve
  * of its materials arrive at reputation 275 (`MATERIAL_MID_STAGE_ARRIVALS`). No override (`MATERIAL_CHAPTER_OVERRIDES` is
- * empty). The interim catalog still stands in whole if `MENU_CATALOG` is ever empty.
+ * empty). Phase 5 PR-2a (Owner K1 = (a)): the interim catalog is gone; that `MENU_CATALOG` is not empty is a CI guarantee
+ * (./reputationTable.gate.test.ts).
  */
 import { getIngredient } from "../../data/ingredients";
 import {
@@ -34,7 +35,6 @@ import {
 import { RECIPES, type Recipe, type RecipeId } from "../../data/recipes";
 import { isDiscovered, type DexState } from "../../state/dex";
 import { ingredientUnlockStep, obtainableIngredientIds, type ShopEntitlementResult } from "../../state/materialEntitlement";
-import { legacyRecipeChapter } from "../../state/recipeChapters";
 import type { CompleteReputationTable } from "./reputationTable";
 import { awaitingMenuRecipeIdsOf, menuEntryPaidRecipeIdsOf, type ShopProgressState } from "./shopProgress";
 
@@ -56,38 +56,21 @@ export interface ShopCatalog {
    * opens once its stage is open **and** the reputation reaches the arrival's reputation.
    */
   midStageArrivals?: readonly MaterialMidStageArrival[];
-  /** `true` while the interim catalog stands in for an empty curated one (recipes included). */
-  interim: boolean;
-}
-
-let interimEntries: readonly MenuCatalogEntry[] | null = null;
-
-/** Phase 2a's interim catalog: every recipe at its legacy chapter (see the header). */
-export function interimMenuCatalog(recipes: readonly Recipe[] = RECIPES): readonly MenuCatalogEntry[] {
-  if (recipes !== RECIPES) return recipes.map((r) => ({ recipeId: r.id, chapter: legacyRecipeChapter(r) }));
-  interimEntries ??= Object.freeze(RECIPES.map((r) => ({ recipeId: r.id, chapter: legacyRecipeChapter(r) })));
-  return interimEntries;
 }
 
 let curatedCatalog: ShopCatalog | null = null;
-let interimCatalog: ShopCatalog | null = null;
 
 /**
  * The catalog the shop model reads: the curated one (Phase 3a recipes; Phase 3b: the materials derived from it too, with
- * stage 4's mid-stage arrivals), or the interim one whole while `MENU_CATALOG` is empty. Memoised: one object per page load.
+ * stage 4's mid-stage arrivals). Memoised: one object per page load.
  */
 export function activeShopCatalog(): ShopCatalog {
-  if (MENU_CATALOG.length > 0) {
-    curatedCatalog ??= Object.freeze({
-      entries: MENU_CATALOG,
-      materialOverrides: MATERIAL_CHAPTER_OVERRIDES,
-      midStageArrivals: MATERIAL_MID_STAGE_ARRIVALS,
-      interim: false,
-    });
-    return curatedCatalog;
-  }
-  interimCatalog ??= Object.freeze({ entries: interimMenuCatalog(), materialOverrides: {}, interim: true });
-  return interimCatalog;
+  curatedCatalog ??= Object.freeze({
+    entries: MENU_CATALOG,
+    materialOverrides: MATERIAL_CHAPTER_OVERRIDES,
+    midStageArrivals: MATERIAL_MID_STAGE_ARRIVALS,
+  });
+  return curatedCatalog;
 }
 
 /** The adopted recipes, in `RECIPES` order (the shop model's Dex / Pizza Select / Home counts read this). */
