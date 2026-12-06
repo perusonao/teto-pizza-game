@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import type { ResetSaveResult } from "../state/persistence";
 import type { SaveHealth, SaveNotice } from "../state/saveHealth";
 import { DevEditorLink } from "../devtools/DevEditorLink";
@@ -7,33 +7,19 @@ import {
   DisplayNameValidationError,
   normalizeAndValidateDisplayName,
 } from "../shared/displayNameValidation";
+import { isBackdropTap, useModalEscape } from "./modalDismiss";
+import { ModalCloseButton } from "./ModalSheet";
 
 /**
- * Settings overlay (Issue #89 Reset 1A; Player Profile 1.0 Phase 1A, Issue #129, added the
- * "プレイヤー名" section). HOME's ⚙️ button was decorative until now (no settings existed to
- * open -- see HomeScreen.tsx's own former doc comment); this is the first thing it opens, and
- * today it holds Full Game Reset plus the player's own display name. Follows the same shell
- * (`dex-overlay`/`dex-overlay__panel`) DexOverlay/ShopOverlay/InventoryOverlay already use, so
- * it stacks, sizes, and dismisses identically to every other HOME overlay -- no new overlay
- * convention is invented here.
+ * Settings screen / overlay (Issue #89 Reset 1A; Player Profile 1.0 Phase 1A, Issue #129;
+ * Issue #1038 tabbed screen transition).
  *
- * The reset flow itself is a two-stage confirmation (trigger -> modal -> confirm), per #89's
- * own required copy and safety properties: cancel never mutates anything, the backdrop has no
- * click handler at all (matching this codebase's existing overlay convention -- see
- * `.dex-overlay` in App.css -- so an outside tap can neither close *nor* confirm), and the
- * destructive button disables itself the instant it's pressed (`resetInFlightRef` blocks a
- * second call synchronously, before React even re-renders with `isResetting`) so a double-tap
- * can never fire two resets. `onResetGameData` is the one seam into App.tsx's actual
- * `clearSave()` + reload call -- this component has no `localStorage`/`window` access of its
- * own, mirroring InventoryOverlay's "props in, no direct side effects" discipline.
+ * - `variant="screen"` (shop mode): full-screen view with bottom `HomeTabBar`.
+ * - `variant="modal"` (legacy / isolated callers): dismissible info sheet (`data-modal-kind="info"`).
  *
- * The player-name section instead reads/writes Firebase directly through `../firebase`
- * (`getMyProfile`/`setDisplayName`), matching WeeklyRankingOverlay's own "overlays call
- * `../firebase` directly, no prop-drilled Firebase access" precedent -- unlike Full Game Reset,
- * this has nothing to do with local save and needs no App.tsx seam. Full Game Reset itself is
- * untouched by Player Profile 1.0: it clears only `PersistentSaveV2` (local save), never the
- * player's Firebase profile (design doc section 9) -- Firebase profile deletion is explicitly
- * out of Phase 1A's scope.
+ * The reset and backup-discard flows are two-stage confirmation dialogs (`role="alertdialog"`,
+ * `data-modal-kind="confirm"`) with NO backdrop click handler and NO `×` button so an outside tap
+ * can neither close nor confirm a destructive action.
  */
 
 interface SettingsOverlayProps {
@@ -49,6 +35,10 @@ interface SettingsOverlayProps {
   /** Deletes the quarantined (backed-up) data and reports whether it is verifiably gone. Wired ONLY to the separate
    *  「バックアップを削除」 confirmation below; Full Game Reset never calls it. */
   onDiscardQuarantine?: () => boolean;
+  /** Issue #1038: `"screen"` renders a full tabbed screen with `tabBar`; `"modal"` (default) keeps the legacy overlay sheet. */
+  variant?: "modal" | "screen";
+  /** Issue #1038: bottom tab bar shown when `variant="screen"`. */
+  tabBar?: ReactNode;
 }
 
 type ResetFailureReason = Extract<ResetSaveResult, { ok: false }>["reason"];
@@ -119,7 +109,14 @@ function describeValidationError(code: DisplayNameValidationError["code"]): stri
   }
 }
 
-export function SettingsOverlay({ onClose, onResetGameData, saveHealth, onDiscardQuarantine }: SettingsOverlayProps) {
+export function SettingsOverlay({
+  onClose,
+  onResetGameData,
+  saveHealth,
+  onDiscardQuarantine,
+  variant = "modal",
+  tabBar = null,
+}: SettingsOverlayProps) {
   const [isConfirmOpen, setConfirmOpen] = useState(false);
   const [isResetting, setResetting] = useState(false);
   const [resetFailed, setResetFailed] = useState(false);
@@ -131,6 +128,7 @@ export function SettingsOverlay({ onClose, onResetGameData, saveHealth, onDiscar
   const [discardAcknowledged, setDiscardAcknowledged] = useState(false);
   const [discardFailed, setDiscardFailed] = useState(false);
   const [discardDone, setDiscardDone] = useState(false);
+  useModalEscape(onClose, variant === "modal" && !isConfirmOpen && !isDiscardOpen);
   // Synchronous double-tap guard: two rapid clicks can both fire before React re-renders with
   // `isResetting`/`disabled` applied, so a plain state check alone isn't enough.
   const resetInFlightRef = useRef(false);
@@ -248,131 +246,127 @@ export function SettingsOverlay({ onClose, onResetGameData, saveHealth, onDiscar
     // component is about to be torn down -- no further local state change is needed.
   }
 
-  return (
-    <div className="dex-overlay">
-      <div className="dex-overlay__panel settings-overlay__panel">
-        <div className="dex-overlay__header">
-          <h2>{"⚙️"} 設定</h2>
-          <button type="button" className="dex-overlay__close" onClick={onClose}>
-            閉じる
-          </button>
-        </div>
-
-        <div className="dex-overlay__body">
-          <section className="settings-overlay__section">
-            <h3 className="settings-overlay__section-title">プレイヤー名</h3>
-            {profileState.phase === "unavailable" ? (
-              <p className="settings-overlay__profile-status" role="status">
-                オフラインのためプレイヤー名機能を利用できません。
-              </p>
-            ) : profileState.phase === "loading" ? (
-              <p className="settings-overlay__profile-status" role="status">
-                プレイヤー名を読み込んでいます…
-              </p>
-            ) : (
-              <>
-                <p className="settings-overlay__section-desc">
-                  ランキングなどで表示される名前です。（表示は今後のアップデートで追加されます）
-                </p>
-                <label className="settings-overlay__profile-label" htmlFor="settings-profile-name-input">
-                  現在の名前
-                </label>
-                <div className="settings-overlay__profile-row">
-                  <input
-                    id="settings-profile-name-input"
-                    type="text"
-                    className="settings-overlay__profile-input"
-                    value={nameInput}
-                    placeholder={
-                      profileState.phase === "loaded" && profileState.displayName === null
-                        ? FALLBACK_DISPLAY_NAME
-                        : undefined
-                    }
-                    onChange={(event) => handleNameInputChange(event.target.value)}
-                    disabled={saveState.phase === "saving"}
-                  />
-                  <button
-                    type="button"
-                    className="settings-overlay__profile-save"
-                    onClick={() => void handleSaveName()}
-                    disabled={saveState.phase === "saving"}
-                  >
-                    {saveState.phase === "saving" ? "保存中…" : "保存"}
-                  </button>
-                </div>
-
-                {profileState.phase === "error" && (
-                  <p className="settings-overlay__profile-status" role="alert">
-                    名前の読み込みに失敗しました。
-                  </p>
-                )}
-                {saveState.phase === "success" && (
-                  <p
-                    className="settings-overlay__profile-status settings-overlay__profile-status--success"
-                    role="status"
-                  >
-                    保存しました。
-                  </p>
-                )}
-                {saveState.phase === "validation-error" && (
-                  <p className="settings-overlay__profile-status" role="alert">
-                    {saveState.message}
-                  </p>
-                )}
-                {saveState.phase === "cooldown" && (
-                  <p className="settings-overlay__profile-status" role="alert">
-                    しばらく時間をおいてから変更してください（変更は60秒に1回までです）。
-                  </p>
-                )}
-                {saveState.phase === "error" && (
-                  <p className="settings-overlay__profile-status" role="alert">
-                    保存に失敗しました。もう一度お試しください。
-                  </p>
-                )}
-              </>
-            )}
-          </section>
-
-          <section className="settings-overlay__section">
-            <h3 className="settings-overlay__section-title">ゲームデータ</h3>
+  const bodyContent = (
+    <>
+      <section className="settings-overlay__section">
+        <h3 className="settings-overlay__section-title">プレイヤー名</h3>
+        {profileState.phase === "unavailable" ? (
+          <p className="settings-overlay__profile-status" role="status">
+            オフラインのためプレイヤー名機能を利用できません。
+          </p>
+        ) : profileState.phase === "loading" ? (
+          <p className="settings-overlay__profile-status" role="status">
+            プレイヤー名を読み込んでいます…
+          </p>
+        ) : (
+          <>
             <p className="settings-overlay__section-desc">
-              Pitz・材料・レシピ解放・ピザ図鑑・ベスト記録など、すべての進行状況を削除し、はじめからやり直します。
+              ランキングなどで表示される名前です。（表示は今後のアップデートで追加されます）
             </p>
-            <button type="button" className="settings-overlay__reset-trigger" onClick={openConfirm}>
-              ゲームデータをリセット
-            </button>
-          </section>
+            <label className="settings-overlay__profile-label" htmlFor="settings-profile-name-input">
+              現在の名前
+            </label>
+            <div className="settings-overlay__profile-row">
+              <input
+                id="settings-profile-name-input"
+                type="text"
+                className="settings-overlay__profile-input"
+                value={nameInput}
+                placeholder={
+                  profileState.phase === "loaded" && profileState.displayName === null
+                    ? FALLBACK_DISPLAY_NAME
+                    : undefined
+                }
+                onChange={(event) => handleNameInputChange(event.target.value)}
+                disabled={saveState.phase === "saving"}
+              />
+              <button
+                type="button"
+                className="settings-overlay__profile-save"
+                onClick={() => void handleSaveName()}
+                disabled={saveState.phase === "saving"}
+              >
+                {saveState.phase === "saving" ? "保存中…" : "保存"}
+              </button>
+            </div>
 
-          {(hasBackup || discardDone) && onDiscardQuarantine && (
-            <section className="settings-overlay__section" data-testid="settings-backup-section">
-              <h3 className="settings-overlay__section-title">退避データ</h3>
-              {hasBackup ? (
-                <>
-                  <p className="settings-overlay__section-desc">
-                    読み込めなかった保存データを、消さずに端末内へ退避してあります。リセットしても、この退避データは削除されません。
-                    削除すると元に戻せません。
-                  </p>
-                  <button type="button" className="settings-overlay__reset-trigger" onClick={openDiscard}>
-                    退避データを削除…
-                  </button>
-                </>
-              ) : (
-                <p className="settings-overlay__section-desc" role="status">
-                  退避データを削除しました。
-                </p>
-              )}
-            </section>
+            {profileState.phase === "error" && (
+              <p className="settings-overlay__profile-status" role="alert">
+                名前の読み込みに失敗しました。
+              </p>
+            )}
+            {saveState.phase === "success" && (
+              <p
+                className="settings-overlay__profile-status settings-overlay__profile-status--success"
+                role="status"
+              >
+                保存しました。
+              </p>
+            )}
+            {saveState.phase === "validation-error" && (
+              <p className="settings-overlay__profile-status" role="alert">
+                {saveState.message}
+              </p>
+            )}
+            {saveState.phase === "cooldown" && (
+              <p className="settings-overlay__profile-status" role="alert">
+                しばらく時間をおいてから変更してください（変更は60秒に1回までです）。
+              </p>
+            )}
+            {saveState.phase === "error" && (
+              <p className="settings-overlay__profile-status" role="alert">
+                保存に失敗しました。もう一度お試しください。
+              </p>
+            )}
+          </>
+        )}
+      </section>
+
+      <section className="settings-overlay__section">
+        <h3 className="settings-overlay__section-title">ゲームデータ</h3>
+        <p className="settings-overlay__section-desc">
+          Pitz・材料・レシピ解放・ピザ図鑑・ベスト記録など、すべての進行状況を削除し、はじめからやり直します。
+        </p>
+        <button type="button" className="settings-overlay__reset-trigger" onClick={openConfirm}>
+          ゲームデータをリセット
+        </button>
+      </section>
+
+      {(hasBackup || discardDone) && onDiscardQuarantine && (
+        <section className="settings-overlay__section" data-testid="settings-backup-section">
+          <h3 className="settings-overlay__section-title">退避データ</h3>
+          {hasBackup ? (
+            <>
+              <p className="settings-overlay__section-desc">
+                読み込めなかった保存データを、消さずに端末内へ退避してあります。リセットしても、この退避データは削除されません。
+                削除すると元に戻せません。
+              </p>
+              <button type="button" className="settings-overlay__reset-trigger" onClick={openDiscard}>
+                退避データを削除…
+              </button>
+            </>
+          ) : (
+            <p className="settings-overlay__section-desc" role="status">
+              退避データを削除しました。
+            </p>
           )}
+        </section>
+      )}
 
-          {(import.meta.env.DEV || import.meta.env.VITE_PREVIEW_MODE) && <DevEditorLink />}
-        </div>
-      </div>
+      {(import.meta.env.DEV || import.meta.env.VITE_PREVIEW_MODE) && <DevEditorLink />}
+    </>
+  );
 
+  // Issue #1038: destructive confirmation dialogs are structurally separated from dismissible info sheets
+  // (`data-modal-kind="confirm"`, `role="alertdialog"`, `aria-modal="true"`, no backdrop click handler, no × button).
+  const confirmDialogs = (
+    <>
       {isConfirmOpen && (
-        <div className="settings-reset-confirm">
+        <div className="settings-reset-confirm" data-modal-kind="confirm" data-testid="settings-reset-confirm">
           <div
             className="settings-reset-confirm__panel"
             role="alertdialog"
+            aria-modal="true"
             aria-labelledby="settings-reset-confirm-title"
             aria-describedby="settings-reset-confirm-body"
           >
@@ -415,10 +409,11 @@ export function SettingsOverlay({ onClose, onResetGameData, saveHealth, onDiscar
       )}
 
       {isDiscardOpen && (
-        <div className="settings-reset-confirm">
+        <div className="settings-reset-confirm" data-modal-kind="confirm" data-testid="settings-discard-confirm">
           <div
             className="settings-reset-confirm__panel"
             role="alertdialog"
+            aria-modal="true"
             aria-labelledby="settings-discard-confirm-title"
             aria-describedby="settings-discard-confirm-body"
           >
@@ -460,6 +455,40 @@ export function SettingsOverlay({ onClose, onResetGameData, saveHealth, onDiscar
           </div>
         </div>
       )}
+    </>
+  );
+
+  if (variant === "screen") {
+    return (
+      <div className="tab-screen settings-screen settings-overlay__panel" data-testid="settings-screen">
+        <header className="tab-screen__header dex-overlay__header">
+          <h1 className="tab-screen__title">{"⚙️"} 設定</h1>
+        </header>
+        <div className="tab-screen__body dex-overlay__body">{bodyContent}</div>
+        {tabBar}
+        {confirmDialogs}
+      </div>
+    );
+  }
+
+  return (
+    <div
+      className="dex-overlay"
+      data-modal-kind="info"
+      onClick={(event) => {
+        if (!isConfirmOpen && !isDiscardOpen && isBackdropTap(event)) onClose();
+      }}
+    >
+      <div className="dex-overlay__panel settings-overlay__panel" role="dialog" aria-modal="true" aria-label="設定">
+        <div className="dex-overlay__header">
+          <h2>{"⚙️"} 設定</h2>
+          <ModalCloseButton className="dex-overlay__close dex-overlay__close--tap44" onClick={onClose} />
+        </div>
+
+        <div className="dex-overlay__body">{bodyContent}</div>
+      </div>
+
+      {confirmDialogs}
     </div>
   );
 }

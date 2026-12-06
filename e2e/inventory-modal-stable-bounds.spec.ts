@@ -57,8 +57,8 @@ for (const vp of VIEWPORTS) {
       await open(page, FINITE);
       const shell = ".inventory-overlay__panel";
       const all = await rect(page, shell);
-      const chips = await rect(page, ".shelf-chips");
-      const closeBtn = await rect(page, ".dex-overlay__close");
+      const chips = await rect(page, `${shell} .shelf-chips`);
+      const closeBtn = await rect(page, `${shell} .dex-overlay__close`);
       const summary = await rect(page, ".inventory-overlay__summary");
 
       // Modal shell inside the viewport (safe area: top gap kept).
@@ -85,8 +85,8 @@ for (const vp of VIEWPORTS) {
       expect(await page.locator(".inventory-overlay__body").evaluate((el) => el.scrollHeight <= el.clientHeight + 1)).toBe(true);
       await list.evaluate((el) => { el.scrollTop = el.scrollHeight; });
       expect(await list.evaluate((el) => el.scrollTop)).toBeGreaterThan(0);
-      expect(await rect(page, ".shelf-chips")).toEqual(chips);
-      expect(await rect(page, ".dex-overlay__close")).toEqual(closeBtn);
+      expect(await rect(page, `${shell} .shelf-chips`)).toEqual(chips);
+      expect(await rect(page, `${shell} .dex-overlay__close`)).toEqual(closeBtn);
       expect(await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth)).toBe(false);
       expect(await page.evaluate(() => document.documentElement.scrollHeight <= window.innerHeight + 1)).toBe(true);
       expect(closeBtn.top).toBeGreaterThanOrEqual(0);
@@ -111,8 +111,8 @@ for (const vp of VIEWPORTS) {
         expect(now.bottom).toBe(all.bottom);
         expect(now.height).toBe(all.height);
         expect((await rect(page, ".inventory-overlay__summary")).top).toBe(summary.top);
-        expect(await rect(page, ".dex-overlay__close")).toEqual(closeBtn);
-        expect((await rect(page, ".shelf-chips")).top).toBe(chips.top);
+        expect(await rect(page, `${shell} .dex-overlay__close`)).toEqual(closeBtn);
+        expect((await rect(page, `${shell} .shelf-chips`)).top).toBe(chips.top);
         expect(await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth)).toBe(false);
       }
 

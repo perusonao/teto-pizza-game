@@ -11,6 +11,8 @@ import { SAUCE_TARGET_RADIUS } from "../logic/sauceField";
 import { SQUARE_TARGET_HALF_SIDE } from "../logic/pan/panGeometry";
 import type { PanShape } from "../logic/pan/panShape";
 import { buildIdealSquareSauceFixture, sauceTargetForPan } from "../logic/pan/squareReference";
+import { useModalEscape } from "./modalDismiss";
+import { ModalCloseButton } from "./ModalSheet";
 import "./square/squarePanStage.css";
 
 interface ReferencePreviewProps {
@@ -68,6 +70,7 @@ export function ReferencePreview({
   renderTrigger = true,
   pan = "round",
 }: ReferencePreviewProps) {
+  useModalEscape(() => onOpenChange(false), isOpen);
   // TQ-1D: a recipe made without a sauce (`reference.sauce === null`) shows no sauce caption, bars or heatmap.
   const referenceSauce = reference.sauce ? sauceTargetForPan(pan, reference.sauce) : null;
   const sauceIngredient = referenceSauce ? getIngredient(referenceSauce.ingredientId) : undefined;
@@ -92,23 +95,19 @@ export function ReferencePreview({
         <div
           className="reference-preview__backdrop"
           role="presentation"
+          data-modal-kind="info"
           onClick={() => onOpenChange(false)}
         >
           <div
             className="reference-preview__panel"
             role="dialog"
+            aria-modal="true"
             aria-label={`${recipeNameJa}の見本`}
             onClick={(event) => event.stopPropagation()}
           >
             <div className="reference-preview__header">
               <h2>{recipeNameJa} 見本</h2>
-              <button
-                type="button"
-                className="reference-preview__close"
-                onClick={() => onOpenChange(false)}
-              >
-                閉じる
-              </button>
+              <ModalCloseButton className="reference-preview__close" onClick={() => onOpenChange(false)} />
             </div>
 
             <div className={`reference-mini-pizza${pan === "square" ? " reference-mini-pizza--square" : ""}${oval ? " reference-mini-pizza--oval" : ""}`} aria-hidden="true">

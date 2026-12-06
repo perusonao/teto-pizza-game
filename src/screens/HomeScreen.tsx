@@ -534,6 +534,7 @@ export function HomeScreen({
 
       {shopHome ? (
         <HomeTabBar
+          activeTab="HOME"
           onHome={() => screenRef.current?.scrollTo?.({ top: 0, behavior: "smooth" })}
           onOpenChangelog={onOpenChangelog}
           onOpenShop={onOpenShop}

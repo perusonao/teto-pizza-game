@@ -9,6 +9,8 @@ import { activePanShape } from "../preview/panShapePreview";
 import "./square/squarePanStage.css";
 import { SauceHeatmapCanvas } from "./SauceHeatmapCanvas";
 import { buildPieceCountLabels, renderPizzaVisualPieces } from "./PizzaVisualPieces";
+import { useModalEscape } from "./modalDismiss";
+import { ModalCloseButton } from "./ModalSheet";
 
 interface PlayerReferencePreviewProps {
   reference: PlayerPizzaReference;
@@ -51,6 +53,7 @@ export function PlayerReferencePreview({
   onOpenChange,
   renderTrigger = true,
 }: PlayerReferencePreviewProps) {
+  useModalEscape(() => onOpenChange(false), isOpen);
   const recipe = getRecipe(reference.recipeId);
   const recipeName = recipe?.nameJa ?? "";
   // Square Dough E-1: a square-pan recipe's sample is drawn on the square pan; every other recipe is the round sample, unchanged.
@@ -78,23 +81,19 @@ export function PlayerReferencePreview({
         <div
           className="reference-preview__backdrop"
           role="presentation"
+          data-modal-kind="info"
           onClick={() => onOpenChange(false)}
         >
           <div
             className="reference-preview__panel"
             role="dialog"
+            aria-modal="true"
             aria-label={`${recipeName}の見本`}
             onClick={(event) => event.stopPropagation()}
           >
             <div className="reference-preview__header">
               <h2>{recipeName} 見本</h2>
-              <button
-                type="button"
-                className="reference-preview__close"
-                onClick={() => onOpenChange(false)}
-              >
-                閉じる
-              </button>
+              <ModalCloseButton className="reference-preview__close" onClick={() => onOpenChange(false)} />
             </div>
 
             <div className={`player-reference-mini-pizza${pan === "square" ? " player-reference-mini-pizza--square" : ""}${oval ? " player-reference-mini-pizza--oval" : ""}`} aria-hidden="true">

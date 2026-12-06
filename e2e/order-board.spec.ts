@@ -107,7 +107,7 @@ test.describe("注文ボード (shop model)", () => {
     await expect(first).toHaveAttribute("data-ingredient-id", "mushroom");
     await expect(first).toHaveAttribute("data-order-need", "true");
     await first.getByRole("button", { name: "買う" }).click();
-    await page.getByRole("button", { name: "閉じる" }).click();
+    await page.getByRole("button", { name: /注文へ戻る/ }).click();
 
     // Back on the board, funghi can start now.
     await expect(card(page, "funghi")).toHaveAttribute("data-readiness", "READY");
