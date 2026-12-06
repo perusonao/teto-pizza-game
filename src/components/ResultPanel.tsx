@@ -831,7 +831,7 @@ export function ResultPanel({
         {(justDiscovered || justGotNewBest) && (
           <p className={`discovered-banner${justGotNewBest ? " discovered-banner--best" : ""}`} aria-live="polite">
             {justDiscovered
-              ? `✨ ${recipeNameJa}${"を新メニューとして開発しました！"}`
+              ? `✨ ${recipeNameJa}を新メニューとして開発しました！`
               : `\u{1F31F} NEW BEST!`}
           </p>
         )}
@@ -1739,7 +1739,7 @@ export function ResultPanel({
           aria-live="polite"
         >
           {justDiscovered
-            ? `✨ ${recipeNameJa}${"を新メニューとして開発しました！"}`
+            ? `✨ ${recipeNameJa}を新メニューとして開発しました！`
             : `\u{1F31F} NEW BEST!`}
         </p>
       )}

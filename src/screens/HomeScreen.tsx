@@ -176,7 +176,7 @@ export function HomeScreen({
             )}
             <span
               className="app-header__dex-pill"
-              aria-label={`ピザ図鑑 ${"メニュー"} ${discoveredCount} / ${totalRecipes}`}
+              aria-label={`ピザ図鑑 メニュー ${discoveredCount} / ${totalRecipes}`}
             >
               {"\u{1F451}"} メニュー {discoveredCount}/{totalRecipes}
             </span>

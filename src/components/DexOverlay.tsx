@@ -442,7 +442,7 @@ export function DexOverlay({
           <div className={`dex-overlay__progress ${isComplete ? "dex-overlay__progress--complete" : ""}`}>
             <div className="dex-overlay__progress-row">
               <p className="dex-overlay__progress-count">
-                {isComplete ? `🏆 ${total} / ${total}` : `🍕 ${"メニュー"} ${discoveredCount} / ${total}`}
+                {isComplete ? `🏆 ${total} / ${total}` : `🍕 メニュー ${discoveredCount} / ${total}`}
               </p>
               <p className="dex-overlay__progress-sub">
                 {isComplete ? "コンプリート！" : `あと${total - discoveredCount}種類！`}
