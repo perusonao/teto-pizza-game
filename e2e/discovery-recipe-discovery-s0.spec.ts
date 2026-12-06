@@ -1,48 +1,33 @@
-import { legacyProgressionUrl } from "./support/legacyProgression";
 import { expectFreeNote, freeNoteText } from "./support/hintNote";
 import { test, expect, type Page } from "@playwright/test";
-import { DISCOVERY_LADDER } from "../src/data/discoveryLadder";
 import { bakeToTarget, completeDoughStep, paintSauceRing, tapDoughPercent } from "./gestures";
 import { expectNoUndiscoveredIdentity } from "./support/antiSpoiler";
 import { startTargetlessFreeCook } from "./support/startFreeCook";
-import { materialsUpTo } from "../src/logic/catalog/testSupport/catalogDerived";
+import { shopResearchScene } from "../src/logic/testSupport/shopResearchScene";
+import { openShopScene } from "./support/shopResearchSave";
 
 /**
  * Discovery 3.0 #346 S0: player-facing 「レシピ発見」. HOME -> レシピ発見 (no Research Target) -> cooking -> ORIGINAL RESULT, on a
  * fresh save (lead CTA + supporting line) and on the Dex 25 ladder save. Chromium 390×844 and 360×800: no horizontal overflow,
  * every CTA inside the viewport, no 「フリー」 wording, no near/far / correctness wording, no hidden recipe identity.
  * HV_SCREENSHOT_DIR (optional) writes the Human Verification screenshots.
+ *
+ * Phase 5 (Q11 wave 2, E5): the shop model, where the player-facing door is HOME's 「メニュー開発」. A round with no Research Target
+ * exists only when nothing is left to research (with an entry the picker is mandatory, #900), so the save is the Vitest scene
+ * `shopResearchScene("pesto-pollo")` with pesto-pollo developed as well: every open-stage recipe is on the menu, chicken is owned.
  */
 
-const SAVE_KEY = "teto-pizza-save-v1";
 const FREE_BAKE = { start: 58, end: 78 };
-const keysBefore = (step: number) => ["margherita", ...DISCOVERY_LADDER.steps.filter((s) => s.step < step).map((s) => s.keyRecipeId)];
-
-const discovered = [...keysBefore(25), "brazilian-calabresa", "aussie", "chilean-napolitana", "grandma-pizza"];
-const materials = materialsUpTo(25);
-const SAVE = {
-  schemaVersion: 2,
-  dex: discovered.map((recipeId) => ({ recipeId, discovered: true, bestScore: 70, bestStars: 3, timesMade: 1 })),
-  pitzBalance: 999,
-  ownedIngredientIds: ["tomato-sauce", "mozzarella", "basil", ...materials],
-  missionBest: {},
-  inventory: Object.fromEntries(materials.map((m) => [m, 30])),
-  starterGrantClaimedRecipeIds: [],
-  unlockedForShopIngredientIds: materials,
-};
+const POLLO = shopResearchScene("pesto-pollo");
+const SCENE = { ...POLLO, discovered: [...POLLO.discovered, "pesto-pollo"] };
+const discovered = SCENE.discovered;
 
 // Wording the Research RESULT / Notebook must never use (recipe-attributed correctness, counts, distance, near/far).
 const ORACLE = /一致しません|不一致|正解|不正解|✕|足りない|間違|残り|あと[0-9０-９]|おしい|かなり近|別の組み合わせ|新しく入荷|[0-9０-９]+\s*[/／]\s*[0-9０-９]+|[0-9０-９]+\s*[%％]/;
 const bar = (page: Page) => page.locator(".prepare-bake-bar");
 
 async function open(page: Page) {
-  await page.goto("icons/icon-16.png");
-  await page.evaluate(([key, value]) => {
-    localStorage.clear();
-    localStorage.setItem(key, value);
-  }, [SAVE_KEY, JSON.stringify(SAVE)] as const);
-  await page.goto(legacyProgressionUrl());
-  await page.waitForSelector(".app-frame");
+  await openShopScene(page, SCENE, { stock: 30 });
 }
 
 async function shot(page: Page, name: string) {
@@ -94,31 +79,32 @@ async function cookOriginalFromPrepare(page: Page) {
 
 const OLD_WORDING = /フリークッキング|フリープレイ|オリジナルピザ完成|おしい|あと少し|かなり近|別の組み合わせ/;
 
-test("fresh HOME: レシピ発見 is the lead CTA with a short supporting line, no overflow", async ({ page }) => {
+test("fresh HOME: メニュー開発 is on HOME, inside the viewport, no overflow, no old wording", async ({ page }) => {
   await page.goto("icons/icon-16.png");
   await page.evaluate(() => localStorage.clear());
-  await page.goto(legacyProgressionUrl());
+  await page.goto("/");
   await page.waitForSelector(".app-frame");
-  const cta = page.getByRole("button", { name: /レシピ発見/ });
+  // The shop model's HOME leads with 「注文を受ける」; the discovery door is 「メニュー開発」 (no supporting line under the shop HOME).
+  await expect(page.getByRole("button", { name: /注文を受ける/ })).toBeVisible();
+  const cta = page.getByRole("button", { name: "メニュー開発", exact: true });
   await expect(cta).toBeVisible();
-  await expect(cta).toContainText("持っている食材で、新しいレシピを発見しよう");
-  await expectInViewport(page, cta, "HOME レシピ発見");
+  await expectInViewport(page, cta, "HOME メニュー開発");
   await expectNoOverflow(page, "fresh HOME");
   expect(await page.locator("body").innerText()).not.toMatch(OLD_WORDING);
   await shot(page, "s0-01-home-fresh");
 });
 
-test("HOME -> レシピ発見 -> cooking -> ORIGINAL RESULT (no Research Target)", async ({ page }) => {
+test("HOME -> メニュー開発 -> cooking -> ORIGINAL RESULT (no Research Target)", async ({ page }) => {
   test.setTimeout(300_000);
   await open(page);
-  const cta = page.getByRole("button", { name: /レシピ発見/ }).first();
+  const cta = page.getByRole("button", { name: "メニュー開発", exact: true });
   await expect(cta).toBeVisible();
   await expectNoOverflow(page, "HOME");
   expect(await page.locator("body").innerText()).not.toMatch(OLD_WORDING);
   await shot(page, "s0-02-home");
   await startTargetlessFreeCook(page); // #373: HOME 「レシピ発見」 researches when an entry is cookable; Pizza Select's is the targetless door
   await page.waitForSelector(".pizza-stage");
-  await expectFreeNote(page); // no card above the pizza; the note is the Hint sheet's first block
+  await expectFreeNote(page, "メニュー開発の試作"); // no card above the pizza; the note is the Hint sheet's first block
   expect(await freeNoteText(page)).not.toMatch(OLD_WORDING);
   await expectNoOverflow(page, "cooking");
   await shot(page, "s0-03-cooking");

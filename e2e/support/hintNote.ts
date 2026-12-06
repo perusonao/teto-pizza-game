@@ -35,12 +35,13 @@ export async function expectResearchLead(page: Page, text: string | RegExp): Pro
   return t;
 }
 
-/** Opens the sheet, asserts the Free Cooking note (title + body) is its first block, closes it. */
-export async function expectFreeNote(page: Page): Promise<void> {
+/** Opens the sheet, asserts the Free Cooking note (title + body) is its first block, closes it. The title is the round's name:
+ *  「レシピ発見の試作」 (legacy) or, under the shop model, 「メニュー開発の試作」 (Phase 5, Q11 wave 2). */
+export async function expectFreeNote(page: Page, title = "レシピ発見の試作"): Promise<void> {
   await expectNoNoteCard(page);
   const sheet = await openHint(page);
   const note = sheet.locator("[data-hint-free-note]");
-  await expect(note).toContainText("レシピ発見の試作");
+  await expect(note).toContainText(title);
   await expect(note.locator(".hint-sheet__note-line")).not.toBeEmpty(); // the step's guidance line (「好きな具をのせて「焼く！」」 on the 具材 step)
   await closeHint(page);
 }
