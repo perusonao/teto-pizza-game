@@ -1,4 +1,3 @@
-import "../test/legacyProgression";
 import { describe, expect, it } from "vitest";
 import { RECIPE_DISCOVERY_CATALOG } from "../data/discoveryCatalog";
 import { DISCOVERY_LADDER, POST_W1_APPENDED_STEPS, W1_25_DISCOVERY_LADDER } from "../data/discoveryLadder";
@@ -10,7 +9,8 @@ import { countsTowardLadder, getRecipe, participatesInLunchRush, RECIPES, type R
 import { getReferencePizza } from "../data/referencePizza";
 import { findOrderForRecipe } from "../data/orders";
 import { buildHint5Ladder, isKeyFreeHintRoles } from "../logic/discovery/hint5Ladder";
-import { selectHintTarget } from "../logic/discovery/hintTarget";
+import { discoverableHintCandidates, selectHintTarget } from "../logic/discovery/hintTarget";
+import { activeShopCatalog, catalogRecipes } from "../logic/progression/shopProgression";
 import { diffCombination } from "../logic/discovery/trialNotebookDiff";
 import { notebookView } from "../logic/discovery/trialNotebook";
 import { discoveredRecipeCount } from "../logic/discoveryLadder";
@@ -21,7 +21,8 @@ import { discoveredRecipeIds } from "./dex";
 import { hintSheetView, type DiscoveryHintState } from "./discoveryHint";
 import { resolveShopEntitlement } from "./materialEntitlement";
 import { recipeDiscoveryState, type RecipeDiscoveryInputs } from "./recipeDiscoveryState";
-import { createInitialGameState, gameReducer } from "./gameReducer";
+import { createInitialGameState, gameReducer, type GameState } from "./gameReducer";
+import { shopEverythingOwnedState, shopResearchState } from "./testSupport/shopResearch";
 import { discoveredDex } from "./testSupport/guidedRound";
 import { MID_BAKE, NOW, referencePieces, register, cook } from "./testSupport/trialNotebookFlow";
 import { discoverAll, W1_ORDER } from "../logic/testSupport/branchingFixture";
@@ -54,6 +55,16 @@ const stateAfter = (found: readonly string[], opts: { chickenBought: boolean }):
   };
 };
 const pool = (s: RecipeDiscoveryInputs) => RECIPES.filter((r) => recipeDiscoveryState(r, s) === "DISCOVERABLE").map((r) => r.id);
+/**
+ * Phase 5 (Q11 wave 2): the shop model's step-25 scene -- pesto-pollo's research state (the reputation that opens it, every other
+ * open-stage recipe developed) with `undeveloped` left undeveloped too, chicken bought or not. The pool is the shop model's
+ * (`discoverableHintCandidates`: adopted recipes of open stages).
+ */
+const shopStep25 = (undeveloped: readonly string[], opts: { chickenBought: boolean }): GameState => {
+  const s = shopResearchState(ID, { alsoUndiscovered: undeveloped });
+  return opts.chickenBought ? s : { ...s, ownedIngredientIds: s.ownedIngredientIds.filter((m) => m !== "chicken") };
+};
+const shopPool = (s: RecipeDiscoveryInputs) => discoverableHintCandidates(s).map((r) => r.id as string);
 const target = (s: RecipeDiscoveryInputs) => {
   const t = selectHintTarget(s);
   return t.kind === "TARGET" ? `TARGET:${t.recipeId}` : t.kind;
@@ -139,23 +150,22 @@ describe("No.27 ladder: step 25 unlocks chicken; steps 1..24 unchanged", () => {
 describe("No.27 step-25 pool (production functions)", () => {
   it("Case A (calabresa undiscovered, aussie found): before chicken purchase pool = calabresa only; after purchase pool = calabresa + pesto-pollo -> OPEN_POOL", () => {
     // (TQ-1D: the no-sauce aussie is a second non-credit onion-step recipe; with it undiscovered the pool is 2 already.)
-    expect(pool(stateAfter(W1_DONE, { chickenBought: false })).sort()).toEqual([AUS, CAL, CHI, GRA].sort());
-    const before = stateAfter([...W1_DONE, AUS, CHI, GRA], { chickenBought: false });
-    expect(pool(before)).toEqual([CAL]);
+    expect(shopPool(shopStep25([AUS, CAL, CHI, GRA], { chickenBought: false })).sort()).toEqual([AUS, CAL, CHI, GRA].sort());
+    const before = shopStep25([CAL], { chickenBought: false });
+    expect(shopPool(before)).toEqual([CAL]);
     expect(target(before)).toBe(`TARGET:${CAL}`);
     expect(recipeDiscoveryState(recipe as Recipe, before)).toBe("KNOWN_BUT_MISSING_MATERIAL");
-    const after = stateAfter([...W1_DONE, AUS, CHI, GRA], { chickenBought: true });
-    expect(pool(after).sort()).toEqual([CAL, ID].sort());
+    const after = shopStep25([CAL], { chickenBought: true });
+    expect(shopPool(after).sort()).toEqual([CAL, ID].sort());
     expect(target(after)).toBe("OPEN_POOL");
     expect(hintSheetView(hintState(after))).toEqual({ kind: "CHOOSE_RESEARCH" }); // #353: 2 registered entries; names no candidate
   });
 
   it("Case B (calabresa and aussie discovered): after chicken purchase pool = pesto-pollo only -> auto target", () => {
-    const found = [...W1_DONE, CAL, AUS, CHI, GRA];
-    expect(pool(stateAfter(found, { chickenBought: false }))).toEqual([]);
-    expect(target(stateAfter(found, { chickenBought: false }))).toBe("SHOP_NEW");
-    const after = stateAfter(found, { chickenBought: true });
-    expect(pool(after)).toEqual([ID]);
+    expect(shopPool(shopStep25([], { chickenBought: false }))).toEqual([]);
+    expect(target(shopStep25([], { chickenBought: false }))).toBe("SHOP_NEW");
+    const after = shopStep25([], { chickenBought: true });
+    expect(shopPool(after)).toEqual([ID]);
     expect(target(after)).toBe(`TARGET:${ID}`);
   });
 
@@ -184,13 +194,17 @@ describe("No.27 ladderCredit / Lunch Rush", () => {
   it("lunchRush is false: never in the Lunch Rush pool even discovered + owned + in stock", () => {
     expect(recipe.lunchRush).toBe(false);
     expect(participatesInLunchRush(ID)).toBe(false);
-    const all = INGREDIENTS.map((i) => i.id);
-    const pool = missionOrderRecipeIds({ dex: discoverAll(RECIPES.map((r) => r.id)), ownedIngredientIds: all, inventory: Object.fromEntries(all.map((i) => [i, 30])) });
+    // Phase 5 (Q11 wave 2): the shop model's Lunch Rush candidates are the menu -- every stage open, every material owned, every
+    // adopted recipe developed.
+    const everything = shopEverythingOwnedState();
+    const adopted = catalogRecipes(activeShopCatalog());
+    const pool = missionOrderRecipeIds({ ...everything, dex: discoveredDex(adopted.map((r) => r.id as string)) });
+    expect(adopted.map((r) => r.id as string)).toContain(ID);
     expect(pool).not.toContain(ID);
     expect(pool).not.toContain(CAL);
     expect(pool).not.toContain(AUS);
     expect(pool).not.toContain("pesto-gamberi");
-    expect(pool).toHaveLength((RECIPES as readonly Recipe[]).filter((r) => r.lunchRush !== false).length); // derived: every opted-out recipe is absent
+    expect(pool).toHaveLength((adopted as readonly Recipe[]).filter((r) => r.lunchRush !== false).length); // derived: every opted-out recipe is absent
   });
 });
 
@@ -205,6 +219,7 @@ function hintState(s: RecipeDiscoveryInputs): DiscoveryHintState {
     pitzBalance: 1000,
     discoveryHintPurchases: {},
     discoveryHintFacts: {},
+    ...(s.shop ? { shop: s.shop } : {}), // Phase 5 (Q11 wave 2): the shop model reads the reputation from here
   };
 }
 
