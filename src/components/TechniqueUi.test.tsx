@@ -1,4 +1,3 @@
-import "../test/legacyProgression";
 import "@testing-library/jest-dom/vitest";
 import { afterEach, describe, expect, it } from "vitest";
 import { cleanup, render } from "@testing-library/react";
@@ -10,6 +9,7 @@ import { RECIPE_DISCOVERY_CATALOG } from "../data/discoveryCatalog";
 import type { RecipeDiscoveryTarget } from "../logic/discovery/matcher";
 import { DEFAULT_IDENTITY_DIMENSIONS } from "../logic/discovery/signature";
 import { techniqueDexViews } from "../logic/techniques/dexView";
+import { requiredTechniquesOf } from "../logic/techniques/detection";
 import { productionTechniqueContext, type TechniqueRuntimeContext } from "../logic/techniques/runtime";
 import { W1_ORDER } from "../logic/testSupport/branchingFixture";
 import { discoveredDex } from "../state/testSupport/guidedRound";
@@ -110,7 +110,15 @@ describe("Dex: the 調理法 section", () => {
   });
 
   it("absent without any view (before the affordance opens) -- not even a heading", () => {
-    const { container } = render(<DexOverlay {...props(discoveredDex(W1_ORDER.slice(0, 5)))} techniqueViews={techniqueDexViews([], discoveredDex(W1_ORDER.slice(0, 5)))} />);
+    // Phase 5 (Q11, Issue #901): under the shop model a technique's affordance is open in Production from the first launch (the tray
+    // target needs only stage-1 materials), so "before it opens" is built with the production context minus every target that
+    // requires a technique (the reach rule stays the production one).
+    const production = productionTechniqueContext();
+    const none = { ...production, catalog: production.catalog.filter((t) => requiredTechniquesOf(t).length === 0) };
+    expect(none.catalog.length).toBeLessThan(production.catalog.length);
+    const dex = discoveredDex(W1_ORDER.slice(0, 5));
+    expect(techniqueDexViews([], dex, none)).toEqual([]);
+    const { container } = render(<DexOverlay {...props(dex)} techniqueViews={techniqueDexViews([], dex, none)} />);
     expect(container.querySelector("[data-dex-techniques]")).toBeNull();
     expect(container.textContent).not.toMatch(/調理法/);
   });

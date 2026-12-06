@@ -1,4 +1,3 @@
-import "../../test/legacyProgression";
 import { describe, expect, it } from "vitest";
 import { INGREDIENTS, STARTER_INGREDIENT_IDS } from "../../data/ingredients";
 import { FREE_COOK_RECIPE } from "../../data/freeCook";
@@ -40,10 +39,18 @@ function base(): GameState {
   return createInitialGameState([], ALL_IDS, 500, {}, [], FINITE_IDS, {});
 }
 const freeRound = () => gameReducer(base(), { type: "START_FREE_COOK" });
+/** Phase 5 (Q11, Issue #901): under the shop model a GUIDED round is a service order (the initial ORDER -> BEGIN_PREPARE); a recipe
+ *  the player picks (SELECT_RECIPE) is PRACTICE -- `practiceRound` below. */
 function guidedRound(): GameState {
   const dex = [{ recipeId: "margherita", discovered: true, bestScore: 70, bestStars: 3 as const, timesMade: 1 }];
+  const s = gameReducer(createInitialGameState(dex, ALL_IDS, 500, {}, [], FINITE_IDS, {}), { type: "BEGIN_PREPARE" });
+  if (s.roundKind !== "GUIDED" || s.phase !== "PREPARE") throw new Error(`expected a guided round, got ${s.roundKind} at ${s.phase}`);
+  return s;
+}
+function practiceRound(): GameState {
+  const dex = [{ recipeId: "margherita", discovered: true, bestScore: 70, bestStars: 3 as const, timesMade: 1 }];
   const s = gameReducer(createInitialGameState(dex, ALL_IDS, 500, {}, [], FINITE_IDS, {}), { type: "SELECT_RECIPE", recipeId: "margherita" as RecipeId });
-  if (s.roundKind !== "GUIDED") throw new Error(`expected a guided round, got ${s.roundKind}`);
+  if (s.roundKind !== "PRACTICE") throw new Error(`expected a practice round, got ${s.roundKind}`);
   return s;
 }
 function dinnerRound(): GameState {
@@ -85,6 +92,7 @@ describe("LC-R2 FREE-only eligibility (OD-1)", () => {
 
   it("guided, Lunch Rush and every other kind are not eligible; a forged flag cannot make them eligible", () => {
     expect(isLargeCatalogEligible(guidedRound())).toBe(false);
+    expect(isLargeCatalogEligible(practiceRound())).toBe(false);
     expect(isLargeCatalogEligible({ roundKind: "LUNCH_RUSH", dinner: null })).toBe(false);
     expect(isLargeCatalogEligible({ roundKind: "GUIDED", dinner: null, freeCook: true } as never)).toBe(false);
     expect(isLargeCatalogEligible({ ...freeRound(), freeCook: true, roundKind: "DINNER" } as never)).toBe(false);
@@ -99,6 +107,7 @@ describe("LC-R2 FREE-only eligibility (OD-1)", () => {
   it("resolveHand is OFF (null = keep the current paged tray) for Dinner, guided and Lunch Rush; ON for FREE", () => {
     expect(resolve({ round: dinnerRound() })).toBeNull();
     expect(resolve({ round: guidedRound() })).toBeNull();
+    expect(resolve({ round: practiceRound() })).toBeNull();
     expect(resolve({ round: { roundKind: "LUNCH_RUSH", dinner: null } })).toBeNull();
     expect(resolve({ round: freeRound() })).not.toBeNull();
   });
