@@ -3,11 +3,11 @@
  * docs/design/TETO_SHOP-GROWTH-RESTRUCTURE_PHASE0-1_DESIGN_2026-11-25.md §3.2.2.
  *
  * Every progression derivation (material entitlement, chapters, the menu, the technique affordance's "material reached")
- * goes through one `ProgressionModel`, so the reducer branches nowhere and the model is switched by one flag
- * (./progressionModelFlag.ts).
+ * goes through one `ProgressionModel`, so the reducer branches nowhere.
  *
- * - `LEGACY_PROGRESSION` only delegates to the existing functions. It writes no new logic, so its outputs are the current
- *   ones (pinned by ./progressionModel.legacyEquivalence.test.ts and ../../state/gameReducer.progressionFlagOff.test.ts).
+ * Phase 5 PR-2b (Owner K3 = (a)): the legacy model and the runtime switch are gone; `activeProgressionModel()` returns
+ * `SHOP_PROGRESSION` (the interface stays as the single seam, so HOT files are not rewritten to a direct reference).
+ *
  * - `SHOP_PROGRESSION` (Phase 2a) is the shop model: chapters from the reputation, materials from the chapters, the menu
  *   from the first menu / grants / Dex (./shopProgression.ts). Phase 5 PR-2a: bound to the production table with no fallback.
  *
@@ -15,16 +15,10 @@
  * output is unchanged; the reducer passes it automatically (`{ ...state, dex }`), startup passes `save.shopProgress`.
  */
 import { RECIPES, type Recipe, type RecipeId } from "../../data/recipes";
-import { discoveredRecipeIds, isDiscovered, type DexState } from "../../state/dex";
+import type { DexState } from "../../state/dex";
 import type { InventoryState } from "../../state/inventory";
-import {
-  creditedDiscoveredCount,
-  ingredientUnlockStep,
-  resolveShopEntitlement,
-  type ShopEntitlementResult,
-} from "../../state/materialEntitlement";
+import type { ShopEntitlementResult } from "../../state/materialEntitlement";
 import { legacyRecipeChapter } from "../../state/recipeChapters";
-import { PROGRESSION_MODEL_ID, type ProgressionModelId } from "./progressionModelFlag";
 import { REPUTATION_TABLE, isReputationTableComplete, type CompleteReputationTable } from "./reputationTable";
 import { EMPTY_SHOP_PROGRESS, type ShopProgressState } from "./shopProgress";
 import {
@@ -65,7 +59,6 @@ export interface MenuInputs {
 }
 
 export interface ProgressionModel {
-  id: ProgressionModelId;
   /** The material Shop entitlement (a union: never re-locks). Replaces direct `resolveShopEntitlement` calls. */
   resolveEntitlement(inputs: ProgressionInputs): ShopEntitlementResult;
   /** A recipe's chapter number (1-based). */
@@ -90,30 +83,11 @@ export interface ProgressionModel {
   isRecipeStageOpen(recipeId: string, inputs: MenuInputs): boolean;
 }
 
-export const LEGACY_PROGRESSION: ProgressionModel = {
-  id: "legacy",
-  resolveEntitlement: (inputs) =>
-    resolveShopEntitlement(inputs.dex, inputs.ownedIngredientIds, inputs.unlockedForShopIngredientIds),
-  chapterOf: (recipe) => legacyRecipeChapter(recipe),
-  isChapterOpen: () => true,
-  menuRecipeIds: (inputs) => discoveredRecipeIds(inputs.dex) as RecipeId[],
-  isOnMenu: (recipeId, inputs) => isDiscovered(inputs.dex, recipeId),
-  // The technique affordance's legacy rule: the material's ladder step (0 for a starter, null when no step sells it)
-  // is at or below the credited discovered count (OD-TQ1D-2).
-  isMaterialReached: (ingredientId, inputs) => {
-    const step = ingredientUnlockStep(ingredientId);
-    return step !== null && creditedDiscoveredCount(inputs.dex) >= step;
-  },
-  catalogRecipes: () => RECIPES,
-  isRecipeStageOpen: () => true,
-};
-
 /** The shop model bound to a complete table and the active catalog (./shopProgression.ts). */
 export function shopProgressionFor(table: CompleteReputationTable): ProgressionModel {
   const shopOf = (inputs: { shop?: ShopProgressState }) => inputs.shop ?? EMPTY_SHOP_PROGRESS;
   let adopted: readonly Recipe[] | null = null;
   return {
-    id: "shop",
     resolveEntitlement: (inputs) => resolveShopModelEntitlement(inputs, table, activeShopCatalog()),
     chapterOf: (recipe) => catalogChapterOf(recipe.id, activeShopCatalog()) ?? legacyRecipeChapter(recipe),
     isChapterOpen: (chapter, inputs) => chapter <= chapterForReputation(shopOf(inputs).reputation, table.chapterFloors),
@@ -151,11 +125,7 @@ export function completeReputationTable(): CompleteReputationTable {
   return PRODUCTION_REPUTATION_TABLE;
 }
 
-export function progressionModelFor(id: ProgressionModelId): ProgressionModel {
-  return id === "shop" ? SHOP_PROGRESSION : LEGACY_PROGRESSION;
-}
-
 /** The model this page load uses. */
 export function activeProgressionModel(): ProgressionModel {
-  return progressionModelFor(PROGRESSION_MODEL_ID);
+  return SHOP_PROGRESSION;
 }

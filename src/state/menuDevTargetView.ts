@@ -16,7 +16,6 @@ import { maskRecipeDescription, revealedIngredientIdsFromBoard } from "../logic/
 import { selectHintTarget, type HintEmptyKind } from "../logic/discovery/hintTarget";
 import type { ShopHintBoardView } from "../logic/progression/shopHints";
 import { researchPointBalanceOf } from "../logic/progression/shopProgress";
-import { SHOP_MODEL_ACTIVE } from "../logic/progression/shopStatus";
 import { SHOP_HINT_COPY } from "../components/ShopHintBoard";
 import {
   isValidResearchTarget,
@@ -161,7 +160,7 @@ export function menuDevConditionChips(board: ShopHintBoardView | null): MenuDevC
  * Returns `null` when not in shop-model Menu Development (`freeCook`).
  */
 export function menuDevTargetView(state: GameState): MenuDevTargetView | null {
-  if (!SHOP_MODEL_ACTIVE || !state.freeCook) return null;
+  if (!state.freeCook) return null;
 
   const researchPointBalance = researchPointBalanceOf(state.shop);
   const cookableResearchIds = new Set(researchableEntryIds(state));

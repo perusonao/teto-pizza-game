@@ -1,6 +1,5 @@
 import { getIngredient } from "../data/ingredients";
 import { getRecipe, type RecipeId } from "../data/recipes";
-import { activeProgressionModel } from "../logic/progression/progressionModel";
 import type { ShopProgressState } from "../logic/progression/shopProgress";
 import { stageTitle } from "../logic/progression/shopStageView";
 import type { QualityStars } from "../logic/scoring";
@@ -160,7 +159,6 @@ export function dinnerLockedProgressView(
   const chapters = buildRecipeChapters();
   if (chapters.length === 0) return null;
   const countDex = menuCountableDex(dex, shop);
-  const isShop = activeProgressionModel().id === "shop";
   // Focus on the first stage/chapter that still has undeveloped menus (in shop mode all DM-A / DM-B targets sit in stage 1 見習い).
   const targetChapter =
     chapters.find((ch) => {
@@ -172,7 +170,7 @@ export function dinnerLockedProgressView(
   const progressPercent = progress.total > 0 ? Math.min(100, Math.round((progress.discovered / progress.total) * 100)) : 0;
 
   return {
-    stageTitleJa: isShop ? stageTitle(targetChapter.chapter) : targetChapter.titleJa,
+    stageTitleJa: stageTitle(targetChapter.chapter),
     developedCount: progress.discovered,
     stageTotal: progress.total,
     stageRemaining,

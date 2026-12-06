@@ -676,7 +676,7 @@ type ResearchViewInputs = MenuInputs & Pick<DiscoveryHintState, "ownedIngredient
 
 function activeResearchEntries(state: ResearchViewInputs, model = activeProgressionModel()): readonly ResearchEntry[] {
   const { entries } = deriveResearchEntries(state, undefined, model.catalogRecipes());
-  return model.id === "shop" ? entries.filter((entry) => model.isRecipeStageOpen(entry.recipeId, state)) : entries;
+  return entries.filter((entry) => model.isRecipeStageOpen(entry.recipeId, state));
 }
 
 function viewOf(entry: ResearchEntry, stored: readonly string[]): ResearchEntryView {

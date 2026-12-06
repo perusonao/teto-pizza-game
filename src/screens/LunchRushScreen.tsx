@@ -8,7 +8,6 @@ import {
 } from "../components/weeklyRanking";
 import { WeeklyRankingBody } from "../components/WeeklyRankingBody";
 import { pickLunchRushDialoguePair } from "../data/lunchRushDialogue";
-import { shopCopy } from "../logic/progression/shopCopy";
 
 export type LunchRushStartBlockReason = "locked" | "no-cookable" | null;
 
@@ -69,8 +68,8 @@ export function LunchRushScreen({
 
   const blockedMessage =
     blockReason === "locked"
-      ? `\u{1F512} ${shopCopy("まず1枚ピザを発見しよう", "まずメニューを1品開発しよう")}`
-      : `\u{1F6D2} 作れるレシピがありません（${shopCopy("お店", "市場")}で材料を補充してから挑戦しよう）`;
+      ? `\u{1F512} まずメニューを1品開発しよう`
+      : `\u{1F6D2} 作れるレシピがありません（市場で材料を補充してから挑戦しよう）`;
 
   return (
     <div className="lunch-rush-screen" data-testid="lunch-rush-screen">

@@ -68,12 +68,11 @@ export function dexDiscoveredCount(dex: DexState): number {
 }
 
 /**
- * B案 Phase 3b: the Dex the menu-development counts read. Legacy: `dex` itself. Shop: a recipe identified before its stage opened
+ * B案 Phase 3b: the Dex the menu-development counts read. A recipe identified before its stage opened
  * (判明, waiting off the menu) is left out, so 「開発 x/60」 and each stage's 「x/12」 count the recipes on the menu only.
  */
 export function menuCountableDex(dex: DexState, shop?: ShopProgressState): DexState {
   const model = activeProgressionModel();
-  if (model.id !== "shop") return dex;
   const kept = dex.filter((e) => !e.discovered || model.isRecipeStageOpen(e.recipeId, { dex, shop }));
   return kept.length === dex.length ? dex : kept;
 }

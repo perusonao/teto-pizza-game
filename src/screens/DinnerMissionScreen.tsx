@@ -1,5 +1,4 @@
 import { useState } from "react";
-import { shopCopy } from "../logic/progression/shopCopy";
 import type { ShopProgressState } from "../logic/progression/shopProgress";
 import type { QualityStars } from "../logic/scoring";
 import { DINNER_MISSIONS, type DinnerMenuMembership, type DinnerMissionDefinition } from "../mission/dinner/dinnerMission";
@@ -103,8 +102,8 @@ export function DinnerMissionScreen({
 function DinnerMissionCard({ card, onOpen }: { card: DinnerMissionCardView; onOpen: () => void }) {
   if (!card.unlocked) {
     const progress = dinnerLockedCardProgress(card);
-    const unit = shopCopy("種類", "品");
-    const completedLabel = shopCopy("発見済み", "メニュー入り");
+    const unit = "品";
+    const completedLabel = "メニュー入り";
     return (
       <div className="dinner-mission-card dinner-mission-card--locked" aria-disabled="true">
         <div className="dinner-mission-card__head">
@@ -121,10 +120,7 @@ function DinnerMissionCard({ card, onOpen }: { card: DinnerMissionCardView; onOp
           <div className="dinner-mission-card__spec-row dinner-mission-card__spec-row--lock">
             <span className="dinner-mission-card__spec-label dinner-mission-card__spec-label--lock">解放条件</span>
             <span className="dinner-mission-card__lock">
-              {shopCopy(
-                `あと${card.undiscoveredCount}種類のピザを発見すると解放`,
-                `あと${card.undiscoveredCount}品メニュー開発すると解放`,
-              )}
+              {`あと${card.undiscoveredCount}品メニュー開発すると解放`}
             </span>
           </div>
         </div>
@@ -171,9 +167,9 @@ function DinnerMissionCard({ card, onOpen }: { card: DinnerMissionCardView; onOp
 }
 
 function DinnerLockedProgressPanel({ progress }: { progress: DinnerLockedProgressView }) {
-  const unit = shopCopy("種類", "品");
-  const heading = shopCopy("レシピ発見の進み具合", "メニュー開発の進み具合");
-  const stageCaption = shopCopy(`${progress.stageTitleJa}の進捗`, `${progress.stageTitleJa}のメニュー`);
+  const unit = "品";
+  const heading = "メニュー開発の進み具合";
+  const stageCaption = `${progress.stageTitleJa}のメニュー`;
   const { nextUnlock } = progress;
 
   return (
@@ -242,7 +238,7 @@ function DinnerLockedProgressPanel({ progress }: { progress: DinnerLockedProgres
         <div className="dinner-preview-card__content">
           <p className="dinner-preview-card__title">次の解放：{nextUnlock.titleJa}</p>
           <p className="dinner-preview-card__desc">
-            対象のピザを{shopCopy("発見", "メニュー開発")}すると解放！
+            対象のピザを{"メニュー開発"}すると解放！
             <br />
             時間内に {nextUnlock.totalTargets} 種類を完成させよう
           </p>
@@ -257,7 +253,7 @@ function DinnerLockedProgressPanel({ progress }: { progress: DinnerLockedProgres
         {progress.stageRemaining > 0 ? (
           <>
             <span aria-hidden="true">{"\u{1F355}"}</span> {progress.stageTitleJa}
-            {shopCopy("コンプリート", "メニュー完成")}まであと
+            {"メニュー完成"}まであと
             <strong>
               {progress.stageRemaining}
               {unit}
@@ -266,7 +262,7 @@ function DinnerLockedProgressPanel({ progress }: { progress: DinnerLockedProgres
           </>
         ) : (
           <>
-            <span aria-hidden="true">{"\u{1F355}"}</span> 新しいピザの{shopCopy("発見", "メニュー開発")}に挑戦しよう！
+            <span aria-hidden="true">{"\u{1F355}"}</span> 新しいピザの{"メニュー開発"}に挑戦しよう！
           </>
         )}
       </p>

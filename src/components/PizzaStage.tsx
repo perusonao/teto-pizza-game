@@ -42,7 +42,6 @@ import { SauceDispenseController } from "../logic/sauceDispenseController";
 import { SquareDoughLayer } from "./SquareDoughLayer";
 import { useDough2Shaping } from "./dough2/useDough2Shaping";
 import { Dough2Layer } from "./dough2/Dough2Layer";
-import { DOUGH2_ACTIVE } from "../logic/dough2/dough2Flag";
 import { dough2OutlineFor } from "../logic/dough2/dough2Session";
 import { outlinePath, outlinePolygonCss } from "../logic/dough2/doughModel";
 import type { SquareDough } from "../logic/pan/squareDough";
@@ -396,7 +395,7 @@ export function PizzaStage({
   const isDoughStep = makingStep === "DOUGH";
   // Dough Shaping 2.0 (docs/design/TETO_DOUGH-SHAPING-2.0_DESIGN.md): the shop model's DOUGH step is the press / spread / gather dough
   // (./dough2/useDough2Shaping.ts), round and square alike (Q1). The legacy model keeps the radial stretch below and SquareDoughLayer.
-  const dough2Enabled = DOUGH2_ACTIVE && isDoughStep && showDoughShape && (!squarePan || squareDough !== undefined);
+  const dough2Enabled = isDoughStep && showDoughShape && (!squarePan || squareDough !== undefined);
   const dough2 = useDough2Shaping({
     enabled: dough2Enabled,
     walls: squarePan ? "square" : "round",

@@ -14,7 +14,6 @@ import { getRecipe, type RecipeId } from "../data/recipes";
 import { isDoughKind, type DoughKind } from "../logic/dough/doughKind";
 import { DOUGH_SHAPE_POINTS, type DoughShape } from "../logic/doughShape";
 import { SQUARE_DOUGH_GRID, type SquareDough } from "../logic/pan/squareDough";
-import { progressionModelId, type ProgressionModelId } from "../logic/progression/progressionModelFlag";
 import { SAVE_ID_PATTERN } from "./saveIdGrammar";
 import type { PanId, PizzaState, PlacedTopping, SauceDeposit, SauceOrigin } from "./pizzaState";
 
@@ -78,9 +77,12 @@ interface PendingRoundFields {
   settled?: PendingRoundSummary;
 }
 
+/** The model a journal was written under. Only `"shop"` is written now; `"legacy"` is read so an old journal is held, not lost. */
+export type JournalOriginMode = "legacy" | "shop";
+
 type PendingRoundFormat =
   | { v: 1; originMode?: never }
-  | { v: typeof PENDING_ROUND_VERSION; originMode: ProgressionModelId };
+  | { v: typeof PENDING_ROUND_VERSION; originMode: JournalOriginMode };
 
 /** Older readers hold v2 journals, so they cannot replay a shop round without its origin rules. */
 export type PendingRound = PendingRoundFields & PendingRoundFormat;
@@ -157,7 +159,7 @@ export function buildPendingRound(source: JournalSource, roundId: string, bakeVa
   const freeCook = source.roundKind === "FREE_COOK";
   return {
     v: PENDING_ROUND_VERSION,
-    originMode: progressionModelId(),
+    originMode: "shop",
     id: roundId,
     status: "pending",
     kind: freeCook ? "FREE_COOK" : "GUIDED",
@@ -375,9 +377,8 @@ export function readStoredPendingRound(raw: unknown): StoredPendingRound {
   // round baked under the legacy model (a v1 journal, which has no origin, or a v2 `originMode: "legacy"` one) and still
   // pending is not settled by a shop page. It is held as `unresolvable` -- the stored text is kept byte for byte, it blocks a new
   // journal, and the player can remove it through the existing discard (./heldJournalDiscard.ts). A `settled` journal (only a
-  // notice left to acknowledge) reads as before. The legacy model itself (Preview / DEV and the legacy-fixed suites, until
-  // Phase 5 PR-2b) still settles its own journals.
-  if (raw.status === "pending" && (format.originMode ?? "legacy") === "legacy" && progressionModelId() === "shop") {
+  // notice left to acknowledge) reads as before. (PR-2b: the legacy model is gone, so this no longer depends on the page's model.)
+  if (raw.status === "pending" && (format.originMode ?? "legacy") === "legacy") {
     return { kind: "held", reason: "unresolvable" };
   }
   return {
