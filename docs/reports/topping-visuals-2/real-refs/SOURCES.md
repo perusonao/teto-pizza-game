@@ -172,3 +172,29 @@ Saved under `docs/reports/screenshots/topping-visuals-2/cycle17-meat-lovers/`:
    - Author: Carlos Gracia
    - License: [CC BY 2.0 Generic](https://creativecommons.org/licenses/by/2.0/)
    - Stored resolution: 960×638 JPEG (Wikimedia thumbnail of original 4288×2848)
+
+## Cycle 19: オージーピザ (`aussie`)
+
+Saved under `docs/reports/screenshots/topping-visuals-2/cycle19-aussie/`:
+
+1. **`real-aussie-pizza-classic.jpg`**
+   - Subject: Whole round Australian-style Aussie pizza served on a metal tray with crispy bacon, melted cheese, sliced onions, and baked egg. Used as the primary real-world overall composition and multi-topping balance reference for `aussie`.
+   - Source: [Wikimedia Commons — File:Aussie pizza.jpg](https://commons.wikimedia.org/wiki/File:Aussie_pizza.jpg)
+   - Author: Finbar.concaig
+   - License: [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)
+   - Stored resolution: 960×1280 JPEG (Wikimedia thumbnail of original 3024×4032)
+
+2. **`real-aussie-pizza-closeup.jpg`**
+   - Subject: Close-up of an Australian-style Aussie pizza highlighting crisp curled bacon pieces, melted mozzarella, sliced onions with caramelized edges, and baked egg over golden crust. Used as the texture, color, and onion/bacon/cheese interaction reference for `aussie`.
+   - Source: [Wikimedia Commons — File:Aussie pizza 2 (cropped).jpg](https://commons.wikimedia.org/wiki/File:Aussie_pizza_2_%28cropped%29.jpg)
+   - Author: Finbar.concaig
+   - License: [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)
+   - Stored resolution: 960×684 JPEG (Wikimedia thumbnail of original 3024×2155)
+
+3. **`real-egg-bacon-cheese-base.jpg`**
+   - Subject: Top-down no-sauce (cheese-base) baked pizza topped with melted mozzarella, crispy dark-browned bacon pieces, and cracked sunny-side-up eggs with opaque set whites and vivid orange-yellow yolks. Used as the primary top-down egg-to-bacon proportion and no-sauce contrast reference for `aussie`.
+   - Source: [Wikimedia Commons — File:DelishPlan - Breakfast Pizza (28906720516).jpg](https://commons.wikimedia.org/wiki/File:DelishPlan_-_Breakfast_Pizza_%2828906720516%29.jpg)
+   - Author: Sharon Chen
+   - License: [CC BY 2.0 Generic](https://creativecommons.org/licenses/by/2.0/)
+   - Stored resolution: 960×1446 JPEG (Wikimedia thumbnail of original 1328×2000)
+
