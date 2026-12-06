@@ -85,7 +85,10 @@ import { buildDragCutPath, buildTracedCutLine } from "../logic/cut/trace";
 import { requiredCutCount } from "../logic/cut/evaluation";
 import type { CutState } from "../logic/cut/state";
 import { computeGuideOpacity } from "../logic/bakeGuideFade";
+import { BLACK_OLIVE_GLYPH_DIAMETER_RATIO } from "./placedVisuals/blackOliveRingsData";
 import { ANCHOVY_GLYPH_DIAMETER_RATIO, ANCHOVY_ROTATION_RANGE_DEGREES } from "./placedVisuals/anchovyFilletsData";
+import { CHERRY_TOMATO_GLYPH_DIAMETER_RATIO, CHERRY_TOMATO_ROTATION_RANGE_DEGREES } from "./placedVisuals/cherryTomatoHalvesData";
+import { TUNA_GLYPH_DIAMETER_RATIO, TUNA_ROTATION_RANGE_DEGREES } from "./placedVisuals/tunaFlakesData";
 import { SAUSAGE_GLYPH_DIAMETER_RATIO } from "./placedVisuals/sausagePlacedData";
 import { CORN_GLYPH_DIAMETER_RATIO } from "./placedVisuals/cornKernelsData";
 import { ONION_GLYPH_DIAMETER_RATIO, ONION_ROTATION_RANGE_DEGREES } from "./placedVisuals/onionSlicesData";
@@ -110,6 +113,9 @@ const DOUGH_SCALED_GLYPHS: ReadonlyMap<string, number> = new Map([
   ["ham", HAM_GLYPH_DIAMETER_RATIO],
   ["corn", CORN_GLYPH_DIAMETER_RATIO],
   ["anchovy", ANCHOVY_GLYPH_DIAMETER_RATIO],
+  ["cherry-tomato", CHERRY_TOMATO_GLYPH_DIAMETER_RATIO],
+  ["tuna", TUNA_GLYPH_DIAMETER_RATIO],
+  ["black-olive", BLACK_OLIVE_GLYPH_DIAMETER_RATIO],
   ["eggplant", 0.2 * (64 / 42.4)], // The larger slice (with outline) spans 42.4 viewBox units.
 ]);
 
@@ -1619,6 +1625,12 @@ export function PizzaStage({
               ...(ingredient.id === "anchovy" ? {
                 "--anchovy-rotation": `${stablePieceRotation(t.ingredientId, t.x, t.y, ANCHOVY_ROTATION_RANGE_DEGREES)}deg`,
               } : {}),
+              ...(ingredient.id === "cherry-tomato" ? {
+                "--cherry-tomato-rotation": `${stablePieceRotation(t.ingredientId, t.x, t.y, CHERRY_TOMATO_ROTATION_RANGE_DEGREES)}deg`,
+              } : {}),
+              ...(ingredient.id === "tuna" ? {
+                "--tuna-rotation": `${stablePieceRotation(t.ingredientId, t.x, t.y, TUNA_ROTATION_RANGE_DEGREES)}deg`,
+              } : {}),
               "--piece-rank-scale": rankScale,
               ...(phaseScale === 1 ? {} : { "--piece-phase-scale": phaseScale }),
             } as CSSProperties}
@@ -1644,7 +1656,9 @@ export function PizzaStage({
                     ingredient.id === "onion" ||
                     ingredient.id === "ham" ||
                     ingredient.id === "corn" ||
-                    ingredient.id === "anchovy"
+                    ingredient.id === "anchovy" ||
+                    ingredient.id === "cherry-tomato" ||
+                    ingredient.id === "tuna"
                       ? bakeHeat
                       : undefined
                   }

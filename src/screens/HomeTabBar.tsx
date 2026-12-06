@@ -1,27 +1,46 @@
+import type { HomeTab } from "../state/appNavigation";
+
 /**
- * Phase 4 UI P5 (Q5(a), Owner 2026-12-01): HOME's bottom tab bar under the shop model -- ホーム／通知／仕入れ／設定.
- * ホーム is where the player already is (marked current, tapping it scrolls HOME back to the top). 通知 is the changelog
- * (更新情報; no unread mark, Owner 確認事項 C). 仕入れ opens the same Shop as the 2x2 action (材料 is reached from inside it).
- * 設定 replaces the header's ⚙️ (Owner 確認事項 A). HOME only: no other screen renders it. Legacy HOME does not use it (Q12).
+ * Phase 4 UI P5 (Q5(a), Owner 2026-12-01) + Issue #1038: bottom tab bar under the shop model --
+ * ホーム／通知／市場／設定. Each tab switches to its own full screen (not a modal overlay) and
+ * marks the active screen via `home-tab-bar__tab--current` + `aria-current="page"`.
  */
 interface HomeTabBarProps {
+  activeTab?: HomeTab;
   onHome: () => void;
   onOpenChangelog?: () => void;
   onOpenShop: () => void;
   onOpenSettings: () => void;
 }
 
-export function HomeTabBar({ onHome, onOpenChangelog, onOpenShop, onOpenSettings }: HomeTabBarProps) {
+export function HomeTabBar({
+  activeTab = "HOME",
+  onHome,
+  onOpenChangelog,
+  onOpenShop,
+  onOpenSettings,
+}: HomeTabBarProps) {
   return (
-    <nav className="home-tab-bar" aria-label="ホームのタブ" data-testid="home-tab-bar">
-      <button type="button" className="home-tab-bar__tab home-tab-bar__tab--current" aria-current="page" onClick={onHome}>
+    <nav className="home-tab-bar" aria-label="ホームのタブ" data-testid="home-tab-bar" data-active-tab={activeTab}>
+      <button
+        type="button"
+        className={`home-tab-bar__tab${activeTab === "HOME" ? " home-tab-bar__tab--current" : ""}`}
+        aria-current={activeTab === "HOME" ? "page" : undefined}
+        onClick={onHome}
+      >
         <span className="home-tab-bar__icon" aria-hidden="true">
           {"\u{1F3E0}"}
         </span>
         <span className="home-tab-bar__label">ホーム</span>
       </button>
       {onOpenChangelog && (
-        <button type="button" className="home-tab-bar__tab" aria-label="通知（更新情報）" onClick={onOpenChangelog}>
+        <button
+          type="button"
+          className={`home-tab-bar__tab${activeTab === "CHANGELOG" ? " home-tab-bar__tab--current" : ""}`}
+          aria-label="通知（更新情報）"
+          aria-current={activeTab === "CHANGELOG" ? "page" : undefined}
+          onClick={onOpenChangelog}
+        >
           <span className="home-tab-bar__icon" aria-hidden="true">
             {"\u{1F514}"}
           </span>
@@ -30,7 +49,13 @@ export function HomeTabBar({ onHome, onOpenChangelog, onOpenShop, onOpenSettings
           </span>
         </button>
       )}
-      <button type="button" className="home-tab-bar__tab" aria-label="市場" onClick={onOpenShop}>
+      <button
+        type="button"
+        className={`home-tab-bar__tab${activeTab === "SHOP" ? " home-tab-bar__tab--current" : ""}`}
+        aria-label="市場"
+        aria-current={activeTab === "SHOP" ? "page" : undefined}
+        onClick={onOpenShop}
+      >
         <span className="home-tab-bar__icon" aria-hidden="true">
           {"\u{1F6CD}\u{FE0F}"}
         </span>
@@ -38,7 +63,13 @@ export function HomeTabBar({ onHome, onOpenChangelog, onOpenShop, onOpenSettings
           市場
         </span>
       </button>
-      <button type="button" className="home-tab-bar__tab" aria-label="設定" onClick={onOpenSettings}>
+      <button
+        type="button"
+        className={`home-tab-bar__tab${activeTab === "SETTINGS" ? " home-tab-bar__tab--current" : ""}`}
+        aria-label="設定"
+        aria-current={activeTab === "SETTINGS" ? "page" : undefined}
+        onClick={onOpenSettings}
+      >
         <span className="home-tab-bar__icon" aria-hidden="true">
           {"\u{2699}\u{FE0F}"}
         </span>

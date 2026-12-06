@@ -2,6 +2,8 @@ import { useCallback, useEffect, useState } from "react";
 import { getWeeklyLeaderboard, type GetWeeklyLeaderboardResult } from "../firebase";
 import type { JstWeekRange } from "../shared/lunchRushPeriodIds";
 import { formatAchievedAt } from "../shared/formatAchievedAt";
+import { isBackdropTap, useModalEscape } from "./modalDismiss";
+import { ModalCloseButton } from "./ModalSheet";
 
 interface WeeklyRankingOverlayProps {
   onClose: () => void;
@@ -64,6 +66,7 @@ function formatScore(score: number): string {
  * stay visually in front of it.
  */
 export function WeeklyRankingOverlay({ onClose }: WeeklyRankingOverlayProps) {
+  useModalEscape(onClose);
   const [state, setState] = useState<LoadState>({ phase: "loading" });
 
   // The initial fetch: the effect itself never calls setState synchronously (the mount-time
@@ -86,13 +89,17 @@ export function WeeklyRankingOverlay({ onClose }: WeeklyRankingOverlayProps) {
   const result = state.phase === "loaded" ? state.result : null;
 
   return (
-    <div className="dex-overlay ranking-overlay">
-      <div className="dex-overlay__panel ranking-overlay__panel">
+    <div
+      className="dex-overlay ranking-overlay"
+      data-modal-kind="info"
+      onClick={(event) => {
+        if (isBackdropTap(event)) onClose();
+      }}
+    >
+      <div className="dex-overlay__panel ranking-overlay__panel" role="dialog" aria-modal="true" aria-label="週間ランキング">
         <div className="dex-overlay__header">
           <h2>{"\u{1F3C6}"} 週間ランキング</h2>
-          <button type="button" className="dex-overlay__close" onClick={onClose}>
-            閉じる
-          </button>
+          <ModalCloseButton className="dex-overlay__close dex-overlay__close--tap44" onClick={onClose} />
         </div>
 
         <div className="dex-overlay__body ranking-overlay__body">

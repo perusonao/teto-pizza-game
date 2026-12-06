@@ -77,14 +77,18 @@ describe("HOME Global Overlay shell sizing (Dex/Shop/Inventory share one rule)",
     expect(panel.querySelector(".dex-overlay__body > .dex-overlay__chapter > .dex-overlay__list")).toBeInTheDocument();
   });
 
-  it("Shop overlay panel uses the same shared shell as Dex", async () => {
+  it("Shop screen uses the tabbed screen shell: fixed header + scrollable body + bottom tab bar", async () => {
     const user = userEvent.setup();
     render(<App />);
     await openShopFromHome(user);
-    const panel = document.querySelector<HTMLElement>(".dex-overlay__panel")!;
+    const panel = document.querySelector<HTMLElement>(".shop-overlay__panel")!;
     expect(panel).toBeInTheDocument();
-    expect(panel).toHaveClass("shop-overlay__panel");
-    expectPanelShellShape(panel);
+    expect(panel).toHaveClass("tab-screen");
+    const children = Array.from(panel.children);
+    expect(children).toHaveLength(3);
+    expect(children[0]).toHaveClass("dex-overlay__header");
+    expect(children[1]).toHaveClass("dex-overlay__body");
+    expect(children[2]).toHaveClass("home-tab-bar");
     expect(panel.querySelector(":scope > .shop-overlay__list")).not.toBeInTheDocument();
   });
 

@@ -13,6 +13,8 @@ import { remainingStock, type InventoryState } from "../state/inventory";
 import { ingredientCollectionCount } from "../state/materialEntitlement";
 import { IngredientGlyph } from "./IngredientGlyph";
 import { FamilyTag } from "./FamilyTag";
+import { isBackdropTap, useModalEscape } from "./modalDismiss";
+import { ModalCloseButton } from "./ModalSheet";
 import { ShelfTabs } from "./ShelfTabs";
 
 /**
@@ -42,6 +44,7 @@ interface InventoryOverlayProps {
 }
 
 export function InventoryOverlay({ ownedIngredientIds, inventory, onClose }: InventoryOverlayProps) {
+  useModalEscape(onClose);
   const [selection, setSelection] = useState<ShelfSelection>(SELECTION_ALL);
 
   const owned = INGREDIENTS.filter((ingredient) => ownedIngredientIds.includes(ingredient.id));
@@ -53,13 +56,17 @@ export function InventoryOverlay({ ownedIngredientIds, inventory, onClose }: Inv
   const visible = owned.filter((ingredient) => shownIds.has(ingredient.id));
 
   return (
-    <div className="dex-overlay">
-      <div className="dex-overlay__panel inventory-overlay__panel">
+    <div
+      className="dex-overlay"
+      data-modal-kind="info"
+      onClick={(event) => {
+        if (isBackdropTap(event)) onClose();
+      }}
+    >
+      <div className="dex-overlay__panel inventory-overlay__panel" role="dialog" aria-modal="true" aria-label="在庫">
         <div className="dex-overlay__header">
           <h2>{"\u{1F9FA}"} 在庫</h2>
-          <button type="button" className="dex-overlay__close" onClick={onClose}>
-            閉じる
-          </button>
+          <ModalCloseButton className="dex-overlay__close dex-overlay__close--tap44" onClick={onClose} />
         </div>
 
         <div className="dex-overlay__body inventory-overlay__body">

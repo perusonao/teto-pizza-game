@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import type { ShopReputationStatus } from "../logic/progression/shopStatus";
 import { shopCopy } from "../logic/progression/shopCopy";
 import { INGREDIENTS, type Ingredient } from "../data/ingredients";
@@ -25,6 +25,8 @@ import {
 } from "../logic/materialShop";
 import { IngredientGlyph } from "./IngredientGlyph";
 import { FamilyTag } from "./FamilyTag";
+import { isBackdropTap, useModalEscape } from "./modalDismiss";
+import { ModalCloseButton } from "./ModalSheet";
 import { ShelfTabs } from "./ShelfTabs";
 import { ShopLockedSection } from "./ShopLockedSection";
 
@@ -51,6 +53,14 @@ interface ShopOverlayProps {
   highlightIngredientIds?: readonly string[];
   /** Phase 4 UI P5 (Q5(a)): 仕入れ＝ショップ＋材料. Opens the owned-materials list; closing it returns here. Absent: no button. */
   onOpenInventory?: () => void;
+  /** Issue #1038: `"screen"` renders a full tabbed screen with `tabBar`; `"modal"` (default) keeps the legacy overlay sheet. */
+  variant?: "modal" | "screen";
+  /** Issue #1038: bottom tab bar shown when `variant="screen"`. */
+  tabBar?: ReactNode;
+  /** Issue #1038: explicit return CTA in the header when opened from a sub-screen (e.g. Order Board or Dex). */
+  backAction?: { label: string; onBack: () => void } | null;
+  /** Issue #1038: hides the background screen from the accessibility tree while a modal overlay is open above it. */
+  ariaHidden?: boolean;
 }
 
 /**
@@ -137,7 +147,12 @@ export function ShopOverlay({
   shopStatus = null,
   highlightIngredientIds = [],
   onOpenInventory,
+  variant = "modal",
+  tabBar = null,
+  backAction = null,
+  ariaHidden = false,
 }: ShopOverlayProps) {
+  useModalEscape(onClose, variant === "modal");
   const highlighted = new Set(highlightIngredientIds);
   const baseRows = shopRows(ownedIngredientIds, unlockedForShopIngredientIds);
   // 注文ボード: the order's missing materials first (in the order the order lists them), then everything else as before.
@@ -202,18 +217,9 @@ export function ShopOverlay({
       ? ownedIngredientIds.includes(feedback.ingredientId)
       : (inventory[feedback.ingredientId] ?? 0) > feedback.stockBefore);
 
-  return (
-    <div className="dex-overlay">
-      <div className="dex-overlay__panel shop-overlay__panel">
-        <div className="dex-overlay__header">
-          <h2>{"\u{1F6D2}"} 市場</h2>
-          <button type="button" className="dex-overlay__close dex-overlay__close--tap44" onClick={onClose}>
-            閉じる
-          </button>
-        </div>
-
-        <div className="dex-overlay__body shop-overlay__body">
-          <div className="shop-overlay__top-row">
+  const bodyContent = (
+    <>
+      <div className="shop-overlay__top-row">
             <p className="shop-overlay__balance">
               {"\u{1FA99}"} {pitzBalance} Pitz
             </p>
@@ -367,7 +373,49 @@ export function ShopOverlay({
           )}
 
           <ShopLockedSection count={lockedCount} />
+    </>
+  );
+
+  if (variant === "screen") {
+    return (
+      <div
+        className="tab-screen shop-screen shop-overlay__panel"
+        data-testid="shop-screen"
+        aria-hidden={ariaHidden || undefined}
+      >
+        <header className={`tab-screen__header dex-overlay__header${backAction ? " tab-screen__header--with-back" : ""}`}>
+          {backAction && (
+            <button
+              type="button"
+              className="tab-screen__back"
+              data-testid="shop-return-button"
+              onClick={backAction.onBack}
+            >
+              {"\u2190"} {backAction.label}
+            </button>
+          )}
+          <h1 className="tab-screen__title">{"\u{1F6D2}"} 市場</h1>
+        </header>
+        <div className="tab-screen__body dex-overlay__body shop-overlay__body">{bodyContent}</div>
+        {tabBar}
+      </div>
+    );
+  }
+
+  return (
+    <div
+      className="dex-overlay"
+      data-modal-kind="info"
+      onClick={(event) => {
+        if (isBackdropTap(event)) onClose();
+      }}
+    >
+      <div className="dex-overlay__panel shop-overlay__panel" role="dialog" aria-modal="true" aria-label="市場">
+        <div className="dex-overlay__header">
+          <h2>{"\u{1F6D2}"} 市場</h2>
+          <ModalCloseButton className="dex-overlay__close dex-overlay__close--tap44" onClick={onClose} />
         </div>
+        <div className="dex-overlay__body shop-overlay__body">{bodyContent}</div>
       </div>
     </div>
   );

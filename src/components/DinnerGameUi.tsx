@@ -298,7 +298,7 @@ export function DinnerResultOverlay({
 /** HOME during a PLAYING run (replaces `window.confirm`). */
 export function DinnerAbandonDialog({ onContinue, onQuit }: { onContinue: () => void; onQuit: () => void }) {
   return (
-    <div className="mission-overlay" role="alertdialog" aria-modal="true" aria-labelledby="dinner-abandon-title">
+    <div className="mission-overlay" role="alertdialog" aria-modal="true" aria-labelledby="dinner-abandon-title" data-modal-kind="confirm">
       <div className="mission-overlay__panel dinner-abandon">
         <h2 id="dinner-abandon-title" className="mission-overlay__title">
           特別注文をやめますか？

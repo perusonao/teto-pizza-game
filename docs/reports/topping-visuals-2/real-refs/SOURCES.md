@@ -98,4 +98,55 @@ Saved under `docs/reports/screenshots/topping-visuals-2/cycle13-napoli/`:
    - License: [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)
    - Stored resolution: 720×577 JPEG
 
+## Cycle 14: トンノ・エ・チポッラ (`tonno-e-cipolla`)
+
+Saved under `docs/reports/screenshots/topping-visuals-2/cycle14-tonno-e-cipolla/`:
+
+1. **`real-tonno-cipolla-topdown.jpg`**
+   - Subject: Top-down whole round Pizza Tonno e Cipolla (Restaurant Roma, Berlin-Heiligensee) with tomato sauce, melted mozzarella, generous clusters of flaked oil-packed tuna (warm tan-brown fibrous shreds and bite-sized chunks with toasted crispy tips), and translucent baked white onion rings/arcs. Used as the primary real-world proportion / color / balance reference for `tonno-e-cipolla` (`tuna` and `onion`).
+   - Source: [Wikimedia Commons — File:20190408 180744 Pizza Tonno, Restaurant Roma in Berlin-Heiligensee anagoria.jpg](https://commons.wikimedia.org/wiki/File:20190408_180744_Pizza_Tonno,_Restaurant_Roma_in_Berlin-Heiligensee_anagoria.jpg)
+   - Author: Anagoria
+   - License: [CC BY 3.0 Unported](https://creativecommons.org/licenses/by/3.0/)
+   - Stored resolution: 960×960 JPEG (Wikimedia thumbnail of original 4500×4500)
+
+2. **`real-tonno-cipolla-neapolitan.jpg`**
+   - Subject: Neapolitan-style Pizza Tonno e Cipolla (cut into slices) with rich tomato sauce, melted mozzarella pools, broken pale-tan/pinkish-beige tuna chunks with flaky grain, and softened sliced onion arcs. Used as the supplementary real-world Neapolitan dough/sauce/cheese contrast and post-cut balance reference for `tonno-e-cipolla`.
+   - Source: [Wikimedia Commons — File:Essen -Pizza Tonno - Don Giovanni Weilimdorf - 2019 by-RaBoe 007.jpg](https://commons.wikimedia.org/wiki/File:Essen_-Pizza_Tonno_-_Don_Giovanni_Weilimdorf_-_2019_by-RaBoe_007.jpg)
+   - Author: Ra Boe / Wikipedia
+   - License: [CC BY-SA 3.0 Germany](https://creativecommons.org/licenses/by-sa/3.0/de/deed.en)
+   - Stored resolution: 960×540 JPEG (Wikimedia thumbnail of original 5344×3008)
+
+3. **`real-tuna-chunks-detail.jpg`**
+   - Subject: High-detail top-down pizza with clearly defined chunky flaked tuna pieces (layered fibrous striations, warm rosy-tan flesh, golden-brown oven-crisped edges) alongside translucent baked onion rings. Used as the close-up chunk-shape, fiber texture, and bake-browning reference for `tuna`.
+   - Source: [Wikimedia Commons — File:Pizza Tuna on a wooden rustic table (49254960108).jpg](https://commons.wikimedia.org/wiki/File:Pizza_Tuna_on_a_wooden_rustic_table_(49254960108).jpg)
+   - Author: Nenad Stojkovic
+   - License: [CC BY 2.0 Generic](https://creativecommons.org/licenses/by/2.0/)
+   - Stored resolution: 960×641 JPEG (Wikimedia thumbnail of original 5550×3705)
+
+## Cycle 15: ジェノベーゼ (`genovese`)
+
+Saved under `docs/reports/screenshots/topping-visuals-2/cycle15-genovese/`:
+
+1. **`real-cherry-tomato-topdown.jpg`**
+   - Subject: Whole round baked pizza topped with melted mozzarella and halved cherry tomatoes (both cut-face-up showing twin juicy seed chambers / pericarp rim and glossy red dome-side-up halves). Used as the primary real-world proportion, cut-face anatomy, and scatter-balance reference for `cherry-tomato`.
+   - Source: [Wikimedia Commons — File:Pizza Caprese with Mozzarella & Cherry Tomatoes.jpg](https://commons.wikimedia.org/wiki/File:Pizza_Caprese_with_Mozzarella_%26_Cherry_Tomatoes.jpg)
+   - Author: Gary Dee
+   - License: [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)
+   - Stored resolution: 960×640 JPEG (Wikimedia thumbnail of original 4224×2816)
+
+2. **`real-cherry-tomato-roasted-closeup.jpg`**
+   - Subject: Close-up of oven-baked halved cherry tomatoes on pizza showing softened/wrinkled glossy red skins, concentrated ruby-crimson pulp, and lightly blistered/caramelized edges. Used as the primary real-world bake-state transformation reference (`raw` → `roasted`) for `cherry-tomato`.
+   - Source: [Wikimedia Commons — File:Pizza with tomatoes.jpg](https://commons.wikimedia.org/wiki/File:Pizza_with_tomatoes.jpg)
+   - Author: jeffreyw
+   - License: [CC BY 2.0](https://creativecommons.org/licenses/by/2.0/)
+   - Stored resolution: 960×603 JPEG (Wikimedia thumbnail of original 2048×1286)
+
+3. **`real-cherry-tomato-neapolitan.jpg`**
+   - Subject: Wood-fired round Neapolitan pizza topped with melted mozzarella, halved cherry tomatoes, and fresh green basil leaves. Used as the supplementary real-world color-contrast reference (bright red cherry tomato halves against green basil/pesto and white melted mozzarella).
+   - Source: [Wikimedia Commons — File:Pizza with olives, cherry tomatoes and basil.jpg](https://commons.wikimedia.org/wiki/File:Pizza_with_olives,_cherry_tomatoes_and_basil.jpg)
+   - Author: Luca.favorido
+   - License: [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)
+   - Stored resolution: 960×720 JPEG (Wikimedia thumbnail of original 4160×3120)
+
+
 
