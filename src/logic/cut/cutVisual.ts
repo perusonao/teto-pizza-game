@@ -12,12 +12,13 @@ import { DOUGH_CENTER, DOUGH_RADIUS, type DoughPoint } from "../pizzaCoordinates
 import type { CutLine } from "./types";
 
 /**
- * Owner Decision (#418): a cut that ends within the crust's width of the visible pizza edge counts
- * as having reached the edge, for display only -- it is then drawn on through the crust and the
- * pizza parts along it. Anything ending further in is a partial cut: no extension, no separation.
- * (Dough-percent; the stored `CutLine.path` and every scoring input are never touched.)
+ * Owner Decision (#418, updated #1040 2026-12-06): a cut that ends within the crust's width of
+ * the visible pizza edge counts as having reached the edge -- matching the visible crust width
+ * (`DOUGH_RADIUS 48 - SAUCE_TARGET_RADIUS 40 = 8` dough-percent; widened from 6). Anything
+ * ending further in is a partial cut: no extension, no separation, and (per #427 Decision 5) not
+ * counted as a through cut in evaluation. (The stored `CutLine.path` itself is never modified.)
  */
-export const CUT_CRUST_WIDTH = 6;
+export const CUT_CRUST_WIDTH = 8;
 /** The dough layer's box edge: nothing is ever drawn past it. */
 const BOX_EDGE_RADIUS = 50;
 /** Drawn cuts run on this far past the traced end; the cut layer is clipped to the pizza. */

@@ -35,9 +35,13 @@ describe("isThroughCut (visual only)", () => {
       end: { x: C + r, y: C },
       path: [{ x: C - r, y: C }, { x: C + r, y: C }],
     });
-    expect(CUT_CRUST_WIDTH).toBe(6);
+    // #1040 (Owner Decision 2026-12-06): widened from 6 to 8 to match visible crust width
+    // (DOUGH_RADIUS 48 - SAUCE_TARGET_RADIUS 40 = 8).
+    expect(CUT_CRUST_WIDTH).toBe(8);
+    expect(isThroughCut(at(R - CUT_CRUST_WIDTH))).toBe(true); // exact inner crust boundary (r = 40)
     expect(isThroughCut(at(R - CUT_CRUST_WIDTH + 0.1))).toBe(true);
     expect(isThroughCut(at(R - CUT_CRUST_WIDTH - 0.1))).toBe(false);
+    expect(isThroughCut(at(R - 7))).toBe(true); // #1040: inner-crust band (6..8 u from rim) now counts as through
     expect(isThroughCut(at(R - 3))).toBe(true); // a finger lifted a little short of the rim
     expect(isThroughCut(at(R - 12))).toBe(false); // clearly partial
   });
@@ -48,7 +52,7 @@ describe("isThroughCut (visual only)", () => {
     expect(isThroughCut({ start: path[0], end: path[1], path })).toBe(false);
   });
   it("#1036: uses Dough 2.0's visible 72-ray outline when recorded, so a cut reaching an indented visible edge counts as through", () => {
-    // 8-point sector average says radius 46 everywhere (would require r >= 40), while the visible 72-ray outline has a 36u
+    // 8-point sector average says radius 46 everywhere (would require r >= 38), while the visible 72-ray outline has a 36u
     // indentation along 0deg / 180deg (rays 0 and 36). A stroke ending at r = 35 reached that visible edge.
     const shapeWithoutOutline = { radii: new Array(8).fill(46) };
     const shapeWithOutline = { radii: new Array(8).fill(46) };
