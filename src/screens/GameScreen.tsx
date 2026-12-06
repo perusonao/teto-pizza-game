@@ -18,6 +18,7 @@ import { preBakeSteps, postBakeSteps } from "../data/cookingProfiles";
 import { classifyBake5 } from "../logic/bake";
 import { stepTimingRows } from "../logic/cookingTimingDisplay";
 import { finishTrayIngredients, prepareDockReserve } from "../logic/prepareDock";
+import { isThroughCut } from "../logic/cut/cutVisual";
 import { requiredCutCount } from "../logic/cut/evaluation";
 import { resolveRequestedSliceCount, type CutLine } from "../logic/cut/types";
 import { BakeOverlay } from "../components/BakeOverlay";
@@ -641,6 +642,8 @@ export function GameScreen({
   // backstop, see gameReducer.ts), this is purely the CTA's disabled/enabled state.
   const cutRequiredCount = requiredCutCount(resolveRequestedSliceCount(state.cutState.config));
   const cutConfirmReady = state.cutState.lines.length >= cutRequiredCount;
+  const cutThroughCount = state.cutState.lines.filter((line) => isThroughCut(line, state.pizza.doughShape)).length;
+  const cutHasPartialLine = cutThroughCount < state.cutState.lines.length;
 
   const isMissionPlaying = mission.mode === "PLAYING";
   // Issue #212 (H-R): a Lunch Rush order the player cannot make with the stock on hand. The
@@ -1079,8 +1082,12 @@ export function GameScreen({
           <div className="cut-progress-readout">
             {state.cutState.lines.length} / {cutRequiredCount} 本
             {cutConfirmReady
-              ? "・切り終わったよ！"
-              : `・あと${cutRequiredCount - state.cutState.lines.length}本切ろう`}
+              ? cutThroughCount >= cutRequiredCount
+                ? "・切り終わったよ！"
+                : "・端まで切れていないよ"
+              : cutHasPartialLine
+                ? `・端まで切ろう（あと${cutRequiredCount - state.cutState.lines.length}本）`
+                : `・あと${cutRequiredCount - state.cutState.lines.length}本切ろう`}
           </div>
           <div className="action-row prepare-bake-bar">
             <button

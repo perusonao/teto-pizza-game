@@ -6,6 +6,7 @@
  * player's hand-shaped silhouette, not the ideal circle) and gets crust details at both ends. A
  * stroke that stopped inside is drawn exactly to where it stopped.
  */
+import { dough2OutlineFor } from "../dough2/dough2Session";
 import { doughShapeRadiusAtAngle, type DoughShape } from "../doughShape";
 import { DOUGH_CENTER, DOUGH_RADIUS, type DoughPoint } from "../pizzaCoordinates";
 import type { CutLine } from "./types";
@@ -36,10 +37,28 @@ export interface CutVisual {
   readonly ends: readonly CutEnd[];
 }
 
-/** The visible pizza edge radius in the direction of `p` from the centre (<= the dough layer box). */
+/** Local radius of a polar outline (e.g. Dough 2.0's 72-ray display outline) at `angle` (radians). */
+function outlineRadiusAtAngle(outline: readonly number[], angle: number): number {
+  const n = outline.length;
+  const step = (Math.PI * 2) / n;
+  let normalizedAngle = angle % (Math.PI * 2);
+  if (normalizedAngle < 0) normalizedAngle += Math.PI * 2;
+  const rawIndex = normalizedAngle / step;
+  const lowerIndex = Math.floor(rawIndex) % n;
+  const upperIndex = (lowerIndex + 1) % n;
+  const fraction = rawIndex - Math.floor(rawIndex);
+  return outline[lowerIndex] + (outline[upperIndex] - outline[lowerIndex]) * fraction;
+}
+
+/** The visible pizza edge radius in the direction of `p` from the centre (<= the dough layer box).
+ *  Issue #1036: when the dough came from Dough 2.0, read its visible 72-ray outline (the exact silhouette
+ *  PizzaStage clips to) rather than the coarse 8-point sector average, so a cut reaching the visible edge
+ *  at an indentation is not misclassified as partial. */
 function edgeRadiusToward(p: DoughPoint, shape: DoughShape | undefined): number {
   if (!shape) return DOUGH_RADIUS;
-  const r = doughShapeRadiusAtAngle(shape, Math.atan2(p.y - DOUGH_CENTER, p.x - DOUGH_CENTER));
+  const angle = Math.atan2(p.y - DOUGH_CENTER, p.x - DOUGH_CENTER);
+  const outline = dough2OutlineFor(shape);
+  const r = outline && outline.length > 0 ? outlineRadiusAtAngle(outline, angle) : doughShapeRadiusAtAngle(shape, angle);
   return Math.min(BOX_EDGE_RADIUS, Math.max(1, r));
 }
 

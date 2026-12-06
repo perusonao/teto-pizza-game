@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { recordDough2Outline } from "../dough2/dough2Session";
 import { createIdealDoughShape } from "../doughShape";
 import { DOUGH_CENTER, DOUGH_RADIUS } from "../pizzaCoordinates";
 import { buildCutVisual, CUT_CRUST_WIDTH, isThroughCut, rayToRadius } from "./cutVisual";
@@ -45,6 +46,21 @@ describe("isThroughCut (visual only)", () => {
     const path = [{ x: C - 36, y: C }, { x: C + 36, y: C }];
     expect(isThroughCut({ start: path[0], end: path[1], path }, small)).toBe(true);
     expect(isThroughCut({ start: path[0], end: path[1], path })).toBe(false);
+  });
+  it("#1036: uses Dough 2.0's visible 72-ray outline when recorded, so a cut reaching an indented visible edge counts as through", () => {
+    // 8-point sector average says radius 46 everywhere (would require r >= 40), while the visible 72-ray outline has a 36u
+    // indentation along 0deg / 180deg (rays 0 and 36). A stroke ending at r = 35 reached that visible edge.
+    const shapeWithoutOutline = { radii: new Array(8).fill(46) };
+    const shapeWithOutline = { radii: new Array(8).fill(46) };
+    const outline = Array.from({ length: 72 }, (_, k) => (k === 0 || k === 36 ? 36 : 46));
+    recordDough2Outline(shapeWithOutline, outline);
+    const path = [{ x: C - 35, y: C }, { x: C + 35, y: C }];
+    const line: CutLine = { start: { x: C - R, y: C }, end: { x: C + R, y: C }, path };
+    expect(isThroughCut(line, shapeWithoutOutline)).toBe(false);
+    expect(isThroughCut(line, shapeWithOutline)).toBe(true);
+    const visual = buildCutVisual(line, shapeWithOutline);
+    expect(visual.through).toBe(true);
+    for (const end of visual.ends) expect(radius(end.tip)).toBeCloseTo(36, 4);
   });
 });
 

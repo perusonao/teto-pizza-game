@@ -52,13 +52,54 @@ describe("buildResultBreakdownSections", () => {
     const cut = sections.find((s) => s.id === "cut")!;
     expect(cut.headlineJa).toBe("80点");
     expect(cut.rows!.map((r) => [r.labelJa, r.valueJa])).toEqual([
-      ["ピースの数", "50（5等分（目標 6等分））"],
+      ["ピースの数", "5等分／目標 6等分（50点）"],
       ["均等さ", "75"],
       ["中心", "90"],
       ["切り分け", "100"],
     ]);
     expect(cut.notesJa).toEqual([CUT_SEPARATE_NOTE_JA, CUT_REFERENCE_NOTE_JA]);
     expect(sections.find((s) => s.id === "total")!.headlineJa).toBe("60点");
+  });
+
+  it("カット (#1036): shows actual slice count first and marks countCorrectness with 点 (matched 6-slice and 0-through 1-slice)", () => {
+    const matched = buildResultBreakdownSections({
+      score: SCORE,
+      sauceScore: 38,
+      cutEvaluation: {
+        ...CUT,
+        actualPieceCount: 6,
+        requestedSliceCount: 6,
+        countCorrectness: 1,
+        uniformity: 1,
+        centerAccuracy: 1,
+        completeness: 1,
+        cutScore: 100,
+      },
+    }).find((s) => s.id === "cut")!;
+    expect(matched.rows![0]).toEqual({ key: "count", labelJa: "ピースの数", valueJa: "6等分（100点）" });
+
+    // Exact values produced by evaluateCut when 0 lines cut through (target 6): countCorrectness = 1/6 -> 17点, cutScore = 3.33 -> 3点.
+    const zeroThrough = buildResultBreakdownSections({
+      score: SCORE,
+      sauceScore: 38,
+      cutEvaluation: {
+        ...CUT,
+        actualPieceCount: 1,
+        requestedSliceCount: 6,
+        countCorrectness: 1 / 6,
+        uniformity: 0,
+        centerAccuracy: 0,
+        completeness: 0,
+        cutScore: 100 / 30,
+      },
+    }).find((s) => s.id === "cut")!;
+    expect(zeroThrough.headlineJa).toBe("3点");
+    expect(zeroThrough.rows!.map((r) => [r.labelJa, r.valueJa])).toEqual([
+      ["ピースの数", "1等分／目標 6等分（17点）"],
+      ["均等さ", "0"],
+      ["中心", "0"],
+      ["切り分け", "0"],
+    ]);
   });
 
   it("報酬: base / multiplier / 手際 (with its note) / condition / 合計 / 評判, in that order", () => {
