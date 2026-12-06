@@ -313,12 +313,15 @@ describe("evaluateCut -- through cuts only split the pizza and fill completeness
     expect(evaluateCut(lines).actualPieceCount).toBe(4);
   });
 
+  // #1040 (Owner Decision 2026-12-06): CUT_CRUST_WIDTH widened from 6 to 8 to match the visible crust width
+  // (DOUGH_RADIUS 48 - SAUCE_TARGET_RADIUS 40 = 8). Strokes ending in the 6..8 u inner-crust band now count as through.
   it.each([
-    [5.5, true],
-    [6, true],
-    [6.5, false],
-    [8, false],
-  ])("a third stroke stopping %s u short of the rim: through = %s (the crust width is 6)", (k, through) => {
+    [6.5, true],
+    [7.5, true],
+    [8, true],
+    [8.5, false],
+    [10, false],
+  ])("a third stroke stopping %s u short of the rim: through = %s (the crust width is 8)", (k, through) => {
     const lines = [createDiameterCutLine(0), createDiameterCutLine(90), createGrooveCutLine(45, k)];
     // A through 3rd cut makes 6 regions; a groove leaves 4.
     expect(evaluateCut(lines).actualPieceCount).toBe(through ? 6 : 4);
@@ -354,7 +357,7 @@ describe("evaluateCut -- order independence and the dough silhouette (through te
   });
 
   it("#1036: evaluates 6 slices when all 3 cuts reach Dough 2.0's visible 72-ray outline (matching piece layout)", () => {
-    // Three diameters stopping 13 u inside DOUGH_RADIUS (r = 35): short of an 8-point radius-46 sector average (46 - 6 = 40),
+    // Three diameters stopping 13 u inside DOUGH_RADIUS (r = 35): short of an 8-point radius-46 sector average (46 - 8 = 38),
     // but reaching a Dough 2.0 72-ray outline whose visible edge at 0/60/120 deg is 36 u.
     const shape = { radii: new Array(8).fill(46) };
     const indentedRays = new Set([0, 12, 24, 36, 48, 60]);

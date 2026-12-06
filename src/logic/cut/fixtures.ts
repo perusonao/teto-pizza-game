@@ -59,7 +59,7 @@ export function createChordCutLine(angleDegrees: number, offset = 0): CutLine {
 
 /**
  * #427: a stroke that starts on the rim (at `angleDegrees + 180`) and runs through the pizza toward `angleDegrees`, but stops
- * `distanceFromRim` dough units short of the rim there -- a through cut while `distanceFromRim` is within the crust width (6),
+ * `distanceFromRim` dough units short of the rim there -- a through cut while `distanceFromRim` is within the crust width (8),
  * a groove beyond it. `start`/`end` is the rim-to-rim chord through the stroke, as `buildTracedCutLine` stores it.
  */
 export function createGrooveCutLine(angleDegrees: number, distanceFromRim: number): CutLine {
