@@ -1,29 +1,25 @@
-import "../test/legacyProgression";
 import "@testing-library/jest-dom/vitest";
 import { afterEach, describe, expect, it } from "vitest";
 import { cleanup, fireEvent, render } from "@testing-library/react";
+import { activeShopCatalog, catalogChapterOf } from "../logic/progression/shopProgression";
 import { DexOverlay } from "./DexOverlay";
-import { DISCOVERY_LADDER } from "../data/discoveryLadder";
-import { STARTER_INGREDIENT_IDS } from "../data/ingredients";
+import { getIngredient, STARTER_INGREDIENT_IDS } from "../data/ingredients";
 import { RECIPES } from "../data/recipes";
 import type { DexState } from "../state/dex";
 import { discoveredDex } from "../state/testSupport/guidedRound";
+import type { ShopProgressState } from "../logic/progression/shopProgress";
+import { lastOwnedFiniteOf, shopCohortState, shopResearchCohorts, shopResearchState } from "../state/testSupport/shopResearch";
 
-/** #346 S2: the Dex 「🔎 研究中のピザ」 section -- display only, anonymous, S1 authority. */
+/** #346 S2: the Dex 「🔎 研究中のピザ」 section -- display only, anonymous, S1 authority.
+ *  Phase 5 (Q11 wave 2, Issue #901): seeded under the shop model. The single entry is pesto-pollo (its stage open, its materials
+ *  owned, every other open-stage recipe developed: `shopResearchState`); the several entries are the largest research cohort
+ *  (the legacy step-12 たまねぎ trio, `shopResearchCohorts`). The labels' material is derived (the recipe's last-owned material). */
 
 afterEach(cleanup);
 
-const ladderOwned = (step: number) => [
-  ...STARTER_INGREDIENT_IDS,
-  ...DISCOVERY_LADDER.steps.filter((s) => s.step <= step).flatMap((s) => s.ingredientIds),
-];
-const keysBefore = (step: number) => [
-  "margherita",
-  ...DISCOVERY_LADDER.steps.filter((s) => s.step < step).map((s) => s.keyRecipeId),
-];
-
 function renderDex(p: {
   dex?: DexState;
+  shop?: ShopProgressState;
   owned: readonly string[];
   facts?: Record<string, string[]>;
   inventory?: Record<string, number>;
@@ -32,6 +28,7 @@ function renderDex(p: {
   const { container } = render(
     <DexOverlay
       dex={p.dex ?? []}
+      shop={p.shop}
       newlyDiscoveredId={null}
       newBestRecipeId={null}
       onClose={() => {}}
@@ -45,11 +42,20 @@ function renderDex(p: {
   return { container, section, cards: Array.from(section?.querySelectorAll(".dex-research-card") ?? []) };
 }
 
-const single = () => ({
-  dex: discoveredDex([...keysBefore(25), "brazilian-calabresa", "aussie", "chilean-napolitana", "grandma-pizza"]), // the two non-credit onion-step recipes (TQ-1D: aussie) are found
-  owned: ladderOwned(25),
-});
-const multi = () => ({ dex: discoveredDex(keysBefore(12)), owned: ladderOwned(12) });
+const SINGLE = shopResearchState("pesto-pollo");
+const single = () => ({ dex: SINGLE.dex, shop: SINGLE.shop, owned: SINGLE.ownedIngredientIds });
+const SINGLE_LABEL = `？？？ピザ（${getIngredient(lastOwnedFiniteOf("pesto-pollo", SINGLE.ownedIngredientIds)!)!.nameJa}）`;
+const COHORT = [...shopResearchCohorts()].sort((a, b) => b.members.length - a.members.length)[0];
+const MULTI = shopCohortState(COHORT);
+const multi = () => ({ dex: MULTI.dex, shop: MULTI.shop, owned: MULTI.ownedIngredientIds });
+const COHORT_NAME = getIngredient(COHORT.unlockId)!.nameJa;
+const SINGLE_UNLOCK_LINE = `✓ ${getIngredient(lastOwnedFiniteOf("pesto-pollo", SINGLE.ownedIngredientIds)!)!.nameJa}を使う`;
+/** The shop research card's masked description carries this fixed test id (no recipe identity); nothing else may be tagged. */
+const MASKED_DESCRIPTION_TESTID = "dex-research-masked-description";
+function expectNoIdentityAttributes(section: HTMLElement) {
+  expect(section.querySelectorAll("[data-recipe-id]")).toHaveLength(0);
+  for (const el of section.querySelectorAll("[data-testid]")) expect(el.getAttribute("data-testid")).toBe(MASKED_DESCRIPTION_TESTID);
+}
 
 describe("Research Dex section", () => {
   it("A: hidden when there is no entry (and says nothing about the population)", () => {
@@ -61,17 +67,17 @@ describe("Research Dex section", () => {
   it("B: a single cohort shows a letterless ？？？ピザ（unlock fact）", () => {
     const { cards } = renderDex(single());
     expect(cards).toHaveLength(1);
-    expect(cards[0].querySelector("h3")?.textContent).toBe("？？？ピザ（チキン）");
+    expect(cards[0].querySelector("h3")?.textContent).toBe(SINGLE_LABEL);
     expect(cards[0].textContent).toContain("わかっていること");
-    expect(cards[0].textContent).toContain("✓ チキンを使う");
+    expect(cards[0].textContent).toContain(SINGLE_UNLOCK_LINE);
     expect(cards[0].querySelector("button")).toBeNull();
   });
 
   it("C: cohort siblings get stable letters (A（たまねぎ）, B（たまねぎ）) and no hidden names", () => {
     const { cards, section } = renderDex(multi());
     expect(cards.length).toBeGreaterThanOrEqual(2);
-    expect(cards.map((c) => c.querySelector("h3")?.textContent).slice(0, 2)).toEqual(["？？？ピザ A（たまねぎ）", "？？？ピザ B（たまねぎ）"]);
-    for (const id of ["pizza-portuguesa", "brazilian-calabresa", "aussie", "chilean-napolitana", "grandma-pizza"]) {
+    expect(cards.map((c) => c.querySelector("h3")?.textContent).slice(0, 2)).toEqual([`？？？ピザ A（${COHORT_NAME}）`, `？？？ピザ B（${COHORT_NAME}）`]);
+    for (const id of COHORT.members) {
       const name = RECIPES.find((r) => r.id === id)!.nameJa;
       expect(section!.textContent).not.toContain(name);
     }
@@ -86,6 +92,8 @@ describe("Research Dex section", () => {
     cleanup();
     const after = renderDex({ ...base, dex: discoveredDex(["pesto-pollo"], base.dex) });
     expect(after.section).toBeNull();
+    // The shop Dex groups the cards by stage tab: open pesto-pollo's.
+    fireEvent.click(after.container.querySelector<HTMLElement>(`[data-dex-tab="${catalogChapterOf("pesto-pollo", activeShopCatalog())}"]`)!);
     expect(after.container.textContent).toContain(RECIPES.find((r) => r.id === "pesto-pollo")!.nameJa);
   });
 
@@ -104,7 +112,8 @@ describe("Research Dex section", () => {
       const html = section!.outerHTML;
       for (const r of RECIPES) expect(html).not.toContain(r.id);
       expect(section!.textContent).not.toMatch(/No\.|残り|あと|\d+\s*\/\s*\d+|%|候補|未登録|Near|Far|近い|遠い/);
-      expect(section!.querySelectorAll("[aria-label],[data-testid],[data-recipe-id]")).toHaveLength(0);
+      expect(section!.querySelectorAll("[aria-label]")).toHaveLength(0);
+      expectNoIdentityAttributes(section!);
     }
   });
 });
@@ -118,7 +127,7 @@ describe("S3: 「このピザを研究する」 (Research Target selection)", ()
     const { cards } = renderDex({ ...p, inventory: stocked(p.owned), onResearch: (id) => picked.push(id) });
     const button = cards[0].querySelector("button")!;
     expect(button.textContent).toContain("このピザを研究する");
-    expect(button.getAttribute("aria-label")).toBe("？？？ピザ（チキン）を研究する");
+    expect(button.getAttribute("aria-label")).toBe(`${SINGLE_LABEL}を研究する`);
     fireEvent.click(button);
     expect(picked).toEqual(["pesto-pollo"]);
   });
@@ -128,7 +137,7 @@ describe("S3: 「このピザを研究する」 (Research Target selection)", ()
     const p = multi();
     const { cards, section } = renderDex({ ...p, inventory: stocked(p.owned), onResearch: (id) => picked.push(id) });
     const buttons = cards.map((c) => c.querySelector("button")!);
-    expect(buttons.map((b) => b.getAttribute("aria-label")).slice(0, 2)).toEqual(["？？？ピザ A（たまねぎ）を研究する", "？？？ピザ B（たまねぎ）を研究する"]);
+    expect(buttons.map((b) => b.getAttribute("aria-label")).slice(0, 2)).toEqual([`？？？ピザ A（${COHORT_NAME}）を研究する`, `？？？ピザ B（${COHORT_NAME}）を研究する`]);
     fireEvent.click(buttons[1]);
     expect(picked).toHaveLength(1);
     const html = section!.outerHTML;
@@ -136,7 +145,7 @@ describe("S3: 「このピザを研究する」 (Research Target selection)", ()
       expect(html).not.toContain(r.id);
       expect(html).not.toContain(r.nameJa);
     }
-    expect(section!.querySelectorAll("[data-testid],[data-recipe-id]")).toHaveLength(0);
+    expectNoIdentityAttributes(section!);
   });
 
   it("an entry that cannot be cooked now (stock 0) offers no CTA, and no onResearch means no CTA", () => {
@@ -154,7 +163,7 @@ describe("S3: 「このピザを研究する」 (Research Target selection)", ()
       onResearch: () => {},
       facts: { "pesto-pollo": ["ing:pesto", "h5:sauce", "meta:ingredient-total", "h5:structure", "cls:fresh-tomato"] },
     });
-    expect(section!.textContent).toContain("✓ チキンを使う");
+    expect(section!.textContent).toContain(SINGLE_UNLOCK_LINE);
     expect(section!.textContent).toContain("✓ ジェノベーゼソースを使う");
     expect(section!.textContent).toMatch(/△ /);
     expect(section!.textContent).toMatch(/全部で 4 種類の材料を使う/);

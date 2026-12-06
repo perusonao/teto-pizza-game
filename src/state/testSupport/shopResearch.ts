@@ -5,7 +5,16 @@
  * suites built the same state from the discovery ladder ("step N's key recipe, the earlier keys discovered").
  */
 import { getIngredient, STARTER_INGREDIENT_IDS } from "../../data/ingredients";
-import { openStageRecipeIds, reachedFiniteMaterialIds, researchOpenReputationOf, shopAt } from "../../logic/testSupport/shopReach";
+import { getRecipe, type RecipeId } from "../../data/recipes";
+import { researchCohortLetters } from "../../logic/discovery/researchEntry";
+import { activeShopCatalog, catalogRecipes } from "../../logic/progression/shopProgression";
+import {
+  openStageRecipeIds,
+  productionReputationTable,
+  reachedFiniteMaterialIds,
+  researchOpenReputationOf,
+  shopAt,
+} from "../../logic/testSupport/shopReach";
 import { createInitialGameState, type GameState } from "../gameReducer";
 import { discoveredDex } from "./guidedRound";
 
@@ -58,4 +67,63 @@ export function shopPoolState(size: number, reputation = 0): GameState {
   const dex = discoveredDex(["margherita", ...others.slice(size)]);
   const base = createInitialGameState(dex, owned, 1000, {}, [], finite);
   return { ...base, shop: shopAt(reputation), inventory: Object.fromEntries(finite.map((id) => [id, 10])) };
+}
+
+/** The material a recipe's research card names: its finite material owned last (`owned` order), or `null` if one is not owned. */
+export function lastOwnedFiniteOf(recipeId: string, owned: readonly string[]): string | null {
+  const recipe = getRecipe(recipeId as RecipeId);
+  if (!recipe) return null;
+  let last: string | null = null;
+  for (const { ingredientId } of recipe.requiredIngredients) {
+    if (!getIngredient(ingredientId)?.unlockCondition) continue;
+    if (!owned.includes(ingredientId)) return null;
+    if (last === null || owned.indexOf(ingredientId) > owned.indexOf(last)) last = ingredientId;
+  }
+  return last;
+}
+
+export interface ShopResearchCohort {
+  /** The material every member's card names. */
+  unlockId: string;
+  /** The members in letter order (A, B, ...). */
+  members: string[];
+  /** The reputation from which every member can be researched. */
+  reputation: number;
+}
+
+/**
+ * Every research cohort of the adopted catalog (2+ recipes whose cards name the same material), the members in letter order.
+ * The letters are the production assignment (`researchCohortLetters`) over every material the shop model sells, bought in its order.
+ */
+export function shopResearchCohorts(): ShopResearchCohort[] {
+  const top = Math.max(...openStageReputations());
+  const owned = [...STARTER_INGREDIENT_IDS, ...reachedFiniteMaterialIds(top)];
+  const letters = researchCohortLetters(owned, catalogRecipes(activeShopCatalog()));
+  const byUnlock = new Map<string, string[]>();
+  for (const recipeId of letters.keys()) {
+    const unlock = lastOwnedFiniteOf(recipeId, owned);
+    if (unlock === null) continue;
+    byUnlock.set(unlock, [...(byUnlock.get(unlock) ?? []), recipeId]);
+  }
+  return [...byUnlock.entries()]
+    .map(([unlockId, members]) => ({
+      unlockId,
+      members: members.sort((a, b) => (letters.get(a)! < letters.get(b)! ? -1 : 1)),
+      reputation: Math.max(...members.map(shopResearchReputation)),
+    }))
+    .sort((a, b) => a.reputation - b.reputation || b.members.length - a.members.length);
+}
+
+/** A GameState in which exactly `cohort`'s members (minus `alsoDiscovered`) are the research entries. */
+export function shopCohortState(cohort: ShopResearchCohort, alsoDiscovered: readonly string[] = []): GameState {
+  const finite = reachedFiniteMaterialIds(cohort.reputation);
+  const owned = [...STARTER_INGREDIENT_IDS, ...finite];
+  const members = new Set(cohort.members);
+  const dex = discoveredDex([...openStageRecipeIds(cohort.reputation).filter((id) => !members.has(id)), ...alsoDiscovered]);
+  const base = createInitialGameState(dex, owned, 1000, {}, [], finite);
+  return { ...base, shop: shopAt(cohort.reputation), inventory: Object.fromEntries(finite.map((id) => [id, 10])) };
+}
+
+function openStageReputations(): number[] {
+  return [...productionReputationTable().chapterFloors];
 }

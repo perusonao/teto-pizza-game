@@ -9,11 +9,10 @@ import {
   activeShopCatalog,
   catalogChapterOf,
   catalogRecipes,
-  isMaterialOpenAt,
   isRecipeStageOpenAt,
   materialOpenReputationOf,
+  resolveShopModelEntitlement,
 } from "../progression/shopProgression";
-import { INGREDIENTS } from "../../data/ingredients";
 import { getRecipe, type RecipeId } from "../../data/recipes";
 
 export function productionReputationTable(): CompleteReputationTable {
@@ -60,9 +59,17 @@ export function openStageRecipeIds(reputation: number): string[] {
     .map((r) => r.id);
 }
 
-/** Every finite material reached at `reputation` (the shop model's stock), in `INGREDIENTS` order. */
+/**
+ * Every finite material reached at `reputation`, in the order the shop model unlocks them (its ladder order) -- the order a
+ * player who buys each one as it arrives owns them in (the research unlock fact is the last-owned material).
+ */
 export function reachedFiniteMaterialIds(reputation: number): string[] {
-  const catalog = activeShopCatalog();
-  const table = productionReputationTable();
-  return INGREDIENTS.filter((i) => !!i.unlockCondition && isMaterialOpenAt(i.id, reputation, table, catalog)).map((i) => i.id);
+  const shop = shopAt(reputation);
+  return [
+    ...resolveShopModelEntitlement(
+      { ownedIngredientIds: [], unlockedForShopIngredientIds: [], shop },
+      productionReputationTable(),
+      activeShopCatalog(),
+    ).unlockedForShopIngredientIds,
+  ];
 }

@@ -1,33 +1,34 @@
-import "../test/legacyProgression";
 import "@testing-library/jest-dom/vitest";
 import { afterEach, describe, expect, it } from "vitest";
 import { cleanup, render } from "@testing-library/react";
 import { DexOverlay } from "./DexOverlay";
-import { DISCOVERY_LADDER } from "../data/discoveryLadder";
-import { STARTER_INGREDIENT_IDS } from "../data/ingredients";
+import { getIngredient } from "../data/ingredients";
 import { RECIPES } from "../data/recipes";
-import { discoveredDex } from "../state/testSupport/guidedRound";
+import { shopCohortState, shopResearchCohorts, type ShopResearchCohort } from "../state/testSupport/shopResearch";
 
-/** Research 2.0 Phase 1: the Dex's research cards carry the stable cohort label and nothing hidden (INV-B7). */
+/** Research 2.0 Phase 1: the Dex's research cards carry the stable cohort label and nothing hidden (INV-B7).
+ *  Phase 5 (Q11 wave 2, Issue #901): seeded under the shop model. The cohorts come from the catalog (`shopResearchCohorts`: the
+ *  largest one is the legacy step-12 たまねぎ trio, a two-member one the step-28 ズッキーニ pair); each scene opens the cohort's
+ *  stages with every other open-stage recipe developed, as the legacy "step N" save did. */
 
 afterEach(cleanup);
 
-const owned = (step: number) => [
-  ...STARTER_INGREDIENT_IDS,
-  ...DISCOVERY_LADDER.steps.filter((s) => s.step <= step).flatMap((s) => s.ingredientIds),
-];
-const keysBefore = (step: number) => ["margherita", ...DISCOVERY_LADDER.steps.filter((s) => s.step < step).map((s) => s.keyRecipeId)];
+const COHORTS = shopResearchCohorts();
+const LARGEST = [...COHORTS].sort((a, b) => b.members.length - a.members.length)[0];
+// The legacy step-28 pair (ratatouille-pizza / pesto-vegetariana, ズッキーニ).
+const PAIR = COHORTS.find((c) => c.members.includes("ratatouille-pizza"))!;
 
-function renderDex(step: number, extra: readonly string[] = []) {
-  const ownedIds = owned(step);
+function renderDex(cohort: ShopResearchCohort, extra: readonly string[] = []) {
+  const s = shopCohortState(cohort, extra);
   const { container } = render(
     <DexOverlay
-      dex={discoveredDex([...keysBefore(step), ...extra])}
+      dex={s.dex}
+      shop={s.shop}
       newlyDiscoveredId={null}
       newBestRecipeId={null}
       onClose={() => {}}
-      ownedIngredientIds={ownedIds}
-      inventory={Object.fromEntries(ownedIds.map((id) => [id, 10]))}
+      ownedIngredientIds={s.ownedIngredientIds}
+      inventory={s.inventory}
       onResearch={() => {}}
     />,
   );
@@ -40,26 +41,32 @@ function renderDex(step: number, extra: readonly string[] = []) {
   };
 }
 
+const title = (cohort: ShopResearchCohort, letter: string) => `？？？ピザ ${letter}（${getIngredient(cohort.unlockId)!.nameJa}）`;
+const LETTERS = ["A", "B", "C", "D", "E"];
+
 describe("Dex research cards: stable cohort labels", () => {
-  it("step 12: A / B / C (たまねぎ), in letter order", () => {
-    const { titles, buttons } = renderDex(12);
-    expect(titles).toEqual(["？？？ピザ A（たまねぎ）", "？？？ピザ B（たまねぎ）", "？？？ピザ C（たまねぎ）"]);
-    expect(buttons).toEqual(["？？？ピザ A（たまねぎ）を研究する", "？？？ピザ B（たまねぎ）を研究する", "？？？ピザ C（たまねぎ）を研究する"]);
+  it("the largest cohort (legacy step 12: たまねぎ): A / B / C ..., in letter order", () => {
+    expect(LARGEST.members.length).toBeGreaterThanOrEqual(3);
+    const { titles, buttons } = renderDex(LARGEST);
+    const expected = LARGEST.members.map((_, i) => title(LARGEST, LETTERS[i]));
+    expect(titles).toEqual(expected);
+    expect(buttons).toEqual(expected.map((t) => `${t}を研究する`));
   });
 
-  it("step 12 with B discovered: the cards are A and C, never A and B", () => {
-    expect(renderDex(12, ["brazilian-calabresa"]).titles).toEqual(["？？？ピザ A（たまねぎ）", "？？？ピザ C（たまねぎ）"]);
+  it("the largest cohort with B developed: the cards are A and C, never A and B", () => {
+    expect(renderDex(LARGEST, [LARGEST.members[1]]).titles).toEqual([title(LARGEST, "A"), title(LARGEST, "C")]);
   });
 
-  it("step 28 with A discovered: the remaining card is B", () => {
-    const settled = ["brazilian-calabresa", "aussie", "chilean-napolitana", "grandma-pizza", "spanish-chorizo-pizza", "supreme-pizza"]; // Batch 8a: the non-credit branches of steps 20 / 28 are settled too (Expansion Batch 12: + supreme-pizza)
-    expect(renderDex(28, [...settled, "ratatouille-pizza"]).titles).toEqual(["？？？ピザ B（ズッキーニ）"]);
-    expect(renderDex(28, settled).titles).toEqual(["？？？ピザ A（ズッキーニ）", "？？？ピザ B（ズッキーニ）"]);
+  it("a two-member cohort (legacy step 28: ズッキーニ) with A developed: the remaining card is B", () => {
+    expect(PAIR.members).toHaveLength(2);
+    expect(renderDex(PAIR, [PAIR.members[0]]).titles).toEqual([title(PAIR, "B")]);
+    expect(renderDex(PAIR).titles).toEqual([title(PAIR, "A"), title(PAIR, "B")]);
   });
 
   it("DOM / aria scan: no recipe id or name, No.xx, cohort size, hash or circled number in the research section", () => {
-    for (const [step, extra] of [[12, []], [12, ["brazilian-calabresa"]], [28, ["brazilian-calabresa", "aussie", "chilean-napolitana", "grandma-pizza", "spanish-chorizo-pizza", "supreme-pizza"]]] as const) {
-      const { section } = renderDex(step, extra);
+    for (const [cohort, extra] of [[LARGEST, []], [LARGEST, [LARGEST.members[1]]], [PAIR, []]] as const) {
+      cleanup();
+      const { section } = renderDex(cohort, extra);
       const html = section.outerHTML;
       for (const r of RECIPES) {
         expect(html).not.toContain(r.id);
