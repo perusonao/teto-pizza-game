@@ -26,7 +26,7 @@ import { SPRINKLE_BOX_PX } from "./sprinkleLayout";
  * A registry entry is independent of the catalogue visual keys used by cooking-method eligibility.
  * PR-P0-Egg (audit §3) adds egg: one sunny-side-up egg instead of the shell-on 🥚 emoji.
  * Funghi (PR #1000) adds mushroom: sliced champignons instead of the red polka-dot 🍄 emoji.
- * Breakfast-pizza (Cycle 4) adds bacon: cut tanzaku bacon strips instead of the thin 🥓 emoji.
+ * Breakfast-pizza (Cycle 4) adds bacon: cut tanzaku bacon strips instead of the thin 🥓 emoji; Meat Lovers (Cycle 17) adds dough-relative scaling (27%) and bakeHeat crisp caramelization / rendered-fat sheen.
  * Pepperoni (Cycle 7) adds pepperoni: overlapping cupped pepperoni slices instead of the 🔴 emoji.
  * Marinara (Cycle 8) adds garlic (thin toasted slices instead of 🧄) and oregano (scattered dried flakes instead of the compact mound).
  * Hawaiian (Cycle 12) adds ham: overlapping thin rosy-pink ham slices with caramelized bake edges instead of the 🍖 emoji.
@@ -58,6 +58,7 @@ const PLACED_VISUALS: ReadonlyMap<string, ComponentType> = new Map<string, Compo
 /** The placed drawing for an ingredient id as an element, or `null` when none is registered (the caller then draws its usual representation). */
 export function renderPlacedVisual(ingredientId: string, bakeHeat?: number): ReactElement | null {
   if (ingredientId === "egg") return createElement<{ bakeHeat?: number }>(EggSunnySideUp, { bakeHeat });
+  if (ingredientId === "bacon") return createElement<{ bakeHeat?: number }>(BaconStrips, { bakeHeat });
   if (ingredientId === "pepperoni") return createElement<{ bakeHeat?: number }>(PepperoniSlices, { bakeHeat });
   if (ingredientId === "garlic") return createElement<{ bakeHeat?: number }>(GarlicSlices, { bakeHeat });
   if (ingredientId === "onion") return createElement<{ bakeHeat?: number }>(OnionSlices, { bakeHeat });

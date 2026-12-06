@@ -14,6 +14,7 @@ describe("renderPizzaVisualPieces (the shared Reference boundary)", () => {
     ["egg", "egg-sunny-side-up"],
     ["eggplant", "eggplant-slices"],
     ["mushroom", "mushroom-slices"],
+    ["bacon", "bacon-strips"],
     ["basil", "basil-leaf-pair"],
     ["parmigiano", "parmigiano-shavings"],
     ["pepperoni", "pepperoni-slices"],

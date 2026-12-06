@@ -5,6 +5,7 @@ import { stablePieceRotation } from "../logic/pieceDrag";
 import { activeToppingRankScale } from "../preview/toppingScalePreview";
 import { BLACK_OLIVE_GLYPH_DIAMETER_RATIO } from "./placedVisuals/blackOliveRingsData";
 import { ANCHOVY_GLYPH_DIAMETER_RATIO, ANCHOVY_ROTATION_RANGE_DEGREES } from "./placedVisuals/anchovyFilletsData";
+import { BACON_GLYPH_DIAMETER_RATIO, BACON_ROTATION_RANGE_DEGREES } from "./placedVisuals/baconStripsData";
 import { CHERRY_TOMATO_GLYPH_DIAMETER_RATIO, CHERRY_TOMATO_ROTATION_RANGE_DEGREES } from "./placedVisuals/cherryTomatoHalvesData";
 import { TUNA_GLYPH_DIAMETER_RATIO, TUNA_ROTATION_RANGE_DEGREES } from "./placedVisuals/tunaFlakesData";
 import { SAUSAGE_GLYPH_DIAMETER_RATIO } from "./placedVisuals/sausagePlacedData";
@@ -74,11 +75,13 @@ export function renderPizzaVisualPieces({
           ? ONION_ROTATION_RANGE_DEGREES
           : ingredient.id === "anchovy"
             ? ANCHOVY_ROTATION_RANGE_DEGREES
-            : ingredient.id === "cherry-tomato"
-              ? CHERRY_TOMATO_ROTATION_RANGE_DEGREES
-              : ingredient.id === "tuna"
-                ? TUNA_ROTATION_RANGE_DEGREES
-                : undefined,
+            : ingredient.id === "bacon"
+              ? BACON_ROTATION_RANGE_DEGREES
+              : ingredient.id === "cherry-tomato"
+                ? CHERRY_TOMATO_ROTATION_RANGE_DEGREES
+                : ingredient.id === "tuna"
+                  ? TUNA_ROTATION_RANGE_DEGREES
+                  : undefined,
       );
       return (
         <span
@@ -91,6 +94,10 @@ export function renderPizzaVisualPieces({
               transform: `translate(-50%, -50%) rotate(${rotationDeg}deg)`,
               "--piece-rank-scale": activeToppingRankScale(group.ingredientId),
               // Reference positions and sizes share the same percentage coordinate system.
+              ...(ingredient.id === "bacon" ? {
+                width: `${BACON_GLYPH_DIAMETER_RATIO * 100}%`,
+                "--bacon-glyph-width": "100%",
+              } : {}),
               ...(ingredient.id === "mushroom" ? {
                 width: `${MUSHROOM_GLYPH_DIAMETER_RATIO * 100}%`,
                 "--mushroom-glyph-width": "100%",

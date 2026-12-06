@@ -87,6 +87,7 @@ import type { CutState } from "../logic/cut/state";
 import { computeGuideOpacity } from "../logic/bakeGuideFade";
 import { BLACK_OLIVE_GLYPH_DIAMETER_RATIO } from "./placedVisuals/blackOliveRingsData";
 import { ANCHOVY_GLYPH_DIAMETER_RATIO, ANCHOVY_ROTATION_RANGE_DEGREES } from "./placedVisuals/anchovyFilletsData";
+import { BACON_GLYPH_DIAMETER_RATIO, BACON_ROTATION_RANGE_DEGREES } from "./placedVisuals/baconStripsData";
 import { CHERRY_TOMATO_GLYPH_DIAMETER_RATIO, CHERRY_TOMATO_ROTATION_RANGE_DEGREES } from "./placedVisuals/cherryTomatoHalvesData";
 import { TUNA_GLYPH_DIAMETER_RATIO, TUNA_ROTATION_RANGE_DEGREES } from "./placedVisuals/tunaFlakesData";
 import { SAUSAGE_GLYPH_DIAMETER_RATIO } from "./placedVisuals/sausagePlacedData";
@@ -104,6 +105,7 @@ import { pizzaIngredientListItems } from "./pizzaIngredientList";
 const DOUGH_SCALED_GLYPHS: ReadonlyMap<string, number> = new Map([
   ["egg", 0.34], // The white spans about 85% of the viewBox with its outline, so it covers about 29% of the pizza.
   ["basil", 0.26], // Leaf tip-to-base lengths occupy about 60–74% of the glyph box.
+  ["bacon", BACON_GLYPH_DIAMETER_RATIO],
   ["mushroom", MUSHROOM_GLYPH_DIAMETER_RATIO],
   ["pepperoni", PEPPERONI_GLYPH_DIAMETER_RATIO],
   ["garlic", GARLIC_GLYPH_DIAMETER_RATIO],
@@ -1625,6 +1627,9 @@ export function PizzaStage({
               ...(ingredient.id === "anchovy" ? {
                 "--anchovy-rotation": `${stablePieceRotation(t.ingredientId, t.x, t.y, ANCHOVY_ROTATION_RANGE_DEGREES)}deg`,
               } : {}),
+              ...(ingredient.id === "bacon" ? {
+                "--bacon-rotation": `${stablePieceRotation(t.ingredientId, t.x, t.y, BACON_ROTATION_RANGE_DEGREES)}deg`,
+              } : {}),
               ...(ingredient.id === "cherry-tomato" ? {
                 "--cherry-tomato-rotation": `${stablePieceRotation(t.ingredientId, t.x, t.y, CHERRY_TOMATO_ROTATION_RANGE_DEGREES)}deg`,
               } : {}),
@@ -1651,6 +1656,7 @@ export function PizzaStage({
                   ingredient={ingredient}
                   bakeHeat={
                     ingredient.id === "egg" ||
+                    ingredient.id === "bacon" ||
                     ingredient.id === "pepperoni" ||
                     ingredient.id === "garlic" ||
                     ingredient.id === "onion" ||
