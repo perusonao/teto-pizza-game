@@ -1,4 +1,5 @@
 import { createElement, type ComponentType, type ReactElement } from "react";
+import { AnchovyFillets } from "./AnchovyFillets";
 import { BaconStrips } from "./BaconStrips";
 import { BasilLeafPair } from "./BasilLeafPair";
 import { CornKernels } from "./CornKernels";
@@ -26,6 +27,7 @@ import { SPRINKLE_BOX_PX } from "./sprinkleLayout";
  * Marinara (Cycle 8) adds garlic (thin toasted slices instead of 🧄) and oregano (scattered dried flakes instead of the compact mound).
  * Hawaiian (Cycle 12) adds ham: overlapping thin rosy-pink ham slices with caramelized bake edges instead of the 🍖 emoji.
  * Bambino (Cycle 11) adds corn: scattered golden sweetcorn kernels with roasted tip spots instead of the 🌽 emoji.
+ * Napoletana (Cycle 13) adds anchovy: slender cured anchovy fillets with silver skin and oil sheen instead of the 🐟 emoji.
  */
 const PLACED_VISUALS: ReadonlyMap<string, ComponentType> = new Map<string, ComponentType>([
   ["parmigiano", ParmigianoSprinkle],
@@ -40,6 +42,7 @@ const PLACED_VISUALS: ReadonlyMap<string, ComponentType> = new Map<string, Compo
   ["onion", OnionSlices],
   ["ham", HamSlices],
   ["corn", CornKernels],
+  ["anchovy", AnchovyFillets],
 ]);
 
 /** The placed drawing for an ingredient id as an element, or `null` when none is registered (the caller then draws its usual representation). */
@@ -50,6 +53,7 @@ export function renderPlacedVisual(ingredientId: string, bakeHeat?: number): Rea
   if (ingredientId === "onion") return createElement<{ bakeHeat?: number }>(OnionSlices, { bakeHeat });
   if (ingredientId === "ham") return createElement<{ bakeHeat?: number }>(HamSlices, { bakeHeat });
   if (ingredientId === "corn") return createElement<{ bakeHeat?: number }>(CornKernels, { bakeHeat });
+  if (ingredientId === "anchovy") return createElement<{ bakeHeat?: number }>(AnchovyFillets, { bakeHeat });
   const Visual = PLACED_VISUALS.get(ingredientId);
   return Visual ? createElement(Visual) : null;
 }

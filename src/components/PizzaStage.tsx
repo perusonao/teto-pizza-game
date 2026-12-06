@@ -85,6 +85,7 @@ import { buildDragCutPath, buildTracedCutLine } from "../logic/cut/trace";
 import { requiredCutCount } from "../logic/cut/evaluation";
 import type { CutState } from "../logic/cut/state";
 import { computeGuideOpacity } from "../logic/bakeGuideFade";
+import { ANCHOVY_GLYPH_DIAMETER_RATIO, ANCHOVY_ROTATION_RANGE_DEGREES } from "./placedVisuals/anchovyFilletsData";
 import { CORN_GLYPH_DIAMETER_RATIO } from "./placedVisuals/cornKernelsData";
 import { ONION_GLYPH_DIAMETER_RATIO, ONION_ROTATION_RANGE_DEGREES } from "./placedVisuals/onionSlicesData";
 import { GARLIC_GLYPH_DIAMETER_RATIO } from "./placedVisuals/garlicSlicesData";
@@ -106,6 +107,7 @@ const DOUGH_SCALED_GLYPHS: ReadonlyMap<string, number> = new Map([
   ["oregano", OREGANO_GLYPH_DIAMETER_RATIO],
   ["ham", HAM_GLYPH_DIAMETER_RATIO],
   ["corn", CORN_GLYPH_DIAMETER_RATIO],
+  ["anchovy", ANCHOVY_GLYPH_DIAMETER_RATIO],
   ["eggplant", 0.2 * (64 / 42.4)], // The larger slice (with outline) spans 42.4 viewBox units.
 ]);
 
@@ -1612,6 +1614,9 @@ export function PizzaStage({
               ...(ingredient.id === "onion" ? {
                 "--onion-rotation": `${stablePieceRotation(t.ingredientId, t.x, t.y, ONION_ROTATION_RANGE_DEGREES)}deg`,
               } : {}),
+              ...(ingredient.id === "anchovy" ? {
+                "--anchovy-rotation": `${stablePieceRotation(t.ingredientId, t.x, t.y, ANCHOVY_ROTATION_RANGE_DEGREES)}deg`,
+              } : {}),
               "--piece-rank-scale": rankScale,
               ...(phaseScale === 1 ? {} : { "--piece-phase-scale": phaseScale }),
             } as CSSProperties}
@@ -1636,7 +1641,8 @@ export function PizzaStage({
                     ingredient.id === "garlic" ||
                     ingredient.id === "onion" ||
                     ingredient.id === "ham" ||
-                    ingredient.id === "corn"
+                    ingredient.id === "corn" ||
+                    ingredient.id === "anchovy"
                       ? bakeHeat
                       : undefined
                   }
