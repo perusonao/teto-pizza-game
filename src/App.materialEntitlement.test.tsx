@@ -1,4 +1,3 @@
-import "./test/legacyProgression";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { cleanup, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -7,14 +6,31 @@ import { SAVE_STORAGE_KEY, createDefaultSave, type PersistentSaveV2 } from "./st
 import { STARTER_INGREDIENT_IDS } from "./data/ingredients";
 import { LUNCH_RUSH_MISSION_ID } from "./mission/lunchRush";
 import { CATALOG_COUNTS } from "./logic/catalog/testSupport/catalogDerived";
+import { EMPTY_SHOP_PROGRESS } from "./logic/progression/shopProgress";
+import { shopReputationStatus } from "./logic/progression/shopStatus";
+import { reachedFiniteMaterialIds } from "./logic/testSupport/shopReach";
 
 /**
- * Progression 2.0 W1 Integration I4b-3: App.tsx's load path resolves the Discovery Ladder
- * (`resolveShopEntitlement`) instead of EP4's Starter Grant catch-up, and persists the Shop
- * entitlement ledger. This is the existing-save migration (docs/reports/
- * TETO_PROGRESS2_W1_I4B_Fresh-Audit.md §3 K): owned materials and their stock are kept, ladder
- * materials the player lacks become NEW at stock 0, nothing is granted.
+ * Phase 5 (Q11 V2 / K8, §7-A A1): App.tsx's load-time entitlement resolution (`resolveShopModelEntitlement`),
+ * Market first-pack purchase & refill persistence, reputation progress hint without naming locked materials,
+ * Pizza Select anonymity, and Inventory `所持 N/M種` SSOT under the shop model.
  */
+
+const STAGE_1_REACH = reachedFiniteMaterialIds(0);
+
+function uniqueOrder(...lists: readonly (readonly string[])[]): string[] {
+  const seen = new Set<string>();
+  const out: string[] = [];
+  for (const list of lists) {
+    for (const id of list) {
+      if (!seen.has(id)) {
+        seen.add(id);
+        out.push(id);
+      }
+    }
+  }
+  return out;
+}
 
 function stored(): Record<string, unknown> {
   return JSON.parse(window.localStorage.getItem(SAVE_STORAGE_KEY) ?? "null");
@@ -29,8 +45,8 @@ afterEach(() => {
   window.localStorage.clear();
 });
 
-describe("load-time migration of an existing EP4 save", () => {
-  it("keeps owned materials, stock, Pitz and the claimed ledger; adds the ladder reach at stock 0", () => {
+describe("load-time migration of an existing EP4 save (shop model §7-A A1)", () => {
+  it("keeps owned materials, stock, Pitz and the claimed ledger; adds the shop stage-1 reach at stock 0", () => {
     const legacy = {
       schemaVersion: 2,
       dex: [
@@ -48,9 +64,9 @@ describe("load-time migration of an existing EP4 save", () => {
     render(<App />);
 
     const save = stored() as unknown as PersistentSaveV2;
-    // Dex 3 -> ladder steps 1-3 (egg, bacon, mushroom); mushroom was already owned.
-    expect(save.unlockedForShopIngredientIds).toEqual(["mushroom", "garlic", "oregano", "egg", "bacon"]);
-    // EP4 retired: bismarck is EP1-unlocked by marinara, but no Starter Grant lands for it.
+    // Owned finite materials come first, followed by remaining stage-1 shop materials (never re-locked).
+    expect(save.unlockedForShopIngredientIds).toEqual(uniqueOrder(["mushroom", "garlic", "oregano"], STAGE_1_REACH));
+    // EP4 retired: no Starter Grant lands; claimed ledger, owned materials, stock, Pitz, Dex, missionBest kept.
     expect(save.starterGrantClaimedRecipeIds).toEqual(["funghi", "marinara"]);
     expect(save.ownedIngredientIds).toEqual(legacy.ownedIngredientIds);
     expect(save.inventory).toEqual(legacy.inventory);
@@ -59,16 +75,21 @@ describe("load-time migration of an existing EP4 save", () => {
     expect(save.missionBest).toEqual(legacy.missionBest);
   });
 
-  it("a brand-new player writes nothing on mount (empty Dex -> nothing unlocked)", () => {
+  it("a brand-new player receives stage-1 entitlement on mount with no free stock or Pitz grant", () => {
     render(<App />);
-    expect(window.localStorage.getItem(SAVE_STORAGE_KEY)).toBeNull();
+    const save = stored() as unknown as PersistentSaveV2;
+    expect(save.dex).toEqual([]);
+    expect(save.ownedIngredientIds).toEqual([...STARTER_INGREDIENT_IDS]);
+    expect(save.inventory).toEqual({});
+    expect(save.pitzBalance).toBe(0);
+    expect(save.unlockedForShopIngredientIds).toEqual(STAGE_1_REACH);
   });
 
   it("reloading an already-migrated save is a no-op", () => {
     const current = {
       ...createDefaultSave(),
       dex: [{ recipeId: "margherita", discovered: true, bestScore: 60, bestStars: 2, timesMade: 1 }],
-      unlockedForShopIngredientIds: ["egg"],
+      unlockedForShopIngredientIds: STAGE_1_REACH,
     };
     const raw = JSON.stringify(current);
     window.localStorage.setItem(SAVE_STORAGE_KEY, raw);
@@ -89,13 +110,13 @@ describe("load-time migration of an existing EP4 save", () => {
     window.localStorage.setItem(SAVE_STORAGE_KEY, JSON.stringify(current));
     render(<App />);
     const save = stored();
-    // Dex 2 -> bacon newly entitled; the unknown id and its stock are kept.
-    expect(save.unlockedForShopIngredientIds).toEqual(["egg", "bacon", "future-ingredient"]);
+    // Stage-1 shop materials are added; the unknown id and its stock are kept.
+    expect(save.unlockedForShopIngredientIds).toEqual(uniqueOrder(["egg"], STAGE_1_REACH, ["future-ingredient"]));
     expect(save.inventory).toEqual({ "future-ingredient": 9 });
   });
 });
 
-/** A save whose only discovery is margherita, with the ladder's step 1 (egg) already unlocked. */
+/** A save with margherita discovered and stage-1 entitlement already migrated (egg is NEW). */
 function seedEggNew(pitzBalance: number): void {
   window.localStorage.setItem(
     SAVE_STORAGE_KEY,
@@ -103,21 +124,21 @@ function seedEggNew(pitzBalance: number): void {
       ...createDefaultSave(),
       dex: [{ recipeId: "margherita", discovered: true, bestScore: 70, bestStars: 3, timesMade: 1 }],
       pitzBalance,
-      unlockedForShopIngredientIds: ["egg"],
+      unlockedForShopIngredientIds: STAGE_1_REACH,
     }),
   );
 }
 
 async function openShop(user: ReturnType<typeof userEvent.setup>): Promise<HTMLElement> {
-  await user.click(screen.getByRole("button", { name: /お店/ }));
-  return document.querySelector<HTMLElement>(".dex-overlay")!;
+  await user.click(screen.getByTestId("home-action-shop"));
+  return screen.getByTestId("shop-screen");
 }
 
 function eggRow(shop: HTMLElement): HTMLElement {
   return shop.querySelector<HTMLElement>('.shop-item[data-ingredient-id="egg"]')!;
 }
 
-describe("I4b-4 Shop through the real App: NEW -> first pack -> OWNED, persisted", () => {
+describe("Market through the real App: NEW -> first pack -> OWNED, persisted", () => {
   it("buys egg's first pack: NEW -> OWNED, stock 0 -> 10, Pitz -60, and it survives a reload", async () => {
     seedEggNew(100);
     const user = userEvent.setup();
@@ -129,7 +150,7 @@ describe("I4b-4 Shop through the real App: NEW -> first pack -> OWNED, persisted
     await user.click(within(eggRow(shop)).getByRole("button", { name: "買う" }));
     expect(eggRow(shop).dataset.shopState).toBe("OWNED");
     expect(within(eggRow(shop)).getByText("在庫 10")).toBeInTheDocument();
-    expect(within(shop).getByText(/40 Pitz/)).toBeInTheDocument(); // balance 100 - 60
+    expect(shop.querySelector(".shop-overlay__balance")).toHaveTextContent("40 Pitz"); // balance 100 - 60
     expect(within(shop).getByText(/たまごを買いました！（10ピザ分（10個））/)).toBeInTheDocument();
     expect(within(eggRow(shop)).getByText(/補充 .*30 Pitz/)).toBeInTheDocument();
 
@@ -171,41 +192,22 @@ describe("I4b-4 Shop through the real App: NEW -> first pack -> OWNED, persisted
     expect(window.localStorage.getItem(SAVE_STORAGE_KEY)).not.toContain('"egg":');
   });
 
-  it("the progress hint counts toward the next step without naming it", async () => {
+  it("the progress hint counts toward the next reputation stage without naming locked materials", async () => {
     seedEggNew(0);
+    const status = shopReputationStatus(EMPTY_SHOP_PROGRESS)!;
+    const needed = status.nextFloor! - status.reputation;
     const user = userEvent.setup();
     render(<App />);
     const shop = await openShop(user);
-    expect(within(shop).getByText(/あと1つ発見で新しい材料が入荷/)).toBeInTheDocument();
-    expect(shop.textContent).not.toContain("ベーコン");
+    expect(
+      within(shop).getByText(new RegExp(`評判があと${needed}で${status.nextMaterialRank!.title}：新しい材料が入荷`)),
+    ).toBeInTheDocument();
+    // Stage-2 locked material name must not leak into the hint.
+    expect(shop.textContent).not.toContain("アンチョビ");
   });
 });
 
-describe("progress hint on a migrated EP4 save (PR #227 review)", () => {
-  it("Margherita + Funghi with EP4-owned mushroom: the hint counts to step 4, not 'one more'", async () => {
-    window.localStorage.setItem(
-      SAVE_STORAGE_KEY,
-      JSON.stringify({
-        schemaVersion: 2,
-        dex: [
-          { recipeId: "margherita", discovered: true, bestScore: 70, bestStars: 3, timesMade: 1 },
-          { recipeId: "funghi", discovered: true, bestScore: 70, bestStars: 3, timesMade: 1 },
-        ],
-        pitzBalance: 0,
-        ownedIngredientIds: ["tomato-sauce", "mozzarella", "basil", "mushroom"],
-        missionBest: {},
-        inventory: { mushroom: 12 },
-        starterGrantClaimedRecipeIds: ["funghi"],
-      }),
-    );
-    const user = userEvent.setup();
-    render(<App />);
-    const shop = await openShop(user);
-    expect(within(shop).getByText(/あと2つ発見で新しい材料が入荷/)).toBeInTheDocument();
-  });
-});
-
-describe("A2 in the real Pizza Select: a Free-Cooking discovery is re-selectable", () => {
+describe("A2 in the real Pizza Select: a developed recipe is re-selectable for practice without leaking undiscovered names", () => {
   it("discovered Bismarck (EP1 chain predecessor marinara NOT discovered) is not LOCKED", async () => {
     window.localStorage.setItem(
       SAVE_STORAGE_KEY,
@@ -217,37 +219,37 @@ describe("A2 in the real Pizza Select: a Free-Cooking discovery is re-selectable
         ],
         ownedIngredientIds: ["tomato-sauce", "mozzarella", "basil", "egg"],
         inventory: { egg: 9 },
-        unlockedForShopIngredientIds: ["egg", "bacon"],
+        unlockedForShopIngredientIds: STAGE_1_REACH,
       }),
     );
     const user = userEvent.setup();
     render(<App />);
-    await user.click(screen.getByRole("button", { name: /ピザを作る/ }));
+    await user.click(screen.getByRole("button", { name: /ピザ図鑑を開く/ }));
+    await user.click(screen.getByRole("button", { name: /メニューから選んで練習する/ }));
     const card = screen.getByRole("button", { name: /^ビスマルク、/ });
     expect(card.getAttribute("aria-label")).not.toMatch(/未解放/);
     expect(card.getAttribute("aria-label")).toMatch(/最高評価3つ星/);
-    // Discovery 2.0 (A′): undiscovered marinara is not in Pizza Select at all -- no LOCKED card, no
-    // name (OD-DISC-3), no EP1 hint (OD-DISC-5).
+    // Discovery 2.0 (A′): undiscovered marinara is not in Pizza Select at all -- no LOCKED card, no name (OD-DISC-3).
     expect(screen.queryByRole("button", { name: /^マリナーラ、/ })).not.toBeInTheDocument();
     expect(document.body.textContent).not.toContain("マリナーラ");
   });
 });
 
-describe("I5a-3 / I5b-3: Home and Inventory read '所持 N/M種' from the obtainable-ingredient SSOT", () => {
-  function homeSummary(): string {
-    const card = screen.getByRole("button", { name: /材料/ });
-    return card.querySelector(".home-menu__sub")!.textContent ?? "";
+describe("I5a-3 / I5b-3: Inventory reads '所持 N/M種' from the obtainable-ingredient SSOT", () => {
+  async function openInventory(user: ReturnType<typeof userEvent.setup>): Promise<HTMLElement> {
+    await openShop(user);
+    await user.click(screen.getByRole("button", { name: /持っている材料/ }));
+    return document.querySelector<HTMLElement>(".dex-overlay")!;
   }
 
-  it("a fresh save reads 3/31 on Home and in Inventory (25-recipe ladder: every catalog row obtainable)", async () => {
+  it("a fresh save reads 3/M in Inventory", async () => {
     const user = userEvent.setup();
     render(<App />);
-    expect(homeSummary()).toBe(`所持 3/${CATALOG_COUNTS.ingredients}種`);
-    await user.click(screen.getByRole("button", { name: /材料/ }));
-    expect(document.querySelector(".inventory-overlay__summary")!.textContent).toBe(`所持 3/${CATALOG_COUNTS.ingredients}種`);
+    const inventory = await openInventory(user);
+    expect(inventory.querySelector(".inventory-overlay__summary")!.textContent).toBe(`所持 3/${CATALOG_COUNTS.ingredients}種`);
   });
 
-  it("an I5a-era save owning W1 materials counts them (now obtainable), never an unknown id, on both", async () => {
+  it("an I5a-era save owning W1 materials counts them (now obtainable), never an unknown id, in Inventory", async () => {
     window.localStorage.setItem(
       SAVE_STORAGE_KEY,
       JSON.stringify({
@@ -260,9 +262,7 @@ describe("I5a-3 / I5b-3: Home and Inventory read '所持 N/M種' from the obtain
     );
     const user = userEvent.setup();
     render(<App />);
-    expect(homeSummary()).toBe(`所持 6/${CATALOG_COUNTS.ingredients}種`);
-    await user.click(screen.getByRole("button", { name: /材料/ }));
-    const inventory = document.querySelector<HTMLElement>(".dex-overlay")!;
+    const inventory = await openInventory(user);
     expect(inventory.querySelector(".inventory-overlay__summary")!.textContent).toBe(`所持 6/${CATALOG_COUNTS.ingredients}種`);
     expect(within(inventory).getByText("あさり")).toBeInTheDocument();
     expect(within(inventory).getByText("コーン")).toBeInTheDocument();
