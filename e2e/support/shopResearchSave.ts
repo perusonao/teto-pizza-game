@@ -4,8 +4,8 @@ import type { ShopResearchScene } from "../../src/logic/testSupport/shopResearch
 export const SHOP_SAVE_KEY = "teto-pizza-save-v1";
 
 export interface ShopSceneSaveExtras {
-  /** Stock of each finite material (default 10). */
-  stock?: number;
+  /** Stock of each finite material (default 10), or per material. */
+  stock?: number | ((ingredientId: string) => number);
   pitzBalance?: number;
   /** Extra top-level save fields (e.g. old `discoveryHintFacts` records, `shopProgress` overrides go in `shopProgress`). */
   extra?: Record<string, unknown>;
@@ -28,7 +28,7 @@ export function shopSceneSave(scene: ShopResearchScene, extras: ShopSceneSaveExt
     pitzBalance: extras.pitzBalance ?? 1000,
     ownedIngredientIds: scene.owned,
     missionBest: {},
-    inventory: Object.fromEntries(scene.finite.map((id) => [id, extras.stock ?? 10])),
+    inventory: Object.fromEntries(scene.finite.map((id) => [id, typeof extras.stock === "function" ? extras.stock(id) : (extras.stock ?? 10)])),
     starterGrantClaimedRecipeIds: [],
     unlockedForShopIngredientIds: scene.finite,
     shopProgress: { reputation: scene.reputation, grantedMenuRecipeIds: [], ...extras.shopProgress },
