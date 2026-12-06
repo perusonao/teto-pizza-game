@@ -5,6 +5,7 @@
  * NEVER the save text itself (nor any part of it). Session-only: nothing is persisted. Pure bookkeeping, no I/O.
  */
 import type { CommitResult } from "./persistence";
+import type { M2ItemReadReport } from "./save/m2SaveCommon";
 
 export const SAVE_DIAGNOSTICS_LIMIT = 20;
 
@@ -27,6 +28,27 @@ let records: SaveAttemptRecord[] = [];
 let seq = 0;
 let lastLength: number | null = null;
 let listeners = new Set<() => void>();
+
+/** M2 §7.4: what the startup read made of each of the three M2 items (`regulars` / `shopGrowth` / `shopSetup`). */
+export interface M2ReadReports {
+  regulars: M2ItemReadReport;
+  shopGrowth: M2ItemReadReport;
+  shopSetup: M2ItemReadReport;
+}
+
+let m2Reports: M2ReadReports | null = null;
+
+/** Called by the startup read (persistence.ts). Replaces the previous report; listeners are told only when it changed. */
+export function noteM2ReadReports(reports: M2ReadReports): void {
+  if (m2Reports !== null && JSON.stringify(m2Reports) === JSON.stringify(reports)) return;
+  m2Reports = reports;
+  for (const listener of listeners) listener();
+}
+
+/** The last startup read's M2 report, or null before any. Replaced (never mutated), so it is safe as a store snapshot. */
+export function getM2ReadReports(): M2ReadReports | null {
+  return m2Reports;
+}
 
 /** Called by the write itself: the length of the text it handed to `setItem`. */
 export function noteWriteAttemptLength(length: number): void {
@@ -73,5 +95,6 @@ export function resetSaveDiagnosticsForTests(): void {
   records = [];
   seq = 0;
   lastLength = null;
+  m2Reports = null;
   listeners = new Set();
 }

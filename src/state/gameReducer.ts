@@ -1,3 +1,6 @@
+import type { RegularsSaveState } from "./save/regularsSave";
+import type { ShopGrowthSaveState } from "./save/shopGrowthSave";
+import type { ShopSetupSaveState } from "./save/shopSetupSave";
 import { findOrderForRecipe, getNextFreeOrder, type NextFreeOrderOptions, type Order } from "../data/orders";
 import { getRecipe, type Recipe, type RecipeId } from "../data/recipes";
 import {
@@ -469,6 +472,12 @@ export interface GameState {
   /** 注文ボード（shop モードのみ、./orderBoard.ts）: 並んでいる注文。セッション内だけ（保存しない。再読込で引き直す）。
    *  `ProgressionCarry` で全ラウンドをまたいで残る。legacy モードと、最初の注文を提供する前は `null`。 */
   orderBoard: OrderBoard | null;
+  /** M2 セーブ形式（docs/design/TETO_SAVE-FORMAT_M2_DESIGN_2026-12-07.md §4）: the three M2 save items, once the game holds
+   *  them. M2-1 only adds the save layer: NOTHING sets these yet (常連 1.0 PR-1 / M2-2 / M2-3 will), so every snapshot leaves
+   *  the stored values exactly as they are. When set, `progressionSnapshotOf` passes them to the save, which merges them. */
+  regulars?: RegularsSaveState;
+  shopGrowth?: ShopGrowthSaveState;
+  shopSetup?: ShopSetupSaveState;
   /** 進行中のラウンドがボードから選んだ注文なら、その id と条件。それ以外（legacy・最初の誘導注文・練習・メニュー開発・
    *  ランチラッシュ・特別注文・R8 ジャーナルからの完了）は `null`。新しいラウンドごとにリセット。 */
   activeBoardOrder: ActiveBoardOrder | null;
