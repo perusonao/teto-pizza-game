@@ -4,7 +4,7 @@
  * reached at that reputation is owned and stocked, and every other recipe of an open stage is already developed. The legacy
  * suites built the same state from the discovery ladder ("step N's key recipe, the earlier keys discovered").
  */
-import { getIngredient, STARTER_INGREDIENT_IDS } from "../../data/ingredients";
+import { getIngredient, INGREDIENTS, STARTER_INGREDIENT_IDS } from "../../data/ingredients";
 import { getRecipe, type RecipeId } from "../../data/recipes";
 import { researchCohortLetters } from "../../logic/discovery/researchEntry";
 import { activeShopCatalog, catalogRecipes } from "../../logic/progression/shopProgression";
@@ -126,4 +126,22 @@ export function shopCohortState(cohort: ShopResearchCohort, alsoDiscovered: read
 
 function openStageReputations(): number[] {
   return [...productionReputationTable().chapterFloors];
+}
+
+/**
+ * K14 (Owner 2026-12-06, (a)): a recipe outside the adopted catalog stays undevelopable under the shop model. The strongest
+ * scene for that check: every stage open, EVERY finite material owned and stocked (even the ones the shop never sells), and
+ * nothing developed but margherita.
+ */
+export function shopEverythingOwnedState(): GameState {
+  const top = Math.max(...openStageReputations());
+  const finite = INGREDIENTS.filter((i) => !!i.unlockCondition).map((i) => i.id);
+  const owned = [...STARTER_INGREDIENT_IDS, ...finite];
+  const base = createInitialGameState(discoveredDex(["margherita"]), owned, 1000, {}, [], finite);
+  return { ...base, shop: shopAt(top), inventory: Object.fromEntries(finite.map((id) => [id, 10])) };
+}
+
+/** Whether the shop catalog adopts `recipeId`. */
+export function isAdoptedRecipe(recipeId: string): boolean {
+  return catalogRecipes(activeShopCatalog()).some((r) => r.id === recipeId);
 }

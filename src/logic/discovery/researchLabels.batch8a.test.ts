@@ -1,15 +1,19 @@
-import "../../test/legacyProgression";
 import { describe, expect, it } from "vitest";
 import { DISCOVERY_LADDER } from "../../data/discoveryLadder";
 import { STARTER_INGREDIENT_IDS } from "../../data/ingredients";
 import { countsTowardLadder, participatesInLunchRush, RECIPES } from "../../data/recipes";
 import { isCutEligible } from "../../data/cookingProfiles";
 import { RECIPE_HINT_ROLES } from "../../data/recipeHintRoles";
-import { EMPTY_DEX, registerScoreToDex, type DexState } from "../../state/dex";
 import { researchEntryViews } from "../../state/discoveryHint";
 import { recipeChapter, recipeKeyStep } from "../../state/recipeChapters";
-import type { ScoreBreakdown } from "../scoring";
 import { ordinaryLadderSteps, ordinaryRecipes } from "../catalog/testSupport/lateIds";
+import {
+  isAdoptedRecipe,
+  shopCohortState,
+  shopEverythingOwnedState,
+  shopResearchCohorts,
+  type ShopResearchCohort,
+} from "../../state/testSupport/shopResearch";
 
 /**
  * Batch 8a (Owner-approved 2026-10-18): chilean-napolitana (key step 20, fresh-tomato), spanish-chorizo-pizza (28, bell-pepper) and frango-catupiry
@@ -17,14 +21,6 @@ import { ordinaryLadderSteps, ordinaryRecipes } from "../catalog/testSupport/lat
  * the 57 earlier recipes keep their ladder credit, chapter, key step, Lunch Rush and Hint declarations. Production data only; nothing is saved.
  */
 const BATCH = ["chilean-napolitana", "spanish-chorizo-pizza", "frango-catupiry"] as const;
-const SCORE: ScoreBreakdown = { matchScore: 100, ingredientScore: 100, placementScore: 100, bakeScore: 100, total: 60, stars: 3 };
-const discover = (...ids: string[]): DexState => ids.reduce((dex, id) => registerScoreToDex(dex, id, SCORE).dex, EMPTY_DEX);
-const ladderOwned = (step: number): string[] => [...STARTER_INGREDIENT_IDS, ...DISCOVERY_LADDER.steps.filter((s) => s.step <= step).flatMap((s) => s.ingredientIds)];
-const keysBefore = (step: number): string[] => ["margherita", ...DISCOVERY_LADDER.steps.filter((s) => s.step < step).map((s) => s.keyRecipeId)];
-/** Every earlier non-credit recipe found, so only the cohort under test is open. */
-const labelsAt = (step: number, found: readonly string[] = []): Record<string, string> =>
-  Object.fromEntries(researchEntryViews({ dex: discover(...keysBefore(step), ...found), ownedIngredientIds: ladderOwned(step) }).map((v) => [v.recipeId, v.label]));
-const EARLIER_NON_CREDIT = ["brazilian-calabresa", "aussie", "grandma-pizza"]; // (Square Dough E-2: the non-credit grandma-pizza, registered at step 14, is found too)
 
 describe("Batch 8a: classification of the three recipes", () => {
   it("are the tail (No.58-60), non-credit (frango-catupiry credited since #561), Lunch Rush opt-out, key-free, no CUT", () => {
@@ -68,38 +64,56 @@ describe("Batch 8a: the existing 57 recipes keep their progression declarations"
   });
 });
 
+/**
+ * Phase 5 (Q11 wave 2, Issue #901): the labels under the shop model. A cohort's scene opens its stages with every other open-stage
+ * recipe developed (the legacy "step N, every earlier non-credit recipe found"). Of the three Batch 8a recipes only chilean-napolitana
+ * is adopted; spanish-chorizo-pizza and frango-catupiry (and their cohort partners supreme-pizza and brazilian-catupiry-corn-pizza) are
+ * outside the 60, so under K14 (a) their check is that the shop model never lists them as research entries.
+ */
+const labelsOf = (cohort: ShopResearchCohort, found: readonly string[] = []): Record<string, string> => {
+  const s = shopCohortState(cohort, found);
+  return Object.fromEntries(researchEntryViews({ dex: s.dex, shop: s.shop, ownedIngredientIds: s.ownedIngredientIds }).map((v) => [v.recipeId, v.label]));
+};
+const cohortWith = (recipeId: string) => shopResearchCohorts().find((c) => c.members.includes(recipeId))!;
+
 describe("Batch 8a: Research labels (anonymous; the letter only)", () => {
-  it("step 20: chilean joins pesto-caprese's tomato cohort -> two entries A / B (before Batch 8a: one bare entry)", () => {
-    const l = labelsAt(20, EARLIER_NON_CREDIT);
+  it("chilean joins pesto-caprese's tomato cohort -> two entries A / B", () => {
+    const tomato = cohortWith("chilean-napolitana");
+    expect([...tomato.members].sort()).toEqual(["chilean-napolitana", "pesto-caprese"]);
+    const l = labelsOf(tomato);
     expect(Object.keys(l).sort()).toEqual(["chilean-napolitana", "pesto-caprese"]);
     expect(Object.values(l).sort()).toEqual(["？？？ピザ A（トマト）", "？？？ピザ B（トマト）"]);
   });
 
-  it("step 28: since Expansion Batch 12, spanish-chorizo shares its bell-pepper cohort with supreme-pizza (supreme-pizza A, spanish-chorizo B; before Batch 12: one bare entry); the zucchini pair keeps A / B", () => {
-    const l = labelsAt(28, [...EARLIER_NON_CREDIT, "chilean-napolitana"]);
-    expect(l["supreme-pizza"]).toBe("？？？ピザ A（パプリカ）");
-    expect(l["spanish-chorizo-pizza"]).toBe("？？？ピザ B（パプリカ）"); // the accepted Research-letter shift of B12_BATCH (OWNER CONFIRMATION PENDING)
+  it("the zucchini pair keeps A / B", () => {
+    const l = labelsOf(cohortWith("ratatouille-pizza"));
     expect(l["ratatouille-pizza"]).toBe("？？？ピザ A（ズッキーニ）");
     expect(l["pesto-vegetariana"]).toBe("？？？ピザ B（ズッキーニ）");
   });
 
-  it("step 44: frango joins brazilian-catupiry-corn-pizza's cohort -> A / B", () => {
-    const found = [...keysBefore(44), "ratatouille-pizza", "supreme-pizza", ...EARLIER_NON_CREDIT, ...BATCH.filter((id) => id !== "frango-catupiry"), "jamaican-jerk-chicken-pizza"]; // (Expansion Batch 12: supreme-pizza, the non-credit step-28 recipe, is closed; B12: the non-credit jerk, cookable from step 32, is found too) // ratatouille: the credited step-28 sibling (not a ladder key)
-    // (pinsa-romana, present only while PINSA_PRODUCTION is open, is an entry of ARUGULA's cohort, not of this one: its letters are pinned in lateCatalog.pinsa.test.ts)
-    const l = Object.fromEntries(researchEntryViews({ dex: discover(...found), ownedIngredientIds: ladderOwned(44) }).filter((v) => (v.recipeId as string) !== "pinsa-romana").map((v) => [v.recipeId, v.label]));
-    expect(Object.keys(l).sort()).toEqual(["brazilian-catupiry-corn-pizza", "frango-catupiry"]);
-    expect(Object.values(l).sort()).toEqual(["？？？ピザ A（カトゥピリ）", "？？？ピザ B（カトゥピリ）"]);
+  it("K14: spanish-chorizo / supreme-pizza (bell pepper) and frango-catupiry / brazilian-catupiry-corn-pizza (catupiry) are outside the 60 and never a research entry, even with every material owned", () => {
+    const outside = ["spanish-chorizo-pizza", "supreme-pizza", "frango-catupiry", "brazilian-catupiry-corn-pizza"];
+    for (const id of outside) expect(isAdoptedRecipe(id), id).toBe(false);
+    const s = shopEverythingOwnedState();
+    const ids = researchEntryViews({ dex: s.dex, shop: s.shop, ownedIngredientIds: s.ownedIngredientIds }).map((v) => v.recipeId as string);
+    expect(ids.length).toBeGreaterThan(0);
+    for (const id of outside) expect(ids, id).not.toContain(id);
+    // and the shop model's cohorts never pair an adopted recipe with them
+    for (const c of shopResearchCohorts()) for (const id of outside) expect(c.members, id).not.toContain(id);
   });
 
   it("a sibling's discovery never moves the other letter (stable identity)", () => {
-    const both = labelsAt(20, EARLIER_NON_CREDIT);
-    expect(labelsAt(20, [...EARLIER_NON_CREDIT, "chilean-napolitana"])["pesto-caprese"]).toBe(both["pesto-caprese"]);
-    const caprese = labelsAt(20, [...EARLIER_NON_CREDIT, "pesto-caprese"]);
-    expect(caprese["chilean-napolitana"]).toBe(both["chilean-napolitana"]);
+    const tomato = cohortWith("chilean-napolitana");
+    const both = labelsOf(tomato);
+    expect(labelsOf(tomato, ["chilean-napolitana"])["pesto-caprese"]).toBe(both["pesto-caprese"]);
+    expect(labelsOf(tomato, ["pesto-caprese"])["chilean-napolitana"]).toBe(both["chilean-napolitana"]);
   });
 
   it("no label names a recipe, ingredient list or No.", () => {
-    for (const label of Object.values({ ...labelsAt(20, EARLIER_NON_CREDIT), ...labelsAt(28, EARLIER_NON_CREDIT) })) {
+    // (the legacy scenes: the tomato and zucchini cohorts)
+    const labels = [...Object.values(labelsOf(cohortWith("chilean-napolitana"))), ...Object.values(labelsOf(cohortWith("ratatouille-pizza")))];
+    expect(labels).toHaveLength(4);
+    for (const label of labels) {
       expect(label).toMatch(/^？？？ピザ( [A-Z]+)?（[^（）]+）$/);
       for (const r of RECIPES) expect(label).not.toContain(r.nameJa);
     }
