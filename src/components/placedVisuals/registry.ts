@@ -9,6 +9,7 @@ import { OnionSlices } from "./OnionSlices";
 import { OreganoScatter } from "./OreganoScatter";
 import { ParmigianoSprinkle } from "./ParmigianoSprinkle";
 import { PepperoniSlices } from "./PepperoniSlices";
+import { SausagePlaced } from "./SausagePlaced";
 import { SPRINKLE_BOX_PX } from "./sprinkleLayout";
 
 /**
@@ -34,6 +35,7 @@ const PLACED_VISUALS: ReadonlyMap<string, ComponentType> = new Map<string, Compo
   ["garlic", GarlicSlices],
   ["oregano", OreganoScatter],
   ["onion", OnionSlices],
+  ["sausage", SausagePlaced],
 ]);
 
 /** The placed drawing for an ingredient id as an element, or `null` when none is registered (the caller then draws its usual representation). */

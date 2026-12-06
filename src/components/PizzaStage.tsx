@@ -85,6 +85,7 @@ import { buildDragCutPath, buildTracedCutLine } from "../logic/cut/trace";
 import { requiredCutCount } from "../logic/cut/evaluation";
 import type { CutState } from "../logic/cut/state";
 import { computeGuideOpacity } from "../logic/bakeGuideFade";
+import { SAUSAGE_GLYPH_DIAMETER_RATIO } from "./placedVisuals/sausagePlacedData";
 import { ONION_GLYPH_DIAMETER_RATIO, ONION_ROTATION_RANGE_DEGREES } from "./placedVisuals/onionSlicesData";
 import { GARLIC_GLYPH_DIAMETER_RATIO } from "./placedVisuals/garlicSlicesData";
 import { MUSHROOM_GLYPH_DIAMETER_RATIO } from "./placedVisuals/mushroomSlicesData";
@@ -101,6 +102,7 @@ const DOUGH_SCALED_GLYPHS: ReadonlyMap<string, number> = new Map([
   ["pepperoni", PEPPERONI_GLYPH_DIAMETER_RATIO],
   ["garlic", GARLIC_GLYPH_DIAMETER_RATIO],
   ["onion", ONION_GLYPH_DIAMETER_RATIO],
+  ["sausage", SAUSAGE_GLYPH_DIAMETER_RATIO],
   ["oregano", OREGANO_GLYPH_DIAMETER_RATIO],
   ["eggplant", 0.2 * (64 / 42.4)], // The larger slice (with outline) spans 42.4 viewBox units.
 ]);

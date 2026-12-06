@@ -358,7 +358,7 @@ function FetaCubes() {
   );
 }
 
-function SausageSlices() {
+export function SausageSlices() {
   return (
     <g>
       <ellipse cx="32" cy="57" rx="24" ry="3.3" fill="#000" opacity=".15" />
