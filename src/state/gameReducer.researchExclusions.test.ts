@@ -1,11 +1,9 @@
-import "../test/legacyProgression";
 import { describe, expect, it } from "vitest";
-import { DISCOVERY_LADDER } from "../data/discoveryLadder";
-import { getIngredient, STARTER_INGREDIENT_IDS } from "../data/ingredients";
+import { getIngredient } from "../data/ingredients";
 import { notebookView } from "../logic/discovery/trialNotebook";
 import { createEmptyPizza, type PizzaState } from "./pizzaState";
 import { createInitialGameState, gameReducer, type GameAction, type GameState } from "./gameReducer";
-import { discoveredDex } from "./testSupport/guidedRound";
+import { shopResearchState } from "./testSupport/shopResearch";
 import { loadSave, persistProgress, SAVE_STORAGE_KEY, type StorageLike } from "./persistence";
 import { hint5SheetView } from "./discoveryHint";
 
@@ -15,17 +13,10 @@ import { hint5SheetView } from "./discoveryHint";
  * What is written is exactly the NEGATIVE rows of the RESULT -- same rows as `lastResearchRows` and the Notebook line.
  */
 const act = (s: GameState, ...actions: GameAction[]) => actions.reduce(gameReducer, s);
-const ladderOwned = (step: number) => [
-  ...STARTER_INGREDIENT_IDS,
-  ...DISCOVERY_LADDER.steps.filter((s) => s.step <= step).flatMap((s) => s.ingredientIds),
-];
-const keysBefore = (step: number) => ["margherita", ...DISCOVERY_LADDER.steps.filter((s) => s.step < step).map((s) => s.keyRecipeId)];
-function single(stock = 10): GameState {
-  const owned = ladderOwned(25);
-  const base = createInitialGameState(discoveredDex([...keysBefore(25), "brazilian-calabresa", "aussie", "grandma-pizza"]), owned, 1000);
-  return { ...base, inventory: Object.fromEntries(owned.map((id) => [id, stock])) };
-}
 const T = "pesto-pollo";
+/** Phase 5 (Q11 wave 2): pesto-pollo the single Research Entry at the reputation that opens it (`shopResearchState`), every
+ *  material it reaches stocked with `stock`. */
+const single = (stock = 10): GameState => shopResearchState(T, { stock: () => stock });
 const start = (s: GameState, id: string | undefined = T) => act(s, { type: "START_FREE_COOK", researchTargetId: id });
 const spot = (i: number) => ({ x: 30 + (i % 8) * 5, y: 40 + Math.floor(i / 8) * 8 });
 function toResult(s: GameState, pizza: PizzaState, value: number): GameState {
@@ -102,7 +93,14 @@ describe("INV-B2: nothing undisclosed is written", () => {
   it("a FAILED bake stays parked on RESULT through REGISTER_TO_DEX and never writes a second time", () => {
     const parked = toResult(start(single()), mk("pesto", "egg"), 1);
     expect(parked.phase).toBe("RESULT");
-    expect(act(parked, { type: "REGISTER_TO_DEX" })).toBe(parked);
+    // Phase 5 (Q11 wave 2): under the shop model any trial that reached its result earns research points (Owner 2026-11-27,
+    // Phase 3c decision 3) -- the one change REGISTER_TO_DEX makes here. Nothing undisclosed is written.
+    const registered = act(parked, { type: "REGISTER_TO_DEX" });
+    const changed = (Object.keys(registered) as (keyof GameState)[]).filter((k) => registered[k] !== parked[k]);
+    expect(changed.sort()).toEqual(["lastResearchPointGain", "shop"]);
+    expect({ ...registered.shop, researchPointsEarned: parked.shop.researchPointsEarned }).toEqual(parked.shop);
+    expect(registered.phase).toBe("RESULT");
+    expect(act(registered, { type: "REGISTER_TO_DEX" })).toBe(registered);
   });
   it("REGISTER_TO_DEX is exactly-once: a repeated dispatch does not write twice", () => {
     const done = finish(start(single()), mk("pesto", "egg"));

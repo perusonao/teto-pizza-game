@@ -1,13 +1,10 @@
-import "../test/legacyProgression";
 import { describe, expect, it } from "vitest";
-import { DISCOVERY_LADDER } from "../data/discoveryLadder";
 import { buildCompletionFailureMessage } from "../data/completionMessages";
-import { STARTER_INGREDIENT_IDS } from "../data/ingredients";
 import { getRecipe } from "../data/recipes";
 import { notebookView } from "../logic/discovery/trialNotebook";
 import { createEmptyPizza, type PizzaState } from "./pizzaState";
-import { createInitialGameState, gameReducer, type GameAction, type GameState } from "./gameReducer";
-import { discoveredDex } from "./testSupport/guidedRound";
+import { gameReducer, type GameAction, type GameState } from "./gameReducer";
+import { shopResearchState } from "./testSupport/shopResearch";
 import { loadSave, persistProgress, SAVE_STORAGE_KEY, type StorageLike } from "./persistence";
 
 /**
@@ -16,16 +13,9 @@ import { loadSave, persistProgress, SAVE_STORAGE_KEY, type StorageLike } from ".
  * Technique / Pitz. An empty pizza discloses and writes nothing. Production data: step 25, pesto-pollo.
  */
 const act = (s: GameState, ...actions: GameAction[]) => actions.reduce(gameReducer, s);
-const owned = [
-  ...STARTER_INGREDIENT_IDS,
-  ...DISCOVERY_LADDER.steps.filter((s) => s.step <= 25).flatMap((s) => s.ingredientIds),
-];
-const keysBefore = ["margherita", ...DISCOVERY_LADDER.steps.filter((s) => s.step < 25).map((s) => s.keyRecipeId)];
-function single(): GameState {
-  const base = createInitialGameState(discoveredDex([...keysBefore, "brazilian-calabresa", "aussie", "grandma-pizza"]), owned, 1000);
-  return { ...base, inventory: Object.fromEntries(owned.map((id) => [id, 10])) };
-}
 const T = "pesto-pollo";
+/** Phase 5 (Q11 wave 2): pesto-pollo the single Research Entry at the reputation that opens it (`shopResearchState`). */
+const single = (): GameState => shopResearchState(T);
 const start = (s: GameState) => act(s, { type: "START_FREE_COOK", researchTargetId: T });
 const spot = (i: number) => ({ x: 30 + (i % 8) * 5, y: 40 + Math.floor(i / 8) * 8 });
 const mk = (sauce: string | null, ...tops: string[]): PizzaState => ({
