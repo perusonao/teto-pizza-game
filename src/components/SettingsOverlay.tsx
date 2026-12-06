@@ -1,6 +1,8 @@
-import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import type { ResetSaveResult } from "../state/persistence";
 import type { SaveHealth, SaveNotice } from "../state/saveHealth";
+import { getSaveAttempts, subscribeSaveAttempts } from "../state/saveDiagnostics";
+import { describeSaveAttempt } from "../state/saveDiagnosticsCopy";
 import { DevEditorLink } from "../devtools/DevEditorLink";
 import { getMyProfile, FALLBACK_DISPLAY_NAME, setDisplayName as callSetDisplayName } from "../firebase";
 import {
@@ -107,6 +109,30 @@ function describeValidationError(code: DisplayNameValidationError["code"]): stri
     default:
       return "入力内容を確認してください。";
   }
+}
+
+/** #1035: the recent save attempts (step / outcome / reason / round / phase / length -- never the save text). */
+function SaveDiagnosticsSection() {
+  const attempts = useSyncExternalStore(subscribeSaveAttempts, getSaveAttempts, getSaveAttempts);
+  return (
+    <section className="settings-overlay__section" data-testid="settings-save-diagnostics">
+      <h3 className="settings-overlay__section-title">保存の記録</h3>
+      <p className="settings-overlay__section-desc">
+        直近の保存の試行です（この画面を開いている間だけ残ります）。保存データの中身は含まれません。
+      </p>
+      {attempts.length === 0 ? (
+        <p className="settings-overlay__section-desc">まだ記録はありません。</p>
+      ) : (
+        <ol className="settings-overlay__save-attempts" data-testid="save-attempt-list">
+          {[...attempts].reverse().map((attempt) => (
+            <li key={attempt.seq} data-save-attempt-outcome={attempt.outcome}>
+              {describeSaveAttempt(attempt)}
+            </li>
+          ))}
+        </ol>
+      )}
+    </section>
+  );
 }
 
 export function SettingsOverlay({
@@ -331,6 +357,8 @@ export function SettingsOverlay({
           ゲームデータをリセット
         </button>
       </section>
+
+      <SaveDiagnosticsSection />
 
       {(hasBackup || discardDone) && onDiscardQuarantine && (
         <section className="settings-overlay__section" data-testid="settings-backup-section">

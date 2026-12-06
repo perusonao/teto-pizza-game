@@ -12,6 +12,7 @@ import { OnionSlices } from "./OnionSlices";
 import { OreganoScatter } from "./OreganoScatter";
 import { ParmigianoSprinkle } from "./ParmigianoSprinkle";
 import { PepperoniSlices } from "./PepperoniSlices";
+import { SausagePlaced } from "./SausagePlaced";
 import { SPRINKLE_BOX_PX } from "./sprinkleLayout";
 
 /**
@@ -40,6 +41,7 @@ const PLACED_VISUALS: ReadonlyMap<string, ComponentType> = new Map<string, Compo
   ["garlic", GarlicSlices],
   ["oregano", OreganoScatter],
   ["onion", OnionSlices],
+  ["sausage", SausagePlaced],
   ["ham", HamSlices],
   ["corn", CornKernels],
   ["anchovy", AnchovyFillets],

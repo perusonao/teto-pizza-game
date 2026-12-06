@@ -4,6 +4,7 @@ import { IngredientPieceVisual } from "./IngredientPieceVisual";
 import { stablePieceRotation } from "../logic/pieceDrag";
 import { activeToppingRankScale } from "../preview/toppingScalePreview";
 import { ANCHOVY_GLYPH_DIAMETER_RATIO, ANCHOVY_ROTATION_RANGE_DEGREES } from "./placedVisuals/anchovyFilletsData";
+import { SAUSAGE_GLYPH_DIAMETER_RATIO } from "./placedVisuals/sausagePlacedData";
 import { CORN_GLYPH_DIAMETER_RATIO } from "./placedVisuals/cornKernelsData";
 import { ONION_GLYPH_DIAMETER_RATIO, ONION_ROTATION_RANGE_DEGREES } from "./placedVisuals/onionSlicesData";
 import { GARLIC_GLYPH_DIAMETER_RATIO } from "./placedVisuals/garlicSlicesData";
@@ -98,6 +99,10 @@ export function renderPizzaVisualPieces({
               ...(ingredient.id === "onion" ? {
                 width: `${ONION_GLYPH_DIAMETER_RATIO * 100}%`,
                 "--onion-glyph-width": "100%",
+              } : {}),
+              ...(ingredient.id === "sausage" ? {
+                width: `${SAUSAGE_GLYPH_DIAMETER_RATIO * 100}%`,
+                "--sausage-glyph-width": "100%",
               } : {}),
               ...(ingredient.id === "oregano" ? {
                 width: `${OREGANO_GLYPH_DIAMETER_RATIO * 100}%`,

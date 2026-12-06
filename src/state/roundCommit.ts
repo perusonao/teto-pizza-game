@@ -11,6 +11,7 @@ import { activeProgressionModel, completeReputationTable } from "../logic/progre
 import { EMPTY_SHOP_PROGRESS, sameShopProgress } from "../logic/progression/shopProgress";
 import { activeShopCatalog, settleAwaitingMenu } from "../logic/progression/shopProgression";
 import { commitDinnerProgress, commitProgress, getDefaultStorage, loadSave, type CommitResult, type ProgressionSnapshot, type StorageLike } from "./persistence";
+import { beginSaveAttempt, recordSaveAttempt, type SaveAttemptStep } from "./saveDiagnostics";
 import { gameReducer, type GameAction, type GameState, type MenuEntryNotice } from "./gameReducer";
 import { addInventory, type InventoryState } from "./inventory";
 import type { PendingRound } from "./pendingRound";
@@ -69,8 +70,24 @@ export interface IgnoredStep {
 }
 export type RoundStep = CommittedStep | RefusedStep | IgnoredStep;
 
-function commitStep(next: GameState, journal: PendingRound | null | undefined, actions: GameAction[], storage?: StorageLike | null): RoundStep {
-  const commit = storage === undefined ? commitProgress(progressionSnapshotOf(next, journal)) : commitProgress(progressionSnapshotOf(next, journal), storage);
+function traced(step: SaveAttemptStep, roundId: string | null, phase: string, run: () => CommitResult): CommitResult {
+  beginSaveAttempt();
+  const result = run();
+  recordSaveAttempt({ step, result, roundId, phase });
+  return result;
+}
+
+function commitStep(
+  next: GameState,
+  journal: PendingRound | null | undefined,
+  actions: GameAction[],
+  storage: StorageLike | null | undefined,
+  step: SaveAttemptStep,
+  roundId: string | null = journal?.id ?? null,
+): RoundStep {
+  const commit = traced(step, roundId, next.phase, () =>
+    storage === undefined ? commitProgress(progressionSnapshotOf(next, journal)) : commitProgress(progressionSnapshotOf(next, journal), storage),
+  );
   return commit.status === "ok" ? { status: "committed", actions, next } : { status: "refused", commit };
 }
 
@@ -85,7 +102,9 @@ export function runDinnerClear(state: GameState, action: DinnerClearAction, stor
   if (action.type === "CONFIRM_MAKING_STEP" ? state.phase !== "POST_BAKE" : state.phase !== "BAKE") return { status: "ignored" };
   const next = gameReducer(state, action);
   if (next.dinner?.settlement?.kind !== "SETTLED") return { status: "ignored" };
+  beginSaveAttempt();
   const commit = commitDinnerProgress(progressionSnapshotOf(next, undefined), storage);
+  recordSaveAttempt({ step: "dinner-clear", result: commit.status === "records-refused" ? { status: "failed", failure: "records-refused" } : commit, roundId: null, phase: next.phase });
   if (commit.status === "ok") return { status: "committed", actions: [action], next };
   if (commit.status !== "records-refused") return { status: "refused", commit };
   // Preserve the existing clear-without-payout result for a record that became corrupt during the run.
@@ -116,7 +135,7 @@ export function runHomeMenuSettlement(
   const { unlockedForShopIngredientIds } = progression.resolveEntitlement({ ...state, shop });
   const progress = { shop, pitzBalance: saved.pitzBalance + bonusPitz, unlockedForShopIngredientIds };
   const action: GameAction = { type: "APPLY_HOME_MENU_SETTLEMENT", progress };
-  const step = commitStep(gameReducer(state, action), journal, [action], storage);
+  const step = commitStep(gameReducer(state, action), journal, [action], storage, "home-menu");
   return step.status === "committed"
     ? { ...step, notice: { recipeIds: enteredRecipeIds, bonusPitz, reputation: reputationGained } }
     : step;
@@ -140,7 +159,7 @@ export function runBake(state: GameState, value: number, now: number, roundId: s
   const registers = afterBake.phase === "RESULT";
   const next = registers ? gameReducer(afterBake, { type: "REGISTER_TO_DEX" }) : afterBake;
   // REGISTER_TO_DEX is dispatched in both cases: it is a no-op while the round waits in POST_BAKE.
-  return commitStep(next, next.pendingRound ?? undefined, [bake, { type: "REGISTER_TO_DEX" }], storage);
+  return commitStep(next, next.pendingRound ?? undefined, [bake, { type: "REGISTER_TO_DEX" }], storage, "bake", roundId);
 }
 
 /**
@@ -155,7 +174,7 @@ export function runPostBakeStep(state: GameState, now: number, storage?: Storage
   if (afterStep === state) return { status: "ignored" };
   const ended = afterStep.phase === "RESULT";
   const next = ended ? gameReducer(afterStep, { type: "REGISTER_TO_DEX" }) : afterStep;
-  return commitStep(next, ended ? null : next.pendingRound, [step, { type: "REGISTER_TO_DEX" }], storage);
+  return commitStep(next, ended ? null : next.pendingRound, [step, { type: "REGISTER_TO_DEX" }], storage, "post-bake", state.pendingRound?.id ?? null);
 }
 
 export type LeaveStep =
@@ -174,11 +193,13 @@ export function runLeaveRound(state: GameState, storage?: StorageLike | null): L
   if (!journal) return { status: "ignored" };
   const completed = settlePendingRound(state, journal);
   if (!completed) return { status: "ignored" };
-  const step = commitStep(completed.state, completed.settled, [], storage);
+  const step = commitStep(completed.state, completed.settled, [], storage, "leave", journal.id);
   return step.status === "committed" ? { status: "settled", completed } : step.status === "refused" ? step : { status: "ignored" };
 }
 
 /** The player's confirmation of a `settled` journal: removes it (the registration is already in the save). */
 export function runAcknowledgeSettled(state: GameState, storage?: StorageLike | null): CommitResult {
-  return storage === undefined ? commitProgress(progressionSnapshotOf(state, null)) : commitProgress(progressionSnapshotOf(state, null), storage);
+  return traced("acknowledge", null, state.phase, () =>
+    storage === undefined ? commitProgress(progressionSnapshotOf(state, null)) : commitProgress(progressionSnapshotOf(state, null), storage),
+  );
 }
