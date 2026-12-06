@@ -3,6 +3,7 @@ import { getIngredient } from "../data/ingredients";
 import { IngredientPieceVisual } from "./IngredientPieceVisual";
 import { stablePieceRotation } from "../logic/pieceDrag";
 import { activeToppingRankScale } from "../preview/toppingScalePreview";
+import { ANCHOVY_GLYPH_DIAMETER_RATIO, ANCHOVY_ROTATION_RANGE_DEGREES } from "./placedVisuals/anchovyFilletsData";
 import { CORN_GLYPH_DIAMETER_RATIO } from "./placedVisuals/cornKernelsData";
 import { ONION_GLYPH_DIAMETER_RATIO, ONION_ROTATION_RANGE_DEGREES } from "./placedVisuals/onionSlicesData";
 import { GARLIC_GLYPH_DIAMETER_RATIO } from "./placedVisuals/garlicSlicesData";
@@ -65,7 +66,11 @@ export function renderPizzaVisualPieces({
     return group.positions.map((position, index) => {
       const rotationDeg = stablePieceRotation(
         group.ingredientId, position.x, position.y,
-        ingredient.id === "onion" ? ONION_ROTATION_RANGE_DEGREES : undefined,
+        ingredient.id === "onion"
+          ? ONION_ROTATION_RANGE_DEGREES
+          : ingredient.id === "anchovy"
+            ? ANCHOVY_ROTATION_RANGE_DEGREES
+            : undefined,
       );
       return (
         <span
@@ -105,6 +110,10 @@ export function renderPizzaVisualPieces({
               ...(ingredient.id === "corn" ? {
                 width: `${CORN_GLYPH_DIAMETER_RATIO * 100}%`,
                 "--corn-glyph-width": "100%",
+              } : {}),
+              ...(ingredient.id === "anchovy" ? {
+                width: `${ANCHOVY_GLYPH_DIAMETER_RATIO * 100}%`,
+                "--anchovy-glyph-width": "100%",
               } : {}),
               ...(ingredient.id === "basil" ? { width: "28%", "--basil-glyph-width": "100%" } : {}),
             } as CSSProperties
