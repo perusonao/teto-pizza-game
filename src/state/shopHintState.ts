@@ -30,9 +30,9 @@ export interface ShopHintStateInputs {
   discoveryHintPurchases: unknown;
 }
 
-/** True while the shop model runs (with a complete reputation table): Pitz never buys a hint then. */
+/** True while the shop model runs: Pitz never buys a hint then. (Phase 5 PR-2a, K1: the table is always complete.) */
 export function shopHintsActive(): boolean {
-  return activeProgressionModel().id === "shop" && completeReputationTable() !== null;
+  return activeProgressionModel().id === "shop";
 }
 
 /** One-entry memo: the Dex renders a board per slot from the same state, so the projection is derived once. */
@@ -68,9 +68,8 @@ function inputsOf(state: ShopHintStateInputs): ShopHintInputs {
 
 /** Whether `recipeId` is a hint target now (shop model only). */
 export function isShopHintTarget(state: Pick<ShopHintStateInputs, "shop">, recipeId: string): boolean {
-  const table = completeReputationTable();
-  if (!shopHintsActive() || table === null) return false;
-  return isShopHintTargetAt(recipeId, state.shop.reputation, table.chapterFloors, activeShopCatalog());
+  if (!shopHintsActive()) return false;
+  return isShopHintTargetAt(recipeId, state.shop.reputation, completeReputationTable().chapterFloors, activeShopCatalog());
 }
 
 /** One purchase (the reducer's PURCHASE_SHOP_HINT). Legacy: always refused as not a target. */

@@ -3,7 +3,6 @@ import { MENU_CATALOG } from "../../data/menuCatalog";
 import {
   REPUTATION_TABLE,
   SHOP_CHAPTER_COUNT,
-  canEnableShopProgression,
   isReputationTableComplete,
   type ReputationTable,
 } from "./reputationTable";
@@ -51,18 +50,16 @@ describe("reputation table gate", () => {
     expect(isReputationTableComplete(four)).toBe(false);
   });
 
-  it("a complete table alone is not enough: the curated catalog must not be empty", () => {
-    const full: ReputationTable = { chapterFloors: [0, 1, 2, 3, 4], perOrderGain: [1, 1, 1, 1, 1], menuDevelopmentBonus: 1 };
-    expect(canEnableShopProgression(full, [])).toBe(false);
-    expect(canEnableShopProgression(REPUTATION_TABLE, [])).toBe(false);
-    // Phase 3a: the curated 60 landed, so the production table and catalog together pass the gate. The Production default
-    // stays legacy (progressionModelFlag.ts); this gate is a precondition of the Phase 4 cutover, not the cutover itself.
+  // Phase 5 PR-2a (Owner K1 = (a)): the runtime readiness gate (`canEnableShopProgression`) and its legacy fallback are gone.
+  // This CI gate now carries the guarantee alone: the production table is complete, the curated catalog is not empty, and the
+  // production shop model is bound to exactly this table and catalog (no interim catalog to stand in).
+  it("K1: the production table and the curated catalog are complete, so the shop model can always run", async () => {
+    expect(isReputationTableComplete(REPUTATION_TABLE)).toBe(true);
     expect(MENU_CATALOG).toHaveLength(60);
-    expect(canEnableShopProgression()).toBe(true);
-    expect(canEnableShopProgression(full)).toBe(true);
-    expect(canEnableShopProgression(full, [{ recipeId: "margherita", chapter: 1 }])).toBe(true);
-    // An incomplete table still blocks it with a catalog.
-    expect(canEnableShopProgression(REPUTATION_TABLE, [{ recipeId: "margherita", chapter: 1 }])).toBe(true);
-    expect(canEnableShopProgression({ ...full, menuDevelopmentBonus: null }, [{ recipeId: "margherita", chapter: 1 }])).toBe(false);
+    const { completeReputationTable, SHOP_PROGRESSION } = await import("./progressionModel");
+    const { activeShopCatalog } = await import("./shopProgression");
+    expect(completeReputationTable()).toBe(REPUTATION_TABLE);
+    expect(SHOP_PROGRESSION.id).toBe("shop");
+    expect(activeShopCatalog().entries).toBe(MENU_CATALOG);
   });
 });

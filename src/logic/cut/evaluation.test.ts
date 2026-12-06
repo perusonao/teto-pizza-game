@@ -1,7 +1,10 @@
 import { describe, expect, it } from "vitest";
 import { createChordCutLine, createDiameterCutLine, createGrooveCutLine, createIdealSliceFixtureLines } from "./fixtures";
 import { CUT_SCORE_WEIGHTS, evaluateCut, requiredCutCount } from "./evaluation";
+import { computePieceLayout } from "./pieces";
 import { createIdealDoughShape } from "../doughShape";
+import { recordDough2Outline } from "../dough2/dough2Session";
+import { DOUGH_CENTER } from "../pizzaCoordinates";
 import type { CutLine } from "./types";
 
 function expectAllFinite(evaluation: ReturnType<typeof evaluateCut>): void {
@@ -348,5 +351,26 @@ describe("evaluateCut -- order independence and the dough silhouette (through te
     const shrunk = { radii: new Array(8).fill(36) };
     expect(evaluateCut(lines, undefined, shrunk).actualPieceCount).toBe(6);
     expect(evaluateCut(lines).actualPieceCount).toBe(4);
+  });
+
+  it("#1036: evaluates 6 slices when all 3 cuts reach Dough 2.0's visible 72-ray outline (matching piece layout)", () => {
+    // Three diameters stopping 13 u inside DOUGH_RADIUS (r = 35): short of an 8-point radius-46 sector average (46 - 6 = 40),
+    // but reaching a Dough 2.0 72-ray outline whose visible edge at 0/60/120 deg is 36 u.
+    const shape = { radii: new Array(8).fill(46) };
+    const indentedRays = new Set([0, 12, 24, 36, 48, 60]);
+    recordDough2Outline(shape, Array.from({ length: 72 }, (_, k) => (indentedRays.has(k) ? 36 : 46)));
+    const lines = [0, 60, 120].map((angle) => {
+      const rad = (angle * Math.PI) / 180;
+      const start = { x: DOUGH_CENTER - Math.cos(rad) * 35, y: DOUGH_CENTER - Math.sin(rad) * 35 };
+      const end = { x: DOUGH_CENTER + Math.cos(rad) * 35, y: DOUGH_CENTER + Math.sin(rad) * 35 };
+      return { ...createDiameterCutLine(angle), path: [start, end] };
+    });
+    const evaluation = evaluateCut(lines, { requestedSliceCount: 6 }, shape);
+    const layout = computePieceLayout(lines, shape);
+    expect(layout?.pieces.length).toBe(6);
+    expect(evaluation.actualPieceCount).toBe(6);
+    expect(evaluation.countCorrectness).toBe(1);
+    expect(evaluation.uniformity).toBeGreaterThan(0.95);
+    expect(evaluation.cutScore).toBeGreaterThan(95);
   });
 });

@@ -26,11 +26,13 @@ export interface ShopReputationStatus {
   nextMaterialRank: ShopRank | null;
 }
 
-/** The HOME line's numbers, or `null` when the shop rules are not running. */
+/**
+ * The HOME line's numbers, or `null` when the shop rules are not running. Phase 5 PR-2a (K1 = (a)): the incomplete-table `null`
+ * is gone (the table is always complete); the remaining `null` is the legacy model's, removed with it in PR-2b.
+ */
 export function shopReputationStatus(shop: ShopProgressState): ShopReputationStatus | null {
-  const table = completeReputationTable();
-  if (!SHOP_MODEL_ACTIVE || table === null) return null;
-  return buildShopReputationStatus(shop.reputation, table);
+  if (!SHOP_MODEL_ACTIVE) return null;
+  return buildShopReputationStatus(shop.reputation, completeReputationTable());
 }
 
 /** The status of a reputation under a complete table (pure; the screens' tests build it directly). */

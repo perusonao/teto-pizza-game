@@ -1,9 +1,11 @@
 import { createElement, type ComponentType, type ReactElement } from "react";
 import { BaconStrips } from "./BaconStrips";
 import { BasilLeafPair } from "./BasilLeafPair";
+import { CornKernels } from "./CornKernels";
 import { EggplantGlyph } from "../eggplantGlyph/EggplantGlyph";
 import { EggSunnySideUp } from "./EggSunnySideUp";
 import { GarlicSlices } from "./GarlicSlices";
+import { HamSlices } from "./HamSlices";
 import { MushroomSlices } from "./MushroomSlices";
 import { OnionSlices } from "./OnionSlices";
 import { OreganoScatter } from "./OreganoScatter";
@@ -23,6 +25,8 @@ import { SPRINKLE_BOX_PX } from "./sprinkleLayout";
  * Breakfast-pizza (Cycle 4) adds bacon: cut tanzaku bacon strips instead of the thin 🥓 emoji.
  * Pepperoni (Cycle 7) adds pepperoni: overlapping cupped pepperoni slices instead of the 🔴 emoji.
  * Marinara (Cycle 8) adds garlic (thin toasted slices instead of 🧄) and oregano (scattered dried flakes instead of the compact mound).
+ * Hawaiian (Cycle 12) adds ham: overlapping thin rosy-pink ham slices with caramelized bake edges instead of the 🍖 emoji.
+ * Bambino (Cycle 11) adds corn: scattered golden sweetcorn kernels with roasted tip spots instead of the 🌽 emoji.
  */
 const PLACED_VISUALS: ReadonlyMap<string, ComponentType> = new Map<string, ComponentType>([
   ["parmigiano", ParmigianoSprinkle],
@@ -36,6 +40,8 @@ const PLACED_VISUALS: ReadonlyMap<string, ComponentType> = new Map<string, Compo
   ["oregano", OreganoScatter],
   ["onion", OnionSlices],
   ["sausage", SausagePlaced],
+  ["ham", HamSlices],
+  ["corn", CornKernels],
 ]);
 
 /** The placed drawing for an ingredient id as an element, or `null` when none is registered (the caller then draws its usual representation). */
@@ -44,6 +50,8 @@ export function renderPlacedVisual(ingredientId: string, bakeHeat?: number): Rea
   if (ingredientId === "pepperoni") return createElement<{ bakeHeat?: number }>(PepperoniSlices, { bakeHeat });
   if (ingredientId === "garlic") return createElement<{ bakeHeat?: number }>(GarlicSlices, { bakeHeat });
   if (ingredientId === "onion") return createElement<{ bakeHeat?: number }>(OnionSlices, { bakeHeat });
+  if (ingredientId === "ham") return createElement<{ bakeHeat?: number }>(HamSlices, { bakeHeat });
+  if (ingredientId === "corn") return createElement<{ bakeHeat?: number }>(CornKernels, { bakeHeat });
   const Visual = PLACED_VISUALS.get(ingredientId);
   return Visual ? createElement(Visual) : null;
 }

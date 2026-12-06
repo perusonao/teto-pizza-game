@@ -5,7 +5,7 @@ import os from "node:os";
 import path from "node:path";
 import { test, expect, type Page } from "@playwright/test";
 import { legacyProgressionUrl } from "./support/legacyProgression";
-import { startTargetlessFreeCook } from "./support/startFreeCook";
+import { pickResearchTargetIfPrompted, startTargetlessFreeCook } from "./support/startFreeCook";
 
 /**
  * Discovery Hint 5.0 (Issue #292), H5-5: the Preview-only opt-in and Human Verification seeds, on REAL
@@ -189,18 +189,49 @@ async function shot(page: Page, name: string) {
 
 // ---- production build ------------------------------------------------------------------------------
 
+/**
+ * Phase 5 PR-2a: opens the production hint sheet (the shop model's, from a Free Cooking trial) on a freshly seeded storage and
+ * returns what P2 compares: the HOME text, the sheet's attributes and text, and the whole storage afterwards.
+ */
+async function openProductionSheet(page: Page, entries: Record<string, string | null>, query: string) {
+  await seedStorage(page, entries);
+  await visit(page, `${origin}${PROD_BASE}${query}`);
+  await page.waitForSelector(".app-frame");
+  const home = await page.locator(".home-screen").innerText();
+  await page.locator(".cta-button--free-cook").first().click();
+  await pickResearchTargetIfPrompted(page);
+  await page.waitForSelector(".pizza-stage");
+  await page.getByRole("button", { name: /^ヒント$/ }).first().click();
+  const sheet = page.locator(".hint-sheet");
+  await expect(sheet).toBeVisible();
+  return {
+    home,
+    ladder: await sheet.getAttribute("data-hint-ladder"),
+    kind: await sheet.getAttribute("data-hint-kind"),
+    text: await sheet.innerText(),
+    storage: await page.evaluate(() => Object.fromEntries(Object.keys(localStorage).sort().map((k) => [k, localStorage.getItem(k)]))),
+  };
+}
+
 test.describe("production build: the Preview parameters do nothing (P2 / P3)", () => {
-  test("?hint5=1&hv=cheese-none: the old sheet, no seed, no Preview key, the production save untouched", async ({ page }) => {
+  // Phase 5 PR-2a (Owner 2026-12-06, option (a)): production always runs the shop model and ignores `?progression=legacy`, so the
+  // legacy Pitz Hint 5.0 sheet is no longer the production sheet. P2 is now checked by comparison: the same save opened with the
+  // Preview parameters (and `?progression=legacy`) shows exactly the sheet, the HOME and the storage of a load without them.
+  test("?hint5=1&hv=cheese-none: the same production sheet as without the parameters, no seed, no Preview key, the production save untouched", async ({ page }) => {
     const save = meatLoversSave(999);
-    await seedStorage(page, { [PROD_KEY]: JSON.stringify(save) });
-    await visit(page, legacyProgressionUrl(`${origin}${PROD_BASE}?hint5=1&hv=cheese-none`));
-    const dialog = await openHintSheet(page);
-    // P2: the ladder is ON by default in production (H5-6); the Preview parameter changes nothing about that.
-    await expect(dialog).toHaveAttribute("data-hint-ladder", "hint5");
-    await expect(dialog.getByRole("button", { name: "ヒントをもらう" })).toHaveCount(0);
-    await expect(nextTitle(page)).toContainText("ヒント1: ソース");
+    const openSheet = (query: string) => openProductionSheet(page, { [PROD_KEY]: JSON.stringify(save) }, query);
+    const control = await openSheet("");
+    const withParams = await openSheet("?progression=legacy&hint5=1&hv=cheese-none");
+    // P2: the parameters change nothing -- the same HOME, the same sheet (never the Preview ladder's request button).
+    expect(withParams.home).toEqual(control.home);
+    expect(withParams.ladder).toBe(control.ladder);
+    expect(withParams.kind).toBe(control.kind);
+    expect(withParams.text).toBe(control.text);
+    await expect(page.locator(".hint-sheet").getByRole("button", { name: "ヒントをもらう" })).toHaveCount(0);
     await expect(page.locator(".preview-badge")).toHaveCount(0);
-    // P3: no seed. The production save is the one that was planted (999 Pitz, 8 recipes, no marinara).
+    // P3: no seed. The production save is the one that was planted (999 Pitz, 8 recipes, no marinara), and storage is exactly
+    // what a load without the parameters leaves.
+    expect(withParams.storage).toEqual(control.storage);
     const after = JSON.parse((await stored(page, PROD_KEY))!);
     expect(after.pitzBalance).toBe(999);
     expect(after.dex.length).toBe(save.dex.length);
@@ -210,12 +241,16 @@ test.describe("production build: the Preview parameters do nothing (P2 / P3)", (
     await shot(page, "prod-hint5-param-ignored");
   });
 
-  test("?hint5=0 (the Preview kill switch) does not turn the production ladder off, and a stored Preview opt-in is left alone", async ({ page }) => {
-    await seedStorage(page, { [PROD_KEY]: JSON.stringify(meatLoversSave(999)), [OPT_IN_KEY]: "1" });
-    await visit(page, legacyProgressionUrl(`${origin}${PROD_BASE}?hint5=0`));
-    const dialog = await openHintSheet(page);
-    await expect(dialog).toHaveAttribute("data-hint-ladder", "hint5");
-    await expect(dialog.getByRole("button", { name: "ヒントをもらう" })).toHaveCount(0);
+  // Phase 5 PR-2a (Owner 2026-12-06, option (a)): compared with a load without the parameter, like the case above.
+  test("?hint5=0 (the Preview kill switch) changes nothing in production, and a stored Preview opt-in is left alone", async ({ page }) => {
+    const save = JSON.stringify(meatLoversSave(999));
+    const control = await openProductionSheet(page, { [PROD_KEY]: save, [OPT_IN_KEY]: "1" }, "");
+    const withParam = await openProductionSheet(page, { [PROD_KEY]: save, [OPT_IN_KEY]: "1" }, "?progression=legacy&hint5=0");
+    expect(withParam.home).toEqual(control.home);
+    expect(withParam.ladder).toBe(control.ladder);
+    expect(withParam.kind).toBe(control.kind);
+    expect(withParam.text).toBe(control.text);
+    expect(withParam.storage).toEqual(control.storage);
     expect(await stored(page, OPT_IN_KEY)).toBe("1"); // production neither reads nor clears it
   });
 });

@@ -73,8 +73,10 @@ test.describe("B案 Phase 2a: service orders (shop model)", () => {
       keys: Object.keys(localStorage),
     }))).toMatchObject({
       save: legacyStartupSave,
-      keys: expect.arrayContaining(["teto-pizza-save-v1", "teto-pizza-preview-progression-model"]),
+      keys: expect.arrayContaining(["teto-pizza-save-v1"]),
     });
+    // Phase 5 PR-2a (K2): the progression choice is no longer remembered, so no Preview key is written.
+    expect(await page.evaluate(() => Object.keys(localStorage))).not.toContain("teto-pizza-preview-progression-model");
 
     // 注文ボード: the save has served margherita already, so the order entry opens the board.
     await page.getByRole("button", { name: /注文を受ける/ }).click();
