@@ -14,6 +14,7 @@ import { CHOOSE_RESEARCH_COPY, OPEN_POOL_ACTIONS } from "./openPoolCopy";
 import { TrialNotebookSheet } from "./TrialNotebookSheet";
 import type { ResearchBoard } from "../logic/discovery/researchBoard";
 import { maskRecipeDescriptionForBoard } from "../logic/dexDescriptionMask";
+import { ModalCloseButton } from "./ModalSheet";
 import { ResearchContextLine } from "./ResearchLabel";
 
 /**
@@ -293,7 +294,7 @@ export function HintSheet({
   }, [stepCount]);
 
   return (
-    <div className="hint-sheet__backdrop" role="presentation" onClick={onClose}>
+    <div className="hint-sheet__backdrop" role="presentation" data-modal-kind="info" onClick={onClose}>
       {!notebookOpen && (
         <section
           className={`hint-sheet${view.kind === "SELECTABLE" ? " hint-sheet--u3" : ""}`}
@@ -318,9 +319,7 @@ export function HintSheet({
             <button ref={notebookEntryRef} type="button" className="hint-sheet__notebook-entry" aria-haspopup="dialog" onClick={() => setNotebookOpen(true)}>
               {"\u{1F4D3}"} 試作ノートを見る
             </button>
-            <button ref={closeRef} type="button" className="hint-sheet__close" onClick={onClose}>
-              閉じる
-            </button>
+            <ModalCloseButton buttonRef={closeRef} className="hint-sheet__close" onClick={onClose} />
           </div>
         </div>
 

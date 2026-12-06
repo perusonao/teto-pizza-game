@@ -29,6 +29,8 @@ import type { ShopHintBoardView, ShopHintItemKind } from "../logic/progression/s
 import { maskRecipeDescription, revealedIngredientIdsFromBoard } from "../logic/dexDescriptionMask";
 import { AnonymousLockFrame } from "./AnonymousLockFrame";
 import { ANONYMOUS_LOCK_HINTS } from "./anonymousLockHints";
+import { isBackdropTap, useModalEscape } from "./modalDismiss";
+import { ModalCloseButton } from "./ModalSheet";
 
 interface DexOverlayProps {
   dex: DexState;
@@ -431,16 +433,22 @@ export function DexOverlay({
     );
   }
 
+  useModalEscape(onClose);
+
   const selectedChapter = chapters.find((ch) => ch.chapter === activeChapter) ?? chapters[0];
 
   return (
-    <div className={`dex-overlay${isShop ? " dex-overlay--shop" : ""}`}>
-      <div className="dex-overlay__panel">
+    <div
+      className={`dex-overlay${isShop ? " dex-overlay--shop" : ""}`}
+      data-modal-kind="info"
+      onClick={(event) => {
+        if (isBackdropTap(event)) onClose();
+      }}
+    >
+      <div className="dex-overlay__panel" role="dialog" aria-modal="true" aria-label="ピザ図鑑">
         <div className="dex-overlay__header">
           <h2>ピザ図鑑</h2>
-          <button type="button" className="dex-overlay__close dex-overlay__close--tap44" onClick={onClose}>
-            閉じる
-          </button>
+          <ModalCloseButton className="dex-overlay__close dex-overlay__close--tap44" onClick={onClose} />
         </div>
         <div className="dex-overlay__body" ref={bodyRef}>
           <div className={`dex-overlay__progress ${isComplete ? "dex-overlay__progress--complete" : ""}`}>

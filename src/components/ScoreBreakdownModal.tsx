@@ -1,5 +1,6 @@
 import { useEffect, useRef } from "react";
 import type { BreakdownSection } from "../logic/resultBreakdownSections";
+import { ModalCloseButton } from "./ModalSheet";
 
 const FOCUSABLE = 'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
@@ -25,7 +26,7 @@ function makeOutsideInert(el: HTMLElement): () => void {
 /**
  * P10: the 「点数の内訳」 modal. Renders the given sections (../logic/resultBreakdownSections.ts) in order -- bars, rows and
  * notes, every note always visible (no nested disclosure). It owns no scoring knowledge, so Scoring 3.0 changes the
- * sections, not this component. Closes on 「閉じる」, Escape or a tap on the backdrop; focus moves to 「閉じる」 on open
+ * sections, not this component. Closes on × (閉じる), Escape or a tap on the backdrop; focus moves to 閉じる on open
  * and the opener takes it back on close (its caller's job, via `onClose`). While open, Tab / Shift+Tab stay inside the
  * dialog and everything outside it is `inert`, so the result's CTAs behind it can be neither focused nor pressed.
  */
@@ -69,6 +70,7 @@ export function ScoreBreakdownModal({ sections, onClose }: { sections: readonly 
       ref={rootRef}
       className="score-breakdown"
       data-testid="score-breakdown"
+      data-modal-kind="info"
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
@@ -78,9 +80,7 @@ export function ScoreBreakdownModal({ sections, onClose }: { sections: readonly 
           <h2 id="score-breakdown-title" className="score-breakdown__title">
             点数の内訳
           </h2>
-          <button ref={closeRef} type="button" className="score-breakdown__close" onClick={onClose}>
-            閉じる
-          </button>
+          <ModalCloseButton buttonRef={closeRef} className="score-breakdown__close" onClick={onClose} />
         </div>
         {/* Codex review (PR #947): the scrolling body is focusable (and in the Tab cycle), so a keyboard user can reach and
             scroll to the last section when the content is taller than the screen. */}

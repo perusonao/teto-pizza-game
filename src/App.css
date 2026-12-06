@@ -11847,4 +11847,244 @@ p.hint-sheet__step {
   line-height: 12px;
 }
 
+/* ---------- Issue #1038: bottom-tabbed screens & dismissible modal UX ---------- */
+.tab-screen {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+  background: var(--teto-ground-cream);
+  color: var(--teto-ink-brown);
+}
+
+.tab-screen__header.dex-overlay__header {
+  flex: 0 0 auto;
+  position: sticky;
+  top: 0;
+  z-index: 4;
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 10px;
+  padding: calc(10px + env(safe-area-inset-top, 0px)) 16px 10px;
+  margin-bottom: 0;
+  background: #fffcf5;
+  border-bottom: 2px solid #e6d3a3;
+}
+
+.shop-screen.shop-overlay__panel .tab-screen__header.dex-overlay__header {
+  background: var(--teto-action-shop);
+  border-bottom: 2px solid var(--teto-ink-brown);
+}
+
+.tab-screen__title {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 900;
+  line-height: 1.25;
+  color: var(--teto-ink-brown);
+}
+
+.tab-screen__back {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 2px solid var(--teto-ink-brown);
+  border-radius: 999px;
+  background: #fffcf5;
+  color: var(--teto-ink-brown);
+  font-size: 13px;
+  font-weight: 800;
+  white-space: nowrap;
+  box-shadow: 0 2px 0 rgba(74, 46, 27, 0.2);
+  cursor: pointer;
+}
+
+.tab-screen__back:active {
+  transform: translateY(1px);
+  box-shadow: 0 1px 0 rgba(74, 46, 27, 0.2);
+}
+
+.tab-screen__body.dex-overlay__body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  padding: 12px 16px 16px;
+}
+
+.tab-screen > .home-tab-bar {
+  flex: 0 0 auto;
+  position: relative;
+  bottom: auto;
+  margin-top: 0;
+}
+
+/* Keep Settings / Changelog compact inside the tabbed screen so they fit 1 screen cleanly where possible. */
+.settings-screen .settings-overlay__section {
+  padding: 12px 14px;
+  margin-bottom: 10px;
+}
+
+.settings-screen .settings-overlay__section:last-child {
+  margin-bottom: 0;
+}
+
+.settings-screen .settings-overlay__section-desc {
+  margin-bottom: 8px;
+  font-size: 12.5px;
+  line-height: 1.45;
+}
+
+.settings-screen .settings-overlay__reset-trigger,
+.settings-screen .settings-overlay__dev-link {
+  min-height: 44px;
+}
+
+.changelog-screen .changelog-entry {
+  padding: 12px 14px;
+}
+
+/* Clear active-tab indicator across all 4 bottom tabs (ホーム / 通知 / 市場 / 設定). */
+.home-tab-bar__tab {
+  position: relative;
+  color: #8f6a44;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.home-tab-bar__tab--current {
+  color: var(--teto-ink-brown, #4a2e1b);
+  background: #f5dfb0;
+  font-weight: 900;
+  box-shadow: inset 0 0 0 1.5px rgba(74, 46, 27, 0.28);
+}
+
+.home-tab-bar__tab--current::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 18%;
+  right: 18%;
+  height: 3.5px;
+  border-radius: 0 0 4px 4px;
+  background: var(--teto-ink-brown, #4a2e1b);
+}
+
+.shop-screen .tab-screen__body.dex-overlay__body {
+  padding-top: 0;
+}
+
+.shop-screen .shop-overlay__top-row {
+  margin-top: 12px;
+}
+
+@media (max-height: 700px) {
+  .tab-screen .home-tab-bar__tab {
+    min-height: 46px;
+  }
+
+  .tab-screen__header.dex-overlay__header {
+    padding-top: calc(8px + env(safe-area-inset-top, 0px));
+    padding-bottom: 8px;
+  }
+
+  .tab-screen__body.dex-overlay__body {
+    padding: 10px 14px 12px;
+  }
+
+  .shop-screen .tab-screen__body.dex-overlay__body {
+    padding-top: 0;
+  }
+
+  .shop-screen .shop-overlay__top-row {
+    margin-top: 10px;
+  }
+}
+
+/* Consistent 44x44 × close button for dismissible info sheets/modals (never used on confirm dialogs). */
+.modal-close-x {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0;
+  border-radius: 999px;
+  border: 2px solid rgba(74, 46, 27, 0.22);
+  background: #efe0bd;
+  color: var(--teto-ink-brown, #4a2e1b);
+  line-height: 1;
+  flex-shrink: 0;
+  cursor: pointer;
+}
+
+.modal-close-x::before {
+  content: "\00D7";
+  font-size: 24px;
+  font-weight: 800;
+  line-height: 1;
+}
+
+.modal-close-x:active {
+  background: #e2cca0;
+  transform: scale(0.95);
+}
+
+/* Ensure dismissible sheet headers stay strictly fixed above scrollable body on every viewport / browser. */
+.dex-overlay {
+  overscroll-behavior: contain;
+}
+
+.dex-overlay__panel {
+  max-height: calc(100% - env(safe-area-inset-top, 0px) - 20px);
+}
+
+.dex-overlay > .dex-overlay__panel > .dex-overlay__header {
+  position: sticky;
+  top: 0;
+  z-index: 4;
+  padding: 12px 16px;
+  margin-bottom: 0;
+  background: var(--teto-ground-cream);
+  border-bottom: 1px solid rgba(74, 46, 27, 0.12);
+}
+
+.dex-overlay > .shop-overlay__panel > .dex-overlay__header {
+  background: var(--teto-action-shop);
+  border-bottom: 2px solid var(--teto-ink-brown);
+}
+
+.dex-overlay > .dex-overlay__panel > .dex-overlay__body {
+  overscroll-behavior: contain;
+}
+
+.mission-overlay__panel {
+  max-height: calc(100% - 24px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.mission-overlay--lunch .mission-overlay__panel {
+  padding-top: 26px;
+}
+
+.mission-overlay--lunch .mission-overlay__title {
+  padding: 0 42px;
+}
+
+.mission-overlay__close.modal-close-x {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  z-index: 2;
+}
+
 

@@ -103,6 +103,7 @@ export function LeaveHomeConfirmDialog({
       aria-labelledby="leave-home-confirm-title"
       aria-describedby="leave-home-confirm-body"
       data-testid="leave-home-confirm-dialog"
+      data-modal-kind="confirm"
       data-leave-kind={baked ? "baked" : "unbaked"}
     >
       <div ref={panelRef} className="mission-overlay__panel leave-home-confirm">
