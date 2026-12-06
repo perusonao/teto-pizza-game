@@ -49,6 +49,11 @@ export function progressionSnapshotOf(state: GameState, pendingRound: PendingRou
     pendingRound,
     // 注文ボード: latest wins; no board this session (legacy, or not drawn yet) leaves the stored one as it is.
     ...(state.orderBoard ? { orderBoard: state.orderBoard } : {}),
+    // M2 (§4): merged into the stored values on write. Absent (every state in M2-1: the game does not hold them yet) leaves the
+    // stored values as they are.
+    ...(state.regulars ? { regulars: state.regulars } : {}),
+    ...(state.shopGrowth ? { shopGrowth: state.shopGrowth } : {}),
+    ...(state.shopSetup ? { shopSetup: state.shopSetup } : {}),
   };
 }
 

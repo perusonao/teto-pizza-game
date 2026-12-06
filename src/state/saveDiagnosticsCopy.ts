@@ -1,4 +1,4 @@
-import type { SaveAttemptRecord, SaveAttemptStep } from "./saveDiagnostics";
+import type { M2ReadReports, SaveAttemptRecord, SaveAttemptStep } from "./saveDiagnostics";
 
 const STEP: Record<SaveAttemptStep, string> = {
   bake: "焼成",
@@ -33,4 +33,33 @@ export function describeSaveAttempt(a: SaveAttemptRecord): string {
   if (a.roundId) parts.push(`調理ID:${a.roundId}`);
   parts.push(a.length === null ? "書込なし" : `${a.length}文字`);
   return parts.join(" / ");
+}
+
+const M2_ITEM: Record<keyof M2ReadReports, string> = {
+  regulars: "常連",
+  shopGrowth: "店の成長",
+  shopSetup: "メニュー・仕入れの選択",
+};
+
+/**
+ * M2 §7.4: one line per M2 item that is in the save (an absent item, every save today, gives no line). Only the outcome and the
+ * number of entries left out: never save text.
+ */
+export function describeM2ReadReports(reports: M2ReadReports | null): string[] {
+  if (!reports) return [];
+  const lines: string[] = [];
+  for (const key of Object.keys(M2_ITEM) as (keyof M2ReadReports)[]) {
+    const report = reports[key];
+    if (report.status === "absent") continue;
+    const result =
+      report.status === "read"
+        ? report.droppedEntries > 0
+          ? `読み込み済み（壊れた ${report.droppedEntries} 件を除外）`
+          : "読み込み済み"
+        : report.status === "newer-version"
+          ? "新しい版のデータ（読まずに保持）"
+          : "読めない形式（無いものとして扱う）";
+    lines.push(`${M2_ITEM[key]}：${result}`);
+  }
+  return lines;
 }

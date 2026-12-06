@@ -41,7 +41,40 @@ import {
 } from "./orderBoard";
 import { classifyStoredSave } from "./saveRootClassification";
 import { MAX_QUARANTINE_RAW_LENGTH, quarantineRaw } from "./saveQuarantine";
-import { noteWriteAttemptLength } from "./saveDiagnostics";
+import { noteM2ReadReports, noteWriteAttemptLength } from "./saveDiagnostics";
+import {
+  normalizeRegularsSave,
+  readRegularsSave,
+  REGULARS_SAVE_KEY,
+  regularsForWrite,
+  isDefaultRegularsSave,
+  mergeRegularsSave,
+  sameRegularsSave,
+  EMPTY_REGULARS_SAVE,
+  type RegularsSaveState,
+} from "./save/regularsSave";
+import {
+  DEFAULT_SHOP_GROWTH_SAVE,
+  isDefaultShopGrowthSave,
+  mergeShopGrowthSave,
+  normalizeShopGrowthSave,
+  readShopGrowthSave,
+  sameShopGrowthSave,
+  SHOP_GROWTH_SAVE_KEY,
+  shopGrowthForWrite,
+  type ShopGrowthSaveState,
+} from "./save/shopGrowthSave";
+import {
+  EMPTY_SHOP_SETUP_SAVE,
+  isDefaultShopSetupSave,
+  mergeShopSetupSave,
+  normalizeShopSetupSave,
+  readShopSetupSave,
+  sameShopSetupSave,
+  SHOP_SETUP_SAVE_KEY,
+  shopSetupForWrite,
+  type ShopSetupSaveState,
+} from "./save/shopSetupSave";
 import { beginSaveSession, checkSaveSession, noteSaveReset, noteSaveWritten } from "./saveSession";
 import {
   emptyResearchExclusions,
@@ -247,6 +280,18 @@ export interface PersistentSaveV2 {
    *  order inside it is dropped and refilled). Latest wins on write -- not a ledger -- and a write that does not carry a board
    *  leaves the stored value (any shape) as it is. Kept so a reload cannot redraw the board (there is no manual reroll). */
   orderBoard?: OrderBoard;
+  /** M2 (docs/design/TETO_SAVE-FORMAT_M2_DESIGN_2026-12-07.md §4.1): the regulars' satisfaction, serve counts, milestone ledger,
+   *  board clocks and requests (./save/regularsSave.ts). Top-level key `regulars`, save v2, no schema bump. OPTIONAL in memory:
+   *  present only when the stored value reads (absent = every regular at 0, D-18). Merged on write (per customer the larger
+   *  `served` wins, milestones union, clocks max); written only from a snapshot that carries it (`ProgressionSnapshot.regulars`).
+   *  M2-1: nothing in the game reads or changes it yet. */
+  regulars?: RegularsSaveState;
+  /** M2 §4.2: the rank reached, the expansion-fee ledger and #1002's records (./save/shopGrowthSave.ts). Top-level key
+   *  `shopGrowth`; every value monotonic (max / union). Same optional / write rules as `regulars`. */
+  shopGrowth?: ShopGrowthSaveState;
+  /** M2 §4.4: the menu / supply selections (./save/shopSetupSave.ts). Top-level key `shopSetup`; the larger `rev` wins per
+   *  selection. Same optional / write rules as `regulars`. */
+  shopSetup?: ShopSetupSaveState;
 }
 
 /** TQ-1A: upper bound of stored technique ids (known + unknown). The registry is far smaller. */
@@ -682,6 +727,11 @@ interface ForwardCompatExtras {
   researchExclusionsOpaque: unknown;
   /** B案 Phase 1b: the stored `shopProgress` value, verbatim (`undefined` when absent). The write merges into it. */
   shopProgressRaw: unknown;
+  /** M2: the stored `regulars` / `shopGrowth` / `shopSetup` values, verbatim (`undefined` when absent). A write that does not
+   *  carry the item puts it back as it is; one that does merges into it (./save/*Save.ts `*ForWrite`). */
+  regularsRaw: unknown;
+  shopGrowthRaw: unknown;
+  shopSetupRaw: unknown;
 }
 
 const KNOWN_SAVE_KEYS: ReadonlySet<string> = new Set([
@@ -702,6 +752,10 @@ const KNOWN_SAVE_KEYS: ReadonlySet<string> = new Set([
   "researchExclusions",
   // B案 Phase 1b: the shop progression state. Known => `writeSave` merges into the stored value (`shopProgressForWrite`).
   "shopProgress",
+  // M2 (§4): known => never an opaque extra; `writeSave` puts the stored value back, or merges a snapshot's state into it.
+  REGULARS_SAVE_KEY,
+  SHOP_GROWTH_SAVE_KEY,
+  SHOP_SETUP_SAVE_KEY,
   // DM-4-2: the in-memory name of the parsed Dinner state. Never stored; listed so a stray
   // serialized copy is neither read nor carried through as a forward-compat extra.
   "dinnerMissionRecordsState",
@@ -781,6 +835,9 @@ function extractForwardCompatExtras(raw: unknown): ForwardCompatExtras | null {
         ? r.researchExclusions
         : undefined,
     shopProgressRaw: r.shopProgress,
+    regularsRaw: r[REGULARS_SAVE_KEY],
+    shopGrowthRaw: r[SHOP_GROWTH_SAVE_KEY],
+    shopSetupRaw: r[SHOP_SETUP_SAVE_KEY],
   };
 }
 
@@ -991,6 +1048,10 @@ function writeSave(
     verify?: boolean;
     /** 注文ボード: `undefined` leaves whatever storage holds (it rides through `extras.topLevel`); a board replaces it. */
     orderBoard?: OrderBoard;
+    /** M2: `undefined` puts the stored value back as it is; a state is merged into it (`*ForWrite`). */
+    regulars?: RegularsSaveState;
+    shopGrowth?: ShopGrowthSaveState;
+    shopSetup?: ShopSetupSaveState;
   } = {},
 ): {
   refusedDinnerMissionIds: string[];
@@ -1021,6 +1082,10 @@ function writeSave(
     researchExclusions: nextExclusions,
     shopProgress: nextShop,
     orderBoard: _parsedBoard,
+    // M2: never serialized from `next` (its in-memory copy is the parsed one); written only from the options below.
+    regulars: _parsedRegulars,
+    shopGrowth: _parsedShopGrowth,
+    shopSetup: _parsedShopSetup,
     ...nextFields
   } = next;
   const dinner = mergeDinnerMissionRecordsForWrite(extras?.dinnerMissionRecordsRaw, dinnerMissionRecordsState.records);
@@ -1039,7 +1104,20 @@ function writeSave(
   };
   // B案 Phase 1b: `shopProgress` is merged into what storage holds; a default state writes nothing (no key is created).
   const shopValue = shopProgressForWrite(nextShop, extras?.shopProgressRaw);
-  const withShop = <T extends object>(value: T) => (shopValue === undefined ? value : { ...value, shopProgress: shopValue });
+  // M2 (§4): each item is the stored value, put back as it is, unless the write carries a state, which is merged into it. A
+  // newer build's version is never replaced; a default state never creates the key.
+  const m2Values: readonly [string, unknown][] = [
+    [REGULARS_SAVE_KEY, regularsForWrite(options.regulars, extras?.regularsRaw)],
+    [SHOP_GROWTH_SAVE_KEY, shopGrowthForWrite(options.shopGrowth, extras?.shopGrowthRaw)],
+    [SHOP_SETUP_SAVE_KEY, shopSetupForWrite(options.shopSetup, extras?.shopSetupRaw)],
+  ];
+  const withM2 = <T extends object>(value: T) => {
+    let out: object = value;
+    for (const [key, item] of m2Values) if (item !== undefined) out = { ...out, [key]: item };
+    return out as T;
+  };
+  const withShop = <T extends object>(value: T) =>
+    withM2(shopValue === undefined ? value : { ...value, shopProgress: shopValue });
   const withDinner = <T extends object>(value: T) =>
     withShop(withLedger(dinner.value === undefined ? value : { ...value, dinnerMissionRecords: dinner.value }));
   // R8 (#617): the `pendingRound` journal. `undefined` leaves whatever storage holds (it rides through `extras.topLevel` like any
@@ -1187,7 +1265,38 @@ function sanitizeSave(raw: unknown): PersistentSaveV2 | null {
     ...shopProgressFieldOf(r.shopProgress),
     // 注文ボード: fail-soft (see `PersistentSaveV2.orderBoard`); the key is added only when the stored value reads.
     ...orderBoardFieldOf(r[ORDER_BOARD_SAVE_KEY]),
+    // M2: fail-soft, each key added only when its stored value reads (see `PersistentSaveV2.regulars` and below).
+    ...m2FieldsOf(r),
   };
+}
+
+function m2FieldsOf(r: Record<string, unknown>): Pick<PersistentSaveV2, "regulars" | "shopGrowth" | "shopSetup"> {
+  const regulars = readRegularsSave(r[REGULARS_SAVE_KEY]).state;
+  const shopGrowth = readShopGrowthSave(r[SHOP_GROWTH_SAVE_KEY]).state;
+  const shopSetup = readShopSetupSave(r[SHOP_SETUP_SAVE_KEY]).state;
+  return {
+    ...(regulars === undefined ? {} : { regulars }),
+    ...(shopGrowth === undefined ? {} : { shopGrowth }),
+    ...(shopSetup === undefined ? {} : { shopSetup }),
+  };
+}
+
+/** M2 §7.4: what the startup read made of the three M2 items, for the save diagnostics (never any of the stored text). */
+function noteM2ReportsOf(raw: string | null): void {
+  let root: Record<string, unknown> = {};
+  if (raw !== null && classifyStoredSave(raw).kind === "readable") {
+    try {
+      const parsed: unknown = JSON.parse(raw);
+      if (typeof parsed === "object" && parsed !== null && !Array.isArray(parsed)) root = parsed as Record<string, unknown>;
+    } catch {
+      root = {};
+    }
+  }
+  noteM2ReadReports({
+    regulars: readRegularsSave(root[REGULARS_SAVE_KEY]).report,
+    shopGrowth: readShopGrowthSave(root[SHOP_GROWTH_SAVE_KEY]).report,
+    shopSetup: readShopSetupSave(root[SHOP_SETUP_SAVE_KEY]).report,
+  });
 }
 
 function orderBoardFieldOf(raw: unknown): { orderBoard?: OrderBoard } {
@@ -1273,6 +1382,7 @@ export function loadSaveForSession(storage: StorageLike | null = getDefaultStora
     return createDefaultSave();
   }
   beginSaveSession(storage, { ok: true, raw });
+  noteM2ReportsOf(raw);
   return parseStoredSave(raw);
 }
 
@@ -1289,6 +1399,7 @@ export function loadStartupSave(
     return { save: createDefaultSave(), pendingRound: { kind: "none" } };
   }
   beginSaveSession(storage, { ok: true, raw });
+  noteM2ReportsOf(raw);
   // Only a save this build reads as its own can carry a journal it may act on (a newer build's or a damaged save yields the default
   // state here, and a journal must never be settled onto that).
   return { save: parseStoredSave(raw), pendingRound: classifyStoredSave(raw).kind === "readable" ? readJournalFromRaw(raw) : { kind: "none" } };
@@ -1425,6 +1536,13 @@ export interface ProgressionSnapshot {
   /** 注文ボード（shop model only）: the board to store, replacing the stored one (latest wins). `undefined` (legacy, or no board
    *  drawn yet this session) and `null` (a `GameState` passed as a snapshot) leave the stored value as it is. */
   orderBoard?: OrderBoard | null;
+  /** M2 (§4): the three new items. Each optional: `undefined` leaves the stored value as it is (every caller today -- the game
+   *  does not hold them yet, M2-1); a given state is merged into the stored one by the item's rules (`regulars`: per customer
+   *  the larger `served`, milestones union, clocks max; `shopGrowth`: max / union; `shopSetup`: the larger `rev`). A default
+   *  state on a save without the key writes nothing. */
+  regulars?: RegularsSaveState;
+  shopGrowth?: ShopGrowthSaveState;
+  shopSetup?: ShopSetupSaveState;
 }
 
 /** What `persistProgress` reports back (DM-4-2). Every other outcome stays silent as before
@@ -1631,6 +1749,13 @@ function persistProgressImpl(
     const journalUnchanged = pendingRoundUnchanged(snapshot.pendingRound, storage);
     const boardToWrite = snapshot.orderBoard ?? undefined;
     const boardUnchanged = boardToWrite === undefined || sameStoredOrderBoard(boardToWrite, current.orderBoard);
+    // M2: each item merged into the stored one; `undefined` = nothing to write for it.
+    const nextRegulars = nextM2ItemOf(current.regulars, snapshot.regulars, EMPTY_REGULARS_SAVE, normalizeRegularsSave, mergeRegularsSave, isDefaultRegularsSave);
+    const regularsUnchanged = nextRegulars === undefined || sameRegularsSave(nextRegulars, current.regulars);
+    const nextShopGrowth = nextM2ItemOf(current.shopGrowth, snapshot.shopGrowth, DEFAULT_SHOP_GROWTH_SAVE, normalizeShopGrowthSave, mergeShopGrowthSave, isDefaultShopGrowthSave);
+    const shopGrowthUnchanged = nextShopGrowth === undefined || sameShopGrowthSave(nextShopGrowth, current.shopGrowth);
+    const nextShopSetup = nextM2ItemOf(current.shopSetup, snapshot.shopSetup, EMPTY_SHOP_SETUP_SAVE, normalizeShopSetupSave, mergeShopSetupSave, isDefaultShopSetupSave);
+    const shopSetupUnchanged = nextShopSetup === undefined || sameShopSetupSave(nextShopSetup, current.shopSetup);
     if (
       dexUnchanged &&
       pitzUnchanged &&
@@ -1645,7 +1770,10 @@ function persistProgressImpl(
       exclusionsUnchanged &&
       shopUnchanged &&
       journalUnchanged &&
-      boardUnchanged
+      boardUnchanged &&
+      regularsUnchanged &&
+      shopGrowthUnchanged &&
+      shopSetupUnchanged
     ) {
       return { refusedDinnerMissionIds };
     }
@@ -1670,6 +1798,9 @@ function persistProgressImpl(
       pendingRound: snapshot.pendingRound,
       verify: strict,
       orderBoard: boardToWrite,
+      ...(regularsUnchanged ? {} : { regulars: nextRegulars }),
+      ...(shopGrowthUnchanged ? {} : { shopGrowth: nextShopGrowth }),
+      ...(shopSetupUnchanged ? {} : { shopSetup: nextShopSetup }),
     });
     if (written.refusedDinnerMissionIds.length > 0) {
       refusedDinnerMissionIds = [...new Set([...refusedDinnerMissionIds, ...written.refusedDinnerMissionIds])];
@@ -1700,6 +1831,23 @@ function nextShopProgressOf(
   if (snapshot === undefined) return stored;
   const merged = mergeShopProgress(stored ?? EMPTY_SHOP_PROGRESS, sanitizeShopProgress(snapshot, isKnownRecipeId) ?? EMPTY_SHOP_PROGRESS);
   return stored === undefined && isDefaultShopProgress(merged) ? undefined : merged;
+}
+
+/**
+ * M2: the state a write stores for one item (`undefined` = nothing to write): the snapshot's state (normalized through its
+ * stored form) merged into the stored one. A merge that is still the default where storage holds none stays absent.
+ */
+function nextM2ItemOf<T>(
+  stored: T | undefined,
+  snapshot: T | undefined,
+  empty: T,
+  normalize: (state: T) => T,
+  merge: (base: T, more: T) => T,
+  isDefault: (state: T) => boolean,
+): T | undefined {
+  if (snapshot === undefined) return undefined;
+  const merged = merge(stored ?? empty, normalize(snapshot));
+  return stored === undefined && isDefault(merged) ? undefined : merged;
 }
 
 /** R8: does storage already hold `wanted` in the journal slot? (`undefined` = the caller does not touch it.) */
