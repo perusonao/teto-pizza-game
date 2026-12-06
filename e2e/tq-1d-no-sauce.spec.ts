@@ -1,12 +1,15 @@
-import { legacyProgressionUrl } from "./support/legacyProgression";
 import { expectResearchLead } from "./support/hintNote";
 import { mkdirSync } from "node:fs";
 import { test, expect, type Page } from "@playwright/test";
-import { DISCOVERY_LADDER } from "../src/data/discoveryLadder";
 import { bakeToTarget, completeDoughStep, tapDoughPercent } from "./gestures";
 import { chipOnTrayOrPin } from "./support/handPick";
 import { expectNoUndiscoveredIdentity } from "./support/antiSpoiler";
-import { materialsUpTo, CATALOG_COUNTS } from "../src/logic/catalog/testSupport/catalogDerived";
+import { shopCohortScene, shopResearchCohorts, type ShopResearchScene } from "../src/logic/testSupport/shopResearchScene";
+import { openShopScene, SHOP_SAVE_KEY } from "./support/shopResearchSave";
+import { activeShopCatalog, catalogChapterOf, catalogRecipes, stageRecipeIds } from "../src/logic/progression/shopProgression";
+import { stageMenuHeading } from "../src/logic/progression/shopStageView";
+import { RECIPE_DISCOVERY_CATALOG } from "../src/data/discoveryCatalog";
+import { requiredTechniquesOf } from "../src/logic/techniques/detection";
 
 /**
  * TQ-1D / NO_SAUCE Production Activation: Aussie (オージーピザ, the first recipe made without a sauce) and the
@@ -17,26 +20,38 @@ import { materialsUpTo, CATALOG_COUNTS } from "../src/logic/catalog/testSupport/
  * by real operations (Dex, Research, cooking gestures, Pizza Select); only the starting save is seeded.
  *
  * Optional output: HV_SCREENSHOT_DIR (screenshots), HV_VIDEO=1 (Playwright video, 390x844 project only).
+ *
+ * Phase 5 (Q11 wave 2, E5): the shop model. The save is the onion cohort's scene (`shopCohortScene`, the legacy step 12) with
+ * pizza-portuguesa and brazilian-calabresa developed, so Aussie (A of the cohort) is the lone entry; the no-sauce affordance is open
+ * once Aussie's materials are reached. The menu count, Aussie's slot and its stage heading are derived from the adopted catalog; the Dex may list other
+ * techniques of the shop model, so the no-sauce card is picked by its riddle / name. The seed's technique ledger is what play would
+ * have recorded for its developed recipes (`SEED_LEDGER`: e.g. grandma-pizza's 「天板焼き」), so no-sauce is the only new entry.
+ *
+ * "Before the affordance" has no shop state: Aussie's materials are reached at reputation 0, so the riddle is open from the start.
+ * That case is split out unchanged (legacy-pinned) into `tq-1d-no-sauce.legacy.spec.ts` and reported to the Owner (PR #1059).
  */
-const SAVE_KEY = "teto-pizza-save-v1";
-const STARTERS = ["tomato-sauce", "mozzarella", "basil"];
-const keysBefore = (step: number) => ["margherita", ...DISCOVERY_LADDER.steps.filter((s) => s.step < step).map((s) => s.keyRecipeId)];
+const SAVE_KEY = SHOP_SAVE_KEY;
+const ONION = shopResearchCohorts().find((c) => c.unlockId === "onion")!;
+/** Aussie is the lone entry: the onion cohort's other two recipes are developed. */
+const SCENE = shopCohortScene(ONION, ["pizza-portuguesa", "brazilian-calabresa"]);
+const FOUND = SCENE.discovered;
+const CATALOG = activeShopCatalog();
+const AUSSIE_STAGE = catalogChapterOf("aussie", CATALOG)!;
+const AUSSIE_STAGE_IDS: string[] = stageRecipeIds(AUSSIE_STAGE, CATALOG);
+const AUSSIE_SLOT = String(AUSSIE_STAGE_IDS.indexOf("aussie") + 1).padStart(2, "0");
 
-/** Aussie is the lone entry: the onion step's other two recipes are found. */
-const FOUND = [...keysBefore(12), "pizza-portuguesa", "brazilian-calabresa"];
-
-const saveJson = (found: readonly string[] = FOUND, ledger: readonly string[] = []) =>
-  JSON.stringify({
-    schemaVersion: 2,
-    dex: found.map((recipeId) => ({ recipeId, discovered: true, bestScore: 70, bestStars: 3, timesMade: 1 })),
-    pitzBalance: 999,
-    ownedIngredientIds: [...STARTERS, ...materialsUpTo(12)],
-    missionBest: {},
-    inventory: Object.fromEntries(materialsUpTo(12).map((m) => [m, 30])),
-    starterGrantClaimedRecipeIds: [],
-    unlockedForShopIngredientIds: materialsUpTo(12),
-    discoveredTechniqueIds: [...ledger],
-  });
+const RIDDLE = "いつもの“ぬるもの”がなくても…？";
+/** The ledger play would have written for `found`: every technique a developed recipe requires (the recipe path), in registry order. */
+const ledgerOf = (found: readonly string[]): string[] => {
+  const ids = new Set(RECIPE_DISCOVERY_CATALOG.filter((t) => found.includes(t.recipeId)).flatMap((t) => requiredTechniquesOf(t)));
+  return [...ids];
+};
+const SEED_LEDGER = ledgerOf(FOUND);
+const saveScene = (found: readonly string[] = FOUND, ledger: readonly string[] = SEED_LEDGER): ShopResearchScene & { ledger: readonly string[] } => ({
+  ...SCENE,
+  discovered: [...found],
+  ledger,
+});
 
 if (process.env.HV_VIDEO) test.use({ video: { mode: "on", size: { width: 390, height: 844 } } });
 
@@ -57,14 +72,8 @@ async function noOverflow(page: Page, where: string) {
   const d = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
   expect(d, `${where}: horizontal overflow`).toBeLessThanOrEqual(0);
 }
-async function open(page: Page, json: string) {
-  await page.goto("icons/icon-16.png");
-  await page.evaluate(([key, value]) => {
-    localStorage.clear();
-    localStorage.setItem(key, value);
-  }, [SAVE_KEY, json] as const);
-  await page.goto(legacyProgressionUrl("/"));
-  await page.waitForSelector(".app-frame");
+async function open(page: Page, scene: ShopResearchScene & { ledger: readonly string[] }) {
+  await openShopScene(page, scene, { stock: 30, pitzBalance: 999, extra: { discoveredTechniqueIds: [...scene.ledger] } });
 }
 const savedLedger = (page: Page) =>
   page.evaluate((key) => (JSON.parse(localStorage.getItem(key) ?? "{}").discoveredTechniqueIds ?? []) as string[], SAVE_KEY);
@@ -125,8 +134,8 @@ test.describe("TQ-1D: Aussie and the Technique 「ソースなし」", () => {
     page.on("console", (m) => m.type() === "error" && errors.push(m.text()));
     page.on("pageerror", (e) => errors.push(String(e)));
     const project = testInfo.project.name;
-    await open(page, saveJson());
-    await expect(page.locator(".app-header__dex-pill")).toHaveText(new RegExp(`14/${CATALOG_COUNTS.recipes}`));
+    await open(page, saveScene());
+    await expect(page.locator(".home-status__menu-count")).toHaveText(`${FOUND.length}/${catalogRecipes(CATALOG).length}`);
     await hold(page);
 
     // 1. Dex before: the technique is undiscovered but its affordance is open -> 「？？？」 + the fixed riddle, never the name.
@@ -134,10 +143,9 @@ test.describe("TQ-1D: Aussie and the Technique 「ソースなし」", () => {
     await page.waitForSelector(".dex-overlay");
     const section = page.locator("[data-dex-techniques]");
     await expect(section).toBeVisible();
-    const locked = section.locator('[data-technique-state="RIDDLE"]');
+    const locked = section.locator('[data-technique-state="RIDDLE"]').filter({ hasText: RIDDLE });
     await expect(locked).toHaveCount(1);
     await expect(locked).toContainText("？？？");
-    await expect(locked).toContainText("いつもの“ぬるもの”がなくても…？");
     await expect(page.locator(".dex-overlay")).not.toContainText(NAME);
     await expect(page.locator(".dex-overlay")).not.toContainText(AUSSIE);
     await expect(page.locator(".dex-overlay__research .dex-research-card")).toHaveCount(1); // Aussie: anonymous like any entry
@@ -167,7 +175,7 @@ test.describe("TQ-1D: Aussie and the Technique 「ソースなし」", () => {
     await noOverflow(page, "technique reveal RESULT");
     await capture(page, "tq1d-02-result-technique-original", project);
     await hold(page, 3000);
-    expect(await savedLedger(page)).toEqual(["no-sauce"]);
+    expect(await savedLedger(page)).toEqual([...SEED_LEDGER, "no-sauce"]);
 
     // 3. The Notebook's feedback line never states an absence.
     await original.getByRole("button", { name: /試作ノート/ }).click();
@@ -198,23 +206,25 @@ test.describe("TQ-1D: Aussie and the Technique 「ソースなし」", () => {
     await page.getByRole("button", { name: /ホーム/ }).first().click();
     await page.getByRole("button", { name: /ピザ図鑑/ }).first().click();
     await page.waitForSelector(".dex-overlay");
-    const known = page.locator('[data-dex-techniques] [data-technique-state="DISCOVERED"]');
+    const known = page.locator('[data-dex-techniques] [data-technique-state="DISCOVERED"]').filter({ hasText: NAME });
     await expect(known).toHaveCount(1);
+    await expect(page.locator('[data-dex-techniques] [data-technique-state="RIDDLE"]').filter({ hasText: RIDDLE })).toHaveCount(0);
     await expect(known).toContainText(NAME);
     await expect(page.locator("[data-dex-techniques]")).not.toContainText("いつもの“ぬるもの”がなくても");
     const card = page.locator(".dex-card").filter({ hasText: AUSSIE });
     await expect(card).toHaveCount(1);
-    await expect(card).toContainText("No.11");
+    await expect(card).toContainText(`No.${AUSSIE_SLOT}`); // stage-relative slot
     await expect(card.locator(".dex-card__ingredient")).toHaveCount(4);
     await expect(card.locator(".dex-card__ingredient").filter({ hasText: /ソース|オイル/ })).toHaveCount(0);
-    await expect(page.locator(".dex-overlay__chapter-title").filter({ hasText: "第2章" })).toContainText("/12"); // chapter 2 now has 12 slots (Square Dough E-2: + grandma-pizza)
+    await expect(page.locator(".dex-overlay__chapter")).toContainText(stageMenuHeading(AUSSIE_STAGE));
+    await expect(page.locator(".dex-overlay__chapter")).toContainText(`/${AUSSIE_STAGE_IDS.length}`);
     await card.scrollIntoViewIfNeeded();
     await noOverflow(page, "Dex after");
     await capture(page, "tq1d-05-dex-technique-and-aussie", project);
     await hold(page, 3000);
     const saved = await page.evaluate((key) => JSON.parse(localStorage.getItem(key) ?? "{}"), SAVE_KEY);
     expect(saved.schemaVersion).toBe(2);
-    expect(saved.discoveredTechniqueIds).toEqual(["no-sauce"]);
+    expect(saved.discoveredTechniqueIds).toEqual([...SEED_LEDGER, "no-sauce"]);
     expect(saved.dex.map((e: { recipeId: string }) => e.recipeId)).toContain("aussie");
     expect(errors).toEqual([]);
   });
@@ -224,7 +234,7 @@ test.describe("TQ-1D: Aussie and the Technique 「ソースなし」", () => {
     page.on("console", (m) => m.type() === "error" && errors.push(m.text()));
     page.on("pageerror", (e) => errors.push(String(e)));
     const project = testInfo.project.name;
-    await open(page, saveJson());
+    await open(page, saveScene());
     await researchTheEntry(page);
     await cookPrepared(page, EXACT_AUSSIE);
     const discovery = page.locator(".result-panel--discovery");
@@ -246,52 +256,21 @@ test.describe("TQ-1D: Aussie and the Technique 「ソースなし」", () => {
     await noOverflow(page, "technique then recipe");
     await capture(page, "tq1d-06-result-technique-then-recipe", project);
     await hold(page, 3000);
-    expect(await savedLedger(page)).toEqual(["no-sauce"]);
+    expect(await savedLedger(page)).toEqual([...SEED_LEDGER, "no-sauce"]);
     expect(errors).toEqual([]);
   });
 
-  test("before the affordance (11 credited recipes): no technique section, and a sauce-free pizza reveals nothing", async ({ page }, testInfo) => {
-    const errors: string[] = [];
-    page.on("console", (m) => m.type() === "error" && errors.push(m.text()));
-    page.on("pageerror", (e) => errors.push(String(e)));
-    const project = testInfo.project.name;
-    // The seven first W1 key recipes: far from the onion step, so Aussie is not a Research Entry and the affordance is closed.
-    const early = keysBefore(7);
-    await open(page, JSON.stringify({
-      schemaVersion: 2,
-      dex: early.map((recipeId) => ({ recipeId, discovered: true, bestScore: 70, bestStars: 3, timesMade: 1 })),
-      pitzBalance: 999,
-      ownedIngredientIds: [...STARTERS, ...materialsUpTo(6)],
-      missionBest: {},
-      inventory: Object.fromEntries(materialsUpTo(6).map((m) => [m, 30])),
-      starterGrantClaimedRecipeIds: [],
-      unlockedForShopIngredientIds: materialsUpTo(7),
-      discoveredTechniqueIds: [],
-    }));
-    await page.getByRole("button", { name: /ピザ図鑑/ }).click();
-    await page.waitForSelector(".dex-overlay");
-    await expect(page.locator("[data-dex-techniques]")).toHaveCount(0);
-    await expect(page.locator(".dex-overlay")).not.toContainText(/調理法|ソースなし/);
-    await capture(page, "tq1d-07-dex-before-affordance", project);
-    await page.getByRole("button", { name: "閉じる", exact: true }).click();
-    await page.getByRole("button", { name: /レシピ発見/ }).first().click();
-    await page.waitForSelector(".pizza-stage");
-    await cookPrepared(page, { cheese: [[/モッツァレラ/, 2]], toppings: [] });
-    await expect(page.locator(".result-panel")).toBeVisible();
-    await expect(page.locator("[data-technique-reveal]")).toHaveCount(0);
-    expect(await page.locator("body").innerText()).not.toMatch(/ソースなし|調理法/);
-    expect(await savedLedger(page)).toEqual([]);
-    await capture(page, "tq1d-08-result-no-technique-yet", project);
-    expect(errors).toEqual([]);
-  });
+  // "Before the affordance" is legacy only (no shop state has the riddle closed): `tq-1d-no-sauce.legacy.spec.ts`, unchanged.
 
   test("guided Aussie (after discovery): no SAUCE step and a Reference preview without any sauce", async ({ page }, testInfo) => {
     const errors: string[] = [];
     page.on("console", (m) => m.type() === "error" && errors.push(m.text()));
     page.on("pageerror", (e) => errors.push(String(e)));
     const project = testInfo.project.name;
-    await open(page, saveJson([...FOUND, "aussie"], ["no-sauce"]));
-    await page.getByRole("button", { name: /ピザを作る/ }).click();
+    await open(page, saveScene([...FOUND, "aussie"], [...SEED_LEDGER, "no-sauce"]));
+    // The shop model's guided round: the Dex's practice menu (「メニューから選んで練習する」).
+    await page.getByRole("button", { name: /ピザ図鑑/ }).click();
+    await page.getByRole("button", { name: /メニューから選んで練習する/ }).click();
     await page.getByRole("button", { name: new RegExp(`${AUSSIE}、`) }).click();
     await capture(page, "tq1d-09-pizza-select-aussie", project);
     await page.getByRole("button", { name: /このピザを作る/ }).click();
