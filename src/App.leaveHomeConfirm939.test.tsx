@@ -1,12 +1,10 @@
-import "./test/legacyProgression";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import App from "./App";
 import { STARTER_INGREDIENT_IDS } from "./data/ingredients";
 import { BAKE_SPEED_PCT_PER_S } from "./logic/bakeProgress";
-import { DOUGH_RADIUS } from "./logic/pizzaCoordinates";
-import { SAVE_STORAGE_KEY } from "./state/persistence";
+import { completeDough2Step, seedShopSave, takeBoardOrder } from "./test/shopEntry";
 
 /**
  * Issue #939 regression suite: leaving an in-progress round via 🏠ホーム uses the in-app
@@ -15,17 +13,15 @@ import { SAVE_STORAGE_KEY } from "./state/persistence";
  * DinnerAbandonDialog, and `window.confirm` is never invoked anywhere.
  */
 
+/** Phase 5 (Q11, Issue #901): a shop save -- margherita on the menu and on the order board, its stock owned. */
 function seedMargheritaDiscovered() {
-  window.localStorage.setItem(
-    SAVE_STORAGE_KEY,
-    JSON.stringify({
-      schemaVersion: 2,
-      dex: [{ recipeId: "margherita", discovered: true, bestScore: 85, bestStars: 3, timesMade: 1 }],
-      pitzBalance: 500,
-      ownedIngredientIds: [...STARTER_INGREDIENT_IDS],
-      inventory: { "tomato-sauce": 20, mozzarella: 20, basil: 20 },
-    }),
-  );
+  seedShopSave({
+    discovered: ["margherita"],
+    pitzBalance: 500,
+    ownedIngredientIds: STARTER_INGREDIENT_IDS,
+    inventory: { "tomato-sauce": 20, mozzarella: 20, basil: 20 },
+    boardRecipeIds: ["margherita"],
+  });
 }
 
 function mockDoughRect() {
@@ -44,17 +40,9 @@ function mockDoughRect() {
   return dough;
 }
 
+/** The shop model's DOUGH step is Dough Shaping 2.0 (./test/shopEntry.ts). */
 function completeDoughStep() {
-  const dough = mockDoughRect();
-  for (let i = 0; i < 8; i += 1) {
-    const angle = (i / 8) * Math.PI * 2;
-    const xPercent = 50 + Math.cos(angle) * DOUGH_RADIUS;
-    const yPercent = 50 + Math.sin(angle) * DOUGH_RADIUS;
-    const clientX = (xPercent / 100) * 300;
-    const clientY = (yPercent / 100) * 300;
-    fireEvent.pointerDown(dough, { pointerId: i + 1, isPrimary: true, pointerType: "touch", clientX, clientY });
-    fireEvent.pointerUp(dough, { pointerId: i + 1, isPrimary: true, pointerType: "touch", clientX, clientY });
-  }
+  completeDough2Step();
 }
 
 async function paintSauce(user: ReturnType<typeof userEvent.setup>) {
@@ -112,10 +100,9 @@ function controlBakeNeedle() {
   };
 }
 
+/** Phase 5 (Q11): HOME 「注文を受ける」 → margherita's 「この注文を作る」 (the shop model's order round). */
 async function startMargherita(user: ReturnType<typeof userEvent.setup>) {
-  await user.click(screen.getByRole("button", { name: /ピザを作る/ }));
-  await user.click(screen.getByRole("button", { name: /^マルゲリータ、/ }));
-  await user.click(screen.getByRole("button", { name: /このピザを作る/ }));
+  await takeBoardOrder(user, "margherita");
   expect(document.querySelector(".game-screen")).toBeInTheDocument();
 }
 

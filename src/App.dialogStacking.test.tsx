@@ -1,12 +1,9 @@
-import "./test/legacyProgression";
 import "@testing-library/jest-dom/vitest";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { cleanup, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import App from "./App";
-import { W1_25_DISCOVERY_LADDER } from "./data/discoveryLadder";
-import { STARTER_INGREDIENT_IDS } from "./data/ingredients";
-import { SAVE_STORAGE_KEY } from "./state/persistence";
+import { seedShopSave } from "./test/shopEntry";
 
 /**
  * Issue #880: App-level overlays are mutually exclusive. The Dex is the important transition
@@ -15,39 +12,11 @@ import { SAVE_STORAGE_KEY } from "./state/persistence";
  * mounted over the result/home screen.
  */
 
+/** Phase 5 (Q11, Issue #901): a shop save (menu: margherita, reputation 0). Its Dex lists stage-1 recipes whose materials are not
+ *  owned yet, and each such card offers 「市場で買う」 -- the shop model's door from a Dex card into the market (the legacy Dex
+ *  called it 「お店を見る」). */
 function seedDexWithShopOnlyMaterial(): void {
-  const count = 6;
-  const steps = W1_25_DISCOVERY_LADDER.steps.filter((step) => step.step <= count);
-  const newestMaterialIds = new Set(
-    steps.filter((step) => step.step === count).flatMap((step) => step.ingredientIds),
-  );
-  const materialIds = steps.flatMap((step) => step.ingredientIds);
-  const discoveredRecipeIds = [
-    "margherita",
-    ...W1_25_DISCOVERY_LADDER.steps.slice(0, count - 1).map((step) => step.keyRecipeId),
-  ];
-
-  window.localStorage.setItem(
-    SAVE_STORAGE_KEY,
-    JSON.stringify({
-      schemaVersion: 2,
-      dex: discoveredRecipeIds.map((recipeId) => ({
-        recipeId,
-        discovered: true,
-        bestScore: 60,
-        bestStars: 3,
-        timesMade: 1,
-      })),
-      pitzBalance: 100,
-      ownedIngredientIds: [
-        ...STARTER_INGREDIENT_IDS,
-        ...materialIds.filter((ingredientId) => !newestMaterialIds.has(ingredientId)),
-      ],
-      unlockedForShopIngredientIds: materialIds,
-      inventory: Object.fromEntries(materialIds.map((ingredientId) => [ingredientId, 10])),
-      missionBest: {},
-    }),
-  );
+  seedShopSave({ pitzBalance: 100 });
 }
 
 beforeEach(() => {
@@ -69,7 +38,7 @@ describe("Issue #880 global dialog stacking", () => {
     const dex = document.querySelector<HTMLElement>(".dex-overlay")!;
     expect(within(dex).getByRole("heading", { name: "ピザ図鑑" })).toBeInTheDocument();
 
-    await user.click(within(dex).getAllByRole("button", { name: "お店を見る" })[0]);
+    await user.click(within(dex).getAllByRole("button", { name: "市場で買う" })[0]);
 
     expect(document.querySelectorAll(".dex-overlay")).toHaveLength(1);
     expect(screen.queryByRole("heading", { name: "ピザ図鑑" })).not.toBeInTheDocument();
@@ -86,13 +55,16 @@ describe("Issue #880 global dialog stacking", () => {
     const user = userEvent.setup();
     render(<App />);
 
-    await user.click(screen.getByRole("button", { name: /お店/ }));
+    // Phase 5 (Q11): the shop HOME opens the market from 「🛒 市場」 (data-testid home-action-shop); it has no HOME 材料 button
+    // (inventory is reached from the market), so the second overlay is the Dex.
+    await user.click(screen.getByTestId("home-action-shop"));
     const shop = document.querySelector<HTMLElement>(".dex-overlay")!;
+    expect(within(shop).getByRole("heading", { name: /市場/ })).toBeInTheDocument();
     await user.click(within(shop).getByRole("button", { name: "閉じる" }));
     expect(document.querySelector(".dex-overlay")).not.toBeInTheDocument();
 
-    await user.click(screen.getByRole("button", { name: /材料/ }));
+    await user.click(screen.getByRole("button", { name: /ピザ図鑑/ }));
     expect(document.querySelectorAll(".dex-overlay")).toHaveLength(1);
-    expect(screen.getByRole("heading", { name: /在庫/ })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "ピザ図鑑" })).toBeInTheDocument();
   });
 });
