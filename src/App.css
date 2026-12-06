@@ -11968,17 +11968,6 @@ p.hint-sheet__step {
   box-shadow: inset 0 0 0 1.5px rgba(74, 46, 27, 0.28);
 }
 
-.home-tab-bar__tab--current::before {
-  content: "";
-  position: absolute;
-  top: 0;
-  left: 18%;
-  right: 18%;
-  height: 3.5px;
-  border-radius: 0 0 4px 4px;
-  background: var(--teto-ink-brown, #4a2e1b);
-}
-
 .shop-screen .tab-screen__body.dex-overlay__body {
   padding-top: 0;
 }
