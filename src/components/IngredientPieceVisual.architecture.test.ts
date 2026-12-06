@@ -55,7 +55,7 @@ describe("IngredientPieceVisual call sites", () => {
 
 describe("placedVisuals boundary", () => {
   it("registers the placed visuals separately from catalogue visual keys", () => {
-    expect(placedVisualIds()).toEqual(["parmigiano", "eggplant", "egg", "mushroom", "bacon", "basil", "pepperoni", "garlic", "oregano", "onion", "sausage", "ham", "corn", "anchovy", "cherry-tomato", "tuna"]);
+    expect(placedVisualIds()).toEqual(["parmigiano", "eggplant", "egg", "mushroom", "bacon", "basil", "pepperoni", "garlic", "oregano", "onion", "sausage", "ham", "corn", "anchovy", "cherry-tomato", "tuna", "black-olive"]);
     expect(getIngredient("eggplant")?.pieceVisual).toBeUndefined();
     expect(getIngredient("mushroom")?.pieceVisual).toBeUndefined();
     expect(getIngredient("bacon")?.pieceVisual).toBeUndefined();

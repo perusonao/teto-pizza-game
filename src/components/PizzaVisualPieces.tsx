@@ -3,6 +3,7 @@ import { getIngredient } from "../data/ingredients";
 import { IngredientPieceVisual } from "./IngredientPieceVisual";
 import { stablePieceRotation } from "../logic/pieceDrag";
 import { activeToppingRankScale } from "../preview/toppingScalePreview";
+import { BLACK_OLIVE_GLYPH_DIAMETER_RATIO } from "./placedVisuals/blackOliveRingsData";
 import { ANCHOVY_GLYPH_DIAMETER_RATIO, ANCHOVY_ROTATION_RANGE_DEGREES } from "./placedVisuals/anchovyFilletsData";
 import { CHERRY_TOMATO_GLYPH_DIAMETER_RATIO, CHERRY_TOMATO_ROTATION_RANGE_DEGREES } from "./placedVisuals/cherryTomatoHalvesData";
 import { TUNA_GLYPH_DIAMETER_RATIO, TUNA_ROTATION_RANGE_DEGREES } from "./placedVisuals/tunaFlakesData";
@@ -133,6 +134,10 @@ export function renderPizzaVisualPieces({
               ...(ingredient.id === "tuna" ? {
                 width: `${TUNA_GLYPH_DIAMETER_RATIO * 100}%`,
                 "--tuna-glyph-width": "100%",
+              } : {}),
+              ...(ingredient.id === "black-olive" ? {
+                width: `${BLACK_OLIVE_GLYPH_DIAMETER_RATIO * 100}%`,
+                "--black-olive-glyph-width": "100%",
               } : {}),
               ...(ingredient.id === "basil" ? { width: "28%", "--basil-glyph-width": "100%" } : {}),
             } as CSSProperties
