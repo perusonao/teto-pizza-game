@@ -1,4 +1,3 @@
-import "../test/legacyProgression";
 import { describe, expect, it } from "vitest";
 import { RECIPE_DISCOVERY_CATALOG } from "../data/discoveryCatalog";
 import { DISCOVERY_LADDER, POST_W1_APPENDED_STEPS, W1_25_DISCOVERY_LADDER } from "../data/discoveryLadder";
@@ -20,6 +19,7 @@ import { recipeChapter, recipeChapterSlot, recipeKeyStep } from "./recipeChapter
 import { resolveShopEntitlement } from "./materialEntitlement";
 import { recipeDiscoveryState, type RecipeDiscoveryInputs } from "./recipeDiscoveryState";
 import { createDefaultSave } from "./persistence";
+import { isAdoptedRecipe, shopResearchState } from "./testSupport/shopResearch";
 
 /**
  * Expansion Slice 1: pesto-gamberi + shrimp (appended ladder step 26, T3). Focused authority pins;
@@ -120,10 +120,13 @@ describe("Expansion Slice 1 ladder: step 26 unlocks shrimp; steps 1..25 frozen",
     expect(resolveShopEntitlement(discoverAll(UP_TO_POLLO), [], []).unlockedForShopIngredientIds).toContain("shrimp");
   });
 
-  it("chapter 3, No.12 (key step 26, T3)", () => {
+  // Phase 5 (Q11 wave 2, K5 (a)): the chapter data is kept (renamed later), read here directly from the ladder -- not through the
+  // active (shop) model, whose stages are the catalog's.
+  it("chapter 3, No.12 (key step 26, T3); the shop catalog adopts it", () => {
     expect(recipeKeyStep(recipe)).toBe(26);
-    expect(recipeChapter(recipe)).toBe(3);
-    expect(recipeChapterSlot(recipe)).toBe(12);
+    expect(recipeChapter(recipe, DISCOVERY_LADDER)).toBe(3);
+    expect(recipeChapterSlot(recipe, RECIPES, DISCOVERY_LADDER)).toBe(12);
+    expect(isAdoptedRecipe(ID)).toBe(true);
   });
 
   it("pesto-gamberi is UNKNOWN before shrimp is unlocked, KNOWN_BUT_MISSING_MATERIAL until bought, DISCOVERABLE after", () => {
@@ -132,11 +135,17 @@ describe("Expansion Slice 1 ladder: step 26 unlocks shrimp; steps 1..25 frozen",
     expect(recipeDiscoveryState(recipe as Recipe, stateAfter(UP_TO_POLLO, { shrimpBought: true }))).toBe("DISCOVERABLE");
   });
 
-  it("target: after pollo, with calabresa and aussie found, the lone DISCOVERABLE is pesto-gamberi; once it is found, Wave 2's vongole (step 27) is next", () => {
-    const found = [...UP_TO_POLLO, "brazilian-calabresa", "aussie", "chilean-napolitana", "grandma-pizza"]; // the two non-credit onion-step recipes (calabresa, TQ-1D aussie)
-    expect(selectHintTarget(stateAfter(found, { shrimpBought: false })).kind).toBe("SHOP_NEW");
-    expect(selectHintTarget(stateAfter(found, { shrimpBought: true }))).toMatchObject({ kind: "TARGET", recipeId: ID });
-    expect(selectHintTarget(stateAfter([...found, ID], { shrimpBought: true }))).toMatchObject({ kind: "TARGET", recipeId: "vongole" });
+  // Phase 5 (Q11 wave 2): under the shop model -- pesto-gamberi's stage open, its materials reached, every other open-stage recipe
+  // developed except Wave 2's vongole (the legacy "after pollo, with the non-credit ones found").
+  it("target: the lone DISCOVERABLE is pesto-gamberi (SHOP_NEW until shrimp is bought); once it is found, Wave 2's vongole is next", () => {
+    const scene = shopResearchState(ID, { alsoUndiscovered: ["vongole"] });
+    const vongoleFound = { ...scene, dex: discoverAll([...scene.dex.map((e) => e.recipeId), "vongole"]) };
+    const noShrimp = { ...vongoleFound, ownedIngredientIds: vongoleFound.ownedIngredientIds.filter((m) => m !== "shrimp") };
+    expect(noShrimp.unlockedForShopIngredientIds).toContain("shrimp");
+    expect(selectHintTarget(noShrimp).kind).toBe("SHOP_NEW");
+    expect(selectHintTarget(vongoleFound)).toMatchObject({ kind: "TARGET", recipeId: ID });
+    const gamberiFound = { ...scene, dex: discoverAll([...scene.dex.map((e) => e.recipeId), ID]) };
+    expect(selectHintTarget(gamberiFound)).toMatchObject({ kind: "TARGET", recipeId: "vongole" });
   });
 });
 

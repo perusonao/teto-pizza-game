@@ -1,4 +1,3 @@
-import "../test/legacyProgression";
 import { describe, expect, it } from "vitest";
 import { RECIPE_DISCOVERY_CATALOG } from "../data/discoveryCatalog";
 import { DISCOVERY_LADDER, POST_W1_APPENDED_STEPS, W1_25_DISCOVERY_LADDER } from "../data/discoveryLadder";
@@ -13,7 +12,7 @@ import { getReferencePizza } from "../data/referencePizza";
 import { HAND_ENFORCEMENT_PRODUCTION, DEFAULT_HAND_CAPACITY_PRODUCTION } from "../logic/catalog/handPolicy";
 import { isCutEligible } from "../data/cookingProfiles";
 import { buildHint5Ladder, isKeyFreeHintRoles } from "../logic/discovery/hint5Ladder";
-import { selectHintTarget } from "../logic/discovery/hintTarget";
+import { discoverableHintCandidates, selectHintTarget } from "../logic/discovery/hintTarget";
 import { matchDiscovery } from "../logic/discovery/matcher";
 import { signatureOfPizza } from "../logic/discovery/signature";
 import { materialOffer } from "../logic/materialShop";
@@ -23,6 +22,7 @@ import { resolveShopEntitlement } from "./materialEntitlement";
 import { recipeChapter, recipeChapterSlot, recipeKeyStep } from "./recipeChapters";
 import { recipeDiscoveryState, type RecipeDiscoveryInputs } from "./recipeDiscoveryState";
 import { createDefaultSave } from "./persistence";
+import { isAdoptedRecipe, shopCohortState, shopResearchCohorts } from "./testSupport/shopResearch";
 import { noSauceRecipeIds } from "../data/recipeSauceProfiles";
 import { MULTI_SAUCE_RECIPE_IDS } from "../logic/testSupport/requiredSauces";
 import { recipeIdentityKey, targetIdentityKey } from "../logic/catalog/testSupport/identityKeys";
@@ -34,16 +34,12 @@ import { pinsaEnabled } from "../data/pinsaGate";
  * production functions throughout (no mocked catalog).
  */
 const IDS = ["vongole", "pesto-vegetariana", "ratatouille-pizza"] as const;
-/** The non-credit onion-step recipes (calabresa, and TQ-1D's aussie): excluded where a test isolates the Wave 2 pool. */
-// Outside the Wave 2 population: the two non-credit recipes, and Slice 3 pesto-trapanese (appended step 29, after this Wave).
-const NON_CREDIT: readonly string[] = ["brazilian-calabresa", "aussie", "chilean-napolitana", "grandma-pizza", "spanish-chorizo-pizza", "pesto-trapanese", "supreme-pizza"]; // Expansion Batch 12: + the non-credit supreme-pizza (bell-pepper, step 28); Batch 8a: + the non-credit chilean (step 20) and chorizo (step 28, bell-pepper)
 const [VONGOLE, PESTO_VEG, RATATOUILLE] = IDS;
 const rec = (id: string) => getRecipe(id as RecipeId)! as Recipe;
 const NEW_INGREDIENTS = ["parsley", "bell-pepper", "zucchini"] as const;
 
 /** Slice 1 (steps 1-26) path: W1, then pesto-pollo (25), pesto-gamberi (26). */
 const UP_TO_GAMBERI = [...W1_ORDER, "pesto-pollo", "pesto-gamberi"]; // 27 credited discoveries -> step 27 reached
-const UP_TO_VONGOLE = [...UP_TO_GAMBERI, VONGOLE]; // 28 credited discoveries -> step 28 reached
 
 const stateAfter = (found: readonly string[], bought: readonly string[] = []): RecipeDiscoveryInputs => {
   const dex = discoverAll(found);
@@ -210,8 +206,11 @@ describe("Expansion Wave 2 ladder: steps 27 / 28 appended; steps 1..26 frozen", 
     expect(DISCOVERY_LADDER.steps[27]).toEqual({ step: 28, kind: "MATERIAL", ingredientIds: ["bell-pepper", "zucchini"], keyRecipeId: PESTO_VEG });
   });
 
+  // Phase 5 (Q11 wave 2, K5 (a)): the chapter data is kept (renamed later), read directly from the ladder -- not through the active
+  // (shop) model, whose stages are the catalog's. All three are adopted.
   it("chapter 3, No.13-15; key steps 27 / 28 / 28", () => {
-    expect([VONGOLE, PESTO_VEG, RATATOUILLE].map((id) => [recipeChapter(rec(id)), recipeChapterSlot(rec(id)), recipeKeyStep(rec(id))])).toEqual([
+    for (const id of [VONGOLE, PESTO_VEG, RATATOUILLE]) expect(isAdoptedRecipe(id), id).toBe(true);
+    expect([VONGOLE, PESTO_VEG, RATATOUILLE].map((id) => [recipeChapter(rec(id), DISCOVERY_LADDER), recipeChapterSlot(rec(id), RECIPES, DISCOVERY_LADDER), recipeKeyStep(rec(id))])).toEqual([
       [3, 13, 27],
       [3, 14, 28],
       [3, 15, 28],
@@ -232,21 +231,25 @@ describe("Expansion Wave 2 ladder: steps 27 / 28 appended; steps 1..26 frozen", 
     expect(recipeDiscoveryState(rec(VONGOLE), stateAfter(UP_TO_GAMBERI, ["parsley"]))).toBe("DISCOVERABLE");
   });
 
-  it("Branching Discovery: step 28 makes pesto-vegetariana AND ratatouille-pizza DISCOVERABLE together (pool 2, both credited)", () => {
-    const bought = ["bell-pepper", "zucchini"];
-    const before = stateAfter(UP_TO_GAMBERI, ["parsley"]); // step 27 reached, step 28 not yet
-    expect(poolOf(before).filter((id) => id === PESTO_VEG || id === RATATOUILLE)).toEqual([]);
-    const s = stateAfter(UP_TO_VONGOLE, ["parsley", ...bought]);
-    expect(poolOf(s).filter((id) => (IDS as readonly string[]).includes(id)).sort()).toEqual([PESTO_VEG, RATATOUILLE]);
+  // Phase 5 (Q11 wave 2): under the shop model the pair arrives with zucchini (and bell-pepper) at their stage's reputation, every
+  // other open-stage recipe developed (the legacy "step 27 reached, step 28 not yet" is one reputation point below it).
+  it("Branching Discovery: zucchini's arrival makes pesto-vegetariana AND ratatouille-pizza DISCOVERABLE together (pool 2, both credited)", () => {
+    const pair = shopResearchCohorts().find((c) => c.members.includes(RATATOUILLE))!;
+    expect([...pair.members].sort()).toEqual([PESTO_VEG, RATATOUILLE]);
+    const before = shopCohortState({ ...pair, reputation: pair.reputation - 1 });
+    expect(discoverableHintCandidates(before).map((r) => r.id as string).filter((id) => id === PESTO_VEG || id === RATATOUILLE)).toEqual([]);
+    const s = shopCohortState(pair);
+    expect(discoverableHintCandidates(s).map((r) => r.id as string).sort()).toEqual([PESTO_VEG, RATATOUILLE]);
     // The intended pool-2 state: nothing is named (privacy), the target is chosen by the player.
-    expect(selectHintTarget(s, { recipes: RECIPES.filter((r) => !NON_CREDIT.includes(r.id)) }).kind).toBe("OPEN_POOL");
+    expect(selectHintTarget(s).kind).toBe("OPEN_POOL");
     // KBMM until BOTH new materials are bought: ratatouille needs both bell-pepper and zucchini.
-    expect(recipeDiscoveryState(rec(RATATOUILLE), stateAfter(UP_TO_VONGOLE, ["parsley", "bell-pepper"]))).toBe("KNOWN_BUT_MISSING_MATERIAL");
+    expect(rec(RATATOUILLE).requiredIngredients.map((q) => q.ingredientId)).toEqual(expect.arrayContaining(["bell-pepper", "zucchini"]));
+    expect(recipeDiscoveryState(rec(RATATOUILLE), { ...s, ownedIngredientIds: s.ownedIngredientIds.filter((m) => m !== "zucchini") })).toBe("KNOWN_BUT_MISSING_MATERIAL");
     // Discovering either one leaves the other as the lone remaining target (the intended Branching Discovery).
     for (const [first, rest] of [[PESTO_VEG, RATATOUILLE], [RATATOUILLE, PESTO_VEG]] as const) {
-      const after = stateAfter([...UP_TO_VONGOLE, first], ["parsley", ...bought]);
-      expect(poolOf(after).filter((id) => (IDS as readonly string[]).includes(id)), first).toEqual([rest]);
-      expect(selectHintTarget(after, { recipes: RECIPES.filter((r) => !NON_CREDIT.includes(r.id)) })).toMatchObject({ kind: "TARGET", recipeId: rest });
+      const after = shopCohortState(pair, [first]);
+      expect(discoverableHintCandidates(after).map((r) => r.id as string), first).toEqual([rest]);
+      expect(selectHintTarget(after)).toMatchObject({ kind: "TARGET", recipeId: rest });
     }
   });
 
