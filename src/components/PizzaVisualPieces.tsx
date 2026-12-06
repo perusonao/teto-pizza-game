@@ -3,6 +3,7 @@ import { getIngredient } from "../data/ingredients";
 import { IngredientPieceVisual } from "./IngredientPieceVisual";
 import { stablePieceRotation } from "../logic/pieceDrag";
 import { activeToppingRankScale } from "../preview/toppingScalePreview";
+import { CORN_GLYPH_DIAMETER_RATIO } from "./placedVisuals/cornKernelsData";
 import { ONION_GLYPH_DIAMETER_RATIO, ONION_ROTATION_RANGE_DEGREES } from "./placedVisuals/onionSlicesData";
 import { GARLIC_GLYPH_DIAMETER_RATIO } from "./placedVisuals/garlicSlicesData";
 import { HAM_GLYPH_DIAMETER_RATIO } from "./placedVisuals/hamSlicesData";
@@ -100,6 +101,10 @@ export function renderPizzaVisualPieces({
               ...(ingredient.id === "ham" ? {
                 width: `${HAM_GLYPH_DIAMETER_RATIO * 100}%`,
                 "--ham-glyph-width": "100%",
+              } : {}),
+              ...(ingredient.id === "corn" ? {
+                width: `${CORN_GLYPH_DIAMETER_RATIO * 100}%`,
+                "--corn-glyph-width": "100%",
               } : {}),
               ...(ingredient.id === "basil" ? { width: "28%", "--basil-glyph-width": "100%" } : {}),
             } as CSSProperties
