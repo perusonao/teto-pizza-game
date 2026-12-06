@@ -1,4 +1,3 @@
-import "../test/legacyProgression";
 import { describe, expect, it } from "vitest";
 import { SAVE_STORAGE_KEY, loadSave, persistProgress, type PersistentSaveV2, type ProgressionSnapshot } from "./persistence";
 import { createInitialGameState, gameReducer, type GameState } from "./gameReducer";
@@ -9,7 +8,9 @@ import type { InventoryState } from "./inventory";
 import { getRecipe } from "../data/recipes";
 import { findOrderForRecipe } from "../data/orders";
 import { getCookingProfile } from "../data/cookingProfiles";
-import { STARTER_INGREDIENT_IDS } from "../data/ingredients";
+import { INGREDIENTS, STARTER_INGREDIENT_IDS } from "../data/ingredients";
+import { EMPTY_SHOP_PROGRESS } from "../logic/progression/shopProgress";
+import { openReputationOfItems } from "../logic/testSupport/shopReach";
 import { RECIPE_DISCOVERY_CATALOG } from "../data/discoveryCatalog";
 import { createCutState } from "../logic/cut/state";
 import { DEFAULT_IDENTITY_DIMENSIONS } from "../logic/discovery/signature";
@@ -84,15 +85,31 @@ describe("the tray / square-pan unlock is derived from the Dex, not stored (R6)"
   const TRAY_CONTEXT: TechniqueRuntimeContext = { ...productionTechniqueContext(), catalog: [...RECIPE_DISCOVERY_CATALOG, SYN_TRAY] };
   const STEP = techniqueAffordanceStep("tray", TRAY_CONTEXT.catalog, TRAY_CONTEXT.materialStep)!;
 
-  it("in the production catalog (which holds the tray recipe grandma-pizza, E-2) the switch is derived from the Dex depth: closed on a fresh save, open on a complete one", () => {
-    const production = productionTechniqueContext();
-    const productionStep = techniqueAffordanceStep("tray", production.catalog, production.materialStep)!;
-    for (const era of [ladderSave(0), ladderSave(8), ladderSave(20, { complete: true })]) {
-      const dex = loadSave(memoryStorage({ [SAVE_STORAGE_KEY]: JSON.stringify(era) })).dex;
-      expect(isTrayAffordanceOpen(dex), `${creditedDiscoveredCount(dex)}`).toBe(creditedDiscoveredCount(dex) >= productionStep);
+  // Phase 5 (Q11, Issue #901): under the shop model the switch is derived from the stored shop reputation (`shopProgress`) -- each
+  // material is reached at the reputation the source gives it (../logic/testSupport/shopReach.ts) -- not from the Dex depth, and
+  // still from nothing stored about the tray itself.
+  const savedAt = (reputation: number | null, dex: DexState = EMPTY_DEX) =>
+    loadSave(
+      memoryStorage({
+        [SAVE_STORAGE_KEY]: JSON.stringify({
+          schemaVersion: 2, dex, pitzBalance: 0, ownedIngredientIds: [], missionBest: {}, inventory: {},
+          ...(reputation === null ? {} : { shopProgress: { reputation, grantedMenuRecipeIds: [] } }),
+        }),
+      }),
+    );
+  const LATE = INGREDIENTS.find((i) => (openReputationOfItems([i.id]) ?? 0) > 0)!;
+  const LATE_TRAY_CONTEXT: TechniqueRuntimeContext = {
+    ...productionTechniqueContext(),
+    catalog: [...RECIPE_DISCOVERY_CATALOG.filter((t) => t.recipeId !== "grandma-pizza"), { ...SYN_TRAY, targetId: "syn:tray-late", items: [...SYN_TRAY.items, LATE.id] }],
+  };
+  const LATE_OPEN = openReputationOfItems([...SYN_TRAY.items, LATE.id])!;
+
+  it("in the production catalog (which holds the tray recipe grandma-pizza, E-2) the switch is derived from the stored reputation: its materials are reached from a fresh save", () => {
+    const grandma = RECIPE_DISCOVERY_CATALOG.find((t) => t.recipeId === "grandma-pizza")!;
+    expect(openReputationOfItems(grandma.items)).toBe(0);
+    for (const save of [savedAt(null), savedAt(0), savedAt(1_000)]) {
+      expect(isTrayAffordanceOpen(save.dex, undefined, save.shopProgress ?? EMPTY_SHOP_PROGRESS)).toBe(true);
     }
-    expect(isTrayAffordanceOpen(loadSave(memoryStorage({ [SAVE_STORAGE_KEY]: JSON.stringify(ladderSave(0)) })).dex)).toBe(false);
-    expect(isTrayAffordanceOpen(loadSave(memoryStorage({ [SAVE_STORAGE_KEY]: JSON.stringify(ladderSave(20, { complete: true })) })).dex)).toBe(true);
   });
 
   it("a save has no tray / pan / square field, and writing never adds one", () => {
@@ -113,8 +130,12 @@ describe("the tray / square-pan unlock is derived from the Dex, not stored (R6)"
     expect(storage.getItem(SAVE_STORAGE_KEY)).toBe(stored); // nothing was written either way
   });
 
-  it("a fewer-by-one Dex does not open it (the threshold is the credited discovery count)", () => {
-    expect(isTrayAffordanceOpen(dexOf(W1_ORDER.slice(0, STEP - 1)), TRAY_CONTEXT)).toBe(false);
+  it("a reputation one point below the derived threshold does not open it, whatever the Dex holds; the threshold does", () => {
+    expect(LATE_OPEN).toBeGreaterThan(0);
+    const below = savedAt(LATE_OPEN - 1, dexOf(W1_ORDER));
+    expect(isTrayAffordanceOpen(below.dex, LATE_TRAY_CONTEXT, below.shopProgress)).toBe(false);
+    const at = savedAt(LATE_OPEN);
+    expect(isTrayAffordanceOpen(at.dex, LATE_TRAY_CONTEXT, at.shopProgress)).toBe(true);
   });
 
   it.todo("SAFETY REQUIREMENT (decision pending, Phase B): once a player has seen the tray switch open, a catalog change does not close it again");
