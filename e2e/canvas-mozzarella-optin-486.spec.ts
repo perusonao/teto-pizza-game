@@ -1,6 +1,5 @@
-import { legacyProgressionUrl } from "./support/legacyProgression";
 import { test, expect, type Page } from "@playwright/test";
-import { completeDoughStep, cutThreeLines, enterBakePaused, landNeedleAndTakeOut, paintSauceRing, tapDoughPercent } from "./gestures";
+import { completeDoughStep, cutThreeLines, enterBakePaused, landNeedleAndTakeOut, paintSauceRing, tapDoughPercent, startFreshMargherita } from "./gestures";
 
 /**
  * #486: the Canvas mozzarella is the DEFAULT display in production (T1 shipped it as an opt-in that was off). Nothing stored = Canvas; `?cheeseCanvas=0` shows M1 and
@@ -14,11 +13,8 @@ async function openRound(page: Page, query: string) {
   await page.addInitScript((save) => {
     if (!localStorage.getItem("teto-pizza-save-v1")) localStorage.setItem("teto-pizza-save-v1", save);
   }, SAVE);
-  await page.goto(legacyProgressionUrl(`/${query}`));
-  await page.waitForSelector(".app-frame");
-  await page.getByRole("button", { name: /ピザを作る/ }).click();
-  await page.getByRole("button", { name: /マルゲリータ、/ }).click();
-  await page.getByRole("button", { name: /このピザを作る/ }).click();
+  // Phase 5 (Q11, Issue #901): margherita's order from the shop model's board (the legacy Pizza Select pick).
+  await startFreshMargherita(page, `${query}`);
   await completeDoughStep(page);
   await page.getByRole("button", { name: /次へ/ }).click();
   await page.getByRole("button", { name: /トマトソース/ }).click();
@@ -147,10 +143,10 @@ test.describe("#486 Canvas mozzarella as the default display", () => {
     expect(await page.locator(".pizza-cheese").count()).toBeGreaterThan(0);
     expect(await noHorizontalOverflow(page)).toBe(true);
     // remembered without the parameter (still "0"), and switched back on with =1
-    await page.goto(legacyProgressionUrl("/"));
+    await page.goto("/");
     await page.waitForSelector(".app-frame");
     expect(await page.evaluate(() => localStorage.getItem("teto-pizza-cheese-canvas"))).toBe("0");
-    await page.goto(legacyProgressionUrl("/?cheeseCanvas=1"));
+    await page.goto("/?cheeseCanvas=1");
     await page.waitForSelector(".app-frame");
     expect(await page.evaluate(() => localStorage.getItem("teto-pizza-cheese-canvas"))).toBe("1");
   });

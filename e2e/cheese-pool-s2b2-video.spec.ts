@@ -1,7 +1,6 @@
-import { legacyProgressionUrl } from "./support/legacyProgression";
 import { test, expect, type Page } from "@playwright/test";
 import { mkdirSync, writeFileSync } from "node:fs";
-import { completeDoughStep, paintSauceRing, tapDoughPercent } from "./gestures";
+import { completeDoughStep, paintSauceRing, tapDoughPercent, startFreshMargherita } from "./gestures";
 
 /**
  * #421 S2-B2 Human Verification video capture (NOT a regression test): one real-time Margherita bake (the needle runs from 0 and is taken out at the
@@ -15,16 +14,8 @@ const TAG = process.env.CHEESE_VIDEO_TAG ?? MODE;
 test.use({ video: { mode: "on", size: { width: 390, height: 844 } }, viewport: { width: 390, height: 844 } });
 
 async function reachBake(page: Page) {
-  await page.addInitScript(() => {
-    localStorage.setItem("teto-pizza-save-v1", JSON.stringify({ schemaVersion: 1, dex: [{ recipeId: "margherita", discovered: true, bestScore: 60, bestStars: 1, timesMade: 1 }], pitzBalance: 0, ownedIngredientIds: ["tomato-sauce", "mozzarella", "basil"], missionBest: {} }));
-  });
-  await page.goto(legacyProgressionUrl(`/?cheese=${MODE}`));
-  await page.evaluate(() => localStorage.clear());
-  await page.reload();
-  await page.waitForSelector(".app-frame");
-  await page.getByRole("button", { name: /ピザを作る/ }).click();
-  await page.getByRole("button", { name: /マルゲリータ、/ }).click();
-  await page.getByRole("button", { name: /このピザを作る/ }).click();
+  // Phase 5 (Q11, Issue #901): margherita's order from the shop model's board (the legacy Pizza Select pick).
+  await startFreshMargherita(page, `?cheese=${MODE}`);
   await completeDoughStep(page);
   await page.getByRole("button", { name: /次へ/ }).click();
   await page.getByRole("button", { name: /トマトソース/ }).click();
