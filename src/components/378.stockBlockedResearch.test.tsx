@@ -1,4 +1,3 @@
-import "../test/legacyProgression";
 import "@testing-library/jest-dom/vitest";
 import { useReducer, useState } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -6,38 +5,40 @@ import { cleanup, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { DexOverlay, RESEARCH_STOCK_NOTICE_JA } from "./DexOverlay";
 import { ShopOverlay } from "./ShopOverlay";
-import { DISCOVERY_LADDER } from "../data/discoveryLadder";
 import { getIngredient, STARTER_INGREDIENT_IDS } from "../data/ingredients";
 import { getRecipe, type RecipeId } from "../data/recipes";
 import { createInitialGameState, gameReducer, type GameState } from "../state/gameReducer";
 import { researchEntryViews } from "../state/discoveryHint";
 import { isResearchStockBlocked } from "../state/researchStockBlock";
 import { discoveredDex } from "../state/testSupport/guidedRound";
+import { openStageRecipeIds, reachedFiniteMaterialIds, researchOpenReputationOf, shopAt } from "../logic/testSupport/shopReach";
 
 /**
+ * (Shop copy: the CTA reads 「市場で買う」 -- the legacy 「お店で補充する」.)
  * #378 Option 1 (OD-378-2/3/4/5): a registered Research Entry that cannot start because a required material is at
  * stock 0 says so (fixed, recipe-agnostic copy) and offers the Shop; the Shop marks EVERY owned material at stock 0.
- * Production data: step 25 with the non-credit brazilian-calabresa and aussie (TQ-1D) closed -> `pesto-pollo` is the single entry (needs chicken).
+ * Phase 5 (Q11 wave 2, Issue #901): seeded under the shop model. The single entry is `pesto-pollo` (needs chicken) at the
+ * reputation that opens its stage and reaches its materials, with every other recipe of an open stage developed; the
+ * several-entry state is the first launch's stage (only margherita developed, every stage-1 material owned).
  */
 
 afterEach(cleanup);
 
-const ladderOwned = (step: number) => [
-  ...STARTER_INGREDIENT_IDS,
-  ...DISCOVERY_LADDER.steps.filter((s) => s.step <= step).flatMap((s) => s.ingredientIds),
-];
-const keysBefore = (step: number) => ["margherita", ...DISCOVERY_LADDER.steps.filter((s) => s.step < step).map((s) => s.keyRecipeId)];
 const finiteOf = (ids: readonly string[]) => ids.filter((id) => !!getIngredient(id)?.unlockCondition);
+const SINGLE_ID = "pesto-pollo";
+const SINGLE_REPUTATION = researchOpenReputationOf(SINGLE_ID)!;
+/** Every other recipe of an open stage is already developed, so pesto-pollo is the only entry. */
+const SINGLE_OTHERS = openStageRecipeIds(SINGLE_REPUTATION).filter((id) => id !== SINGLE_ID);
 
-function save(step: number, extraDiscovered: readonly string[], stock: (id: string) => number, pitz = 1000): GameState {
-  const owned = ladderOwned(step);
-  const base = createInitialGameState(discoveredDex([...keysBefore(step), ...extraDiscovered]), owned, pitz, {}, [], owned.filter((id) => !!getIngredient(id)?.unlockCondition));
-  return { ...base, inventory: Object.fromEntries(finiteOf(owned).map((id) => [id, stock(id)])) };
+function save(reputation: number, discovered: readonly string[], stock: (id: string) => number, pitz = 1000): GameState {
+  const owned = [...STARTER_INGREDIENT_IDS, ...reachedFiniteMaterialIds(reputation)];
+  const base = createInitialGameState(discoveredDex(discovered), owned, pitz, {}, [], finiteOf(owned));
+  return { ...base, shop: shopAt(reputation), inventory: Object.fromEntries(finiteOf(owned).map((id) => [id, stock(id)])) };
 }
 /** One entry (pesto-pollo); every material stocked except the ones in `zero`. */
-const single = (zero: readonly string[] = []) => save(25, ["brazilian-calabresa", "aussie", "chilean-napolitana", "grandma-pizza"], (id) => (zero.includes(id) ? 0 : 10));
-/** Step 12: three entries (pizza-portuguesa + brazilian-calabresa + aussie). */
-const multi = (stock: (id: string) => number) => save(12, [], stock);
+const single = (zero: readonly string[] = []) => save(SINGLE_REPUTATION, SINGLE_OTHERS, (id) => (zero.includes(id) ? 0 : 10));
+/** The first launch's stage: several entries at once. */
+const multi = (stock: (id: string) => number) => save(0, ["margherita"], stock);
 
 function DexProps(s: GameState) {
   return {
@@ -48,6 +49,7 @@ function DexProps(s: GameState) {
     unlockedForShopIngredientIds: s.unlockedForShopIngredientIds,
     inventory: s.inventory,
     discoveryHintFacts: s.discoveryHintFacts,
+    shop: s.shop,
   };
 }
 
@@ -60,14 +62,14 @@ describe("A. stock-blocked Research card: notice + Shop CTA", () => {
     render(<DexOverlay {...DexProps(s)} onClose={vi.fn()} onResearch={vi.fn()} onOpenShop={vi.fn()} />);
     expect(within(researchSection()).getByRole("button", { name: /を研究する/ })).toBeInTheDocument();
     expect(researchSection().textContent).not.toContain(RESEARCH_STOCK_NOTICE_JA);
-    expect(within(researchSection()).queryByText(/お店で補充する/)).toBeNull();
+    expect(within(researchSection()).queryByText(/市場で買う/)).toBeNull();
   });
 
   it("2: a required material at stock 0 -> the fixed notice and the Shop CTA (no research CTA)", () => {
     const s = single(["chicken"]);
     render(<DexOverlay {...DexProps(s)} onClose={vi.fn()} onResearch={vi.fn()} onOpenShop={vi.fn()} />);
     expect(researchSection()).toHaveTextContent(RESEARCH_STOCK_NOTICE_JA);
-    expect(within(researchSection()).getByRole("button", { name: /お店で補充する/ })).toBeInTheDocument();
+    expect(within(researchSection()).getByRole("button", { name: /市場で買う/ })).toBeInTheDocument();
     expect(within(researchSection()).queryByRole("button", { name: /を研究する/ })).toBeNull();
   });
 
@@ -96,7 +98,7 @@ describe("B. the stock-blocked contract is explicit (not 'cannot research')", ()
 
   it("false for a discovered recipe, and for a missing / non-numeric stock only when ALL are fine", () => {
     const s = single(["chicken"]);
-    expect(isResearchStockBlocked(recipe, { ...inputs(s), dex: discoveredDex([...keysBefore(25), "brazilian-calabresa", "pesto-pollo"]) })).toBe(false);
+    expect(isResearchStockBlocked(recipe, { ...inputs(s), dex: discoveredDex([...SINGLE_OTHERS, SINGLE_ID]) })).toBe(false);
     expect(isResearchStockBlocked(recipe, { ...inputs(s), inventory: { ...s.inventory, chicken: Number.NaN } })).toBe(true);
   });
 
@@ -136,7 +138,7 @@ describe("C. Dex -> Shop -> refill -> Dex loop", () => {
   it("3-5: the CTA opens the Shop; closing returns to the Dex; a refill brings the research CTA back", async () => {
     const user = userEvent.setup();
     render(<Harness initial={single(["chicken"])} />);
-    await user.click(within(researchSection()).getByRole("button", { name: /お店で補充する/ }));
+    await user.click(within(researchSection()).getByRole("button", { name: /市場で買う/ }));
     const shop = document.querySelector<HTMLElement>(".shop-overlay__panel")!; // 3: ShopOverlay opened
     expect(shop).toBeInTheDocument();
     const chickenRow = shop.querySelector<HTMLElement>('[data-ingredient-id="chicken"]')!;
@@ -184,7 +186,7 @@ describe("D. Shop zero-stock mark (every owned material, never recipe-dependent)
     expect(marked.sort()).toEqual(["capers", "chicken"]);
     const order1 = rowIds();
     cleanup();
-    const other = { ...single(["chicken", "capers"]), dex: discoveredDex(keysBefore(25)) };
+    const other = { ...single(["chicken", "capers"]), dex: discoveredDex(["margherita"]) };
     renderShop(other);
     expect(rowIds()).toEqual(order1);
   });
@@ -218,19 +220,32 @@ describe("E. privacy / spoiler", () => {
       render(<DexOverlay {...DexProps(multi((id) => (id === zero ? 0 : 10)))} onClose={vi.fn()} onResearch={vi.fn()} onOpenShop={vi.fn()} />);
       return Array.from(researchSection().querySelectorAll(".dex-research-card")).map((c) => c.textContent);
     };
-    const views = researchEntryViews({ dex: multi(() => 10).dex, ownedIngredientIds: multi(() => 10).ownedIngredientIds });
+    const full = multi(() => 10);
+    const views = researchEntryViews({ dex: full.dex, shop: full.shop, ownedIngredientIds: full.ownedIngredientIds });
     expect(views.length).toBeGreaterThanOrEqual(2);
-    // Zero an ingredient (onion) that both step-12 entries use: both blocked, with identical notice text.
-    const both = textFor("onion");
-    expect(both.every((t) => t!.includes(RESEARCH_STOCK_NOTICE_JA))).toBe(true);
-    const noticeOnly = both.map((t) => t!.slice(t!.indexOf(RESEARCH_STOCK_NOTICE_JA)));
-    expect(new Set(noticeOnly).size).toBe(1);
-    // An ingredient only one of them uses blocks only that card; the blocked card's notice is unchanged.
-    const one = textFor("sausage");
+    // Derived from the entries themselves: a finite material every entry uses, and one only some of them use.
+    const finiteSets = views.map((v) => new Set(finiteOf(getRecipe(v.recipeId as RecipeId)!.requiredIngredients.map((r) => r.ingredientId))));
+    const all = [...finiteSets[0]].filter((id) => finiteSets.every((set) => set.has(id)));
+    const some = [...new Set(finiteSets.flatMap((set) => [...set]))].filter((id) => !finiteSets.every((set) => set.has(id)));
+    expect(some.length).toBeGreaterThan(0);
+    // Zero an ingredient every entry uses (when there is one): all blocked, with identical notice text. Otherwise zero each
+    // entry's own materials one by one -- the notice must still read the same on every blocked card.
+    const zeroes = all.length > 0 ? [all[0]] : some;
+    const noticeOnly = new Set<string>();
+    for (const zero of zeroes) {
+      const blockedCards = textFor(zero).filter((t) => t!.includes(RESEARCH_STOCK_NOTICE_JA));
+      expect(blockedCards.length).toBeGreaterThan(0);
+      for (const t of blockedCards) noticeOnly.add(t!.slice(t!.indexOf(RESEARCH_STOCK_NOTICE_JA)));
+    }
+    expect(noticeOnly.size).toBe(1);
+    // An ingredient only some of them use blocks only those cards; the blocked card's notice is unchanged.
+    const partial = some[0];
+    const one = textFor(partial);
     const blocked = one.filter((t) => t!.includes(RESEARCH_STOCK_NOTICE_JA));
     expect(blocked.length).toBeGreaterThan(0);
-    for (const t of blocked) expect(t!.slice(t!.indexOf(RESEARCH_STOCK_NOTICE_JA))).toBe(noticeOnly[0]);
-    for (const t of one) for (const id of ["sausage", "onion"]) expect(t).not.toContain(`${getIngredient(id)!.nameJa}が`);
+    expect(blocked.length).toBeLessThan(one.length);
+    for (const t of blocked) expect(t!.slice(t!.indexOf(RESEARCH_STOCK_NOTICE_JA))).toBe([...noticeOnly][0]);
+    for (const t of one) for (const id of [partial, ...zeroes]) expect(t).not.toContain(`${getIngredient(id)!.nameJa}が`);
   });
 });
 

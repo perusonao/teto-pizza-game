@@ -1,7 +1,7 @@
-import "../test/legacyProgression";
 import { describe, expect, it } from "vitest";
 import { buildPizzaSelectView } from "./pizzaSelect";
-import { selectHintTarget } from "../logic/discovery/hintTarget";
+import { discoverableHintCandidates, selectHintTarget } from "../logic/discovery/hintTarget";
+import { shopPoolState } from "./testSupport/shopResearch";
 import type { Recipe, RecipeId } from "../data/recipes";
 import {
   poolOf,
@@ -64,11 +64,13 @@ describe("PizzaSelectView.prompt carries no candidate count", () => {
     }
   });
 
+  // Phase 5 (Q11 wave 2, Issue #901): the shop model's Hint / Research population is the adopted catalog, so a synthetic
+  // population never forms a pool there; the same contract is checked on real stage-1 pools of 2..5 recipes.
   it("OPEN_POOL contract does not vary with pool size 2..5", () => {
     for (let size = 2; size <= 5; size += 1) {
-      const recipes = populationWithPool(size);
-      const state = walkState(BASE, recipes);
-      expect(selectHintTarget(state, { recipes }), `pool ${size}`).toEqual({ kind: "OPEN_POOL" });
+      const state = shopPoolState(size);
+      expect(discoverableHintCandidates(state), `pool ${size}`).toHaveLength(size);
+      expect(selectHintTarget(state), `pool ${size}`).toEqual({ kind: "OPEN_POOL" });
     }
   });
 });

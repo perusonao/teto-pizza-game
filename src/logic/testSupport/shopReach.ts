@@ -5,7 +5,15 @@
  */
 import { EMPTY_SHOP_PROGRESS, type ShopProgressState } from "../progression/shopProgress";
 import { isReputationTableComplete, REPUTATION_TABLE, type CompleteReputationTable } from "../progression/reputationTable";
-import { activeShopCatalog, materialOpenReputationOf } from "../progression/shopProgression";
+import {
+  activeShopCatalog,
+  catalogChapterOf,
+  catalogRecipes,
+  isRecipeStageOpenAt,
+  materialOpenReputationOf,
+  resolveShopModelEntitlement,
+} from "../progression/shopProgression";
+import { getRecipe, type RecipeId } from "../../data/recipes";
 
 export function productionReputationTable(): CompleteReputationTable {
   if (!isReputationTableComplete(REPUTATION_TABLE)) throw new Error("REPUTATION_TABLE is incomplete");
@@ -26,4 +34,42 @@ export function openReputationOfItems(items: readonly string[]): number | null {
     open = Math.max(open, at);
   }
   return open;
+}
+
+/**
+ * Phase 5 (Q11 wave 2, Issue #901): the reputation from which an adopted recipe can be researched under the shop model -- its
+ * stage is open AND every material it needs is reached. `null` for a recipe the catalog does not adopt (K14: never developable).
+ */
+export function researchOpenReputationOf(recipeId: string): number | null {
+  const catalog = activeShopCatalog();
+  const chapter = catalogChapterOf(recipeId, catalog);
+  const recipe = getRecipe(recipeId as RecipeId);
+  if (chapter === null || !recipe) return null;
+  const items = openReputationOfItems(recipe.requiredIngredients.map((r) => r.ingredientId));
+  if (items === null) return null;
+  return Math.max(productionReputationTable().chapterFloors[chapter - 1], items);
+}
+
+/** Every adopted recipe whose stage is open at `reputation`, in `RECIPES` order. */
+export function openStageRecipeIds(reputation: number): string[] {
+  const catalog = activeShopCatalog();
+  const floors = productionReputationTable().chapterFloors;
+  return catalogRecipes(catalog)
+    .filter((r) => isRecipeStageOpenAt(r.id, reputation, floors, catalog))
+    .map((r) => r.id);
+}
+
+/**
+ * Every finite material reached at `reputation`, in the order the shop model unlocks them (its ladder order) -- the order a
+ * player who buys each one as it arrives owns them in (the research unlock fact is the last-owned material).
+ */
+export function reachedFiniteMaterialIds(reputation: number): string[] {
+  const shop = shopAt(reputation);
+  return [
+    ...resolveShopModelEntitlement(
+      { ownedIngredientIds: [], unlockedForShopIngredientIds: [], shop },
+      productionReputationTable(),
+      activeShopCatalog(),
+    ).unlockedForShopIngredientIds,
+  ];
 }

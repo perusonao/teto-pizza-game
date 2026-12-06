@@ -1,21 +1,9 @@
-import "../test/legacyProgression";
 import { describe, expect, it } from "vitest";
-import { STARTER_INGREDIENT_IDS } from "../data/ingredients";
-import { RECIPES } from "../data/recipes";
 import { discoverableHintCandidates, selectHintTarget } from "../logic/discovery/hintTarget";
-import {
-  branchingPopulation,
-  branchPoint,
-  poolOf,
-  SYNTHETIC_BRANCH_B,
-  SYNTHETIC_BRANCH_ID,
-  W1_ORDER,
-  W1_RECIPES,
-  walkState,
-} from "../logic/testSupport/branchingFixture";
-import { EMPTY_DEX, registerScoreToDex, type DexState } from "./dex";
+import { activeShopCatalog, catalogRecipes } from "../logic/progression/shopProgression";
 import { hintSheetView, isValidResearchTarget, needsResearchTargetChoice, resolveHintSession, unlockNextHint, type DiscoveryHintState } from "./discoveryHint";
-import { resolveShopEntitlement } from "./materialEntitlement";
+import { discoveredDex } from "./testSupport/guidedRound";
+import { shopCohortState, shopPoolState, shopResearchCohorts, shopResearchDiscovered, shopResearchState } from "./testSupport/shopResearch";
 
 /**
  * Discovery 3.0 PR-4b-A (D-1): with 2+ DISCOVERABLE unknown recipes and no valid sticky / purchased
@@ -25,82 +13,67 @@ import { resolveShopEntitlement } from "./materialEntitlement";
  * `discoveryHint.pool.production26.test.ts`).
  */
 
-function discover(ids: readonly string[]): DexState {
-  let dex = EMPTY_DEX;
-  for (const id of ids) {
-    dex = registerScoreToDex(dex, id, { matchScore: 100, ingredientScore: 100, placementScore: 100, bakeScore: 100, total: 60, stars: 3 }).dex;
-  }
-  return dex;
-}
-
-/** A legacy save (the first 15 recipes found, their materials owned): several DISCOVERABLE at once. */
+/**
+ * Phase 5 (Q11 wave 2): the shop model's scenes. `legacy(over)` -- the role of the legacy 15-recipe save -- is a pool of 3 at the
+ * first launch's stage (`shopPoolState(3)`). The pool-2 contracts use the adopted catalog's own pair (the zucchini cohort) and
+ * the 3 -> 2 shrink the onion cohort, both derived; the walk of lone targets covers every adopted recipe. The synthetic branch B
+ * is outside the catalog and never a shop candidate (K14; see gameReducer.branchingPool).
+ */
 function legacy(over: Partial<DiscoveryHintState> = {}): DiscoveryHintState {
-  const old15 = RECIPES.slice(0, 15);
-  const mats = [...new Set(old15.flatMap((r) => r.requiredIngredients.map((q) => q.ingredientId)))];
-  const owned = [...new Set([...STARTER_INGREDIENT_IDS, ...mats])];
-  const dex = discover(old15.map((r) => r.id));
-  return {
-    dex,
-    ownedIngredientIds: owned,
-    unlockedForShopIngredientIds: resolveShopEntitlement(dex, owned, []).unlockedForShopIngredientIds,
-    inventory: Object.fromEntries(mats.map((m) => [m, 30])),
-    preDiscoveryFreeCookAttempts: 0,
-    hintSession: null,
-    pitzBalance: 1000,
-    discoveryHintPurchases: {},
-    discoveryHintFacts: {},
-    ...over,
-  };
+  return { ...shopPoolState(3), ...over };
 }
 
-const POP = branchingPopulation();
-const { step: STEP, w1Recipe: A } = branchPoint(SYNTHETIC_BRANCH_B);
-const B = SYNTHETIC_BRANCH_ID;
-const BASE = W1_ORDER.slice(0, STEP);
+const PAIR = shopResearchCohorts().find((c) => c.unlockId === "zucchini")!;
+const [A, B] = PAIR.members;
+const ONION = shopResearchCohorts().find((c) => c.unlockId === "onion")!;
+const ADOPTED = catalogRecipes(activeShopCatalog()).map((r) => r.id as string).filter((id) => id !== "margherita");
+const ids = (s: DiscoveryHintState) => discoverableHintCandidates(s).map((r) => r.id as string);
 
 describe("pool size 0 / 1 / 2+ at the target selector", () => {
   it("pool 0: no target (a sheet kind that names no recipe)", () => {
-    const s = walkState(W1_ORDER, W1_RECIPES);
-    expect(poolOf(s, W1_RECIPES)).toHaveLength(0);
-    expect(selectHintTarget(s, { recipes: W1_RECIPES }).kind).not.toBe("TARGET");
-    expect(selectHintTarget(s, { recipes: W1_RECIPES }).kind).not.toBe("OPEN_POOL");
+    const s = shopResearchState(ADOPTED[0]);
+    const none = { ...s, dex: discoveredDex([...shopResearchDiscovered(ADOPTED[0]), ADOPTED[0]]) };
+    expect(ids(none)).toHaveLength(0);
+    expect(selectHintTarget(none).kind).not.toBe("TARGET");
+    expect(selectHintTarget(none).kind).not.toBe("OPEN_POOL");
   });
 
   it("pool 1: the lone candidate is the automatic target (existing behaviour)", () => {
-    for (let count = 1; count < W1_ORDER.length; count += 1) {
-      const s = walkState(W1_ORDER.slice(0, count), W1_RECIPES);
-      expect(poolOf(s, W1_RECIPES), `count ${count}`).toEqual([W1_ORDER[count]]);
-      expect(selectHintTarget(s, { recipes: W1_RECIPES }), `count ${count}`).toEqual({ kind: "TARGET", recipeId: W1_ORDER[count], source: "auto" });
+    for (const id of ADOPTED) {
+      const s = shopResearchState(id);
+      expect(ids(s), id).toEqual([id]);
+      expect(selectHintTarget(s), id).toEqual({ kind: "TARGET", recipeId: id, source: "auto" });
     }
   });
 
   it("pool 2 (A beside B, both orders to reach it): OPEN_POOL, whatever the population or Dex order", () => {
-    const s = walkState(BASE, POP);
-    expect(poolOf(s, POP).sort()).toEqual([A, B].sort());
-    expect(selectHintTarget(s, { recipes: POP })).toEqual({ kind: "OPEN_POOL" });
-    expect(selectHintTarget(s, { recipes: [...POP].reverse() })).toEqual({ kind: "OPEN_POOL" });
+    const s = shopCohortState(PAIR);
+    expect(ids(s).sort()).toEqual([A, B].sort());
+    expect(selectHintTarget(s)).toEqual({ kind: "OPEN_POOL" });
+    expect(selectHintTarget(s, { recipes: [...catalogRecipes(activeShopCatalog())].reverse() })).toEqual({ kind: "OPEN_POOL" });
+    expect(selectHintTarget({ ...s, dex: [...s.dex].reverse() })).toEqual({ kind: "OPEN_POOL" });
   });
 
   it("A -> B and B -> A: after the first find the pool is back to 1 and that recipe is the target again", () => {
-    const afterA = walkState([...BASE, A], POP);
-    const afterB = walkState([...BASE, B], POP);
-    expect(selectHintTarget(afterB, { recipes: POP })).toEqual({ kind: "TARGET", recipeId: A, source: "auto" });
-    // After A the pool holds B and the next W1 recipe: two again, so nothing is chosen.
-    expect(poolOf(afterA, POP)).toHaveLength(2);
-    expect(selectHintTarget(afterA, { recipes: POP })).toEqual({ kind: "OPEN_POOL" });
+    expect(selectHintTarget(shopCohortState(PAIR, [B]))).toEqual({ kind: "TARGET", recipeId: A, source: "auto" });
+    expect(selectHintTarget(shopCohortState(PAIR, [A]))).toEqual({ kind: "TARGET", recipeId: B, source: "auto" });
+    // A pool of three (the onion cohort): after the first find two remain, so nothing is chosen.
+    const afterFirst = shopCohortState(ONION, [ONION.members[0]]);
+    expect(ids(afterFirst)).toHaveLength(2);
+    expect(selectHintTarget(afterFirst)).toEqual({ kind: "OPEN_POOL" });
   });
 
   it("a valid sticky target is kept at pool 2+; a stale one (no longer DISCOVERABLE) chooses nothing", () => {
-    const s = walkState(BASE, POP);
+    const s = shopCohortState(PAIR);
     for (const id of [A, B]) {
-      expect(selectHintTarget(s, { recipes: POP, stickyRecipeId: id })).toEqual({ kind: "TARGET", recipeId: id, source: "auto" });
+      expect(selectHintTarget(s, { stickyRecipeId: id })).toEqual({ kind: "TARGET", recipeId: id, source: "auto" });
     }
-    expect(selectHintTarget(s, { recipes: POP, stickyRecipeId: "margherita" })).toEqual({ kind: "OPEN_POOL" });
-    expect(selectHintTarget(s, { recipes: POP, stickyRecipeId: "no-such-recipe" })).toEqual({ kind: "OPEN_POOL" });
+    expect(selectHintTarget(s, { stickyRecipeId: "margherita" })).toEqual({ kind: "OPEN_POOL" });
+    expect(selectHintTarget(s, { stickyRecipeId: "no-such-recipe" })).toEqual({ kind: "OPEN_POOL" });
   });
 });
 
-describe("resolveHintSession / hintSheetView on a pool of 2+ (legacy save; #353: 2+ registered Research Entries)", () => {
+describe("resolveHintSession / hintSheetView on a pool of 2+ (3 entries at the first stage; #353: 2+ registered Research Entries)", () => {
   const base = legacy();
   const pool = discoverableHintCandidates(base).map((r) => r.id);
 

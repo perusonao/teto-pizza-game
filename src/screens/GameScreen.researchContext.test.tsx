@@ -1,14 +1,11 @@
-import "../test/legacyProgression";
 import { afterEach, describe, expect, it } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { GameScreen } from "./GameScreen";
-import { createInitialGameState, gameReducer, type GameAction, type GameState } from "../state/gameReducer";
+import { gameReducer, type GameAction, type GameState } from "../state/gameReducer";
 import { INITIAL_MISSION_STATE } from "../mission/lunchRush";
 import { emptySauceMetrics } from "../logic/sauceField";
 import type { IngredientCategory } from "../data/ingredients";
-import { DISCOVERY_LADDER } from "../data/discoveryLadder";
-import { STARTER_INGREDIENT_IDS } from "../data/ingredients";
-import { discoveredDex } from "../state/testSupport/guidedRound";
+import { shopResearchState } from "../state/testSupport/shopResearch";
 import { RESEARCH_UX_COPY } from "../components/researchUxCopy";
 
 /**
@@ -16,16 +13,12 @@ import { RESEARCH_UX_COPY } from "../components/researchUxCopy";
  * the cooking transitions of a Research round? Real reducer + real GameScreen (Dex 25 ladder save, pesto-pollo the
  * single Research Entry).
  */
-const ladderOwned = (step: number) => [
-  ...STARTER_INGREDIENT_IDS,
-  ...DISCOVERY_LADDER.steps.filter((s) => s.step <= step).flatMap((s) => s.ingredientIds),
-];
-const keysBefore = (step: number) => ["margherita", ...DISCOVERY_LADDER.steps.filter((s) => s.step < step).map((s) => s.keyRecipeId)];
+// Phase 5 (Q11 wave 2): the shop model's equivalent of the legacy Dex 25 save -- pesto-pollo the single Research Entry at the
+// reputation that opens it, every other open-stage recipe developed, every reached material stocked (`shopResearchState`).
 const T = "pesto-pollo";
 function researchRound(): GameState {
-  const owned = ladderOwned(25);
-  const base = createInitialGameState(discoveredDex([...keysBefore(25), "brazilian-calabresa", "aussie", "grandma-pizza"]), owned, 1000);
-  const s: GameState = { ...base, inventory: Object.fromEntries(owned.map((id) => [id, 10])) };
+  const base = shopResearchState(T);
+  const s: GameState = base;
   return gameReducer(s, { type: "START_FREE_COOK", researchTargetId: T });
 }
 const CATEGORY_FOR_STEP: Record<string, IngredientCategory> = { DOUGH: "sauce", SAUCE: "sauce", CHEESE: "cheese", TOPPING: "topping" };
@@ -117,9 +110,8 @@ describe("Research context across the transitions of a Research round", () => {
   });
 
   it("retry after an attempt that used the target's last finite stock", () => {
-    const owned = ladderOwned(25);
-    const base = createInitialGameState(discoveredDex([...keysBefore(25), "brazilian-calabresa", "aussie", "grandma-pizza"]), owned, 1000);
-    const inv: Record<string, number> = Object.fromEntries(owned.map((id) => [id, 10]));
+    const base = shopResearchState(T);
+    const inv: Record<string, number> = { ...base.inventory };
     for (const id of ["chicken", "mozzarella", "fresh-tomato", "pesto"]) inv[id] = 1;
     let s = gameReducer({ ...base, inventory: inv }, { type: "START_FREE_COOK", researchTargetId: T });
     const out: string[] = [];
@@ -137,9 +129,8 @@ describe("Research context across the transitions of a Research round", () => {
   });
 
   it("a targetless free cook has no research context", () => {
-    const owned = ladderOwned(25);
-    const base = createInitialGameState(discoveredDex([...keysBefore(25), "brazilian-calabresa", "aussie", "grandma-pizza"]), owned, 1000);
-    const s = gameReducer({ ...base, inventory: Object.fromEntries(owned.map((id) => [id, 10])) }, { type: "START_FREE_COOK" });
+    const base = shopResearchState(T);
+    const s = gameReducer(base, { type: "START_FREE_COOK" });
     expect(hasContext(s)).toBe(false);
   });
 
@@ -165,9 +156,8 @@ describe("Research context across the transitions of a Research round", () => {
 // Research UX Phase 1 (P1-a / P1-b / P1-c): PREPARE guidance, direct 試作ノート entry, Hint sheet label.
 describe("Research UX Phase 1 in PREPARE", () => {
   const lastStockRetry = () => {
-    const owned = ladderOwned(25);
-    const base = createInitialGameState(discoveredDex([...keysBefore(25), "brazilian-calabresa", "aussie", "grandma-pizza"]), owned, 1000);
-    const inv: Record<string, number> = Object.fromEntries(owned.map((id) => [id, 10]));
+    const base = shopResearchState(T);
+    const inv: Record<string, number> = { ...base.inventory };
     for (const id of ["chicken", "mozzarella", "fresh-tomato", "pesto"]) inv[id] = 1;
     let s = gameReducer({ ...base, inventory: inv }, { type: "START_FREE_COOK", researchTargetId: T });
     s = [{ type: "CONFIRM_MAKING_STEP" }, { type: "APPLY_SAUCE", ingredientId: "pesto", x: 50, y: 50 }, { type: "CONFIRM_MAKING_STEP" }, { type: "CONFIRM_MAKING_STEP" },
@@ -202,25 +192,22 @@ describe("Research UX Phase 1 in PREPARE", () => {
   });
 
   it("targetless FREE has neither guidance nor notebook entry", () => {
-    const owned = ladderOwned(25);
-    const base = createInitialGameState(discoveredDex([...keysBefore(25), "brazilian-calabresa", "aussie", "grandma-pizza"]), owned, 1000);
-    renderAt(gameReducer({ ...base, inventory: Object.fromEntries(owned.map((id) => [id, 10])) }, { type: "START_FREE_COOK" }));
+    const base = shopResearchState(T);
+    renderAt(gameReducer(base, { type: "START_FREE_COOK" }));
     expect(screen.queryByTestId("research-guidance")).toBeNull();
     expect(screen.queryByTestId("research-notebook-entry")).toBeNull();
   });
 
   it("a guided (non-FREE) round has neither guidance nor notebook entry", () => {
-    const owned = ladderOwned(25);
-    const base = createInitialGameState(discoveredDex([...keysBefore(25)]), owned, 1000);
+    const base = shopResearchState(T);
     renderAt(gameReducer(base, { type: "SELECT_RECIPE", recipeId: "margherita" } as GameAction));
     expect(screen.queryByTestId("research-guidance")).toBeNull();
     expect(screen.queryByTestId("research-notebook-entry")).toBeNull();
   });
 
   it("targetless FREE never gets an inert game screen", () => {
-    const owned = ladderOwned(25);
-    const base = createInitialGameState(discoveredDex([...keysBefore(25), "brazilian-calabresa", "aussie", "grandma-pizza"]), owned, 1000);
-    renderAt(gameReducer({ ...base, inventory: Object.fromEntries(owned.map((id) => [id, 10])) }, { type: "START_FREE_COOK" }));
+    const base = shopResearchState(T);
+    renderAt(gameReducer(base, { type: "START_FREE_COOK" }));
     expect(document.querySelectorAll("[inert]").length).toBe(0);
   });
 
@@ -239,9 +226,8 @@ describe("Research UX Phase 1 in PREPARE", () => {
   });
 
   it("the Hint sheet of a targetless FREE round shows no research band", () => {
-    const owned = ladderOwned(25);
-    const base = createInitialGameState(discoveredDex([...keysBefore(25), "brazilian-calabresa", "aussie", "grandma-pizza"]), owned, 1000);
-    const s = gameReducer(gameReducer({ ...base, inventory: Object.fromEntries(owned.map((id) => [id, 10])) }, { type: "START_FREE_COOK" }), { type: "SHOW_HINT" });
+    const base = shopResearchState(T);
+    const s = gameReducer(gameReducer(base, { type: "START_FREE_COOK" }), { type: "SHOW_HINT" });
     renderAt(s);
     expect(document.querySelector("[data-hint-research]")).toBeNull();
   });

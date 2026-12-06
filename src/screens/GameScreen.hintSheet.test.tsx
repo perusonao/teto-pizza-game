@@ -1,11 +1,11 @@
-import "../test/legacyProgression";
 import "@testing-library/jest-dom/vitest";
 import { useReducer, useState } from "react";
 import { afterEach, describe, expect, it } from "vitest";
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { GameScreen } from "./GameScreen";
-import { createInitialGameState, gameReducer } from "../state/gameReducer";
+import { gameReducer } from "../state/gameReducer";
 import { isHintSheetVisible } from "../state/discoveryHint";
+import { shopResearchState } from "../state/testSupport/shopResearch";
 import { INITIAL_MISSION_STATE } from "../mission/lunchRush";
 import { resolvePieceDrop } from "../logic/pieceDrag";
 import { emptySauceMetrics } from "../logic/sauceField";
@@ -20,7 +20,7 @@ import type { DoughPoint } from "../logic/pizzaCoordinates";
  */
 function Harness() {
   const [state, dispatch] = useReducer(gameReducer, undefined, () => {
-    let initial = gameReducer(createInitialGameState(), { type: "BEGIN_PREPARE" });
+    let initial = gameReducer(gameReducer(shopResearchState("pesto-pollo"), { type: "START_FREE_COOK" }), { type: "BEGIN_PREPARE" });
     while (initial.makingStep !== "CHEESE") initial = gameReducer(initial, { type: "CONFIRM_MAKING_STEP" });
     return initial;
   });
@@ -100,7 +100,9 @@ function Harness() {
 }
 
 const toppingCount = () => Number(screen.getByTestId("topping-count").textContent);
-const hintButton = () => document.querySelector(".prepare-bake-bar")!.querySelector("button[aria-haspopup='dialog']") as HTMLElement;
+// Phase 5 (Q11 wave 2): under the shop model a free cook is menu development, whose 「ヒント」 button lives in the target card
+// (`hint-button`, the same dialog trigger) instead of the bake bar.
+const hintButton = () => screen.getByTestId("hint-button");
 function getDough(): HTMLElement {
   const dough = document.querySelector('[data-pizza-drop-target="true"]') as HTMLElement | null;
   if (!dough) throw new Error("PizzaStage dough element not found");
@@ -117,15 +119,17 @@ function tapDough() {
 afterEach(() => cleanup());
 
 describe("Free Cooking hint sheet in GameScreen (229-B)", () => {
-  it("the 「ヒント」 button opens the sheet; next reveals one more step (Dex 0: free)", () => {
+  // Phase 5 (Q11 wave 2): the legacy half "next reveals one more step (Dex 0: free)" was the Pitz hint ladder
+  // (`PURCHASE_DISCOVERY_HINT`), removed under K7 (Owner 2026-12-06). Under the shop model the sheet holds the research-point
+  // hint board instead, and offers no Pitz step.
+  it("the 「ヒント」 button opens the sheet, which holds the shop hint board (no Pitz hint step)", () => {
     render(<Harness />);
     expect(screen.getByTestId("free-cook")).toHaveTextContent("true");
     expect(hintButton()).toHaveTextContent("ヒント");
     fireEvent.click(hintButton());
     const dialog = screen.getByRole("dialog", { name: /ヒント/ });
-    expect(dialog.querySelectorAll(".hint-sheet__step")).toHaveLength(1);
-    fireEvent.click(screen.getByRole("button", { name: "次のヒントを見る" }));
-    expect(dialog.querySelectorAll(".hint-sheet__step")).toHaveLength(2);
+    expect(within(dialog).getByTestId("shop-hint-board")).toBeInTheDocument();
+    expect(within(dialog).queryByRole("button", { name: "次のヒントを見る" })).toBeNull();
   });
 
   it("while open, keyboard placement on the dough is blocked", () => {
@@ -167,9 +171,12 @@ describe("Free Cooking hint sheet in GameScreen (229-B)", () => {
     render(<Harness />);
     expect(document.querySelector(".order-card--free-cook")).toBeNull();
     fireEvent.click(hintButton());
-    const note = document.querySelector("[data-hint-free-note]");
-    expect(note?.textContent).toContain("レシピ発見の試作");
-    fireEvent.click(screen.getByRole("button", { name: "次のヒントを見る" }));
-    expect(document.querySelector("[data-hint-free-note]")?.textContent).toBe(note?.textContent);
+    // Shop copy: 「メニュー開発」 (legacy 「レシピ発見」).
+    const notes = document.querySelectorAll("[data-hint-free-note]");
+    expect(notes).toHaveLength(1);
+    const title = notes[0].querySelector(".hint-sheet__research")!.textContent!;
+    expect(title).toContain("メニュー開発の試作");
+    expect(screen.getByRole("dialog").textContent).not.toContain("レシピ発見");
+    expect(screen.getByRole("dialog").textContent!.split(title)).toHaveLength(2); // the note's title appears once: no double hint
   });
 });

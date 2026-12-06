@@ -1,17 +1,17 @@
-import "../test/legacyProgression";
 import "@testing-library/jest-dom/vitest";
 import { useReducer, useState } from "react";
 import { afterEach, describe, expect, it } from "vitest";
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { GameScreen } from "./GameScreen";
-import { createInitialGameState, gameReducer, type GameState } from "../state/gameReducer";
+import { gameReducer, type GameState } from "../state/gameReducer";
 import { INITIAL_MISSION_STATE } from "../mission/lunchRush";
 import { resolvePieceDrop } from "../logic/pieceDrag";
 import { emptySauceMetrics } from "../logic/sauceField";
 import { getIngredient, INGREDIENTS, MAX_INGREDIENT_PALETTE_SLOTS, type Ingredient, type IngredientCategory } from "../data/ingredients";
 import type { DoughPoint } from "../logic/pizzaCoordinates";
-import { poolOf, walkState, W1_ORDER } from "../logic/testSupport/branchingFixture";
-import { DISCOVERY_LADDER } from "../data/discoveryLadder";
+import { discoverableHintCandidates } from "../logic/discovery/hintTarget";
+import { researchPointBalanceOf } from "../logic/progression/shopProgress";
+import { shopCohortState, shopEverythingOwnedState, shopResearchCohorts } from "../state/testSupport/shopResearch";
 import { hintSheetView } from "../state/discoveryHint";
 import { OPEN_POOL_ACTIONS } from "../components/openPoolCopy";
 
@@ -19,13 +19,14 @@ import { OPEN_POOL_ACTIONS } from "../components/openPoolCopy";
  * Discovery 3.0 IP-1: the OPEN_POOL next-action UI (Notebook entry; the 食材庫 route is retired with the pantry), inside the real GameScreen and reducer on the
  * production-representative Dex 12 pool-2 state (pizza-portuguesa + brazilian-calabresa both DISCOVERABLE).
  */
-const ONION_STEP = DISCOVERY_LADDER.steps.find((s) => s.ingredientIds.includes("onion"))!.step;
-const w = walkState(W1_ORDER.slice(0, ONION_STEP));
-const CANDIDATE_TEXT = /ポルトゲーザ|ポルトガル|カラブレーザ|カラブレサ|portuguesa|calabresa/i;
+// Phase 5 (Q11 wave 2): the shop model's equivalent of the legacy Dex 12 pool -- the onion cohort (derived from the adopted
+// catalog: pizza-portuguesa, brazilian-calabresa, aussie) at the reputation that opens it, every other open-stage recipe developed.
+const ONION = shopResearchCohorts().find((c) => c.unlockId === "onion")!;
+const w = shopCohortState(ONION);
+const CANDIDATE_TEXT = /ポルトゲーザ|ポルトガル|カラブレーザ|カラブレサ|オージー|portuguesa|calabresa|aussie/i;
 
 function dex12(): GameState {
-  const initial = createInitialGameState(w.dex, w.ownedIngredientIds, 0, w.inventory, [], w.unlockedForShopIngredientIds, {});
-  return gameReducer(initial, { type: "START_FREE_COOK" });
+  return gameReducer({ ...w, pitzBalance: 0 }, { type: "START_FREE_COOK" });
 }
 function toStep(state: GameState, step: GameState["makingStep"]): GameState {
   let s = gameReducer(state, { type: "BEGIN_PREPARE" });
@@ -112,7 +113,7 @@ const hintDialog = () => screen.queryByRole("dialog", { name: /ヒント/ });
 
 describe("IP-1 OPEN_POOL action UI (Dex 12, pool 3)", () => {
   it("fixture: the pool is exactly 3 (portuguesa, calabresa, TQ-1D aussie) and the sheet (#353: 3 registered Research Entries, no target) is CHOOSE_RESEARCH, which keeps the IP-1 actions", () => {
-    expect(poolOf(w)).toHaveLength(3);
+    expect(discoverableHintCandidates(w).map((r) => r.id as string).sort()).toEqual(["aussie", "brazilian-calabresa", "pizza-portuguesa"]);
     render(<Harness initial={toStep(dex12(), "TOPPING")} />);
     openHint();
     expect(hintDialog()).toHaveAttribute("data-hint-kind", "CHOOSE_RESEARCH");
@@ -173,11 +174,10 @@ describe("IP-1 anti-oracle: the OPEN_POOL action UI does not depend on the candi
 
   it("a different candidate pool (more owned materials) renders byte-identical actions; the view carries only its kind", () => {
     const base = dex12();
-    const allOwned = [...new Set([...w.ownedIngredientIds, ...INGREDIENTS.map((i) => i.id)])];
-    const richer = gameReducer(
-      createInitialGameState(w.dex, allOwned, 0, Object.fromEntries(allOwned.map((id) => [id, 30])), [], w.unlockedForShopIngredientIds, {}),
-      { type: "START_FREE_COOK" },
-    );
+    // every stage open, every material owned, only margherita developed: a much larger pool
+    const everything = shopEverythingOwnedState();
+    expect(discoverableHintCandidates(everything).length).toBeGreaterThan(discoverableHintCandidates(w).length);
+    const richer = gameReducer({ ...everything, pitzBalance: 0 }, { type: "START_FREE_COOK" });
     expect(Object.keys(hintSheetView(base))).toEqual(["kind"]);
     expect(Object.keys(hintSheetView(richer))).toEqual(["kind"]);
     expect(hintSheetView(richer).kind).toBe("CHOOSE_RESEARCH");
@@ -188,8 +188,20 @@ describe("IP-1 anti-oracle: the OPEN_POOL action UI does not depend on the candi
     render(<Harness initial={toStep(dex12(), "SAUCE")} category="sauce" />);
     openHint();
     const sheet = hintDialog()!;
-    expect(sheet.textContent).not.toMatch(/\d/);
+    // The shop sheet shows the player's own research-point balance (`hint-research-points`, the one number on it): it is the
+    // player's currency, not pool information -- the same balance renders the same line whatever the pool (checked below).
+    const balance = within(sheet).getByTestId("hint-research-points");
+    expect(balance.textContent).toBe(`🔬 研究ポイント ${researchPointBalanceOf(w.shop)}ピザ図鑑やヒント画面で、ヒントと交換できます`);
+    const rest = sheet.cloneNode(true) as HTMLElement;
+    rest.querySelector("[data-testid='hint-research-points']")!.remove();
+    expect(rest.textContent).not.toMatch(/\d/);
     expect(sheet.textContent).not.toMatch(CANDIDATE_TEXT);
+    cleanup();
+    const everything = shopEverythingOwnedState();
+    expect(researchPointBalanceOf(everything.shop)).toBe(researchPointBalanceOf(w.shop));
+    render(<Harness initial={toStep(gameReducer({ ...everything, pitzBalance: 0 }, { type: "START_FREE_COOK" }), "SAUCE")} category="sauce" />);
+    openHint();
+    expect(within(hintDialog()!).getByTestId("hint-research-points").outerHTML).toBe(balance.outerHTML);
     const attrs = [...sheet.querySelectorAll("*")].flatMap((el) => [...el.attributes].map((a) => a.value)).join(" ");
     expect(attrs).not.toMatch(/portuguesa|calabresa|onion/i);
   });

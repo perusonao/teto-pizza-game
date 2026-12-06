@@ -1,4 +1,3 @@
-import "../test/legacyProgression";
 import { describe, expect, it } from "vitest";
 import { RECIPE_DISCOVERY_CATALOG } from "../data/discoveryCatalog";
 import { DISCOVERY_LADDER, POST_W1_APPENDED_STEPS, W1_25_DISCOVERY_LADDER } from "../data/discoveryLadder";
@@ -21,6 +20,8 @@ import { recipeChapter, recipeChapterSlot, recipeKeyStep } from "./recipeChapter
 import { resolveShopEntitlement } from "./materialEntitlement";
 import { recipeDiscoveryState, type RecipeDiscoveryInputs } from "./recipeDiscoveryState";
 import { createDefaultSave } from "./persistence";
+import type { GameState } from "./gameReducer";
+import { isAdoptedRecipe, shopCohortState, shopEverythingOwnedState, shopResearchCohorts } from "./testSupport/shopResearch";
 import { recipeIdentityKey } from "../logic/catalog/testSupport/identityKeys";
 
 /**
@@ -143,10 +144,12 @@ describe("Expansion Slice 3 ladder: step 29 unlocks almond; steps 1..28 frozen (
     expect(resolveShopEntitlement(discoverAll(UP_TO_PESTO_VEG), [], []).unlockedForShopIngredientIds).toContain("almond");
   });
 
+  // Phase 5 (Q11 wave 2, K5 (a)): the chapter data is kept (renamed later) and read directly from the ladder; pesto-trapanese is
+  // outside the 60, so the active (shop) model gives it no stage at all.
   it("chapter 3, last slot (key step 29, T3)", () => {
     expect(recipeKeyStep(recipe)).toBe(29);
-    expect(recipeChapter(recipe)).toBe(3);
-    expect(recipeChapterSlot(recipe)).toBe(16);
+    expect(recipeChapter(recipe, DISCOVERY_LADDER)).toBe(3);
+    expect(recipeChapterSlot(recipe, RECIPES, DISCOVERY_LADDER)).toBe(16);
   });
 
   it("UNKNOWN before almond is unlocked, KNOWN_BUT_MISSING_MATERIAL until bought, DISCOVERABLE after", () => {
@@ -181,22 +184,33 @@ describe("Expansion Slice 3: Lunch Rush exclusion, Hint 5.0 key-free", () => {
   });
 });
 
+// Phase 5 (Q11 wave 2, K14 (a)): pesto-trapanese is outside the 60, so under the shop model it is never a research entry (its data
+// is kept for a later catalog). The legacy "its own cohort （アーモンド）" check becomes "never listed, not even with almond and every
+// other material owned", and the zucchini cohort it sat beside keeps its letters.
 describe("Expansion Slice 3: Research cohort identity and privacy", () => {
-  const entries = (found: readonly string[], almondBought = true) => researchEntryViews(stateAfter(found, { almondBought }));
+  const viewsOf = (s: { dex: GameState["dex"]; shop: GameState["shop"]; ownedIngredientIds: readonly string[] }) => researchEntryViews({ dex: s.dex, shop: s.shop, ownedIngredientIds: s.ownedIngredientIds });
 
-  it("pesto-trapanese is its own single cohort (the unlock ingredient is the only identity): 「？？？ピザ（アーモンド）」, no letter", () => {
-    const views = entries(SETTLED);
-    expect(views.find((v) => v.recipeId === ID)?.label).toBe("？？？ピザ（アーモンド）");
+  it("K14: pesto-trapanese is outside the 60 and never a research entry, even with almond and every material owned; no cohort contains it", () => {
+    expect(isAdoptedRecipe(ID)).toBe(false);
+    const s = shopEverythingOwnedState();
+    expect(s.ownedIngredientIds).toContain("almond");
+    const views = viewsOf(s);
+    expect(views.length).toBeGreaterThan(0);
+    expect(views.map((v) => v.recipeId as string)).not.toContain(ID);
+    expect(views.map((v) => v.label).join("|")).not.toContain("アーモンド");
+    for (const c of shopResearchCohorts()) expect(c.members).not.toContain(ID);
   });
 
-  it("existing cohort letters are untouched: step 28's ratatouille-pizza keeps A（ズッキーニ） beside the new entry", () => {
-    const views = Object.fromEntries(entries(SETTLED).map((v) => [v.recipeId, v.label]));
+  it("existing cohort letters are untouched: ratatouille-pizza keeps A（ズッキーニ） in the zucchini cohort", () => {
+    const zucchini = shopResearchCohorts().find((c) => c.members.includes("ratatouille-pizza"))!;
+    const s = shopCohortState(zucchini);
+    const views = Object.fromEntries(viewsOf(s).map((v) => [v.recipeId, v.label]));
     expect(views["ratatouille-pizza"]).toBe("？？？ピザ A（ズッキーニ）");
-    expect(views[ID]).toBe("？？？ピザ（アーモンド）");
+    expect(views[ID]).toBeUndefined();
   });
 
   it("the Research labels never carry the undiscovered recipe name or id", () => {
-    const text = entries(SETTLED).map((v) => v.label).join("|");
+    const text = viewsOf(shopEverythingOwnedState()).map((v) => v.label).join("|");
     expect(text).not.toMatch(/トラパネーゼ|trapanese|ペスト/);
   });
 });

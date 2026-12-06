@@ -1,21 +1,19 @@
-import "../test/legacyProgression";
 import "@testing-library/jest-dom/vitest";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, render } from "@testing-library/react";
-import { DISCOVERY_LADDER } from "../data/discoveryLadder";
 import { RECIPE_DISCOVERY_CATALOG } from "../data/discoveryCatalog";
 import { getIngredient } from "../data/ingredients";
-import { countsTowardLadder, getRecipe, RECIPES, type RecipeId } from "../data/recipes";
+import { getRecipe, type RecipeId } from "../data/recipes";
 import { DexOverlay } from "../components/DexOverlay";
 import { evaluateDiscovery } from "../logic/discovery/matcher";
 import { signatureOfPizza } from "../logic/discovery/signature";
-import { selectHintTarget } from "../logic/discovery/hintTarget";
-import { poolOf, walkState, W1_ORDER, type WalkState } from "../logic/testSupport/branchingFixture";
-import { discoveredRecipeCount } from "../logic/discoveryLadder";
+import { discoverableHintCandidates, selectHintTarget } from "../logic/discovery/hintTarget";
+import { activeShopCatalog, catalogRecipes } from "../logic/progression/shopProgression";
 import { createEmptyPizza, type PizzaState } from "./pizzaState";
 import { discoveredRecipeIds } from "./dex";
 import { hintSheetView, resolveHintSession, type DiscoveryHintState } from "./discoveryHint";
-import { resolveShopEntitlement } from "./materialEntitlement";
+import type { GameState } from "./gameReducer";
+import { shopCohortState, shopResearchCohorts } from "./testSupport/shopResearch";
 
 /**
  * Discovery 3.0 PR-4b-B: the FIRST production Discovery pool > 1. At the onion step (the W1 step
@@ -23,19 +21,18 @@ import { resolveShopEntitlement } from "./materialEntitlement";
  * TQ-1D so is the no-sauce `aussie` (also non-credit, made of bacon / egg / mozzarella / onion): a pool of 3
  * on real production data. D-1 / D-2 / D-3 hold; every order finishes with no softlock and a consistent
  * ledger; the non-credit recipes never move the W1 ladder.
+ *
+ * Phase 5 (Q11 wave 2): the scene is the shop model's onion cohort (`shopResearchCohorts`, derived: the same three recipes),
+ * at the reputation that opens it with every other open-stage recipe developed. The W1 ladder count, the ladder-credit split
+ * and the entitlement-by-discovery ledger have no shop counterpart (materials come from reputation, K9; the discovery ladder
+ * is not the progression, K14), so the order section keeps the pool / target / no-softlock invariants over every order of
+ * the cohort and drops the ladder / ledger assertions (recorded in the PR body).
  */
 
 afterEach(() => cleanup());
 
-const A = "pizza-portuguesa";
-const B = "brazilian-calabresa";
-const C = "aussie"; // TQ-1D: the second non-credit recipe makeable at the onion step
-const ONION_STEP = DISCOVERY_LADDER.steps.find((s) => s.ingredientIds.includes("onion"))!.step;
-const BEFORE_ONION = W1_ORDER.slice(0, ONION_STEP); // 12 found: the key recipe of step 12 is next
-const ALL_27 = [...W1_ORDER, B, C];
-/** The 27 recipes of this slice (25 W1 + the two non-credit onion-step recipes): production minus the appended-step
- *  recipes (No.27 pesto-pollo and later -- their own pool behaviour is pinned in their vertical-slice tests, not here). */
-const RECIPES_27 = RECIPES.filter((r) => ALL_27.includes(r.id));
+const ONION = shopResearchCohorts().find((c) => c.unlockId === "onion")!;
+const [A, B, C] = ["pizza-portuguesa", "brazilian-calabresa", "aussie"];
 
 const isSauce = (id: string) => getIngredient(id)?.category === "sauce";
 function pizzaOf(ids: readonly string[]): PizzaState {
@@ -48,9 +45,10 @@ function pizzaOf(ids: readonly string[]): PizzaState {
 }
 const idsOf = (id: string) => [...new Set(getRecipe(id as RecipeId)!.requiredIngredients.map((r) => r.ingredientId))];
 
-function hintState(w: WalkState): DiscoveryHintState {
+function hintState(w: GameState): DiscoveryHintState {
   return {
     dex: w.dex,
+    shop: w.shop,
     ownedIngredientIds: w.ownedIngredientIds,
     unlockedForShopIngredientIds: w.unlockedForShopIngredientIds,
     inventory: w.inventory,
@@ -61,21 +59,22 @@ function hintState(w: WalkState): DiscoveryHintState {
     discoveryHintFacts: {},
   };
 }
+const poolOf = (w: GameState): string[] => discoverableHintCandidates(hintState(w)).map((r) => r.id as string);
 
 describe("production pool 2 at the onion step", () => {
-  const w = walkState(BEFORE_ONION);
+  const w = shopCohortState(ONION);
 
   it("pizza-portuguesa, brazilian-calabresa and aussie are all DISCOVERABLE: the pool is exactly 3", () => {
-    expect(ONION_STEP).toBe(12);
-    expect(w.ladderCount).toBe(12);
+    expect([...ONION.members].sort()).toEqual([A, B, C].sort());
     expect(poolOf(w).sort()).toEqual([A, B, C].sort());
   });
 
   it("D-1: no auto-target, whatever the order of RECIPES or a pin", () => {
-    expect(selectHintTarget(w)).toEqual({ kind: "OPEN_POOL" });
-    expect(selectHintTarget(w, { recipes: [...RECIPES].reverse() })).toEqual({ kind: "OPEN_POOL" });
+    const h = hintState(w);
+    expect(selectHintTarget(h)).toEqual({ kind: "OPEN_POOL" });
+    expect(selectHintTarget(h, { recipes: [...catalogRecipes(activeShopCatalog())].reverse() })).toEqual({ kind: "OPEN_POOL" });
     for (const pinnedRecipeId of [A, B, C, "margherita"]) {
-      expect(selectHintTarget(w, { pinnedRecipeId }), pinnedRecipeId).toEqual({ kind: "OPEN_POOL" });
+      expect(selectHintTarget(h, { pinnedRecipeId }), pinnedRecipeId).toEqual({ kind: "OPEN_POOL" });
     }
   });
 
@@ -96,6 +95,7 @@ describe("production pool 2 at the onion step", () => {
     render(
       <DexOverlay
         dex={w.dex}
+        shop={w.shop}
         newlyDiscoveredId={null}
         newBestRecipeId={null}
         onClose={() => {}}
@@ -132,73 +132,32 @@ describe("production pool 2 at the onion step", () => {
   });
 });
 
-describe("every order from the onion step: no softlock, a consistent ledger, the ladder never moved by the non-credit recipe", () => {
-  /** Walks `order`, checking at every prefix the invariants that must hold on any path. */
-  function checkPath(order: readonly string[]) {
-    const ledgers: (readonly string[])[] = [];
-    for (let n = 0; n <= order.length; n += 1) {
-      const prefix = order.slice(0, n);
-      const state = walkState(prefix);
-      const credited = prefix.filter((id) => countsTowardLadder(id)).length;
-      expect(state.ladderCount, `${n}`).toBe(credited);
-      // The ledger is the ladder's: nothing but the credited count decides it.
-      expect(state.unlockedForShopIngredientIds, `${n}`).toEqual(
-        resolveShopEntitlement(walkState(prefix.filter((id) => countsTowardLadder(id))).dex, [], []).unlockedForShopIngredientIds,
-      );
-      // No softlock: until all 27 are found, something is always DISCOVERABLE.
-      if (n < order.length) expect(poolOf(state, RECIPES_27).length, `${n}: ${prefix.join(",")}`).toBeGreaterThanOrEqual(1);
-      else expect(poolOf(state, RECIPES_27)).toEqual([]);
-      ledgers.push(state.unlockedForShopIngredientIds);
-    }
-    return ledgers;
-  }
+describe("every order of the onion cohort: no softlock, the pool shrinks one by one, the last member is the lone target", () => {
+  const permutations = (xs: readonly string[]): string[][] =>
+    xs.length <= 1 ? [[...xs]] : xs.flatMap((x, i) => permutations([...xs.slice(0, i), ...xs.slice(i + 1)]).map((rest) => [x, ...rest]));
 
-  it("B, C -> A (the non-credit pair first): the ladder stays at 12, no early entitlement, then portuguesa is the lone target", () => {
-    const afterB = walkState([...BEFORE_ONION, B]);
-    const before = walkState(BEFORE_ONION);
-    expect(afterB.ladderCount).toBe(12); // calabresa credits nothing
-    expect(poolOf(afterB).sort()).toEqual([A, C].sort()); // still a pool of 2, so still no auto-target
-    expect(selectHintTarget(afterB)).toEqual({ kind: "OPEN_POOL" });
-    const afterBC = walkState([...BEFORE_ONION, B, C]);
-    expect(afterBC.ladderCount).toBe(12); // neither non-credit recipe credits anything
-    expect(afterBC.unlockedForShopIngredientIds).toEqual(before.unlockedForShopIngredientIds); // W1 entitlement not hastened
-    expect(afterBC.unlockedForShopIngredientIds).not.toContain("olive-oil"); // step 13's material is still locked
-    expect(poolOf(afterBC)).toEqual([A]);
-    expect(selectHintTarget(afterBC)).toEqual({ kind: "TARGET", recipeId: A, source: "auto" });
-    const afterA = walkState([...BEFORE_ONION, B, C, A]);
-    expect(afterA.ladderCount).toBe(13);
-    expect(afterA.unlockedForShopIngredientIds).toContain("olive-oil");
+  it("the walk covers all 3! orders of the derived cohort", () => {
+    expect(permutations(ONION.members)).toHaveLength(6);
   });
 
-  it("A -> B -> C (portuguesa first): the W1 ladder advances as before; the non-credit pair stays beside the next key recipe", () => {
-    const afterA = walkState([...BEFORE_ONION, A]);
-    expect(afterA.ladderCount).toBe(13); // exactly the existing-25 progression
-    expect(afterA.unlockedForShopIngredientIds).toContain("olive-oil");
-    expect(poolOf(afterA).sort()).toEqual([B, C, "fugazza"].sort()); // a pool of 3, so still no auto-target
-    expect(selectHintTarget(afterA)).toEqual({ kind: "OPEN_POOL" });
-    const afterB = walkState([...BEFORE_ONION, A, B]);
-    expect(afterB.ladderCount).toBe(13);
-    expect(poolOf(afterB).sort()).toEqual([C, "fugazza"].sort());
-    expect(selectHintTarget(afterB)).toEqual({ kind: "OPEN_POOL" });
-    const afterC = walkState([...BEFORE_ONION, A, B, C]);
-    expect(afterC.ladderCount).toBe(13);
-    expect(selectHintTarget(afterC)).toEqual({ kind: "TARGET", recipeId: "fugazza", source: "auto" });
-  });
-
-  it("every insertion point of the non-credit pair (12..25 W1 recipes found first, either order) finishes at 27 with the same final ledger", () => {
-    const reference = walkState(ALL_27).unlockedForShopIngredientIds;
-    for (let at = ONION_STEP; at <= W1_ORDER.length; at += 1) {
-      for (const pair of [[B, C], [C, B]]) {
-        const order = [...W1_ORDER.slice(0, at), ...pair, ...W1_ORDER.slice(at)];
-        const ledgers = checkPath(order);
-        expect(ledgers[ledgers.length - 1], `insert at ${at}`).toEqual(reference);
-        expect(discoveredRecipeCount(walkState(order).dex, countsTowardLadder)).toBe(25); // credited population unchanged
-        expect(discoveredRecipeIds(walkState(order).dex)).toHaveLength(27);
+  for (const order of permutations([A, B, C])) {
+    it(order.join(" -> "), () => {
+      for (let n = 0; n <= order.length; n += 1) {
+        const state = shopCohortState(ONION, order.slice(0, n));
+        const h = hintState(state);
+        const rest = order.slice(n);
+        // No softlock: until all three are found, every remaining member is DISCOVERABLE.
+        expect(poolOf(state).sort(), `${n}`).toEqual([...rest].sort());
+        if (rest.length >= 2) expect(selectHintTarget(h), `${n}`).toEqual({ kind: "OPEN_POOL" });
+        else if (rest.length === 1) expect(selectHintTarget(h), `${n}`).toEqual({ kind: "TARGET", recipeId: rest[0], source: "auto" });
+        else expect(["TARGET", "OPEN_POOL"], `${n}`).not.toContain(selectHintTarget(h).kind);
+        // The real matcher still answers NEW_DISCOVERY for each remaining member; the found ones are in the Dex.
+        const found = discoveredRecipeIds(state.dex);
+        for (const id of rest) {
+          expect(evaluateDiscovery(signatureOfPizza(pizzaOf(idsOf(id))), RECIPE_DISCOVERY_CATALOG, found), `${n}: ${id}`).toMatchObject({ kind: "NEW_DISCOVERY", recipeId: id });
+        }
+        for (const id of order.slice(0, n)) expect(found, `${n}: ${id}`).toContain(id);
       }
-    }
-  });
-
-  it("the final ledger equals the existing-25 final ledger: the non-credit recipes unlock no material of their own", () => {
-    expect(walkState(ALL_27).unlockedForShopIngredientIds).toEqual(walkState(W1_ORDER).unlockedForShopIngredientIds);
-  });
+    });
+  }
 });

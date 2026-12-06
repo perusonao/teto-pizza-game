@@ -1,4 +1,3 @@
-import "../test/legacyProgression";
 import "@testing-library/jest-dom/vitest";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
@@ -176,7 +175,9 @@ describe("C3: the targetless ORIGINAL note", () => {
 describe("ported from the duplicate #678: other screens stay as they were (AC-P6)", () => {
   it("a non-Free-Cook ORIGINAL card keeps its legacy Dex-match note (the new sentence is Free Cook only)", () => {
     targetlessOriginal(ORDINARY, { freeCook: false, onShowHint: undefined });
-    expect(document.querySelector(".original-pizza__note")).toHaveTextContent("ピザ図鑑のピザと同じ組み合わせで作ると「発見」＆Pitzがもらえるよ。");
+    // Phase 5 (Q11 wave 2, Issue #901): the shop model's wording of the same Dex-match note (legacy: 「発見」).
+    expect(document.querySelector(".original-pizza__note")).toHaveTextContent("ピザ図鑑のピザと同じ組み合わせで作ると「メニュー開発」＆Pitzがもらえるよ。");
+    expect(document.body.textContent).not.toContain("「発見」＆Pitz");
     expect(document.body.textContent).not.toContain(TARGETLESS_ORIGINAL_NOTE);
   });
 
