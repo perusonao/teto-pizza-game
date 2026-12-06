@@ -63,9 +63,10 @@ function seedV1Save(): void {
   window.localStorage.setItem(SAVE_STORAGE_KEY, JSON.stringify(save));
 }
 
+/** Issue #1038 (#1045): under the shop model Settings is a full screen (bottom tab 設定), not an overlay. */
 async function openSettings(user: ReturnType<typeof userEvent.setup>) {
-  await user.click(screen.getByRole("button", { name: "設定" }));
-  return document.querySelector<HTMLElement>(".dex-overlay")!;
+  await user.click(within(screen.getByTestId("home-tab-bar")).getByRole("button", { name: "設定" }));
+  return screen.getByTestId("settings-screen");
 }
 
 async function openResetConfirm(user: ReturnType<typeof userEvent.setup>) {
@@ -85,22 +86,24 @@ afterEach(() => {
 });
 
 describe("Settings entry point (Issue #89)", () => {
-  it("HOME's ⚙️ button is enabled and opens the Settings overlay", async () => {
+  // Issue #1038 (#1045): the shop HOME's 設定 is a bottom tab that opens the Settings screen.
+  it("HOME's 設定 tab is enabled and opens the Settings screen", async () => {
     const user = userEvent.setup();
     render(<App />);
-    const settingsButton = screen.getByRole("button", { name: "設定" });
+    const settingsButton = within(screen.getByTestId("home-tab-bar")).getByRole("button", { name: "設定" });
     expect(settingsButton).not.toBeDisabled();
     await user.click(settingsButton);
-    const overlay = document.querySelector(".dex-overlay");
-    expect(overlay).toBeInTheDocument();
-    expect(within(overlay as HTMLElement).getByText("ゲームデータをリセット")).toBeInTheDocument();
+    const settings = screen.getByTestId("settings-screen");
+    expect(within(settings).getByText("ゲームデータをリセット")).toBeInTheDocument();
+    expect(document.querySelector(".home-screen")).not.toBeInTheDocument();
   });
 
-  it("closes via 閉じる, returning to a plain HOME", async () => {
+  it("leaves via the ホーム tab, returning to a plain HOME", async () => {
     const user = userEvent.setup();
     render(<App />);
     await openSettings(user);
-    await user.click(within(document.querySelector(".dex-overlay")!).getByRole("button", { name: "閉じる" }));
+    await user.click(within(screen.getByTestId("home-tab-bar")).getByRole("button", { name: "ホーム" }));
+    expect(screen.queryByTestId("settings-screen")).not.toBeInTheDocument();
     expect(document.querySelector(".dex-overlay")).not.toBeInTheDocument();
     expect(document.querySelector(".home-screen")).toBeInTheDocument();
   });
@@ -141,7 +144,9 @@ describe("Destructive confirmation UX (Issue #89 §17)", () => {
     expect(window.localStorage.getItem(SAVE_STORAGE_KEY)).toBe(before);
     expect(reload).not.toHaveBeenCalled();
 
-    // Still shows HOME's original numbers -- cancel never touched GameState either.
+    // Still shows HOME's original numbers -- cancel never touched GameState either. (Issue #1038: Settings is a screen, so
+    // return to HOME through the ホーム tab first.)
+    await user.click(within(screen.getByTestId("home-tab-bar")).getByRole("button", { name: "ホーム" }));
     expect(screen.getByLabelText("Pitz残高 999")).toBeInTheDocument();
 
     // Reload after cancel: still the same progressed state (proves cancel never touched storage).

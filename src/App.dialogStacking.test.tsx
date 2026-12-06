@@ -40,13 +40,17 @@ describe("Issue #880 global dialog stacking", () => {
 
     await user.click(within(dex).getAllByRole("button", { name: "市場で買う" })[0]);
 
-    expect(document.querySelectorAll(".dex-overlay")).toHaveLength(1);
+    // Issue #1038 (#1045): under the shop model the market is a full screen, not a second overlay. The Dex is replaced, never
+    // stacked: no global overlay stays mounted over the market screen.
+    expect(document.querySelectorAll(".dex-overlay")).toHaveLength(0);
     expect(screen.queryByRole("heading", { name: "ピザ図鑑" })).not.toBeInTheDocument();
+    expect(screen.getByTestId("shop-screen")).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: /市場/ })).toBeInTheDocument();
 
-    await user.click(screen.getByRole("button", { name: "閉じる" }));
+    await user.click(screen.getByTestId("shop-return-button"));
 
     expect(document.querySelectorAll(".dex-overlay")).toHaveLength(1);
+    expect(screen.queryByTestId("shop-screen")).not.toBeInTheDocument();
     expect(screen.queryByRole("heading", { name: /市場/ })).not.toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "ピザ図鑑" })).toBeInTheDocument();
   });
@@ -57,10 +61,13 @@ describe("Issue #880 global dialog stacking", () => {
 
     // Phase 5 (Q11): the shop HOME opens the market from 「🛒 市場」 (data-testid home-action-shop); it has no HOME 材料 button
     // (inventory is reached from the market), so the second overlay is the Dex.
+    // Issue #1038 (#1045): the market is a full screen left through the bottom tab bar.
     await user.click(screen.getByTestId("home-action-shop"));
-    const shop = document.querySelector<HTMLElement>(".dex-overlay")!;
+    const shop = screen.getByTestId("shop-screen");
     expect(within(shop).getByRole("heading", { name: /市場/ })).toBeInTheDocument();
-    await user.click(within(shop).getByRole("button", { name: "閉じる" }));
+    expect(document.querySelector(".dex-overlay")).not.toBeInTheDocument();
+    await user.click(within(screen.getByTestId("home-tab-bar")).getByRole("button", { name: "ホーム" }));
+    expect(screen.queryByTestId("shop-screen")).not.toBeInTheDocument();
     expect(document.querySelector(".dex-overlay")).not.toBeInTheDocument();
 
     await user.click(screen.getByRole("button", { name: /ピザ図鑑/ }));
