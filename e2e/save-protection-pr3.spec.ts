@@ -108,7 +108,8 @@ test("#282: a tab whose save is out of date does not overwrite what another tab 
   await hold(page, 1000);
   expect(await readSave(page)).toBe(savedByOtherTab);
 
-  await page.getByRole("button", { name: "閉じる" }).first().click();
+  // Issue #1038: Shop is a tabbed screen (no modal 閉じる button); return to HOME via the bottom tab bar.
+  await page.getByTestId("home-tab-bar").getByRole("button", { name: "ホーム" }).click();
   const alert = page.locator('[data-save-notice="stale-save"]');
   await expect(alert).toBeVisible();
   await expect(alert).toContainText("別のタブ");
