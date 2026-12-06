@@ -107,6 +107,7 @@ export function PlayerReferencePreview({
                 />
               )}
               {renderPizzaVisualPieces({
+                recipeId: reference.recipeId,
                 pieceGroups: reference.pieceGroups,
                 wrapperClassName: () => "player-reference-mini-pizza__piece",
               })}

@@ -38,6 +38,22 @@ describe("renderPizzaVisualPieces (the shared Reference boundary)", () => {
     expect(container.querySelectorAll(`svg[data-ingredient-visual="${glyph}"]`)).toHaveLength(2);
   });
 
+  it.each([
+    ["pizza-portuguesa", "boiled-egg-slices"],
+    ["bismarck", "egg-sunny-side-up"],
+  ])("uses the egg preparation of %s", (recipeId, glyph) => {
+    const { container } = render(
+      <div>
+        {renderPizzaVisualPieces({
+          recipeId,
+          pieceGroups: [{ ingredientId: "egg", positions: [{ x: 50, y: 50 }] }],
+          wrapperClassName: () => "reference-piece",
+        })}
+      </div>,
+    );
+    expect(container.querySelector(`svg[data-ingredient-visual="${glyph}"]`)).toBeInTheDocument();
+  });
+
   it("is unchanged for an ingredient with no placed drawing (mozzarella, cucumber)", () => {
     const { container } = render(
       <div>

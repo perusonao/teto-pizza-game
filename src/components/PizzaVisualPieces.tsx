@@ -3,6 +3,7 @@ import { getIngredient } from "../data/ingredients";
 import { IngredientPieceVisual } from "./IngredientPieceVisual";
 import { stablePieceRotation } from "../logic/pieceDrag";
 import { activeToppingRankScale } from "../preview/toppingScalePreview";
+import { EGG_GLYPH_DIAMETER_RATIO, usesBoiledEggSlices } from "./placedVisuals/eggPlacedData";
 import { BLACK_OLIVE_GLYPH_DIAMETER_RATIO } from "./placedVisuals/blackOliveRingsData";
 import { ANCHOVY_GLYPH_DIAMETER_RATIO, ANCHOVY_ROTATION_RANGE_DEGREES } from "./placedVisuals/anchovyFilletsData";
 import { BACON_GLYPH_DIAMETER_RATIO, BACON_ROTATION_RANGE_DEGREES } from "./placedVisuals/baconStripsData";
@@ -23,6 +24,7 @@ export interface PizzaVisualPieceGroup {
 }
 
 export interface RenderPizzaVisualPiecesOptions {
+  recipeId?: string;
   pieceGroups: readonly PizzaVisualPieceGroup[];
   /** className for each piece's own positioning wrapper span, given its ingredient id --
    *  lets each Reference context (ReferenceThumbnail/ReferencePreview/PlayerReferencePreview)
@@ -64,6 +66,7 @@ export function buildPieceCountLabels(pieceGroups: readonly PizzaVisualPieceGrou
 export function renderPizzaVisualPieces({
   pieceGroups,
   wrapperClassName,
+  recipeId,
 }: RenderPizzaVisualPiecesOptions): ReactNode[] {
   return pieceGroups.flatMap((group) => {
     const ingredient = getIngredient(group.ingredientId);
@@ -146,11 +149,15 @@ export function renderPizzaVisualPieces({
                 width: `${BLACK_OLIVE_GLYPH_DIAMETER_RATIO * 100}%`,
                 "--black-olive-glyph-width": "100%",
               } : {}),
+              ...(ingredient.id === "egg" && usesBoiledEggSlices(recipeId) ? {
+                width: `${EGG_GLYPH_DIAMETER_RATIO * 100}%`,
+                "--boiled-egg-glyph-width": "100%",
+              } : {}),
               ...(ingredient.id === "basil" ? { width: "28%", "--basil-glyph-width": "100%" } : {}),
             } as CSSProperties
           }
         >
-          <IngredientPieceVisual ingredient={ingredient} surface="placed" />
+          <IngredientPieceVisual ingredient={ingredient} recipeId={recipeId} surface="placed" />
         </span>
       );
     });

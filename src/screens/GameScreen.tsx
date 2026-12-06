@@ -964,6 +964,7 @@ export function GameScreen({
                 the same recipe (see ReferenceThumbnail.tsx's own header comment). */}
             <span className="mini-reference__thumb" aria-hidden="true">
               <ReferenceThumbnail
+                recipeId={referencePizza?.recipeId ?? playerReference.recipeId}
                 sauceIngredientId={
                   referencePizza ? (referencePizza.sauce?.ingredientId ?? null) : playerReference.sauceIngredientId
                 }
