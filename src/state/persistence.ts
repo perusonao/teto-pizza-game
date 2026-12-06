@@ -41,6 +41,7 @@ import {
 } from "./orderBoard";
 import { classifyStoredSave } from "./saveRootClassification";
 import { MAX_QUARANTINE_RAW_LENGTH, quarantineRaw } from "./saveQuarantine";
+import { noteWriteAttemptLength } from "./saveDiagnostics";
 import { beginSaveSession, checkSaveSession, noteSaveReset, noteSaveWritten } from "./saveSession";
 import {
   emptyResearchExclusions,
@@ -1061,11 +1062,35 @@ function writeSave(
   };
   const finishWrite = (serialized: string, extra: { dexUnknownKeysDropped?: boolean } = {}) => {
     storage.setItem(SAVE_STORAGE_KEY, serialized);
+    noteWriteAttemptLength(serialized.length);
     if (options.verify) {
       // Read-back: a storage that accepts `setItem` and then does not hold the text is a failed save, not a successful one.
-      const back = storage.getItem(SAVE_STORAGE_KEY);
+      // #1035: a read-back that is wrong or throws once does not prove the text is missing. Read again; if the storage does hold
+      // exactly what was written, the write landed, so the session's expected text must move with it (otherwise this tab's next
+      // write reads its OWN text as "another screen's update" and is refused until a reload).
+      let back: string | null;
+      let readThrew: unknown = null;
+      try {
+        back = storage.getItem(SAVE_STORAGE_KEY);
+      } catch (error) {
+        readThrew = error;
+        back = null;
+      }
       if (back !== serialized) {
-        return { refusedDinnerMissionIds: [], verifyFailure: back === guard.raw ? ("dropped" as const) : ("mismatch" as const) };
+        let again: string | null = null;
+        let rereadFailed = false;
+        try {
+          again = storage.getItem(SAVE_STORAGE_KEY);
+        } catch {
+          rereadFailed = true;
+        }
+        if (!rereadFailed && again === serialized) {
+          back = again;
+        } else if (readThrew !== null) {
+          throw readThrew; // unchanged behavior: an unreadable storage is reported as `unavailable`
+        } else {
+          return { refusedDinnerMissionIds: [], verifyFailure: back === guard.raw ? ("dropped" as const) : ("mismatch" as const) };
+        }
       }
     }
     noteSaveWritten(storage, serialized);

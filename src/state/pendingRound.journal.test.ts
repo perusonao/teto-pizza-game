@@ -426,29 +426,52 @@ describe("a leave the save cannot take keeps the player in the round", () => {
   });
 });
 
-describe("a write that lands but cannot be read back (known limit): a reload recovers", () => {
-  it("the bake is reported as failed and the page stays at BAKE; a retry on the same page is refused (stale-save); a reload completes the round exactly once", () => {
+/** The first read after the write throws (the read-back); with `reads` = 2 the re-read (#1035) throws too. */
+function throwingReadBack(storage: ReturnType<typeof seeded>, reads: number) {
+  const realGet = storage.getItem.bind(storage);
+  const original = storage.setItem.bind(storage);
+  let remaining = 0;
+  storage.setItem = (key, value) => {
+    original(key, value);
+    remaining = reads;
+  };
+  storage.getItem = (key) => {
+    if (remaining > 0) {
+      remaining -= 1;
+      throw new Error("read-back failed");
+    }
+    return realGet(key);
+  };
+  return () => {
+    storage.getItem = realGet;
+  };
+}
+
+describe("a write that lands but cannot be read back: a re-read (#1035) or a reload recovers", () => {
+  it("a read-back that fails once: the re-read finds the written text, so the bake commits at once and later writes are not refused; exactly once", () => {
     const storage = seeded();
     const tab = bakingTab(storage);
-    const realGet = storage.getItem.bind(storage);
-    let armed = false;
-    // the first read AFTER the write throws (the read-back); every other read works
-    const original = storage.setItem.bind(storage);
-    storage.setItem = (key, value) => {
-      original(key, value);
-      armed = true;
-    };
-    storage.getItem = (key) => {
-      if (armed) {
-        armed = false;
-        throw new Error("read-back failed");
-      }
-      return realGet(key);
-    };
+    const restore = throwingReadBack(storage, 1);
+    expect(tab.bake().status).toBe("committed");
+    restore();
+    expect(tab.state.phase).toBe("POST_BAKE");
+    expect(tab.stored().inventory).toMatchObject({ onion: 15 });
+    expect(tab.bake(70, 1_000, "round-2").status).toBe("ignored"); // no second consumption
+    expect(tab.cutAndConfirm().status).toBe("committed"); // was: refused / stale-save (#1035)
+
+    const reloaded = new Tab(storage.view());
+    expect(reloaded.state.inventory.onion).toBe(15);
+    expect(reloaded.state.dex.find((e) => e.recipeId === "fugazza")?.timesMade).toBe(1);
+  });
+
+  it("(remaining known limit) the read-back AND the re-read both fail: the bake is reported as failed, a retry on the same page is refused (stale-save), a reload completes the round exactly once", () => {
+    const storage = seeded();
+    const tab = bakingTab(storage);
+    const restore = throwingReadBack(storage, 2);
     const step = tab.bake();
     expect(step.status).toBe("refused");
     expect(tab.state.phase).toBe("BAKE");
-    storage.getItem = realGet;
+    restore();
     // the write did land: storage holds the consumed stock and the journal
     expect(JSON.parse(storage.getItem(SAVE_STORAGE_KEY)!).pendingRound).toMatchObject({ status: "pending" });
     // (App gives every attempt a new round id, so the retry's journal differs from the one that landed)

@@ -218,7 +218,7 @@ test("another tab's save is not overwritten: the discard is refused (stale-save)
   await other.close();
 
   await confirmButton(page).click();
-  await expect(page.locator("[data-held-discard-failure]")).toContainText("別の画面で保存データが更新されました");
+  await expect(page.locator("[data-held-discard-failure]")).toContainText("保存先が想定と異なります");
   expect(await raw(page)).toBe(otherSave);
   expect(await raw(page, FIRST)).toBeNull();
   await shot(page, "p11-06-stale-save", info.project.name);
