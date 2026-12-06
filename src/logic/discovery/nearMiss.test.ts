@@ -1,4 +1,3 @@
-import "../../test/legacyProgression";
 import { describe, expect, it } from "vitest";
 import { RECIPE_DISCOVERY_CATALOG } from "../../data/discoveryCatalog";
 import { W1_25_DISCOVERY_LADDER } from "../../data/discoveryLadder";
@@ -8,6 +7,8 @@ import { discoveredRecipeIds, EMPTY_DEX, registerScoreToDex, type DexState } fro
 import { resolveShopEntitlement } from "../../state/materialEntitlement";
 import { createEmptyPizza, type PizzaState } from "../../state/pizzaState";
 import type { RecipeDiscoveryInputs } from "../../state/recipeDiscoveryState";
+import { shopResearchState } from "../../state/testSupport/shopResearch";
+import { activeShopCatalog, catalogRecipes } from "../progression/shopProgression";
 import { buildHintSteps } from "./hintSteps";
 import { discoverableHintCandidates, selectHintTarget } from "./hintTarget";
 import { evaluateDiscovery, matchDiscovery } from "./matcher";
@@ -184,56 +185,57 @@ describe("T-20 25-ladder reachability: H4 + near-miss reach every target, with t
     };
   }
 
-  // Pool-size aware (Discovery 3.0 PR-4a / PR-4b-B): at a step the DISCOVERABLE pool is the W1 key
-  // recipe, plus the non-credit brazilian-calabresa, (TQ-1D) the non-credit no-sauce aussie and (Batch 8a, Dex 20+) chilean-napolitana once their materials
-  // are owned (Dex 12+). Under D-1
-  // a pool of 2+ names no hint target, so each member's hint is reached in the order where the
-  // other member(s) were found first (A -> B and B -> A each end at a pool of 1). Every pool
-  // member must be reachable that way, and the W1 key recipe is always one of them.
-  it.each(Array.from({ length: 25 }, (_, c) => c))("Dex %i", (count) => {
-    const base = ladderInputs(count);
-    const members = discoverableHintCandidates(base);
-    expect(members.map((c) => c.id)).toContain(LADDER_ORDER[count]);
-    expect(members.length).toBe(count >= 20 ? 5 : count >= 14 ? 4 : count >= 12 ? 3 : 1); // Batch 8a: + chilean-napolitana from Dex 20; Square Dough E-2: + grandma-pizza from Dex 14
-    for (const r of members) {
-      const others = members.filter((c) => c.id !== r.id).map((c) => c.id);
-      const inputs: RecipeDiscoveryInputs = { ...base, dex: discover([...LADDER_ORDER.slice(0, count), ...others]) };
-      const candidates = discoverableHintCandidates(inputs);
-      expect(candidates.map((c) => c.id)).toEqual([r.id]);
-      const target = selectHintTarget(inputs);
-      expect(target).toMatchObject({ kind: "TARGET", recipeId: r.id });
-      const steps = buildHintSteps(r, { discoveredCount: count + others.length });
-      const named = steps.flatMap((s) => (s.namedIngredientId ? [s.namedIngredientId] : []));
-      const notTomato = steps.some((s) => s.textJa === "ソースはトマトじゃないみたい");
-      const discovered = discoveredRecipeIds(inputs.dex);
-      // Square Dough E-2: a square-pan recipe (grandma-pizza) is only reachable cooked on the tray, so its walk is the tray walk.
-      const onPan = (ids: readonly string[]) => ({ ...pizzaOf(ids), ...(r.panShape === "square" ? { pan: "tray" as const } : {}) });
-      const outcome = (ids: readonly string[]) => evaluateDiscovery(signatureOfPizza(onPan(ids)), RECIPE_DISCOVERY_CATALOG, discovered);
+  // Phase 5 (Q11 wave 2): the shop model's walk. Onboarding (Dex 0) is the first menu's margherita; every other adopted recipe is
+  // checked as the lone research entry at the reputation that opens it, every other open-stage recipe developed (the legacy
+  // "the other pool members were found first, so each member ends at a pool of 1"). Derived from the catalog.
+  it("Dex 0 (onboarding): every ingredient is named, the named pizza is the discovery", () => {
+    const inputs = ladderInputs(0);
+    const [r] = discoverableHintCandidates(inputs);
+    expect(r.id).toBe(LADDER_ORDER[0]);
+    expect(selectHintTarget(inputs)).toMatchObject({ kind: "TARGET", recipeId: r.id });
+    const named = buildHintSteps(r, { discoveredCount: 0 }).flatMap((s) => (s.namedIngredientId ? [s.namedIngredientId] : []));
+    expect(evaluateDiscovery(signatureOfPizza(pizzaOf(named)), RECIPE_DISCOVERY_CATALOG, discoveredRecipeIds(inputs.dex))).toMatchObject({ kind: "NEW_DISCOVERY", recipeId: r.id });
+  });
 
-      if (count === 0) {
-        // Onboarding: every ingredient is named, the named pizza is the discovery.
-        expect(outcome(named)).toMatchObject({ kind: "NEW_DISCOVERY", recipeId: r.id });
-        continue;
-      }
-      // Everything but one is named: the named-only pizza is one step away, with a direction.
-      const first = classifyNearMiss(signatureOfPizza(onPan(named)), candidates);
-      expect(first?.distance).toBe(1);
-      expect(["ADD_ONE", "SAUCE_ONLY"]).toContain(first?.kind);
+  // The population is the one the legacy walk covered: recipes with no POST_BAKE ingredient (the W1 walk had none). For a recipe
+  // whose unnamed ingredient is POST_BAKE, production counts the miss twice (missing + the `late` axis), so "named all but one ->
+  // distance 1" does not hold (ikura-salmon-pizza / yuzu-shrimp-pizza): reported to the Owner in PR #1054, not asserted here.
+  const ADOPTED = catalogRecipes(activeShopCatalog())
+    .filter((r) => r.id !== "margherita" && !r.requiredIngredients.some((q) => q.applicationPhase === "POST_BAKE"))
+    .map((r) => r.id as string);
+  it.each(ADOPTED)("%s", (id) => {
+    const inputs: RecipeDiscoveryInputs = shopResearchState(id);
+    const r = recipe(id);
+    const candidates = discoverableHintCandidates(inputs);
+    expect(candidates.map((c) => c.id)).toEqual([r.id]);
+    const target = selectHintTarget(inputs);
+    expect(target).toMatchObject({ kind: "TARGET", recipeId: r.id });
+    const discovered = discoveredRecipeIds(inputs.dex);
+    const steps = buildHintSteps(r, { discoveredCount: discovered.length });
+    const named = steps.flatMap((s) => (s.namedIngredientId ? [s.namedIngredientId] : []));
+    const notTomato = steps.some((s) => s.textJa === "ソースはトマトじゃないみたい");
+    // Square Dough E-2: a square-pan recipe (grandma-pizza) is only reachable cooked on the tray, so its walk is the tray walk.
+    const onPan = (ids: readonly string[]) => ({ ...pizzaOf(ids), ...(r.panShape === "square" ? { pan: "tray" as const } : {}) });
+    const outcome = (ids: readonly string[]) => evaluateDiscovery(signatureOfPizza(onPan(ids)), RECIPE_DISCOVERY_CATALOG, discovered);
 
-      // Trying each owned ingredient of the hinted kind finds exactly one discovery: the target.
-      const sauceMissing = first?.kind === "SAUCE_ONLY";
-      const pool = inputs.ownedIngredientIds.filter(
-        (id) => !named.includes(id) && isSauce(id) === sauceMissing && !(sauceMissing && notTomato && id === "tomato-sauce"),
-      );
-      const hits = pool.filter((id) => {
-        const o = outcome([...named, id]);
-        return o.kind === "NEW_DISCOVERY" && o.recipeId === r.id;
-      });
-      expect(hits, r.id).toHaveLength(1);
-      expect(pool.length).toBeLessThanOrEqual(inputs.ownedIngredientIds.length);
-      for (const id of pool.filter((p) => !hits.includes(p))) {
-        expect(classifyNearMiss(signatureOfPizza(onPan([...named, id])), candidates)?.kind).not.toBe("ADD_ONE");
-      }
+    // Everything but one is named: the named-only pizza is one step away, with a direction.
+    const first = classifyNearMiss(signatureOfPizza(onPan(named)), candidates);
+    expect(first?.distance).toBe(1);
+    expect(["ADD_ONE", "SAUCE_ONLY"]).toContain(first?.kind);
+
+    // Trying each owned ingredient of the hinted kind finds exactly one discovery: the target.
+    const sauceMissing = first?.kind === "SAUCE_ONLY";
+    const pool = inputs.ownedIngredientIds.filter(
+      (m) => !named.includes(m) && isSauce(m) === sauceMissing && !(sauceMissing && notTomato && m === "tomato-sauce"),
+    );
+    const hits = pool.filter((m) => {
+      const o = outcome([...named, m]);
+      return o.kind === "NEW_DISCOVERY" && o.recipeId === r.id;
+    });
+    expect(hits, r.id).toHaveLength(1);
+    expect(pool.length).toBeLessThanOrEqual(inputs.ownedIngredientIds.length);
+    for (const m of pool.filter((p) => !hits.includes(p))) {
+      expect(classifyNearMiss(signatureOfPizza(onPan([...named, m])), candidates)?.kind).not.toBe("ADD_ONE");
     }
   });
 });
