@@ -55,12 +55,13 @@ describe("discoveryIdentityOf", () => {
   it("every shipped recipe keeps the SAME default dimensions object and no capability (the production catalog is unchanged)", () => {
     // E5: the late recipe (ikura) is the one that declares a late value and the late-addition capability (pinned in lateCatalog.ikura.test.ts).
     // Square Dough E-2: grandma-pizza (panShape "square") is the one ordinary recipe that declares `pan: "tray"` (and nothing else); pinned in its own test below.
-    for (const recipe of ordinaryRecipes(RECIPES).filter((r) => (r as { panShape?: string }).panShape !== "square")) {
+    // Cooking Sear (#941): salsiccia declares `prep: [["sear", ["sausage"]]]` (and nothing else); pinned in its own test below.
+    for (const recipe of ordinaryRecipes(RECIPES).filter((r) => (r as { panShape?: string }).panShape !== "square" && r.id !== "salsiccia")) {
       const out = discoveryIdentityOf(recipe);
       expect(out.identityDimensions).toBe(DEFAULT_IDENTITY_DIMENSIONS);
       expect(out.capabilities).toEqual([]);
     }
-    for (const target of RECIPE_DISCOVERY_CATALOG.filter((t) => !isLateRecipeId(t.recipeId) && t.recipeId !== "grandma-pizza")) {
+    for (const target of RECIPE_DISCOVERY_CATALOG.filter((t) => !isLateRecipeId(t.recipeId) && t.recipeId !== "grandma-pizza" && t.recipeId !== "salsiccia")) {
       expect(target.identityDimensions).toBe(DEFAULT_IDENTITY_DIMENSIONS);
       expect(target.capabilities).toEqual([]);
     }
@@ -73,6 +74,12 @@ describe("discoveryIdentityOf", () => {
     expect(RECIPE_DISCOVERY_CATALOG.find((t) => t.recipeId === "grandma-pizza")?.identityDimensions).toEqual({ ...DEFAULT_IDENTITY_DIMENSIONS, pan: "tray" });
     // any other panShape (round / absent / unknown) keeps the default object
     expect(discoveryIdentityOf({ requiredIngredients: [], panShape: "round" }).identityDimensions).toBe(DEFAULT_IDENTITY_DIMENSIONS);
+  });
+
+  it("a sear-required recipe (salsiccia, #941) declares exactly prep: [['sear', ['sausage']]] on top of the defaults, and no capability", () => {
+    const salsiccia = RECIPE_DISCOVERY_CATALOG.find((t) => t.recipeId === "salsiccia");
+    expect(salsiccia?.identityDimensions).toEqual({ ...DEFAULT_IDENTITY_DIMENSIONS, prep: [["sear", ["sausage"]]] });
+    expect(salsiccia?.capabilities).toEqual([]);
   });
 
   it("an unknown or standard doughKind is the default, as is a recipe with no doughKind", () => {

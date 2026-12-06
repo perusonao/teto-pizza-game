@@ -116,11 +116,14 @@ describe("Scope guards: identity semantics and the hint ladder are untouched", (
     // Square Dough E-2: the pan axis is read ONLY to skip a target on another pan (grandma-pizza declares `pan: "tray"`), never as a distance: the `distance` function does not mention it.
     expect(text).toContain("signature.dimensions?.pan");
     expect(text).toContain("(target.identityDimensions?.pan ?? null) !== pizzaPan) continue;");
+    // Cooking Sear (#941): the prep axis is likewise read ONLY to skip an unreachable sear-required target, never as a distance.
+    expect(text).toContain("signature.dimensions?.prep");
     const distanceFn = text.slice(text.indexOf("function distance("), text.indexOf("const identityKey"));
     expect(distanceFn.length).toBeGreaterThan(100);
     expect(distanceFn).not.toMatch(/\bpan\b/i);
-    expect(text).not.toMatch(/signature\.dimensions\??\.(?!late\b|pan\b)/); // no other axis of the signature
-    expect(text).not.toMatch(/identityDimensions\??\.(?!late\b|pan\b)/); // no other axis of a target
+    expect(distanceFn).not.toMatch(/\bprep\b/i);
+    expect(text).not.toMatch(/signature\.dimensions\??\.(?!late\b|pan\b|prep\b)/); // no other axis of the signature
+    expect(text).not.toMatch(/identityDimensions\??\.(?!late\b|pan\b|prep\b)/); // no other axis of a target
     expect(text).not.toMatch(/ingredientCounts/);
   });
 });

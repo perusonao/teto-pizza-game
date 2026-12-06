@@ -16,6 +16,7 @@ const ALLOWED = new Set([
   "state/discoveryRegistration.ts",
   "state/pendingRound.ts",
   "state/pendingRoundSettle.ts",
+  "state/resultNearMiss.ts",
   "state/searNotice.ts",
   "logic/completionGate.ts",
   "logic/discovery/signature.ts",

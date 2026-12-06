@@ -89,7 +89,15 @@ describe("INV-TQ-NB: a recipe is discoverable while its technique is undiscovere
       if (isLateRecipeId(target.recipeId)) continue;
       const sauces = target.sauceBase ?? [];
       // Square Dough E-2: a tray target (grandma-pizza) is identified only when cooked on the tray.
-      const sig = signatureOfPizza({ ...pizza(sauces, target.items.filter((i) => !sauces.includes(i))), ...(target.identityDimensions?.pan === "tray" ? { pan: "tray" as const } : {}) });
+      // Cooking Sear (#941): a sear target (salsiccia) is identified only when its sear-required ingredient is seared within the window.
+      const prep = target.identityDimensions?.prep ?? [];
+      const searedLook = prep.some(([k]) => k === "sear")
+        ? Object.fromEntries(prep.filter(([k]) => k === "sear").flatMap(([, ids]) => ids.map((id) => [id, 0.6])))
+        : undefined;
+      const sig = signatureOfPizza(
+        { ...pizza(sauces, target.items.filter((i) => !sauces.includes(i))), ...(target.identityDimensions?.pan === "tray" ? { pan: "tray" as const } : {}) },
+        searedLook,
+      );
       const before = evaluateDiscovery(sig, CATALOG, []);
       for (const ledger of ledgers) {
         registerTechniqueDiscovery({ ledger, signature: sig, completionPassed: true, matchedTarget: target, isAffordanceOpen: () => ledger.length % 2 === 0 });

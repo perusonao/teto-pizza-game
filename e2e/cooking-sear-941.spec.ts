@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { bakeToTarget, completeDoughStep, cutThreeLines, paintSauceRing, tapDoughPercent } from "./gestures";
+import { bakeToTarget, completeDoughStep, cutThreeLines, paintSauceRing, startSalsicciaUnlocked, tapDoughPercent } from "./gestures";
 import { base, SAVE_KEY } from "./support/familyTray";
 import { legacyProgressionUrl } from "./support/legacyProgression";
 import { pickResearchTargetIfPrompted, startTargetlessFreeCook } from "./support/startFreeCook";
@@ -155,48 +155,52 @@ test.describe("Issue #941: Discovery identity mismatch & cooking-method feedback
 });
 
 test.describe("Issue #941: Guided salsiccia completion gate & target window", () => {
-  test("Guided salsiccia shows target window band; unseared fails UNDERSEARED, seared passes", async ({ page }) => {
-    const save = {
-      ...base(SALSICCIA_OWNED),
-      dex: [
-        { recipeId: "margherita", discovered: true, bestScore: 90, bestStars: 5, timesMade: 1 },
-        { recipeId: "salsiccia", discovered: true, bestScore: 80, bestStars: 4, timesMade: 1 },
-      ],
-    };
+  test("Guided salsiccia shows target window band; unseared fails UNDERSEARED, charred fails OVERSEARED, golden passes", async ({ page }) => {
+    test.setTimeout(60_000);
 
     const startGuidedSalsiccia = async () => {
-      await seedAndGoto(page, save);
-      await page.getByRole("button", { name: /ピザを選ぶ|メニューから作る/ }).first().click();
-      await page.locator(".pizza-card").filter({ hasText: "サルシッチャ" }).first().click();
-      await page.waitForSelector(".pizza-stage");
+      await startSalsicciaUnlocked(page);
       await buildSalsicciaToTopping(page);
+    };
+
+    const finishCutIfPresent = async () => {
+      const cutDone = page.getByRole("button", { name: /切り終わる/ });
+      if (await cutDone.isVisible().catch(() => false)) {
+        await cutThreeLines(page);
+        await cutDone.click();
+      }
     };
 
     // 1) Unseared -> FAILED UNDERSEARED
     await startGuidedSalsiccia();
-    await bakeToTarget(page, { start: 52, end: 92 });
-    if (await page.locator(".pizza-stage--cut").isVisible().catch(() => false)) {
-      await cutThreeLines(page);
-      await page.getByRole("button", { name: /完成|提供|カット完了/ }).click();
-    }
+    await bakeToTarget(page, { start: 62, end: 82 });
+    await finishCutIfPresent();
     await expect(page.locator(".result-panel__failed-reason")).toContainText("ソーセージの炙りが足りません", { timeout: 10_000 });
     await shot(page, "07-guided-unseared-failed");
 
-    // 2) Guided target band visible + seared こんがり -> PASS
+    // 2) Charred (まっくろ) -> FAILED OVERSEARED
+    await startGuidedSalsiccia();
+    await page.getByTestId("cooking-sear-pill").click();
+    await page.getByTestId("cooking-sear-stage-charred").click();
+    await page.getByTestId("cooking-sear-apply").click();
+    await expect(page.getByTestId("cooking-sear-done-stage")).toHaveText("まっくろ");
+    await bakeToTarget(page, { start: 62, end: 82 });
+    await finishCutIfPresent();
+    await expect(page.locator(".result-panel__failed-reason")).toContainText("ソーセージが焦げすぎて提供できません", { timeout: 10_000 });
+    await shot(page, "08-guided-overseared-failed");
+
+    // 3) Guided target band visible + seared こんがり -> PASS
     await startGuidedSalsiccia();
     await page.getByTestId("cooking-sear-pill").click();
     await expect(page.getByTestId("cooking-sear-target-band")).toBeVisible();
     await expect(page.getByTestId("cooking-sear-target-hint")).toContainText("目標：こんがり〜しっかり");
-    await shot(page, "08-guided-sear-target-band");
+    await shot(page, "09-guided-sear-target-band");
     await page.getByTestId("cooking-sear-stage-golden").click();
     await page.getByTestId("cooking-sear-apply").click();
-    await bakeToTarget(page, { start: 52, end: 92 });
-    if (await page.locator(".pizza-stage--cut").isVisible().catch(() => false)) {
-      await cutThreeLines(page);
-      await page.getByRole("button", { name: /完成|提供|カット完了/ }).click();
-    }
+    await bakeToTarget(page, { start: 62, end: 82 });
+    await finishCutIfPresent();
     await expect(page.locator(".result-panel--failed")).toHaveCount(0);
     await expect(page.locator(".result-panel")).toContainText("サルシッチャ", { timeout: 10_000 });
-    await shot(page, "09-guided-seared-pass");
+    await shot(page, "10-guided-seared-pass");
   });
 });

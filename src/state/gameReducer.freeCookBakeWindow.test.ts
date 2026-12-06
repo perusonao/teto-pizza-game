@@ -14,6 +14,7 @@ import { starsFromTotal } from "../logic/scoring";
 import { walkPostBakeToResult } from "./testSupport/postBakeFlow";
 import { isAdoptedRecipe } from "./testSupport/shopResearch";
 import { ordinaryRecipes } from "../logic/catalog/testSupport/lateIds";
+import { defaultSearLookForRecipe } from "../logic/sear/searWindow";
 
 /**
  * Issue #482 (OD-B1 / OD-B6 F1): Free Cooking judges "is it a dish" -- the Completion Gate, the CUT skip and the
@@ -43,8 +44,9 @@ function idealPizzaFor(recipeId: RecipeId, bakeResult: number): PizzaState {
  * is about (a failed bake skips FINISH and is already final).
  */
 function confirmBake(recipeId: RecipeId, bake: number): GameState {
+  const recipe = RECIPES.find((r) => r.id === recipeId);
   let state = gameReducer(createInitialGameState(EMPTY_DEX, OWNED, 0, {}, []), { type: "START_FREE_COOK" });
-  state = { ...state, pizza: idealPizzaFor(recipeId, bake) };
+  state = { ...state, pizza: idealPizzaFor(recipeId, bake), searedLook: (recipe && defaultSearLookForRecipe(recipe)) ?? {} };
   state = gameReducer(state, { type: "START_BAKE" });
   return walkPostBakeToResult(gameReducer(state, { type: "CONFIRM_BAKE", value: bake }));
 }

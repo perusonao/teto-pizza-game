@@ -276,6 +276,7 @@ describe("Attempt Fingerprint v1 — versioning and extension", () => {
     for (const key of IDENTITY_DIMENSION_KEYS) {
       if (key === "pan") expect(sig.dimensions[key]).toEqual({ status: "OBSERVED", value: null });
       else if (key === "late") expect(sig.dimensions[key]).toEqual({ status: "OBSERVED", value: [] }); // FIN-E2: observed, but never attempt identity (NOT_ATTEMPT_IDENTITY)
+      else if (key === "prep") expect(sig.dimensions[key]).toEqual({ status: "OBSERVED", value: [] }); // Cooking Sear (#941): observed, but never attempt identity (NOT_ATTEMPT_IDENTITY)
       else if (key === "dough") expect(sig.dimensions[key]).toEqual({ status: "OBSERVED", value: "standard" });
       else expect(sig.dimensions[key].status).not.toBe("OBSERVED");
     }

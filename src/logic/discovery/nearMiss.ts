@@ -54,7 +54,7 @@ export interface NearMiss {
 
 export interface NearMissOptions {
   /** Identity source; the runtime catalog in production, injectable for synthetic tests. */
-  catalog?: readonly (Pick<DiscoveryTarget, "items" | "sauceBase"> & { recipeId: string; identityDimensions?: Partial<Pick<DiscoveryTarget["identityDimensions"], "late" | "pan">> })[];
+  catalog?: readonly (Pick<DiscoveryTarget, "items" | "sauceBase"> & { recipeId: string; identityDimensions?: Partial<Pick<DiscoveryTarget["identityDimensions"], "late" | "pan" | "prep">> })[];
   /** Declaration order for the tie-break; `RECIPES` in production. */
   recipes?: readonly Recipe[];
 }
@@ -155,6 +155,13 @@ export function classifyNearMiss(
   // other recipe) compare equal, so their behaviour is unchanged. (The pan itself is never hinted at: the pan axis is not a distance.)
   const panAxis = signature.dimensions?.pan; // optional: a hand-built partial signature has no dimensions
   const pizzaPan = panAxis !== undefined && panAxis.status === "OBSERVED" ? panAxis.value : null;
+  // Cooking Sear (#941): a target whose sear-required ingredient (salsiccia's sausage) is already on the pizza without
+  // being seared within the window cannot be reached by adding/removing another ingredient (P2 truthfulness: never promise
+  // a discovery the matcher refuses). The prep axis itself is never a distance.
+  const prepAxis = signature.dimensions?.prep;
+  const pizzaPrep = prepAxis !== undefined && prepAxis.status === "OBSERVED" ? prepAxis.value : [];
+  const searedOnPizza = new Set(pizzaPrep.filter(([kind]) => kind === "sear").flatMap(([, ids]) => ids));
+  const presentOnPizza = new Set(signature.ingredientSet.value);
 
   let best: { recipe: Recipe; d: Distance } | null = null;
   for (const recipe of ordered) {
@@ -163,6 +170,10 @@ export function classifyNearMiss(
       : catalog.filter((target) => target.recipeId === recipe.id);
     for (const target of targets) {
       if ((target.identityDimensions?.pan ?? null) !== pizzaPan) continue;
+      const targetSearIds = (target.identityDimensions?.prep ?? [])
+        .filter(([kind]) => kind === "sear")
+        .flatMap(([, ids]) => ids);
+      if (targetSearIds.some((id) => presentOnPizza.has(id) && !searedOnPizza.has(id))) continue;
       const d = distance(signature, target.items, target.sauceBase ?? [], target.identityDimensions?.late ?? []);
       if (d.total === 0) return null;
       if (colliding.has(identityKey(target))) continue; // unreachable: the matcher says AMBIGUOUS
