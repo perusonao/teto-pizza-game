@@ -141,6 +141,7 @@ describe("Reference Truth: ingredient identity/count across representative recip
     ["basil", "basil-leaf-pair"],
     ["garlic", "garlic-slices"],
     ["oregano", "oregano-scatter"],
+    ["anchovy", "anchovy-fillets"],
   ]);
 
   for (const recipeId of cases) {

@@ -73,3 +73,29 @@ Saved under `docs/reports/screenshots/topping-visuals-2/cycle11-bambino/` (per C
    - License: [CC BY 3.0 Unported](https://creativecommons.org/licenses/by/3.0/deed.en)
    - Stored resolution: 960×720 JPEG (Wikimedia thumbnail of original 4416×3312)
 
+## Cycle 13: ナポリ (`napoletana`)
+
+Saved under `docs/reports/screenshots/topping-visuals-2/cycle13-napoli/`:
+
+1. **`real-napoli-topdown.jpg`**
+   - Subject: Top-down whole Neapolitan round pizza (`Pizza napoletana con alici e olive di gaeta`) showing whole cured anchovy fillets (`alici`) with reddish-brown cured flesh, silvery skin sheen, and fine muscle striations resting over rich tomato sauce and finely scattered dried oregano. Used as the primary real-world anchovy proportion / color / flesh-and-skin detail / oregano scatter reference for `napoletana`.
+   - Source: [Wikimedia Commons — File:Pizza Napoletana.jpg](https://commons.wikimedia.org/wiki/File:Pizza_Napoletana.jpg)
+   - Author: Dattiluca
+   - License: [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)
+   - Stored resolution: 785×785 JPEG
+
+2. **`real-napoli-mozzarella-anchovy.jpg`**
+   - Subject: Round baked pizza topped with tomato sauce, melted mozzarella, and radially arranged whole anchovy fillets (showing the silvery-slate skin side and slender tapered silhouette clearly against melted cheese, without olives or capers). Used as the real-world mozzarella + anchovy visual balance and skin-side contrast reference for `napoletana`.
+   - Source: [Wikimedia Commons — File:Pizza with mozzarella and anchovies.jpg](https://commons.wikimedia.org/wiki/File:Pizza_with_mozzarella_and_anchovies.jpg)
+   - Author: Nicholas Gemini
+   - License: [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)
+   - Stored resolution: 960×1280 JPEG (Wikimedia thumbnail of original 1944×2592)
+
+3. **`real-napoli-classic.jpg`**
+   - Subject: Whole round Pizza Napoli with tomato sauce, melted mozzarella, and cured anchovy fillets showing warm brown-rose flesh and chevron rib striations across the pizza surface. Used as the supplementary real-world fillet texture and proportion reference for `napoletana`.
+   - Source: [Wikimedia Commons — File:Pizza Napoli.jpg](https://commons.wikimedia.org/wiki/File:Pizza_Napoli.jpg)
+   - Author: pizza.de
+   - License: [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)
+   - Stored resolution: 720×577 JPEG
+
+

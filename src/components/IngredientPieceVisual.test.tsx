@@ -761,4 +761,77 @@ describe("Topping Visuals 2.0 (#824 Cycle 11 bambino): corn kernels placed drawi
   });
 });
 
+describe("Topping Visuals 2.0 (#824 Cycle 13 napoletana): anchovy fillets placed drawing", () => {
+  const anchovy = () => {
+    const ingredient = getIngredient("anchovy");
+    if (!ingredient) throw new Error("Missing anchovy fixture");
+    return ingredient;
+  };
+
+  it("placed (default): anchovy draws anchovy-fillets SVG (bake-aware); selection keeps the 🐟 emoji", () => {
+    const { container, rerender } = render(
+      <IngredientPieceVisual
+        ingredient={anchovy()}
+        bakeHeat={1}
+        style={{ filter: "brightness(0.97) saturate(1.04) sepia(0.08)" }}
+      />,
+    );
+    const piece = container.firstElementChild as HTMLElement;
+    expect(piece.className).toBe("ingredient-piece-visual__emoji");
+    const svg = piece.querySelector('svg[data-ingredient-visual="anchovy-fillets"]');
+    expect(svg).not.toBeNull();
+    expect(svg).toHaveAttribute("data-anchovy-bake-state", "roasted");
+    expect(container.textContent).not.toContain("\u{1F41F}");
+
+    rerender(<IngredientPieceVisual ingredient={anchovy()} surface="selection" />);
+    expect(container.querySelector(".ingredient-piece-visual__emoji")?.textContent).toBe("\u{1F41F}");
+    expect(container.querySelector("svg")).toBeNull();
+  });
+
+  it("napoletana toppings on PizzaStage render anchovy-fillets (raw -> roasted) alongside oregano-scatter", () => {
+    const recipe = getRecipe("napoletana");
+    if (!recipe) throw new Error("Missing napoletana recipe fixture");
+    const pizza = {
+      ...createEmptyPizza(),
+      toppings: [
+        { id: "a1", ingredientId: "anchovy", x: 50, y: 30 },
+        { id: "o1", ingredientId: "oregano", x: 50, y: 50 },
+      ],
+    };
+    const commonProps = {
+      pizza,
+      recipe,
+      interactive: false,
+      activeIngredient: anchovy(),
+      placement: null,
+      resultRevealed: false,
+      referenceModeEnabled: false,
+      resetToken: 0,
+      makingStepToken: 0,
+      makingStep: "TOPPING" as const,
+      showDoughShape: false,
+      onTap: () => {},
+      onDispenseProgress: () => {},
+      onDispenseCommit: () => {},
+      onDoughStretchProgress: () => {},
+      onDoughStretchCommit: () => {},
+      cutState: createCutState(),
+      onAddCutLine: () => {},
+    };
+    const { container, rerender } = render(<PizzaStage {...commonProps} bakeProgress={null} />);
+    expect(container.querySelector('.pizza-topping--anchovy svg[data-ingredient-visual="anchovy-fillets"]')).toHaveAttribute(
+      "data-anchovy-bake-state",
+      "raw",
+    );
+    expect(container.querySelector('.pizza-topping--oregano svg[data-ingredient-visual="oregano-scatter"]')).not.toBeNull();
+
+    rerender(<PizzaStage {...commonProps} bakeProgress={58} />);
+    expect(container.querySelector('.pizza-topping--anchovy svg[data-ingredient-visual="anchovy-fillets"]')).toHaveAttribute(
+      "data-anchovy-bake-state",
+      "roasted",
+    );
+  });
+});
+
+
 
