@@ -127,3 +127,78 @@ test("Issue #1030: order and stocked menu development share the cooking board si
     expect(Math.abs(development[i].width - order[i].width) / width, `${step} board width difference`).toBeLessThanOrEqual(0.02);
   }
 });
+
+test("Issue #1053: short visible heights (Android address bar) keep menu development board at order size", async ({ page, browserName }) => {
+  test.setTimeout(120_000);
+  const { width } = page.viewportSize()!;
+  const cases =
+    width === 360
+      ? [
+          { id: "360x640", width: 360, height: 640, inset: null, expectInline: true },
+          { id: "360x680", width: 360, height: 680, inset: null, expectInline: true },
+          { id: "360x740", width: 360, height: 740, inset: null, expectInline: false },
+          { id: "360x800", width: 360, height: 800, inset: null, expectInline: false },
+        ]
+      : [
+          { id: "390x664", width: 390, height: 664, inset: null, expectInline: true },
+          { id: "412x660", width: 412, height: 660, inset: null, expectInline: true },
+          { id: "390x844", width: 390, height: 844, inset: browserName === "chromium" ? { top: 62, bottom: 34 } : null, expectInline: false },
+        ];
+
+  const boot = async (target: Page, development: boolean) => {
+    await target.goto("icons/icon-16.png");
+    const driver = await ProfileDriver.create(target, browserName);
+    await driver.apply({ id: "P390i", width: cases[0].width, height: cases[0].height, inset: cases[0].inset });
+    await target.evaluate((save) => {
+      localStorage.clear();
+      if (save) localStorage.setItem("teto-pizza-save-v1", JSON.stringify(save));
+    }, development ? HEAVY_INVENTORY_SAVE : null);
+    await target.goto("?progression=shop");
+    if (development) {
+      await target.locator(".cta-button--free-cook").first().click();
+      await expect(target.getByTestId("dev-target-card")).toBeVisible();
+    } else {
+      await target.getByRole("button", { name: /注文を受ける/ }).click();
+      await target.getByRole("button", { name: /ピザを作る/ }).click();
+    }
+    await expect(target.locator(".game-screen--cooking > .pizza-stage .pizza-dough")).toBeVisible();
+    return driver;
+  };
+
+  const orderDriver = await boot(page, false);
+  const devPage = await page.context().newPage();
+  const devDriver = await boot(devPage, true);
+
+  // Check DOUGH across all short and normal viewports
+  for (const vp of cases) {
+    await orderDriver.apply({ id: "P390i", width: vp.width, height: vp.height, inset: vp.inset });
+    await devDriver.apply({ id: "P390i", width: vp.width, height: vp.height, inset: vp.inset });
+    const o = await measure(page, `1053-order-${vp.id}`, "dough");
+    const d = await measure(devPage, `1053-dev-${vp.id}`, "dough");
+    expect(Math.abs(d.width - o.width) / vp.width, `${vp.id} DOUGH board width difference`).toBeLessThanOrEqual(0.02);
+  }
+
+  // Advance menu development to TOPPING and verify family filter placement + dynamic height transitions
+  await devDriver.apply({ id: "P390i", width: cases.at(-1)!.width, height: cases.at(-1)!.height, inset: cases.at(-1)!.inset });
+  const devNext = () => devPage.locator(".prepare-bake-bar").getByRole("button", { name: /次へ/ }).click();
+  await completeDoughStep(devPage);
+  await devNext();
+  await devNext();
+  await devNext();
+  await expect(devPage.locator(".ingredient-chip").first()).toBeVisible();
+
+  for (const vp of [...cases, cases[0]]) {
+    await orderDriver.apply({ id: "P390i", width: vp.width, height: vp.height, inset: vp.inset });
+    await devDriver.apply({ id: "P390i", width: vp.width, height: vp.height, inset: vp.inset });
+    const o = await measure(page, `1053-order-${vp.id}`, "dough-ref");
+    const d = await measure(devPage, `1053-dev-${vp.id}`, "topping");
+    expect(Math.abs(d.width - o.width) / vp.width, `${vp.id} TOPPING board width difference`).toBeLessThanOrEqual(0.02);
+    if (vp.expectInline) {
+      await expect(devPage.locator(".ingredient-page-nav--with-family"), `${vp.id} inline family row`).toBeVisible();
+      await expect(devPage.locator(".tray-family-row"), `${vp.id} no above family row`).toHaveCount(0);
+    } else {
+      await expect(devPage.locator(".tray-family-row"), `${vp.id} above family row`).toBeVisible();
+    }
+  }
+});
+

@@ -50,14 +50,19 @@ async function stack(page: Page): Promise<Stack> {
     const row = R(document.querySelector('[role="group"][aria-label="具材の絞り込み"]'));
     const tray = R(document.querySelector(".ingredient-tray"));
     const cards = [...document.querySelectorAll(".ingredient-chip")].map((c) => R(c));
+    const pagerNav = document.querySelector(".ingredient-page-nav");
     const pagerBtn = document.querySelector(".ingredient-page-nav__pager .ingredient-page-nav__button");
+    const pagerBtnBox = pagerBtn ? R(pagerBtn) : null;
     return {
       rowY: row.top,
       rowH: row.height,
       trayY: tray.top,
       trayH: tray.height,
       firstCardTop: Math.min(...cards.map((c) => c.top)),
-      pagerY: pagerBtn ? R(pagerBtn).top : null,
+      // Issue #1053: on short viewports (<= 700px) menu development folds the family filter inline
+      // with the pager, where an idle pager uses `display: none` (OD-FAMILY-UX-1) so its button box
+      // collapses to 0 while the utility row itself stays put.
+      pagerY: pagerBtnBox && pagerBtnBox.height > 0 ? pagerBtnBox.top : pagerNav ? R(pagerNav).top : null,
       dockH: R(document.querySelector(".prepare-dock")).height,
       barY: R(document.querySelector(".prepare-bake-bar")).top,
       cards: cards.length,
