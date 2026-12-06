@@ -83,9 +83,11 @@ describe("FREE per-pizza Pitz credit (REGISTER_TO_DEX)", () => {
     expect(typeof totalBefore).toBe("number");
 
     const after = gameReducer(resultState, { type: "REGISTER_TO_DEX" });
-    // OD-02: this is margherita's very first-ever discovery (a fresh `createInitialGameState()`
-    // dex), so the credit also includes the first-discovery bonus.
-    const expected = calculatePitzReward(getRecipe("margherita")!.baseRewardPitz, totalBefore!, true);
+    // OD-02 / Phase 5 (Q11, Issue #901): under the shop model a fresh save's margherita is the first menu's service order, not a
+    // discovery (development discovers), so the credit has no first-discovery bonus -- the contract
+    // ./gameReducer.shopService.test.ts pins ("serving it registers margherita ... but is not a discovery").
+    expect(resultState.freeCook).toBe(false);
+    const expected = calculatePitzReward(getRecipe("margherita")!.baseRewardPitz, totalBefore!, false);
 
     expect(after.lastPitzCredit).not.toBeNull();
     expect(after.lastPitzCredit?.baseReward).toBe(expected.baseReward);
@@ -103,8 +105,8 @@ describe("FREE per-pizza Pitz credit (REGISTER_TO_DEX)", () => {
     const resultState = playFreeMargheritaToResult(78);
     const totalBefore = resultState.score!.total;
     const after = gameReducer(resultState, { type: "REGISTER_TO_DEX" });
-    // OD-02: also margherita's first-ever discovery in this flow (fresh dex).
-    const expected = calculatePitzReward(100, totalBefore, true);
+    // OD-02 / Phase 5 (Q11): the same first-menu service order -- no first-discovery bonus.
+    const expected = calculatePitzReward(100, totalBefore, false);
 
     expect(after.lastPitzCredit?.earnedPitz).toBe(expected.earnedPitz);
     expect(after.pitzBalance).toBe(expected.earnedPitz + expected.discoveryBonusPitz);
@@ -168,8 +170,15 @@ describe("FREE per-pizza Pitz credit (REGISTER_TO_DEX)", () => {
     const firstBalance = firstDiscovered.pitzBalance;
     expect(firstBalance).toBeGreaterThan(0);
 
+    // Phase 5 (Q11, Issue #901): under the shop model a retry is practice (no Pitz), so the second paid round is the next service
+    // order (PLAY_AGAIN draws it from the menu). The practice round itself credits nothing and leaves the balance as it was.
     const retried = gameReducer(firstDiscovered, { type: "RETRY_SAME_RECIPE" });
-    const secondResult = playFreeMargheritaToResult(70, retried);
+    const practised = gameReducer(playFreeMargheritaToResult(70, retried), { type: "REGISTER_TO_DEX" });
+    expect(practised.lastPitzCredit).toBeNull();
+    expect(practised.pitzBalance).toBe(firstBalance);
+    const next = gameReducer(firstDiscovered, { type: "PLAY_AGAIN" });
+    expect(next.recipe.id).toBe("margherita");
+    const secondResult = playFreeMargheritaToResult(70, next);
     const secondDiscovered = gameReducer(secondResult, { type: "REGISTER_TO_DEX" });
 
     expect(secondDiscovered.lastPitzCredit?.balanceBefore).toBe(firstBalance);
