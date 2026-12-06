@@ -63,26 +63,25 @@ describe("Inventory Screen (read-only stock view)", () => {
     expect(screen.getByRole("button", { name: /持っている材料/ })).toBeInTheDocument();
   });
 
-  it("opens the Inventory overlay from HOME without leaving HOME underneath", async () => {
+  it("opens the Inventory overlay over the Shop tab screen", async () => {
     const user = userEvent.setup();
     render(<App />);
     await openInventoryFromHome(user);
     const overlay = document.querySelector(".dex-overlay");
     expect(overlay).toBeInTheDocument();
     expect(overlay?.querySelector(".inventory-overlay__panel")).toBeInTheDocument();
-    expect(document.querySelector(".home-screen")).toBeInTheDocument();
+    expect(screen.getByTestId("shop-screen")).toBeInTheDocument();
   });
 
-  it("closes the Inventory overlay via 閉じる back to 仕入れ (one overlay at a time), and 仕入れ's 閉じる returns to a plain HOME", async () => {
+  it("closes the Inventory overlay via 閉じる back to 市場 screen, and the ホーム tab returns to HOME", async () => {
     const user = userEvent.setup();
     render(<App />);
     await openInventoryFromHome(user);
     expect(document.querySelectorAll(".dex-overlay")).toHaveLength(1);
     await user.click(within(document.querySelector(".dex-overlay")!).getByRole("button", { name: "閉じる" }));
-    expect(document.querySelectorAll(".dex-overlay")).toHaveLength(1);
-    expect(document.querySelector(".shop-overlay__panel")).toBeInTheDocument();
-    await user.click(within(document.querySelector(".dex-overlay")!).getByRole("button", { name: "閉じる" }));
     expect(document.querySelector(".dex-overlay")).not.toBeInTheDocument();
+    expect(document.querySelector(".shop-overlay__panel")).toBeInTheDocument();
+    await user.click(within(screen.getByTestId("home-tab-bar")).getByRole("button", { name: "ホーム" }));
     expect(document.querySelector(".home-screen")).toBeInTheDocument();
   });
 
@@ -124,12 +123,9 @@ describe("Inventory Screen (read-only stock view)", () => {
     render(<App />);
 
     await openShopFromHome(user);
-    const shop = document.querySelector<HTMLElement>(".dex-overlay")!;
+    const shop = screen.getByTestId("shop-screen");
     await user.click(within(shop).getByRole("button", { name: "補充する" }));
-    await user.click(within(shop).getByRole("button", { name: "閉じる" }));
-    expect(document.querySelector(".dex-overlay")).not.toBeInTheDocument();
-
-    await openInventoryFromHome(user);
+    await user.click(within(shop).getByRole("button", { name: /持っている材料/ }));
     const inventory = document.querySelector<HTMLElement>(".dex-overlay")!;
     const card = within(inventory).getByText("たまねぎ").closest(".inventory-card") as HTMLElement;
     // I4b-3 (REC-04): a refill adds one pack, 10 x k = 40 for onion (k = 4) -- 2 + 40 = 42.
@@ -155,12 +151,11 @@ describe("Inventory Screen (read-only stock view)", () => {
     expect(overlay.querySelector(".inventory-overlay__panel")).not.toBeInTheDocument();
   });
 
-  it("regression: Shop overlay still opens correctly from HOME after the Inventory wiring change", async () => {
+  it("regression: Shop screen still opens correctly from HOME after the Inventory wiring change", async () => {
     const user = userEvent.setup();
     render(<App />);
     await openShopFromHome(user);
-    const overlay = document.querySelector<HTMLElement>(".dex-overlay")!;
-    expect(overlay).toBeInTheDocument();
-    expect(overlay.querySelector(".shop-overlay__panel")).toBeInTheDocument();
+    expect(screen.getByTestId("shop-screen")).toBeInTheDocument();
+    expect(document.querySelector(".shop-overlay__panel")).toBeInTheDocument();
   });
 });

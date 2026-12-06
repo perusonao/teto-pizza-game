@@ -16,6 +16,7 @@ import type {
   MenuDevTargetView,
 } from "../state/menuDevTargetView";
 import { IngredientGlyph } from "./IngredientGlyph";
+import { ModalCloseButton } from "./ModalSheet";
 import { ResearchLabel } from "./ResearchLabel";
 import { RESEARCH_POINTS_COPY } from "./ResearchPointsNote";
 
@@ -254,6 +255,7 @@ export function ResearchTargetPicker({
     <div
       className="research-picker__backdrop"
       role="presentation"
+      data-modal-kind={mandatory ? "confirm" : "info"}
       onClick={handleBackdropClick}
     >
       <section
@@ -292,9 +294,7 @@ export function ResearchTargetPicker({
               ホームへ戻る
             </button>
           ) : (
-            <button type="button" className="research-picker__close" onClick={onClose}>
-              閉じる
-            </button>
+            onClose && <ModalCloseButton className="research-picker__close" onClick={onClose} />
           )}
         </div>
 

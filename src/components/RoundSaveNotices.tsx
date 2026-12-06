@@ -69,8 +69,8 @@ export function HeldJournalDiscardDialog({
   const [ticked, setTicked] = useState<Record<string, boolean>>({});
   const allTicked = copy.checks.every((c) => ticked[c.id] === true);
   return (
-    <div className="settings-reset-confirm" data-held-discard-dialog>
-      <div className="settings-reset-confirm__panel" role="alertdialog" aria-labelledby="held-discard-title" aria-describedby="held-discard-body">
+    <div className="settings-reset-confirm" data-held-discard-dialog data-modal-kind="confirm">
+      <div className="settings-reset-confirm__panel" role="alertdialog" aria-modal="true" aria-labelledby="held-discard-title" aria-describedby="held-discard-body">
         <h2 id="held-discard-title" className="settings-reset-confirm__title">
           {copy.title}
         </h2>

@@ -1,3 +1,6 @@
+import { isBackdropTap, useModalEscape } from "./modalDismiss";
+import { ModalCloseButton } from "./ModalSheet";
+
 interface MissionIntroOverlayProps {
   durationSeconds: number;
   onStart: () => void;
@@ -13,17 +16,22 @@ function formatDuration(durationSeconds: number): string {
   return durationSeconds % 60 === 0 ? `${durationSeconds / 60}分` : `${durationSeconds}秒`;
 }
 
-/** Mission entry explanation, shown before a Lunch Rush run starts (Phase 3C-4 section 3:
- *  a short explanation screen, not a big new Home screen). Deliberately minimal -- one
- *  headline, one line of instructions, one Start button, one way back out. */
+/** Mission entry explanation, shown before a Lunch Rush run starts (Phase 3C-4 section 3 +
+ *  Issue #1038 dismissible info modal: × button, backdrop tap, Escape key). */
 export function MissionIntroOverlay({ durationSeconds, onStart, onClose, onShowRanking }: MissionIntroOverlayProps) {
+  useModalEscape(onClose);
   const duration = formatDuration(durationSeconds);
   return (
-    <div className="mission-overlay mission-overlay--lunch">
-      <div className="mission-overlay__panel">
-        <button type="button" className="mission-overlay__close" onClick={onClose}>
-          閉じる
-        </button>
+    <div
+      className="mission-overlay mission-overlay--lunch"
+      data-modal-kind="info"
+      data-testid="lunch-rush-intro-overlay"
+      onClick={(event) => {
+        if (isBackdropTap(event)) onClose();
+      }}
+    >
+      <div className="mission-overlay__panel" role="dialog" aria-modal="true" aria-label="ランチラッシュ">
+        <ModalCloseButton className="mission-overlay__close" onClick={onClose} />
         <h2 className="mission-overlay__title">{"⏱"} ランチラッシュ</h2>
         <p className="mission-overlay__body">
           制限時間{duration}以内に

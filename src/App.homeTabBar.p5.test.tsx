@@ -72,27 +72,34 @@ describe("P5 HOME (shop model): what stays on HOME", () => {
 });
 
 describe("P5 HOME (shop model): every moved entry is reachable", () => {
-  it("通知 opens 更新情報", async () => {
+  it("通知 transitions to the 更新情報 tab screen", async () => {
     const user = userEvent.setup();
     render(<App />);
     await user.click(within(screen.getByTestId("home-tab-bar")).getByRole("button", { name: /通知/ }));
-    expect(screen.getByRole("dialog", { name: "更新情報" })).toBeInTheDocument();
+    expect(screen.getByTestId("changelog-screen")).toBeInTheDocument();
+    expect(document.querySelector(".dex-overlay")).toBeNull();
+    expect(within(screen.getByTestId("home-tab-bar")).getByRole("button", { name: /通知/ })).toHaveAttribute("aria-current", "page");
   });
 
-  it("設定 opens the settings", async () => {
+  it("設定 transitions to the settings tab screen", async () => {
     const user = userEvent.setup();
     render(<App />);
     await user.click(within(screen.getByTestId("home-tab-bar")).getByRole("button", { name: "設定" }));
+    expect(screen.getByTestId("settings-screen")).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: /設定/ })).toBeInTheDocument();
+    expect(within(screen.getByTestId("home-tab-bar")).getByRole("button", { name: "設定" })).toHaveAttribute("aria-current", "page");
   });
 
-  it("the 市場 tab and the 2x2 市場 open the same screen, titled 市場, with the owned materials inside", async () => {
+  it("the 市場 tab and the 2x2 市場 open the same tab screen, titled 市場, with the owned materials inside", async () => {
     const user = userEvent.setup();
     render(<App />);
     await user.click(within(screen.getByTestId("home-tab-bar")).getByRole("button", { name: "市場" }));
+    expect(screen.getByTestId("shop-screen")).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: /市場/ })).toBeInTheDocument();
-    await user.click(screen.getByRole("button", { name: "閉じる" }));
+    expect(document.querySelector(".dex-overlay")).toBeNull();
+    await user.click(within(screen.getByTestId("home-tab-bar")).getByRole("button", { name: "ホーム" }));
     await user.click(screen.getByTestId("home-action-shop"));
+    expect(screen.getByTestId("shop-screen")).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: /市場/ })).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: /持っている材料/ }));
     expect(document.querySelector(".inventory-overlay__panel")).toBeInTheDocument();

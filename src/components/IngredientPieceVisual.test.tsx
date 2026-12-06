@@ -912,6 +912,76 @@ describe("Topping Visuals 2.0 (#824 Cycle 14 tonno-e-cipolla): tuna flakes place
   });
 });
 
+describe("Topping Visuals 2.0 (#824 Cycle 15 genovese): cherry tomato halves placed drawing", () => {
+  const cherryTomato = () => {
+    const ingredient = getIngredient("cherry-tomato");
+    if (!ingredient) throw new Error("Missing cherry-tomato fixture");
+    return ingredient;
+  };
+
+  it("placed (default): cherry-tomato draws cherry-tomato-halves SVG (bake-aware); selection keeps the 🍅 emoji", () => {
+    const { container, rerender } = render(
+      <IngredientPieceVisual
+        ingredient={cherryTomato()}
+        bakeHeat={1}
+        style={{ filter: "brightness(0.97) saturate(1.04) sepia(0.08)" }}
+      />,
+    );
+    const piece = container.firstElementChild as HTMLElement;
+    expect(piece.className).toBe("ingredient-piece-visual__emoji");
+    const svg = piece.querySelector('svg[data-ingredient-visual="cherry-tomato-halves"]');
+    expect(svg).not.toBeNull();
+    expect(svg).toHaveAttribute("data-cherry-tomato-bake-state", "roasted");
+    expect(container.textContent).not.toContain("\u{1F345}");
+
+    rerender(<IngredientPieceVisual ingredient={cherryTomato()} surface="selection" />);
+    expect(container.querySelector(".ingredient-piece-visual__emoji")?.textContent).toBe("\u{1F345}");
+    expect(container.querySelector("svg")).toBeNull();
+  });
+
+  it("genovese toppings on PizzaStage render cherry-tomato-halves (raw -> roasted) while mozzarella keeps .pizza-cheese", () => {
+    const recipe = getRecipe("genovese");
+    if (!recipe) throw new Error("Missing genovese recipe fixture");
+    const pizza = {
+      ...createEmptyPizza(),
+      toppings: [
+        { id: "m1", ingredientId: "mozzarella", x: 33, y: 42 },
+        { id: "c1", ingredientId: "cherry-tomato", x: 48, y: 32 },
+      ],
+    };
+    const commonProps = {
+      pizza,
+      recipe,
+      interactive: false,
+      activeIngredient: cherryTomato(),
+      placement: null,
+      resultRevealed: false,
+      referenceModeEnabled: false,
+      resetToken: 0,
+      makingStepToken: 0,
+      makingStep: "TOPPING" as const,
+      showDoughShape: false,
+      onTap: () => {},
+      onDispenseProgress: () => {},
+      onDispenseCommit: () => {},
+      onDoughStretchProgress: () => {},
+      onDoughStretchCommit: () => {},
+      cutState: createCutState(),
+      onAddCutLine: () => {},
+    };
+    const { container, rerender } = render(<PizzaStage {...commonProps} bakeProgress={null} />);
+    expect(
+      container.querySelector('.pizza-topping--cherry-tomato svg[data-ingredient-visual="cherry-tomato-halves"]'),
+    ).toHaveAttribute("data-cherry-tomato-bake-state", "raw");
+    expect(container.querySelector(".pizza-cheese.pizza-cheese--mozzarella")).not.toBeNull();
+
+    rerender(<PizzaStage {...commonProps} bakeProgress={60} />);
+    expect(
+      container.querySelector('.pizza-topping--cherry-tomato svg[data-ingredient-visual="cherry-tomato-halves"]'),
+    ).toHaveAttribute("data-cherry-tomato-bake-state", "roasted");
+  });
+});
+
 
 
 
