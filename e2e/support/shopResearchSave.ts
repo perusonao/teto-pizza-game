@@ -11,6 +11,8 @@ export interface ShopSceneSaveExtras {
   extra?: Record<string, unknown>;
   /** Merged into the saved `shopProgress` (e.g. `researchPointsEarned`, `hintRevealsByRecipe`). */
   shopProgress?: Record<string, unknown>;
+  /** Other localStorage keys set beside the save (e.g. a dev opt-out). */
+  storage?: Record<string, string>;
 }
 
 /**
@@ -37,10 +39,11 @@ export function shopSceneSave(scene: ShopResearchScene, extras: ShopSceneSaveExt
 /** Opens the app (shop model, the default) on a scene's save. */
 export async function openShopScene(page: Page, scene: ShopResearchScene, extras: ShopSceneSaveExtras = {}): Promise<void> {
   await page.goto("icons/icon-16.png");
-  await page.evaluate(([key, value]) => {
+  await page.evaluate(([key, value, others]) => {
     localStorage.clear();
     localStorage.setItem(key, value);
-  }, [SHOP_SAVE_KEY, shopSceneSave(scene, extras)] as const);
+    for (const [k, v] of Object.entries(others)) localStorage.setItem(k, v);
+  }, [SHOP_SAVE_KEY, shopSceneSave(scene, extras), extras.storage ?? {}] as const);
   await page.goto("/");
   await page.waitForSelector(".app-frame");
 }
