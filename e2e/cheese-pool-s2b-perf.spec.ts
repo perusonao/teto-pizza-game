@@ -1,7 +1,6 @@
-import { legacyProgressionUrl } from "./support/legacyProgression";
 import { test, expect, type Page } from "@playwright/test";
 import { writeFileSync } from "node:fs";
-import { cutThreeLines, completeDoughStep, paintSauceRing, tapDoughPercent } from "./gestures";
+import { cutThreeLines, completeDoughStep, paintSauceRing, tapDoughPercent, startFreshMargherita } from "./gestures";
 
 /**
  * #421 S2-B performance capture (NOT a regression test): main-thread cost and frame times of the same Margherita round in M1 and the two Canvas
@@ -12,22 +11,8 @@ const MODES = ["m1", "c64", "c96"] as const;
 const REPS = Number(process.env.CHEESE_PERF_REPS ?? 3);
 
 async function prepareToBake(page: Page, mode: string) {
-  await page.addInitScript(() => {
-    localStorage.setItem("teto-pizza-save-v1", JSON.stringify({
-      schemaVersion: 1,
-      dex: [{ recipeId: "margherita", discovered: true, bestScore: 60, bestStars: 1, timesMade: 1 }],
-      pitzBalance: 0,
-      ownedIngredientIds: ["tomato-sauce", "mozzarella", "basil"],
-      missionBest: {},
-    }));
-  });
-  await page.goto(legacyProgressionUrl(`/?cheese=${mode}`));
-  await page.evaluate(() => localStorage.clear());
-  await page.reload();
-  await page.waitForSelector(".app-frame");
-  await page.getByRole("button", { name: /ピザを作る/ }).click();
-  await page.getByRole("button", { name: /マルゲリータ、/ }).click();
-  await page.getByRole("button", { name: /このピザを作る/ }).click();
+  // Phase 5 (Q11, Issue #901): margherita's order from the shop model's board (the legacy Pizza Select pick).
+  await startFreshMargherita(page, `?cheese=${mode}`);
   await completeDoughStep(page);
   await page.getByRole("button", { name: /次へ/ }).click();
   await page.getByRole("button", { name: /トマトソース/ }).click();
@@ -117,7 +102,7 @@ test.describe("S2-B perf capture", () => {
   test("cold generation in the browser (first pool of a seed: geometry + first render), 1x and 4x CPU throttle", async ({ page }) => {
     test.setTimeout(180_000);
     const cold: Record<string, unknown> = {};
-    await page.goto(legacyProgressionUrl("/"));
+    await page.goto("/");
     const cdp = await page.context().newCDPSession(page);
     for (const throttle of [1, 4]) {
       await cdp.send("Emulation.setCPUThrottlingRate", { rate: throttle });

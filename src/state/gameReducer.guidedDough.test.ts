@@ -1,20 +1,19 @@
-import "../test/legacyProgression";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 /**
  * P3-a1 (#577, Owner D5): a Guided round starts from the dough kind its RECIPE fixes. No shipped recipe sets `doughKind` (Pinsa is P3-b, HOLD), so
- * the recipe under test is a real one (`jamon-serrano-pizza`) given `doughKind` by this mock only -- the data files are untouched. What is pinned:
+ * the recipe under test is a real one (`funghi`) given `doughKind` by this mock only -- the data files are untouched. What is pinned:
  *  - SELECT_RECIPE / RETRY_SAME_RECIPE / RESET_PIZZA start (or restart) the pizza with `dough` set, through the real reducer;
  *  - the dough survives the whole round and the pending-round journal, and the pizza's identity axis reads it;
  *  - the chips never offer a choice in a Guided round and SELECT_DOUGH cannot change it;
  *  - every other round (a standard recipe, Free Cooking) is exactly the pizza it was before: no `dough` key.
  */
 const PINSA = "material-multigrain-long-ferment";
-const FIXED = "jamon-serrano-pizza";
+const FIXED = "funghi";
 
 vi.mock("../data/recipes", async (importOriginal) => {
   const actual = await importOriginal<typeof import("../data/recipes")>();
-  const patch = <R extends { id: string }>(r: R): R => (r.id === "jamon-serrano-pizza" ? { ...r, doughKind: "material-multigrain-long-ferment" } : r);
+  const patch = <R extends { id: string }>(r: R): R => (r.id === "funghi" ? { ...r, doughKind: "material-multigrain-long-ferment" } : r);
   return { ...actual, RECIPES: actual.RECIPES.map(patch), getRecipe: (id: string) => { const r = actual.getRecipe(id as never); return r ? patch(r) : r; } };
 });
 
@@ -26,6 +25,7 @@ import { doughSwitchOffered, startingPizzaFor } from "./doughSelection";
 import { buildPendingRound, pizzaFromJournal, readStoredPendingRound } from "./pendingRound";
 import { createInitialGameState, gameReducer, type GameState } from "./gameReducer";
 import { createGuidedInitialState } from "./testSupport/guidedRound";
+import { activeProgressionModel } from "../logic/progression/progressionModel";
 
 function setSearch(search: string): void {
   window.history.replaceState(null, "", `/${search}`);
@@ -34,7 +34,7 @@ function setSearch(search: string): void {
 beforeEach(() => setSearch(""));
 afterEach(() => setSearch(""));
 
-function guided(recipeId: "jamon-serrano-pizza" | "margherita"): GameState {
+function guided(recipeId: "funghi" | "margherita"): GameState {
   return gameReducer(createGuidedInitialState(recipeId), { type: "SELECT_RECIPE", recipeId, now: 0 });
 }
 
@@ -43,6 +43,14 @@ function freeCook(): GameState {
 }
 
 describe("the mock is the only source of the dough kind", () => {
+  // Phase 5 (Q11, Issue #901): the vehicle is an adopted stage-1 recipe, so that a guided round of it can start under the shop model
+  // (the legacy suite used jamon-serrano-pizza, which is outside the shop's 60-recipe menu). The dough kind comes from the mock alone.
+  it("the vehicle recipe is on the shop menu once it is developed (a guided round of it can start)", () => {
+    const state = createGuidedInitialState(FIXED);
+    expect(activeProgressionModel().isOnMenu(FIXED, state)).toBe(true);
+    expect(FIXED).not.toBe("margherita");
+  });
+
   it("the fixed recipe resolves to Pinsa; a standard recipe and the Free Cooking sentinel resolve to standard", () => {
     expect(resolveDoughKind(guided(FIXED).recipe)).toBe(PINSA);
     expect(resolveDoughKind(guided("margherita").recipe)).toBe("standard");

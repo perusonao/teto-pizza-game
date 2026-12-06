@@ -1,6 +1,6 @@
 import { test, expect, type Page } from "@playwright/test";
 import { bakeToTarget, completeDoughStep, cutThreeLines, paintSauceRing, tapDoughPercent } from "./gestures";
-import { legacyProgressionUrl } from "./support/legacyProgression";
+import { seedShopOrderSave, takeShopOrder } from "./support/orderBoard";
 
 /**
  * Topping Visuals 2.0 (Issue #824, breakfast-pizza / bacon): on breakfast-pizza, the bacon pieces the player places
@@ -12,40 +12,11 @@ import { legacyProgressionUrl } from "./support/legacyProgression";
 const BACON_EMOJI = "\u{1F953}";
 const EGG_EMOJI = "\u{1F95A}";
 
+/** Phase 5 (Q11, Issue #901): breakfast-pizza's order from the shop model's board (the legacy Pizza Select pick); the same menu and materials. */
 async function startBreakfastPizza(page: Page) {
-  const chain = [
-    "margherita",
-    "funghi",
-    "marinara",
-    "bismarck",
-    "genovese",
-    "quattro-formaggi",
-    "fugazza",
-    "salsiccia",
-    "pepperoni",
-    "napoletana",
-    "tonno-e-cipolla",
-    "pizza-bianca",
-    "breakfast-pizza",
-  ];
-  const save = {
-    schemaVersion: 2,
-    dex: chain.map((recipeId) => ({ recipeId, discovered: true, bestScore: 75, bestStars: 3, timesMade: 1 })),
-    pitzBalance: 500,
-    ownedIngredientIds: ["egg", "bacon"],
-    missionBest: {},
-    inventory: { egg: 99, bacon: 99 },
-    starterGrantClaimedRecipeIds: chain,
-  };
-  await page.addInitScript((raw) => localStorage.setItem("teto-pizza-save-v1", JSON.stringify(raw)), save);
-  await page.goto(legacyProgressionUrl("/"));
-  await page.waitForSelector(".app-frame");
-  await page.getByRole("button", { name: /ピザを作る/ }).click();
-  const card = page.getByRole("button", { name: /ブレックファストピザ、/ });
-  await card.scrollIntoViewIfNeeded();
-  await card.click();
-  await page.getByRole("button", { name: /このピザを作る/ }).click();
-  await page.waitForSelector(".pizza-stage");
+  await seedShopOrderSave(page, { discovered: ["breakfast-pizza"], materials: ["egg", "bacon"], board: ["breakfast-pizza"] });
+  await page.goto("/");
+  await takeShopOrder(page, "breakfast-pizza");
 }
 
 test.describe("Topping Visuals 2.0 (#824 breakfast-pizza): bacon placed drawing", () => {

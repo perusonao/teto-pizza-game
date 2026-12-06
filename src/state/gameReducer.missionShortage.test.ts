@@ -1,4 +1,5 @@
-import "../test/legacyProgression";
+// Phase 5 Q11 (Issue #901): the "H: nothing cookable" cases need a state the shop model cannot produce (its first menu is always on
+// the menu and cookable); they are kept, legacy-pinned, in ./gameReducer.missionShortage.legacy.test.ts.
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { createInitialGameState, gameReducer, type GameState } from "./gameReducer";
 import { getDexEntry, type DexState } from "./dex";
@@ -155,10 +156,6 @@ describe("Lunch Rush pool helpers", () => {
     expect(canStartLunchRush(s)).toBe(true);
   });
 
-  it("H: nothing cookable -> Lunch Rush cannot start", () => {
-    expect(canStartLunchRush(saveState(["bismarck"], { egg: 0 }))).toBe(false);
-    expect(canStartLunchRush(createInitialGameState())).toBe(false); // Dex 0
-  });
 });
 
 describe("BEGIN_PREPARE -- a short Lunch Rush order stays at ORDER", () => {
@@ -261,19 +258,6 @@ describe("MISSION_SKIP_ORDER", () => {
     }
   });
 
-  it("H: with nothing cookable left, only the SOLD OUT set changes -- no Free Cooking, no PREPARE", () => {
-    // Defensive: a cookable pool that empties between the draw and the skip (not reachable in
-    // play -- stock never changes at ORDER -- but the reducer must still stay closed).
-    const order = missionOrder(saveState(["bismarck", "genovese"], { egg: 0, pesto: 0 }), "bismarck");
-    const after = gameReducer(order, { type: "MISSION_SKIP_ORDER", recipeId: "bismarck" });
-    expect(after.phase).toBe("ORDER");
-    expect(after.recipe.id).toBe("bismarck");
-    expect(after.freeCook).toBe(false);
-    expect(after.isMissionRound).toBe(true);
-    expect(after.missionSoldOutRecipeIds).toEqual(["bismarck"]);
-    expectSameProgression(order, after);
-    expect(gameReducer(after, { type: "BEGIN_PREPARE" })).toBe(after);
-  });
 });
 
 describe("SOLD OUT is run-local", () => {
@@ -338,23 +322,7 @@ describe("D/H: stock used up during a run", () => {
     expect(cookableMissionRecipeIds(next)).toEqual(["margherita"]);
   });
 
-  it("H: serving the last cookable pizza keeps the round at RESULT (registered) -- no Free Cooking, no PREPARE", () => {
-    const order = missionOrder(saveState(["bismarck", "genovese"], { egg: 1, pesto: 0 }), "bismarck");
-    const served = serveCurrentOrder(order);
-    const next = gameReducer(served, { type: "MISSION_NEXT_ORDER" });
-    expect(next.phase).toBe("RESULT");
-    expect(next.recipe.id).toBe("bismarck");
-    expect(next.freeCook).toBe(false);
-    expect(next.isMissionRound).toBe(true);
-    expect(getDexEntry(next.dex, "bismarck")?.timesMade).toBe(1); // the served pizza registered once
-    expect(canStartLunchRush(next)).toBe(false);
-    expect(gameReducer(next, { type: "BEGIN_PREPARE" })).toBe(next);
-  });
 
-  it("H: a new run with nothing cookable is refused (state unchanged, never a Free Cooking round)", () => {
-    const none = saveState(["bismarck"], { egg: 0 });
-    expect(gameReducer(none, { type: "MISSION_RESET_ORDER" })).toBe(none);
-  });
 
   it("the normal draw may still land on a short order (H-R keeps shortages visible)", () => {
     vi.spyOn(Math, "random").mockReturnValue(0);

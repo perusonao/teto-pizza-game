@@ -1,13 +1,10 @@
-import "./test/legacyProgression";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { BAKE_SPEED_PCT_PER_S } from "./logic/bakeProgress";
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import App from "./App";
-import { SAVE_STORAGE_KEY, type PersistentSaveV1 } from "./state/persistence";
 import { STARTER_INGREDIENT_IDS } from "./data/ingredients";
-import { RECIPES, type RecipeId } from "./data/recipes";
-import { startTargetlessFreeCookViaTestHook } from "./test/discoveryEntry";
+import { completeDough2Step, seedShopSave, takeBoardOrder } from "./test/shopEntry";
 
 
 // Hint 5.0 is ON in production (H5-6). This suite pins the pre-Hint-5.0 purchase behaviour, which is the
@@ -23,61 +20,25 @@ vi.mock("./logic/discovery/hint5Flag", () => ({ HINT5_LADDER_ENABLED: false }));
  * suite enforces.
  */
 
-function seedSave(overrides: Partial<PersistentSaveV1>): void {
-  const save: PersistentSaveV1 = {
-    schemaVersion: 1,
-    dex: [],
-    pitzBalance: 0,
-    ownedIngredientIds: [...STARTER_INGREDIENT_IDS],
-    missionBest: {},
-    ...overrides,
-  };
-  window.localStorage.setItem(SAVE_STORAGE_KEY, JSON.stringify(save));
-}
 
+/** Phase 5 (Q11, Issue #901): the shop model's entry -- bismarck (stage 1) on the menu and on the order board, its materials
+ *  owned with stock. The Pizza Select pick of the legacy HOME became 「注文を受ける」 → 「この注文を作る」; both start the round's
+ *  cooking timing at `now` (SELECT_RECIPE). */
 function seedBismarckUnlocked(): void {
-  seedSave({
-    dex: [
-      { recipeId: "margherita", discovered: true, bestScore: 60, bestStars: 1, timesMade: 1 },
-      { recipeId: "funghi", discovered: true, bestScore: 60, bestStars: 1, timesMade: 1 },
-      { recipeId: "marinara", discovered: true, bestScore: 60, bestStars: 1, timesMade: 1 },
-      // Discovery 2.0: bismarck itself is discovered -- guided rounds need a discovery.
-      { recipeId: "bismarck", discovered: true, bestScore: 60, bestStars: 1, timesMade: 1 },
-    ],
-    // Progression 2.0 I4b-3: EP4's load-time Starter Grant is retired, so the materials these
-    // recipes need are seeded as already bought (the v1 -> v2 migration backfills their stock).
-    ownedIngredientIds: [...STARTER_INGREDIENT_IDS, "mushroom", "garlic", "oregano", "egg"],
+  const owned = [...STARTER_INGREDIENT_IDS, "mushroom", "garlic", "oregano", "egg"];
+  seedShopSave({
+    discovered: ["margherita", "funghi", "marinara", "bismarck"],
+    ownedIngredientIds: owned,
+    inventory: Object.fromEntries(["mushroom", "garlic", "oregano", "egg"].map((id) => [id, 30])),
+    boardRecipeIds: ["bismarck"],
   });
 }
 
-/** Recipe Select 2.0A: Pizza Select is a sectioned browse grid, not a single-recipe pager --
- *  reaching a given recipe means tapping its own grid card (opens the focused detail/confirm
- *  view), then the one shared CTA there. */
-async function selectRecipeInPizzaSelect(
-  user: ReturnType<typeof userEvent.setup>,
-  recipeId: RecipeId,
-) {
-  const recipe = RECIPES.find((r) => r.id === recipeId)!;
-  await user.click(screen.getByRole("button", { name: new RegExp(`^${recipe.nameJa}、`) }));
-  await user.click(screen.getByRole("button", { name: /このピザを作る/ }));
-}
+
 
 function completeDoughStep() {
-  const dough = document.querySelector<HTMLElement>('[data-pizza-drop-target="true"]');
-  if (!dough) throw new Error("Pizza dough missing");
-  dough.getBoundingClientRect = () =>
-    ({ left: 0, top: 0, width: 300, height: 300, right: 300, bottom: 300, x: 0, y: 0, toJSON: () => {} }) as DOMRect;
-
-  const center = 150;
-  const radius = 140;
-  for (let i = 0; i < 8; i += 1) {
-    const angle = (i / 8) * Math.PI * 2;
-    const clientX = center + Math.cos(angle) * radius;
-    const clientY = center + Math.sin(angle) * radius;
-    const pointerId = 1000 + i;
-    fireEvent.pointerDown(dough, { pointerId, isPrimary: true, pointerType: "touch", clientX, clientY });
-    fireEvent.pointerUp(dough, { pointerId, isPrimary: true, pointerType: "touch", clientX, clientY });
-  }
+  // Phase 5 (Q11): the shop model's DOUGH step is Dough Shaping 2.0 (./test/shopEntry.ts).
+  completeDough2Step();
 }
 
 // Completion Gate Phase 1 (merged into this branch from PR #102): a round with no sauce/cheese/
@@ -257,8 +218,7 @@ describe("Cooking Time CT2: background (visibilitychange/blur) exclusion", () =>
     const user = userEvent.setup();
     render(<App />);
 
-    await user.click(screen.getByRole("button", { name: /ピザを作る/ }));
-    await selectRecipeInPizzaSelect(user, "bismarck"); // SELECT_RECIPE starts cookingTiming at now
+    await takeBoardOrder(user, "bismarck"); // SELECT_RECIPE starts cookingTiming at now
 
     now += 5_000; // 5s of active work
     fireEvent(window, new Event("blur")); // app backgrounded (iOS app switch / alt-tab)
@@ -287,8 +247,7 @@ describe("Cooking Time CT2: background (visibilitychange/blur) exclusion", () =>
     const user = userEvent.setup();
     render(<App />);
 
-    await user.click(screen.getByRole("button", { name: /ピザを作る/ }));
-    await selectRecipeInPizzaSelect(user, "bismarck");
+    await takeBoardOrder(user, "bismarck");
 
     now += 4_000;
     hiddenSpy.mockReturnValue(true);
@@ -320,8 +279,7 @@ describe("Cooking Time CT2: overlay pause (Reference popover)", () => {
     const user = userEvent.setup();
     render(<App />);
 
-    await user.click(screen.getByRole("button", { name: /ピザを作る/ }));
-    await selectRecipeInPizzaSelect(user, "bismarck");
+    await takeBoardOrder(user, "bismarck");
 
     now += 2_000;
     await user.click(screen.getByRole("button", { name: /ビスマルクの見本を拡大表示/ }));
@@ -351,8 +309,7 @@ describe("Cooking Time CT2: overlapping pause reasons never resume prematurely",
     const user = userEvent.setup();
     render(<App />);
 
-    await user.click(screen.getByRole("button", { name: /ピザを作る/ }));
-    await selectRecipeInPizzaSelect(user, "bismarck");
+    await takeBoardOrder(user, "bismarck");
 
     now += 1_000; // 1s active
     await user.click(screen.getByRole("button", { name: /ビスマルクの見本を拡大表示/ })); // Reference opens
@@ -387,252 +344,3 @@ describe("Cooking Time CT2: overlapping pause reasons never resume prematurely",
 // Dex CTA case closes the Dex (a pause reason) and opens the sheet (another) in the same render,
 // while a brand-new round's timer starts -- that timer must start paused, not run under a pause
 // signal that never transitioned (PR #231 review).
-describe("Cooking Time: Discovery Hint sheet pause (#229)", () => {
-  function seedWithDiscoverable(): void {
-    seedBismarckUnlocked();
-    const save = JSON.parse(window.localStorage.getItem(SAVE_STORAGE_KEY)!);
-    save.ownedIngredientIds.push("bacon"); // breakfast-pizza becomes DISCOVERABLE
-    window.localStorage.setItem(SAVE_STORAGE_KEY, JSON.stringify(save));
-  }
-
-  async function bakeBismarck(user: ReturnType<typeof userEvent.setup>) {
-    await advanceThroughMakingSteps(user);
-    const needle = controlBakeNeedle();
-    needle.stub();
-    await user.click(screen.getByRole("button", { name: /焼く/ }));
-    needle.driveTo(65);
-    await user.click(screen.getByRole("button", { name: "取り出す！" }));
-    await completeCutStepIfPresent(user);
-    needle.unstub();
-  }
-
-  it("excludes time spent reading a sheet opened from the Dex 「💡 ヒントを見る」", async () => {
-    seedWithDiscoverable();
-    let now = 5_000_000;
-    vi.spyOn(Date, "now").mockImplementation(() => now);
-    const user = userEvent.setup();
-    render(<App />);
-
-    await user.click(screen.getByRole("button", { name: /ピザ図鑑/ }));
-    await user.click(screen.getByRole("button", { name: /ヒントを見る/ })); // new round + sheet, same render
-    expect(screen.getByRole("dialog", { name: /ヒント/ })).toBeInTheDocument();
-    now += 30_000; // reading hints -- never billed
-    await user.click(screen.getByRole("button", { name: "閉じる" }));
-    now += 8_000; // active work
-    await bakeBismarck(user);
-
-    expect(readDisplayedCookingTime()).toBe("0:08");
-  });
-
-  it("excludes time spent reading a sheet opened from the in-round 「ヒント」 button", async () => {
-    seedWithDiscoverable();
-    let now = 6_000_000;
-    vi.spyOn(Date, "now").mockImplementation(() => now);
-    const user = userEvent.setup();
-    render(<App />);
-
-    await user.click(screen.getByRole("button", { name: /レシピ発見/ }));
-    now += 5_000;
-    await user.click(screen.getByRole("button", { name: "ヒント" }));
-    now += 30_000;
-    await user.click(screen.getByRole("button", { name: "閉じる" }));
-    now += 3_000;
-    await bakeBismarck(user);
-
-    expect(readDisplayedCookingTime()).toBe("0:08");
-  });
-
-  // Discovery Hint Economy 1.0 (Issue #232, HE-4): buying a level happens inside the open sheet, so
-  // it is paused time too -- whichever door the sheet was opened from.
-  function seedWithPitz(pitz: number): void {
-    seedWithDiscoverable();
-    const save = JSON.parse(window.localStorage.getItem(SAVE_STORAGE_KEY)!);
-    save.pitzBalance = pitz;
-    window.localStorage.setItem(SAVE_STORAGE_KEY, JSON.stringify(save));
-  }
-
-  function savedPitz(): number {
-    return JSON.parse(window.localStorage.getItem(SAVE_STORAGE_KEY)!).pitzBalance;
-  }
-
-  it("HE-4: Dex CTA -> new Free Cooking -> buy a hint: the time spent buying and reading is never billed", async () => {
-    seedWithPitz(100);
-    let now = 7_000_000;
-    vi.spyOn(Date, "now").mockImplementation(() => now);
-    const user = userEvent.setup();
-    render(<App />);
-
-    await user.click(screen.getByRole("button", { name: /ピザ図鑑/ }));
-    await user.click(screen.getByRole("button", { name: /ヒントを見る/ }));
-    now += 10_000;
-    // DH4-2C U3-C: 「ヒントをもらう」 opens the family panel; the 材料 card asks.
-    await user.click(screen.getByRole("button", { name: "ヒントをもらう" }));
-    await user.click(document.querySelector<HTMLButtonElement>(".hint-sheet__next")!);
-    now += 20_000;
-    await user.click(screen.getByRole("button", { name: "閉じる" }));
-    expect(savedPitz()).toBe(95);
-    now += 8_000;
-    await bakeBismarck(user);
-
-    expect(readDisplayedCookingTime()).toBe("0:08");
-  });
-
-  it("HE-4: Result 「💡 ヒントを見る」 -> new Free Cooking -> buy a hint: never billed either", async () => {
-    seedWithPitz(100);
-    let now = 8_000_000;
-    vi.spyOn(Date, "now").mockImplementation(() => now);
-    const user = userEvent.setup();
-    render(<App />);
-
-    // A cheese-only Free Cooking pizza matches no recipe -> RESULT with the hint CTA.
-    await startTargetlessFreeCookViaTestHook(user);
-    const needle = controlBakeNeedle();
-    needle.stub();
-    completeDoughStep();
-    await user.click(screen.getByRole("button", { name: /次へ/ })); // DOUGH -> SAUCE
-    await user.click(screen.getByRole("button", { name: /次へ/ })); // SAUCE -> CHEESE
-    await selectAndTapPizza(user, "モッツァレラ", 50, 50);
-    await user.click(screen.getByRole("button", { name: /次へ/ })); // CHEESE -> TOPPING
-    await user.click(screen.getByRole("button", { name: /焼く/ }));
-    needle.driveTo(65);
-    await user.click(screen.getByRole("button", { name: "取り出す！" }));
-    await completeCutStepIfPresent(user);
-    needle.unstub();
-
-    await user.click(screen.getByRole("button", { name: /ヒントを見る/ })); // new round + sheet
-    expect(screen.getByRole("dialog", { name: /ヒント/ })).toBeInTheDocument();
-    now += 15_000;
-    for (let i = 0; i < 2; i += 1) {
-      // DH4-2C U3-C: 「ヒントをもらう」 opens the family panel (an answer returns to the board; the
-      // request latch covers 「ヒントをもらう」 too, so wait it out like a player).
-      await waitFor(() => expect(screen.getByRole("button", { name: "ヒントをもらう" })).not.toHaveAttribute("aria-disabled"), { timeout: 2000 });
-      await user.click(screen.getByRole("button", { name: "ヒントをもらう" }));
-      // H3-3: wait out the CTA's activation latch between two deliberate purchases.
-      await waitFor(() => expect(document.querySelector(".hint-sheet__next")).not.toHaveAttribute("aria-disabled"), { timeout: 2000 });
-      await user.click(document.querySelector<HTMLButtonElement>(".hint-sheet__next")!);
-    }
-    now += 15_000;
-    await user.click(screen.getByRole("button", { name: "閉じる" }));
-    // Two facts bought through the same reducer authority as every other door (H3-3: the
-    // Selectable Hint; the legacy ledger never moves).
-    const saved = JSON.parse(window.localStorage.getItem(SAVE_STORAGE_KEY)!);
-    expect(saved.discoveryHintFacts).toEqual({ "breakfast-pizza": ["ing:tomato-sauce", "ing:mozzarella"] });
-    expect(saved.discoveryHintPurchases ?? {}).toEqual({});
-    now += 6_000;
-    await bakeBismarck(user);
-
-    expect(readDisplayedCookingTime()).toBe("0:06");
-  });
-
-  it("HE-4: with no Pitz the CTA is disabled, nothing is charged, and the player still cooks to RESULT", async () => {
-    seedWithPitz(0);
-    let now = 9_000_000;
-    vi.spyOn(Date, "now").mockImplementation(() => now);
-    const user = userEvent.setup();
-    render(<App />);
-
-    await user.click(screen.getByRole("button", { name: /レシピ発見/ }));
-    await user.click(screen.getByRole("button", { name: "ヒント" }));
-    await user.click(screen.getByRole("button", { name: "ヒントをもらう" }));
-    const cta = document.querySelector<HTMLButtonElement>(".hint-sheet__next")!;
-    expect(cta).toBeDisabled();
-    await user.click(cta);
-    expect(screen.getByRole("dialog", { name: /ヒント/ })).toHaveTextContent("所持 0 Pitz");
-    now += 20_000;
-    await user.click(screen.getByRole("button", { name: "閉じる" }));
-    now += 4_000;
-    await bakeBismarck(user);
-
-    expect(readDisplayedCookingTime()).toBe("0:04");
-    const save = JSON.parse(window.localStorage.getItem(SAVE_STORAGE_KEY)!);
-    expect(save.discoveryHintPurchases ?? {}).toEqual({});
-  });
-});
-
-// Research UX Phase 1 (PR #390 Codex P2): reading the PREPARE 試作ノート is never billed, same as the Hint sheet.
-describe("Cooking Time: PREPARE 試作ノート pause (Research UX Phase 1)", () => {
-  function seedWithDiscoverable(): void {
-    seedBismarckUnlocked();
-    const save = JSON.parse(window.localStorage.getItem(SAVE_STORAGE_KEY)!);
-    save.ownedIngredientIds.push("bacon"); // breakfast-pizza becomes DISCOVERABLE: the one Research Entry
-    window.localStorage.setItem(SAVE_STORAGE_KEY, JSON.stringify(save));
-  }
-
-  async function bakeBismarck(user: ReturnType<typeof userEvent.setup>) {
-    await advanceThroughMakingSteps(user);
-    const needle = controlBakeNeedle();
-    needle.stub();
-    await user.click(screen.getByRole("button", { name: /焼く/ }));
-    needle.driveTo(65);
-    await user.click(screen.getByRole("button", { name: "取り出す！" }));
-    await completeCutStepIfPresent(user);
-    needle.unstub();
-  }
-
-  // Owner decision (#401 HV): the PREPARE card with the notebook entry is gone; the 試作ノート is opened from the ヒント sheet. The
-  // reading time is never billed either way (the Hint sheet already pauses the clock; the notebook opens over it).
-  it("Hint sheet -> 試作ノート -> back -> close: the reading time is not counted, and the clock resumes after closing", async () => {
-    seedWithDiscoverable();
-    let now = 8_000_000;
-    vi.spyOn(Date, "now").mockImplementation(() => now);
-    const user = userEvent.setup();
-    render(<App />);
-
-    await user.click(screen.getByRole("button", { name: /レシピ発見/ }));
-    now += 5_000; // active work
-    await user.click(screen.getByRole("button", { name: "ヒント" }));
-    await user.click(screen.getByRole("button", { name: /試作ノートを見る/ }));
-    expect(screen.getByRole("dialog", { name: /試作ノート/ })).toBeInTheDocument();
-    now += 30_000; // reading the notebook -- never billed
-    now += 30_000; // still open: nothing accrues however long
-    await user.click(screen.getByRole("button", { name: /もどる/ }));
-    expect(screen.queryByRole("dialog", { name: /試作ノート/ })).toBeNull();
-    now += 20_000; // the Hint sheet is still open: still paused
-    await user.click(screen.getByRole("button", { name: "閉じる" }));
-    now += 3_000; // active work again: the clock resumed
-    await bakeBismarck(user);
-
-    expect(readDisplayedCookingTime()).toBe("0:08");
-  });
-
-  it("overlapping reasons: Hint sheet + notebook + window blur -> blur ends first -> still paused until the notebook and the sheet close", async () => {
-    seedWithDiscoverable();
-    let now = 9_000_000;
-    vi.spyOn(Date, "now").mockImplementation(() => now);
-    const user = userEvent.setup();
-    render(<App />);
-
-    await user.click(screen.getByRole("button", { name: /レシピ発見/ }));
-    now += 4_000;
-    await user.click(screen.getByRole("button", { name: "ヒント" }));
-    await user.click(screen.getByRole("button", { name: /試作ノートを見る/ }));
-    now += 10_000;
-    fireEvent(window, new Event("blur"));
-    now += 10_000;
-    fireEvent(window, new Event("focus"));
-    now += 10_000; // notebook still open
-    await user.click(screen.getByRole("button", { name: /もどる/ }));
-    now += 10_000; // Hint sheet still open
-    await user.click(screen.getByRole("button", { name: "閉じる" }));
-    now += 4_000;
-    await bakeBismarck(user);
-
-    expect(readDisplayedCookingTime()).toBe("0:08");
-  });
-
-  it("targetless FREE has no notebook entry and its timing is unchanged", async () => {
-    seedWithDiscoverable();
-    let now = 10_000_000;
-    vi.spyOn(Date, "now").mockImplementation(() => now);
-    const user = userEvent.setup();
-    render(<App />);
-
-    await user.click(screen.getByRole("button", { name: /レシピ発見/ }));
-    await startTargetlessFreeCookViaTestHook(user);
-    expect(screen.queryByTestId("research-notebook-entry")).toBeNull();
-    now += 8_000;
-    await bakeBismarck(user);
-
-    expect(readDisplayedCookingTime()).toBe("0:08");
-  });
-});

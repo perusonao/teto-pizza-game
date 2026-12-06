@@ -1,4 +1,3 @@
-import "../test/legacyProgression";
 import "@testing-library/jest-dom/vitest";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
@@ -110,7 +109,8 @@ describe("ResultPanel in a free-cook round", () => {
     // W1-d: stamp and name are separate runs inside the one banner (same text content).
     const banners = document.querySelectorAll(".discovered-banner--new-pizza");
     expect(banners).toHaveLength(1);
-    expect(banners[0]).toHaveTextContent("NEW PIZZA! ✨ マルゲリータを発見しました！");
+    // Phase 5 (Q11, Issue #901): the shop model's discovery is a new menu (development).
+    expect(banners[0]).toHaveTextContent("NEW MENU! ✨ マルゲリータを新メニューとして開発しました！");
   });
 
   it("KNOWN: names the recipe as already discovered, with no discovery banner", () => {
@@ -121,8 +121,10 @@ describe("ResultPanel in a free-cook round", () => {
         discovery={{ kind: "ALREADY_DISCOVERED", recipeId: "margherita", targetId: "shipped:margherita" }}
       />,
     );
-    expect(screen.getByText(/マルゲリータができた！（発見済み）/)).toBeInTheDocument();
-    expect(screen.queryByText(/を発見しました/)).not.toBeInTheDocument();
+    // Phase 5 (Q11): the shop's wording for a recipe already on the menu; still no discovery banner.
+    expect(screen.getByText(/マルゲリータができた！（メニューにあります）/)).toBeInTheDocument();
+    expect(screen.queryByText(/を新メニューとして開発しました|を発見しました/)).not.toBeInTheDocument();
+    expect(document.querySelector(".discovered-banner--new-pizza")).toBeNull();
   });
 
   it("ORIGINAL: a completed, non-failure card with the ingredients used and free-cook CTAs", () => {
@@ -162,14 +164,18 @@ describe("ResultPanel in a free-cook round", () => {
   it("recipe-guided rounds keep their original CTA copy", () => {
     render(<ResultPanel {...resultProps()} freeCook={false} score={SCORE} />);
     expect(screen.getByRole("button", { name: "もう一度つくる" })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "別のピザを作る" })).toBeInTheDocument();
+    // Phase 5 (Q11): under the shop model back-to-select is practice.
+    expect(screen.getByRole("button", { name: /ほかのピザを練習/ })).toBeInTheDocument();
   });
 });
 
 describe("HOME free-cook entry", () => {
-  it("レシピ発見 starts free cooking without going through recipe selection", () => {
+  // Phase 5 (Q11, Issue #901): the shop HOME (production passes `onTakeOrder` under the shop model); the free-cook entry is
+  // 「メニュー開発」 (the legacy 「レシピ発見」).
+  it("メニュー開発 starts free cooking without going through recipe selection or an order", () => {
     const onStartFreeCook = vi.fn();
     const onStartFreePlay = vi.fn();
+    const onTakeOrder = vi.fn();
     render(
       <HomeScreen
         pitzBalance={0}
@@ -184,16 +190,19 @@ describe("HOME free-cook entry", () => {
         onOpenInventory={() => {}}
         onOpenSettings={() => {}}
         onOpenRanking={() => {}}
+        onTakeOrder={onTakeOrder}
       />,
     );
-    fireEvent.click(screen.getByRole("button", { name: /レシピ発見/ }));
+    expect(screen.queryByRole("button", { name: /レシピ発見/ })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: /メニュー開発/ }));
     expect(onStartFreeCook).toHaveBeenCalledTimes(1);
     expect(onStartFreePlay).not.toHaveBeenCalled();
-    // PR #197 review: DOM (focus / reading) order equals the visual rows -- the full-width
-    // フリークッキング row is last, with no CSS `order` reshuffling.
-    const ctaLabels = Array.from(document.querySelectorAll(".home-cta-row button")).map((b) =>
+    expect(onTakeOrder).not.toHaveBeenCalled();
+    // PR #197 review: DOM (focus / reading) order equals the visual order. Phase 5 (Q11): the shop HOME's actions -- the order
+    // entry first, then development, the market and Lunch Rush.
+    const ctaLabels = Array.from(document.querySelectorAll("button[class*='home-action--']")).map((b) =>
       b.textContent?.replace(/^\S+\s*/, ""),
     );
-    expect(ctaLabels).toEqual(["ピザを作る", "ランチラッシュ", "レシピ発見"]);
+    expect(ctaLabels).toEqual(["注文を受ける", "メニュー開発", "市場", "ランチラッシュ"]);
   });
 });

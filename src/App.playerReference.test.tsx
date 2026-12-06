@@ -1,11 +1,10 @@
-import "./test/legacyProgression";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import App from "./App";
-import { SAVE_STORAGE_KEY, type PersistentSaveV1 } from "./state/persistence";
 import { STARTER_INGREDIENT_IDS } from "./data/ingredients";
-import { RECIPES, type RecipeId } from "./data/recipes";
+import type { RecipeId } from "./data/recipes";
+import { completeDough2Step, seedShopSave, takeBoardOrder } from "./test/shopEntry";
 
 /**
  * Issue #47 Slice B (Findings F/H) integration coverage: the persistent mini Reference
@@ -35,64 +34,23 @@ afterEach(() => {
   window.localStorage.clear();
 });
 
-/** Economy & Progression 1.0 EP1: bismarck needs margherita->funghi->marinara discovered
- *  first (the Chapter 1 recipe-unlock chain, src/state/progression.ts's `recipeUnlocked`).
- *  Pre-seeds that chain into localStorage so bismarck shows up as an unlocked, NEW Pizza
- *  Select card -- unaffected for the Margherita-only flows in this file, which never call it. */
-function seedBismarckUnlocked(): void {
-  const save: PersistentSaveV1 = {
-    schemaVersion: 1,
-    dex: [
-      { recipeId: "margherita", discovered: true, bestScore: 60, bestStars: 1, timesMade: 1 },
-      { recipeId: "funghi", discovered: true, bestScore: 60, bestStars: 1, timesMade: 1 },
-      { recipeId: "marinara", discovered: true, bestScore: 60, bestStars: 1, timesMade: 1 },
-      // Discovery 2.0: bismarck itself is discovered -- guided rounds need a discovery.
-      { recipeId: "bismarck", discovered: true, bestScore: 60, bestStars: 1, timesMade: 1 },
-    ],
-    pitzBalance: 0,
-    // Progression 2.0 I4b-3: EP4's load-time Starter Grant is retired, so the materials these
-    // recipes need are seeded as already bought (the v1 -> v2 migration backfills their stock).
-    ownedIngredientIds: [...STARTER_INGREDIENT_IDS, "mushroom", "garlic", "oregano", "egg"],
-    missionBest: {},
-  };
-  window.localStorage.setItem(SAVE_STORAGE_KEY, JSON.stringify(save));
-}
-
-/** Recipe Select 2.0A: Pizza Select is a sectioned browse grid, not a single-recipe pager --
- *  reaching a given recipe means tapping its own grid card (opens the focused detail/confirm
- *  view), then the one shared CTA there. */
-async function selectRecipeInPizzaSelect(
-  user: ReturnType<typeof userEvent.setup>,
-  recipeId: RecipeId,
-) {
-  const recipe = RECIPES.find((r) => r.id === recipeId)!;
-  await user.click(screen.getByRole("button", { name: new RegExp(`^${recipe.nameJa}、`) }));
-  await user.click(screen.getByRole("button", { name: /このピザを作る/ }));
-}
-
-/** Discovery 2.0 (W1-a2): a guided round starts only from a DISCOVERED, cookable recipe, so
- *  margherita itself is seeded as discovered. This suite tests PREPARE mechanics, not
- *  onboarding. */
-function seedGuidedSelectUnlocked(): void {
-  const save: PersistentSaveV1 = {
-    schemaVersion: 1,
-    dex: [{ recipeId: "margherita", discovered: true, bestScore: 60, bestStars: 1, timesMade: 1 }],
-    pitzBalance: 0,
-    ownedIngredientIds: [...STARTER_INGREDIENT_IDS],
-    missionBest: {},
-  };
-  window.localStorage.setItem(SAVE_STORAGE_KEY, JSON.stringify(save));
+/** Phase 5 (Q11, Issue #901): the shop model's entry. Bismarck and margherita are on the menu (stage 1) and on the order board,
+ *  their materials owned with stock; a round starts from HOME 「注文を受ける」 → the recipe's 「この注文を作る」 (the legacy
+ *  HOME's Pizza Select pick). What this suite pins -- the Reference during PREPARE -- is unchanged. */
+function seedShopMenu(): void {
+  const finite = ["mushroom", "garlic", "oregano", "egg"];
+  seedShopSave({
+    discovered: ["margherita", "funghi", "marinara", "bismarck"],
+    ownedIngredientIds: [...STARTER_INGREDIENT_IDS, ...finite],
+    inventory: Object.fromEntries(finite.map((id) => [id, 30])),
+    boardRecipeIds: ["bismarck", "margherita"],
+  });
 }
 
 async function enterMakingWith(user: ReturnType<typeof userEvent.setup>, recipeId: RecipeId) {
-  if (recipeId === "bismarck") {
-    seedBismarckUnlocked();
-  } else {
-    seedGuidedSelectUnlocked();
-  }
+  seedShopMenu();
   render(<App />);
-  await user.click(screen.getByRole("button", { name: /ピザを作る/ }));
-  await selectRecipeInPizzaSelect(user, recipeId);
+  await takeBoardOrder(user, recipeId);
 }
 
 /** Issue #33 D1: a fresh round now starts at DOUGH, whose own "次へ" stays disabled until the
@@ -100,21 +58,8 @@ async function enterMakingWith(user: ReturnType<typeof userEvent.setup>, recipeI
  *  clear it (a stretch applies on pointerdown itself -- see PizzaStage's own DOUGH gesture
  *  branch -- so a tap at each of the 8 control-point angles is enough, no drag needed). */
 function completeDoughStep() {
-  const dough = document.querySelector<HTMLElement>('[data-pizza-drop-target="true"]');
-  if (!dough) throw new Error("Pizza dough missing");
-  dough.getBoundingClientRect = () =>
-    ({ left: 0, top: 0, width: 300, height: 300, right: 300, bottom: 300, x: 0, y: 0, toJSON: () => {} }) as DOMRect;
-
-  const center = 150; // 50% of a 300px box
-  const radius = 140; // safely inside DOUGH_RADIUS (48%) to avoid float rounding at the rim
-  for (let i = 0; i < 8; i += 1) {
-    const angle = (i / 8) * Math.PI * 2;
-    const clientX = center + Math.cos(angle) * radius;
-    const clientY = center + Math.sin(angle) * radius;
-    const pointerId = 1000 + i;
-    fireEvent.pointerDown(dough, { pointerId, isPrimary: true, pointerType: "touch", clientX, clientY });
-    fireEvent.pointerUp(dough, { pointerId, isPrimary: true, pointerType: "touch", clientX, clientY });
-  }
+  // Phase 5 (Q11): the shop model's DOUGH step is Dough Shaping 2.0 (./test/shopEntry.ts).
+  completeDough2Step();
 }
 
 // Pizza Cutting 1.0 Phase 4B: bismarck is now CUT-eligible (../data/cookingProfiles.ts), so
@@ -224,7 +169,8 @@ describe("Mini Reference (Bismarck, B2 PART C2 -- also a Scoring 2.0 fixture rec
     await user.click(screen.getByRole("button", { name: "取り出す！" }));
     await completeCutStepIfPresent(user);
 
-    await user.click(screen.getByRole("button", { name: "もう一度つくる" }));
+    // Phase 5 (Q11): after an order the shop RESULT offers RETRY_SAME_RECIPE as 「🔁 同じピザを練習」 (a practice round).
+    await user.click(screen.getByRole("button", { name: /同じピザを練習/ }));
 
     expect(document.querySelector(".order-card")).toHaveTextContent("ビスマルク");
     expect(
@@ -242,11 +188,8 @@ describe("Selecting a different recipe updates the reference", () => {
     ).toBeInTheDocument();
 
     await user.click(screen.getByRole("button", { name: /ホーム/ }));
-    await user.click(screen.getByRole("button", { name: /ピザを作る/ }));
-    // The pre-seeded Chapter 1 chain (bismarck's own unlock prerequisite) already discovered
-    // margherita too, so its grid card now reads COMPLETED, not NEW -- `selectRecipeInPizzaSelect`
-    // matches by name prefix only, so this holds regardless of card state.
-    await selectRecipeInPizzaSelect(user, "margherita");
+    // Phase 5 (Q11): the other recipe is the board's margherita order.
+    await takeBoardOrder(user, "margherita");
 
     expect(
       screen.queryByRole("button", { name: /ビスマルクの見本を拡大表示/ }),

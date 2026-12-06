@@ -1,8 +1,8 @@
-import "../test/legacyProgression";
 import { describe, expect, it } from "vitest";
 import { applyStarterGrants, STARTER_STOCK_PLAYS_CHAPTER_1 } from "./starterStock";
 import { registerScoreToDex, EMPTY_DEX, type DexState } from "./dex";
-import { getIngredient, STARTER_INGREDIENT_IDS } from "../data/ingredients";
+import { getIngredient, INGREDIENTS, STARTER_INGREDIENT_IDS } from "../data/ingredients";
+import { activeProgressionModel } from "../logic/progression/progressionModel";
 import { hasStock, remainingStock, EMPTY_INVENTORY, type InventoryState } from "./inventory";
 import { createInitialGameState, gameReducer, type GameState } from "./gameReducer";
 import type { QualityStars } from "../logic/scoring";
@@ -628,14 +628,20 @@ describe("Starter Grant integration via the reducer (REGISTER_TO_DEX / MISSION_N
   // Progression 2.0 W1 Integration I4b-3 (REC-04 OD-REC04-2): EP4 is retired. `applyStarterGrants`
   // stays as a pure module (covered above) but no runtime path calls it: a discovery unlocks the
   // next Discovery Ladder material for the Shop at stock 0 instead of granting free stock.
-  it("FREE: REGISTER_TO_DEX grants nothing -- margherita's discovery unlocks egg for the Shop at stock 0", () => {
-    const discovered = gameReducer(playMargheritaToResult(), { type: "REGISTER_TO_DEX" });
+  // Phase 5 (Q11, Issue #901): under the shop model the unlock is every finite material reached at the reputation stage (read from
+  // the model), not the ladder's next one (egg); still at stock 0 and never granted.
+  it("FREE: REGISTER_TO_DEX grants nothing -- margherita's registration unlocks the stage's materials for the Shop at stock 0", () => {
+    const result = playMargheritaToResult();
+    const discovered = gameReducer(result, { type: "REGISTER_TO_DEX" });
     expect(discovered.phase).toBe("DISCOVERED");
     expect(discovered.starterGrantClaimedRecipeIds).toEqual([]);
     expect(discovered.inventory).toEqual({});
     expect(discovered.ownedIngredientIds).toEqual(STARTER_INGREDIENT_IDS);
-    expect(discovered.unlockedForShopIngredientIds).toEqual(["egg"]);
-    expect(discovered.lastMaterialUnlockNotice?.ingredientIds).toEqual(["egg"]);
+    const model = activeProgressionModel();
+    const stage = INGREDIENTS.filter((i) => !!i.unlockCondition && model.isMaterialReached(i.id, result)).map((i) => i.id).sort();
+    expect(stage).toContain("egg");
+    expect([...discovered.unlockedForShopIngredientIds].sort()).toEqual(stage);
+    expect([...(discovered.lastMaterialUnlockNotice?.ingredientIds ?? [])].sort()).toEqual(stage);
   });
 
   it("Lunch Rush: MISSION_NEXT_ORDER grants nothing either", () => {

@@ -1,4 +1,3 @@
-import "../test/legacyProgression";
 import "@testing-library/jest-dom/vitest";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
@@ -126,20 +125,21 @@ describe("ResultPanel", () => {
 
   it("shows the discovery banner when justDiscovered, not the BEST banner", () => {
     render(<ResultPanel {...baseProps()} justDiscovered justGotNewBest={false} />);
-    expect(screen.getByText(/を発見しました/)).toBeInTheDocument();
+    // Phase 5 (Q11, Issue #901): the shop model's discovery is a new menu (development), named as such.
+    expect(screen.getByText(/を新メニューとして開発しました/)).toBeInTheDocument();
     expect(screen.queryByText(/NEW BEST!/)).not.toBeInTheDocument();
   });
 
   it("shows the NEW BEST banner when justGotNewBest and not a first discovery", () => {
     render(<ResultPanel {...baseProps()} justDiscovered={false} justGotNewBest />);
     expect(screen.getByText(/NEW BEST!/)).toBeInTheDocument();
-    expect(screen.queryByText(/を発見しました/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/を新メニューとして開発しました|を発見しました/)).not.toBeInTheDocument(); // Phase 5 (Q11): the shop copy too
   });
 
   it("shows neither banner on an ordinary repeat play", () => {
     render(<ResultPanel {...baseProps()} justDiscovered={false} justGotNewBest={false} />);
     expect(screen.queryByText(/NEW BEST!/)).not.toBeInTheDocument();
-    expect(screen.queryByText(/を発見しました/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/を新メニューとして開発しました|を発見しました/)).not.toBeInTheDocument(); // Phase 5 (Q11): the shop copy too
   });
 
   it("renders the Pitz credit summary when provided", () => {
@@ -521,7 +521,8 @@ describe("ResultPanel", () => {
     );
     fireEvent.click(screen.getByRole("button", { name: "もう一度つくる" }));
     expect(onRetrySameRecipe).toHaveBeenCalledTimes(1);
-    fireEvent.click(screen.getByRole("button", { name: "別のピザを作る" }));
+    // Phase 5 (Q11, Issue #901): under the shop model back-to-select is practice (「📋 ほかのピザを練習」).
+    fireEvent.click(screen.getByRole("button", { name: /ほかのピザを練習/ }));
     expect(onBackToPizzaSelect).toHaveBeenCalledTimes(1);
   });
 
@@ -586,7 +587,8 @@ describe("ResultPanel", () => {
     );
     fireEvent.click(screen.getByRole("button", { name: "もう一度つくる" }));
     expect(onRetrySameRecipe).toHaveBeenCalledTimes(1);
-    fireEvent.click(screen.getByRole("button", { name: "別のピザを作る" }));
+    // Phase 5 (Q11, Issue #901): under the shop model back-to-select is practice (「📋 ほかのピザを練習」).
+    fireEvent.click(screen.getByRole("button", { name: /ほかのピザを練習/ }));
     expect(onBackToPizzaSelect).toHaveBeenCalledTimes(1);
   });
 });
@@ -679,14 +681,14 @@ describe("W1-d: Discovery Result hierarchy", () => {
     ].map(pos);
     expect(order.every((p) => p >= 0)).toBe(true);
     expect([...order].sort((a, b) => a - b)).toEqual(order);
-    expect(document.querySelector(".discovered-banner--new-pizza")).toHaveTextContent("NEW PIZZA! ✨ ビスマルクを発見しました！");
+    expect(document.querySelector(".discovered-banner--new-pizza")).toHaveTextContent("NEW MENU! ✨ ビスマルクを新メニューとして開発しました！"); // Phase 5 (Q11): the shop's copy
     expect(document.querySelector(".dex-registration-row")).toHaveTextContent("📖 図鑑 No.02 に登録（第1章 2/6）");
     // Total Pitz sits in the chip row; discovery bonus detail lives in the 「点数の内訳」 modal.
     expect(screen.getByTestId("result-pitz")).toHaveTextContent("+156 Pitz");
     expect(document.querySelector(".pitz-credit-summary__headline")).toBeNull();
     fireEvent.click(screen.getByTestId("score-breakdown-panel-details-btn"));
     const dialog = screen.getByRole("dialog", { name: "点数の内訳" });
-    expect(within(dialog).getByText("初回発見ボーナス")).toBeInTheDocument();
+    expect(within(dialog).getByText("メニュー開発ボーナス")).toBeInTheDocument(); // Phase 5 (Q11): the shop's label (shopCopy)
     expect(within(dialog).getByText("+50 Pitz")).toBeInTheDocument();
     // Teto's heading and the bake badge are left out of this variant only.
     expect(screen.queryByText("いいできばえだね！")).not.toBeInTheDocument();

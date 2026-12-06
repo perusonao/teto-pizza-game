@@ -1,10 +1,9 @@
-import "./test/legacyProgression";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import App from "./App";
-import { SAVE_STORAGE_KEY, type PersistentSaveV1 } from "./state/persistence";
-import { STARTER_INGREDIENT_IDS } from "./data/ingredients";
+import { DOUGH2_HINT } from "./data/hints";
+import { completeDough2Step, seedShopSave, takeBoardOrder } from "./test/shopEntry";
 
 /**
  * Human Feel Fix 3 (PREPARE 1-screen layout + Compact Evaluation UI) integration coverage.
@@ -26,57 +25,19 @@ afterEach(() => {
   window.localStorage.clear();
 });
 
-/** Discovery 2.0 (W1-a2): a guided round starts only from a DISCOVERED, cookable recipe, so
- *  margherita itself is seeded as discovered. This suite tests PREPARE mechanics, not
- *  onboarding. */
-function seedGuidedSelectUnlocked(): void {
-  const save: PersistentSaveV1 = {
-    schemaVersion: 1,
-    dex: [{ recipeId: "margherita", discovered: true, bestScore: 60, bestStars: 1, timesMade: 1 }],
-    pitzBalance: 0,
-    ownedIngredientIds: [...STARTER_INGREDIENT_IDS],
-    missionBest: {},
-  };
-  window.localStorage.setItem(SAVE_STORAGE_KEY, JSON.stringify(save));
-}
-
+/** Phase 5 (Q11, Issue #901): the shop model's entry -- HOME 「注文を受ける」 → the order board → margherita's 「この注文を作る」
+ *  (a GUIDED order round at PREPARE / DOUGH). This suite tests PREPARE mechanics, not the entry. */
 async function enterFreePlayPrepare() {
-  seedGuidedSelectUnlocked();
+  seedShopSave();
   const user = userEvent.setup();
   render(<App />);
-  await user.click(screen.getByRole("button", { name: /ピザを作る/ }));
-  // Issue #39: HOME's CTA now lands on Pizza Select first -- pick Margherita explicitly so
-  // this suite's own "マルゲリータ" assertions below still hold (a fresh save's undiscovered,
-  // unlocked Margherita renders as a NEW card). Issue #47 Finding C: selecting a recipe now
-  // lands straight at PREPARE -- the old redundant フリープレイ tap is gone. Recipe Select
-  // 2.0A: Pizza Select is a sectioned browse grid, not a pager -- tap margherita's own grid
-  // card to open its focused detail, then the shared CTA there.
-  // Discovery 2.0: margherita is seeded as discovered, so its card is a COMPLETED card.
-  await user.click(screen.getByRole("button", { name: /^マルゲリータ、/ }));
-  await user.click(screen.getByRole("button", { name: /このピザを作る/ }));
+  await takeBoardOrder(user, "margherita");
   return user;
 }
 
-/** Issue #33 D1: a fresh round now starts at DOUGH, whose own "次へ" stays disabled until the
- *  size-completion threshold is met. Simulates enough taps around the dough's full radius to
- *  clear it (a stretch applies on pointerdown itself -- see PizzaStage's own DOUGH gesture
- *  branch -- so a tap at each of the 8 control-point angles is enough, no drag needed). */
+/** The shop model's DOUGH step is Dough Shaping 2.0: shape the dough to the completion size (./test/shopEntry.ts). */
 function completeDoughStep() {
-  const dough = document.querySelector<HTMLElement>('[data-pizza-drop-target="true"]');
-  if (!dough) throw new Error("Pizza dough missing");
-  dough.getBoundingClientRect = () =>
-    ({ left: 0, top: 0, width: 300, height: 300, right: 300, bottom: 300, x: 0, y: 0, toJSON: () => {} }) as DOMRect;
-
-  const center = 150; // 50% of a 300px box
-  const radius = 140; // safely inside DOUGH_RADIUS (48%) to avoid float rounding at the rim
-  for (let i = 0; i < 8; i += 1) {
-    const angle = (i / 8) * Math.PI * 2;
-    const clientX = center + Math.cos(angle) * radius;
-    const clientY = center + Math.sin(angle) * radius;
-    const pointerId = 1000 + i;
-    fireEvent.pointerDown(dough, { pointerId, isPrimary: true, pointerType: "touch", clientX, clientY });
-    fireEvent.pointerUp(dough, { pointerId, isPrimary: true, pointerType: "touch", clientX, clientY });
-  }
+  completeDough2Step();
 }
 
 async function enterFreePlayAtSauce() {
@@ -107,7 +68,8 @@ describe("PREPARE 1-screen layout (Human Feel Fix 3)", () => {
 
     const orderCard = document.querySelector(".order-card");
     expect(orderCard).toBeInTheDocument();
-    expect(orderCard).toHaveTextContent("生地を伸ばしたり縮めたりして形を整えよう");
+    // Phase 5 (Q11): the shop model's DOUGH step is Dough Shaping 2.0, whose concise line is DOUGH2_HINT (data/hints.ts).
+    expect(orderCard).toHaveTextContent(DOUGH2_HINT);
   });
 
   it("the Reference popover (existing modal, unchanged) still opens from the compact card's 見本 button", async () => {

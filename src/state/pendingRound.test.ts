@@ -1,4 +1,3 @@
-import "../test/legacyProgression";
 import { describe, expect, it } from "vitest";
 import {
   PENDING_ROUND_MAX_BYTES,
@@ -31,7 +30,9 @@ describe("the pendingRound journal", () => {
   it("stores only what scoring needs: no score, clock, UI state or stock", () => {
     const round = buildPendingRound(source(), "r1", 70, 123);
     expect(Object.keys(round).sort()).toEqual(["bakeValue", "createdAt", "id", "kind", "originMode", "pizza", "recipeId", "status", "v"]);
-    expect(round.originMode).toBe("legacy");
+    // Phase 5 (Q11, Issue #901, 1-3a): the writer is the shop model, so a journal written now carries `originMode: "shop"`. A
+    // legacy-origin journal stays a stored fixture (./pendingRound.modeSwitch.test.ts); a missing / unknown origin stays `corrupt` below.
+    expect(round.originMode).toBe("shop");
     expect(Object.keys(round.pizza).sort()).toEqual(["doughShape", "sauceDeposits", "sauceIds", "sauceOrigin", "toppings"]);
     const text = JSON.stringify(round);
     for (const forbidden of ["inventory", "score", "cookingTiming", "hint", "sauceToken", "bakeResult"]) expect(text).not.toContain(forbidden);

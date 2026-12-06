@@ -1,4 +1,3 @@
-import "../test/legacyProgression";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { INGREDIENTS, STARTER_INGREDIENT_IDS } from "../data/ingredients";
 import { RECIPE_DISCOVERY_CATALOG } from "../data/discoveryCatalog";
@@ -7,7 +6,9 @@ import { buildIdealSauceFixture, getReferencePizza } from "../data/referencePizz
 import { getRecipe, RECIPES, type RecipeId } from "../data/recipes";
 import { getCookingProfile } from "../data/cookingProfiles";
 import { createCutState } from "../logic/cut/state";
-import { initialTechniqueLedger, type TechniqueCatalogEntry, type TechniqueRuntimeContext } from "../logic/techniques/runtime";
+import { initialTechniqueLedger, productionTechniqueContext, type TechniqueCatalogEntry, type TechniqueRuntimeContext } from "../logic/techniques/runtime";
+import { requiredTechniquesOf } from "../logic/techniques/detection";
+import { openReputationOfItems } from "../logic/testSupport/shopReach";
 import { EMPTY_DEX, type DexEntry, type DexState } from "./dex";
 import { discoveryRevealOrder } from "./discoveryReveal";
 import { createInitialGameState, gameReducer, type GameState } from "./gameReducer";
@@ -345,7 +346,21 @@ describe("T16: INV-TQ-4 (TQ-1D) -- with the production context only the NO_SAUCE
       expect(after.discoveredTechniqueIds, recipe.id).toEqual(expected);
       expect(after.lastTechniqueDiscovery ?? [], recipe.id).toEqual(expected);
     }
+    // Phase 5 (Q11, Issue #901): under the shop model a NO_SAUCE target's materials are reached from the first launch, so in
+    // Production the usage path is already open for a no-sauce original. "Before the affordance opens" is built by giving each
+    // NO_SAUCE target one later material (the production reach rule unchanged): the shop's first stage is then below it.
+    const production = productionTechniqueContext();
+    expect(Math.min(...production.catalog.filter((t) => requiredTechniquesOf(t).includes("no-sauce")).map((t) => openReputationOfItems(t.items) ?? Infinity))).toBe(0);
+    const openNow = register(freeCookToResult(noSaucePizza()));
+    expect(openNow.lastDiscovery?.kind).toBe("ORIGINAL");
+    expect(openNow.discoveredTechniqueIds).toEqual(["no-sauce"]);
+    const late = INGREDIENTS.find((i) => (openReputationOfItems([i.id]) ?? 0) > 0)!;
+    technique.context = {
+      ...production,
+      catalog: production.catalog.map((t) => (requiredTechniquesOf(t).includes("no-sauce") ? { ...t, items: [...t.items, late.id] } : t)),
+    };
     const original = register(freeCookToResult(noSaucePizza()));
+    expect(original.shop.reputation).toBeLessThan(openReputationOfItems([late.id])!);
     expect(original.lastDiscovery?.kind).toBe("ORIGINAL");
     expect(original.discoveredTechniqueIds).toEqual([]);
     expect(original.lastTechniqueDiscovery).toEqual([]);

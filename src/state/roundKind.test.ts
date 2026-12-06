@@ -1,4 +1,3 @@
-import "../test/legacyProgression";
 import { describe, expect, it } from "vitest";
 import { INGREDIENTS } from "../data/ingredients";
 import { EMPTY_DEX, type DexEntry } from "./dex";
@@ -54,7 +53,10 @@ describe("round kind predicates", () => {
 describe("every existing round path sets a kind that agrees with its flags", () => {
   it("initial states, guided / free-cook / Lunch Rush rounds and a Dinner run", () => {
     const dex0 = createInitialGameState(EMPTY_DEX, ALL_IDS, 0, FULL);
-    expect(dex0.roundKind).toBe("FREE_COOK"); // Dex 0 starts on Free Cooking
+    // Phase 5 (Q11, Issue #901): under the shop model Dex 0 starts on the first menu's order (legacy: Free Cooking); FREE_COOK is
+    // still reached through START_FREE_COOK below.
+    expect(dex0.roundKind).toBe("GUIDED");
+    expect(dex0.freeCook).toBe(false);
     const base = createInitialGameState(dexOf(["margherita", "bismarck", "breakfast-pizza", "funghi"]), ALL_IDS, 100, FULL, [], FINITE_IDS);
     expect(base.roundKind).toBe("GUIDED");
     const actions: [string, GameAction][] = [

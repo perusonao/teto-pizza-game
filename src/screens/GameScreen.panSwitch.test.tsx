@@ -1,4 +1,3 @@
-import "../test/legacyProgression";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { GameScreen } from "./GameScreen";
@@ -10,9 +9,28 @@ import type { PanChoice } from "../state/panSelection";
 import { createInitialGameState } from "../state/gameReducer";
 import { resetPreviewPanShapeForTest } from "../preview/panShapePreview";
 
+/** Phase 5 (Q11, Issue #901): under the shop model the tray affordance is open in Production from the first launch (the catalog's
+ *  tray target needs only stage-1 materials). The closed case keeps a real negative: the production context with every
+ *  tray-requiring target removed (the reach rule stays the production one). Same as ../state/gameReducer.selectPan.test.ts. */
+const technique = vi.hoisted(() => ({ withoutTrayTargets: false }));
+vi.mock("../logic/techniques/runtime", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("../logic/techniques/runtime")>();
+  const { requiredTechniquesOf } = await import("../logic/techniques/detection");
+  return {
+    ...actual,
+    productionTechniqueContext: () => {
+      const production = actual.productionTechniqueContext();
+      if (!technique.withoutTrayTargets) return production;
+      const catalog = production.catalog.filter((t) => !requiredTechniquesOf(t).includes("tray"));
+      expect(catalog.length).toBeLessThan(production.catalog.length);
+      return { ...production, catalog };
+    },
+  };
+});
+
 /**
  * Square Dough F4-b (#538): the DOUGH step's ○/□ switch in the real GameScreen. Shapes only; present only in Free Cooking / Research
- * once the (derived) affordance is open -- `?panSwitch=open` stands in for it here, since no production recipe requires the tray yet.
+ * once the (derived) affordance is open -- `?panSwitch=open` stands in for it here (the closed case removes the catalog's tray targets; see the mock below).
  */
 function setSearch(search: string): void {
   window.history.replaceState(null, "", `/${search}`);
@@ -22,6 +40,7 @@ beforeEach(() => setSearch(""));
 afterEach(() => {
   setSearch("");
   cleanup();
+  technique.withoutTrayTargets = false;
 });
 
 function freeCook(step: GameState["makingStep"] = "DOUGH"): GameState {
@@ -92,7 +111,8 @@ function renderAt(state: GameState, onSelectPan: (pan: PanChoice) => void = () =
 const sw = () => screen.queryByTestId("pan-switch");
 
 describe("GameScreen ○/□ switch", () => {
-  it("is absent while the affordance is closed (Production), in the DOM and by class", () => {
+  it("is absent while the affordance is closed (no catalog target requires the tray), in the DOM and by class", () => {
+    technique.withoutTrayTargets = true;
     const { container } = renderAt(freeCook());
     expect(sw()).toBeNull();
     expect(container.innerHTML).not.toMatch(/pan-switch/);

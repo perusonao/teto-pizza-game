@@ -1,4 +1,3 @@
-import "./test/legacyProgression";
 import "@testing-library/jest-dom/vitest";
 import { BAKE_SPEED_PCT_PER_S } from "./logic/bakeProgress";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -9,6 +8,7 @@ import { RECIPE_DISCOVERY_CATALOG } from "./data/discoveryCatalog";
 import { STARTER_INGREDIENT_IDS } from "./data/ingredients";
 import type { TechniqueRuntimeContext } from "./logic/techniques/runtime";
 import { SAVE_STORAGE_KEY } from "./state/persistence";
+import { completeDough2Step, startMenuDevelopment } from "./test/shopEntry";
 
 /**
  * Cooking Techniques 1.0 TQ-1C (Issue #287) / TQ-1D: the technique step through the real App -- a Free
@@ -46,11 +46,8 @@ const chip = (name: RegExp) => screen.getByRole("button", { name });
 /** Free Cooking: dough, tomato sauce, 3 mozzarella, 2 basil, bake inside Margherita's window. */
 async function playMargherita(user: ReturnType<typeof userEvent.setup>) {
   render(<App />);
-  await user.click(screen.getByRole("button", { name: /レシピ発見/ }));
-  for (let i = 0; i < 8; i += 1) {
-    const angle = (i / 8) * Math.PI * 2;
-    tapPizza(50 + Math.cos(angle) * 46.6, 50 + Math.sin(angle) * 46.6);
-  }
+  await startMenuDevelopment(user);
+  completeDough2Step(); // Phase 5 (Q11): the shop model's DOUGH step is Dough Shaping 2.0
   await user.click(screen.getByRole("button", { name: /次へ/ }));
   await user.click(chip(/トマトソース/));
   for (let i = 0; i < 16; i += 1) {
@@ -87,7 +84,8 @@ async function playMargherita(user: ReturnType<typeof userEvent.setup>) {
   vi.unstubAllGlobals();
   // E5: a Free Cooking round (Production: FINISH on) identifies the pizza when 完成 is pressed on the FINISH step (nothing placed here).
   await user.click(await screen.findByRole("button", { name: "完成" }));
-  await screen.findByText("NEW PIZZA! ✨");
+  // Phase 5 (Q11): the shop model's development success is NEW MENU (the same banner element).
+  await screen.findByText("NEW MENU! ✨");
 }
 
 function stored(): Record<string, unknown> {

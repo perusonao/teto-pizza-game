@@ -1,7 +1,6 @@
-import { legacyProgressionUrl } from "./support/legacyProgression";
 import { test, expect, type Page } from "@playwright/test";
 import { writeFileSync } from "node:fs";
-import { cutThreeLines, completeDoughStep, paintSauceRing, tapDoughPercent } from "./gestures";
+import { cutThreeLines, completeDoughStep, paintSauceRing, tapDoughPercent, startFreshMargherita } from "./gestures";
 
 /**
  * #421 S2-B2 CUT-cost isolation (NOT a regression test): the CUT -> RESULT phase of the same Margherita round in M1 and the Canvas mozzarella, each with
@@ -21,17 +20,9 @@ const VARIANTS = [
 ] as const;
 
 async function toBake(page: Page, query: string, css: string) {
-  await page.addInitScript(() => {
-    localStorage.setItem("teto-pizza-save-v1", JSON.stringify({ schemaVersion: 1, dex: [{ recipeId: "margherita", discovered: true, bestScore: 60, bestStars: 1, timesMade: 1 }], pitzBalance: 0, ownedIngredientIds: ["tomato-sauce", "mozzarella", "basil"], missionBest: {} }));
-  });
-  await page.goto(legacyProgressionUrl(`/?cheese=${query}&cheesePx=62`));
-  await page.evaluate(() => localStorage.clear());
-  await page.reload();
-  await page.waitForSelector(".app-frame");
+  // Phase 5 (Q11, Issue #901): margherita's order from the shop model's board (the legacy Pizza Select pick).
+  await startFreshMargherita(page, `?cheese=${query}&cheesePx=62`);
   if (css) await page.addStyleTag({ content: css });
-  await page.getByRole("button", { name: /ピザを作る/ }).click();
-  await page.getByRole("button", { name: /マルゲリータ、/ }).click();
-  await page.getByRole("button", { name: /このピザを作る/ }).click();
   await completeDoughStep(page);
   await page.getByRole("button", { name: /次へ/ }).click();
   await page.getByRole("button", { name: /トマトソース/ }).click();

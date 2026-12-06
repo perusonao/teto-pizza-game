@@ -1,16 +1,16 @@
-import "../test/legacyProgression";
 import { describe, expect, it } from "vitest";
 import { createInitialGameState, gameReducer, type GameState } from "./gameReducer";
 import { EMPTY_DEX, getDexEntry, isDiscovered, type DexState } from "./dex";
 import { RECIPES, getRecipe, type RecipeId } from "../data/recipes";
 import { findOrderForRecipe } from "../data/orders";
-import { getIngredient, STARTER_INGREDIENT_IDS } from "../data/ingredients";
-import { FREE_COOK_ORDER, FREE_COOK_RECIPE_ID } from "../data/freeCook";
+import { getIngredient, INGREDIENTS, STARTER_INGREDIENT_IDS } from "../data/ingredients";
+import { activeProgressionModel } from "../logic/progression/progressionModel";
+import { SHOP_FIRST_MENU_RECIPE_IDS } from "../logic/progression/shopProgression";
 import { buildIdealSauceFixture, getReferencePizza } from "../data/referencePizza";
 import { getCookingProfile } from "../data/cookingProfiles";
 import { createCutState } from "../logic/cut/state";
 import { createEmptyPizza, type PizzaState } from "./pizzaState";
-import { canStartGuidedRound, recipeDiscoveryState } from "./recipeDiscoveryState";
+import { canStartGuidedRound, isRecipeCookable, recipeDiscoveryState } from "./recipeDiscoveryState";
 import { resolveShopEntitlement } from "./materialEntitlement";
 import { createGuidedInitialState, discoveredDex } from "./testSupport/guidedRound";
 import { walkPostBakeToResult } from "./testSupport/postBakeFlow";
@@ -84,11 +84,22 @@ describe("canStartGuidedRound at every guided entry point (LK-8)", () => {
     expect(undiscoveredCookable(legacyDex15State()).length).toBeGreaterThanOrEqual(1);
   });
 
-  it("SELECT_RECIPE rejects every undiscovered recipe, cookable or not, at Dex 0 and Dex 15", () => {
+  // Phase 5 (Q11, Issue #901): under the shop model the guided authority is "on the menu" (`isOnMenu`): the discovered recipes whose
+  // stage is open, plus the first menu, which is on it from the start (so margherita is accepted at Dex 0 -- the legacy LK-8c
+  // rejection). Every recipe off the menu is rejected, cookable or not.
+  it("SELECT_RECIPE rejects every recipe off the menu, cookable or not, at Dex 0 and Dex 15", () => {
+    const model = activeProgressionModel();
     for (const state of [createInitialGameState(EMPTY_DEX, STARTER_INGREDIENT_IDS), legacyDex15State()]) {
-      for (const r of RECIPES.filter((x) => !isDiscovered(state.dex, x.id))) {
+      const offMenu = RECIPES.filter((x) => !model.isOnMenu(x.id, state));
+      expect(offMenu.length).toBeGreaterThan(0);
+      for (const r of offMenu) {
         expect(gameReducer(state, { type: "SELECT_RECIPE", recipeId: r.id }), r.id).toBe(state);
       }
+    }
+    const dex0 = createInitialGameState(EMPTY_DEX, STARTER_INGREDIENT_IDS);
+    for (const id of SHOP_FIRST_MENU_RECIPE_IDS) {
+      expect(isDiscovered(dex0.dex, id)).toBe(false);
+      expect(gameReducer(dex0, { type: "SELECT_RECIPE", recipeId: id }).phase, id).toBe("PREPARE");
     }
   });
 
@@ -100,8 +111,17 @@ describe("canStartGuidedRound at every guided entry point (LK-8)", () => {
       const staleMission = staleOrder(legacy, id as RecipeId, true);
       expect(gameReducer(staleMission, { type: "BEGIN_PREPARE" }), id).toBe(staleMission);
     }
-    const fresh = staleOrder(createInitialGameState(), "margherita"); // LK-8c: Dex 0 margherita
-    expect(gameReducer(fresh, { type: "BEGIN_PREPARE" })).toBe(fresh);
+    // LK-8c / Phase 5 (Q11): at Dex 0 every cookable recipe off the menu stays at ORDER (all materials owned with stock, so only the
+    // menu can refuse); the first menu's margherita starts (see the SELECT_RECIPE case above).
+    const model = activeProgressionModel();
+    const allIds = INGREDIENTS.map((i) => i.id);
+    const dex0 = createInitialGameState(EMPTY_DEX, allIds, 0, Object.fromEntries(allIds.map((id) => [id, 30])));
+    const offMenuCookable = RECIPES.filter((r) => !model.isOnMenu(r.id, dex0) && isRecipeCookable(r, dex0));
+    expect(offMenuCookable.length).toBeGreaterThan(0);
+    for (const r of offMenuCookable) {
+      const fresh = staleOrder(dex0, r.id);
+      expect(gameReducer(fresh, { type: "BEGIN_PREPARE" }), r.id).toBe(fresh);
+    }
   });
 
   it("RETRY_SAME_RECIPE (guided) never retries an undiscovered recipe (NF-4)", () => {
@@ -149,24 +169,8 @@ describe("FREE order pool = DISCOVERED ∩ cookable, fail closed (NF-1)", () => 
     }
   });
 
-  it("an empty pool never falls back to every order: Dex 0 and 'nothing discovered is cookable' both give Free Cooking", () => {
-    const dex0 = createInitialGameState(EMPTY_DEX, STARTER_INGREDIENT_IDS);
-    // Only bismarck discovered, egg out of stock: no discovered recipe is cookable.
-    const noneCookable = createInitialGameState(discoveredDex(["bismarck"]), [...STARTER_INGREDIENT_IDS, "egg"], 0, { egg: 0 });
-    for (let state of [dex0, noneCookable]) {
-      for (let i = 0; i < 30; i++) {
-        expect(state.phase).toBe("ORDER");
-        expect(state.freeCook).toBe(true);
-        expect(state.recipe.id).toBe(FREE_COOK_RECIPE_ID);
-        expect(state.order.id).toBe(FREE_COOK_ORDER.id);
-        state = gameReducer(state, { type: "PLAY_AGAIN" });
-      }
-      // The Free Cooking ORDER starts normally (the one discovery path stays open).
-      const prepared = gameReducer(state, { type: "BEGIN_PREPARE", now: 1 });
-      expect(prepared.phase).toBe("PREPARE");
-      expect(prepared.freeCook).toBe(true);
-    }
-  });
+  // Phase 5 (Q11, Issue #901): "an empty pool never falls back to every order" needs an empty pool, which the shop model cannot
+  // produce (the first menu is always on it and cookable); kept, legacy-pinned, in ./gameReducer.failClosed.legacy.test.ts.
 
   it("Lunch Rush RESULT -> フリープレイへ (EXIT_TO_FREE + PLAY_AGAIN) never lands on an undiscovered order (LK-8a)", () => {
     let state = gameReducer(legacyDex15State(), { type: "MISSION_RESET_ORDER" });

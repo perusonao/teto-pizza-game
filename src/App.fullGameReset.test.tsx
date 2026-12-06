@@ -1,4 +1,3 @@
-import "./test/legacyProgression";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -7,6 +6,8 @@ import { RECIPES } from "./data/recipes";
 import { SAVE_STORAGE_KEY, createDefaultSave, loadSave, type PersistentSaveV1 } from "./state/persistence";
 import { STARTER_INGREDIENT_IDS } from "./data/ingredients";
 import { LUNCH_RUSH_MISSION_ID } from "./mission/lunchRush";
+import { MENU_CATALOG } from "./data/menuCatalog";
+import { startMenuDevelopment } from "./test/shopEntry";
 
 /**
  * Full Game Reset / はじめから (Issue #89, Reset 1A) end-to-end coverage through the real `App`
@@ -62,9 +63,10 @@ function seedV1Save(): void {
   window.localStorage.setItem(SAVE_STORAGE_KEY, JSON.stringify(save));
 }
 
+/** Issue #1038 (#1045): under the shop model Settings is a full screen (bottom tab 設定), not an overlay. */
 async function openSettings(user: ReturnType<typeof userEvent.setup>) {
-  await user.click(screen.getByRole("button", { name: "設定" }));
-  return document.querySelector<HTMLElement>(".dex-overlay")!;
+  await user.click(within(screen.getByTestId("home-tab-bar")).getByRole("button", { name: "設定" }));
+  return screen.getByTestId("settings-screen");
 }
 
 async function openResetConfirm(user: ReturnType<typeof userEvent.setup>) {
@@ -84,22 +86,24 @@ afterEach(() => {
 });
 
 describe("Settings entry point (Issue #89)", () => {
-  it("HOME's ⚙️ button is enabled and opens the Settings overlay", async () => {
+  // Issue #1038 (#1045): the shop HOME's 設定 is a bottom tab that opens the Settings screen.
+  it("HOME's 設定 tab is enabled and opens the Settings screen", async () => {
     const user = userEvent.setup();
     render(<App />);
-    const settingsButton = screen.getByRole("button", { name: "設定" });
+    const settingsButton = within(screen.getByTestId("home-tab-bar")).getByRole("button", { name: "設定" });
     expect(settingsButton).not.toBeDisabled();
     await user.click(settingsButton);
-    const overlay = document.querySelector(".dex-overlay");
-    expect(overlay).toBeInTheDocument();
-    expect(within(overlay as HTMLElement).getByText("ゲームデータをリセット")).toBeInTheDocument();
+    const settings = screen.getByTestId("settings-screen");
+    expect(within(settings).getByText("ゲームデータをリセット")).toBeInTheDocument();
+    expect(document.querySelector(".home-screen")).not.toBeInTheDocument();
   });
 
-  it("closes via 閉じる, returning to a plain HOME", async () => {
+  it("leaves via the ホーム tab, returning to a plain HOME", async () => {
     const user = userEvent.setup();
     render(<App />);
     await openSettings(user);
-    await user.click(within(document.querySelector(".dex-overlay")!).getByRole("button", { name: "閉じる" }));
+    await user.click(within(screen.getByTestId("home-tab-bar")).getByRole("button", { name: "ホーム" }));
+    expect(screen.queryByTestId("settings-screen")).not.toBeInTheDocument();
     expect(document.querySelector(".dex-overlay")).not.toBeInTheDocument();
     expect(document.querySelector(".home-screen")).toBeInTheDocument();
   });
@@ -140,7 +144,9 @@ describe("Destructive confirmation UX (Issue #89 §17)", () => {
     expect(window.localStorage.getItem(SAVE_STORAGE_KEY)).toBe(before);
     expect(reload).not.toHaveBeenCalled();
 
-    // Still shows HOME's original numbers -- cancel never touched GameState either.
+    // Still shows HOME's original numbers -- cancel never touched GameState either. (Issue #1038: Settings is a screen, so
+    // return to HOME through the ホーム tab first.)
+    await user.click(within(screen.getByTestId("home-tab-bar")).getByRole("button", { name: "ホーム" }));
     expect(screen.getByLabelText("Pitz残高 999")).toBeInTheDocument();
 
     // Reload after cancel: still the same progressed state (proves cancel never touched storage).
@@ -235,19 +241,25 @@ describe("Post-reset fresh state (reload simulated via unmount + remount)", () =
   it("HOME shows Pitz 0 and 0 discovered recipes", async () => {
     await resetAndSimulateReload();
     expect(screen.getByLabelText("Pitz残高 0")).toBeInTheDocument();
-    expect(screen.getByLabelText(/ピザ図鑑 発見数 0 \//)).toBeInTheDocument();
+    // Phase 5 (Q11): the shop HOME counts the menu (adopted recipes), not every recipe discovered.
+    expect(screen.getByLabelText(`ピザ図鑑を開く（メニュー 0/${MENU_CATALOG.length}）`)).toBeInTheDocument();
   });
 
   it("a reset save's Pizza Select has no recipe card at all -- only the first-discovery prompt to Free Cooking (Discovery 2.0 A′)", async () => {
     await resetAndSimulateReload();
     const user = userEvent.setup();
-    await user.click(screen.getByRole("button", { name: /ピザを作る/ }));
-    // OD-DISC-1 (A′): Pizza Select shows discovered recipes only; at Dex 0 that is none, so the
-    // one anonymous prompt sends the player to Free Cooking (the only discovery path).
+    // Phase 5 (Q11): under the shop model Pizza Select is the practice menu, opened from the Dex's 「メニューから選んで練習する」
+    // once a menu exists. With an empty menu there is no door to it at all, no recipe card anywhere and no recipe name; Free
+    // Cooking (メニュー開発) is the only path, as in OD-DISC-1 (A′).
+    await user.click(screen.getByRole("button", { name: /ピザ図鑑/ }));
+    expect(screen.queryByRole("button", { name: /メニューから選んで練習する/ })).not.toBeInTheDocument();
+    await user.click(within(document.querySelector<HTMLElement>(".dex-overlay")!).getByRole("button", { name: "閉じる" }));
+    // The legacy test read the Pizza Select screen; its shop counterpart is the HOME the player is left on (the Dex's own
+    // anonymity is pinned by the Dex suites).
     expect(document.querySelectorAll(".pizza-select-grid-card")).toHaveLength(0);
     expect(screen.queryByRole("button", { name: /このピザを作る/ })).not.toBeInTheDocument();
     for (const r of RECIPES) expect(document.body.textContent).not.toContain(r.nameJa);
-    await user.click(screen.getByRole("button", { name: /レシピ発見/ }));
+    await startMenuDevelopment(user);
     expect(document.querySelector(".pizza-stage")).toBeInTheDocument();
   });
 
@@ -257,7 +269,7 @@ describe("Post-reset fresh state (reload simulated via unmount + remount)", () =
     // Progression 2.0 Phase 3-3: a truly fresh save reaches margherita's making flow through
     // Free Cooking (either HOME's own primary CTA or Pizza Select's routed CTA), never a direct
     // guided SELECT_RECIPE -- see the preDiscoveryLocked test above for that gate's own coverage.
-    await user.click(screen.getByRole("button", { name: /レシピ発見/ }));
+    await startMenuDevelopment(user);
     expect(document.querySelector(".game-screen")).toBeInTheDocument();
     expect(document.querySelector('[data-pizza-drop-target="true"]')).toBeInTheDocument();
   });
@@ -265,7 +277,9 @@ describe("Post-reset fresh state (reload simulated via unmount + remount)", () =
   it("Inventory shows only the three Starter ingredients, none else owned", async () => {
     await resetAndSimulateReload();
     const user = userEvent.setup();
-    await user.click(screen.getByRole("button", { name: /材料/ }));
+    // Phase 5 (Q11): the shop HOME reaches the inventory through the market's 「🧺 持っている材料」.
+    await user.click(screen.getByTestId("home-action-shop"));
+    await user.click(screen.getByRole("button", { name: /持っている材料/ }));
     const overlay = document.querySelector<HTMLElement>(".dex-overlay")!;
     expect(within(overlay).getByText("トマトソース")).toBeInTheDocument();
     expect(within(overlay).getByText("モッツァレラ")).toBeInTheDocument();
@@ -278,14 +292,23 @@ describe("Post-reset fresh state (reload simulated via unmount + remount)", () =
     const user = userEvent.setup();
     await user.click(screen.getByRole("button", { name: /ピザ図鑑/ }));
     const overlay = document.querySelector<HTMLElement>(".dex-overlay")!;
-    expect(within(overlay).getByText(new RegExp(`発見 0\\s*/\\s*${RECIPES.length}`))).toBeInTheDocument();
+    // Phase 5 (Q11): the shop Dex counts the menu out of the adopted recipes (MENU_CATALOG).
+    expect(within(overlay).getByText(new RegExp(`メニュー 0\\s*/\\s*${MENU_CATALOG.length}`))).toBeInTheDocument();
   });
 
   it("stays fresh across a second reload (no resurrection of the cleared save)", async () => {
+    // Phase 5 (Q11): a first launch under the shop model opens stage 1's materials at reputation 0 (the shop entitlement), so a
+    // mounted App's fresh save is no longer exactly createDefaultSave(). The contract is unchanged: after 最初からやり直す and two
+    // reloads the save is EXACTLY what a never-played first launch writes -- nothing of the progressed save comes back.
+    window.localStorage.clear();
+    render(<App />);
+    const firstLaunch = loadSave(window.localStorage);
+    cleanup();
+    window.localStorage.clear();
     await resetAndSimulateReload();
     cleanup();
     render(<App />);
     expect(screen.getByLabelText("Pitz残高 0")).toBeInTheDocument();
-    expect(loadSave(window.localStorage)).toEqual(createDefaultSave());
+    expect(loadSave(window.localStorage)).toEqual(firstLaunch);
   });
 });

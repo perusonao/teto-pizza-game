@@ -1,8 +1,6 @@
-import "../../test/legacyProgression";
 import { describe, expect, it } from "vitest";
 import { RECIPE_DISCOVERY_CATALOG } from "../../data/discoveryCatalog";
 import type { DexEntry, DexState } from "../../state/dex";
-import { ingredientUnlockStep } from "../../state/materialEntitlement";
 import type { GamePhase, MakingStep } from "../../state/gameReducer";
 import type { RecipeDiscoveryTarget } from "../discovery/matcher";
 import { DEFAULT_IDENTITY_DIMENSIONS } from "../discovery/signature";
@@ -10,6 +8,9 @@ import { W1_ORDER } from "../testSupport/branchingFixture";
 import { techniqueAffordanceStep } from "./registration";
 import { productionTechniqueContext, techniqueRoundEligibility, type TechniqueRoundEligibility, type TechniqueRuntimeContext } from "./runtime";
 import { isPanSwitchVisible, isTrayAffordanceOpen } from "./panSwitch";
+import { requiredTechniquesOf } from "./detection";
+import { INGREDIENTS } from "../../data/ingredients";
+import { openReputationOfItems, shopAt } from "../testSupport/shopReach";
 
 /** Square Dough F4-a: when the DOUGH step may offer the ○/□ switch. Synthetic tray target only -- no production recipe needs the tray (INV-TQ-4). */
 const dexOf = (ids: readonly string[]): DexState =>
@@ -33,19 +34,35 @@ describe("isTrayAffordanceOpen", () => {
     for (let n = 0; n <= W1_ORDER.length; n++) expect(isTrayAffordanceOpen(dexOf(W1_ORDER.slice(0, n)), NO_TRAY)).toBe(false);
   });
 
-  it("in Production the one requiring target is grandma-pizza (Square Dough E-2): the affordance opens at the step DERIVED from its materials, never earlier", () => {
+  // Phase 5 (Q11, Issue #901): under the shop model "reached" is the reputation the source gives each material (its stage's floor
+  // or a later mid-stage arrival; ../testSupport/shopReach.ts), not the ladder step, and the Dex plays no part.
+  it("in Production the one requiring target is grandma-pizza (Square Dough E-2): the affordance opens at the reputation DERIVED from its materials", () => {
     const production = productionTechniqueContext();
-    const step = techniqueAffordanceStep("tray", production.catalog, production.materialStep)!;
+    const requiring = production.catalog.filter((t) => requiredTechniquesOf(t).includes("tray")).map((t) => t.recipeId);
+    expect(requiring).toEqual(["grandma-pizza"]);
     const grandma = RECIPE_DISCOVERY_CATALOG.find((t) => t.recipeId === "grandma-pizza")!;
-    expect(step).toBe(Math.max(...grandma.items.map((id) => ingredientUnlockStep(id) ?? Infinity)));
-    expect(isTrayAffordanceOpen(dexOf(W1_ORDER.slice(0, step - 1)))).toBe(false);
-    expect(isTrayAffordanceOpen(dexOf(W1_ORDER.slice(0, step)))).toBe(true);
+    const open = openReputationOfItems(grandma.items);
+    expect(open).not.toBeNull();
+    expect(isTrayAffordanceOpen([], production, shopAt(open!))).toBe(true);
+    // Its materials are all reached from the first launch (open = 0); a later one would close it one point below.
+    if (open! > 0) expect(isTrayAffordanceOpen(dexOf(W1_ORDER), production, shopAt(open! - 1))).toBe(false);
+    else expect(grandma.items.every((id) => openReputationOfItems([id]) === 0)).toBe(true);
   });
 
-  it("opens at the derived step of a requiring target, not at a number written here", () => {
-    expect(STEP).toBe(Math.max(...SYN_TRAY.items.map((id) => ingredientUnlockStep(id) ?? Infinity)));
-    expect(isTrayAffordanceOpen(dexOf(W1_ORDER.slice(0, STEP - 1)), TRAY_CONTEXT)).toBe(false);
-    expect(isTrayAffordanceOpen(dexOf(W1_ORDER.slice(0, STEP)), TRAY_CONTEXT)).toBe(true);
+  it("opens at the derived reputation of a requiring target, not at a number written here (closed one point below it)", () => {
+    const production = productionTechniqueContext();
+    const late = INGREDIENTS.find((i) => (openReputationOfItems([i.id]) ?? 0) > 0)!;
+    const synLate: RecipeDiscoveryTarget = { ...SYN_TRAY, targetId: "syn:tray-late", items: [...SYN_TRAY.items, late.id] };
+    const context: TechniqueRuntimeContext = {
+      ...production,
+      catalog: [...production.catalog.filter((t) => !requiredTechniquesOf(t).includes("tray")), synLate],
+    };
+    const open = openReputationOfItems(synLate.items)!;
+    expect(open).toBeGreaterThan(0);
+    expect(isTrayAffordanceOpen([], context, shopAt(open - 1))).toBe(false);
+    expect(isTrayAffordanceOpen([], context, shopAt(open))).toBe(true);
+    // A Dex full of discoveries does not open it early (the shop rule ignores the discovered count).
+    expect(isTrayAffordanceOpen(dexOf(W1_ORDER), context, shopAt(open - 1))).toBe(false);
   });
 
   it("moves with materialStep (the step is derived)", () => {

@@ -1,4 +1,3 @@
-import "../test/legacyProgression";
 import "@testing-library/jest-dom/vitest";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, render, screen } from "@testing-library/react";
@@ -28,6 +27,7 @@ function renderHome(onOpenChangelog?: () => void) {
       onOpenShop={noop}
       onOpenInventory={noop}
       onOpenSettings={noop}
+      onTakeOrder={noop}
       onOpenRanking={noop}
       onOpenChangelog={onOpenChangelog}
     />,
@@ -84,9 +84,14 @@ describe("HOME 更新情報 entry", () => {
     renderHome(onOpenChangelog);
     await userEvent.click(screen.getByRole("button", { name: /更新情報/ }));
     expect(onOpenChangelog).toHaveBeenCalledTimes(1);
-    for (const name of [/ピザを作る/, /レシピ発見/, /ランチラッシュ/, /ピザ図鑑/, /お店/, /材料/, /ランキング/, "設定"]) {
+    // Phase 5 (Q11, Issue #901): the shop HOME's CTAs and navigation (注文を受ける / メニュー開発 / 市場 / ランチラッシュ, the Dex
+    // pill, 設定). The legacy HOME's 材料 / ランキング cards are not on the shop HOME (inventory opens from the market, the ranking
+    // from RESULT -- removal list §2-2).
+    for (const name of [/注文を受ける/, /メニュー開発/, /ランチラッシュ/, /ピザ図鑑/, "設定"]) {
       expect(screen.getByRole("button", { name })).toBeInTheDocument();
     }
+    // 市場 is both a HOME action and a tab; the HOME action is the CTA.
+    expect(screen.getByTestId("home-action-shop")).toHaveTextContent("市場");
   });
 
   it("renders no entry when not wired", () => {

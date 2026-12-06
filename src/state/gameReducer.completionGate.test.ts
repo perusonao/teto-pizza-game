@@ -1,10 +1,10 @@
-import "../test/legacyProgression";
 import { describe, expect, it } from "vitest";
 import { createInitialGameState, gameReducer, type GameState } from "./gameReducer";
 import { EMPTY_DEX, type DexState } from "./dex";
 import { getRecipe, type RecipeId } from "../data/recipes";
 import { findOrderForRecipe } from "../data/orders";
-import { STARTER_INGREDIENT_IDS, getIngredient } from "../data/ingredients";
+import { INGREDIENTS, STARTER_INGREDIENT_IDS, getIngredient } from "../data/ingredients";
+import { activeProgressionModel } from "../logic/progression/progressionModel";
 import { isRecipeAvailable } from "./progression";
 import { buildIdealSauceFixture, getReferencePizza } from "../data/referencePizza";
 import { createEmptyPizza, type PizzaState, type SauceDeposit } from "./pizzaState";
@@ -148,9 +148,10 @@ describe("Completion Gate Phase 1: FAILED semantics", () => {
   });
 
   // Progression 2.0 I4b-3: EP4 is retired, so the PASS contrast no longer grants anything -- it
-  // advances the Discovery Ladder instead (Dex count 2 -> egg + bacon unlocked for the Shop at
-  // stock 0), which a FAILED round (22 above) never does.
-  it("22b (contrast): the same funghi round, PASSing, advances the Discovery Ladder but grants nothing", () => {
+  // advances the material unlock instead, which a FAILED round (22 above) never does. Phase 5 (Q11, Issue #901): under the shop
+  // model the unlock follows the reputation stage, not the Dex count -- every finite material reached at this round's reputation
+  // (read from the model, not listed here) is unlocked for the market at stock 0, and named in the notice.
+  it("22b (contrast): the same funghi round, PASSing, advances the material unlock but grants nothing", () => {
     const dexWithMargherita: DexState = [
       { recipeId: "margherita", discovered: true, bestScore: 70, bestStars: 3, timesMade: 1 },
     ];
@@ -162,8 +163,16 @@ describe("Completion Gate Phase 1: FAILED semantics", () => {
     expect(passedFunghi.completion?.status).toBe("PASS");
     const after = gameReducer(passedFunghi, { type: "REGISTER_TO_DEX" });
     expect(after.starterGrantClaimedRecipeIds).toEqual([]);
-    expect(after.unlockedForShopIngredientIds).toEqual(["egg", "bacon"]);
-    expect(after.lastMaterialUnlockNotice?.ingredientIds).toEqual(["egg", "bacon"]);
+    const model = activeProgressionModel();
+    const reached = INGREDIENTS.filter((i) => !!i.unlockCondition && model.isMaterialReached(i.id, passedFunghi)).map((i) => i.id);
+    expect(reached.length).toBeGreaterThan(0);
+    expect([...after.unlockedForShopIngredientIds].sort()).toEqual([...reached].sort());
+    expect([...(after.lastMaterialUnlockNotice?.ingredientIds ?? [])].sort()).toEqual([...reached].sort());
+    // Unlocked is not granted: nothing is owned or stocked by the unlock itself.
+    for (const id of reached) {
+      expect(after.ownedIngredientIds).not.toContain(id);
+      expect(after.inventory[id] ?? 0).toBe(0);
+    }
   });
 
   it("23. FAILED -> a finite ingredient placed on the pizza is still consumed, not refunded", () => {

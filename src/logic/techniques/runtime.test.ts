@@ -1,5 +1,7 @@
-import "../../test/legacyProgression";
 import { describe, expect, it } from "vitest";
+import { INGREDIENTS } from "../../data/ingredients";
+import { openReputationOfItems, shopAt } from "../testSupport/shopReach";
+import { requiredTechniquesOf } from "./detection";
 import { RECIPE_DISCOVERY_CATALOG } from "../../data/discoveryCatalog";
 import type { DexEntry, DexState } from "../../state/dex";
 import { discoveryRevealOrder } from "../../state/discoveryReveal";
@@ -123,12 +125,30 @@ describe("resolveRoundTechniques", () => {
         newlyDiscovered: ["no-sauce"],
       });
     }
-    // The usage path: Free Cooking only, and only once the affordance (credited discoveries >= step 12) is open.
+    // The usage path: Free Cooking only, and only once the affordance is open. Phase 5 (Q11, Issue #901): under the shop model the
+    // affordance opens at the reputation the requiring targets' materials are reached at (../testSupport/shopReach.ts), not at a
+    // credited-discovery step; the Dex plays no part.
     const base = { eligibility: "FREE_COOK" as const, signature: noSauceSignature, context: production };
-    const credited = (n: number) => dex(others.slice(0, n));
-    expect(resolveRoundTechniques(input({ ...base, dexBefore: credited(11), dexAfter: credited(11) }))).toEqual({ ledger: [], newlyDiscovered: [] });
-    expect(resolveRoundTechniques(input({ ...base, dexBefore: credited(12), dexAfter: credited(12) }))).toEqual({ ledger: ["no-sauce"], newlyDiscovered: ["no-sauce"] });
-    expect(resolveRoundTechniques(input({ ...base, eligibility: "FREE_GUIDED", dexBefore: credited(12), dexAfter: credited(12) }))).toEqual({ ledger: [], newlyDiscovered: [] });
+    const full = dex(others);
+    const opens = production.catalog.filter((t) => requiredTechniquesOf(t).includes("no-sauce")).map((t) => openReputationOfItems(t.items) ?? Infinity);
+    const open = Math.min(...opens);
+    expect(Number.isFinite(open)).toBe(true);
+    expect(resolveRoundTechniques(input({ ...base, dexBefore: [], dexAfter: [], shop: shopAt(open) }))).toEqual({ ledger: ["no-sauce"], newlyDiscovered: ["no-sauce"] });
+    expect(resolveRoundTechniques(input({ ...base, eligibility: "FREE_GUIDED", dexBefore: full, dexAfter: full, shop: shopAt(open) }))).toEqual({ ledger: [], newlyDiscovered: [] });
+    // The closed side: the production NO_SAUCE targets are reached from the first launch (open = 0), so it is built with each of them
+    // given one later material (the reach rule stays the production one) -- closed one point below, whatever the Dex, open from it.
+    const late = INGREDIENTS.find((i) => (openReputationOfItems([i.id]) ?? 0) > 0)!;
+    const lateContext: TechniqueRuntimeContext = {
+      ...production,
+      catalog: production.catalog.map((t) => (requiredTechniquesOf(t).includes("no-sauce") ? { ...t, items: [...t.items, late.id] } : t)),
+    };
+    const lateOpen = Math.min(
+      ...lateContext.catalog.filter((t) => requiredTechniquesOf(t).includes("no-sauce")).map((t) => openReputationOfItems(t.items) ?? Infinity),
+    );
+    expect(lateOpen).toBeGreaterThan(0);
+    const lateBase = { ...base, context: lateContext };
+    expect(resolveRoundTechniques(input({ ...lateBase, dexBefore: full, dexAfter: full, shop: shopAt(lateOpen - 1) }))).toEqual({ ledger: [], newlyDiscovered: [] });
+    expect(resolveRoundTechniques(input({ ...lateBase, dexBefore: [], dexAfter: [], shop: shopAt(lateOpen) }))).toEqual({ ledger: ["no-sauce"], newlyDiscovered: ["no-sauce"] });
   });
 });
 

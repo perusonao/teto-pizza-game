@@ -1,5 +1,4 @@
-import "../test/legacyProgression";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createInitialSquareDough } from "../logic/pan/squareDough";
 import { createLumpySquareDough } from "../logic/pan/squareDoughFixtures";
 import { resetPreviewPanShapeForTest } from "../preview/panShapePreview";
@@ -7,16 +6,38 @@ import { createEmptyPizza } from "./pizzaState";
 import { createInitialGameState, gameReducer, type GameState } from "./gameReducer";
 import { createGuidedInitialState } from "./testSupport/guidedRound";
 
+/** Phase 5 (Q11, Issue #901): under the shop model the tray affordance is open in Production from the first launch -- the catalog's
+ *  tray target (a `panShape: "square"` recipe) needs only stage-1 materials, which the shop reaches at once. The closed side is kept
+ *  as a real negative: the production context with every tray-requiring target removed (the reach rule stays the production one). */
+const technique = vi.hoisted(() => ({ withoutTrayTargets: false }));
+vi.mock("../logic/techniques/runtime", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("../logic/techniques/runtime")>();
+  const { requiredTechniquesOf } = await import("../logic/techniques/detection");
+  return {
+    ...actual,
+    productionTechniqueContext: () => {
+      const production = actual.productionTechniqueContext();
+      if (!technique.withoutTrayTargets) return production;
+      const catalog = production.catalog.filter((t) => !requiredTechniquesOf(t).includes("tray"));
+      expect(catalog.length).toBeLessThan(production.catalog.length);
+      return { ...production, catalog };
+    },
+  };
+});
+
 /**
- * Square Dough F4-b (#538): SELECT_PAN through the real reducer. No catalog recipe requires the tray, so in Production the affordance
- * is closed; the Preview / DEV query `?panSwitch=open` opens it for these tests (it opens the switch only -- the rest is the real path).
+ * Square Dough F4-b (#538): SELECT_PAN through the real reducer. The closed case removes the catalog's tray targets (see the mock
+ * below); the Preview / DEV query `?panSwitch=open` opens it for the other tests (it opens the switch only -- the rest is the real path).
  */
 function setSearch(search: string): void {
   window.history.replaceState(null, "", `/${search}`);
   resetPreviewPanShapeForTest();
 }
 beforeEach(() => setSearch(""));
-afterEach(() => setSearch(""));
+afterEach(() => {
+  setSearch("");
+  technique.withoutTrayTargets = false;
+});
 
 function freeCookDough(): GameState {
   const state = gameReducer(createInitialGameState(), { type: "START_FREE_COOK", now: 0 });
@@ -27,7 +48,8 @@ function freeCookDough(): GameState {
 }
 
 describe("SELECT_PAN", () => {
-  it("is a no-op while the affordance is closed (Production: no recipe requires the tray)", () => {
+  it("is a no-op while the affordance is closed (no catalog target requires the tray)", () => {
+    technique.withoutTrayTargets = true;
     const state = freeCookDough();
     expect(gameReducer(state, { type: "SELECT_PAN", pan: "tray" })).toBe(state);
   });
