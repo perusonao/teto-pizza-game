@@ -1,44 +1,27 @@
-import { legacyProgressionUrl } from "./support/legacyProgression";
 import { expectResearchLead } from "./support/hintNote";
 import { test, expect, type Page } from "@playwright/test";
-import { DISCOVERY_LADDER } from "../src/data/discoveryLadder";
 import { FREE_COOK_BAKE_TARGET } from "../src/data/freeCook";
 import { RECIPES } from "../src/data/recipes";
 import { classifyBake } from "../src/logic/bake";
 import { bakeToTarget, completeDoughStep, paintSauceRing, tapDoughPercent } from "./gestures";
 import { chipOnTrayOrPin } from "./support/handPick";
+import { shopResearchScene } from "../src/logic/testSupport/shopResearchScene";
+import { openShopScene, SHOP_SAVE_KEY } from "./support/shopResearchSave";
 
 /**
  * Research 2.0 Phase 4 (OD-R3-1..3): a bake-FAILED Research trial on the Dex 25 ladder save (pesto-pollo is the single
  * Research Entry) still discloses ○×, records a Notebook entry and reaches the Research Board. Chromium, both iphone projects.
+ *
+ * Phase 5 (Q11 wave 2, E5): the shop model. The save is the Vitest scene `shopResearchScene("pesto-pollo")`.
  */
-const SAVE_KEY = "teto-pizza-save-v1";
+const SAVE_KEY = SHOP_SAVE_KEY;
 const OPT_OUT_KEY = "teto.dev.researchIdentify";
 const FREE_BAKE = { start: 58, end: 78 };
-const keysBefore = (step: number) => ["margherita", ...DISCOVERY_LADDER.steps.filter((s) => s.step < step).map((s) => s.keyRecipeId)];
-const materials = DISCOVERY_LADDER.steps.filter((s) => s.step <= 25).flatMap((s) => s.ingredientIds as readonly string[]);
-const discovered = [...keysBefore(25), "brazilian-calabresa", "aussie", "chilean-napolitana", "grandma-pizza"];
-const SAVE = {
-  schemaVersion: 2,
-  dex: discovered.map((recipeId) => ({ recipeId, discovered: true, bestScore: 70, bestStars: 3, timesMade: 1 })),
-  pitzBalance: 999,
-  ownedIngredientIds: ["tomato-sauce", "mozzarella", "basil", ...materials],
-  missionBest: {},
-  inventory: Object.fromEntries(materials.map((m) => [m, 30])),
-  starterGrantClaimedRecipeIds: [],
-  unlockedForShopIngredientIds: materials,
-};
+const SCENE = shopResearchScene("pesto-pollo");
 const bar = (page: Page) => page.locator(".prepare-bake-bar");
 
 async function open(page: Page, flagOff = false) {
-  await page.goto("icons/icon-16.png");
-  await page.evaluate(([key, value, optKey, off]) => {
-    localStorage.clear();
-    localStorage.setItem(key, value);
-    if (off) localStorage.setItem(optKey, "0");
-  }, [SAVE_KEY, JSON.stringify(SAVE), OPT_OUT_KEY, flagOff] as const);
-  await page.goto(legacyProgressionUrl("/"));
-  await page.waitForSelector(".app-frame");
+  await openShopScene(page, SCENE, { stock: 30, storage: flagOff ? { [OPT_OUT_KEY]: "0" } : {} });
 }
 
 async function pickChip(page: Page, name: RegExp) {
