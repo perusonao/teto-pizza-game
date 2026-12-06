@@ -39,7 +39,21 @@ PR-2a 本文の定義：「`LEGACY_PROGRESSION` の削除、id 判定・`SHOP_MO
 
 ## 3. テスト結果（ローカル）
 
-→ 下記「実測」節を参照（実行後に追記）。
+実測（`npx vitest run`、研究シミュレーション 5 本 `src/logic/researchAttempt.*` を除外、ローカル）：
+
+| 指標 | 件数 |
+|---|---|
+| テスト | 14,175（成功 13,175・失敗 978・skip 20・todo 2） |
+| 失敗したファイル | 105 |
+| 　うち legacy 固定（`legacyProgression` を読む）の Q11 未了ファイル | 88（V0 12・V1 11・V2 9・V3 3・V4〜V11 と V6 などの残り。区分は §4） |
+| 　うち legacy 専用だが区分未割当（`*.legacy.test`・`hint5`・`pitzHint` 系） | 7 |
+| 　うち **shop 側のテストが削除した記号を直接参照して落ちるもの（M1 の機械的追従）** | 10 |
+
+M1 の 10 ファイル：`PizzaStage.dough2.test.tsx`（`dough2Flag`）、`shopModelUi.phase2b.test.tsx`・`gameReducer.shopPractice.test.ts`（`shopCopy`）、`shopModelUi.phase3a.test.tsx`・`gameReducer.shopService.test.ts`・`reputationTable.gate.test.ts`（`ProgressionModel.id`）、`shopModelUi.phase3c.test.tsx`・`GameScreen.menuDevShortHeight.test.tsx`（`SHOP_MODEL_ACTIVE`）、`pendingRound.modeSwitch.test.ts`（legacy ページ前提）、`progressionModelFlag.test.ts`（削除したモジュール）。**失敗理由は参照先の削除だけで、shop の振る舞いの退行ではない**（`id`／定数が `undefined` になることの検査）。意図を保つ追従は Q11 の承認範囲でバッチ完了後に行う。
+
+**shop の振る舞いを検査するその他のテスト（約 14,000 件のうち上記を除く全件）は無修正で通った**（`gameReducer.shop*`・`orderBoard`・`dinnerSettlement`・`DexOverlay.p7`・`persistence.*`・`pendingRound.journal` ほか）。
+
+未実施：研究シミュレーション 5 本（K8 で削除決定）、e2e（Chromium／WebKit／Layout Contract Gate）、`npm run build` 全体（`tsc -b` がテストファイルの型エラーで失敗するため。`vite build` 単体は成功）、§7-A のプレビュー確認。
 
 ## 4. 残りの前提（どの Q11 バッチの完了待ちか）
 
