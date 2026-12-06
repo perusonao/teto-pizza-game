@@ -14,6 +14,7 @@ import { OreganoScatter } from "./OreganoScatter";
 import { ParmigianoSprinkle } from "./ParmigianoSprinkle";
 import { PepperoniSlices } from "./PepperoniSlices";
 import { SausagePlaced } from "./SausagePlaced";
+import { TunaFlakes } from "./TunaFlakes";
 import { SPRINKLE_BOX_PX } from "./sprinkleLayout";
 
 /**
@@ -30,6 +31,7 @@ import { SPRINKLE_BOX_PX } from "./sprinkleLayout";
  * Hawaiian (Cycle 12) adds ham: overlapping thin rosy-pink ham slices with caramelized bake edges instead of the 🍖 emoji.
  * Bambino (Cycle 11) adds corn: scattered golden sweetcorn kernels with roasted tip spots instead of the 🌽 emoji.
  * Napoletana (Cycle 13) adds anchovy: slender cured anchovy fillets with silver skin and oil sheen instead of the 🐟 emoji.
+ * Tonno e Cipolla (Cycle 14) adds tuna: organic clusters of flaked oil-packed tuna chunks with toasted fiber tips instead of the 🐠 emoji.
  * Genovese (Cycle 15) adds cherry-tomato: stemless halved cherry tomatoes with twin seed locules and roasted skin wrinkles instead of the 🍅 emoji.
  */
 const PLACED_VISUALS: ReadonlyMap<string, ComponentType> = new Map<string, ComponentType>([
@@ -48,6 +50,7 @@ const PLACED_VISUALS: ReadonlyMap<string, ComponentType> = new Map<string, Compo
   ["corn", CornKernels],
   ["anchovy", AnchovyFillets],
   ["cherry-tomato", CherryTomatoHalves],
+  ["tuna", TunaFlakes],
 ]);
 
 /** The placed drawing for an ingredient id as an element, or `null` when none is registered (the caller then draws its usual representation). */
@@ -60,6 +63,7 @@ export function renderPlacedVisual(ingredientId: string, bakeHeat?: number): Rea
   if (ingredientId === "corn") return createElement<{ bakeHeat?: number }>(CornKernels, { bakeHeat });
   if (ingredientId === "anchovy") return createElement<{ bakeHeat?: number }>(AnchovyFillets, { bakeHeat });
   if (ingredientId === "cherry-tomato") return createElement<{ bakeHeat?: number }>(CherryTomatoHalves, { bakeHeat });
+  if (ingredientId === "tuna") return createElement<{ bakeHeat?: number }>(TunaFlakes, { bakeHeat });
   const Visual = PLACED_VISUALS.get(ingredientId);
   return Visual ? createElement(Visual) : null;
 }
