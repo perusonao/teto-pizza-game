@@ -24,7 +24,8 @@ import { SPRINKLE_BOX_PX } from "./sprinkleLayout";
  * Breakfast-pizza (Cycle 4) adds bacon: cut tanzaku bacon strips instead of the thin 🥓 emoji.
  * Pepperoni (Cycle 7) adds pepperoni: overlapping cupped pepperoni slices instead of the 🔴 emoji.
  * Marinara (Cycle 8) adds garlic (thin toasted slices instead of 🧄) and oregano (scattered dried flakes instead of the compact mound).
- * Bambino (Cycle 11) adds ham (thin rosy-pink cooked slices instead of 🍖) and corn (scattered golden sweetcorn kernels instead of 🌽).
+ * Hawaiian (Cycle 12) adds ham: overlapping thin rosy-pink ham slices with caramelized bake edges instead of the 🍖 emoji.
+ * Bambino (Cycle 11) adds corn: scattered golden sweetcorn kernels with roasted tip spots instead of the 🌽 emoji.
  */
 const PLACED_VISUALS: ReadonlyMap<string, ComponentType> = new Map<string, ComponentType>([
   ["parmigiano", ParmigianoSprinkle],

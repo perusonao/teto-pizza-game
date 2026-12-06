@@ -10,10 +10,10 @@ import {
 } from "./hamSlicesData";
 
 /**
- * Topping Visuals 2.0 (Issue #824, Cycle 11 bambino): pins the structural, bake-state, and colour
- * contract of the placed cooked-ham slices -- two softly overlapping rosy-pink thin slices with
- * outer fat border, fine marbling veins, and oven-toasted edge curl during BAKE -> RESULT inside a
- * 64x64 viewBox, replacing the bone-in 🍖 meat emoji.
+ * Topping Visuals 2.0 (Issue #824, Cycle 12 hawaiian): pins the structural, bake-state, and colour
+ * contract of the placed ham slices -- three varied flat knife-cut rosy-pink ham pieces in a natural
+ * triangular cluster with thin fat-cap trim and caramelized baked edges inside a 64x64 viewBox,
+ * replacing the cartoon bone-in meat chunk emoji (🍖).
  */
 afterEach(() => {
   cleanup();
@@ -53,21 +53,22 @@ describe("HamSlices (placed-only drawing)", () => {
     expect(container.innerHTML).not.toContain("\u{1F356}");
   });
 
-  it("draws two overlapping slices with meat body, fat rim, marbling, fold shading, outline, and bake toast edge", () => {
+  it("draws three varied knife-cut slices with contact shadow, meat face, shade, grain, marbling, and bake roast edges", () => {
     const { container } = render(<HamSlices bakeHeat={1} />);
     const slices = container.querySelectorAll("g[data-ham-slice]");
     expect(slices).toHaveLength(HAM_SLICES.length);
-    expect(slices).toHaveLength(2);
+    expect(slices).toHaveLength(3);
+    expect(new Set(HAM_SLICES.map((s) => s.variant)).size).toBe(3);
 
     for (const slice of slices) {
       expect(slice.querySelector('[data-ham-part="contact-shadow"]')).not.toBeNull();
-      expect(slice.querySelector('[data-ham-part="meat-body"]')).not.toBeNull();
-      expect(slice.querySelector('[data-ham-part="fat-rim"]')).not.toBeNull();
-      expect(slice.querySelector('[data-ham-part="marbling"]')).not.toBeNull();
+      expect(slice.querySelector('[data-ham-part="meat-face"]')).not.toBeNull();
       expect(slice.querySelector('[data-ham-part="fold-shade"]')).not.toBeNull();
-      expect(slice.querySelector('[data-ham-part="outline"]')).not.toBeNull();
-      expect(slice.querySelector('[data-ham-part="toast-edge"]')).not.toBeNull();
+      expect(slice.querySelector('[data-ham-part="muscle-grain"]')).not.toBeNull();
+      expect(slice.querySelector('[data-ham-part="marbling"]')).not.toBeNull();
+      expect(slice.querySelector('[data-ham-part="roast-edge"]')).not.toBeNull();
     }
+    expect(container.querySelectorAll('[data-ham-part="fat-cap"]').length).toBeGreaterThanOrEqual(2);
     for (const path of container.querySelectorAll("path")) {
       expect(path.getAttribute("d")).not.toMatch(/NaN|undefined/);
     }
@@ -75,31 +76,31 @@ describe("HamSlices (placed-only drawing)", () => {
 
   it.each([
     [0, "raw", false],
-    [0.45, "warmed", true],
+    [0.45, "warming", true],
     [1.0, "roasted", true],
     [1.6, "charred", true],
-  ] as const)("maps bakeHeat %s to %s state (toast edge visible=%s)", (heat, expectedState, hasToast) => {
+  ] as const)("maps bakeHeat %s to %s state (roast edge visible=%s)", (heat, expectedState, hasRoastEdge) => {
     expect(hamBakeState(heat)).toBe(expectedState);
     const { container } = render(<HamSlices bakeHeat={heat} />);
     expect(container.querySelector("svg")).toHaveAttribute("data-ham-bake-state", expectedState);
-    expect(container.querySelectorAll('[data-ham-part="toast-edge"]').length > 0).toBe(hasToast);
+    expect(container.querySelectorAll('[data-ham-part="roast-edge"]').length > 0).toBe(hasRoastEdge);
   });
 
-  it("keeps rosy-pink ham distinct from red tomato sauce (#c73b2e) and deepens edge toasting when roasted", () => {
+  it("darkens and caramelizes baked ham while keeping rosy ham separation from tomato sauce (#c73b2e) and pepperoni (#c63324)", () => {
     expect(relativeLuminance(HAM_PALETTE.roasted.meat.front)).toBeLessThan(
       relativeLuminance(HAM_PALETTE.raw.meat.front),
     );
-    expect(HAM_PALETTE.roasted.toastEdgeOpacity).toBeGreaterThan(HAM_PALETTE.warmed.toastEdgeOpacity);
+    expect(HAM_PALETTE.roasted.roastEdgeOpacity).toBeGreaterThan(HAM_PALETTE.warming.roastEdgeOpacity);
     expect(contrastRatio(HAM_PALETTE.raw.meat.front, "#c73b2e")).toBeGreaterThan(2.0);
-    expect(contrastRatio(HAM_PALETTE.raw.fatRim.front, "#c73b2e")).toBeGreaterThan(3.5);
+    expect(contrastRatio(HAM_PALETTE.raw.meat.front, "#c63324")).toBeGreaterThan(2.0);
   });
 
-  it("keeps slice centers comfortably inside the 64x64 viewBox and within real proportion ratio", () => {
+  it("keeps all three slice centers comfortably inside the 64x64 viewBox and within real proportion ratio", () => {
     for (const slice of HAM_SLICES) {
-      expect(slice.cx).toBeGreaterThanOrEqual(20);
-      expect(slice.cx).toBeLessThanOrEqual(44);
-      expect(slice.cy).toBeGreaterThanOrEqual(20);
-      expect(slice.cy).toBeLessThanOrEqual(44);
+      expect(slice.cx).toBeGreaterThanOrEqual(16);
+      expect(slice.cx).toBeLessThanOrEqual(48);
+      expect(slice.cy).toBeGreaterThanOrEqual(16);
+      expect(slice.cy).toBeLessThanOrEqual(48);
     }
     expect(HAM_GLYPH_DIAMETER_RATIO).toBeGreaterThanOrEqual(0.24);
     expect(HAM_GLYPH_DIAMETER_RATIO).toBeLessThanOrEqual(0.32);

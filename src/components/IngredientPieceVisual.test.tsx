@@ -611,19 +611,14 @@ describe("Topping Visuals 2.0 (#824 marinara): garlic and oregano placed drawing
   });
 });
 
-describe("Topping Visuals 2.0 (#824 Cycle 11 bambino): ham slices and corn kernels placed drawings", () => {
+describe("Topping Visuals 2.0 (#824 hawaiian): ham placed drawing", () => {
   const ham = () => {
     const ingredient = getIngredient("ham");
     if (!ingredient) throw new Error("Missing ham fixture");
     return ingredient;
   };
-  const corn = () => {
-    const ingredient = getIngredient("corn");
-    if (!ingredient) throw new Error("Missing corn fixture");
-    return ingredient;
-  };
 
-  it("placed (default): ham draws ham-slices SVG (bake-aware); selection keeps the 🍖 emoji", () => {
+  it("placed (default): ham draws ham-slices SVG and never 🍖; selection keeps 🍖 with no SVG", () => {
     const { container, rerender } = render(
       <IngredientPieceVisual
         ingredient={ham()}
@@ -643,6 +638,56 @@ describe("Topping Visuals 2.0 (#824 Cycle 11 bambino): ham slices and corn kerne
     expect(container.querySelector(".ingredient-piece-visual__emoji")?.textContent).toBe("\u{1F356}");
     expect(container.querySelector("svg")).toBeNull();
   });
+
+  it("ham keeps no catalogue pieceVisual / iconVisual (drawing lives only in placedVisuals/registry)", () => {
+    expect(ham().pieceVisual).toBeUndefined();
+    expect(ham().iconVisual).toBeUndefined();
+    expect(ham().emoji).toBe("\u{1F356}");
+  });
+
+  it("ham placed on PizzaStage transitions from raw to roasted when baked on hawaiian", () => {
+    const recipe = getRecipe("hawaiian");
+    if (!recipe) throw new Error("Missing hawaiian recipe fixture");
+    const pizza = {
+      ...createEmptyPizza(),
+      toppings: [{ id: "h1", ingredientId: "ham", x: 76, y: 63 }],
+    };
+    const commonProps = {
+      pizza,
+      recipe,
+      interactive: false,
+      activeIngredient: ham(),
+      placement: null,
+      resultRevealed: false,
+      referenceModeEnabled: false,
+      resetToken: 0,
+      makingStepToken: 0,
+      makingStep: "TOPPING" as const,
+      showDoughShape: false,
+      onTap: () => {},
+      onDispenseProgress: () => {},
+      onDispenseCommit: () => {},
+      onDoughStretchProgress: () => {},
+      onDoughStretchCommit: () => {},
+      cutState: createCutState(),
+      onAddCutLine: () => {},
+    };
+    const { container, rerender } = render(<PizzaStage {...commonProps} bakeProgress={null} />);
+    const rawSvg = container.querySelector('.pizza-topping--ham svg[data-ingredient-visual="ham-slices"]');
+    expect(rawSvg).toHaveAttribute("data-ham-bake-state", "raw");
+
+    rerender(<PizzaStage {...commonProps} bakeProgress={70} />);
+    const bakedSvg = container.querySelector('.pizza-topping--ham svg[data-ingredient-visual="ham-slices"]');
+    expect(bakedSvg).toHaveAttribute("data-ham-bake-state", "roasted");
+  });
+});
+
+describe("Topping Visuals 2.0 (#824 Cycle 11 bambino): corn kernels placed drawing", () => {
+  const corn = () => {
+    const ingredient = getIngredient("corn");
+    if (!ingredient) throw new Error("Missing corn fixture");
+    return ingredient;
+  };
 
   it("placed (default): corn draws corn-kernels SVG (bake-aware); selection keeps the 🌽 emoji", () => {
     const { container, rerender } = render(
@@ -678,7 +723,7 @@ describe("Topping Visuals 2.0 (#824 Cycle 11 bambino): ham slices and corn kerne
       pizza,
       recipe,
       interactive: false,
-      activeIngredient: ham(),
+      activeIngredient: corn(),
       placement: null,
       resultRevealed: false,
       referenceModeEnabled: false,
@@ -715,4 +760,5 @@ describe("Topping Visuals 2.0 (#824 Cycle 11 bambino): ham slices and corn kerne
     );
   });
 });
+
 
