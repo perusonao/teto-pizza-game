@@ -1,4 +1,3 @@
-import "./test/legacyProgression";
 import "@testing-library/jest-dom/vitest";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
@@ -6,7 +5,7 @@ import userEvent from "@testing-library/user-event";
 import App from "./App";
 import { SAVE_STORAGE_KEY } from "./state/persistence";
 import { INGREDIENTS, STARTER_INGREDIENT_IDS } from "./data/ingredients";
-import { pickFirstResearchIfDexOpened } from "./test/discoveryEntry";
+import { completeDough2Step, startMenuDevelopment } from "./test/shopEntry";
 
 /**
  * All-Owned Cooking Tray (食材庫廃止) through the real App: with every topping owned, the FREE Cooking tray lists all of them
@@ -46,17 +45,14 @@ function tapPizza(xPercent: number, yPercent: number) {
   fireEvent.pointerUp(el, { pointerId, isPrimary: true, pointerType: "touch", clientX, clientY });
 }
 function completeDoughStep() {
-  for (let i = 0; i < 8; i += 1) {
-    const angle = (i / 8) * Math.PI * 2;
-    tapPizza(50 + Math.cos(angle) * 46.6, 50 + Math.sin(angle) * 46.6);
-  }
+  // Phase 5 (Q11): the shop model's DOUGH step is Dough Shaping 2.0 (./test/shopEntry.ts).
+  completeDough2Step();
 }
 type User = ReturnType<typeof userEvent.setup>;
 const trayChip = (name: RegExp) =>
   [...document.querySelectorAll<HTMLButtonElement>(".ingredient-chip")].find((b) => name.test(b.textContent ?? ""))!;
 async function toToppingStep(user: User) {
-  await user.click(screen.getByRole("button", { name: /レシピ発見/ }));
-  await pickFirstResearchIfDexOpened(user);
+  await startMenuDevelopment(user);
   completeDoughStep();
   await user.click(screen.getByRole("button", { name: /次へ/ }));
   await user.click(trayChip(/トマトソース/));

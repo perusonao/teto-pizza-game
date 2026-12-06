@@ -1,4 +1,3 @@
-import "./test/legacyProgression";
 import "@testing-library/jest-dom/vitest";
 import { BAKE_SPEED_PCT_PER_S } from "./logic/bakeProgress";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -7,7 +6,7 @@ import userEvent from "@testing-library/user-event";
 import App from "./App";
 import { SAVE_STORAGE_KEY } from "./state/persistence";
 import { STARTER_INGREDIENT_IDS } from "./data/ingredients";
-import { pickFirstResearchIfDexOpened } from "./test/discoveryEntry";
+import { completeDough2Step, startMenuDevelopment } from "./test/shopEntry";
 
 /**
  * PR #197 review (Codex P2): in a free-cook round with more than one tray page, a selection made
@@ -53,10 +52,8 @@ function tapPizza(xPercent: number, yPercent: number) {
 }
 
 function completeDoughStep() {
-  for (let i = 0; i < 8; i += 1) {
-    const angle = (i / 8) * Math.PI * 2;
-    tapPizza(50 + Math.cos(angle) * 46.6, 50 + Math.sin(angle) * 46.6);
-  }
+  // Phase 5 (Q11): the shop model's DOUGH step is Dough Shaping 2.0 (./test/shopEntry.ts).
+  completeDough2Step();
 }
 
 function placedPieces(): number {
@@ -78,8 +75,7 @@ afterEach(() => {
 
 async function toToppingStep(user: ReturnType<typeof userEvent.setup>) {
   render(<App />);
-  await user.click(screen.getByRole("button", { name: /レシピ発見/ }));
-  await pickFirstResearchIfDexOpened(user);
+  await startMenuDevelopment(user);
   completeDoughStep();
   await user.click(screen.getByRole("button", { name: /次へ/ }));
   await user.click(chip(/トマトソース/));
@@ -153,10 +149,10 @@ describe("free-cook tray paging never leaves a hidden selection active (PR #197 
 
     // Margherita exactly -- not an ORIGINAL "margherita + garlic".
     // W1-d: the banner's stamp and name are separate runs (same text content).
-    await screen.findByText("NEW PIZZA! ✨");
-    expect(document.querySelector(".discovered-banner--new-pizza")).toHaveTextContent(
-      "NEW PIZZA! ✨ マルゲリータを発見しました！",
-    );
+    // Phase 5 (Q11): under the shop model a developed recipe is a NEW MENU (the same banner, the shop stamp).
+    await screen.findByText("NEW MENU! ✨");
+    const banner = document.querySelector(".discovered-banner--new-pizza");
+    expect(banner?.querySelector(".discovered-banner__name")).toHaveTextContent(/^マルゲリータ$/);
     const save = JSON.parse(window.localStorage.getItem(SAVE_STORAGE_KEY)!);
     expect(save.inventory.garlic).toBe(3);
   });
