@@ -1,4 +1,3 @@
-import "../../test/legacyProgression";
 import { describe, expect, it } from "vitest";
 import { W1_25_DISCOVERY_LADDER } from "../../data/discoveryLadder";
 import { STARTER_INGREDIENT_IDS } from "../../data/ingredients";
@@ -7,7 +6,9 @@ import { EMPTY_DEX, registerScoreToDex, type DexState } from "../../state/dex";
 import { resolveShopEntitlement } from "../../state/materialEntitlement";
 import { recipeKeyStep } from "../../state/recipeChapters";
 import { recipeDiscoveryState, type RecipeDiscoveryInputs } from "../../state/recipeDiscoveryState";
+import { lastOwnedFiniteOf, shopPoolState, shopResearchState } from "../../state/testSupport/shopResearch";
 import { POST_W1_RECIPE_IDS } from "../catalog/testSupport/catalogDerived";
+import { activeShopCatalog, catalogRecipes } from "../progression/shopProgression";
 import { compareHintCandidates, discoverableHintCandidates, selectHintTarget } from "./hintTarget";
 
 const recipe = (id: string): Recipe => RECIPES.find((r) => r.id === id)!;
@@ -50,30 +51,27 @@ function ladderState(count: number, newest: "bought" | "not-bought" | "stock-0" 
   return inputsOf(dex, owned, inventory);
 }
 
-/** Legacy save shape (15-ladder entitlement union): the first 15 RECIPES discovered and every
- *  material they use owned -- several recipes are DISCOVERABLE at once. */
-function legacyState(): RecipeDiscoveryInputs {
-  const old15 = RECIPES.slice(0, 15);
-  const mats = [...new Set(old15.flatMap((r) => r.requiredIngredients.map((q) => q.ingredientId)))];
-  return inputsOf(
-    discover(old15.map((r) => r.id)),
-    [...new Set([...STARTER_INGREDIENT_IDS, ...mats])],
-    Object.fromEntries(mats.map((m) => [m, 30])),
-  );
-}
+/**
+ * Phase 5 (Q11 wave 2): the shop model's equivalent of "the ladder played in order": every adopted recipe (margherita is
+ * developed from the start), at the reputation that opens its stage and reaches its materials, every other open-stage recipe
+ * developed -- the lone research entry, as the legacy "Dex N, the next key recipe" was. Derived from the catalog.
+ */
+const ADOPTED = catalogRecipes(activeShopCatalog())
+  .map((r) => r.id as string)
+  .filter((id) => id !== "margherita");
+/** A 3-recipe pool (several DISCOVERABLE at once) of the first launch's stage: the legacy 15-ladder save's role. */
+const pool3 = (): RecipeDiscoveryInputs => shopPoolState(3);
 
 function fake(id: string, ingredientIds: string[]): Recipe {
   return { ...recipe("bismarck"), id: id as RecipeId, requiredIngredients: ingredientIds.map((ingredientId) => ({ ingredientId, minCount: 1 })) };
 }
 
 describe("selectHintTarget -- 25-recipe ladder (T-3 / T-4)", () => {
-  it.each(Array.from({ length: 25 }, (_, c) => c))("Dex %i: the only target is the next ladder key recipe", (count) => {
-    const inputs = ladderState(count);
-    const candidates = discoverableHintCandidates(inputs, W1_RECIPES);
-    expect(candidates.map((r) => r.id)).toEqual([LADDER_ORDER[count]]);
-    expect(selectHintTarget(inputs, W1)).toEqual({ kind: "TARGET", recipeId: LADDER_ORDER[count], source: "auto" });
-    // The full population may hold more (non-credit branches), but the W1 key recipe is always in it.
-    expect(discoverableHintCandidates(inputs).map((r) => r.id)).toContain(LADDER_ORDER[count]);
+  it.each(ADOPTED)("%s: at the reputation that opens it, every other open recipe developed, it is the only target", (id) => {
+    const inputs = shopResearchState(id);
+    expect(discoverableHintCandidates(inputs).map((r) => r.id)).toEqual([id]);
+    expect(selectHintTarget(inputs)).toEqual({ kind: "TARGET", recipeId: id, source: "auto" });
+    expect(recipeDiscoveryState(recipe(id), inputs)).toBe("DISCOVERABLE");
   });
 
   it("every target on the ladder is DISCOVERABLE; DISCOVERED / KBMM / UNKNOWN never are", () => {
@@ -87,10 +85,15 @@ describe("selectHintTarget -- 25-recipe ladder (T-3 / T-4)", () => {
     }
   });
 
-  it.each(Array.from({ length: 24 }, (_, i) => i + 1))("Dex %i without the new material: SHOP_NEW; bought but stock 0: REFILL", (count) => {
-    expect(selectHintTarget(ladderState(count, "not-bought"), W1)).toEqual({ kind: "SHOP_NEW" });
-    expect(selectHintTarget(ladderState(count, "stock-0"), W1)).toEqual({ kind: "REFILL" });
-  });
+  it.each(ADOPTED.filter((id) => lastOwnedFiniteOf(id, shopResearchState(id).ownedIngredientIds) !== null))(
+    "%s without its newest material: SHOP_NEW; bought but stock 0: REFILL",
+    (id) => {
+      const s = shopResearchState(id);
+      const newest = lastOwnedFiniteOf(id, s.ownedIngredientIds)!;
+      expect(selectHintTarget({ ...s, ownedIngredientIds: s.ownedIngredientIds.filter((m) => m !== newest) })).toEqual({ kind: "SHOP_NEW" });
+      expect(selectHintTarget({ ...s, inventory: { ...s.inventory, [newest]: 0 } })).toEqual({ kind: "REFILL" });
+    },
+  );
 
   it("all 25 discovered: COMPLETE", () => {
     expect(selectHintTarget(ladderState(25), W1)).toEqual({ kind: "COMPLETE" });
@@ -106,14 +109,14 @@ describe("selectHintTarget -- 25-recipe ladder (T-3 / T-4)", () => {
 
 describe("selectHintTarget -- order, pinned and sticky (T-4)", () => {
   it("several DISCOVERABLE: sorted by recipeKeyStep, then distinct ingredient count, then RECIPES index", () => {
-    const candidates = discoverableHintCandidates(legacyState());
-    expect(candidates.length).toBeGreaterThanOrEqual(2);
+    const candidates = discoverableHintCandidates(pool3());
+    expect(candidates).toHaveLength(3);
     for (let i = 1; i < candidates.length; i += 1) {
       expect(compareHintCandidates(candidates[i - 1], candidates[i])).toBeLessThan(0);
       expect(recipeKeyStep(candidates[i - 1])).toBeLessThanOrEqual(recipeKeyStep(candidates[i]));
     }
     // The order is a list order only: with 2+ candidates nothing is auto-targeted (PR-4b-A D-1).
-    expect(selectHintTarget(legacyState())).toEqual({ kind: "OPEN_POOL" });
+    expect(selectHintTarget(pool3())).toEqual({ kind: "OPEN_POOL" });
   });
 
   it("tie-breaks: fewer distinct ingredients first, then declaration order", () => {
@@ -124,15 +127,19 @@ describe("selectHintTarget -- order, pinned and sticky (T-4)", () => {
       fake("fake-b", ["tomato-sauce", "egg"]),
       fake("fake-starter", ["tomato-sauce", "mozzarella", "basil", "basil"]),
     ];
+    // The comparator itself (the shop pool only ever holds adopted recipes, so the synthetic ones are sorted directly).
+    expect([...recipes].sort((a, b) => compareHintCandidates(a, b, recipes)).map((r) => r.id)).toEqual(["fake-starter", "fake-b", "fake-c", "fake-d", "fake-a"]);
+    // ... and a recipe outside the adopted catalog is never a shop candidate, even when makeable.
     const inputs = inputsOf(EMPTY_DEX, [...STARTER_INGREDIENT_IDS, "egg"], { egg: 5 });
-    expect(discoverableHintCandidates(inputs, recipes).map((r) => r.id)).toEqual(["fake-starter", "fake-b", "fake-c", "fake-d", "fake-a"]);
+    expect(discoverableHintCandidates(inputs, recipes)).toEqual([]);
   });
 
   it("identical state -> identical target, independent of Dex / owned / inventory ordering", () => {
-    const a = legacyState();
-    const reversedDex = discover(RECIPES.slice(0, 15).map((r) => r.id).reverse());
+    const a = pool3();
+    expect(discoverableHintCandidates(a).length).toBeGreaterThan(1);
     const b: RecipeDiscoveryInputs = {
-      dex: reversedDex,
+      ...a,
+      dex: [...a.dex].reverse(),
       ownedIngredientIds: [...a.ownedIngredientIds].reverse(),
       unlockedForShopIngredientIds: [...a.unlockedForShopIngredientIds].reverse(),
       inventory: Object.fromEntries(Object.entries(a.inventory).reverse()),
@@ -150,7 +157,7 @@ describe("selectHintTarget -- order, pinned and sticky (T-4)", () => {
   });
 
   it("PR-4b-A: with several candidates a pin is honoured only when it is the sticky target; a sticky target is kept over a pin of another", () => {
-    const inputs = legacyState();
+    const inputs = pool3();
     const [first, second] = discoverableHintCandidates(inputs);
     expect(selectHintTarget(inputs, { pinnedRecipeId: second.id })).toEqual({ kind: "OPEN_POOL" });
     expect(selectHintTarget(inputs, { pinnedRecipeId: second.id, stickyRecipeId: second.id })).toEqual({ kind: "TARGET", recipeId: second.id, source: "dex" });
@@ -169,14 +176,13 @@ describe("selectHintTarget -- order, pinned and sticky (T-4)", () => {
   });
 
   it("sticky keeps a revealed target while DISCOVERABLE, and lets go once it is not", () => {
-    const inputs = legacyState();
+    const inputs = pool3();
     const found = (state: RecipeDiscoveryInputs, id: string): RecipeDiscoveryInputs => ({
       ...state,
       dex: registerScoreToDex(state.dex, id, { matchScore: 100, ingredientScore: 100, placementScore: 100, bakeScore: 100, total: 60, stars: 3 }).dex,
     });
-    // PR-4b-B: the legacy save now also makes the 26th recipe makeable, so three are DISCOVERABLE.
     const candidates = discoverableHintCandidates(inputs);
-    expect(candidates.length).toBeGreaterThanOrEqual(3);
+    expect(candidates).toHaveLength(3);
     const [first, second, ...rest] = candidates;
     expect(selectHintTarget(inputs, { stickyRecipeId: second.id })).toEqual({ kind: "TARGET", recipeId: second.id, source: "auto" });
     // Once sticky is found, 2+ candidates remain: nothing is chosen for the player (D-1).
