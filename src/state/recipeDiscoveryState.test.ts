@@ -1,4 +1,4 @@
-import "../test/legacyProgression";
+import { SHOP_FIRST_MENU_RECIPE_IDS } from "../logic/progression/shopProgression";
 import { describe, expect, it } from "vitest";
 import { RECIPES, type Recipe } from "../data/recipes";
 import { STARTER_INGREDIENT_IDS } from "../data/ingredients";
@@ -78,8 +78,12 @@ describe("recipeDiscoveryState (W1-a1)", () => {
 
 describe("canStartGuidedRound / isRecipeCookable (LK-8, F-15)", () => {
   const owned = [...STARTER_INGREDIENT_IDS, "egg"];
-  it("rejects an undiscovered recipe even when fully cookable", () => {
-    expect(canStartGuidedRound("margherita", { dex: EMPTY_DEX, ownedIngredientIds: [...STARTER_INGREDIENT_IDS], inventory: {} })).toBe(false);
+  it("rejects an undiscovered recipe off the menu even when fully cookable (the first menu is accepted)", () => {
+    // Phase 5 (Q11 wave 2, Issue #901): under the shop model the first menu (margherita) is on the menu from the first launch, so
+    // it is accepted at Dex 0; a recipe off the menu is still rejected however cookable, at Dex 0 and after a discovery.
+    for (const id of SHOP_FIRST_MENU_RECIPE_IDS) expect(canStartGuidedRound(id, { dex: EMPTY_DEX, ownedIngredientIds: [...STARTER_INGREDIENT_IDS], inventory: {} })).toBe(true);
+    expect(SHOP_FIRST_MENU_RECIPE_IDS).not.toContain("bismarck");
+    expect(canStartGuidedRound("bismarck", { dex: EMPTY_DEX, ownedIngredientIds: owned, inventory: { egg: 10 } })).toBe(false);
     expect(canStartGuidedRound("bismarck", { dex: discover(["margherita"]), ownedIngredientIds: owned, inventory: { egg: 10 } })).toBe(false);
   });
 

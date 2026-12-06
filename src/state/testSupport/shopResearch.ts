@@ -44,3 +44,18 @@ export function shopResearchState(targetId: string, options: ShopResearchOptions
     inventory: Object.fromEntries(owned.filter((id) => !!getIngredient(id)?.unlockCondition).map((id) => [id, stock(id)])),
   };
 }
+
+/**
+ * A GameState at `reputation` (default: the first launch's stage) whose research pool is exactly `size` adopted recipes of the
+ * open stages: every reached material owned and stocked, every other open-stage recipe developed. Throws when the open stages
+ * hold fewer than `size` undeveloped recipes besides margherita.
+ */
+export function shopPoolState(size: number, reputation = 0): GameState {
+  const others = openStageRecipeIds(reputation).filter((id) => id !== "margherita");
+  if (others.length < size) throw new Error(`only ${others.length} recipes open at ${reputation}`);
+  const finite = reachedFiniteMaterialIds(reputation);
+  const owned = [...STARTER_INGREDIENT_IDS, ...finite];
+  const dex = discoveredDex(["margherita", ...others.slice(size)]);
+  const base = createInitialGameState(dex, owned, 1000, {}, [], finite);
+  return { ...base, shop: shopAt(reputation), inventory: Object.fromEntries(finite.map((id) => [id, 10])) };
+}
