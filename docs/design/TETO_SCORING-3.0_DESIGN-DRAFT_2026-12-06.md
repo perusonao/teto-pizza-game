@@ -1,6 +1,6 @@
 # Scoring 3.0 設計たたき台（2026-12-06 Owner 決定の反映）
 
-Status: **設計確定（2026-12-06、Owner が §8 の O-1〜O-17 を全件決定。Issue #176 コメント）。S1（純関数・未配線）実装済み、§10。§10.4 所見1 は (a) を S2 と同時に実施と決定（2026-12-06、Issue #176 コメント 7453891679）**。
+Status: **設計確定（2026-12-06、Owner が §8 の O-1〜O-17 を全件決定。Issue #176 コメント）。S1（純関数・未配線）実装済み、§10。§10.4 所見1 は (a) を S2 と同時に実施、手書き 14 品の採点お手本は現状維持と決定（2026-12-06、Issue #176 コメント 7453891679・7453927424）**。
 O-3 の生地軸の境目と、各軸の PROVISIONAL の数値は S4 の実機調整で確定する。Owner の決定は Issue #176 のコメント（2026-11-26 確定分・2026-12-06 決定分）が正。
 
 | 項目 | 値 |
@@ -378,7 +378,7 @@ Owner の前倒し希望（12-06 項目 4）と、Phase 5（legacy 撤去、PR-1
 | slice | 内容 | 触るファイル | Phase 5 との関係 | HV |
 |---|---|---|---|---|
 | S1 | 3.0 の純関数：5 軸・カット減点・合成。未配線。2.0 と並べて差分を出すテスト | 新規 `src/logic/scoringV3/**` のみ | **並行可**（重ならない）。本書の承認直後に始められる | 不要（未配線） |
-| S2 | 配線：`CONFIRM_BAKE` の採点を 3.0 へ、`serviceQualityOf` に減点、メニュー開発の無点数化（`REGISTER_TO_DEX`・Pitz・図鑑） | `gameReducer.ts`（HOT）、`serviceQuality.ts`、`dex.ts`、`pitzReward.ts` 周り。**同じ PR で §10.4 所見1 (a)（お手本の生成配置の散らし）**：`pizzaReferenceLayout.ts`、`referencePizza.ts`（生成分 87 件）、`tools/train-kit/lib/codegen.ts` | **PR-3 の merge 後**。`gameReducer.ts` の legacy 分岐撤去と同じ箇所を触るため | 必須 |
+| S2 | 配線：`CONFIRM_BAKE` の採点を 3.0 へ、`serviceQualityOf` に減点、メニュー開発の無点数化（`REGISTER_TO_DEX`・Pitz・図鑑） | `gameReducer.ts`（HOT）、`serviceQuality.ts`、`dex.ts`、`pitzReward.ts` 周り。**同じ PR で §10.4 所見1 (a)（お手本の生成配置の散らし）**：`pizzaReferenceLayout.ts`、`referencePizza.ts`（生成分 87 件。手書き 14 品の採点お手本は現状維持）、`tools/train-kit/lib/codegen.ts` | **PR-3 の merge 後**。`gameReducer.ts` の legacy 分岐撤去と同じ箇所を触るため | 必須 |
 | S3 | 表示：注文の結果画面の 5 軸バー＋「カット −N」行（#956 PR-5 を書き換え）、メニュー開発の結果画面の無点数化、図鑑の未評価表示 | `ResultPanel.tsx`・`resultBreakdownSections.ts` ほか | #1028（#956 PR-4）の merge 後 | 必須 |
 | S4 | 実機調整：生地軸の境目、カット減点の許容幅、焼き（#1026 と同時）、★・Pitz 帯 | 定数のみ | — | 必須 |
 
@@ -468,9 +468,9 @@ Owner の前倒し希望（12-06 項目 4）と、Phase 5（legacy 撤去、PR-1
      - 見える見本をそのまま写した場合のレイアウト評価：平均 0.580 → 0.888、最低 0.40 → 0.64（grandma-pizza。四角い天板で (a) の対象外、3.0 では採点しない O-6）。見本が変わるのは 101 件、上昇 99・下降 1（fugazza 0.82 → 0.65）・不変 16。`tonno-e-cipolla` は見本コピー 0.56 → 0.95（採点お手本は手書きで 0.68 のまま）。
      - (a) は scoringV3 の中で完結しない：本番の見本生成（`pizzaReferenceLayout.ts` → `playerReference.ts`）、2.0 の採点お手本（`referencePizza.ts` の生成分 87 件）、train-kit の codegen に触り、RT-01-OD-1 を覆す。ユニットテストは 20 ファイル／389 件が旧配置を固定しており、仕様変更として期待値の更新が要る（削除・緩和はしない）。e2e で見本の位置を参照する spec は約 21 本。見える見本が変わるので HV 必須。
    - **S2 と同時の理由**：(a) を 2.0 の期間中に単独で出すと、採点お手本が手書きの 14 品では「見える見本は散るのに 2.0 の採点は旧配置のまま」になり、見本どおりに置いても 2.0 の点が動く（13 品、うち 6 品で ★5 → ★4：margherita・marinara・genovese・fugazza・napoletana・capricciosa）。3.0 のレイアウト軸はお手本の位置ではなくバランスで測るので、3.0 の公開と同時ならこのズレは起きない。**2.0 の期間中には単独で出さない。**
-   - **未決定の論点（S2 までに Owner 判断）：手書き 14 品の採点お手本の扱い。** 対象は採点お手本を手で書いていて見本（`playerReference.ts`）だけが生成される 14 品：margherita、marinara、quattro-formaggi、genovese、bismarck、funghi、fugazza、salsiccia、pepperoni、napoletana、tonno-e-cipolla、pizza-bianca、breakfast-pizza、capricciosa（`grandma-pizza`・`ikura-salmon-pizza` も見本と採点お手本が別だが、前者は四角い天板で対象外、後者は採点お手本も (a) で散る 87 件の側に入る）。
-     - (i) 現状維持：採点お手本は今の手書きのまま、見本だけ散らす。3.0 のレイアウト軸は位置を見ないので 3.0 の点には影響しないが、見本と採点お手本の位置が食い違ったまま残る。
-     - (ii) 作り直し：手書き 14 品の採点お手本も同じ規則で生成し直し、見本と一致させる。データが一つの規則にそろうが、手書きの意図した配置は失われる。
+   - **手書き 14 品の採点お手本の扱い → 決定済み：(i) 現状維持**（2026-12-06 Owner、Issue #176 コメント 7453927424）。(a) で散らすのは見本（`playerReference.ts`）と生成分 87 件の採点お手本だけで、手書き 14 品の採点お手本（`referencePizza.ts` の手書き分）は変えない。 対象は採点お手本を手で書いていて見本（`playerReference.ts`）だけが生成される 14 品：margherita、marinara、quattro-formaggi、genovese、bismarck、funghi、fugazza、salsiccia、pepperoni、napoletana、tonno-e-cipolla、pizza-bianca、breakfast-pizza、capricciosa（`grandma-pizza`・`ikura-salmon-pizza` も見本と採点お手本が別だが、前者は四角い天板で対象外、後者は採点お手本も (a) で散る 87 件の側に入る）。
+     - (i) 現状維持【採用】：採点お手本は今の手書きのまま、見本だけ散らす。3.0 のレイアウト軸は位置を見ないので 3.0 の点には影響しないが、見本と採点お手本の位置が食い違ったまま残る。
+     - (ii) 作り直し（不採用）：手書き 14 品の採点お手本も同じ規則で生成し直し、見本と一致させる。データが一つの規則にそろうが、手書きの意図した配置は失われる。
      - どちらでも 3.0 のレイアウト評価（見本コピー）は §10.4 の差分一覧の値になる。
 2. **不足の代償が 2.0 よりずっと軽い**（halfPieces：2.0 は 63.2、3.0 は 87.3 で多くが ★4）。草案の一致度 `1 − |差|/(目標＋1)` は 2 個のところ 1 個で 0.67 と寛容で、Q の全体税も無くなったため。草案どおりに実装したが、S4 の実機調整で見る点として挙げる。
 3. **焼きの窓の外**：本番では Completion Gate の失敗になり採点に来ないが、純関数としては草案 §4 のとおり窓の端から逓減する（raw／burnt で約 0.55）。
@@ -480,6 +480,6 @@ Owner の前倒し希望（12-06 項目 4）と、Phase 5（legacy 撤去、PR-1
 - 配線（`CONFIRM_BAKE`・`serviceQualityOf`・図鑑・メニュー開発の無点数化、O-11〜O-13・O-15）
 - §9 の関連文書の書き換え
 - 結果画面の表示（S3、#956 PR-5）
-- §10.4 所見1 (a)：お手本の生成配置の散らし。**S2 と同時に実施**（単独では出さない）。実装はまだ始めない。手書き 14 品の採点お手本の扱い（(i) 現状維持／(ii) 作り直し）は未決定
+- §10.4 所見1 (a)：お手本の生成配置の散らし。**S2 と同時に実施**（単独では出さない）。実装はまだ始めない。手書き 14 品の採点お手本の扱いは (i) 現状維持で決定（Issue #176 コメント 7453927424）
 - 実機調整（S4：O-3 の境目、PROVISIONAL の数値、§10.4 の 2）
 
