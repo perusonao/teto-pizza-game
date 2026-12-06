@@ -39,34 +39,41 @@ function renderMenuDev(state: GameState) {
       sauceMetrics={emptySauceMetrics()}
       sauceShadowScore={{ quantitySimilarity: 0, coverageSimilarity: 0, overall: 0 }}
       isDispensingSauce={false}
-      pizzaResetToken={0}
-      onReferencePopoverChange={() => {}}
+      pieceShadowMetrics={[]}
+      showDoughShape
+      doughShapeComplete
+      onGoHome={() => {}}
       onBeginPrepare={() => {}}
+      onResetPizza={() => {}}
+      onUndoPlacement={() => {}}
+      onConfirmMakingStep={() => {}}
+      onStartBake={() => {}}
+      onShowHint={() => {}}
+      onUnlockHint={() => {}}
       onChangeCategory={() => {}}
       onSelectIngredient={() => {}}
       onTapPizza={() => {}}
+      onBakeTick={() => {}}
+      onConfirmBake={() => {}}
+      onRetrySameRecipe={() => {}}
+      onBackToPizzaSelect={() => {}}
+      onOpenShop={() => {}}
+      onOpenDex={() => {}}
+      onMissionServeNext={() => {}}
+      onMissionSkipOrder={() => {}}
+      onMissionStart={() => {}}
+      onMissionExitToFree={() => {}}
+      onMissionCloseIntro={() => {}}
+      onShowRanking={() => {}}
+      onReferencePopoverChange={() => {}}
       onDispenseProgress={() => {}}
       onDispenseCommit={() => {}}
       onDoughStretchProgress={() => {}}
       onDoughStretchCommit={() => {}}
       onAddCutLine={() => {}}
-      onConfirmMakingStep={() => {}}
-      onStartBake={() => {}}
-      onConfirmBake={() => {}}
-      onResetPizza={() => {}}
-      onUndoLastPlacement={() => {}}
-      onShowHint={() => {}}
-      onUnlockHint={() => {}}
-      onRetrySameRecipe={() => {}}
-      onBackToPizzaSelect={() => {}}
-      onStartMission={() => {}}
-      onMissionSkipOrder={() => {}}
-      onMissionNextOrder={() => {}}
-      onMissionRetry={() => {}}
-      onMissionExitToFree={() => {}}
-      onOpenShop={() => {}}
-      onOpenDex={() => {}}
-      onGoHome={() => {}}
+      onDoughElementChange={() => {}}
+      resolvePhysicalDrop={() => null}
+      onPhysicalDrop={() => {}}
     />,
   );
 }
