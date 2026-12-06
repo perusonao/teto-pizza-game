@@ -1,16 +1,15 @@
-import "../test/legacyProgression";
 import "@testing-library/jest-dom/vitest";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, render, screen } from "@testing-library/react";
 import { GameScreen } from "./GameScreen";
-import { createInitialGameState, gameReducer, type GameAction, type GameState } from "../state/gameReducer";
+import { gameReducer, type GameAction, type GameState } from "../state/gameReducer";
 import { createEmptyPizza, type PizzaState } from "../state/pizzaState";
 import { INITIAL_MISSION_STATE } from "../mission/lunchRush";
 import { emptySauceMetrics } from "../logic/sauceField";
-import { getIngredient, STARTER_INGREDIENT_IDS, type IngredientCategory } from "../data/ingredients";
-import { DISCOVERY_LADDER } from "../data/discoveryLadder";
+import { getIngredient, type IngredientCategory } from "../data/ingredients";
 import { RECIPES } from "../data/recipes";
-import { discoveredDex } from "../state/testSupport/guidedRound";
+import { discoveredRecipeIds } from "../state/dex";
+import { shopResearchState } from "../state/testSupport/shopResearch";
 
 /**
  * Contract 2.1 S5 through the real reducer + real GameScreen: the RESULT panel follows `state.lastResearchRows`
@@ -28,17 +27,10 @@ vi.mock("../logic/discovery/freeCook", async (importOriginal) => {
   };
 });
 
-const ladderOwned = (step: number) => [
-  ...STARTER_INGREDIENT_IDS,
-  ...DISCOVERY_LADDER.steps.filter((s) => s.step <= step).flatMap((s) => s.ingredientIds),
-];
-const keysBefore = (step: number) => ["margherita", ...DISCOVERY_LADDER.steps.filter((s) => s.step < step).map((s) => s.keyRecipeId)];
+// Phase 5 (Q11 wave 2): the shop model's equivalent of the legacy Dex 25 save -- pesto-pollo the single Research Entry at the
+// reputation that opens it, every other open-stage recipe developed, every reached material stocked (`shopResearchState`).
 const T = "pesto-pollo";
-const owned = ladderOwned(25);
-const base = (): GameState => {
-  const s = createInitialGameState(discoveredDex([...keysBefore(25), "brazilian-calabresa"]), owned, 1000);
-  return { ...s, inventory: Object.fromEntries(owned.map((id) => [id, 10])) };
-};
+const base = (): GameState => shopResearchState(T);
 const act = (s: GameState, ...a: GameAction[]) => a.reduce(gameReducer, s);
 const mk = (sauce: string | null, ...tops: string[]): PizzaState => ({
   ...createEmptyPizza(),
@@ -174,7 +166,8 @@ describe("RESULT panel from lastResearchRows (flag ON under vitest)", () => {
     cleanup();
     const b = base();
     const other = "pesto-caprese";
-    renderAt(result(target({ ...b, dex: discoveredDex([...keysBefore(25), "brazilian-calabresa"]) }), exact(other), 70));
+    expect(discoveredRecipeIds(b.dex)).toContain(other); // a repeat of a developed recipe
+    renderAt(result(target(b), exact(other), 70));
     expect(panel()).toBeNull();
   });
   it("a guided round of an already discovered recipe: no panel (ALREADY_DISCOVERED)", () => {
