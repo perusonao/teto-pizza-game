@@ -159,8 +159,10 @@ export function classifyNearMiss(
   // being seared within the window cannot be reached by adding/removing another ingredient (P2 truthfulness: never promise
   // a discovery the matcher refuses). The prep axis itself is never a distance.
   const prepAxis = signature.dimensions?.prep;
-  const pizzaPrep = prepAxis !== undefined && prepAxis.status === "OBSERVED" ? prepAxis.value : [];
-  const searedOnPizza = new Set(pizzaPrep.filter(([kind]) => kind === "sear").flatMap(([, ids]) => ids));
+  const prepObserved = prepAxis !== undefined && prepAxis.status === "OBSERVED";
+  const searedOnPizza = new Set(
+    prepObserved ? prepAxis.value.filter(([kind]) => kind === "sear").flatMap(([, ids]) => ids) : [],
+  );
   const presentOnPizza = new Set(signature.ingredientSet.value);
 
   let best: { recipe: Recipe; d: Distance } | null = null;
@@ -170,10 +172,12 @@ export function classifyNearMiss(
       : catalog.filter((target) => target.recipeId === recipe.id);
     for (const target of targets) {
       if ((target.identityDimensions?.pan ?? null) !== pizzaPan) continue;
-      const targetSearIds = (target.identityDimensions?.prep ?? [])
-        .filter(([kind]) => kind === "sear")
-        .flatMap(([, ids]) => ids);
-      if (targetSearIds.some((id) => presentOnPizza.has(id) && !searedOnPizza.has(id))) continue;
+      if (prepObserved) {
+        const targetSearIds = (target.identityDimensions?.prep ?? [])
+          .filter(([kind]) => kind === "sear")
+          .flatMap(([, ids]) => ids);
+        if (targetSearIds.some((id) => presentOnPizza.has(id) && !searedOnPizza.has(id))) continue;
+      }
       const d = distance(signature, target.items, target.sauceBase ?? [], target.identityDimensions?.late ?? []);
       if (d.total === 0) return null;
       if (colliding.has(identityKey(target))) continue; // unreachable: the matcher says AMBIGUOUS

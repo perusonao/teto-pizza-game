@@ -26,6 +26,7 @@ import { classifyNearMiss } from "./nearMiss";
 import { buildSelectableHintModel, purchaseSelectableHint, selectableHintPresentation } from "./selectableHint";
 import { selectableHintSavedState } from "./hintFactMigration";
 import { signatureOfPizza } from "./signature";
+import { defaultSearLookForRecipe } from "../sear/searWindow";
 import { ladderOrder, ownedAtLadderStep as ownedAtStep } from "./testSupport/deductionAudit";
 import { createDefaultSave, loadSave, SAVE_STORAGE_KEY } from "../../state/persistence";
 
@@ -262,7 +263,7 @@ describe("DH4-1 near-miss combination (OD-DH4-7)", () => {
       const r = recipe(id);
       const reserve = buildSelectableHintModel(id, { discoveredCount: i })!.reservedIngredientId!;
       const onPizza = distinct(r).filter((x) => x !== reserve);
-      const miss = classifyNearMiss(signatureOfPizza(pizzaOf(onPizza)), [r]);
+      const miss = classifyNearMiss(signatureOfPizza(pizzaOf(onPizza), defaultSearLookForRecipe(r)), [r]);
       expect(miss, id).not.toBeNull();
       const answer = reserveAttributeAnswer(id, ctxAt(i))!;
       if (answer.level === "existence") continue;
