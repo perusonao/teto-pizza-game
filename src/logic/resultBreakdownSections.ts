@@ -128,16 +128,18 @@ function totalSection(input: ResultBreakdownInput): BreakdownSection | null {
 
 function cutSection(cut: CutEvaluation | null | undefined): BreakdownSection | null {
   if (!cut) return null;
+  // Issue #1036: put the actual slice count first and mark the 0-100 countCorrectness score with 「点」,
+  // avoiding nested parentheses and preventing a low score like 「17（1等分（目標 6等分））」 from reading as "17 pieces".
   const slicesJa =
     cut.actualPieceCount !== cut.requestedSliceCount
-      ? `${cut.actualPieceCount}等分（目標 ${cut.requestedSliceCount}等分）`
+      ? `${cut.actualPieceCount}等分／目標 ${cut.requestedSliceCount}等分`
       : `${cut.actualPieceCount}等分`;
   return {
     id: "cut",
     titleJa: "カット",
     headlineJa: `${Math.round(cut.cutScore)}点`,
     rows: [
-      { key: "count", labelJa: "ピースの数", valueJa: `${pct(cut.countCorrectness)}（${slicesJa}）` },
+      { key: "count", labelJa: "ピースの数", valueJa: `${slicesJa}（${pct(cut.countCorrectness)}点）` },
       { key: "uniformity", labelJa: "均等さ", valueJa: String(pct(cut.uniformity)) },
       { key: "center", labelJa: "中心", valueJa: String(pct(cut.centerAccuracy)) },
       { key: "completeness", labelJa: "切り分け", valueJa: String(pct(cut.completeness)) },
