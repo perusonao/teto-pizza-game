@@ -1,4 +1,3 @@
-import { legacyProgressionUrl } from "./support/legacyProgression";
 import { test, expect, type Page } from "@playwright/test";
 import { runOnlyOnWidth } from "./support/projectGuard";
 import {
@@ -10,6 +9,7 @@ import {
   physicalDragToDough,
   playFullMargheritaRound,
   startSalsicciaUnlocked,
+  startFreshMargherita,
   tapDoughPercent,
 } from "./gestures";
 
@@ -56,13 +56,8 @@ async function seedGuidedSelectUnlocked(page: Page) {
 async function freshMargheritaAt(page: Page, width: number, height: number) {
   await seedGuidedSelectUnlocked(page);
   await page.setViewportSize({ width, height });
-  await page.goto(legacyProgressionUrl("/"));
-  await page.evaluate(() => localStorage.clear());
-  await page.reload();
-  await page.waitForSelector(".app-frame");
-  await page.getByRole("button", { name: /ピザを作る/ }).click();
-  await page.getByRole("button", { name: /マルゲリータ、/ }).click();
-  await page.getByRole("button", { name: /このピザを作る/ }).click();
+  // Phase 5 (Q11, Issue #901): margherita's order from the shop model's board (the legacy Pizza Select pick).
+  await startFreshMargherita(page, "");
   await page.waitForSelector(".pizza-stage");
 }
 
@@ -262,11 +257,8 @@ test.describe("Sauce lock (Issue #159 P0): no second sauce ever offered once SAU
     await page.addInitScript((rawSave) => {
       localStorage.setItem("teto-pizza-save-v1", JSON.stringify(rawSave));
     }, save);
-    await page.goto(legacyProgressionUrl("/"));
-    await page.waitForSelector(".app-frame");
-    await page.getByRole("button", { name: /ピザを作る/ }).click();
-    await page.getByRole("button", { name: /マルゲリータ、/ }).click();
-    await page.getByRole("button", { name: /このピザを作る/ }).click();
+    // Phase 5 (Q11, Issue #901): margherita's order from the shop model's board (the legacy Pizza Select pick).
+    await startFreshMargherita(page, "");
     await completeDoughStep(page);
     await page.getByRole("button", { name: /次へ/ }).click();
 
