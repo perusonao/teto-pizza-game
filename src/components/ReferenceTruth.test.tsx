@@ -136,9 +136,13 @@ describe("TQ-1D: a Reference without a sauce shows no sauce anywhere (aussie)", 
 });
 
 describe("Reference Truth: ingredient identity/count across representative recipes (Issue #167 PR-B §13.7)", () => {
-  const cases = ["margherita", "salsiccia", "quattro-formaggi", "napoletana", "tonno-e-cipolla", "genovese"] as const;
+  const cases = ["margherita", "salsiccia", "quattro-formaggi", "napoletana", "tonno-e-cipolla", "genovese", "meat-lovers"] as const;
   const placedGlyphs = new Map([
     ["basil", "basil-leaf-pair"],
+    ["bacon", "bacon-strips"],
+    ["ham", "ham-slices"],
+    ["pepperoni", "pepperoni-slices"],
+    ["sausage", "sausage-slices"],
     ["garlic", "garlic-slices"],
     ["oregano", "oregano-scatter"],
     ["onion", "onion-slices"],
