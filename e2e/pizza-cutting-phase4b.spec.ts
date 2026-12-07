@@ -204,7 +204,6 @@ test.describe("Scenario D: Lunch Rush eligible recipe -> CUT -> serve", () => {
 
     await page.getByRole("button", { name: /ランチラッシュ/ }).click();
     await page.getByRole("button", { name: "スタート" }).click();
-    await page.getByRole("button", { name: "ピザを作る！" }).click();
 
     // margherita/funghi/marinara have different bakeTarget windows (BAKE_TARGET above) -- read
     // which order this actually is (all three are reachable: this seed's own dex discovers

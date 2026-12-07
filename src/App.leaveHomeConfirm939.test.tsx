@@ -278,7 +278,6 @@ describe("Issue #939: in-app LeaveHomeConfirmDialog across every cooking step", 
 
     await user.click(screen.getByRole("button", { name: /ランチラッシュ/ }));
     await user.click(screen.getByRole("button", { name: "スタート" }));
-    await user.click(screen.getByRole("button", { name: "ピザを作る！" }));
 
     await user.click(screen.getByRole("button", { name: /ホーム/ }));
     const dialog = screen.getByRole("alertdialog");

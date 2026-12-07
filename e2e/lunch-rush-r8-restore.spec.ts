@@ -66,7 +66,6 @@ async function openRun(page: Page, save = missionSave()) {
   await page.waitForSelector(".app-frame");
   await page.getByRole("button", { name: /ランチラッシュ/ }).click();
   await page.getByRole("button", { name: "スタート" }).click();
-  await page.getByRole("button", { name: "ピザを作る！" }).click();
   await expect(page.locator(".making-step-tabs")).toBeVisible();
 }
 

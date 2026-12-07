@@ -18,6 +18,7 @@ import { PizzaSelectScreen } from "./screens/PizzaSelectScreen";
 import { OrderBoardScreen } from "./screens/OrderBoardScreen";
 import { isOrderBoardUnlocked } from "./state/orderBoard";
 import { DinnerMissionScreen } from "./screens/DinnerMissionScreen";
+import { LunchRushScreen } from "./screens/LunchRushScreen";
 import { PreviewBadge } from "./components/PreviewBadge";
 import { CookPrepHvStarter } from "./preview/CookPrepHvStarter";
 import { CookSearHvStarter } from "./preview/CookSearHvStarter";
@@ -308,7 +309,7 @@ function App() {
   // Issue #1038: browser History API synchronization refs (no URL rewrite; natural Back / iPhone swipe-back).
   const historySeqRef = useRef(0);
   const currentHistoryRef = useRef<TetoHistoryState>(buildHistoryState(0, null, { screen: "HOME", overlay: null }));
-  const ignoredPopSeqsRef = useRef<Set<number>>(new Set());
+  const pendingProgrammaticBackRef = useRef(0);
   const isDexOpen = globalOverlay === "DEX";
   const isShopOpen = globalOverlay === "SHOP";
   const isInventoryOpen = globalOverlay === "INVENTORY";
@@ -711,13 +712,16 @@ function App() {
   // already counting down underneath. Force it closed here so neither entry point can leave
   // it open over a running Mission.
   function startMission() {
-    // Issue #212 (OD-2): never start (or retry) a run with nothing cookable -- the HOME button and
-    // RESULT's 「もう一度」 are disabled for it, and this is the backstop behind both.
-    if (!canStartLunchRush(state)) return;
+    // Issue #212 (OD-2): never start (or retry) a run with nothing cookable -- the HOME button,
+    // LunchRushScreen's スタート, and RESULT's 「もう一度」 are disabled for it, and this is the backstop.
+    if (!hasAnyDiscovery || !canStartLunchRush(state)) return;
     // Dinner Mission DM-2: never a Lunch Rush run on top of a Dinner one.
     if (dinnerRuntime.active) return;
     setLeaveHomeConfirm(null);
+    setScreen("GAME");
     setGlobalOverlay(null);
+    setShopHighlightIds([]);
+    setShopReturnTarget(null);
     const liveGameEntry = buildHistoryState(
       currentHistoryRef.current.seq,
       currentHistoryRef.current.parentSeq,
@@ -729,9 +733,16 @@ function App() {
     } catch {
       // Ignore restricted history contexts.
     }
+    const now = Date.now();
     setMissionBestAtStartOfRun(loadMissionBest(LUNCH_RUSH_MISSION_ID));
-    missionDispatch({ type: "START", now: Date.now(), config: resolveMissionConfig() });
+    missionDispatch({ type: "START", now, config: resolveMissionConfig() });
     dispatch({ type: "MISSION_RESET_ORDER" });
+    // Issue #1070 (Owner decision 2026-12-07): Lunch Rush skips the pre-order conversation screen
+    // on the first order too (matching handleMissionServeNext / handleMissionSkipOrder). React 18
+    // batches same-tick dispatches so cookable orders land straight on PREPARE with the timer
+    // starting right as cooking begins; a short order (#212) is rejected by BEGIN_PREPARE's stock
+    // guard and stays on MissionShortagePanel so it can still be skipped.
+    dispatch({ type: "BEGIN_PREPARE", now });
   }
 
   // RESULT 2.0 Slice 1: FREE's Dex/BEST/Pitz registration (REGISTER_TO_DEX) used to be a
@@ -1126,12 +1137,12 @@ function App() {
       applyNavSnapshot(fallbackSnap);
       const parentSeq = currentHistoryRef.current.parentSeq;
       if (parentSeq !== null) {
-        ignoredPopSeqsRef.current.add(parentSeq);
+        pendingProgrammaticBackRef.current += 1;
         currentHistoryRef.current = buildHistoryState(parentSeq, null, fallbackSnap);
         try {
           window.history.back();
         } catch {
-          ignoredPopSeqsRef.current.delete(parentSeq);
+          pendingProgrammaticBackRef.current = Math.max(0, pendingProgrammaticBackRef.current - 1);
         }
         return;
       }
@@ -1142,19 +1153,13 @@ function App() {
 
   const popGuardRef = useRef({
     screen,
-    missionMode: mission.mode,
     dinnerActive: dinnerRuntime.active,
-    hasAnyDiscovery,
-    lunchRushCookable,
     isRoundInProgress: () => false as boolean,
     onRequestLeaveGame: () => {},
   });
   popGuardRef.current = {
     screen,
-    missionMode: mission.mode,
     dinnerActive: dinnerRuntime.active,
-    hasAnyDiscovery,
-    lunchRushCookable,
     isRoundInProgress,
     onRequestLeaveGame: handleGoHome,
   };
@@ -1173,9 +1178,18 @@ function App() {
 
     const handlePopState = (event: PopStateEvent) => {
       const parsed = parseHistoryState(event.state);
-      if (parsed && ignoredPopSeqsRef.current.has(parsed.seq)) {
-        ignoredPopSeqsRef.current.delete(parsed.seq);
-        currentHistoryRef.current = parsed;
+      if (pendingProgrammaticBackRef.current > 0) {
+        pendingProgrammaticBackRef.current -= 1;
+        if (parsed && parsed.seq === currentHistoryRef.current.seq) {
+          currentHistoryRef.current = parsed;
+        } else {
+          // A newer navigation already ran before the async history.back() settled; re-sync history.
+          try {
+            window.history.pushState(currentHistoryRef.current, "");
+          } catch {
+            // Ignore restricted history contexts.
+          }
+        }
         return;
       }
 
@@ -1194,10 +1208,6 @@ function App() {
         return;
       }
 
-      if (guard.missionMode === "INTRO" && !targetSnap.lunchIntro) {
-        missionDispatch({ type: "EXIT_TO_FREE" });
-      }
-
       const currentSnap = currentHistoryRef.current.snapshot;
       const isReturningToGameFromShop =
         currentSnap.screen === "SHOP" &&
@@ -1206,14 +1216,7 @@ function App() {
         ((currentSnap.shopReturn?.kind === "SCREEN" && currentSnap.shopReturn.screen === "GAME") ||
           (currentSnap.shopReturn?.kind === "DEX" && currentSnap.shopReturn.screen === "GAME"));
 
-      if (targetSnap.lunchIntro) {
-        if (guard.hasAnyDiscovery && guard.lunchRushCookable && !guard.dinnerActive) {
-          missionDispatch({ type: "SHOW_INTRO" });
-        } else {
-          replaceNav({ screen: "HOME", overlay: null });
-          return;
-        }
-      } else if (targetSnap.screen === "GAME" && guard.screen !== "GAME" && !isReturningToGameFromShop) {
+      if (targetSnap.screen === "GAME" && guard.screen !== "GAME" && !isReturningToGameFromShop) {
         // Browser Forward into an ended round falls back cleanly to HOME instead of showing stale GAME state.
         replaceNav({ screen: "HOME", overlay: null });
         return;
@@ -1236,7 +1239,6 @@ function App() {
     pushNav({
       screen,
       overlay,
-      lunchIntro: mission.mode === "INTRO" || undefined,
       shopHighlightIds,
       shopReturn: shopReturnTarget,
     });
@@ -1246,7 +1248,6 @@ function App() {
     popOrReplaceNav({
       screen,
       overlay: null,
-      lunchIntro: mission.mode === "INTRO" || undefined,
       shopHighlightIds,
       shopReturn: shopReturnTarget,
     });
@@ -1641,20 +1642,11 @@ function App() {
     pushNav({ screen: "PIZZA_SELECT", overlay: null });
   }
 
-  // Progression 2.0 Phase 3-3 (Issue #198): Lunch Rush stays closed until the player's very
-  // first discovery -- HOME's own button is disabled (see the `lunchRushLocked` prop below), but
-  // this is the reducer-adjacent backstop so a stray dispatch can never start it early either.
-  // `missionRunReducer` (../mission/lunchRush.ts) has no Dex awareness of its own, so the guard
-  // lives here rather than inside SHOW_INTRO's own case.
+  // Issue #1070: HOME's Lunch Rush button navigates to the dedicated LunchRushScreen (integrating
+  // rules, personal bests, Start CTA, and weekly ranking) instead of opening a modal over GAME.
   function handleStartLunchRush() {
     if (!hasAnyDiscovery || !lunchRushCookable || dinnerRuntime.active) return;
-    missionDispatch({ type: "SHOW_INTRO" });
-    pushNav({ screen: "GAME", overlay: null, lunchIntro: true });
-  }
-
-  function handleCloseLunchRushIntro() {
-    missionDispatch({ type: "EXIT_TO_FREE" });
-    popOrReplaceNav({ screen: "HOME", overlay: null });
+    pushNav({ screen: "LUNCH_RUSH", overlay: null });
   }
 
   // Gameplay UX PR-E (Finished Pizza Visual 2.0): POST_BAKE (the CUT step) used to fall through
@@ -1672,7 +1664,7 @@ function App() {
 
   // Issue #33 D1: the dough boundary only starts rendering/clipping `.pizza-dough` once the
   // round has actually entered PREPARE (or later) -- ORDER's own pre-existing plain-circle
-  // dough preview (shown before Lunch Rush's own "ピザを作る！" tap) is untouched.
+  // dough preview (e.g. normal orders and Lunch Rush short-order screens) is untouched.
   const showDoughShape = state.phase !== "ORDER";
   // Live size-completion gate for the DOUGH step's own CTA (GameScreen): includes the
   // current in-progress gesture's uncommitted shape (`pendingDoughShape`) alongside the
@@ -1865,6 +1857,17 @@ function App() {
         />
       )}
 
+      {screen === "LUNCH_RUSH" && (
+        <LunchRushScreen
+          durationSeconds={resolveMissionConfig().durationSeconds}
+          missionBest={loadMissionBest(LUNCH_RUSH_MISSION_ID)}
+          canStart={hasAnyDiscovery && lunchRushCookable && !dinnerRuntime.active}
+          blockReason={!hasAnyDiscovery ? "locked" : !lunchRushCookable ? "no-cookable" : null}
+          onStart={startMission}
+          onBack={() => popOrReplaceNav({ screen: "HOME", overlay: null })}
+        />
+      )}
+
       {screen === "DINNER" && (
         <DinnerMissionScreen
           dex={state.dex}
@@ -1921,7 +1924,6 @@ function App() {
           state={state}
           mission={mission}
           missionNow={missionNow}
-          missionDurationSeconds={resolveMissionConfig().durationSeconds}
           missionBestAtStartOfRun={missionBestAtStartOfRun}
           activeCategory={activeCategory}
           selectedIngredientId={selectedIngredientId}
@@ -1985,7 +1987,6 @@ function App() {
           onMissionSkipOrder={handleMissionSkipOrder}
           onMissionStart={startMission}
           onMissionExitToFree={exitMissionToFree}
-          onMissionCloseIntro={handleCloseLunchRushIntro}
           onShowRanking={() => openOverlay("RANKING")}
           onReferencePopoverChange={setReferencePopoverOpen}
           onPrepareNotebookOpenChange={setPrepareNotebookOpen}

@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { cleanup, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import App from "./App";
+import { WeeklyRankingOverlay } from "./components/WeeklyRankingOverlay";
 import { SAVE_STORAGE_KEY } from "./state/persistence";
 import { STARTER_INGREDIENT_IDS } from "./data/ingredients";
 
@@ -92,34 +93,15 @@ describe("HOME Global Overlay shell sizing (Dex/Shop/Inventory share one rule)",
     expect(panel.querySelector(":scope > .shop-overlay__list")).not.toBeInTheDocument();
   });
 
-  it("Weekly Ranking overlay panel (opened from the Lunch Rush intro) uses the same shared shell as Dex/Shop/Inventory", async () => {
-    // Visual Polish 2.0B (Fresh Audit P1-3): WeeklyRankingOverlay used to render its own small
-    // centered `.mission-overlay__panel` dialog card instead of this shared bottom-sheet shell --
-    // see WeeklyRankingOverlay.tsx's own comment for why it now matches its HOME menu siblings.
-    // Phase 4 UI P5 (Owner 2026-12-01): under the shop model the ranking opens from the Lunch Rush intro, not HOME.
-    window.localStorage.setItem(
-      SAVE_STORAGE_KEY,
-      JSON.stringify({
-        schemaVersion: 2,
-        dex: [{ recipeId: "margherita", discovered: true, bestScore: 70, bestStars: 3, timesMade: 1 }],
-        pitzBalance: 100,
-        ownedIngredientIds: [...STARTER_INGREDIENT_IDS],
-        missionBest: {},
-        inventory: Object.fromEntries(STARTER_INGREDIENT_IDS.map((id) => [id, 30])),
-      }),
-    );
-    const user = userEvent.setup();
-    render(<App />);
-    await user.click(screen.getByRole("button", { name: /ランチラッシュ/ }));
-    await user.click(screen.getByRole("button", { name: /ランキングを見る/ }));
+  it("Weekly Ranking overlay panel (used from Lunch Rush RESULT) uses the same shared shell as Dex/Inventory", () => {
+    // Visual Polish 2.0B (Fresh Audit P1-3) + Issue #1070: Lunch Rush entry moved to the dedicated
+    // LunchRushScreen, while Lunch Rush RESULT's 「ランキングを見る」 still opens WeeklyRankingOverlay
+    // on top of MissionResultOverlay using this shared bottom-sheet shell + z-index modifier.
+    render(<WeeklyRankingOverlay onClose={() => {}} />);
     const panel = document.querySelector<HTMLElement>(".dex-overlay__panel")!;
     expect(panel).toBeInTheDocument();
     expect(panel).toHaveClass("ranking-overlay__panel");
     expectPanelShellShape(panel);
-    // The overlay backdrop itself must still carry the `ranking-overlay` modifier class --
-    // App.css keys its z-index override (back up to `.mission-overlay`'s own 25) off exactly
-    // this class pairing, so this overlay stays in front when opened over an already-open
-    // MissionResultOverlay from Lunch Rush RESULT's own "ランキングを見る" button.
     const backdrop = document.querySelector(".dex-overlay.ranking-overlay");
     expect(backdrop).toBeInTheDocument();
   });

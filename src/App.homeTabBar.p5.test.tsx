@@ -1,9 +1,8 @@
 import "@testing-library/jest-dom/vitest";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { cleanup, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import App from "./App";
-import { MissionIntroOverlay } from "./components/MissionIntroOverlay";
 import { STARTER_INGREDIENT_IDS } from "./data/ingredients";
 import { SAVE_STORAGE_KEY } from "./state/persistence";
 
@@ -130,13 +129,16 @@ describe("P5 HOME (shop model): every moved entry is reachable", () => {
     expect(screen.getByRole("heading", { name: "練習するピザを選ぼう！" })).toBeInTheDocument();
   });
 
-  it("ランキング: from the Lunch Rush intro", async () => {
+  it("ランキング: integrated directly inside the dedicated Lunch Rush screen (no modal)", async () => {
     seedMenuSave();
     const user = userEvent.setup();
     render(<App />);
     await user.click(screen.getByRole("button", { name: /ランチラッシュ/ }));
-    await user.click(screen.getByRole("button", { name: /ランキングを見る/ }));
-    expect(document.querySelector(".dex-overlay.ranking-overlay")).toBeInTheDocument();
+    expect(screen.getByTestId("lunch-rush-screen")).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: /週間ランキング/ })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /ランキングを見る/ })).toBeNull();
+    expect(document.querySelector(".dex-overlay.ranking-overlay")).toBeNull();
+    expect(document.querySelector(".mission-overlay")).toBeNull();
   });
 
   it("特別注文: the wide card opens the mission select", async () => {
@@ -144,18 +146,5 @@ describe("P5 HOME (shop model): every moved entry is reachable", () => {
     render(<App />);
     await user.click(screen.getByRole("button", { name: /特別注文/ }));
     expect(document.querySelector(".home-screen")).toBeNull();
-  });
-});
-
-describe("MissionIntroOverlay ranking button", () => {
-  it("renders only when wired", async () => {
-    const onShowRanking = vi.fn();
-    const { rerender } = render(<MissionIntroOverlay durationSeconds={180} onStart={vi.fn()} onClose={vi.fn()} />);
-    expect(screen.queryByRole("button", { name: /ランキングを見る/ })).toBeNull();
-    rerender(
-      <MissionIntroOverlay durationSeconds={180} onStart={vi.fn()} onClose={vi.fn()} onShowRanking={onShowRanking} />,
-    );
-    await userEvent.setup().click(screen.getByRole("button", { name: /ランキングを見る/ }));
-    expect(onShowRanking).toHaveBeenCalledTimes(1);
   });
 });

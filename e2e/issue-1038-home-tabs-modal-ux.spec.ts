@@ -205,11 +205,11 @@ test.describe("Issue #1038: bottom tabs as real screen transitions & modal close
     await expect(page.locator(".dex-overlay")).toHaveCount(0);
     await expect(page.locator(".home-screen")).toBeVisible();
 
-    // Lunch Rush intro -> Back -> HOME
+    // Lunch Rush screen -> Back -> HOME (Issue #1070: dedicated screen, no modal)
     await page.getByRole("button", { name: /ランチラッシュ/ }).click();
-    await expect(page.getByTestId("lunch-rush-intro-overlay")).toBeVisible();
+    await expect(page.getByTestId("lunch-rush-screen")).toBeVisible();
     await page.goBack();
-    await expect(page.getByTestId("lunch-rush-intro-overlay")).toHaveCount(0);
+    await expect(page.getByTestId("lunch-rush-screen")).toHaveCount(0);
     await expect(page.locator(".home-screen")).toBeVisible();
   });
 
@@ -245,18 +245,17 @@ test.describe("Issue #1038: bottom tabs as real screen transitions & modal close
     await expect(overlay).toHaveCount(0);
   });
 
-  test("Lunch Rush intro closes via × button and backdrop tap, while confirmation dialogs ignore backdrop tap", async ({ page }) => {
+  test("Lunch Rush screen returns to HOME via back button, while confirmation dialogs ignore backdrop tap", async ({ page }) => {
     await openShopHome(page);
 
-    // Lunch Rush intro: × button >= 44x44 & backdrop tap closes
+    // Issue #1070: Lunch Rush transitions to dedicated screen (no modal) and returns via header back button
     await page.getByRole("button", { name: /ランチラッシュ/ }).click();
-    const lunch = page.getByTestId("lunch-rush-intro-overlay");
+    const lunch = page.getByTestId("lunch-rush-screen");
     await expect(lunch).toBeVisible();
-    const lunchClose = lunch.locator('[data-modal-close="x"]');
-    const lunchCloseBox = (await lunchClose.boundingBox())!;
-    expect(lunchCloseBox.width).toBeGreaterThanOrEqual(44);
-    expect(lunchCloseBox.height).toBeGreaterThanOrEqual(44);
-    await lunch.click({ position: { x: 16, y: 16 } });
+    const backBtn = lunch.getByRole("button", { name: /ホーム/ });
+    const backBox = (await backBtn.boundingBox())!;
+    expect(backBox.height).toBeGreaterThanOrEqual(44);
+    await backBtn.click();
     await expect(lunch).toHaveCount(0);
     await expect(page.locator(".home-screen")).toBeVisible();
 

@@ -264,7 +264,6 @@ test.describe("Scenario D: Lunch Rush -- generic dynamic-step-aware flow", () =>
 
     await page.getByRole("button", { name: /ランチラッシュ/ }).click();
     await page.getByRole("button", { name: "スタート" }).click();
-    await page.getByRole("button", { name: "ピザを作る！" }).click();
 
     const orderText = (await page.locator(".order-card").textContent()) ?? "";
     const isMarinara = orderText.includes("マリナーラ");
