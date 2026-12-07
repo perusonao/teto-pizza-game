@@ -1,6 +1,8 @@
-import { fireEvent, render, screen } from "@testing-library/react";
-import { describe, expect, it, vi } from "vitest";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { WeeklyRewardDialog } from "./WeeklyRewardDialog";
+
+afterEach(cleanup);
 
 describe("WeeklyRewardDialog", () => {
   it("shows one row per paid week (newest first), the total and one button", () => {
@@ -40,7 +42,7 @@ describe("WeeklyRewardDialog", () => {
 
   it("says no name and promises nothing it does not do (the Pitz are already in)", () => {
     render(<WeeklyRewardDialog credited={[{ periodId: "weekly_2027-W05", rank: 3, pitz: 200 }]} totalPitz={200} onClose={() => {}} />);
-    expect(screen.getByText(/もう所持金に入っています/)).toBeTruthy();
+    expect(screen.getByText(/自動で所持金に入りました/)).toBeTruthy();
     expect(screen.queryByText(/ななしピザ職人/)).toBeNull();
   });
 });

@@ -31,9 +31,9 @@ export function WeeklyRewardDialog({ credited, totalPitz, onClose }: WeeklyRewar
           })}
         </ul>
         <p className="weekly-reward__total" data-testid="weekly-reward-total">
-          合計 <strong>+{totalPitz}</strong> Pitz
+          合計 <strong>+{totalPitz.toLocaleString("ja-JP")}</strong> Pitz
         </p>
-        <p className="settings-reset-confirm__body weekly-reward__note">受け取りは自動です。Pitz はもう所持金に入っています。</p>
+        <p className="settings-reset-confirm__body weekly-reward__note">Pitz は自動で所持金に入りました。</p>
         <button ref={buttonRef} type="button" className="cta-button cta-button--primary weekly-reward__button" onClick={onClose}>
           受け取る
         </button>

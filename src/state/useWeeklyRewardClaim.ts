@@ -41,8 +41,11 @@ export function useWeeklyRewardClaim({ active, state, dispatch, claim = claimWee
   const inFlightRef = useRef(false);
   const stoppedRef = useRef(false);
   const failuresRef = useRef(0);
-  stateRef.current = state;
-  activeRef.current = active;
+  // Kept current after every render, before the effect below reads them (effects run in order).
+  useEffect(() => {
+    stateRef.current = state;
+    activeRef.current = active;
+  });
 
   useEffect(() => {
     if (!active || inFlightRef.current || stoppedRef.current) return;
