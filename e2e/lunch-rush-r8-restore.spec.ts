@@ -11,7 +11,8 @@ import { reloadApp } from "./support/diag";
  * duplicated, against the real localStorage save:
  *   1. a pizza baked but NOT served is not saved as consumed -- a reload on the result screen leaves the stock as it was;
  *   2. serving is the commit point -- the consumption and the registration are saved, and a reload keeps them;
- *   3. after a serve, a second baked-but-unserved pizza is the only one outstanding: a reload keeps the served one consumed.
+ *   3. after a serve, a second baked-but-unserved pizza is the only one outstanding: a reload keeps the served one consumed
+ *      (G-5a: the real serve leaves the state G-5b seeds; G-5b: the second pizza and the reload -- one bake each, see the comment at G-5a).
  *   4. leaving the run inside the app (HOME) without serving gives the unserved pizza's stock back (the Owner-approved exception, HV G-6).
  * Starter ingredients (tomato sauce, mozzarella, basil) are unlimited and never consumed, so the order is funghi, whose mushrooms are a finite, consumed stock.
  * The Lunch Rush run itself is not persisted: a reload returns to HOME (no pendingRound journal is ever written for it).
@@ -21,7 +22,7 @@ const SAVE_KEY = "teto-pizza-save-v1";
 const MUSHROOM_STOCK = 9;
 const SERVED_MUSHROOM_STOCK = MUSHROOM_STOCK - 3;
 /**
- * Sauce taps per pizza. G-5 bakes TWO pizzas inside one test, so both share the default 30 s budget (NOT extended).
+ * Sauce taps per pizza. G-5 and G-6 used to bake TWO pizzas inside one test, sharing the default 30 s budget (NOT extended); each now bakes one.
  * G-6 used to repeat the same two-bake setup and intermittently exhausted that budget in WebKit 390x844 shard 2/3 (#680).
  * It now starts from the exact persistent state produced by one served funghi and bakes only the unserved pizza whose HOME refund
  * is the contract under test. No assertion reads sauce coverage, so 8 taps retain the existing save/inventory behaviour.
@@ -133,17 +134,32 @@ test.describe("Lunch Rush save/restore in the browser (R8 L-1)", () => {
     expect(after?.pitzBalance).toBe(served?.pitzBalance);
   });
 
-  test("G-5: after a serve, only the second (unserved) pizza is outstanding; a reload gives back that one and keeps the served one consumed", async ({ page }) => {
+  // G-5 used to bake TWO pizzas in one test (serve one, bake and abandon the second, reload). Two bakes use 16-18 s in a healthy WebKit
+  // run (27-31 s in a slow one) against the default 30 s budget, which is NOT extended (#394, TETO_CI_WEBKIT_394_PHASE2_Fresh-Audit_Result.md
+  // §3.1 / D5). It is split into two tests that bake ONCE each, in the same way G-6 was (#680):
+  //   G-5a  the real serve, and the persisted state it leaves -- which must equal exactly what G-5b seeds (that ties the seed to reality);
+  //   G-5b  from that state, the second pizza that is baked and never served, and the reload.
+  test("G-5a: after a real serve the saved state is exactly the one G-5b starts from (one served pizza consumed and registered), and the next order is open", async ({ page }) => {
     await openRun(page);
     await bakeToServePanel(page);
 
-    // serve one, then bake a second one and reload without serving it
     await page.getByRole("button", { name: "次の注文へ" }).click();
     await expect(page.locator(".making-step-tabs")).toBeVisible();
+
+    const served = await readSave(page);
+    expect(served?.inventory.mushroom, "the served pizza's mushrooms are consumed, exactly as the G-5b seed holds").toBe(SERVED_MUSHROOM_STOCK);
+    expect(timesMade(served), "the served pizza is registered once, exactly as the G-5b seed holds").toBe(2);
+    expect(served?.pendingRound, "Lunch Rush never writes a pendingRound journal").toBeUndefined();
+  });
+
+  test("G-5b: after a serve, only the second (unserved) pizza is outstanding; a reload gives back that one and keeps the served one consumed", async ({ page }) => {
+    // The persisted result of one served funghi (G-5a pins that the real serve leaves exactly this), so this test bakes only the second pizza.
+    await openRun(page, missionSave(true));
     const servedStock = (await readSave(page))?.inventory.mushroom ?? 0;
+    expect(servedStock, "the seed keeps one served pizza consumed").toBe(SERVED_MUSHROOM_STOCK);
     expect(servedStock).toBeLessThan(MUSHROOM_STOCK);
 
-    await bakeToServePanel(page);
+    await bakeToServePanel(page); // the second pizza is baked and visible, but it is never served
     expect((await readSave(page))?.inventory.mushroom, "the second, unserved pizza is not saved as consumed").toBe(servedStock);
 
     await reloadApp(page, "lunch-rush-r8");
