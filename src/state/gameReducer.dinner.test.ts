@@ -1,4 +1,3 @@
-import "../test/legacyProgression";
 import { describe, expect, it } from "vitest";
 import { INGREDIENTS } from "../data/ingredients";
 import { buildIdealSauceFixture, getReferencePizza } from "../data/referencePizza";
@@ -16,6 +15,8 @@ import { remainingTargetIds, startDinnerRun } from "../mission/dinner/dinnerRun"
 import type { DexEntry, DexState } from "./dex";
 import { createInitialGameState, gameReducer, type GameAction, type GameState } from "./gameReducer";
 import { consumePizzaInventory, type InventoryState } from "./inventory";
+import { shopAt } from "../logic/testSupport/shopReach";
+import { SHOP_DINNER_MINIMUM_STARS, SHOP_DINNER_TIME_LIMIT_SECONDS } from "../mission/dinner/dinnerShopBalance";
 import { loadSave, persistProgress, type StorageLike } from "./persistence";
 import { createEmptyPizza, type PizzaState } from "./pizzaState";
 import { completionPolicyForRound, isDinnerRound, isFreeCookingRound, isGuidedRound, isLunchRushRound } from "./roundKind";
@@ -39,8 +40,10 @@ const FINITE_IDS = INGREDIENTS.filter((i) => i.unlockCondition).map((i) => i.id)
 const DM_A = getDinnerMission("dm-a")!;
 const DM_A_IDS = ["margherita", "bismarck", "breakfast-pizza", "funghi"];
 const T0 = 1_000_000;
-const DURATION = 600_000;
+const DURATION = SHOP_DINNER_TIME_LIMIT_SECONDS * 1000; // the shop mission fixes the run length
 const PITZ = 500;
+/** The top stage of the shop model: every adopted recipe is on the menu and every material is reached. */
+const TOP_STAGE_REPUTATION = 340;
 const S: QualityStars = 3;
 const EXACT_A: InventoryState = { egg: 2, bacon: 3, mushroom: 3 };
 
@@ -49,7 +52,7 @@ function dexOf(ids: readonly string[]): DexState {
 }
 
 function saved(inventory: InventoryState, discovered: readonly string[] = [...DM_A_IDS, "marinara"]): GameState {
-  return createInitialGameState(dexOf(discovered), ALL_IDS, PITZ, inventory, [], FINITE_IDS, {});
+  return createInitialGameState(dexOf(discovered), ALL_IDS, PITZ, inventory, [], FINITE_IDS, {}, {}, undefined, [], {}, shopAt(TOP_STAGE_REPUTATION));
 }
 
 function started(inventory: InventoryState = EXACT_A, minimumStars: QualityStars = S, discovered?: readonly string[]): GameState {
@@ -100,15 +103,34 @@ function pizzaFor(recipeId: string, counts: Record<string, number> = {}, extra: 
 /** A gate-passing ★4 pizza: a thinner (not failing) sauce. Until Issue #482 the ★4 came from a bake just outside
  *  the perfect zone; the Completion band is now the window itself, so a 生焼け / 焦げ bake is FAILED instead. */
 function fourStarPizza(recipeId: string): PizzaState {
+  return gatePassingPizzaWithStars(recipeId, (stars) => stars === 4);
+}
+
+/** A gate-passing pizza of `recipeId` whose stars satisfy `want` (a thinner and thinner sauce, as `fourStarPizza`). */
+function gatePassingPizzaWithStars(recipeId: string, want: (stars: number) => boolean): PizzaState {
   const base = pizzaFor(recipeId);
   const recipe = getRecipe(recipeId as RecipeId)!;
   const baked = { ...base, bakeResult: mid(recipeId) };
-  for (let n = base.sauceDeposits.length; n >= 5; n -= 1) {
+  for (let n = base.sauceDeposits.length; n >= 1; n -= 1) {
     const pizza = { ...baked, sauceDeposits: base.sauceDeposits.slice(0, n) };
     if (evaluatePizzaCompletion(recipe, pizza, completionPolicyForRound({ roundKind: "DINNER" })).status !== "PASS") break;
-    if (toLegacyScoreBreakdown(computeScoringV2(recipe, pizza), pizza.bakeResult, recipe.bakeTarget).stars === 4) return pizza;
+    if (want(toLegacyScoreBreakdown(computeScoringV2(recipe, pizza), pizza.bakeResult, recipe.bakeTarget).stars)) return pizza;
   }
-  throw new Error(`no ★4 fixture for ${recipeId}`);
+  throw new Error(`no matching-stars fixture for ${recipeId}`);
+}
+
+/**
+ * The shop fixes S at SHOP_DINNER_MINIMUM_STARS (3), and no gate-passing pizza scores below it (a thinner sauce fails the Completion Gate
+ * first), so the "★ below S" branch cannot be reached by cooking on the shop. The session's own S is the authority at result time, so the
+ * branch is exercised by raising it on the started session -- the ★4 pizza is then below it (Owner note in the PR).
+ */
+const RAISED_S: QualityStars = 5;
+function withRaisedS(state: GameState): GameState {
+  return { ...state, dinner: { ...state.dinner!, minimumStars: RAISED_S } };
+}
+function starsOf(recipeId: string, pizza: PizzaState): number {
+  const recipe = getRecipe(recipeId as RecipeId)!;
+  return toLegacyScoreBreakdown(computeScoringV2(recipe, pizza), pizza.bakeResult, recipe.bakeTarget).stars;
 }
 
 function mid(recipeId: string): number {
@@ -205,15 +227,20 @@ describe("round authority and START", () => {
 
   it("START needs a valid injected S (no default), an unlocked mission and a feasible set", () => {
     const base = saved(EXACT_A);
+    // Shop model: the mission fixes S (SHOP_DINNER_MINIMUM_STARS) and the run length; the injected values are not read, so even an invalid
+    // one cannot weaken the gate or block the start. (Legacy rejected an invalid injected S; that contract left with the legacy model.)
     for (const bad of [0, 6, 2.5, Number.NaN, undefined]) {
       const action = { type: "DINNER_START", missionId: "dm-a", now: T0, durationMs: DURATION, minimumStars: bad } as unknown as GameAction;
-      expect(gameReducer(base, action), String(bad)).toBe(base);
+      const next = gameReducer(base, action);
+      expect(next.dinner, String(bad)).not.toBeNull();
+      expect(next.dinner!.minimumStars, String(bad)).toBe(SHOP_DINNER_MINIMUM_STARS);
     }
     const locked = saved(EXACT_A, ["margherita", "bismarck", "funghi"]);
     expect(gameReducer(locked, { type: "DINNER_START", missionId: "dm-a", now: T0, durationMs: DURATION, minimumStars: S })).toBe(locked);
     const short = saved({ ...EXACT_A, egg: 1 });
     expect(gameReducer(short, { type: "DINNER_START", missionId: "dm-a", now: T0, durationMs: DURATION, minimumStars: S })).toBe(short);
-    expect(gameReducer(base, { type: "DINNER_START", missionId: "dm-a", now: T0, minimumStars: S })).toBe(base); // no time limit
+    // The run length is the shop mission's own, not the caller's: no injected duration is needed.
+    expect(gameReducer(base, { type: "DINNER_START", missionId: "dm-a", now: T0, minimumStars: S }).dinner).not.toBeNull();
     const lunch = gameReducer(base, { type: "MISSION_RESET_ORDER" });
     expect(gameReducer(lunch, { type: "DINNER_START", missionId: "dm-a", now: T0, durationMs: DURATION, minimumStars: S })).toBe(lunch);
     const twice = started();
@@ -227,7 +254,7 @@ describe("round authority and START", () => {
     const free = gameReducer(base, { type: "START_FREE_COOK", now: T0 });
     expect([free.roundKind, free.freeCook, free.dinner]).toEqual(["FREE_COOK", true, null]);
     const guided = gameReducer(base, { type: "SELECT_RECIPE", recipeId: "bismarck", now: T0 });
-    expect([guided.roundKind, guided.freeCook, guided.dinner]).toEqual(["GUIDED", false, null]);
+    expect([guided.roundKind, guided.freeCook, guided.dinner]).toEqual(["PRACTICE", false, null]); // shop model: a recipe-first round the player picked is a no-reward practice round
     expect(completionPolicyForRound(guided)).toBe("recipe");
   });
 });
@@ -264,15 +291,16 @@ describe("result detection wired into the runtime", () => {
   });
 
   it("R5: QUALITY_FAIL (★ below S, or the order gate) keeps the target open and consumes", () => {
-    // A servable ★4 pizza (thin sauce) < S = 5.
-    const belowStars = cookPizza(started({ ...EXACT_A, egg: 3 }, 5), fourStarPizza("bismarck"), mid("bismarck"), T0 + 10);
+    // A servable ★4 pizza (thin sauce) < the session's S (raised on the session: see withRaisedS).
+    const thinStars = starsOf("bismarck", fourStarPizza("bismarck"));
+    const belowStars = cookPizza(withRaisedS(started({ ...EXACT_A, egg: 3 })), fourStarPizza("bismarck"), mid("bismarck"), T0 + 10);
     expect(belowStars.dinner!.lastResult).toMatchObject({
       category: "QUALITY_FAIL",
-      failure: { kind: "BELOW_MINIMUM_STARS", stars: 4, minimumStars: 5 },
+      failure: { kind: "BELOW_MINIMUM_STARS", stars: thinStars, minimumStars: RAISED_S },
     });
     expect(run(belowStars)).toMatchObject({ status: "PLAYING", completedRecipeIds: [] });
     expect(belowStars.inventory.egg).toBe(2);
-    expect(lastAttempt(belowStars)).toMatchObject({ category: "QUALITY_FAIL", stars: 4, completedTargetId: null });
+    expect(lastAttempt(belowStars)).toMatchObject({ category: "QUALITY_FAIL", stars: thinStars, completedTargetId: null });
     // Two of three mushrooms: the "order" Completion Gate fails.
     const gate = cook(started({ ...EXACT_A, mushroom: 5 }), "funghi", T0 + 10, { mushroom: 2 });
     expect(gate.dinner!.lastResult).toMatchObject({
@@ -299,15 +327,23 @@ describe("result detection wired into the runtime", () => {
   });
 
   it("R8: an undiscovered recipe -> anonymous ORIGINAL: no id or name in the result, internal identity only in the log", () => {
-    const state = cook(started({ ...EXACT_A, ham: 2, pineapple: 3 }), "hawaiian", T0 + 10);
+    // Shop model: an adopted recipe that is not yet in the Dex (marinara; the save below leaves it undiscovered).
+    const state = cook(started({ ...EXACT_A }, S, DM_A_IDS), "marinara", T0 + 10);
     expect(state.dinner!.lastResult).toEqual({ category: "ORIGINAL" });
     const shown = JSON.stringify(state.dinner!.lastResult);
-    expect(shown).not.toContain("hawaiian");
-    expect(shown).not.toContain(getRecipe("hawaiian")!.nameJa);
-    expect(lastAttempt(state)).toMatchObject({ category: "ORIGINAL", identityRecipeId: "hawaiian", displayedRecipeId: null });
+    expect(shown).not.toContain("marinara");
+    expect(shown).not.toContain(getRecipe("marinara")!.nameJa);
+    // Shop model: only a recipe on the menu is identified (dinnerMenuMembership), so an undiscovered one leaves no identity even in the log.
+    // (Legacy logged the internal identity; that is the one anonymity-relevant difference -- reported to the Owner, the shop side is stricter.)
+    expect(lastAttempt(state)).toMatchObject({ category: "ORIGINAL", identityRecipeId: null, displayedRecipeId: null });
     // The visible round still carries only the anonymous sentinel.
     expect(isFreeCookRecipe(state.recipe)).toBe(true);
-    expect(JSON.stringify({ recipe: state.recipe, order: state.order, hint: state.hint })).not.toContain(getRecipe("hawaiian")!.nameJa);
+    expect(JSON.stringify({ recipe: state.recipe, order: state.order, hint: state.hint })).not.toContain(getRecipe("marinara")!.nameJa);
+    // A recipe the catalog does not adopt (hawaiian, K14) stays anonymous too -- and the shop does not even identify it internally.
+    const unadopted = cook(started({ ...EXACT_A, ham: 2, pineapple: 3 }), "hawaiian", T0 + 10);
+    expect(unadopted.dinner!.lastResult).toEqual({ category: "ORIGINAL" });
+    expect(JSON.stringify(unadopted.dinner!.lastResult)).not.toContain(getRecipe("hawaiian")!.nameJa);
+    expect(lastAttempt(unadopted)).toMatchObject({ category: "ORIGINAL", identityRecipeId: null, displayedRecipeId: null });
     // A composition matching nothing is ORIGINAL too.
     const none = cookPizza(started({ ...EXACT_A, egg: 3 }), pizzaFor("funghi", {}, { egg: 1 }), 68, T0 + 10);
     expect(none.dinner!.lastResult).toEqual({ category: "ORIGINAL" });
@@ -431,7 +467,7 @@ describe("inventory: exactly once, from the stock captured before CONFIRM_BAKE",
 
   it("R17: every failed category keeps its consumption (no refund)", () => {
     const cases: [string, GameState][] = [
-      ["QUALITY_FAIL", cookPizza(started({ ...EXACT_A, egg: 3 }, 5), fourStarPizza("bismarck"), mid("bismarck"), T0 + 1)],
+      ["QUALITY_FAIL", cookPizza(withRaisedS(started({ ...EXACT_A, egg: 3 })), fourStarPizza("bismarck"), mid("bismarck"), T0 + 1)],
       ["INVALID_PIZZA", cookPizza(started({ ...EXACT_A, egg: 3 }), pizzaFor("bismarck"), 0, T0 + 1)],
       ["ORIGINAL", cookPizza(started({ ...EXACT_A, egg: 3 }), pizzaFor("funghi", {}, { egg: 1 }), 68, T0 + 1)],
     ];
@@ -550,9 +586,15 @@ describe("Shop / hint / Dex / Pitz / Lunch Rush isolation", () => {
       expect(state.lastPitzCredit).toBeNull();
       expect(state.lastEfficiencyCredit).toBeNull();
       expect(state.cookingTiming).toBeNull();
+      if (i < 3) expect(state.pitzBalance, "no pizza pays Pitz on its own").toBe(PITZ);
       if (i < 3) state = nextPizza(state, T0 + 1000 * (i + 1) + 1);
     });
     expect(run(state).status).toBe("CLEARED");
+    // Shop model: the only Pitz movement is the run's own settlement (the shop reward table pays a clear); the Dex and discovery stay untouched.
+    const settled = state.dinner!.settlement;
+    expect(settled).toMatchObject({ kind: "SETTLED", schedule: "FIRST_CLEAR" });
+    const clearedPitz = PITZ + (settled as { pitz: number }).pitz;
+    expect(state.pitzBalance).toBe(clearedPitz);
     const original = cook(started({ ...EXACT_A, ham: 2, pineapple: 3 }), "hawaiian", T0 + 10); // undiscovered
     const failed = cookPizza(started({ ...EXACT_A, egg: 3 }), pizzaFor("bismarck"), 0, T0 + 10);
     for (const s of [state, original, failed]) {
@@ -560,7 +602,7 @@ describe("Shop / hint / Dex / Pitz / Lunch Rush isolation", () => {
       expect(s.justDiscovered).toBe(false);
       expect(s.justGotNewBest).toBe(false);
       expect(s.lastDiscovery).toBeNull();
-      expect(s.pitzBalance).toBe(PITZ);
+      expect(s.pitzBalance).toBe(s === state ? clearedPitz : PITZ);
       expect(s.score).toBeNull(); // no sentinel score left for any screen to misread
     }
   });
@@ -591,7 +633,7 @@ describe("Shop / hint / Dex / Pitz / Lunch Rush isolation", () => {
     const free = gameReducer(exited, { type: "START_FREE_COOK", now: T0 });
     expect([free.roundKind, free.freeCook]).toEqual(["FREE_COOK", true]);
     const guided = gameReducer(exited, { type: "SELECT_RECIPE", recipeId: "funghi", now: T0 });
-    expect([guided.roundKind, guided.phase]).toEqual(["GUIDED", "PREPARE"]);
+    expect([guided.roundKind, guided.phase]).toEqual(["PRACTICE", "PREPARE"]);
     expect(guided.cookingTiming).not.toBeNull();
   });
 });

@@ -1,10 +1,10 @@
-import "../test/legacyProgression";
 import { act, renderHook } from "@testing-library/react";
 import { useReducer } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { INGREDIENTS } from "../data/ingredients";
 import type { DexEntry } from "./dex";
 import { createInitialGameState, gameReducer } from "./gameReducer";
+import { SHOP_DINNER_TIME_LIMIT_SECONDS } from "../mission/dinner/dinnerShopBalance";
 import { DINNER_TICK_MS, useDinnerRuntime } from "./useDinnerRuntime";
 
 /** Dinner Mission DM-2/DM-3/DM-3R-2 (Issues #239, #242, #250): the App-side runtime against the real reducer. */
@@ -19,6 +19,8 @@ const DEX: DexEntry[] = ["margherita", "bismarck", "breakfast-pizza", "funghi"].
   timesMade: 1,
 }));
 const T0 = 1_000_000;
+/** Shop model: the mission fixes the run length; the duration a caller passes is not read. */
+const LIMIT_MS = SHOP_DINNER_TIME_LIMIT_SECONDS * 1000;
 
 function setup() {
   return renderHook(() => {
@@ -48,7 +50,7 @@ describe("useDinnerRuntime", () => {
   it("18: the wall-clock TICK ends the run with TIME_UP and then stops ticking", () => {
     const { result } = setup();
     act(() => result.current.runtime.startDinner("dm-a", 2_000, 3));
-    act(() => vi.advanceTimersByTime(1_000));
+    act(() => vi.advanceTimersByTime(LIMIT_MS - 1_000));
     expect(result.current.state.dinner!.run.status).toBe("PLAYING");
     act(() => vi.advanceTimersByTime(1_000 + DINNER_TICK_MS));
     expect(result.current.state.dinner!.run.outcome).toMatchObject({ kind: "FAILED", reason: "TIME_UP" });
@@ -94,7 +96,7 @@ describe("useDinnerRuntime", () => {
     act(() => {
       result.current.runtime.requestLeave();
     });
-    act(() => vi.advanceTimersByTime(3_000 + DINNER_TICK_MS));
+    act(() => vi.advanceTimersByTime(LIMIT_MS + DINNER_TICK_MS));
     expect(result.current.state.dinner!.run.outcome).toMatchObject({ kind: "FAILED", reason: "TIME_UP" });
   });
 
@@ -114,7 +116,7 @@ describe("useDinnerRuntime", () => {
     const { result } = setup();
     expect(result.current.runtime.requestLeave()).toBe(true);
     act(() => result.current.runtime.startDinner("dm-a", 1_000, 3));
-    act(() => vi.advanceTimersByTime(2_000));
+    act(() => vi.advanceTimersByTime(LIMIT_MS + DINNER_TICK_MS));
     let goHome = false;
     act(() => {
       goHome = result.current.runtime.requestLeave();
