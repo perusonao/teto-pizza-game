@@ -21,7 +21,7 @@ import { HV_SCENARIOS, buildHvSnapshot } from "./hvSeeds";
  * Checks: the three scenarios are internally consistent saves, the Shop offers cilantro as NEW, the new recipes are
  * undiscovered, the Research labels are the Owner-approved ones (and leak no identity), the seed writes only the
  * Preview key, a reload never reseeds, and the Hint 5.0 seeds are untouched. The production-bundle exclusion is
- * ./previewIsolation.gate.test.ts; the behaviour on real builds is e2e/b18-hv-preview.spec.ts.
+ * ./previewIsolation.gate.test.ts; the real-build spec was removed in Phase 5 Q11 (K8); production ignoring `?hv=` is e2e/production-ignores-dev-params.spec.ts.
  */
 
 function memory(seed: Record<string, string> = {}): StorageLike & { map: Map<string, string> } {
