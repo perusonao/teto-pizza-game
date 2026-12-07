@@ -1,4 +1,3 @@
-import "../test/legacyProgression";
 import { describe, expect, it } from "vitest";
 import { DISCOVERY_LADDER } from "./discoveryLadder";
 import { getIngredient } from "./ingredients";
@@ -101,13 +100,14 @@ describe("flammkuchen (the key recipe)", () => {
  */
 describe("chapter 4 for a save that had discovered all 26 earlier chapter-4 recipes", () => {
   // Phase A's view of chapter 4: its first 27 recipes (flammkuchen the 27th). Later batches only append after them, so this pins the Phase A contract without depending on the tail.
-  const fullChapter4 = () => buildRecipeChapters().find((c) => c.chapter === 4)!;
+  // The ladder chapters (the catalog data, kept as data): the shop's stages are the adopted menu and have their own suites.
+  const fullChapter4 = () => buildRecipeChapters(RECIPES, DISCOVERY_LADDER).find((c) => c.chapter === 4)!;
   const chapter4 = () => ({ ...fullChapter4(), recipes: fullChapter4().recipes.slice(0, 27) });
   const entry = (recipeId: string): DexEntry => ({ recipeId, discovered: true, bestScore: 90, bestStars: 3, timesMade: 1 });
   const earlier = () => chapter4().recipes.filter((r) => r.id !== "flammkuchen").map((r) => r.id);
 
   it("flammkuchen joins chapter 4 (key step 55 is T4); the chapter grows by appending", () => {
-    expect(recipeChapter(recipe)).toBe(4);
+    expect(recipeChapter(recipe, DISCOVERY_LADDER)).toBe(4);
     expect(chapter4().recipes[26]!.id).toBe("flammkuchen"); // the 27th chapter-4 recipe; later batches only append after it
     expect(chapter4().recipes.findIndex((r) => r.id === "flammkuchen")).toBe(26);
   });
@@ -122,7 +122,7 @@ describe("chapter 4 for a save that had discovered all 26 earlier chapter-4 reci
   it("reads 27/27 once flammkuchen is made, and the other chapters are untouched", () => {
     const dex: DexState = [...earlier(), "flammkuchen"].map(entry);
     expect(chapterProgress(chapter4(), dex)).toEqual({ discovered: 27, total: 27 });
-    for (const c of buildRecipeChapters().filter((x) => x.chapter !== 4)) {
+    for (const c of buildRecipeChapters(RECIPES, DISCOVERY_LADDER).filter((x) => x.chapter !== 4)) {
       expect(chapterProgress(c, dex).discovered).toBe(0);
     }
   });

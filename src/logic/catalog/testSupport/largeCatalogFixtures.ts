@@ -14,6 +14,7 @@
  *   toppings get a family shelf in the PR #255 PROPOSED proportions (exact counts at 105 / 179). This is fixture
  *   data for fake ids, never an authority and never used by production code.
  */
+import { DISCOVERY_LADDER } from "../../../data/discoveryLadder";
 import { INGREDIENTS } from "../../../data/ingredients";
 import type { AttributeFamilyId } from "../../../data/ingredientTaxonomy"; // shelf ids for synthetic toppings (test data)
 import { RECIPES } from "../../../data/recipes";
@@ -204,7 +205,7 @@ function runtimeFixture(): LargeCatalogFixture {
   for (const item of catalog) split[item.category] += 1;
   const recipes = RECIPES.map((recipe) => ({
     id: recipe.id,
-    chapter: recipeChapter(recipe),
+    chapter: recipeChapter(recipe, DISCOVERY_LADDER), // the ladder chapter (the data), not the shop stage
     requiredIngredientIds: recipe.requiredIngredients.map((r) => r.ingredientId),
   }));
   const sizes = new Map<number, number>();

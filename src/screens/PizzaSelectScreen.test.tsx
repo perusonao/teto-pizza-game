@@ -1,21 +1,30 @@
-import "../test/legacyProgression";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { PizzaSelectScreen } from "./PizzaSelectScreen";
-import { RECIPES, type Recipe, type RecipeId } from "../data/recipes";
-import { buildRecipeChapters } from "../state/recipeChapters";
+import { RECIPES, type Recipe } from "../data/recipes";
+import { MENU_CATALOG } from "../data/menuCatalog";
 import { EMPTY_DEX, registerScoreToDex, type DexState } from "../state/dex";
 import { getIngredient, STARTER_INGREDIENT_IDS } from "../data/ingredients";
 import { DISCOVERY_LADDER } from "../data/discoveryLadder";
 import { materialIdsOfSteps } from "../logic/discoveryLadder";
 import type { InventoryState } from "../state/inventory";
 import type { QualityStars } from "../logic/scoring";
-import { CATALOG_COUNTS } from "../logic/catalog/testSupport/catalogDerived";
+import { shopAt } from "../logic/testSupport/shopReach";
 
 afterEach(() => {
   cleanup();
 });
+
+/** The adopted menu per stage (K14: a recipe outside it never appears on this screen). */
+const STAGES = [1, 2, 3, 4, 5].map((chapter) => MENU_CATALOG.filter((e) => e.chapter === chapter).map((e) => e.recipeId as string));
+const ADOPTED_IDS: ReadonlySet<string> = new Set(MENU_CATALOG.map((e) => e.recipeId));
+/** `第N章メニュー d/n` for every stage, `discovered` being the Dex ids that are on that stage's menu. */
+const stageHeadings = (discovered: readonly string[]) =>
+  STAGES.map((ids, i) => `第${i + 1}章メニュー ${ids.filter((id) => discovered.includes(id)).length}/${ids.length}`);
+
+/** Shop model: the menu reads the shop state. The top stage opens every stage of the adopted menu (the stage rule has its own tests). */
+const TOP_STAGE_REPUTATION = 340;
 
 /**
  * Progression 2.0 W1 Discovery 2.0 -- Pizza Select A′ (OD-DISC-1 = A′, OD-DISC-3, OD-DISC-5,
@@ -59,6 +68,7 @@ function renderSelect(
   render(
     <PizzaSelectScreen
       dex={overrides.dex ?? EMPTY_DEX}
+      shop={shopAt(TOP_STAGE_REPUTATION)}
       ownedIngredientIds={overrides.ownedIngredientIds ?? STARTER_INGREDIENT_IDS}
       unlockedForShopIngredientIds={overrides.unlockedForShopIngredientIds ?? []}
       inventory={overrides.inventory ?? {}}
@@ -98,10 +108,10 @@ describe("Pizza Select A′: cards are DISCOVERED recipes only", () => {
   it("Dex 0: no recipe card, only the first-discovery prompt to Free Cooking; chapters 0/n per the ledger's sizes", async () => {
     const { onGoFreeCook, onSelectRecipe } = renderSelect();
     expect(gridCards()).toHaveLength(0);
-    expect(sectionHeadings()).toEqual(CATALOG_COUNTS.chapterSizes.map((n, i) => `第${i + 1}章発見 0/${n}`));
+    expect(sectionHeadings()).toEqual(stageHeadings([]));
     const prompt = document.querySelector(".pizza-select-prompt") as HTMLElement;
-    expect(prompt).toHaveTextContent("まずはレシピ発見で1枚目のピザを見つけよう！");
-    await userEvent.click(within(prompt).getByRole("button", { name: /レシピ発見/ }));
+    expect(prompt).toHaveTextContent("まずはメニュー開発で1枚目のピザを見つけよう！");
+    await userEvent.click(within(prompt).getByRole("button", { name: /メニュー開発/ }));
     expect(onGoFreeCook).toHaveBeenCalledTimes(1);
     expect(onSelectRecipe).not.toHaveBeenCalled();
     for (const r of RECIPES) expect(everythingRendered(), r.id).not.toContain(r.nameJa);
@@ -113,10 +123,12 @@ describe("Pizza Select A′: cards are DISCOVERED recipes only", () => {
     const sections = Array.from(document.querySelectorAll<HTMLElement>(".pizza-select-section"));
     const namesIn = (s: HTMLElement) =>
       Array.from(s.querySelectorAll(".pizza-select-card__name")).map((e) => e.textContent);
-    expect(sectionHeadings()).toEqual(CATALOG_COUNTS.chapterSizes.map((n, i) => `第${i + 1}章発見 ${[2, 2, 1, 0][i] ?? 0}/${n}`));
-    expect(namesIn(sections[0])).toEqual(["マルゲリータ", "ビスマルク"]);
-    expect(namesIn(sections[1])).toEqual(["マリナーラ", "ハワイアンピザ"]);
-    expect(namesIn(sections[2])).toEqual(["クアトロ フォルマッジ"]);
+    expect(sectionHeadings()).toEqual(stageHeadings(ids));
+    // Each stage lists its own discovered, adopted recipes, in RECIPES order.
+    STAGES.forEach((stageIds, i) => {
+      const expected = RECIPES.filter((r) => stageIds.includes(r.id) && ids.includes(r.id)).map((r) => r.nameJa);
+      expect(namesIn(sections[i]), `stage ${i + 1}`).toEqual(expected);
+    });
   });
 
   it("a discovered, cookable card shows ★ / BEST and its detail CTA starts that exact recipe", async () => {
@@ -169,15 +181,15 @@ describe("Pizza Select A′: cards are DISCOVERED recipes only", () => {
     expect(screen.queryByText(/ランチラッシュ/)).not.toBeInTheDocument();
   });
 
-  it("all 32 discovered: 32 cards, no prompt, 6 / 11 / 15 complete", () => {
+  it("every adopted recipe discovered: one card each, no prompt, every stage complete", () => {
     renderSelect({
       dex: dexDiscovering(RECIPES.map((r) => r.id)),
       ownedIngredientIds: [...STARTER_INGREDIENT_IDS, ...ALL_FINITE],
       inventory: FULL_STOCK,
     });
-    expect(gridCards()).toHaveLength(RECIPES.length);
+    expect(gridCards()).toHaveLength(MENU_CATALOG.length);
     expect(document.querySelector(".pizza-select-prompt")).toBeNull();
-    expect(sectionHeadings()).toEqual(buildRecipeChapters().map((c) => `${c.titleJa}発見 ${c.recipes.length}/${c.recipes.length}`));
+    expect(sectionHeadings()).toEqual(STAGES.map((ids, i) => `第${i + 1}章メニュー ${ids.length}/${ids.length}`));
   });
 });
 
@@ -191,7 +203,7 @@ describe("Pizza Select A′: the one anonymous prompt card", () => {
       inventory: Object.fromEntries(mats.map((m) => [m, 30])),
     });
     const prompt = document.querySelector(".pizza-select-prompt") as HTMLElement;
-    expect(prompt).toHaveTextContent("まだ見つけていないピザが、今の材料で作れるかも！");
+    expect(prompt).toHaveTextContent("まだ開発していないメニューが、今の材料で作れるかも！");
     await userEvent.click(within(prompt).getByRole("button"));
     expect(onGoFreeCook).toHaveBeenCalledTimes(1);
     for (const r of RECIPES.slice(15)) expect(everythingRendered(), r.id).not.toContain(r.nameJa);
@@ -236,7 +248,7 @@ describe("Pizza Select A′: nothing about an undiscovered recipe reaches the DO
         expect(document.querySelector(`[data-recipe-id="${r.id}"]`)).toBeNull();
       }
       // One card per discovered recipe; --name-chars only ever from a displayed, discovered name.
-      expect(gridCards()).toHaveLength(n);
+      expect(gridCards()).toHaveLength(keyOrder.slice(0, n).filter((id) => ADOPTED_IDS.has(id)).length);
       for (const label of Array.from(document.querySelectorAll<HTMLElement>(".pizza-select-card__name"))) {
         expect(label.style.getPropertyValue("--name-chars")).toBe(String([...(label.textContent ?? "")].length));
       }
@@ -247,21 +259,15 @@ describe("Pizza Select A′: nothing about an undiscovered recipe reaches the DO
   }
 });
 
-describe("PizzaSelectScreen scalability (mocked catalog)", () => {
-  function mockRecipes(count: number): Recipe[] {
-    return Array.from({ length: count }, (_, i) => ({
-      ...RECIPES[0],
-      id: `mock-recipe-${i}` as unknown as RecipeId,
-      nameJa: `モック${i}`,
-      unlockCondition: undefined,
-    }));
-  }
-
-  it("renders every discovered card of a 38-recipe catalog exactly once, in 2-column grids", () => {
-    const recipes = mockRecipes(38);
+describe("PizzaSelectScreen scalability (the whole adopted menu)", () => {
+  // Shop model: a recipe outside the adopted menu never appears here, so a mocked catalog of non-menu recipes cannot be rendered. The scale
+  // case runs on the real adopted menu instead (Owner note in the PR).
+  it("renders every discovered card of the adopted menu exactly once, in 2-column grids", () => {
+    const recipes = RECIPES.filter((r) => ADOPTED_IDS.has(r.id));
     renderSelect({ recipes, dex: dexDiscovering(recipes.map((r) => r.id)) });
     const names = Array.from(document.querySelectorAll(".pizza-select-card__name")).map((e) => e.textContent);
-    expect(names).toEqual(recipes.map((r) => r.nameJa));
+    expect([...names].sort()).toEqual(recipes.map((r) => r.nameJa).sort());
+    expect(new Set(names).size).toBe(names.length);
     expect(document.querySelectorAll(".pizza-select-grid").length).toBeGreaterThan(0);
   });
 });

@@ -1,16 +1,19 @@
-import "../test/legacyProgression";
 import { describe, expect, it } from "vitest";
 import { RECIPES, type Recipe } from "../data/recipes";
-import { SHIPPED_15_DISCOVERY_LADDER } from "../data/discoveryLadder";
+import { DISCOVERY_LADDER, SHIPPED_15_DISCOVERY_LADDER } from "../data/discoveryLadder";
+import { MENU_CATALOG } from "../data/menuCatalog";
 import { EMPTY_DEX, registerScoreToDex } from "./dex";
 import { buildRecipeChapters, chapterProgress, isChapterCleared, recipeChapter, recipeChapterSlot, recipeKeyStep } from "./recipeChapters";
 import { isLateRecipeId } from "../logic/catalog/testSupport/lateIds";
 import { pinsaEnabled } from "../data/pinsaGate";
 
+/** The ladder chapters: the catalog's own data (price tier of each recipe's key step), kept as data. The shop's stages (the adopted menu) are read by the default call, pinned below. */
+const ladderChapters = () => buildRecipeChapters(RECIPES, DISCOVERY_LADDER);
+
 /** OD-DISC-9: chapters = ladder price tier of each recipe's key step, 6 / 9 / 10 at the 25 credited recipes; PR-4b-B's calabresa (key step 12, T2) makes it 6 / 10 / 10; No.27 pesto-pollo (key step 25, T3) makes it 6 / 10 / 11; Expansion Slice 1 pesto-gamberi (key step 26, T3) makes it 6 / 10 / 12 (Chapter 3 No.12). */
 describe("recipeChapters (OD-DISC-9)", () => {
   it("partitions the recipes by price tier, in RECIPES order (chapters 1 / 2 / 3 are closed; Expansion Batch 1's step 30+ recipes open chapter 4, the first T4 band)", () => {
-    const chapters = buildRecipeChapters();
+    const chapters = ladderChapters();
     expect(chapters.map((c) => c.titleJa)).toEqual(["第1章", "第2章", "第3章", "第4章"]);
     const expected = [
       ["margherita", "bismarck", "funghi", "breakfast-pizza", "melanzane-pizza", "parmigiana-pizza"],
@@ -33,19 +36,28 @@ describe("recipeChapters (OD-DISC-9)", () => {
 
   it("chapter follows the key step (last material's step), margherita (starters only) is chapter 1", () => {
     const byId = (id: string) => RECIPES.find((r) => r.id === id)!;
-    expect(recipeKeyStep(byId("margherita"))).toBe(0);
-    expect(recipeChapter(byId("margherita"))).toBe(1);
-    expect(recipeKeyStep(byId("parmigiana-pizza"))).toBe(5);
-    expect(recipeChapter(byId("parmigiana-pizza"))).toBe(1);
-    expect(recipeKeyStep(byId("marinara"))).toBe(14);
-    expect(recipeChapter(byId("marinara"))).toBe(2);
-    expect(recipeChapter(byId("quattro-formaggi"))).toBe(3);
-    expect(recipeKeyStep(byId("brazilian-calabresa"))).toBe(12); // onion, same step as pizza-portuguesa
-    expect(recipeChapter(byId("brazilian-calabresa"))).toBe(2);
-    expect(recipeKeyStep(byId("aussie"))).toBe(12); // onion again (TQ-1D); egg 1 / bacon 2 / mozzarella are earlier or starters
-    expect(recipeChapter(byId("aussie"))).toBe(2);
-    expect(recipeKeyStep(byId("pesto-pollo"))).toBe(25); // chicken, the appended step
-    expect(recipeChapter(byId("pesto-pollo"))).toBe(3);
+    expect(recipeKeyStep(byId("margherita"), DISCOVERY_LADDER)).toBe(0);
+    expect(recipeChapter(byId("margherita"), DISCOVERY_LADDER)).toBe(1);
+    expect(recipeKeyStep(byId("parmigiana-pizza"), DISCOVERY_LADDER)).toBe(5);
+    expect(recipeChapter(byId("parmigiana-pizza"), DISCOVERY_LADDER)).toBe(1);
+    expect(recipeKeyStep(byId("marinara"), DISCOVERY_LADDER)).toBe(14);
+    expect(recipeChapter(byId("marinara"), DISCOVERY_LADDER)).toBe(2);
+    expect(recipeChapter(byId("quattro-formaggi"), DISCOVERY_LADDER)).toBe(3);
+    expect(recipeKeyStep(byId("brazilian-calabresa"), DISCOVERY_LADDER)).toBe(12); // onion, same step as pizza-portuguesa
+    expect(recipeChapter(byId("brazilian-calabresa"), DISCOVERY_LADDER)).toBe(2);
+    expect(recipeKeyStep(byId("aussie"), DISCOVERY_LADDER)).toBe(12); // onion again (TQ-1D); egg 1 / bacon 2 / mozzarella are earlier or starters
+    expect(recipeChapter(byId("aussie"), DISCOVERY_LADDER)).toBe(2);
+    expect(recipeKeyStep(byId("pesto-pollo"), DISCOVERY_LADDER)).toBe(25); // chicken, the appended step
+    expect(recipeChapter(byId("pesto-pollo"), DISCOVERY_LADDER)).toBe(3);
+  });
+
+  it("shop model: the default call lists the adopted menu, one chapter per stage, in RECIPES order", () => {
+    const chapters = buildRecipeChapters();
+    const stages = [1, 2, 3, 4, 5].map((n) => MENU_CATALOG.filter((e) => e.chapter === n).map((e) => e.recipeId as string));
+    expect(chapters.map((c) => c.chapter)).toEqual([1, 2, 3, 4, 5]);
+    chapters.forEach((c, i) => {
+      expect(c.recipes.map((r) => r.id), `stage ${i + 1}`).toEqual(RECIPES.filter((r) => stages[i].includes(r.id)).map((r) => r.id));
+    });
   });
 
   it("is population-driven: another ladder yields its own partition from the same function", () => {
@@ -58,12 +70,18 @@ describe("recipeChapters (OD-DISC-9)", () => {
     for (const id of ["margherita", "bismarck", "marinara"]) {
       dex = registerScoreToDex(dex, id, { matchScore: 100, ingredientScore: 100, placementScore: 100, bakeScore: 100, total: 60, stars: 3 }).dex;
     }
-    const [c1, c2, c3] = buildRecipeChapters();
+    const [c1, c2, c3] = ladderChapters();
     expect(chapterProgress(c1, dex)).toEqual({ discovered: 2, total: 6 });
     expect(chapterProgress(c2, dex)).toEqual({ discovered: 1, total: 12 });
     expect(chapterProgress(c3, dex)).toEqual({ discovered: 0, total: 19 }); // (Expansion Batch 12: + supreme-pizza)
-    expect(recipeChapterSlot(RECIPES.find((r) => r.id === "margherita")!)).toBe(1);
-    expect(recipeChapterSlot(RECIPES.find((r) => r.id === "marinara")!)).toBe(1);
+    expect(recipeChapterSlot(RECIPES.find((r) => r.id === "margherita")!, RECIPES, DISCOVERY_LADDER)).toBe(1);
+    expect(recipeChapterSlot(RECIPES.find((r) => r.id === "marinara")!, RECIPES, DISCOVERY_LADDER)).toBe(1);
+    // Shop model (default): the slot is the position inside the adopted stage, in RECIPES order.
+    for (const id of ["margherita", "marinara"]) {
+      const stage = MENU_CATALOG.find((e) => e.recipeId === id)!.chapter;
+      const stageIds = RECIPES.filter((r) => MENU_CATALOG.some((e) => e.recipeId === r.id && e.chapter === stage)).map((r) => r.id as string);
+      expect(recipeChapterSlot(RECIPES.find((r) => r.id === id)!), id).toBe(stageIds.indexOf(id) + 1);
+    }
   });
 });
 
@@ -80,14 +98,14 @@ describe("isChapterCleared (K2)", () => {
     );
   // E5: with the late catalog on, the real chapter 4 already holds the late recipe; these tests start from its ordinary recipes and add the late one themselves.
   const chapter4 = () => {
-    const c = buildRecipeChapters().find((x) => x.chapter === 4)!;
+    const c = ladderChapters().find((x) => x.chapter === 4)!;
     return { ...c, recipes: c.recipes.filter((r) => !isLateRecipeId(r.id)) };
   };
   const lateClone = (id: string) => ({ ...chapter4().recipes[0], id }) as Recipe;
   const withLate = (id: string) => ({ ...chapter4(), recipes: [...chapter4().recipes, lateClone(id)] });
 
   it("Production (no late recipe in RECIPES): cleared exactly when discovered === total, for every chapter", () => {
-    for (const chapter of buildRecipeChapters()) {
+    for (const chapter of ladderChapters()) {
       const ids = chapter.recipes.map((r) => r.id);
       expect(isChapterCleared(chapter, discoverAll(ids))).toBe(true);
       expect(isChapterCleared(chapter, discoverAll(ids.slice(1)))).toBe(false);
@@ -98,7 +116,7 @@ describe("isChapterCleared (K2)", () => {
   });
 
   it("E5 (late catalog on in Production): the real chapter 4 holds the late recipe, and a player who finished the ordinary chapter keeps the mark", () => {
-    const real = buildRecipeChapters().find((c) => c.chapter === 4)!;
+    const real = ladderChapters().find((c) => c.chapter === 4)!;
     expect(real.recipes.some((r) => r.id === "ikura-salmon-pizza")).toBe(true);
     expect(real.recipes.some((r) => r.id === "yuzu-shrimp-pizza")).toBe(true); // New Sauces Phase B U1: its key step (yuzu-kosho) is a T4 step, so chapter 4
     expect(real.recipes.some((r) => r.id === "eggplant-dengaku-pizza")).toBe(true); // New Sauces Phase B U2: its key step (miso-sauce / white-sesame) is a T4 step, so chapter 4
