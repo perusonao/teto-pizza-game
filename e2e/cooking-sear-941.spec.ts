@@ -1,7 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { bakeToTarget, completeDoughStep, cutThreeLines, paintSauceRing, startSalsicciaUnlocked, tapDoughPercent } from "./gestures";
 import { base, SAVE_KEY } from "./support/familyTray";
-import { legacyProgressionUrl } from "./support/legacyProgression";
 import { pickResearchTargetIfPrompted, startTargetlessFreeCook } from "./support/startFreeCook";
 
 /**
@@ -28,7 +27,7 @@ async function seedAndGoto(page: Page, save: object, path = "/") {
     },
     [SAVE_KEY, JSON.stringify(save)] as const,
   );
-  await page.goto(legacyProgressionUrl(path));
+  await page.goto(path);
   await page.waitForSelector(".app-frame");
 }
 
