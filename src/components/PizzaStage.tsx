@@ -91,7 +91,7 @@ import { ANCHOVY_GLYPH_DIAMETER_RATIO, ANCHOVY_ROTATION_RANGE_DEGREES } from "./
 import { BACON_GLYPH_DIAMETER_RATIO, BACON_ROTATION_RANGE_DEGREES } from "./placedVisuals/baconStripsData";
 import { CHERRY_TOMATO_GLYPH_DIAMETER_RATIO, CHERRY_TOMATO_ROTATION_RANGE_DEGREES } from "./placedVisuals/cherryTomatoHalvesData";
 import { TUNA_GLYPH_DIAMETER_RATIO, TUNA_ROTATION_RANGE_DEGREES } from "./placedVisuals/tunaFlakesData";
-import { SAUSAGE_GLYPH_DIAMETER_RATIO } from "./placedVisuals/sausagePlacedData";
+import { SAUSAGE_GLYPH_DIAMETER_RATIO, SAUSAGE_ROTATION_RANGE_DEGREES } from "./placedVisuals/sausagePlacedData";
 import { CORN_GLYPH_DIAMETER_RATIO } from "./placedVisuals/cornKernelsData";
 import { ONION_GLYPH_DIAMETER_RATIO, ONION_ROTATION_RANGE_DEGREES } from "./placedVisuals/onionSlicesData";
 import { GARLIC_GLYPH_DIAMETER_RATIO } from "./placedVisuals/garlicSlicesData";
@@ -1637,6 +1637,9 @@ export function PizzaStage({
               ...(ingredient.id === "tuna" ? {
                 "--tuna-rotation": `${stablePieceRotation(t.ingredientId, t.x, t.y, TUNA_ROTATION_RANGE_DEGREES)}deg`,
               } : {}),
+              ...(ingredient.id === "sausage" ? {
+                "--sausage-rotation": `${stablePieceRotation(t.ingredientId, t.x, t.y, SAUSAGE_ROTATION_RANGE_DEGREES)}deg`,
+              } : {}),
               "--piece-rank-scale": rankScale,
               ...(phaseScale === 1 ? {} : { "--piece-phase-scale": phaseScale }),
             } as CSSProperties}
@@ -1662,6 +1665,7 @@ export function PizzaStage({
                     ingredient.id === "pepperoni" ||
                     ingredient.id === "garlic" ||
                     ingredient.id === "onion" ||
+                    ingredient.id === "sausage" ||
                     ingredient.id === "ham" ||
                     ingredient.id === "corn" ||
                     ingredient.id === "anchovy" ||
