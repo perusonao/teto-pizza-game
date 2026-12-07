@@ -3,6 +3,8 @@ import type { ShopGrowthSaveState } from "./save/shopGrowthSave";
 import { recordLunchRushServed, recordServedOrderRecipe } from "./save/shopGrowthRecords";
 import { expandShopGrowth, recordKakedashi } from "./save/shopExpansion";
 import type { ShopSetupSaveState } from "./save/shopSetupSave";
+import type { WeeklyRewardsSaveState } from "./save/weeklyRewardsSave";
+import { settleWeeklyRewards, type WeeklyRewardsServerAnswer } from "./save/weeklyRewardsSettle";
 import { findOrderForRecipe, getNextFreeOrder, type NextFreeOrderOptions, type Order } from "../data/orders";
 import { getRecipe, type Recipe, type RecipeId } from "../data/recipes";
 import {
@@ -485,6 +487,9 @@ export interface GameState {
    *  (M-12, ./save/shopExpansion.ts). Nothing reads it for display or play yet. */
   shopGrowth?: ShopGrowthSaveState;
   shopSetup?: ShopSetupSaveState;
+  /** Issue #1080 P2: the weekly ranking rewards already paid for (./save/weeklyRewardsSave.ts). Set at startup when the stored value
+   *  reads and carried through every round; CREDIT_WEEKLY_REWARD adds a week's Pitz and its marker. */
+  weeklyRewards?: WeeklyRewardsSaveState;
   /** 進行中のラウンドがボードから選んだ注文なら、その id と条件。それ以外（legacy・最初の誘導注文・練習・メニュー開発・
    *  ランチラッシュ・特別注文・R8 ジャーナルからの完了）は `null`。新しいラウンドごとにリセット。 */
   activeBoardOrder: ActiveBoardOrder | null;
@@ -736,6 +741,10 @@ export type GameAction =
    *  wrote it in one verified save. Pays the fee from the table and promotes; idempotent on `targetRank` (a growth already at it
    *  or above, or with it in the ledger, is left as it is), and refused without enough Pitz, during Dinner or Lunch Rush. */
   | { type: "EXPAND_SHOP"; targetRank: number }
+  /** Issue #1080 P2: credits the weekly ranking rewards the server answered with (`runWeeklyRewardClaim`, ../weeklyRewardCommit.ts,
+   *  dispatches it only after the save took it in one write). Pays only the weeks with no marker yet, so it is idempotent; during
+   *  Dinner or Lunch Rush it does nothing. */
+  | ({ type: "CREDIT_WEEKLY_REWARDS" } & WeeklyRewardsServerAnswer)
   // Economy & Progression 1.0 EP3 (Shop 2.0 restock), repriced by I4b-3: the REC-04 refill
   // (`refillPack`), a *separate* transaction from PURCHASE_INGREDIENT above. Repeatable, unlike
   // PURCHASE_INGREDIENT's exactly-once first pack.
@@ -824,6 +833,7 @@ interface ProgressionCarry {
   orderBoard: OrderBoard | null;
   /** M2-2: the shop growth records survive every round transition like the Dex (absent only for a newer build's value). */
   shopGrowth?: ShopGrowthSaveState;
+  weeklyRewards?: WeeklyRewardsSaveState;
 }
 
 /** Builds a fresh ORDER-phase state around an already-picked `order` -- the one place that
@@ -1100,6 +1110,7 @@ export function createInitialGameState(
   shop: ShopProgressState = EMPTY_SHOP_PROGRESS,
   orderBoard: OrderBoard | null = null,
   shopGrowth?: ShopGrowthSaveState,
+  weeklyRewards?: WeeklyRewardsSaveState,
 ): GameState {
   return nextOrderState(
     {
@@ -1123,6 +1134,7 @@ export function createInitialGameState(
       shop,
       orderBoard,
       ...(shopGrowth ? { shopGrowth } : {}),
+      ...(weeklyRewards ? { weeklyRewards } : {}),
     },
     { preferFirst: true },
   );
@@ -2473,6 +2485,12 @@ function baseGameReducer(state: GameState, action: GameAction, registrationModel
       };
     }
 
+    case "CREDIT_WEEKLY_REWARDS": {
+      if (state.dinner !== null || state.isMissionRound) return state;
+      const settled = settleWeeklyRewards(state.weeklyRewards, action);
+      return { ...state, pitzBalance: state.pitzBalance + settled.totalPitz, weeklyRewards: settled.weeklyRewards };
+    }
+
     case "EXPAND_SHOP": {
       if (!state.shopGrowth || state.dinner !== null || state.isMissionRound) return state;
       const expanded = expandShopGrowth(state.shopGrowth, action.targetRank);
@@ -2663,6 +2681,7 @@ function carryOf(state: GameState): ProgressionCarry {
     shop: state.shop,
     orderBoard: state.orderBoard,
     ...(state.shopGrowth ? { shopGrowth: state.shopGrowth } : {}),
+    ...(state.weeklyRewards ? { weeklyRewards: state.weeklyRewards } : {}),
   };
 }
 

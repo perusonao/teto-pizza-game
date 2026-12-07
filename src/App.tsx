@@ -511,6 +511,8 @@ function App() {
     state.shop,
     // M2-2: the shop growth records (served normal orders, Lunch Rush best) -- usually changed with the Pitz above anyway.
     state.shopGrowth,
+    // Issue #1080 P2: the weekly-reward markers (saved with the Pitz they paid).
+    state.weeklyRewards,
     // 注文ボード: saved so a reload restores the same board (no manual reroll).
     state.orderBoard,
     state.unservedConsumption,

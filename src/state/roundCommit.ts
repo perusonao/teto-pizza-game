@@ -54,6 +54,8 @@ export function progressionSnapshotOf(state: GameState, pendingRound: PendingRou
     ...(state.regulars ? { regulars: state.regulars } : {}),
     ...(state.shopGrowth ? { shopGrowth: state.shopGrowth } : {}),
     ...(state.shopSetup ? { shopSetup: state.shopSetup } : {}),
+    // Issue #1080 P2: merged on write (markers union, `checkedThrough` max); absent leaves the stored value as it is.
+    ...(state.weeklyRewards ? { weeklyRewards: state.weeklyRewards } : {}),
   };
 }
 
