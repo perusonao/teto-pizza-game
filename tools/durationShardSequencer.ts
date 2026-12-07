@@ -15,21 +15,12 @@ import { BaseSequencer, type TestSpecification, type Vitest } from "vitest/node"
  * small, non-zero weight and remain evenly spread.
  */
 export const DURATION_WEIGHTS_MS: Readonly<Record<string, number>> = Object.freeze({
-  "src/logic/researchAttempt.sim.sweepFull.test.ts": 735_000,
-  "src/logic/researchAttempt.sim.sweepOne.test.ts": 806_000,
-  "src/logic/researchAttempt.replayAudit.test.ts": 645_000,
-  "src/logic/researchAttempt.sim.test.ts": 425_000,
-  "src/logic/researchAttempt.sim.mainOne.test.ts": 481_000,
   "src/logic/discovery/deductionGuard.gate.test.ts": 200_000,
   "src/logic/discovery/deductionProduction.gate.test.ts": 103_000,
-  "src/state/gameReducer.selectableHint.test.ts": 47_000,
-  "src/state/gameReducer.hint5.test.ts": 45_000,
-  "src/logic/discoveryHintEconomy.sim.test.ts": 55_000,
   "src/data/staged/stagedWhatIf.research.test.ts": 45_000,
   "src/components/DexOverlay.discovery.test.tsx": 28_000,
   "src/screens/PizzaSelectScreen.test.tsx": 32_000,
   "src/components/ShopOverlay.test.tsx": 18_000,
-  "src/state/gameReducer.deductionHint.test.ts": 22_000,
   "src/components/HintSheet.test.tsx": 24_000,
   "src/logic/discovery/hint5Production.gate.test.ts": 11_000,
   "src/state/resultNearMiss.p2.test.ts": 15_000,
@@ -45,7 +36,6 @@ export const DURATION_WEIGHTS_MS: Readonly<Record<string, number>> = Object.free
   "src/components/DexOverlay.silhouette.test.tsx": 3_000,
   "src/state/finalizeRound.test.ts": 3_000,
   "src/data/expansionBatch22.test.ts": 4_000,
-  "src/logic/hint5Economy.sim.test.ts": 4_000,
   "src/preview/lcHandPreview.bundle.gate.test.ts": 5_000,
   "src/data/staged/stagedWhatIf.research19.test.ts": 4_000,
   "src/devtools/StateEditor.test.tsx": 3_000,
@@ -57,27 +47,15 @@ export const DURATION_WEIGHTS_MS: Readonly<Record<string, number>> = Object.free
 export const DEFAULT_SPEC_WEIGHT_MS = 1_000;
 
 /**
- * The measured hot files need an affinity as well as a weight. Pure LPT can
- * still put multiple long-running simulations on one shard because they
- * overlap under Vitest's worker pool. The five simulation/replay suites seed
- * the bins from the measured 2026-11-29 wall-time behaviour. Each 60-second
- * suite is assigned to a different shard, and the two 5-second suites are kept
- * apart. With CI's two-worker cap, a 60-second suite on a two-simulation shard
- * cannot start until one simulation has completed. All remaining specs are
- * placed by LPT. It applies only to the CI's three-shard topology; other shard
- * counts use unpinned LPT.
+ * The two default-timeout (5-second) contention-sensitive suites are kept on
+ * separate shards in CI's three-shard topology. (The five legacy research
+ * simulations and three 60-second Pitz-hint suites were retired in Phase 5 Q11
+ * under Owner K7 / K8.) All remaining specs are placed by LPT. It applies only
+ * to CI's three-shard topology; other shard counts use unpinned LPT.
  */
 export const DURATION_SHARD_3_AFFINITY: Readonly<Record<string, 1 | 2 | 3>> = Object.freeze({
-  "src/logic/researchAttempt.replayAudit.test.ts": 1,
-  "src/state/gameReducer.selectableHint.test.ts": 1,
   "src/state/gameReducer.dinner.test.ts": 1,
-  "src/logic/researchAttempt.sim.mainOne.test.ts": 2,
-  "src/logic/researchAttempt.sim.sweepOne.test.ts": 2,
-  "src/state/gameReducer.hint5.test.ts": 2,
   "src/components/HintSheet.hint5.test.tsx": 2,
-  "src/logic/researchAttempt.sim.sweepFull.test.ts": 3,
-  "src/logic/researchAttempt.sim.test.ts": 3,
-  "src/state/gameReducer.deductionHint.test.ts": 3,
 });
 
 export interface DurationShardItem<T> {
