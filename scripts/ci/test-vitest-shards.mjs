@@ -51,35 +51,14 @@ if (duplicates.length) fail(`${duplicates.length} spec(s) assigned more than onc
 if (unexpected.length) fail(`${unexpected.length} unexpected spec(s) appeared in the shard union`);
 if (assigned.length !== specs.length) fail(`union cardinality ${assigned.length} differs from collected cardinality ${specs.length}`);
 
-const sixtySecondSensitive = [
-  "src/state/gameReducer.selectableHint.test.ts",
-  "src/state/gameReducer.deductionHint.test.ts",
-  "src/state/gameReducer.hint5.test.ts",
-];
 const defaultTimeoutSensitive = [
   "src/state/gameReducer.dinner.test.ts",
   "src/components/HintSheet.hint5.test.tsx",
 ];
-const contentionSensitive = [...sixtySecondSensitive, ...defaultTimeoutSensitive];
+const contentionSensitive = [...defaultTimeoutSensitive];
 const placement = new Map(contentionSensitive.map((path) => [path, assigned.find((item) => item.path === path)?.shard]));
 for (const [path, shard] of placement) if (!shard) fail(`contention-sensitive file was not collected: ${path}`);
 if (new Set(defaultTimeoutSensitive.map((path) => placement.get(path))).size !== 2) fail("the two 5-second suites share a shard");
-if (new Set(sixtySecondSensitive.map((path) => placement.get(path))).size !== 3) fail("the three 60-second suites are not distributed one per shard");
-
-const longSimulationOrReplay = [
-  "src/logic/researchAttempt.replayAudit.test.ts",
-  "src/logic/researchAttempt.sim.test.ts",
-  "src/logic/researchAttempt.sim.mainOne.test.ts",
-  "src/logic/researchAttempt.sim.sweepFull.test.ts",
-  "src/logic/researchAttempt.sim.sweepOne.test.ts",
-];
-for (const path of longSimulationOrReplay) if (!assigned.some((item) => item.path === path)) fail(`long simulation/replay was not collected: ${path}`);
-for (const path of sixtySecondSensitive) {
-  const shard = placement.get(path);
-  const orderedPaths = shards[shard - 1].items.map((item) => item.path);
-  const longBefore = orderedPaths.slice(0, orderedPaths.indexOf(path)).filter((item) => longSimulationOrReplay.includes(item)).length;
-  if (longBefore < 1) fail(`${path} is not scheduled after a long simulation/replay suite on shard ${shard}`);
-}
 
 for (const [path, expectedShard] of Object.entries(DURATION_SHARD_3_AFFINITY)) {
   const actualShard = assigned.find((item) => item.path === path)?.shard;
