@@ -2,15 +2,16 @@ import "@testing-library/jest-dom/vitest";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { cleanup, render } from "@testing-library/react";
+import { cleanup, render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { DexOverlay } from "./DexOverlay";
 import { AnonymousLockFrame, GenericPizzaSilhouette } from "./AnonymousLockFrame";
 import { ANONYMOUS_LOCK_HINTS } from "./anonymousLockHints";
-import { RECIPES } from "../data/recipes";
+import { getRecipe, type RecipeId } from "../data/recipes";
+import { MENU_CATALOG } from "../data/menuCatalog";
+import { shopAt } from "../logic/testSupport/shopReach";
 import { INGREDIENTS, STARTER_INGREDIENT_IDS } from "../data/ingredients";
-import { DISCOVERY_LADDER } from "../data/discoveryLadder";
 import { TECHNIQUES } from "../data/techniques";
-import { materialIdsOfSteps } from "../logic/discoveryLadder";
 import { discoveredDex } from "../state/testSupport/guidedRound";
 
 /**
@@ -21,14 +22,18 @@ import { discoveredDex } from "../state/testSupport/guidedRound";
 
 afterEach(cleanup);
 
-const KEY_ORDER = ["margherita", ...DISCOVERY_LADDER.steps.map((s) => s.keyRecipeId)];
+/** Shop Dex: the adopted menu in order, shown one stage tab (12 recipes) at a time. */
+const KEY_ORDER = MENU_CATALOG.map((e) => e.recipeId as string);
+const STAGE_COUNT = new Set(MENU_CATALOG.map((e) => e.chapter)).size;
+const materialsOf = (ids: readonly string[]) => [...new Set(ids.flatMap((id) => getRecipe(id as RecipeId)!.requiredIngredients.map((q) => q.ingredientId)))];
 
 function renderStage(n: number, bought = true) {
-  const unlocked = materialIdsOfSteps(DISCOVERY_LADDER.steps.filter((s) => s.step <= n));
-  const owned = bought ? unlocked : materialIdsOfSteps(DISCOVERY_LADDER.steps.filter((s) => s.step < n));
+  const unlocked = materialsOf(KEY_ORDER.slice(0, n + 1));
+  const owned = bought ? unlocked : materialsOf(KEY_ORDER.slice(0, n));
   return render(
     <DexOverlay
       dex={discoveredDex(KEY_ORDER.slice(0, n))}
+      shop={shopAt(340)}
       newlyDiscoveredId={null}
       newBestRecipeId={null}
       onClose={vi.fn()}
@@ -45,25 +50,37 @@ function renderStage(n: number, bought = true) {
 /** Locked recipe slots and the aggregated card -- never the 調理法 riddle cards. */
 const lockedSlots = () => Array.from(document.querySelectorAll<HTMLElement>(".anonymous-lock"));
 const silhouettes = () => Array.from(document.querySelectorAll<HTMLElement>(".generic-pizza-silhouette"));
+/** Visits each stage tab in turn (the Dex shows one at a time) and collects `pick()` from each. */
+async function acrossStages<T>(pick: () => T[]): Promise<T[]> {
+  const user = userEvent.setup();
+  const out = new Set<T>(); // the aggregated card sits outside the tabs: the same node is seen on every tab
+  for (let i = 0; i < STAGE_COUNT; i++) {
+    await user.click(screen.getAllByRole("tab")[i]);
+    for (const x of pick()) out.add(x);
+  }
+  return [...out];
+}
 
 const stages = [0, 1, Math.floor(KEY_ORDER.length / 2), KEY_ORDER.length - 1, KEY_ORDER.length];
 
 describe("Dex generic pizza silhouette (#422 PR-A)", () => {
-  it.each(stages)("Dex stage %i: one silhouette on each locked slot, none elsewhere", (n) => {
+  it.each(stages)("Dex stage %i: one silhouette on each locked slot, none elsewhere", async (n) => {
     renderStage(n);
-    const slots = lockedSlots();
-    expect(silhouettes()).toHaveLength(slots.length);
+    const slots = await acrossStages(lockedSlots);
+    const sil = await acrossStages(silhouettes);
+    expect(sil).toHaveLength(slots.length);
     for (const slot of slots) expect(slot.querySelectorAll(".generic-pizza-silhouette")).toHaveLength(1);
-    // the locked recipe slots are exactly the undiscovered recipes (the aggregated card is extra)
+    // the locked recipe slots are exactly the undiscovered menu recipes (the aggregated card is extra)
     const recipeSlots = slots.filter((s) => !s.hasAttribute("data-dex-aggregated"));
-    expect(recipeSlots).toHaveLength(RECIPES.length - n);
+    expect(recipeSlots).toHaveLength(KEY_ORDER.length - n);
   });
 
-  it.each(stages)("Dex stage %i: every silhouette is byte-identical and attribute-minimal", (n) => {
+  it.each(stages)("Dex stage %i: every silhouette is byte-identical and attribute-minimal", async (n) => {
     renderStage(n);
-    const html = new Set(silhouettes().map((s) => s.outerHTML));
+    const all = await acrossStages(silhouettes);
+    const html = new Set(all.map((s) => s.outerHTML));
     expect(html.size).toBeLessThanOrEqual(1);
-    for (const s of silhouettes()) {
+    for (const s of all) {
       expect(s.getAttributeNames().sort()).toEqual(["aria-hidden", "class"]);
       expect(s.getAttribute("aria-hidden")).toBe("true");
       for (const el of [s, ...Array.from(s.querySelectorAll("*"))]) {
@@ -74,25 +91,25 @@ describe("Dex generic pizza silhouette (#422 PR-A)", () => {
     }
   });
 
-  it("the silhouette is the same markup whatever the Dex looks like", () => {
+  it("the silhouette is the same markup whatever the Dex looks like", async () => {
     renderStage(0);
     const early = silhouettes()[0].outerHTML;
     cleanup();
     renderStage(KEY_ORDER.length - 1);
-    const late = silhouettes()[0].outerHTML;
+    const late = (await acrossStages(silhouettes))[0].outerHTML;
     expect(late).toBe(early);
   });
 
-  it.each([false, true])("locked slots expose only allowed attributes, none recipe-derived (bought: %s)", (bought) => {
-    const allowedNames = new Set(["class", "data-dex-state", "data-dex-aggregated", "aria-hidden", "type"]);
+  it.each([false, true])("locked slots expose only allowed attributes, none recipe-derived (bought: %s)", async (bought) => {
+    const allowedNames = new Set(["class", "data-dex-state", "data-dex-aggregated", "aria-hidden", "type", "data-testid"]);  // shop Dex: the fixed test id of the hint fold
     for (const n of stages) {
       renderStage(n, bought);
       const known = new Set(KEY_ORDER.slice(0, n));
       const secrets = [
-        ...RECIPES.filter((r) => !known.has(r.id)).flatMap((r) => [r.id, r.nameJa]),
+        ...KEY_ORDER.filter((id) => !known.has(id)).flatMap((id) => [id, getRecipe(id as RecipeId)!.nameJa]),
         ...INGREDIENTS.filter((i) => i.unlockCondition).flatMap((i) => [i.id, i.nameJa]),
       ];
-      for (const slot of lockedSlots()) {
+      for (const slot of await acrossStages(lockedSlots)) {
         for (const el of [slot, ...Array.from(slot.querySelectorAll("*"))]) {
           for (const name of el.getAttributeNames()) {
             expect(allowedNames.has(name), `${name} on a locked slot (Dex ${n})`).toBe(true);
@@ -104,7 +121,7 @@ describe("Dex generic pizza silhouette (#422 PR-A)", () => {
       }
       cleanup();
     }
-  });
+  }, 60_000);
 
   it("keeps the permitted per-slot differences: No., the state marker, the hint line", () => {
     renderStage(1);
