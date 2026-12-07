@@ -99,6 +99,7 @@ import { HAM_GLYPH_DIAMETER_RATIO } from "./placedVisuals/hamSlicesData";
 import { MUSHROOM_GLYPH_DIAMETER_RATIO } from "./placedVisuals/mushroomSlicesData";
 import { OREGANO_GLYPH_DIAMETER_RATIO } from "./placedVisuals/oreganoScatterData";
 import { PEPPERONI_GLYPH_DIAMETER_RATIO } from "./placedVisuals/pepperoniSlicesData";
+import { ROSEMARY_GLYPH_DIAMETER_RATIO, rosemaryPlacementRotation } from "./placedVisuals/rosemaryScatterData";
 import { pizzaIngredientListItems } from "./pizzaIngredientList";
 
 /** Screen-space finger/mouse movement (px) before a press becomes a drag instead of a tap. */
@@ -113,6 +114,7 @@ const DOUGH_SCALED_GLYPHS: ReadonlyMap<string, number> = new Map([
   ["onion", ONION_GLYPH_DIAMETER_RATIO],
   ["sausage", SAUSAGE_GLYPH_DIAMETER_RATIO],
   ["oregano", OREGANO_GLYPH_DIAMETER_RATIO],
+  ["rosemary", ROSEMARY_GLYPH_DIAMETER_RATIO],
   ["ham", HAM_GLYPH_DIAMETER_RATIO],
   ["corn", CORN_GLYPH_DIAMETER_RATIO],
   ["anchovy", ANCHOVY_GLYPH_DIAMETER_RATIO],
@@ -1643,6 +1645,9 @@ export function PizzaStage({
               ...(ingredient.id === "sausage" ? {
                 "--sausage-rotation": `${stablePieceRotation(t.ingredientId, t.x, t.y, SAUSAGE_ROTATION_RANGE_DEGREES)}deg`,
               } : {}),
+              ...(ingredient.id === "rosemary" ? {
+                "--rosemary-rotation": `${rosemaryPlacementRotation(t.x, t.y)}deg`,
+              } : {}),
               "--piece-rank-scale": rankScale,
               ...(phaseScale === 1 ? {} : { "--piece-phase-scale": phaseScale }),
             } as CSSProperties}
@@ -1673,7 +1678,8 @@ export function PizzaStage({
                     ingredient.id === "corn" ||
                     ingredient.id === "anchovy" ||
                     ingredient.id === "cherry-tomato" ||
-                    ingredient.id === "tuna"
+                    ingredient.id === "tuna" ||
+                    ingredient.id === "rosemary"
                       ? bakeHeat
                       : undefined
                   }
