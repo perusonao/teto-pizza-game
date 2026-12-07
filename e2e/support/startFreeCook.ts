@@ -30,7 +30,16 @@ export async function startTargetlessFreeCook(page: Page): Promise<void> {
  */
 export async function pickResearchTargetIfPrompted(page: Page): Promise<void> {
   const picker = page.getByTestId("research-target-picker");
-  if (await picker.isVisible()) {
+  // Issue #1077: `startTargetlessFreeCook` only dispatches the action; React renders `.pizza-stage` (and the picker, if any) a few
+  // frames later (134ms on WebKit CI). A no-wait `isVisible()` read "no prompt" before that render and left the modal blocking later
+  // clicks. First wait for the stage to exist (or the picker, whichever shows first), then give the picker a short window to settle:
+  // "no prompt" stays a normal outcome, it just has to be confirmed after the render rather than assumed before it.
+  await picker.or(page.locator(".pizza-stage").first()).first().waitFor({ state: "visible", timeout: 15_000 });
+  const prompted = await picker
+    .waitFor({ state: "visible", timeout: 750 })
+    .then(() => true)
+    .catch(() => false);
+  if (prompted) {
     await picker.locator(".research-picker__card").first().click();
     await picker.waitFor({ state: "hidden" });
   }
