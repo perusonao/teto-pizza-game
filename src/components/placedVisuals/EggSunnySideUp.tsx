@@ -47,6 +47,7 @@ export function EggSunnySideUp({ bakeHeat = 0 }: { bakeHeat?: number } = {}) {
       viewBox="0 0 64 64"
       width="1em"
       height="1em"
+      style={{ width: "var(--egg-glyph-width, 1em)", height: "auto" }}
       aria-hidden="true"
       focusable="false"
     >

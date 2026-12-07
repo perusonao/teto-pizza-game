@@ -153,6 +153,10 @@ export function renderPizzaVisualPieces({
                 width: `${EGG_GLYPH_DIAMETER_RATIO * 100}%`,
                 "--boiled-egg-glyph-width": "100%",
               } : {}),
+              ...(ingredient.id === "egg" && !usesBoiledEggSlices(recipeId) ? {
+                width: `${EGG_GLYPH_DIAMETER_RATIO * 100}%`,
+                "--egg-glyph-width": "100%",
+              } : {}),
               ...(ingredient.id === "basil" ? { width: "28%", "--basil-glyph-width": "100%" } : {}),
             } as CSSProperties
           }
