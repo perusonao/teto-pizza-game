@@ -1,7 +1,8 @@
+import { legacyProgressionUrl } from "./support/legacyProgression";
 import { expect, test, type Page } from "@playwright/test";
 import { completeDoughStep } from "./gestures";
 import { base, SAVE_KEY } from "./support/familyTray";
-import { pickResearchTargetIfPrompted, startTargetlessFreeCook } from "./support/startFreeCook";
+import { startTargetlessFreeCook } from "./support/startFreeCook";
 
 /**
  * Dough Kind P2 (#577): the DOUGH step's dough-kind chips in the real game. No catalog recipe requires the dough technique (P3 is on HOLD),
@@ -22,14 +23,13 @@ async function open(page: Page, query: string, save: object = {}) {
     localStorage.clear();
     localStorage.setItem(k, v);
   }, [SAVE_KEY, JSON.stringify({ ...base(["tomato-sauce", "mozzarella", "basil"]), ...save })] as const);
-  await page.goto(`/${query}`);
+  await page.goto(legacyProgressionUrl(`/${query}`));
   await page.waitForSelector(".app-frame");
 }
 
 async function freeCookDough(page: Page, query: string, save: object = {}) {
   await open(page, query, save);
   await startTargetlessFreeCook(page);
-  await pickResearchTargetIfPrompted(page);
   await page.waitForSelector(".pizza-stage");
 }
 

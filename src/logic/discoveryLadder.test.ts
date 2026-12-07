@@ -446,6 +446,8 @@ describe("runtime wiring boundary (I4b-3/4)", () => {
       // Expansion Batch 18 (Codex P2, PR #759): the Research label audit compares letters before / after a batch along ladder-derived acquisition orders
       // (test-only; nothing in production imports it).
       "./catalog/testSupport/researchLabelAudit.ts",
+      // Q11 V7 (#1082): the large-catalog fixtures (moved out of the PizzaSelect test, shop-model rewrite) read the ladder for ladder-derived chapter data (test-only; nothing in production imports it).
+      "./catalog/testSupport/largeCatalogFixtures.ts",
     ]);
     const bridges = [
       "../components/ShopOverlay.tsx",
