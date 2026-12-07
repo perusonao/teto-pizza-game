@@ -41,7 +41,8 @@ import {
 } from "./orderBoard";
 import { classifyStoredSave } from "./saveRootClassification";
 import { MAX_QUARANTINE_RAW_LENGTH, quarantineRaw } from "./saveQuarantine";
-import { noteM2ReadReports, noteWriteAttemptLength } from "./saveDiagnostics";
+import { ABSENT_REPORT } from "./save/m2SaveCommon";
+import { noteM2ReadReports, noteWriteAttemptLength, type M2ReadReports } from "./saveDiagnostics";
 import {
   normalizeRegularsSave,
   readRegularsSave,
@@ -1281,8 +1282,9 @@ function m2FieldsOf(r: Record<string, unknown>): Pick<PersistentSaveV2, "regular
   };
 }
 
-/** M2 §7.4: what the startup read made of the three M2 items, for the save diagnostics (never any of the stored text). */
-function noteM2ReportsOf(raw: string | null): void {
+/** M2 §7.4: what the startup read made of the three M2 items, for the save diagnostics (never any of the stored text). M2-2: also
+ *  returned, so the startup can tell an absent / unreadable `shopGrowth` (migrated, §6) from a newer build's (left alone). */
+function noteM2ReportsOf(raw: string | null): M2ReadReports {
   let root: Record<string, unknown> = {};
   if (raw !== null && classifyStoredSave(raw).kind === "readable") {
     try {
@@ -1292,12 +1294,21 @@ function noteM2ReportsOf(raw: string | null): void {
       root = {};
     }
   }
-  noteM2ReadReports({
+  const reports: M2ReadReports = {
     regulars: readRegularsSave(root[REGULARS_SAVE_KEY]).report,
     shopGrowth: readShopGrowthSave(root[SHOP_GROWTH_SAVE_KEY]).report,
     shopSetup: readShopSetupSave(root[SHOP_SETUP_SAVE_KEY]).report,
-  });
+  };
+  noteM2ReadReports(reports);
+  return reports;
 }
+
+/** What a startup that could not read the storage at all made of the M2 items (nothing: all absent). */
+const ABSENT_M2_REPORTS: M2ReadReports = Object.freeze({
+  regulars: ABSENT_REPORT,
+  shopGrowth: ABSENT_REPORT,
+  shopSetup: ABSENT_REPORT,
+});
 
 function orderBoardFieldOf(raw: unknown): { orderBoard?: OrderBoard } {
   const orderBoard = sanitizeStoredOrderBoard(raw);
@@ -1389,20 +1400,24 @@ export function loadSaveForSession(storage: StorageLike | null = getDefaultStora
 /** R8: `loadSaveForSession` plus the journal found in the same stored text (one read, so the save and the journal always agree). */
 export function loadStartupSave(
   storage: StorageLike | null = getDefaultStorage(),
-): { save: PersistentSaveV2; pendingRound: StoredPendingRound } {
-  if (!storage) return { save: createDefaultSave(), pendingRound: { kind: "none" } };
+): { save: PersistentSaveV2; pendingRound: StoredPendingRound; m2Reports: M2ReadReports } {
+  if (!storage) return { save: createDefaultSave(), pendingRound: { kind: "none" }, m2Reports: ABSENT_M2_REPORTS };
   let raw: string | null;
   try {
     raw = storage.getItem(SAVE_STORAGE_KEY);
   } catch {
     beginSaveSession(storage, { ok: false });
-    return { save: createDefaultSave(), pendingRound: { kind: "none" } };
+    return { save: createDefaultSave(), pendingRound: { kind: "none" }, m2Reports: ABSENT_M2_REPORTS };
   }
   beginSaveSession(storage, { ok: true, raw });
-  noteM2ReportsOf(raw);
+  const m2Reports = noteM2ReportsOf(raw);
   // Only a save this build reads as its own can carry a journal it may act on (a newer build's or a damaged save yields the default
   // state here, and a journal must never be settled onto that).
-  return { save: parseStoredSave(raw), pendingRound: classifyStoredSave(raw).kind === "readable" ? readJournalFromRaw(raw) : { kind: "none" } };
+  return {
+    save: parseStoredSave(raw),
+    pendingRound: classifyStoredSave(raw).kind === "readable" ? readJournalFromRaw(raw) : { kind: "none" },
+    m2Reports,
+  };
 }
 
 function dexEntriesEqual(a: DexEntry, b: DexEntry): boolean {

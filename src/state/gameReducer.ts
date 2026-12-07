@@ -1,5 +1,6 @@
 import type { RegularsSaveState } from "./save/regularsSave";
 import type { ShopGrowthSaveState } from "./save/shopGrowthSave";
+import { recordLunchRushServed, recordServedOrderRecipe } from "./save/shopGrowthRecords";
 import type { ShopSetupSaveState } from "./save/shopSetupSave";
 import { findOrderForRecipe, getNextFreeOrder, type NextFreeOrderOptions, type Order } from "../data/orders";
 import { getRecipe, type Recipe, type RecipeId } from "../data/recipes";
@@ -473,9 +474,12 @@ export interface GameState {
    *  `ProgressionCarry` で全ラウンドをまたいで残る。legacy モードと、最初の注文を提供する前は `null`。 */
   orderBoard: OrderBoard | null;
   /** M2 セーブ形式（docs/design/TETO_SAVE-FORMAT_M2_DESIGN_2026-12-07.md §4）: the three M2 save items, once the game holds
-   *  them. M2-1 only adds the save layer: NOTHING sets these yet (常連 1.0 PR-1 / M2-2 / M2-3 will), so every snapshot leaves
-   *  the stored values exactly as they are. When set, `progressionSnapshotOf` passes them to the save, which merges them. */
+   *  them. When set, `progressionSnapshotOf` passes them to the save, which merges them; when unset, every write leaves the
+   *  stored value exactly as it is. `regulars` / `shopSetup`: nothing sets them yet (常連 1.0 PR-1 / M2-3 / shop scale). */
   regulars?: RegularsSaveState;
+  /** M2-2: set at startup (the stored value, or the §6 migration seed from the reputation; unset only for a newer build's
+   *  value) and carried through every round (`ProgressionCarry`). REGISTER_TO_DEX records a served normal order, and
+   *  CLAIM_MISSION_REWARD a Lunch Rush's serve count (./save/shopGrowthRecords.ts). Nothing reads it for display or play yet. */
   shopGrowth?: ShopGrowthSaveState;
   shopSetup?: ShopSetupSaveState;
   /** 進行中のラウンドがボードから選んだ注文なら、その id と条件。それ以外（legacy・最初の誘導注文・練習・メニュー開発・
@@ -720,7 +724,9 @@ export type GameAction =
   // pack (../logic/materialShop.ts's `purchaseFirstPack`); CLAIM_MISSION_REWARD uses
   // ../logic/economy.ts's `calculateMissionReward` amount.
   | { type: "PURCHASE_INGREDIENT"; ingredientId: string }
-  | { type: "CLAIM_MISSION_REWARD"; runId: number; amount: number }
+  /** `servedCount` (M2-2): the run's serve count, recorded as `shopGrowth.lunchRushBestServed` (max) with the reward. Only a run
+   *  that reached RESULT (time up / nothing left to cook) claims; a run left for HOME never does (M-10). */
+  | { type: "CLAIM_MISSION_REWARD"; runId: number; amount: number; servedCount?: number }
   // Economy & Progression 1.0 EP3 (Shop 2.0 restock), repriced by I4b-3: the REC-04 refill
   // (`refillPack`), a *separate* transaction from PURCHASE_INGREDIENT above. Repeatable, unlike
   // PURCHASE_INGREDIENT's exactly-once first pack.
@@ -807,6 +813,8 @@ interface ProgressionCarry {
   shop: ShopProgressState;
   /** 注文ボード: 全ラウンドをまたいで残る（セッション内のみ）。 */
   orderBoard: OrderBoard | null;
+  /** M2-2: the shop growth records survive every round transition like the Dex (absent only for a newer build's value). */
+  shopGrowth?: ShopGrowthSaveState;
 }
 
 /** Builds a fresh ORDER-phase state around an already-picked `order` -- the one place that
@@ -1082,6 +1090,7 @@ export function createInitialGameState(
   researchExclusions: ResearchExclusions = {},
   shop: ShopProgressState = EMPTY_SHOP_PROGRESS,
   orderBoard: OrderBoard | null = null,
+  shopGrowth?: ShopGrowthSaveState,
 ): GameState {
   return nextOrderState(
     {
@@ -1104,6 +1113,7 @@ export function createInitialGameState(
       researchExclusions,
       shop,
       orderBoard,
+      ...(shopGrowth ? { shopGrowth } : {}),
     },
     { preferFirst: true },
   );
@@ -2073,6 +2083,14 @@ function baseGameReducer(state: GameState, action: GameAction, registrationModel
         boardCtx && servedBoardOrderId && state.orderBoard
           ? replaceServedOrder(state.orderBoard, servedBoardOrderId, boardCtx)
           : state.orderBoard;
+      // M2-2 (M2 design §4.3, M-9): a normal order served -- a board order, the first guided order, or one the R8 journal completed
+      // (it runs this same case) -- records its recipe. Practice, Lunch Rush, menu development and the legacy model are not
+      // `serviceOrder`; a FAILED pizza never gets here; the unreachable off-menu backstop (`guidedIdOnly`, no reputation) is left
+      // out too. Never read from the Dex `timesMade` (I-5).
+      const shopGrowth =
+        serviceOrder && !guidedIdOnly && state.shopGrowth
+          ? recordServedOrderRecipe(state.shopGrowth, state.recipe.id)
+          : state.shopGrowth;
       return {
         ...state,
         dex,
@@ -2093,6 +2111,7 @@ function baseGameReducer(state: GameState, action: GameAction, registrationModel
         orderBoard,
         activeBoardOrder: servedBoardOrderId ? null : state.activeBoardOrder,
         shop,
+        ...(shopGrowth ? { shopGrowth } : {}),
         lastReputationGain: reputationGain,
         lastIdentifiedAwaiting: identifiedAwaiting,
         lastMenuEntries,
@@ -2418,10 +2437,16 @@ function baseGameReducer(state: GameState, action: GameAction, registrationModel
     case "CLAIM_MISSION_REWARD": {
       if (state.lastClaimedMissionRunId === action.runId) return state;
       const amount = Math.max(0, action.amount);
+      // M2-2 (§4.3): exactly once per run, like the reward, and in the same state step (so in the same save write).
+      const shopGrowth =
+        state.shopGrowth && action.servedCount !== undefined
+          ? recordLunchRushServed(state.shopGrowth, action.servedCount)
+          : state.shopGrowth;
       return {
         ...state,
         pitzBalance: state.pitzBalance + amount,
         lastClaimedMissionRunId: action.runId,
+        ...(shopGrowth ? { shopGrowth } : {}),
       };
     }
 
@@ -2607,6 +2632,7 @@ function carryOf(state: GameState): ProgressionCarry {
     researchExclusions: state.researchExclusions,
     shop: state.shop,
     orderBoard: state.orderBoard,
+    ...(state.shopGrowth ? { shopGrowth: state.shopGrowth } : {}),
   };
 }
 
