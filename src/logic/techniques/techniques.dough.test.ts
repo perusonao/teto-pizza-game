@@ -1,4 +1,3 @@
-import "../../test/legacyProgression";
 import { describe, expect, it } from "vitest";
 import { RECIPE_DISCOVERY_CATALOG } from "../../data/discoveryCatalog";
 import { isTechniqueId, KNOWN_TECHNIQUE_IDS, TECHNIQUES } from "../../data/techniques";
@@ -8,6 +7,7 @@ import { createEmptyPizza, type PizzaState } from "../../state/pizzaState";
 import type { RecipeDiscoveryTarget } from "../discovery/matcher";
 import { DEFAULT_IDENTITY_DIMENSIONS, signatureOfPizza } from "../discovery/signature";
 import { RECIPES } from "../../data/recipes";
+import { openReputationOfItems, shopAt } from "../testSupport/shopReach";
 import { detectTechniquesUsed, requiredTechniquesOf } from "./detection";
 import { techniqueDexViews } from "./dexView";
 import { backfillTechniqueLedger, techniqueAffordanceStep } from "./registration";
@@ -46,19 +46,20 @@ function pizzaOf(dough?: PizzaState["dough"], pan?: PizzaState["pan"]): PizzaSta
     bakeResult: 70,
   };
 }
-/** A Dex holding `n` credited recipes (the affordance reads only the credited count). */
+/** A Dex holding `n` credited recipes (used to prove a full Dex alone never opens a shop affordance early). */
 const CREDITED = RECIPES.filter((r) => !("ladderCredit" in r)).map((r) => r.id as string);
 const credited = (n: number): DexState => dexOf(CREDITED.slice(0, n));
 const affordance = () => techniqueAffordanceStep(ID, CONTEXT.catalog, CONTEXT.materialStep)!;
+const openRep = () => openReputationOfItems(ITEMS)!;
 function round(pizza: PizzaState, over: Partial<Parameters<typeof resolveRoundTechniques>[0]> = {}) {
-  const dex = credited(affordance());
   return resolveRoundTechniques({
     eligibility: "FREE_COOK",
     ledger: [],
     signature: signatureOfPizza(pizza),
     completionPassed: true,
-    dexBefore: dex,
-    dexAfter: dex,
+    dexBefore: [],
+    dexAfter: [],
+    shop: shopAt(openRep()),
     context: CONTEXT,
     ...over,
   });
@@ -112,29 +113,34 @@ describe("dough-pinsa-romana detection", () => {
 });
 
 describe("dough-pinsa-romana affordance and discovery", () => {
-  it("no production target requires it, so it never opens in production (INV-TQ-4) and the Dex shows nothing of it", () => {
-    const { catalog, materialStep } = productionTechniqueContext();
+  it("production targets requiring it match the allowlist, and its shop affordance opens at the derived reputation (INV-TQ-4)", () => {
+    const production = productionTechniqueContext();
+    const { catalog, materialStep } = production;
     expect(catalog.filter((t) => requiredTechniquesOf(t).includes(ID)).map((t) => t.recipeId)).toEqual(DOUGH_PINSA_ROMANA_RECIPE_IDS);
     if (DOUGH_PINSA_ROMANA_RECIPE_IDS.length === 0) {
       expect(techniqueAffordanceStep(ID, catalog, materialStep)).toBeNull();
-      expect(techniqueDexViews([], credited(CREDITED.length)).filter((v) => v.id === ID)).toEqual([]);
-      expect(round(pizzaOf(PINSA), { context: productionTechniqueContext() }).newlyDiscovered).toEqual([]);
+      expect(techniqueDexViews([], credited(CREDITED.length), production, shopAt(100_000)).filter((v) => v.id === ID)).toEqual([]);
+      expect(round(pizzaOf(PINSA), { context: production, shop: shopAt(100_000) }).newlyDiscovered).toEqual([]);
     } else {
-      // gate open (the shipped state): the only requiring target is pinsa-romana, the step is DERIVED from its materials (arugula's), and the Dex shows a riddle only
+      // gate open (the shipped state): the only requiring target is pinsa-romana, the affordance is DERIVED from its materials (arugula's stage/reputation), and the Dex shows a riddle only once reached
+      const open = openRep();
+      expect(open).toBeGreaterThan(0);
       expect(techniqueAffordanceStep(ID, catalog, materialStep)).toBe(Math.max(0, ...ITEMS.map((id) => ingredientUnlockStep(id) ?? Infinity)));
-      const views = techniqueDexViews([], credited(CREDITED.length)).filter((v) => v.id === ID);
+      expect(techniqueDexViews([], credited(CREDITED.length), production, shopAt(open - 1)).filter((v) => v.id === ID)).toEqual([]);
+      const views = techniqueDexViews([], [], production, shopAt(open)).filter((v) => v.id === ID);
       expect(views.map((v) => v.state)).toEqual(["RIDDLE"]);
     }
   });
 
   it("with a Pinsa recipe the step is the max unlock step of its materials (derived, not authored)", () => {
     expect(affordance()).toBe(Math.max(0, ...ITEMS.map((id) => ingredientUnlockStep(id) ?? Infinity)));
+    expect(openRep()).toBeGreaterThan(0);
   });
 
-  it("discovers by use at the affordance step, in Free Cooking only, once", () => {
+  it("discovers by use at the affordance reputation, in Free Cooking only, once", () => {
     expect(round(pizzaOf(PINSA)).newlyDiscovered).toEqual([ID]);
-    const early = credited(Math.max(0, affordance() - 1));
-    expect(round(pizzaOf(PINSA), { dexBefore: early, dexAfter: early }).newlyDiscovered).toEqual([]);
+    const fullDex = credited(CREDITED.length);
+    expect(round(pizzaOf(PINSA), { shop: shopAt(openRep() - 1), dexBefore: fullDex, dexAfter: fullDex, ledger: ["no-sauce", "tray", "late-addition"] }).newlyDiscovered).toEqual([]);
     expect(round(pizzaOf()).newlyDiscovered).toEqual([]);
     expect(round(pizzaOf(PINSA), { completionPassed: false }).newlyDiscovered).toEqual([]);
     expect(round(pizzaOf(PINSA), { eligibility: "FREE_GUIDED" }).newlyDiscovered).toEqual([]);
@@ -148,15 +154,15 @@ describe("dough-pinsa-romana affordance and discovery", () => {
 
   it("Dex: nothing before the affordance, then 「？？？」 + riddle, then name + description (R1 / R2: no recipe correspondence)", () => {
     const only = (views: ReturnType<typeof techniqueDexViews>) => views.filter((v) => v.id === ID);
-    const step = affordance();
-    if (step > 0) expect(only(techniqueDexViews([], credited(step - 1), CONTEXT))).toEqual([]);
-    expect(only(techniqueDexViews([], credited(step), CONTEXT))).toEqual([{ id: ID, state: "RIDDLE", riddleJa: DOUGH.riddleJa }]);
-    const found = only(techniqueDexViews([ID], [], CONTEXT));
+    const open = openRep();
+    expect(only(techniqueDexViews([], credited(CREDITED.length), CONTEXT, shopAt(open - 1)))).toEqual([]);
+    expect(only(techniqueDexViews([], [], CONTEXT, shopAt(open)))).toEqual([{ id: ID, state: "RIDDLE", riddleJa: DOUGH.riddleJa }]);
+    const found = only(techniqueDexViews([ID], [], CONTEXT, shopAt(0)));
     expect(found).toEqual([{ id: ID, state: "DISCOVERED", nameJa: "ピンサ生地", descriptionJa: DOUGH.descriptionJa }]);
     // the view's `id` is a React key only (R6: never rendered); everything it displays names no recipe
     const { nameJa, descriptionJa } = found[0] as { nameJa: string; descriptionJa: string };
     expect(`${nameJa}${descriptionJa}`).not.toMatch(/ロマーナ|romana|ハモン|ルッコラ/);
-    expect(JSON.stringify(only(techniqueDexViews([], credited(step), CONTEXT)))).not.toContain("ピンサ");
+    expect(JSON.stringify(only(techniqueDexViews([], [], CONTEXT, shopAt(open))))).not.toContain("ピンサ");
   });
 });
 

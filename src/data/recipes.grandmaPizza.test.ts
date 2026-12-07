@@ -1,4 +1,3 @@
-import "../test/legacyProgression";
 import { describe, expect, it } from "vitest";
 import { getCookingProfile, isCutEligible } from "./cookingProfiles";
 import { RECIPE_DISCOVERY_CATALOG } from "./discoveryCatalog";
@@ -17,6 +16,7 @@ import { signatureOfPizza } from "../logic/discovery/signature";
 import { REFERENCE_SLOT_MAX_RADIUS } from "../logic/pizzaReferenceLayout";
 import { computeScoringV2 } from "../logic/scoringV2";
 import { discoverAll, walkState, W1_ORDER } from "../logic/testSupport/branchingFixture";
+import { reachedFiniteMaterialIds, shopAt } from "../logic/testSupport/shopReach";
 import { researchEntryViews } from "../state/discoveryHint";
 import { STARTER_INGREDIENT_IDS } from "./ingredients";
 import { buildIdealSquareSauceFixture } from "../logic/pan/squareReference";
@@ -24,11 +24,12 @@ import { requiredSauceIds } from "../logic/testSupport/requiredSauces";
 import { effectivePanShape } from "../logic/pan/effectivePan";
 import { missionOrderRecipeIds } from "../mission/lunchRush";
 import { recipeDiscoveryState } from "../state/recipeDiscoveryState";
-import { recipeChapter, recipeChapterSlot } from "../state/recipeChapters";
+import { dexRecipes, recipeChapter, recipeChapterSlot } from "../state/recipeChapters";
 import { EMPTY_DEX } from "../state/dex";
 import { createEmptyPizza, type PizzaState } from "../state/pizzaState";
 import { createDefaultSave, loadSave, persistDex, SAVE_STORAGE_KEY, type StorageLike } from "../state/persistence";
 import { commit, finishedPizza, ringBatch, run, sauceStepState } from "../state/testSupport/sauceKindFixtures";
+import { shopResearchState } from "../state/testSupport/shopResearch";
 
 /**
  * Multi-Sauce S3 / Square Dough E-2 (Issue #521): authoring and behaviour pins for `grandma-pizza` -- the first recipe with TWO required sauces
@@ -132,10 +133,11 @@ describe("grandma-pizza progression: makeable from ladder step 14, a branching p
     expect(poolAt(14)).toContain("marinara");
   });
 
-  it("chapter / No. identity: it is the last slot of chapter 2 (key step 14); every earlier recipe keeps its slot (it is appended, so none moves)", () => {
-    const before = RECIPES.filter((r) => r.id !== ID);
+  it("chapter / No. identity: it is the last slot of chapter 2 in the shop catalog; every earlier adopted recipe keeps its slot (it is appended, so none moves)", () => {
+    const catalog = dexRecipes();
+    const before = catalog.filter((r) => r.id !== ID);
     expect(recipeChapter(recipe)).toBe(2);
-    expect(recipeChapterSlot(recipe)).toBe(RECIPES.filter((r) => recipeChapter(r) === 2).length);
+    expect(recipeChapterSlot(recipe)).toBe(catalog.filter((r) => recipeChapter(r) === 2).length);
     for (const r of before) {
       expect(recipeChapterSlot(r, undefined), r.id).toBe(recipeChapterSlot(r, before));
     }
@@ -230,22 +232,26 @@ describe("grandma-pizza on the tray: two sauces, the real reducer, Completion Ga
 });
 
 describe("grandma-pizza and the Research cohort letters (OD-544-4/5/6)", () => {
-  const ladderOwned = (step: number): string[] => [...STARTER_INGREDIENT_IDS, ...DISCOVERY_LADDER.steps.filter((s) => s.step <= step).flatMap((s) => s.ingredientIds)];
-  const keysBefore = (step: number): string[] => ["margherita", ...DISCOVERY_LADDER.steps.filter((s) => s.step < step).map((s) => s.keyRecipeId)];
-  const labelsAt = (step: number): Record<string, string> =>
-    Object.fromEntries(researchEntryViews({ dex: discoverAll(keysBefore(step)), ownedIngredientIds: ladderOwned(step) }).map((v) => [v.recipeId, v.label]));
+  const stage1Labels = (): Record<string, string> => {
+    const owned = [...STARTER_INGREDIENT_IDS, ...reachedFiniteMaterialIds(0)];
+    return Object.fromEntries(researchEntryViews({ dex: discoverAll(["margherita"]), shop: shopAt(0), ownedIngredientIds: owned }).map((v) => [v.recipeId, v.label]));
+  };
+  const stage2Labels = (): Record<string, string> => {
+    const s = shopResearchState(ID, { alsoUndiscovered: ["marinara"] });
+    return Object.fromEntries(researchEntryViews({ dex: s.dex, shop: s.shop, ownedIngredientIds: s.ownedIngredientIds }).map((v) => [v.recipeId, v.label]));
+  };
 
-  it("the garlic cohort (marinara's step 14): before grandma-pizza is makeable marinara is bare; at step 14 marinara reads A and grandma-pizza B -- the one accepted letter shift", () => {
-    // step 13: no garlic yet -> no garlic cohort entry is open for grandma-pizza (olive-oil 13 only)
-    expect(Object.keys(labelsAt(13))).not.toContain(ID);
-    const at14 = labelsAt(14);
-    expect(at14.marinara).toBe("？？？ピザ A（にんにく）");
-    expect(at14[ID]).toBe("？？？ピザ B（にんにく）");
+  it("the garlic cohort under the shop model: before stage 2 opens grandma-pizza is absent; once stage 2 opens marinara reads A and grandma-pizza B", () => {
+    // stage 1 (reputation 0): grandma-pizza's stage (2) and olive-oil are not open yet -> not in Research entries
+    expect(Object.keys(stage1Labels())).not.toContain(ID);
+    const atStage2 = stage2Labels();
+    expect(atStage2.marinara).toBe("？？？ピザ A（にんにく）");
+    expect(atStage2[ID]).toBe("？？？ピザ B（にんにく）");
   });
 
   it("the letters are display identifiers derived from the anonymous hash order, deterministic for the same input, and name neither the pan nor the technique", () => {
-    expect(labelsAt(14)).toEqual(labelsAt(14));
-    for (const label of Object.values(labelsAt(14))) expect(label).not.toMatch(/天板|四角|tray|pan|グランマ/);
+    expect(stage2Labels()).toEqual(stage2Labels());
+    for (const label of Object.values(stage2Labels())) expect(label).not.toMatch(/天板|四角|tray|pan|グランマ/);
   });
 });
 
