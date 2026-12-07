@@ -1,4 +1,3 @@
-import "../test/legacyProgression";
 import { describe, expect, it } from "vitest";
 import { INGREDIENTS } from "../data/ingredients";
 import { buildIdealSauceFixture, getReferencePizza } from "../data/referencePizza";
@@ -7,8 +6,8 @@ import { requiredCutCount } from "../logic/cut/evaluation";
 import { resolveRequestedSliceCount, type CutLine } from "../logic/cut/types";
 import { DOUGH_CENTER, DOUGH_RADIUS } from "../logic/pizzaCoordinates";
 import type { QualityStars } from "../logic/scoring";
-import { getDinnerMission } from "../mission/dinner/dinnerMission";
-import { getDinnerRewardTable, type DinnerRewardTable } from "../mission/dinner/dinnerReward";
+import { SHOP_DINNER_TIME_LIMIT_SECONDS } from "../mission/dinner/dinnerShopBalance";
+import { getDinnerRewardTable, SHOP_DINNER_REWARD_TABLE_ID, type DinnerRewardTable } from "../mission/dinner/dinnerReward";
 import type { DinnerMissionRecord } from "../mission/dinner/dinnerSettlement";
 import type { DexEntry, DexState } from "./dex";
 import {
@@ -19,6 +18,7 @@ import {
 import { createInitialGameState, gameReducer, type GameAction, type GameState } from "./gameReducer";
 import type { InventoryState } from "./inventory";
 import { loadSave, persistProgress, SAVE_STORAGE_KEY, type ProgressionSnapshot, type StorageLike } from "./persistence";
+import { shopAt } from "../logic/testSupport/shopReach";
 import { createEmptyPizza, type PizzaState } from "./pizzaState";
 
 /**
@@ -33,8 +33,10 @@ const ALL_IDS = INGREDIENTS.map((i) => i.id);
 const FINITE_IDS = INGREDIENTS.filter((i) => i.unlockCondition).map((i) => i.id);
 const DM_A_IDS = ["margherita", "bismarck", "breakfast-pizza", "funghi"];
 const T0 = 1_000_000;
-const DURATION = 600_000;
+const DURATION = SHOP_DINNER_TIME_LIMIT_SECONDS * 1000; // the shop mission fixes the run length
 const PITZ = 500;
+/** The top stage of the shop model: every adopted recipe is on the menu and every material is reached. */
+const TOP_STAGE_REPUTATION = 340;
 const S: QualityStars = 3;
 const EXACT_A: InventoryState = { egg: 2, bacon: 3, mushroom: 3 };
 const PLENTY: InventoryState = { egg: 20, bacon: 30, mushroom: 30 };
@@ -58,7 +60,7 @@ function saved(
   discovered: readonly string[] = [...DM_A_IDS, "marinara"],
   records: DinnerMissionRecordsState = EMPTY_DINNER_MISSION_RECORDS_STATE,
 ): GameState {
-  return createInitialGameState(dexOf(discovered), ALL_IDS, PITZ, inventory, [], FINITE_IDS, {}, {}, records);
+  return createInitialGameState(dexOf(discovered), ALL_IDS, PITZ, inventory, [], FINITE_IDS, {}, {}, records, [], {}, shopAt(TOP_STAGE_REPUTATION));
 }
 
 function started(inventory: InventoryState = EXACT_A, minimumStars: QualityStars = S, discovered?: readonly string[]): GameState {
@@ -181,20 +183,25 @@ function recordsOf(map: unknown): DinnerMissionRecordsState {
 
 const REC_REWARDED: DinnerMissionRecord = { revision: 1, clears: 1, bestClearMs: 120_000, bestTier: "SILVER", firstClearRewarded: true };
 
-describe("production authority: untuned table -> wiring on, payout 0 (Economy Safety, case 11)", () => {
-  it("the shipped Phase 1 table is resolved at START and is untuned", () => {
+describe("production authority: the shop reward table is resolved at START and pays (case 11 keeps its untuned/missing branch below)", () => {
+  const SHOP_TABLE = getDinnerRewardTable(SHOP_DINNER_REWARD_TABLE_ID)!;
+
+  it("the shop table is resolved at START and is tuned", () => {
     const state = started(PLENTY);
-    expect(state.dinner!.rewardTable).toEqual(getDinnerRewardTable(getDinnerMission("dm-a")!.reward.tableId));
-    expect(state.dinner!.rewardTable).toMatchObject({ thresholds: null, pitz: null });
+    expect(state.dinner!.rewardTable).toEqual(SHOP_TABLE);
+    expect(state.dinner!.rewardTable!.thresholds).not.toBeNull();
+    expect(state.dinner!.rewardTable!.pitz).not.toBeNull();
     expect(state.dinner!.settlement).toBeNull();
   });
 
-  it("a production CLEAR records the clear, pays 0 and keeps the first-clear right", () => {
+  it("a production CLEAR records the clear, pays the first-clear schedule of the shop table and takes the first-clear right", () => {
     const cleared = clearRun(started(PLENTY), 100_000);
     expect(run(cleared).status).toBe("CLEARED");
-    expect(cleared.pitzBalance).toBe(PITZ);
-    expect(cleared.dinner!.settlement).toMatchObject({ kind: "SETTLED", pitz: 0, schedule: "UNAVAILABLE", tier: null, clearMs: 100_000 });
-    expect(records(cleared).records["dm-a"]).toEqual({ revision: 1, clears: 1, bestClearMs: 100_000, bestTier: null, firstClearRewarded: false });
+    const gold = SHOP_TABLE.pitz!.firstClear.clear + SHOP_TABLE.pitz!.firstClear.tierBonus.GOLD; // 100 s <= goldMaxClearMs
+    expect(100_000).toBeLessThanOrEqual(SHOP_TABLE.thresholds!.goldMaxClearMs);
+    expect(cleared.pitzBalance).toBe(PITZ + gold);
+    expect(cleared.dinner!.settlement).toMatchObject({ kind: "SETTLED", pitz: gold, schedule: "FIRST_CLEAR", tier: "GOLD", clearMs: 100_000 });
+    expect(records(cleared).records["dm-a"]).toEqual({ revision: 1, clears: 1, bestClearMs: 100_000, bestTier: "GOLD", firstClearRewarded: true });
   });
 
   it("11: a missing table (null) behaves the same; a later tuned clear still gets the first-clear schedule", () => {

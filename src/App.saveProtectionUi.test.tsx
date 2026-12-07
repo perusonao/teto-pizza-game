@@ -1,4 +1,3 @@
-import "./test/legacyProgression";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -46,7 +45,8 @@ afterEach(() => {
 
 async function openSettings(user: ReturnType<typeof userEvent.setup>) {
   await user.click(screen.getByRole("button", { name: "設定" }));
-  return document.querySelector<HTMLElement>(".dex-overlay")!;
+  // Shop model: Settings is a tab screen, not an overlay.
+  return screen.getByTestId("settings-screen");
 }
 
 describe("HOME save notice", () => {
@@ -68,16 +68,18 @@ describe("HOME save notice", () => {
     expect(window.localStorage.getItem(SAVE_STORAGE_KEY)).toBe(FUTURE);
   });
 
-  it("corrupt data: its own notice (not the future-version one), and it is not yet destroyed", () => {
+  it("corrupt data: the shop startup keeps it as a backup (its own notice, not the future-version one) and does not destroy it", () => {
     window.localStorage.setItem(SAVE_STORAGE_KEY, BROKEN);
     render(<App />);
-    const alert = screen.getByRole("alert");
-    expect(alert).toHaveAttribute("data-save-notice", "corrupt");
-    expect(alert).toHaveTextContent("保存データを読み込めませんでした");
+    const notice = document.querySelector<HTMLElement>("[data-save-notice]")!;
+    expect(notice).toHaveAttribute("data-save-notice", "backup-kept");
+    expect(notice).toHaveTextContent("以前の保存データを退避してあります");
     // Owner wording decision: a backup is not a restore; the earlier progress was not restored.
-    expect(alert).toHaveTextContent("以前の進行は復元されていません");
-    expect(alert).toHaveTextContent("復元ではありません");
-    expect(window.localStorage.getItem(SAVE_STORAGE_KEY)).toBe(BROKEN);
+    expect(notice).toHaveTextContent("以前の進行は復元されていません");
+    expect(notice).toHaveTextContent("復元ではありません");
+    // Not destroyed: the exact bytes are kept in the quarantine slot.
+    const kept = readQuarantine(window.localStorage, "first", SAVE_STORAGE_KEY);
+    expect(kept.kind === "ok" && kept.entry.raw).toBe(BROKEN);
   });
 
   it("unreadable storage: reported as storage-unavailable", () => {

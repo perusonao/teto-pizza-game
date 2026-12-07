@@ -1,4 +1,3 @@
-import "../../test/legacyProgression";
 import { describe, expect, it } from "vitest";
 import { ingredientAttributeFamily } from "../../data/ingredientTaxonomy";
 import { INGREDIENTS } from "../../data/ingredients";
@@ -62,7 +61,8 @@ describe("the shipped catalog equals FROZEN BASELINE (+) the landed train specs"
   });
 
   it("chapter sizes and the Lunch Rush pool", () => {
-    expect(buildRecipeChapters().map((c) => c.recipes.length)).toEqual(composed.chapterSizes);
+    // The ladder chapters (the catalog's data); the shop's stages are the adopted menu and are pinned by menuCatalog.test.ts.
+    expect(buildRecipeChapters(RECIPES, DISCOVERY_LADDER).map((c) => c.recipes.length)).toEqual(composed.chapterSizes);
     expect(RECIPES.filter((r) => participatesInLunchRush(r.id)).length).toBe(composed.lunchRushPool);
   });
 

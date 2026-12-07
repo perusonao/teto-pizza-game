@@ -1,4 +1,3 @@
-import "./test/legacyProgression";
 import "@testing-library/jest-dom/vitest";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, render, screen } from "@testing-library/react";
@@ -7,7 +6,7 @@ import App from "./App";
 import { SAVE_STORAGE_KEY } from "./state/persistence";
 import { getIngredient, STARTER_INGREDIENT_IDS } from "./data/ingredients";
 import { RECIPES } from "./data/recipes";
-import { pickFirstResearchIfDexOpened } from "./test/discoveryEntry";
+import { startMenuDevelopment } from "./test/shopEntry";
 
 /**
  * Progression 2.0 W1 Discovery 2.0 -- W1-a2 (LK-8 / LK-8b / LK-8d) through the real App: a
@@ -63,8 +62,7 @@ describe("LK-8 through the App (legacy Dex-15 save)", () => {
     for (let trial = 0; trial < 8; trial++) {
       // A FREE round in PREPARE, then HOME: handleGoHome replaces it via PLAY_AGAIN -- the order
       // the old pool filled with an undiscovered recipe first.
-      await user.click(screen.getByRole("button", { name: /レシピ発見/ }));
-      await pickFirstResearchIfDexOpened(user);
+      await startMenuDevelopment(user); // shop model: HOME 「メニュー開発」 (the legacy HOME called it 「レシピ発見」)
       await user.click(screen.getByRole("button", { name: /ホーム/ }));
       await user.click(screen.getByRole("button", { name: /ランチラッシュ/ }));
       expect(document.querySelector(".game-screen")).not.toBeInTheDocument();
@@ -103,7 +101,9 @@ describe("LK-8 through the App (legacy Dex-15 save)", () => {
       seedLegacyDex15();
       const user = userEvent.setup();
       render(<App />);
-      await user.click(screen.getByRole("button", { name: /ピザを作る/ }));
+      // Shop model: Pizza Select is reached from the Dex practice link (a menu is developed on this save).
+      await user.click(screen.getByRole("button", { name: /メニュー \d+\/\d+/ }));
+      await user.click(screen.getByRole("button", { name: /メニューから選んで練習する/ }));
       const card = screen.queryByRole("button", { name: new RegExp(`^${name}、`) });
       if (card) {
         await user.click(card);
@@ -111,7 +111,7 @@ describe("LK-8 through the App (legacy Dex-15 save)", () => {
         if (cta && !(cta as HTMLButtonElement).disabled) await user.click(cta);
       }
       expect(document.querySelector(".pizza-stage"), name).not.toBeInTheDocument();
-      expect(screen.getByText("作るピザを選ぼう！")).toBeInTheDocument();
+      expect(screen.getByText("練習するピザを選ぼう！")).toBeInTheDocument();
       cleanup();
       window.localStorage.clear();
     }

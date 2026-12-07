@@ -1,9 +1,10 @@
-import "../test/legacyProgression";
 import { describe, expect, it } from "vitest";
 import { participatesInLunchRush, RECIPES, type Recipe } from "../data/recipes";
 import { discoverAll } from "../logic/testSupport/branchingFixture";
 import { STARTER_INGREDIENT_IDS } from "../data/ingredients";
 import { missionOrderRecipeIds, pickMissionOrder } from "./lunchRush";
+import { MENU_CATALOG } from "../data/menuCatalog";
+import { shopAt } from "../logic/testSupport/shopReach";
 import { ordinaryRecipes } from "../logic/catalog/testSupport/lateIds";
 
 /**
@@ -12,7 +13,11 @@ import { ordinaryRecipes } from "../logic/catalog/testSupport/lateIds";
  */
 
 const allOwned = [...new Set([...STARTER_INGREDIENT_IDS, ...RECIPES.flatMap((r) => r.requiredIngredients.map((q) => q.ingredientId))])];
-const inputs = { dex: discoverAll(RECIPES.map((r) => r.id)), ownedIngredientIds: allOwned, inventory: {} };
+/** Shop model: the pool is the menu (adopted recipes, stages open), so the top stage opens every adopted recipe. */
+const inputs = { dex: discoverAll(RECIPES.map((r) => r.id)), ownedIngredientIds: allOwned, inventory: {}, shop: shopAt(340) };
+const ADOPTED: ReadonlySet<string> = new Set(MENU_CATALOG.map((e) => e.recipeId));
+/** An adopted recipe that takes part in Lunch Rush (the opt-out subject of the cases below). */
+const SUBJECT = RECIPES.find((r) => ADOPTED.has(r.id) && r.id !== "margherita" && participatesInLunchRush(r.id))!.id;
 const optOut = (id: string): Recipe[] => RECIPES.map((r) => (r.id === id ? { ...r, lunchRush: false as const } : r));
 
 describe("lunchRush: false foundation", () => {
@@ -100,7 +105,8 @@ describe("lunchRush: false foundation", () => {
     expect(participatesInLunchRush("ratatouille-pizza")).toBe(false);
     for (const id of ["baba-ganoush-pizza", "prosciutto-funghi", "veggie-supreme-pizza", "jamon-serrano-pizza", "calabresa-argentina", "rucola-e-grana", "vegan-cashew-cheese-pizza", "pesto-salmone", "bacalhau", "full-english-pizza", "palmito-pizza", "polish-kielbasa", "porchetta-pizza", "salsiccia-e-friarielli", "brazilian-catupiry-corn-pizza", "jalapeno-popper-pizza", "pizza-feta-eliniki", "pizza-moscow", "pizza-bianca-ricotta", "pizza-overload", "california-style-pizza", "spinach-artichoke-pizza", "eggplant-ricotta-pizza", "new-zealand-lamb-pizza", "chilean-napolitana", "spanish-chorizo-pizza", "frango-catupiry", "shirasu-pizza"]) expect(participatesInLunchRush(id), id).toBe(false); // Expansion Batches 1-5 + Batch 6 PR-2 + Batch 7a + Batch 8a
     expect(participatesInLunchRush("aussie")).toBe(false); // TQ-1D: Lunch Rush never serves a Technique recipe
-    expect(missionOrderRecipeIds(inputs).sort()).toEqual(original.map((r) => r.id).sort());
+    // Shop model: the pool is the adopted participants, not every participant.
+    expect(missionOrderRecipeIds(inputs).sort()).toEqual(original.filter((r) => ADOPTED.has(r.id)).map((r) => r.id).sort());
   });
 
   it("brazilian-calabresa discovered + every ingredient owned + in stock still never enters the pool or a draw", () => {
@@ -113,10 +119,10 @@ describe("lunchRush: false foundation", () => {
   });
 
   it("an opted-out recipe never enters the mission order pool, even discovered + owned + in stock", () => {
-    const pool = missionOrderRecipeIds(inputs, [], optOut("pizza-bianca"));
-    expect(pool).not.toContain("pizza-bianca");
-    const alreadyOptedOut = (RECIPES as readonly Recipe[]).filter((r) => r.lunchRush === false).length; // derived: no per-batch pin
-    expect(pool).toHaveLength(RECIPES.length - alreadyOptedOut - 1); // + pizza-bianca
+    const pool = missionOrderRecipeIds(inputs, [], optOut(SUBJECT));
+    expect(pool).not.toContain(SUBJECT);
+    const participating = (RECIPES as readonly Recipe[]).filter((r) => r.lunchRush !== false && ADOPTED.has(r.id)).length; // derived: no per-batch pin
+    expect(pool).toHaveLength(participating - 1); // - the opted-out subject
   });
 
   it("only the explicit false opts out: absent, unknown id and true-ish values participate", () => {
@@ -126,8 +132,8 @@ describe("lunchRush: false foundation", () => {
   });
 
   it("it can be lifted later: removing the field puts the recipe straight back", () => {
-    expect(missionOrderRecipeIds(inputs, [], optOut("pizza-bianca"))).not.toContain("pizza-bianca");
-    expect(missionOrderRecipeIds(inputs, [], RECIPES)).toContain("pizza-bianca");
+    expect(missionOrderRecipeIds(inputs, [], optOut(SUBJECT))).not.toContain(SUBJECT);
+    expect(missionOrderRecipeIds(inputs, [], RECIPES)).toContain(SUBJECT);
   });
 
   it("an order is never drawn for an opted-out recipe (many draws)", () => {

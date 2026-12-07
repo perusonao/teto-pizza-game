@@ -1,4 +1,5 @@
-import "../test/legacyProgression";
+import { researchOpenReputationOf, shopAt } from "../logic/testSupport/shopReach";
+import { MENU_CATALOG } from "../data/menuCatalog";
 import { describe, expect, it, vi } from "vitest";
 import { getCookingProfile, postBakeSteps, type CookingProfile } from "../data/cookingProfiles";
 import { INGREDIENTS } from "../data/ingredients";
@@ -48,7 +49,9 @@ interface Scenario {
   registeredId: string;
 }
 
-const NO_CUT_RECIPE = RECIPES.find((r) => !hasCut(r.id) && usesStock(r.id));
+/** Shop model: a guided round exists only for an adopted recipe (K14: the rest stay data), so the no-CUT scenario is an adopted one. */
+const ADOPTED_IDS: ReadonlySet<string> = new Set(MENU_CATALOG.map((e) => e.recipeId));
+const NO_CUT_RECIPE = RECIPES.find((r) => ADOPTED_IDS.has(r.id) && !hasCut(r.id) && usesStock(r.id));
 const CUT_RECIPES = RECIPES.filter((r) => hasCut(r.id) && usesStock(r.id));
 const CUT_A = CUT_RECIPES.find((r) => r.id === "fugazza") ?? CUT_RECIPES[0]!;
 const CUT_B = CUT_RECIPES.find((r) => r.id !== CUT_A.id)!;
@@ -75,7 +78,7 @@ function guidedFinish(withCut: boolean): GameState {
 
 const SCENARIOS: Scenario[] = [
   ...(NO_CUT_RECIPE
-    ? [{ name: `Guided, no CUT (${NO_CUT_RECIPE.id})`, start: () => atBake("guided", NO_CUT_RECIPE.id), bakeValue: (s: GameState) => bakeValueFor("guided", s, "good"), registeredId: NO_CUT_RECIPE.id }]
+    ? [{ name: `Guided, no CUT (${NO_CUT_RECIPE.id})`, start: () => ({ ...atBake("guided", NO_CUT_RECIPE.id), shop: shopAt(researchOpenReputationOf(NO_CUT_RECIPE.id) ?? 0) }), bakeValue: (s: GameState) => bakeValueFor("guided", s, "good"), registeredId: NO_CUT_RECIPE.id }]
     : []),
   { name: `Guided + CUT (${CUT_A.id})`, start: () => atBake("guided", CUT_A.id), bakeValue: (s) => bakeValueFor("guided", s, "good"), registeredId: CUT_A.id },
   { name: `Guided + CUT (${CUT_B.id})`, start: () => atBake("guided", CUT_B.id), bakeValue: (s) => bakeValueFor("guided", s, "good"), registeredId: CUT_B.id },

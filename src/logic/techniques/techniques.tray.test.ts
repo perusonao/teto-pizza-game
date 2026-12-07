@@ -1,4 +1,3 @@
-import "../../test/legacyProgression";
 import { describe, expect, it } from "vitest";
 import { RECIPE_DISCOVERY_CATALOG } from "../../data/discoveryCatalog";
 import { isTechniqueId, KNOWN_TECHNIQUE_IDS, TECHNIQUES } from "../../data/techniques";
@@ -11,7 +10,8 @@ import { W1_ORDER } from "../testSupport/branchingFixture";
 import { detectTechniquesUsed, requiredTechniquesOf } from "./detection";
 import { techniqueDexViews } from "./dexView";
 import { backfillTechniqueLedger, isTechniqueAffordanceOpen, techniqueAffordanceStep } from "./registration";
-import { initialTechniqueLedger, productionTechniqueContext, resolveRoundTechniques, type TechniqueRuntimeContext } from "./runtime";
+import { initialTechniqueLedger, isTechniqueAffordanceOpenFor, productionTechniqueContext, resolveRoundTechniques, type TechniqueRuntimeContext } from "./runtime";
+import { EMPTY_SHOP_PROGRESS, type ShopProgressState } from "../progression/shopProgress";
 
 /**
  * Square Dough F2 (Issue #538): the TRAY technique (天板焼き). Synthetic fixtures only -- no production recipe requires
@@ -32,6 +32,21 @@ const SYN_TRAY: RecipeDiscoveryTarget = {
   eligibility: { status: "ELIGIBLE" },
 };
 const TRAY_CONTEXT: TechniqueRuntimeContext = { ...productionTechniqueContext(), catalog: [...RECIPE_DISCOVERY_CATALOG, SYN_TRAY] };
+
+// Phase 5 Q11 (V9): the production affordance opens by the shop's reputation stage (a material is reached once its chapter is open), not by
+// the Dex's discovered count. The synthetic tray recipe opens at the reputation where its last material (olive-oil / garlic) is reached.
+const shopAt = (reputation: number): ShopProgressState => ({ ...EMPTY_SHOP_PROGRESS, reputation });
+function trayOpensAt(context: TechniqueRuntimeContext): number | null {
+  for (let reputation = 0; reputation <= 1000; reputation += 1) {
+    if (isTechniqueAffordanceOpenFor("tray", [], context, shopAt(reputation))) return reputation;
+  }
+  return null;
+}
+const TRAY_OPENS_AT = trayOpensAt(TRAY_CONTEXT)!;
+// Reported to the Owner (Q11 note 6): on the shop the synthetic tray recipe (olive-oil / garlic) is reached from reputation 0, so a "closed
+// before the affordance" case cannot be built with the production reach rule. The closed side is kept with an injected reach rule
+// (the ladder step against the Dex's credited count -- the rule a context with its own `materialStep` keeps), which is still code.
+const LADDER_CONTEXT: TechniqueRuntimeContext = { ...TRAY_CONTEXT, materialStep: (id) => ingredientUnlockStep(id) };
 
 const dexOf = (ids: readonly string[]): DexState =>
   ids.map((recipeId): DexEntry => ({ recipeId, discovered: true, bestScore: 70, bestStars: 3, timesMade: 1 }));
@@ -55,6 +70,7 @@ function round(pizza: PizzaState, over: Partial<Parameters<typeof resolveRoundTe
     dexBefore: dexOf(W1_ORDER.slice(0, 14)),
     dexAfter: dexOf(W1_ORDER.slice(0, 14)),
     context: TRAY_CONTEXT,
+    shop: shopAt(TRAY_OPENS_AT),
     ...over,
   });
 }
@@ -133,9 +149,15 @@ describe("TRAY discovery: an unlocked, formal pan 'tray' cook completed in Free 
     expect(result.ledger).toEqual(["tray"]);
   });
 
-  it("does not discover before the affordance is open (13 credited)", () => {
-    const result = round(pizzaOf("tray"), { dexBefore: dexOf(W1_ORDER.slice(0, 13)), dexAfter: dexOf(W1_ORDER.slice(0, 13)) });
+  it("does not discover before the affordance is open (13 credited, under the injected ladder rule; the shop rule has no closed side here)", () => {
+    const result = round(pizzaOf("tray"), { context: LADDER_CONTEXT, dexBefore: dexOf(W1_ORDER.slice(0, 13)), dexAfter: dexOf(W1_ORDER.slice(0, 13)) });
     expect(result.newlyDiscovered).toEqual([]);
+    expect(round(pizzaOf("tray"), { context: LADDER_CONTEXT }).newlyDiscovered).toEqual(["tray"]);
+  });
+
+  it("the affordance does not read the Dex: the same reputation opens it whatever the Dex says", () => {
+    const result = round(pizzaOf("tray"), { dexBefore: [], dexAfter: [] });
+    expect(result.newlyDiscovered).toEqual(["tray"]);
   });
 
   it("does not discover from an ordinary (round) cook of the same ingredients, a failed cook, a guided round or a mission round", () => {
@@ -170,22 +192,23 @@ describe("TRAY discovery: an unlocked, formal pan 'tray' cook completed in Free 
 describe("TRAY in the Dex 調理法 section", () => {
   it("shows nothing before the affordance, then 「？？？」 + the fixed riddle, then the name + description", () => {
     const tray = (views: ReturnType<typeof techniqueDexViews>) => views.filter((v) => v.id === "tray");
-    expect(tray(techniqueDexViews([], dexOf(W1_ORDER.slice(0, 13)), TRAY_CONTEXT))).toEqual([]);
-    expect(tray(techniqueDexViews([], dexOf(W1_ORDER.slice(0, 14)), TRAY_CONTEXT))).toEqual([{ id: "tray", state: "RIDDLE", riddleJa: TRAY.riddleJa }]);
+    expect(tray(techniqueDexViews([], dexOf(W1_ORDER.slice(0, 13)), LADDER_CONTEXT))).toEqual([]);
+    expect(tray(techniqueDexViews([], [], TRAY_CONTEXT, shopAt(TRAY_OPENS_AT)))).toEqual([{ id: "tray", state: "RIDDLE", riddleJa: TRAY.riddleJa }]);
     expect(tray(techniqueDexViews(["tray"], [], TRAY_CONTEXT))).toEqual([
       { id: "tray", state: "DISCOVERED", nameJa: "天板焼き", descriptionJa: TRAY.descriptionJa },
     ]);
   });
 
   it("the undiscovered view never carries the name or the description", () => {
-    const serialized = JSON.stringify(techniqueDexViews([], dexOf(W1_ORDER.slice(0, 14)), TRAY_CONTEXT));
+    const serialized = JSON.stringify(techniqueDexViews([], [], TRAY_CONTEXT, shopAt(TRAY_OPENS_AT)));
     expect(serialized).not.toContain("天板焼き");
     expect(serialized).not.toContain(TRAY.descriptionJa!);
   });
 
   it("NO_SAUCE's discovered view is unchanged (no description key)", () => {
-    expect(techniqueDexViews(["no-sauce"], [])).toEqual([{ id: "no-sauce", state: "DISCOVERED", nameJa: "ソースなし" }]);
-    expect(Object.keys(techniqueDexViews(["no-sauce"], [])[0])).not.toContain("descriptionJa");
+    const noSauce = (views: ReturnType<typeof techniqueDexViews>) => views.filter((v) => v.id === "no-sauce");
+    expect(noSauce(techniqueDexViews(["no-sauce"], [], undefined, shopAt(0)))).toEqual([{ id: "no-sauce", state: "DISCOVERED", nameJa: "ソースなし" }]);
+    expect(Object.keys(noSauce(techniqueDexViews(["no-sauce"], [], undefined, shopAt(0)))[0])).not.toContain("descriptionJa");
   });
 });
 

@@ -1,7 +1,6 @@
-import "../test/legacyProgression";
 import "@testing-library/jest-dom/vitest";
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
-import { cleanup, render, within } from "@testing-library/react";
+import { cleanup, fireEvent, render, within } from "@testing-library/react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { IngredientGlyph } from "./IngredientGlyph";
 import { IngredientPieceVisual } from "./IngredientPieceVisual";
@@ -25,6 +24,7 @@ import { RECIPES, type Recipe } from "../data/recipes";
 import { EMPTY_DEX } from "../state/dex";
 import { createEmptyPizza } from "../state/pizzaState";
 import { createDefaultSave, SAVE_STORAGE_KEY } from "../state/persistence";
+import { shopAt } from "../logic/testSupport/shopReach";
 import { buildRecipeChapters } from "../state/recipeChapters";
 
 /**
@@ -724,22 +724,28 @@ describe("render sites with every current ingredient (emoji path)", () => {
   it("Dex ingredient chips keep the exact `${emoji} ${nameJa}` text", () => {
     const dex = RECIPES.map((r) => ({ recipeId: r.id, discovered: true, bestScore: 80, bestStars: 3, timesMade: 1 }));
     const { container } = render(
-      <DexOverlay dex={dex as unknown as typeof EMPTY_DEX} newlyDiscoveredId={null} newBestRecipeId={null} onClose={() => {}} />,
+      <DexOverlay dex={dex as unknown as typeof EMPTY_DEX} newlyDiscoveredId={null} newBestRecipeId={null} onClose={() => {}} shop={shopAt(340)} />,
     );
-    const chips = Array.from(container.querySelectorAll(".dex-card__ingredient"));
-    expect(chips.length).toBeGreaterThan(0);
-    // W1-f: the Dex lists recipes by canonical chapter (6 / 9 / 10), RECIPES order inside each.
-    const expected = buildRecipeChapters().flatMap((c) => c.recipes).flatMap((r) => r.requiredIngredients.map((req) => {
-      const i = getIngredient(req.ingredientId)!;
-      return i.iconVisual || i.pieceVisual ? ` ${i.nameJa}` : `${i.emoji} ${i.nameJa}`;
-    }));
-    expect(chips.map((c) => c.textContent)).toEqual(expected);
-    // Only the W1 dedicated-visual ingredients (capers / clam / fresh-tomato) draw an SVG chip.
-    const dedicatedChips = (RECIPES as readonly Recipe[]).flatMap((r) => r.requiredIngredients).filter((q) => {
-      const ingredient = getIngredient(q.ingredientId)!;
-      return ingredient.iconVisual || ingredient.pieceVisual;
-    });
-    expect(container.querySelectorAll(".dex-card__ingredient svg")).toHaveLength(dedicatedChips.length);
+    // The Dex lists the adopted menu by stage tab (the top stage opens them all), RECIPES order inside each; walk every tab.
+    const chapters = buildRecipeChapters();
+    const tabs = Array.from(container.querySelectorAll<HTMLElement>(".dex-overlay__tab"));
+    expect(tabs).toHaveLength(chapters.length);
+    for (const [index, chapter] of chapters.entries()) {
+      fireEvent.click(tabs[index]);
+      const chips = Array.from(container.querySelectorAll(".dex-card__ingredient"));
+      expect(chips.length, `stage ${chapter.chapter}`).toBeGreaterThan(0);
+      const expected = chapter.recipes.flatMap((r) => r.requiredIngredients.map((req) => {
+        const i = getIngredient(req.ingredientId)!;
+        return i.iconVisual || i.pieceVisual ? ` ${i.nameJa}` : `${i.emoji} ${i.nameJa}`;
+      }));
+      expect(chips.map((c) => c.textContent), `stage ${chapter.chapter}`).toEqual(expected);
+      // Only the W1 dedicated-visual ingredients (capers / clam / fresh-tomato) draw an SVG chip.
+      const dedicatedChips = chapter.recipes.flatMap((r) => r.requiredIngredients).filter((q) => {
+        const ingredient = getIngredient(q.ingredientId)!;
+        return ingredient.iconVisual || ingredient.pieceVisual;
+      });
+      expect(container.querySelectorAll(".dex-card__ingredient svg"), `stage ${chapter.chapter}`).toHaveLength(dedicatedChips.length);
+    }
   });
 });
 

@@ -1,11 +1,10 @@
-import "../test/legacyProgression";
 import "@testing-library/jest-dom/vitest";
 import { useReducer } from "react";
 import { afterEach, describe, expect, it } from "vitest";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { IngredientTray } from "./IngredientTray";
 import { gameReducer, type GameAction, type GameState } from "../state/gameReducer";
-import { startGuidedPrepare } from "../state/testSupport/guidedRound";
+import { startFreeCookMayoPrepare, startGuidedPrepare } from "../state/testSupport/guidedRound";
 import { canUndoPlacement } from "../state/undoPlacement";
 import type { DoughPoint } from "../logic/pizzaCoordinates";
 import { RECIPES, type Recipe } from "../data/recipes";
@@ -23,7 +22,7 @@ const strokeAt = (dy: number): GameAction => ({ type: "PLACE_TOPPING", ingredien
 const tap = (ingredientId: string, x: number, y: number): GameAction => ({ type: "PLACE_TOPPING", ingredientId, x, y });
 
 function toppingStep(stock: number): GameState {
-  let state = startGuidedPrepare("potato-mayo-pizza", { inventory: { potato: stock, bacon: 9, corn: 9, mayo: stock } });
+  let state = startFreeCookMayoPrepare({ potato: stock, bacon: 9, corn: 9, mayo: stock });
   for (let i = 0; i < 6 && state.makingStep !== "TOPPING"; i += 1) state = gameReducer(state, { type: "CONFIRM_MAKING_STEP" });
   return state;
 }
@@ -54,6 +53,7 @@ function Harness({ stock = 7, finish = false, initial }: { stock?: number; finis
         inventory={state.inventory}
         pizza={state.pizza}
         finish={finish}
+        freeCook={state.freeCook}
       />
     </div>
   );

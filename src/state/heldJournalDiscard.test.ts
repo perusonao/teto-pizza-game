@@ -1,4 +1,3 @@
-import "../test/legacyProgression";
 import { beforeEach, describe, expect, it } from "vitest";
 import { SAVE_STORAGE_KEY } from "./persistence";
 import { persistProgress } from "./persistence";
@@ -155,13 +154,21 @@ describe("refusals: nothing is copied and nothing is removed", () => {
     expect(inspectHeldJournal(storage)).toEqual({ ok: false, reason: "not-held" });
   });
 
-  it("a save this build cannot read (newer schema, damaged text) is refused", () => {
-    for (const raw of [FUTURE_V3.replace("}", ',"pendingRound":{"v":9}}'), "{not json"]) {
-      const storage = memoryStorage({ [SAVE_STORAGE_KEY]: raw });
-      page(storage);
-      expect(inspectHeldJournal(storage)).toEqual({ ok: false, reason: "not-readable" });
-      untouched(storage, raw);
-    }
+  it("a save this build cannot read (newer schema) is refused and left untouched", () => {
+    const raw = FUTURE_V3.replace("}", ',"pendingRound":{"v":9}}');
+    const storage = memoryStorage({ [SAVE_STORAGE_KEY]: raw });
+    page(storage);
+    expect(inspectHeldJournal(storage)).toEqual({ ok: false, reason: "not-readable" });
+    untouched(storage, raw);
+  });
+
+  it("damaged text: the shop startup moves it to the save quarantine (nothing is held to discard), and the bytes are kept", () => {
+    const raw = "{not json";
+    const storage = memoryStorage({ [SAVE_STORAGE_KEY]: raw });
+    page(storage);
+    expect(inspectHeldJournal(storage)).toEqual({ ok: false, reason: "not-held" });
+    const kept = readQuarantine(storage, "first", SAVE_STORAGE_KEY);
+    expect(kept.kind === "ok" && kept.entry.raw).toBe(raw);
   });
 
   it("a journal other than the one that was shown is refused (changed)", () => {

@@ -1,4 +1,3 @@
-import "../test/legacyProgression";
 import "@testing-library/jest-dom/vitest";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, render } from "@testing-library/react";
@@ -6,6 +5,9 @@ import { STARTER_INGREDIENT_IDS, getIngredient } from "../data/ingredients";
 import { DISCOVERY_LADDER } from "../data/discoveryLadder";
 import { RECIPES, getRecipe, type RecipeId } from "../data/recipes";
 import { ORDERS } from "../data/orders";
+import { MENU_CATALOG } from "../data/menuCatalog";
+import { researchOpenReputationOf, shopAt } from "../logic/testSupport/shopReach";
+import { getCookingProfile } from "../data/cookingProfiles";
 import { RECIPE_SAUCE_PROFILES } from "../data/recipeSauceProfiles";
 import { RECIPE_DISCOVERY_CATALOG, RECIPE_DISCOVERY_TARGET_IDS } from "../data/discoveryCatalog";
 import { getReferencePizza, buildIdealSauceFixture } from "../data/referencePizza";
@@ -54,6 +56,16 @@ const W1_RECIPES: readonly RecipeId[] = [
   "pesto-patate",
   "puttanesca-pizza",
 ];
+/** K14: a recipe outside the adopted menu stays as data; on the shop model a guided round exists only for the adopted ones. */
+const ADOPTED = new Set<RecipeId>(MENU_CATALOG.map((e) => e.recipeId));
+const W1_ADOPTED = W1_RECIPES.filter((id) => ADOPTED.has(id));
+const W1_UNADOPTED = W1_RECIPES.filter((id) => !ADOPTED.has(id));
+/** A guided save for `id` on the shop model: its stage is open and its materials are reached (the top stage for a recipe that is not adopted). */
+function guidedSaveFor(id: RecipeId): GameState {
+  const owned = [...STARTER_INGREDIENT_IDS, ...ingredientsOf(id)];
+  const reputation = researchOpenReputationOf(id) ?? 340;
+  return createInitialGameState(discoveredDex([id], dexOf(1)), owned, 0, Object.fromEntries(ingredientsOf(id).map((i) => [i, 99])), [], [], {}, {}, undefined, [], {}, shopAt(reputation));
+}
 const NEW7: readonly [string, number][] = [
   ["eggplant", 4],
   ["corn", 9],
@@ -113,14 +125,20 @@ describe("production tables: 32 recipes, one row each", () => {
     expect([nonSauce("parmigiana-pizza"), nonSauce("pizza-portuguesa"), nonSauce("puttanesca-pizza")]).toEqual([9, 10, 9]);
   });
 
-  it.each(W1_RECIPES)("%s: once discovered, Pizza Select can start it (SELECT_RECIPE -> PREPARE with its own order)", (id) => {
-    const owned = [...STARTER_INGREDIENT_IDS, ...ingredientsOf(id)];
+  it.each(W1_ADOPTED)("%s: once discovered, Pizza Select can start it (SELECT_RECIPE -> PREPARE with its own order)", (id) => {
     // Discovery 2.0: guided selection needs the recipe discovered (and cookable).
-    const state = createInitialGameState(discoveredDex([id], dexOf(1)), owned, 0, Object.fromEntries(ingredientsOf(id).map((i) => [i, 99])), [], []);
+    const state = guidedSaveFor(id);
     const next = gameReducer(state, { type: "SELECT_RECIPE", recipeId: id });
     expect(next.phase).toBe("PREPARE");
     expect(next.recipe.id).toBe(id);
     expect(next.order.id).toBe(`order-${id}`);
+  });
+
+  it.each(W1_UNADOPTED)("%s: not on the adopted menu, so Pizza Select does not start a guided round for it (it stays data, K14)", (id) => {
+    const state = guidedSaveFor(id);
+    const next = gameReducer(state, { type: "SELECT_RECIPE", recipeId: id });
+    expect(next.phase).not.toBe("PREPARE");
+    expect(next.recipe.id).not.toBe(id);
   });
 });
 
@@ -162,11 +180,11 @@ describe("CUT: New Haven ends at BAKE; the other W1 recipes cut", () => {
   function bakeReferencePizza(id: RecipeId): GameState {
     const recipe = getRecipe(id)!;
     const reference = getReferencePizza(id)!;
-    const owned = [...STARTER_INGREDIENT_IDS, ...ingredientsOf(id)];
     // Discovery 2.0: a guided round of the (already discovered) recipe.
-    let s = createInitialGameState(discoveredDex([id], dexOf(1)), owned, 0, Object.fromEntries(ingredientsOf(id).map((i) => [i, 99])), [], []);
+    let s = guidedSaveFor(id);
     s = gameReducer(s, { type: "SELECT_RECIPE", recipeId: id });
     s = gameReducer(s, { type: "BEGIN_PREPARE" });
+    expect(s.recipe.id, "the round under test is this recipe's own guided round").toBe(id);
     const steps = s.cookingProfile.steps.filter((step) => step !== "CUT");
     for (const step of steps) {
       if (step === "SAUCE") {
@@ -184,8 +202,13 @@ describe("CUT: New Haven ends at BAKE; the other W1 recipes cut", () => {
     return gameReducer(s, { type: "CONFIRM_BAKE", value: (recipe.bakeTarget.start + recipe.bakeTarget.end) / 2 });
   }
 
-  it("New Haven (olive-oil PAINT_TEMPORARY + clam): CONFIRM_BAKE goes straight to RESULT, never CUT, and passes", () => {
-    const s = bakeReferencePizza("new-haven-apizza");
+  it("New Haven (olive-oil PAINT_TEMPORARY + clam): its cooking profile ends at BAKE (no CUT) and its reference pizza carries the clam", () => {
+    expect(getCookingProfile("new-haven-apizza").steps).toEqual(["DOUGH", "SAUCE", "CHEESE", "TOPPING"]);
+    expect(getReferencePizza("new-haven-apizza")!.pieceGroups.some((g) => g.ingredientId === "clam")).toBe(true);
+  });
+
+  it.each(W1_ADOPTED.filter((id) => id === "new-haven-apizza"))("%s (adopted): CONFIRM_BAKE goes straight to RESULT, never CUT, and passes", (id) => {
+    const s = bakeReferencePizza(id);
     expect(s.cookingProfile.steps).toEqual(["DOUGH", "SAUCE", "CHEESE", "TOPPING"]);
     expect(s.phase).toBe("RESULT");
     expect(s.makingStep).not.toBe("CUT");
@@ -194,7 +217,7 @@ describe("CUT: New Haven ends at BAKE; the other W1 recipes cut", () => {
     expect(s.pizza.toppings.some((t) => t.ingredientId === "clam")).toBe(true);
   });
 
-  it.each(W1_RECIPES.filter((id) => id !== "new-haven-apizza"))("%s: CONFIRM_BAKE lands on POST_BAKE CUT (6 slices)", (id) => {
+  it.each(W1_ADOPTED.filter((id) => id !== "new-haven-apizza"))("%s: CONFIRM_BAKE lands on POST_BAKE CUT (6 slices)", (id) => {
     const s = bakeReferencePizza(id);
     expect(s.phase).toBe("POST_BAKE");
     expect(s.makingStep).toBe("CUT");

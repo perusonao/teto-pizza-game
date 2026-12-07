@@ -73,3 +73,14 @@ export function startGuidedPrepare(
 ): GameState {
   return gameReducer(createGuidedInitialState(recipeId, options), { type: "BEGIN_PREPARE", now });
 }
+
+/**
+ * Phase 5 (Q11 V8): a Free Cooking round with the potato / bacon / corn / mayo pieces owned and stocked, at PREPARE. `potato-mayo-pizza`
+ * is outside the curated shop catalog, so on the shop model it has no guided round; the mayo / stock contracts the legacy tests ran on
+ * its guided round are about placing and counting pieces, which a Free Cooking round exercises the same way.
+ */
+export function startFreeCookMayoPrepare(inventory: InventoryState = { potato: 99, bacon: 99, corn: 99, mayo: 99 }): GameState {
+  const owned = [...new Set([...STARTER_INGREDIENT_IDS, "potato", "bacon", "corn", "mayo"])];
+  const base = createInitialGameState(discoveredDex(["margherita"]), owned, 0, inventory, [], []);
+  return gameReducer(base, { type: "START_FREE_COOK" });
+}
