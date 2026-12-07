@@ -3,12 +3,6 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 // B案 Phase 3b: the screens under the shop model (what `?progression=shop` selects on Preview). The flag is a per-page-load constant,
 // so the module is replaced before anything imports it. The legacy side is ./shopModelUi.phase3b.legacy.test.tsx.
-vi.mock("../logic/progression/progressionModelFlag", () => ({
-  PROGRESSION_MODEL_ID: "shop",
-  PROGRESSION_MODEL_DEV_KEY: "teto.dev.progressionModel",
-  progressionModelId: () => "shop",
-}));
-
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { MENU_CATALOG } from "../data/menuCatalog";
 import type { RecipeId } from "../data/recipes";

@@ -1,12 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 
 // 注文ボード (Owner 2026-11-29): the shop model only. The flag is a per-page-load constant, so it is replaced before anything imports it.
-vi.mock("../logic/progression/progressionModelFlag", () => ({
-  PROGRESSION_MODEL_ID: "shop",
-  PROGRESSION_MODEL_DEV_KEY: "teto.dev.progressionModel",
-  progressionModelId: () => "shop",
-}));
-
 import { STARTER_INGREDIENT_IDS } from "../data/ingredients";
 import type { RecipeId } from "../data/recipes";
 import { activeProgressionModel } from "../logic/progression/progressionModel";

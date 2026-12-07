@@ -6,7 +6,6 @@ import { createInitialGameState, gameReducer, type GameState } from "../state/ga
 import { createIdealDoughShape, doughSizeProgress } from "../logic/doughShape";
 import { createInitialSquareDough, isValidSquareDough, type SquareDough } from "../logic/pan/squareDough";
 import { isSquareDough2Complete } from "../logic/dough2/doughModel";
-import { DOUGH2_ACTIVE } from "../logic/dough2/dough2Flag";
 import { COMPLETE_SIZE } from "../logic/dough2/dough2Params";
 import { dough2OutlineFor, dough2ReadoutStore, resetDough2SessionForTests } from "../logic/dough2/dough2Session";
 import { PizzaStage } from "./PizzaStage";
@@ -111,7 +110,6 @@ afterEach(() => {
 
 describe("PizzaStage: the shop model's DOUGH step (Dough Shaping 2.0)", () => {
   it("is the shop model's step: the heatmap canvas and the always-on target ring replace the legacy layers", () => {
-    expect(DOUGH2_ACTIVE).toBe(true);
     render(<Harness />);
     expect(screen.getByTestId("dough2-canvas")).toBeInTheDocument();
     expect(screen.getByTestId("dough2-target").querySelector("circle")).not.toBeNull();

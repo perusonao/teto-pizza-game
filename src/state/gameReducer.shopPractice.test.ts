@@ -1,19 +1,11 @@
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
 
 // B案 Phase 2b: this file runs the reducer under the shop model (what `?progression=shop` selects on Preview). The flag is a
 // per-page-load constant, so the module is replaced before anything imports it (same as ./gameReducer.shopService.test.ts).
-vi.mock("../logic/progression/progressionModelFlag", () => ({
-  PROGRESSION_MODEL_ID: "shop",
-  PROGRESSION_MODEL_DEV_KEY: "teto.dev.progressionModel",
-  progressionModelId: () => "shop",
-}));
-
 import { STARTER_INGREDIENT_IDS } from "../data/ingredients";
 import { getRecipe } from "../data/recipes";
-import { activeProgressionModel } from "../logic/progression/progressionModel";
+import { SHOP_PROGRESSION, activeProgressionModel } from "../logic/progression/progressionModel";
 import { EMPTY_SHOP_PROGRESS, type ShopProgressState } from "../logic/progression/shopProgress";
-import { SHOP_COPY_ACTIVE } from "../logic/progression/shopCopy";
-import { SHOP_MODEL_ACTIVE } from "../logic/progression/shopStatus";
 import { applyPitzCredit } from "../logic/pitzReward";
 import type { QualityStars } from "../logic/scoring";
 import { getDexEntry, type DexEntry, type DexState } from "./dex";
@@ -60,9 +52,7 @@ const select = (s: GameState) => gameReducer(s, { type: "SELECT_RECIPE", recipeI
 
 describe("the shop model is selected", () => {
   it("the flag says shop and the table is complete; the copy switch agrees with the model switch", () => {
-    expect(activeProgressionModel().id).toBe("shop");
-    expect(SHOP_MODEL_ACTIVE).toBe(true);
-    expect(SHOP_COPY_ACTIVE).toBe(SHOP_MODEL_ACTIVE);
+    expect(activeProgressionModel()).toBe(SHOP_PROGRESSION);
   });
 });
 

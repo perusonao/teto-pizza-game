@@ -1,10 +1,4 @@
-import { describe, expect, it, vi } from "vitest";
-
-vi.mock("../logic/progression/progressionModelFlag", () => ({
-  PROGRESSION_MODEL_ID: "shop",
-  PROGRESSION_MODEL_DEV_KEY: "teto.dev.progressionModel",
-  progressionModelId: () => "shop",
-}));
+import { describe, expect, it } from "vitest";
 
 import { getIngredient, INGREDIENTS } from "../data/ingredients";
 import { descriptionAliasesFor } from "../data/ingredientDescriptionAliases";

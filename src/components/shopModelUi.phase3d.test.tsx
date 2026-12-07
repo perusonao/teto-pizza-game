@@ -2,12 +2,6 @@ import "@testing-library/jest-dom/vitest";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 // B案 Phase 3d: the screens under the shop model (what `?progression=shop` selects on Preview).
-vi.mock("../logic/progression/progressionModelFlag", () => ({
-  PROGRESSION_MODEL_ID: "shop",
-  PROGRESSION_MODEL_DEV_KEY: "teto.dev.progressionModel",
-  progressionModelId: () => "shop",
-}));
-
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { INGREDIENTS } from "../data/ingredients";
 import { EMPTY_SHOP_PROGRESS, type ShopProgressState } from "../logic/progression/shopProgress";

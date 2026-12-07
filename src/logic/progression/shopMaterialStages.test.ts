@@ -1,13 +1,7 @@
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
 
 // B案 Phase 3b: the technique check below reads the active model, so this file runs under the shop model (what
 // `?progression=shop` selects on Preview). The flag is a per-page-load constant, so it is replaced before anything imports it.
-vi.mock("./progressionModelFlag", () => ({
-  PROGRESSION_MODEL_ID: "shop",
-  PROGRESSION_MODEL_DEV_KEY: "teto.dev.progressionModel",
-  progressionModelId: () => "shop",
-}));
-
 import { RECIPE_DISCOVERY_CATALOG } from "../../data/discoveryCatalog";
 import { getIngredient } from "../../data/ingredients";
 import { MATERIAL_CHAPTER_OVERRIDES, MATERIAL_MID_STAGE_ARRIVALS, MENU_CATALOG } from "../../data/menuCatalog";

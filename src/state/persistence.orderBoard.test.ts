@@ -1,12 +1,6 @@
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
 
 // 注文ボードの保存（Owner 2026-11-29）: the board belongs to the shop model, so the startup path runs under it.
-vi.mock("../logic/progression/progressionModelFlag", () => ({
-  PROGRESSION_MODEL_ID: "shop",
-  PROGRESSION_MODEL_DEV_KEY: "teto.dev.progressionModel",
-  progressionModelId: () => "shop",
-}));
-
 import type { RecipeId } from "../data/recipes";
 import { gameReducer } from "./gameReducer";
 import { sanitizeStoredOrderBoard, serializeOrderBoard, type OrderBoard } from "./orderBoard";
