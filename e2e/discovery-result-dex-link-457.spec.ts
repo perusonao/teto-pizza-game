@@ -1,11 +1,13 @@
-import { legacyProgressionUrl } from "./support/legacyProgression";
 import { test, expect, type Locator, type Page } from "@playwright/test";
 import { bakeToTarget, completeDoughStep, paintSauceRing, tapDoughPercent } from "./gestures";
+import { pickResearchTargetIfPrompted } from "./support/startFreeCook";
 
 /**
  * #457 (Phase A of the first-play UX audit): a NEW PIZZA result keeps its primary CTA (「🛒 新しい食材を見る」) and gains a
  * secondary 「📖 ピザ図鑑を見る」 that opens the Dex over the result; closing the Dex returns to the same result. The Dex footer
  * is 「閉じる」 and does exactly that. Driven through the real UI at 390x844 and 360x800 (the iphone-* projects).
+ *
+ * Phase 5 (Q11 wave 2, E5): the shop model. A fresh save develops margherita through HOME's 「メニュー開発」.
  */
 
 // FREE_COOK_BAKE_TARGET (src/data/freeCook.ts)
@@ -13,9 +15,10 @@ const FREE_COOK_BAKE_TARGET = { start: 58, end: 78 };
 const MIN_TOUCH = 44;
 
 async function discoverMargherita(page: Page) {
-  await page.goto(legacyProgressionUrl());
+  await page.goto("/");
   await page.waitForSelector(".app-frame");
-  await page.getByRole("button", { name: /レシピ発見/ }).click();
+  await page.getByRole("button", { name: "メニュー開発", exact: true }).click();
+  await pickResearchTargetIfPrompted(page);
   await page.waitForSelector(".pizza-stage");
   await completeDoughStep(page);
   await page.getByRole("button", { name: /次へ/ }).click();

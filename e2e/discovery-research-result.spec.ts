@@ -1,11 +1,10 @@
-import { legacyProgressionUrl } from "./support/legacyProgression";
 import { expectResearchLead } from "./support/hintNote";
 import { test, expect, type Page } from "@playwright/test";
-import { DISCOVERY_LADDER } from "../src/data/discoveryLadder";
 import { bakeToTarget, completeDoughStep, paintSauceRing, tapDoughPercent } from "./gestures";
 import { expectNoUndiscoveredIdentity } from "./support/antiSpoiler";
 import { startTargetlessFreeCook } from "./support/startFreeCook";
-import { materialsUpTo } from "../src/logic/catalog/testSupport/catalogDerived";
+import { shopResearchScene } from "../src/logic/testSupport/shopResearchScene";
+import { openShopScene, SHOP_SAVE_KEY } from "./support/shopResearchSave";
 
 /**
  * Discovery 3.0 #346 S4: the Research Recipe player loop around RESULT, played for real on the Dex 25 ladder save with
@@ -16,39 +15,28 @@ import { materialsUpTo } from "../src/logic/catalog/testSupport/catalogDerived";
  * Chromium 390×844 and 360×800 (the two iphone projects). Each state: no horizontal overflow, every CTA inside the
  * viewport, no oracle wording, no hidden recipe identity in the DOM.
  * HV_SCREENSHOT_DIR (optional) writes the Human Verification screenshots.
+ *
+ * Phase 5 (Q11 wave 2, E5): the shop model. The save is the Vitest scene `shopResearchScene("pesto-pollo")` with the same saved
+ * exclusion row, and research points to spend: the Hint is the research-point board (K7), its purchase kept in
+ * `shopProgress.hintRevealsByRecipe` (the Pitz-era `discoveryHintFacts` are not written).
  */
 
-const SAVE_KEY = "teto-pizza-save-v1";
+const SAVE_KEY = SHOP_SAVE_KEY;
 const FREE_BAKE = { start: 58, end: 78 };
-const keysBefore = (step: number) => ["margherita", ...DISCOVERY_LADDER.steps.filter((s) => s.step < step).map((s) => s.keyRecipeId)];
-
-const discovered = [...keysBefore(25), "brazilian-calabresa", "aussie", "chilean-napolitana", "grandma-pizza"];
-const materials = materialsUpTo(25);
-const SAVE = {
-  schemaVersion: 2,
-  dex: discovered.map((recipeId) => ({ recipeId, discovered: true, bestScore: 70, bestStars: 3, timesMade: 1 })),
-  pitzBalance: 999,
-  ownedIngredientIds: ["tomato-sauce", "mozzarella", "basil", ...materials],
-  missionBest: {},
-  inventory: Object.fromEntries(materials.map((m) => [m, 30])),
-  starterGrantClaimedRecipeIds: [],
-  unlockedForShopIngredientIds: materials,
-  // Research Board (S4): a saved disclosed-NEGATIVE row, shown as ✗ above the attempt log.
-  researchExclusions: { "pesto-pollo": ["egg"] },
-};
+const SCENE = shopResearchScene("pesto-pollo");
+const discovered = SCENE.discovered;
 
 // Wording the Research RESULT / Notebook must never use (recipe-attributed correctness, counts, distance, near/far).
 const ORACLE = /一致しません|不一致|正解|不正解|✕|足りない|間違|残り|あと[0-9０-９]|おしい|かなり近|別の組み合わせ|新しく入荷|[0-9０-９]+\s*[/／]\s*[0-9０-９]+|[0-9０-９]+\s*[%％]/;
 const bar = (page: Page) => page.locator(".prepare-bake-bar");
 
 async function open(page: Page) {
-  await page.goto("icons/icon-16.png");
-  await page.evaluate(([key, value]) => {
-    localStorage.clear();
-    localStorage.setItem(key, value);
-  }, [SAVE_KEY, JSON.stringify(SAVE)] as const);
-  await page.goto(legacyProgressionUrl());
-  await page.waitForSelector(".app-frame");
+  await openShopScene(page, SCENE, {
+    stock: 30,
+    shopProgress: { researchPointsEarned: 10 },
+    // Research Board (S4): a saved disclosed-NEGATIVE row, shown as ✗ above the attempt log.
+    extra: { researchExclusions: { "pesto-pollo": ["egg"] } },
+  });
 }
 
 async function shot(page: Page, name: string) {
@@ -158,15 +146,16 @@ test("Research loop: ORIGINAL result -> Notebook -> Hint -> retry keeps the same
   await hintCta.click();
   const dialog = page.getByRole("dialog", { name: /ヒント/ });
   await expect(dialog).toBeVisible();
-  await expect(dialog).toHaveAttribute("data-hint-ladder", "hint5");
+  await expect(dialog).toHaveAttribute("data-hint-ladder", "shop");
   await expectNoOverflow(page, "hint sheet");
   await expectNoUndiscoveredIdentity(page, discovered, "hint sheet");
   await shot(page, "03-hint-from-result");
-  await dialog.locator(".hint-sheet__h5-next .hint-sheet__next").click();
-  await expect(dialog.locator(".hint-sheet__fact-line, .hint-sheet__chip").first()).toBeVisible();
+  const hintBoard = dialog.getByTestId("shop-hint-board");
+  await hintBoard.getByRole("button", { name: /ソースを見る/ }).click();
+  await expect(hintBoard.locator('[data-shop-hint-row="SAUCE"]')).toContainText("ジェノベーゼソース");
   await expectNoUndiscoveredIdentity(page, discovered, "after purchase");
-  const facts = await page.evaluate((key) => JSON.parse(localStorage.getItem(key) ?? "{}").discoveryHintFacts ?? {}, SAVE_KEY);
-  expect(Object.keys(facts).length).toBeGreaterThan(0);
+  const reveals = await page.evaluate((key) => JSON.parse(localStorage.getItem(key) ?? "{}").shopProgress?.hintRevealsByRecipe ?? {}, SAVE_KEY);
+  expect(reveals).toEqual({ "pesto-pollo": ["sauce"] });
   await dialog.getByRole("button", { name: "閉じる" }).click();
 
   // The round the Hint opened is still the Research Target's; another trial, then 「もう一度試す」
@@ -186,7 +175,7 @@ test("Research loop: ORIGINAL result -> Notebook -> Hint -> retry keeps the same
   await page.waitForSelector(".app-frame");
   const after = await page.evaluate((key) => JSON.parse(localStorage.getItem(key) ?? "{}"), SAVE_KEY);
   expect(JSON.stringify(after)).not.toMatch(/researchTarget/);
-  expect(Object.keys(after.discoveryHintFacts ?? {}).length).toBeGreaterThan(0);
+  expect(after.shopProgress.hintRevealsByRecipe).toEqual({ "pesto-pollo": ["sauce"] });
   await page.getByRole("button", { name: /ピザ図鑑/ }).click();
   await page.waitForSelector(".dex-overlay");
   await expect(page.locator(".dex-overlay__research .dex-research-card")).toHaveCount(1);

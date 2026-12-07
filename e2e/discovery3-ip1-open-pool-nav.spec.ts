@@ -1,10 +1,11 @@
-import { legacyProgressionUrl } from "./support/legacyProgression";
 import { mkdirSync } from "node:fs";
 import { test, expect, type Page } from "@playwright/test";
 import { completeDoughStep, paintSauceRing } from "./gestures";
 import { expectNoUndiscoveredIdentity } from "./support/antiSpoiler";
 import { startTargetlessFreeCook } from "./support/startFreeCook";
-import { CATALOG_COUNTS } from "../src/logic/catalog/testSupport/catalogDerived";
+import { activeShopCatalog, catalogRecipes } from "../src/logic/progression/shopProgression";
+import { shopCohortScene, shopResearchCohorts } from "../src/logic/testSupport/shopResearchScene";
+import { openShopScene, SHOP_SAVE_KEY } from "./support/shopResearchSave";
 
 /**
  * Discovery 3.0 IP-1: the OPEN_POOL next-action UI (Notebook entry), played for real on both iPhone widths. The 食材庫 route is
@@ -14,30 +15,21 @@ import { CATALOG_COUNTS } from "../src/logic/catalog/testSupport/catalogDerived"
  * Nothing about the hidden recipes (name / count / ingredients) reaches the DOM, nothing overflows or clips, no console error.
  *
  * Optional output: HV_SCREENSHOT_DIR.
+ *
+ * Phase 5 (Q11 wave 2, E5): the shop model. The save is the Vitest scene `shopCohortScene` of the onion cohort (the same pool
+ * of 3 as the legacy Dex 12). Under the shop model a targetless round with 2+ entries never reaches an OPEN_POOL sheet: the
+ * Research Target Picker is mandatory (#900; its own contract -- no pick, no name -- is in discovery-research-choice). The
+ * next-action path is therefore walked from the chosen entry's Hint sheet: Hint -> 試作ノート -> back -> close -> the FREE step;
+ * the sheet names only the anonymous label, and no 食材庫 anywhere.
  */
 
-const SAVE_KEY = "teto-pizza-save-v1";
-const LADDER12: [string, string[]][] = [
-  ["margherita", []], ["bismarck", ["egg"]], ["breakfast-pizza", ["bacon"]], ["funghi", ["mushroom"]],
-  ["melanzane-pizza", ["eggplant"]], ["parmigiana-pizza", ["parmigiano"]], ["pepperoni", ["pepperoni"]],
-  ["salsiccia", ["sausage"]], ["meat-lovers", ["ham"]], ["bambino", ["corn"]], ["hawaiian", ["pineapple"]],
-  ["capricciosa", ["black-olive", "oregano"]],
-];
-const materials12 = [...LADDER12.flatMap(([, m]) => m), "onion"];
-const DEX12_SAVE = {
-  schemaVersion: 2,
-  dex: LADDER12.map(([recipeId]) => ({ recipeId, discovered: true, bestScore: 70, bestStars: 3, timesMade: 1 })),
-  pitzBalance: 999,
-  ownedIngredientIds: ["tomato-sauce", "mozzarella", "basil", ...materials12],
-  missionBest: {},
-  inventory: Object.fromEntries(materials12.map((m) => [m, 30])),
-  starterGrantClaimedRecipeIds: [],
-  unlockedForShopIngredientIds: materials12,
-};
-const DISCOVERED_12 = LADDER12.map(([id]) => id);
+const SAVE_KEY = SHOP_SAVE_KEY;
+const SCENE = shopCohortScene(shopResearchCohorts().find((c) => c.unlockId === "onion")!);
+const DISCOVERED_12 = SCENE.discovered;
+const CHOSEN = "？？？ピザ A（たまねぎ）";
 
 const bar = (page: Page) => page.locator(".prepare-bake-bar");
-const hintButton = (page: Page) => page.getByRole("button", { name: "ヒント", exact: true });
+const hintButton = (page: Page) => page.getByTestId("dev-target-card").getByTestId("hint-button");
 const hintSheet = (page: Page) => page.getByRole("dialog", { name: /^💡 ヒント/ });
 const notebook = (page: Page) => page.getByRole("dialog", { name: /試作ノート/ });
 
@@ -49,15 +41,10 @@ async function capture(page: Page, name: string, projectName: string) {
 }
 
 async function startDex12Free(page: Page) {
-  await page.goto("icons/icon-16.png");
-  await page.evaluate(([key, value]) => {
-    localStorage.clear();
-    localStorage.setItem(key, value);
-  }, [SAVE_KEY, JSON.stringify(DEX12_SAVE)] as const);
-  await page.goto(legacyProgressionUrl());
-  await page.waitForSelector(".app-frame");
-  await expect(page.locator(".app-header__dex-pill")).toHaveText(new RegExp(`12/${CATALOG_COUNTS.recipes}`));
+  await openShopScene(page, SCENE, { stock: 30 });
+  await expect(page.locator(".home-status__menu-count")).toHaveText(`${SCENE.discovered.length}/${catalogRecipes(activeShopCatalog()).length}`);
   await startTargetlessFreeCook(page);
+  await page.getByTestId("research-target-picker").getByRole("button", { name: `${CHOSEN}を研究する` }).click();
   await page.waitForSelector(".pizza-stage");
 }
 
@@ -73,10 +60,10 @@ async function expectInsideViewport(page: Page, locator: ReturnType<Page["locato
   expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
 }
 
-test.describe("Discovery 3.0 IP-1 (OPEN_POOL -> 試作ノート)", () => {
+test.describe("Discovery 3.0 IP-1 (Hint -> 試作ノート, shop model)", () => {
   test.setTimeout(180_000);
 
-  test("Hint(OPEN_POOL) -> Notebook -> back -> close -> FREE; no 食材庫 anywhere", async ({ page }, testInfo) => {
+  test("Hint -> Notebook -> back -> close -> FREE; no 食材庫 anywhere", async ({ page }, testInfo) => {
     const errors: string[] = [];
     page.on("console", (m) => m.type() === "error" && errors.push(m.text()));
     page.on("pageerror", (e) => errors.push(String(e)));
@@ -84,7 +71,7 @@ test.describe("Discovery 3.0 IP-1 (OPEN_POOL -> 試作ノート)", () => {
 
     // DOUGH: no 食材庫 copy or button (the pantry is gone).
     await hintButton(page).click();
-    await expect(hintSheet(page)).toHaveAttribute("data-hint-kind", "CHOOSE_RESEARCH");
+    await expect(hintSheet(page)).toHaveAttribute("data-hint-ladder", "shop");
     await expect(hintSheet(page).getByRole("button", { name: /食材庫/ })).toHaveCount(0);
     await expect(hintSheet(page)).not.toContainText("食材庫");
     await expectInsideViewport(page, hintSheet(page));
@@ -100,19 +87,19 @@ test.describe("Discovery 3.0 IP-1 (OPEN_POOL -> 試作ノート)", () => {
     await bar(page).getByRole("button", { name: /次へ/ }).click();
     await page.waitForSelector(".ingredient-chip");
 
-    // Hint -> OPEN_POOL with its one next action (the notebook).
+    // Hint -> the chosen entry's sheet with its next action (the notebook); only the anonymous label is named.
     await hintButton(page).click();
     const sheet = hintSheet(page);
-    await expect(sheet).toHaveAttribute("data-hint-kind", "CHOOSE_RESEARCH");
-    await expect(sheet).toContainText("研究するピザを選ぼう");
+    await expect(sheet).toHaveAttribute("data-hint-ladder", "shop");
+    await expect(sheet.locator("[data-hint-research]")).toContainText(CHOSEN);
     await expect(sheet.getByRole("button", { name: /試作ノートを見る/ })).toBeVisible();
     await expect(sheet.getByRole("button", { name: /食材庫/ })).toHaveCount(0);
     await expectInsideViewport(page, sheet);
-    await expectNoUndiscoveredIdentity(page, DISCOVERED_12, "OPEN_POOL action UI");
-    expect(await sheet.innerText()).not.toMatch(/[0-9０-９]+\s*(種類|個|件)|候補|%|％/);
-    await capture(page, "ip1-open-pool", testInfo.project.name);
+    await expectNoUndiscoveredIdentity(page, DISCOVERED_12, "Hint action UI");
+    expect(await sheet.locator("[data-hint-research]").innerText()).not.toMatch(/[0-9０-９]+\s*(種類|個|件)|候補|%|％/);
+    await capture(page, "ip1-hint-sheet", testInfo.project.name);
 
-    // Notebook and back (focus returns to the entry; the sheet is still OPEN_POOL).
+    // Notebook and back (focus returns to the entry; the sheet is still open).
     await sheet.getByRole("button", { name: /試作ノートを見る/ }).click();
     await expect(notebook(page)).toBeVisible();
     await expectInsideViewport(page, notebook(page));

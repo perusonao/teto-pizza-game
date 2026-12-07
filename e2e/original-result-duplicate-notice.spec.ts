@@ -1,4 +1,3 @@
-import { legacyProgressionUrl } from "./support/legacyProgression";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { dirname } from "node:path";
 import { test, expect, type Page } from "@playwright/test";
@@ -6,8 +5,11 @@ import { bakeToTarget, completeDoughStep, paintSauceRing, tapDoughPercent } from
 import { PROFILES, ProfileDriver, readViewport, type Profile } from "./support/layoutProfiles";
 import { runOnlyOnWidth } from "./support/projectGuard";
 import { expectNoUndiscoveredIdentity } from "./support/antiSpoiler";
-import { startTargetlessFreeCook } from "./support/startFreeCook";
-import { CATALOG_COUNTS } from "../src/logic/catalog/testSupport/catalogDerived";
+import { pickResearchTargetIfPrompted, startTargetlessFreeCook } from "./support/startFreeCook";
+import { activeShopCatalog, catalogRecipes } from "../src/logic/progression/shopProgression";
+import { shopResearchScene } from "../src/logic/testSupport/shopResearchScene";
+import { openShopScene } from "./support/shopResearchSave";
+import { chipOnTray } from "./support/handPick";
 
 /**
  * Original Pizza Recovery P3-3b: the RESULT duplicate notice, played for real (dough -> sauce -> cheese -> toppings ->
@@ -21,21 +23,15 @@ import { CATALOG_COUNTS } from "../src/logic/catalog/testSupport/catalogDerived"
  * exact same position with and without the notice. Runs once per engine (the *-390x844 project).
  *
  * Optional outputs: HV_SCREENSHOT_DIR (screenshots of both states at the four viewports) and P3B_GEOMETRY_OUT (JSON).
+ *
+ * Phase 5 (Q11 wave 2, E5): the shop model. The save is the Vitest scene `shopResearchScene("funghi")` (funghi the lone entry,
+ * picked through the mandatory picker); the tray pages, so chips are found through the tray pager.
  */
 
-const SAVE_KEY = "teto-pizza-save-v1";
 const FREE_BAKE = { start: 58, end: 78 };
-const DEX3_SAVE = {
-  schemaVersion: 2,
-  dex: ["margherita", "bismarck", "breakfast-pizza"].map((recipeId) => ({ recipeId, discovered: true, bestScore: 70, bestStars: 3, timesMade: 1 })),
-  pitzBalance: 999,
-  ownedIngredientIds: ["tomato-sauce", "mozzarella", "basil", "egg", "bacon", "mushroom"],
-  missionBest: {},
-  inventory: { egg: 30, bacon: 30, mushroom: 30 },
-  starterGrantClaimedRecipeIds: [],
-  unlockedForShopIngredientIds: ["egg", "bacon", "mushroom"],
-};
-const UNDISCOVERED = ["フンギ", "メランザーネピザ", "パルミジャーナピザ"];
+const SCENE = shopResearchScene("funghi");
+const DEX3_SAVE = { dex: SCENE.discovered.map((recipeId) => ({ recipeId })) };
+const UNDISCOVERED = catalogRecipes(activeShopCatalog()).filter((r) => !SCENE.discovered.includes(r.id)).map((r) => r.nameJa);
 const NOTICE = ".original-pizza__trial-notice";
 const NOTICE_TEXT = (n: number) => `📓 前にも同じ材料の組み合わせで作ったよ（試作#${n}）`;
 
@@ -45,28 +41,23 @@ const FAR: Pieces = { cheese: [], toppings: [[/バジル/, 1], [/たまご/, 2],
 const INCOMPLETE: Pieces = { cheese: [[/モッツァレラ/, 2]], toppings: [[/マッシュルーム/, 3]], sauceDab: true };
 
 async function openWithSave(page: Page) {
-  await page.goto("icons/icon-16.png");
-  await page.evaluate(([key, value]) => {
-    localStorage.clear();
-    localStorage.setItem(key, value);
-    localStorage.setItem("teto.dev.hint5Ladder", "0");
-  }, [SAVE_KEY, JSON.stringify(DEX3_SAVE)] as const);
-  await page.goto(legacyProgressionUrl("/"));
-  await page.waitForSelector(".app-frame");
-  await expect(page.locator(".app-header__dex-pill")).toHaveText(new RegExp(`3/${CATALOG_COUNTS.recipes}`));
+  await openShopScene(page, SCENE, { stock: 30 });
+  await expect(page.locator(".home-status__menu-count")).toHaveText(`${SCENE.discovered.length}/${catalogRecipes(activeShopCatalog()).length}`);
 }
 
 const bar = (page: Page) => page.locator(".prepare-bake-bar");
 
 async function place(page: Page, name: RegExp, spots: [number, number][]) {
-  await page.locator(".ingredient-chip").filter({ hasText: name }).first().click();
+  await (await chipOnTray(page, page.locator(".ingredient-chip").filter({ hasText: name }).first())).click();
   for (const [x, y] of spots) await tapDoughPercent(page, x, y);
 }
 
 /** One Free Cooking round (started from HOME, or from the RESULT's retry CTA) baked on target, to its RESULT. */
 async function cookFree(page: Page, pieces: Pieces, from: "HOME" | "RESULT") {
-  if (from === "HOME") await startTargetlessFreeCook(page);
-  else await page.getByRole("button", { name: /もう一度試す/ }).click();
+  if (from === "HOME") {
+    await startTargetlessFreeCook(page);
+    await pickResearchTargetIfPrompted(page);
+  } else await page.getByRole("button", { name: /もう一度試す/ }).click();
   await page.waitForSelector(".pizza-stage");
   await completeDoughStep(page);
   await bar(page).getByRole("button", { name: /次へ/ }).click();
@@ -198,7 +189,17 @@ async function checkState(
   await driver.apply(PROFILES.N390);
   const text = (await page.locator(".result-panel").textContent()) ?? "";
   for (const name of UNDISCOVERED) expect(text, `${label}: ${name}`).not.toContain(name);
-  expect(text, `${label}: no retry count`).not.toMatch(/×|\d+回/);
+  // Phase 5: every shop round researches its target, so the card carries the research ○× rows, whose × marks a non-match.
+  // The retry-count check stays strict on the rest of the card, and the rows themselves carry no count either.
+  const [rest, rows] = await page.locator(".result-panel").evaluate((panel) => {
+    const clone = panel.cloneNode(true) as HTMLElement;
+    const r = clone.querySelector('[data-testid="research-rows"]');
+    const rowsText = r?.textContent ?? "";
+    r?.remove();
+    return [clone.textContent ?? "", rowsText];
+  });
+  expect(rest, `${label}: no retry count`).not.toMatch(/×|\d+回/);
+  expect(rows, `${label}: no retry count in the research rows`).not.toMatch(/×\s*\d|\d+回/);
   await expectNoUndiscoveredIdentity(page, DEX3_SAVE.dex.map((d) => d.recipeId), label);
   return out;
 }

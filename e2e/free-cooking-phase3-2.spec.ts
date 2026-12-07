@@ -1,14 +1,17 @@
-import { legacyProgressionUrl } from "./support/legacyProgression";
 import { expectFreeNote } from "./support/hintNote";
 import { test, expect, type Page } from "@playwright/test";
 import { bakeToTarget, completeDoughStep, paintSauceRing, tapDoughPercent } from "./gestures";
-import { startTargetlessFreeCook } from "./support/startFreeCook";
+import { pickResearchTargetIfPrompted, startTargetlessFreeCook } from "./support/startFreeCook";
 
 /**
  * Progression 2.0 Phase 3-2 (Issue #194): Free Cooking / owned-ingredient selection, driven
  * through the real UI at 390x844 and 360x800 (Chromium and WebKit projects,
  * playwright.config.ts). Scenario letters follow the Issue's Human Verification list:
  * A start, B OWNED selection, C NEW discovery, D KNOWN, E ORIGINAL, F HOME / restart.
+ *
+ * Phase 5 (Q11 wave 2, E5): the shop model (the app's default; a fresh save is a new shop). The first round is Menu Development
+ * (note 「メニュー開発の試作」); its target card's Hint button reuses the `.mini-reference` class with an anonymous 「???」 silhouette,
+ * so "no reference" is checked as no recipe 見本 reference. A save with cookable research entries opens the mandatory picker first.
  */
 
 // FREE_COOK_BAKE_TARGET (src/data/freeCook.ts) -- the generic window the BAKE gauge shows for a
@@ -16,12 +19,13 @@ import { startTargetlessFreeCook } from "./support/startFreeCook";
 const FREE_COOK_BAKE_TARGET = { start: 58, end: 78 };
 
 async function openHomeFresh(page: Page) {
-  await page.goto(legacyProgressionUrl());
+  await page.goto("/");
   await page.waitForSelector(".app-frame");
 }
 
 async function startFreeCook(page: Page) {
   await startTargetlessFreeCook(page);
+  await pickResearchTargetIfPrompted(page);
   await page.waitForSelector(".pizza-stage");
 }
 
@@ -81,8 +85,10 @@ test.describe("Free Cooking (Issue #194)", () => {
     // A. HOME -> FREE COOKING, no recipe selection on the way.
     await startFreeCook(page);
     await expect(page.locator(".pizza-select-screen")).toHaveCount(0);
-    await expectFreeNote(page);
-    await expect(page.locator(".mini-reference")).toHaveCount(0);
+    await expectFreeNote(page, "メニュー開発の試作");
+    // No recipe 見本 reference (the shop target card's Hint button shares `.mini-reference`, with an anonymous silhouette).
+    await expect(page.locator(".mini-reference").filter({ hasText: "見本" })).toHaveCount(0);
+    await expect(page.locator(".mini-reference__thumb")).toHaveCount(0);
     await expectOneScreen(page, "DOUGH");
 
     // B. OWNED ingredients only (fresh save = the starter trio), step by step.
@@ -100,7 +106,8 @@ test.describe("Free Cooking (Issue #194)", () => {
 
     // C. Margherita, never selected as a recipe -> NEW PIZZA.
     await cookStarterPizza(page, { basil: true });
-    await expect(page.locator(".discovered-banner--new-pizza")).toHaveText(/NEW PIZZA!.*マルゲリータを発見しました！/);
+    // The shop copy (ResultPanel `shopCopy(legacy, shop)`): 「NEW MENU!」 / 「を新メニューとして開発しました！」.
+    await expect(page.locator(".discovered-banner--new-pizza")).toHaveText(/NEW MENU!.*マルゲリータを新メニューとして開発しました！/);
     await expect(page.locator(".result-panel__score")).toBeVisible();
 
     // #358 / #956 O-4: a NEW PIZZA result has no 「もう一度試す」 CTA; 「レシピを選んで作る」 stays as the secondary CTA.
@@ -111,10 +118,10 @@ test.describe("Free Cooking (Issue #194)", () => {
     await page.locator(".app-header__home-button").click();
     await startFreeCook(page);
     await expect(page.locator(".result-panel")).toHaveCount(0);
-    await expectFreeNote(page);
+    await expectFreeNote(page, "メニュー開発の試作");
     await cookStarterPizza(page, { basil: true });
-    await expect(page.locator(".free-cook-known")).toHaveText(/マルゲリータができた！（発見済み）/);
-    await expect(page.getByText(/を発見しました/)).toHaveCount(0);
+    await expect(page.locator(".free-cook-known")).toHaveText(/マルゲリータができた！（メニューにあります）/);
+    await expect(page.getByText(/を新メニューとして開発しました|を発見しました/)).toHaveCount(0);
 
     // E. Unregistered combination -> ORIGINAL, a normal finished result.
     await page.getByRole("button", { name: "もう一度試す" }).click();
@@ -132,11 +139,11 @@ test.describe("Free Cooking (Issue #194)", () => {
     // F. HOME, then restart: no stale result/discovery survives.
     await page.getByRole("button", { name: /ホーム/ }).click();
     await expect(page.locator(".home-screen")).toBeVisible();
-    await expect(page.locator(".app-header__dex-pill")).toHaveText(/メニュー 1\//);
+    await expect(page.locator(".home-status__menu-count")).toHaveText(/^1\//);
     await startFreeCook(page);
     await expect(page.locator(".result-panel")).toHaveCount(0);
     await expect(page.locator(".discovered-banner")).toHaveCount(0);
-    await expectFreeNote(page);
+    await expectFreeNote(page, "メニュー開発の試作");
   });
 
   test("a large owned set is capped to the 12-ingredient hand (2 tray pages) and PREPARE still fits one screen", async ({ page }) => {

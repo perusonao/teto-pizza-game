@@ -1,11 +1,12 @@
-import { legacyProgressionUrl } from "./support/legacyProgression";
 import { expect, test, type Page } from "@playwright/test";
-import { DISCOVERY_LADDER } from "../src/data/discoveryLadder";
 import { FREE_COOK_BAKE_TARGET } from "../src/data/freeCook";
 import { RECIPES } from "../src/data/recipes";
 import { classifyBake } from "../src/logic/bake";
 import { bakeToTarget, completeDoughStep, paintSauceRing, tapDoughPercent } from "./gestures";
 import { chipOnTrayOrPin } from "./support/handPick";
+import { pickResearchTargetIfPrompted } from "./support/startFreeCook";
+import { shopResearchScene } from "../src/logic/testSupport/shopResearchScene";
+import { shopSceneSave } from "./support/shopResearchSave";
 
 /**
  * Issue #676 (C1 / C3): the bake-FAILED card's 「💡 ヒントを見る」 and the targetless ORIGINAL note, on the states a production
@@ -13,6 +14,9 @@ import { chipOnTrayOrPin } from "./support/handPick";
  * 360×800 (the iphone-* projects); the WebKit shards run it in CI. Checks layout (no page scroll, nothing overlapping the
  * action row, a margin left), the click (the existing retry-with-hint: a new PREPARE with the sheet open), that the sheet equals
  * the one the ORIGINAL card opens, and that the card leaks nothing (Contract 2.1, INV-D7).
+ *
+ * Phase 5 (Q11 wave 2, E5): the shop model. The fresh save goes through HOME's 「メニュー開発」; the Research save is the Vitest
+ * scene `shopResearchScene("pesto-pollo")`.
  */
 const SAVE_KEY = "teto-pizza-save-v1";
 const FREE_BAKE = { start: 58, end: 78 };
@@ -24,19 +28,7 @@ const FREE_BAKE = { start: 58, end: 78 };
  */
 const RAW_BAKE = { start: 20, end: 30 };
 const NOTE = "ヒントを見ながら、次に試す材料を考えてみよう。";
-const keysBefore = DISCOVERY_LADDER.steps.filter((s) => s.step < 25).map((s) => s.keyRecipeId);
-const materials = DISCOVERY_LADDER.steps.filter((s) => s.step <= 25).flatMap((s) => s.ingredientIds as readonly string[]);
-const dexOf = (ids: readonly string[]) => ids.map((recipeId) => ({ recipeId, discovered: true, bestScore: 70, bestStars: 3, timesMade: 1 }));
-const RESEARCH_SAVE = {
-  schemaVersion: 2,
-  dex: dexOf(["margherita", ...keysBefore, "brazilian-calabresa", "aussie", "chilean-napolitana", "grandma-pizza"]),
-  pitzBalance: 999,
-  ownedIngredientIds: ["tomato-sauce", "mozzarella", "basil", ...materials],
-  missionBest: {},
-  inventory: Object.fromEntries(materials.map((m) => [m, 30])),
-  starterGrantClaimedRecipeIds: [],
-  unlockedForShopIngredientIds: materials,
-};
+const RESEARCH_SAVE = shopSceneSave(shopResearchScene("pesto-pollo"), { stock: 30 });
 
 test("RAW_BAKE is a raw (UNDERBAKED) take-out for every recipe window and the Free Cooking window", () => {
   const windows = [FREE_COOK_BAKE_TARGET, ...RECIPES.map((r) => r.bakeTarget)];
@@ -57,15 +49,16 @@ async function open(page: Page, research: boolean) {
   await page.evaluate(([k, v]) => {
     localStorage.clear();
     if (v) localStorage.setItem(k, v);
-  }, [SAVE_KEY, research ? JSON.stringify(RESEARCH_SAVE) : ""] as const);
-  await page.goto(legacyProgressionUrl("/"));
+  }, [SAVE_KEY, research ? RESEARCH_SAVE : ""] as const);
+  await page.goto("/");
   await page.waitForSelector(".app-frame");
   if (research) {
     await page.getByRole("button", { name: /ピザ図鑑/ }).click();
     await page.waitForSelector(".dex-overlay");
     await page.locator(".dex-overlay__research").getByRole("button", { name: /^？？？ピザ（[^（）]+）を研究する$/ }).click();
   } else {
-    await page.getByRole("button", { name: /レシピ発見/ }).first().click();
+    await page.getByRole("button", { name: "メニュー開発", exact: true }).click();
+    await pickResearchTargetIfPrompted(page);
   }
   await page.waitForSelector(".pizza-stage");
 }

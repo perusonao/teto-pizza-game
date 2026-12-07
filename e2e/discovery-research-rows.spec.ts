@@ -1,7 +1,7 @@
-import { legacyProgressionUrl } from "./support/legacyProgression";
 import { expectResearchLead } from "./support/hintNote";
 import { test, expect, type Page } from "@playwright/test";
-import { DISCOVERY_LADDER } from "../src/data/discoveryLadder";
+import { shopResearchScene } from "../src/logic/testSupport/shopResearchScene";
+import { openShopScene } from "./support/shopResearchSave";
 import { bakeToTarget, completeDoughStep, paintSauceRing, tapDoughPercent } from "./gestures";
 import { chipOnTrayOrPin } from "./support/handPick";
 
@@ -9,34 +9,17 @@ import { chipOnTrayOrPin } from "./support/handPick";
  * Anti-Oracle Contract 2.1 S5: the RESULT 「今回の試作結果」 panel, played for real on the Dex 25 ladder save
  * (pesto-pollo is the single Research Entry; its unlock fact, chicken, is already known). Chromium, both iphone
  * projects: normal chips, topping over-cap, known exclusion, Notebook line, and the flag-OFF baseline (dev opt-out).
+ *
+ * Phase 5 (Q11 wave 2, E5): the shop model. The save is the Vitest scene `shopResearchScene("pesto-pollo")` (the lone entry
+ * at the reputation that opens it, every material reached there owned and stocked).
  */
-const SAVE_KEY = "teto-pizza-save-v1";
 const OPT_OUT_KEY = "teto.dev.researchIdentify";
 const FREE_BAKE = { start: 58, end: 78 };
-const keysBefore = (step: number) => ["margherita", ...DISCOVERY_LADDER.steps.filter((s) => s.step < step).map((s) => s.keyRecipeId)];
-const materials = DISCOVERY_LADDER.steps.filter((s) => s.step <= 25).flatMap((s) => s.ingredientIds as readonly string[]);
-const discovered = [...keysBefore(25), "brazilian-calabresa", "aussie", "chilean-napolitana", "grandma-pizza"];
-const SAVE = {
-  schemaVersion: 2,
-  dex: discovered.map((recipeId) => ({ recipeId, discovered: true, bestScore: 70, bestStars: 3, timesMade: 1 })),
-  pitzBalance: 999,
-  ownedIngredientIds: ["tomato-sauce", "mozzarella", "basil", ...materials],
-  missionBest: {},
-  inventory: Object.fromEntries(materials.map((m) => [m, 30])),
-  starterGrantClaimedRecipeIds: [],
-  unlockedForShopIngredientIds: materials,
-};
+const SCENE = shopResearchScene("pesto-pollo");
 const bar = (page: Page) => page.locator(".prepare-bake-bar");
 
 async function open(page: Page, flagOff = false) {
-  await page.goto("icons/icon-16.png");
-  await page.evaluate(([key, value, optKey, off]) => {
-    localStorage.clear();
-    localStorage.setItem(key, value);
-    if (off) localStorage.setItem(optKey, "0");
-  }, [SAVE_KEY, JSON.stringify(SAVE), OPT_OUT_KEY, flagOff] as const);
-  await page.goto(legacyProgressionUrl());
-  await page.waitForSelector(".app-frame");
+  await openShopScene(page, SCENE, { stock: 30, storage: flagOff ? { [OPT_OUT_KEY]: "0" } : {} });
 }
 
 async function pickChip(page: Page, name: RegExp) {
@@ -122,7 +105,7 @@ test("over-cap: 4 unknown toppings show the K=3 explanation and no topping chips
   test.setTimeout(240_000);
   await open(page);
   await startResearch(page);
-  await cook(page, [/ナス/, /パイナップル/, /じゃがいも/, /^トマト×/]);
+  await cook(page, [/ナス/, /パイナップル/, /コーン/, /^トマト×/]); // (potato is not reached at pesto-pollo's reputation: corn is the 4th unknown)
   const panel = page.getByTestId("research-rows");
   await expect(panel).toBeVisible();
   await expect(panel).toContainText("トッピングは一度に3種類まで調べられるよ");
