@@ -1,0 +1,107 @@
+/* M2-4: Settings > データの書き出し・読み込み (./SaveTransferSection.tsx). The import dialog reuses .settings-reset-confirm. */
+.save-transfer__actions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.save-transfer__button {
+  width: 100%;
+  min-height: 44px;
+  box-sizing: border-box;
+  border: 2px solid #3b6fd4;
+  background: #fff;
+  color: #3b6fd4;
+  font-weight: 700;
+  font-size: 14px;
+  border-radius: 999px;
+}
+
+.save-transfer__button--quiet {
+  border-color: #c9b48a;
+  color: #6b4226;
+}
+
+.save-transfer__button:disabled {
+  opacity: 0.6;
+}
+
+.save-transfer__status {
+  margin: 10px 0 0;
+  font-size: 12.5px;
+  font-weight: 700;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.save-transfer__status--ok {
+  color: #2f7a3d;
+}
+
+.save-transfer__status--error {
+  color: #b4432f;
+}
+
+.save-transfer__panel {
+  max-height: calc(100dvh - 48px);
+  overflow-y: auto;
+}
+
+.save-transfer__file-input {
+  display: none;
+}
+
+.save-transfer__paste {
+  margin: 12px 0;
+  font-size: 13px;
+  color: #6b4226;
+}
+
+.save-transfer__paste summary {
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.save-transfer__textarea {
+  width: 100%;
+  box-sizing: border-box;
+  margin: 0 0 8px;
+  font-size: 12px;
+  font-family: ui-monospace, monospace;
+  border: 1px solid #c9b48a;
+  border-radius: 8px;
+  padding: 8px;
+  background: #fff;
+}
+
+.save-transfer__summary {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 4px 12px;
+  margin: 0 0 12px;
+  padding: 10px 12px;
+  background: #fff;
+  border-radius: 10px;
+  font-size: 13px;
+  color: #4a2e0a;
+}
+
+.save-transfer__summary dt {
+  font-weight: 700;
+}
+
+.save-transfer__summary dd {
+  margin: 0;
+  text-align: right;
+}
+
+.save-transfer__warning {
+  margin: 0 0 12px;
+  font-size: 12.5px;
+  font-weight: 700;
+  line-height: 1.5;
+  color: #9a5a12;
+}

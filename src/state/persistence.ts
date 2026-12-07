@@ -1294,13 +1294,18 @@ function noteM2ReportsOf(raw: string | null): M2ReadReports {
       root = {};
     }
   }
-  const reports: M2ReadReports = {
+  const reports = m2ReadReportsOfRoot(root);
+  noteM2ReadReports(reports);
+  return reports;
+}
+
+/** M2 §7.2 / §7.4: what this build's read makes of the three M2 items of a save root (pure; the import confirmation lists it). */
+export function m2ReadReportsOfRoot(root: Record<string, unknown>): M2ReadReports {
+  return {
     regulars: readRegularsSave(root[REGULARS_SAVE_KEY]).report,
     shopGrowth: readShopGrowthSave(root[SHOP_GROWTH_SAVE_KEY]).report,
     shopSetup: readShopSetupSave(root[SHOP_SETUP_SAVE_KEY]).report,
   };
-  noteM2ReadReports(reports);
-  return reports;
 }
 
 /** What a startup that could not read the storage at all made of the M2 items (nothing: all absent). */

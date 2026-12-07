@@ -76,3 +76,14 @@ export function noteSaveReset(storage: object): void {
 export function resetSaveSessionsForTests(): void {
   sessions = new WeakMap();
 }
+
+/**
+ * M2-4 (save import): the stored save was just replaced by an imported one, so the in-memory state is no longer the player's save.
+ * The session now expects a text no save can be (not JSON), so every write this page would make is refused as `stale-save` until
+ * the reload that follows. Unlike `load-failed`, nothing is reported unless such a write is actually attempted.
+ */
+export const REPLACED_SAVE_SENTINEL = "\u0000replaced-by-import";
+
+export function blockSaveSessionUntilReload(storage: object): void {
+  sessions.set(storage, { kind: "loaded", expectedRaw: REPLACED_SAVE_SENTINEL });
+}

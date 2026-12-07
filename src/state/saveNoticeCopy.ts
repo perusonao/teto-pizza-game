@@ -54,7 +54,9 @@ export function describeSaveNotice(notice: SaveNotice): SaveNoticeCopy {
         body:
           notice.entryKind === "unknown-schema"
             ? "新しいバージョンで保存されたデータを、リセットの前に端末内へ退避しました。"
-            : "読み込めなかった保存データを、消さずに端末内へ退避しました。これはバックアップで、復元ではありません。以前の進行は復元されていません。",
+            : notice.entryKind === "replaced-by-import"
+              ? "読み込んだデータに置き換えました。置き換える前の保存データは、消さずに端末内へ退避してあります。"
+              : "読み込めなかった保存データを、消さずに端末内へ退避しました。これはバックアップで、復元ではありません。以前の進行は復元されていません。",
       };
   }
 }

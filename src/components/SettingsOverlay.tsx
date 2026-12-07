@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import type { ResetSaveResult } from "../state/persistence";
 import type { SaveHealth, SaveNotice } from "../state/saveHealth";
-import { getSaveAttempts, subscribeSaveAttempts } from "../state/saveDiagnostics";
-import { describeSaveAttempt } from "../state/saveDiagnosticsCopy";
+import { getM2ReadReports, getSaveAttempts, subscribeSaveAttempts } from "../state/saveDiagnostics";
+import { describeM2ReadReports, describeSaveAttempt } from "../state/saveDiagnosticsCopy";
 import { DevEditorLink } from "../devtools/DevEditorLink";
 import { getMyProfile, FALLBACK_DISPLAY_NAME, setDisplayName as callSetDisplayName } from "../firebase";
 import {
@@ -11,6 +11,7 @@ import {
 } from "../shared/displayNameValidation";
 import { isBackdropTap, useModalEscape } from "./modalDismiss";
 import { ModalCloseButton } from "./ModalSheet";
+import { SaveTransferSection, type ImportSaveOutcome } from "./SaveTransferSection";
 
 /**
  * Settings screen / overlay (Issue #89 Reset 1A; Player Profile 1.0 Phase 1A, Issue #129;
@@ -37,6 +38,9 @@ interface SettingsOverlayProps {
   /** Deletes the quarantined (backed-up) data and reports whether it is verifiably gone. Wired ONLY to the separate
    *  「バックアップを削除」 confirmation below; Full Game Reset never calls it. */
   onDiscardQuarantine?: () => boolean;
+  /** M2-4: replaces the save with an imported one (quarantine copy, verified write, native flush, reload). Absent = no
+   *  export / import section (callers that do not offer it). */
+  onImportSave?: (raw: string) => Promise<ImportSaveOutcome>;
   /** Issue #1038: `"screen"` renders a full tabbed screen with `tabBar`; `"modal"` (default) keeps the legacy overlay sheet. */
   variant?: "modal" | "screen";
   /** Issue #1038: bottom tab bar shown when `variant="screen"`. */
@@ -114,6 +118,8 @@ function describeValidationError(code: DisplayNameValidationError["code"]): stri
 /** #1035: the recent save attempts (step / outcome / reason / round / phase / length -- never the save text). */
 function SaveDiagnosticsSection() {
   const attempts = useSyncExternalStore(subscribeSaveAttempts, getSaveAttempts, getSaveAttempts);
+  // M2 §7.4 (shown from M2-4): how the startup read the M2 items -- outcome and count only, never save text.
+  const m2Lines = describeM2ReadReports(useSyncExternalStore(subscribeSaveAttempts, getM2ReadReports, getM2ReadReports));
   return (
     <section className="settings-overlay__section" data-testid="settings-save-diagnostics">
       <h3 className="settings-overlay__section-title">保存の記録</h3>
@@ -131,6 +137,13 @@ function SaveDiagnosticsSection() {
           ))}
         </ol>
       )}
+      {m2Lines.length > 0 && (
+        <ul className="settings-overlay__save-attempts" data-testid="save-m2-report-list">
+          {m2Lines.map((line) => (
+            <li key={line}>{line}</li>
+          ))}
+        </ul>
+      )}
     </section>
   );
 }
@@ -140,6 +153,7 @@ export function SettingsOverlay({
   onResetGameData,
   saveHealth,
   onDiscardQuarantine,
+  onImportSave,
   variant = "modal",
   tabBar = null,
 }: SettingsOverlayProps) {
@@ -358,6 +372,8 @@ export function SettingsOverlay({
         </button>
       </section>
 
+      {onImportSave && <SaveTransferSection onImportSave={onImportSave} />}
+
       <SaveDiagnosticsSection />
 
       {(hasBackup || discardDone) && onDiscardQuarantine && (
@@ -366,7 +382,7 @@ export function SettingsOverlay({
           {hasBackup ? (
             <>
               <p className="settings-overlay__section-desc">
-                読み込めなかった保存データを、消さずに端末内へ退避してあります。リセットしても、この退避データは削除されません。
+                読み込めなかった保存データや、読み込みで置き換える前の保存データを、消さずに端末内へ退避してあります。リセットしても、この退避データは削除されません。
                 削除すると元に戻せません。
               </p>
               <button type="button" className="settings-overlay__reset-trigger" onClick={openDiscard}>

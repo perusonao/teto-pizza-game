@@ -27,6 +27,9 @@ import { DexOverlay } from "./components/DexOverlay";
 import { ShopOverlay } from "./components/ShopOverlay";
 import { InventoryOverlay } from "./components/InventoryOverlay";
 import { SettingsOverlay } from "./components/SettingsOverlay";
+import type { ImportSaveOutcome } from "./components/SaveTransferSection";
+import { importSave } from "./state/saveExport";
+import { confirmSaveDurable } from "./state/saveDurability";
 import { ChangelogOverlay } from "./components/ChangelogOverlay";
 import { WeeklyRankingOverlay } from "./components/WeeklyRankingOverlay";
 import { LeaveHomeConfirmDialog } from "./components/LeaveHomeConfirmDialog";
@@ -1497,6 +1500,21 @@ function App() {
     return result;
   }
 
+  // M2-4 (M2 design §7.2, M-11 / M-13): the player's import, after they confirmed it. The current save goes to the quarantine,
+  // the imported one is written and read back (`importSave`), and -- like Full Game Reset -- the reload is what starts the game from
+  // it. The app build first waits for the native store to confirm the write (`flush()`); a reload before that could lose it.
+  async function handleImportSave(raw: string): Promise<ImportSaveOutcome> {
+    const storage = getDefaultStorage();
+    const result = importSave(storage, raw, new Date());
+    if (!result.ok) {
+      refreshSaveHealth();
+      return result;
+    }
+    if ((await confirmSaveDurable(storage)) !== "ok") return { ok: false, reason: "not-durable" };
+    window.location.reload();
+    return result;
+  }
+
   // Save Protection PR-2 (#560): the ONLY player-facing deletion of quarantined data, reached from Settings behind its own
   // explicit confirmation. Full Game Reset above never reaches it.
   function handleDiscardQuarantine(): boolean {
@@ -1853,6 +1871,7 @@ function App() {
           onResetGameData={handleResetGameData}
           saveHealth={saveHealth}
           onDiscardQuarantine={handleDiscardQuarantine}
+          onImportSave={handleImportSave}
           tabBar={renderTabBar("SETTINGS")}
         />
       )}
@@ -2080,6 +2099,7 @@ function App() {
           onResetGameData={handleResetGameData}
           saveHealth={saveHealth}
           onDiscardQuarantine={handleDiscardQuarantine}
+          onImportSave={handleImportSave}
         />
       )}
 
