@@ -155,7 +155,8 @@ test.describe("__LABEL__ (train __TRAIN__, played end to end)", () => {
         await row.locator(".shop-item__buy-button").click();
         await expect(row).not.toHaveAttribute("data-shop-state", "NEW");
       }
-      await page.locator(".shop-overlay__panel").getByRole("button", { name: "閉じる" }).click();
+      // The market is a tab screen (no 閉じる): leave through the HOME tab.
+      await page.getByTestId("home-tab-bar").getByRole("button", { name: "ホーム" }).click();
       await expect(page.locator(".shop-overlay__panel")).toHaveCount(0);
 
       // 2. Dex -> Research entry (names only the cohort key; no undiscovered identity anywhere).
