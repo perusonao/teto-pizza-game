@@ -117,4 +117,20 @@ describe("SausagePlaced — Style Lock V2 placed sausage drawing (#824 Cycle 20)
       35,
     );
   });
+
+  it("keeps exactly two paths per slice (casing=1, meat=2 with #b95e47) plus raw fat/spice groups for CSS recolouring", () => {
+    const { container } = render(<SausagePlaced bakeHeat={0} />);
+    const svg = container.querySelector('svg[data-ingredient-visual="sausage-slices"]')!;
+    const slices = Array.from(svg.querySelectorAll("[data-sausage-slice]"));
+    expect(slices).toHaveLength(2);
+    for (const slice of slices) {
+      const paths = Array.from(slice.querySelectorAll("path"));
+      expect(paths).toHaveLength(2);
+      expect(paths[0]).toHaveAttribute("data-sausage-part", "casing-collar");
+      expect(paths[1]).toHaveAttribute("data-sausage-part", "meat-face");
+    }
+    expect(svg.querySelector("path:nth-of-type(2)")).toHaveAttribute("fill", "#b95e47");
+    expect(svg.querySelectorAll('g[fill="#f5dcc6"]')).toHaveLength(2);
+    expect(svg.querySelectorAll('g[fill="#6e2a1e"]')).toHaveLength(2);
+  });
 });
