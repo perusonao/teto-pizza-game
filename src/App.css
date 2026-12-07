@@ -12407,3 +12407,71 @@ p.hint-sheet__step {
     padding-bottom: 6px;
   }
 }
+
+/* Lunch Rush weekly ranking rewards (Issue #1080 P3): the HOME dialog 「先週のランチラッシュ結果」. One screen, no scroll: at most four
+   rows, a total and one button, so it fits the short 360x640 viewport as well (a row is ~28px). */
+.weekly-reward__panel {
+  max-width: 340px;
+  max-height: calc(100dvh - 32px);
+  overflow: hidden;
+  text-align: center;
+}
+
+.weekly-reward__title {
+  margin-bottom: 8px;
+}
+
+.weekly-reward__rows {
+  list-style: none;
+  margin: 0 0 8px;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.weekly-reward__row {
+  display: grid;
+  grid-template-columns: 1fr auto auto;
+  align-items: center;
+  gap: 10px;
+  min-height: 28px;
+  padding: 2px 8px;
+  border-radius: 8px;
+  background: #fff1d6;
+  font-size: 13px;
+  color: #6b4226;
+  text-align: left;
+}
+
+.weekly-reward__rank {
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.weekly-reward__pitz {
+  color: #8a4b08;
+  white-space: nowrap;
+}
+
+.weekly-reward__total {
+  margin: 4px 0 6px;
+  font-size: 15px;
+  font-weight: 700;
+  color: #4a2e0a;
+}
+
+.weekly-reward__total strong {
+  font-size: 26px;
+  color: #b3541e;
+}
+
+.weekly-reward__note {
+  margin-bottom: 10px;
+  font-size: 12px;
+}
+
+.weekly-reward__button {
+  width: 100%;
+  min-height: 44px;
+}

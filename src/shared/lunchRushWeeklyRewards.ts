@@ -1,4 +1,4 @@
-import { isoWeekId } from "./lunchRushPeriodIds";
+import { isoWeekId, jstWeekRange, type JstWeekRange } from "./lunchRushPeriodIds";
 
 /**
  * Lunch Rush weekly ranking rewards (Issue #1080, design: docs/design/
@@ -67,3 +67,18 @@ export function claimableWeeklyPeriodIds(nowMs: number): string[] {
 
 /** `weekly_YYYY-Www` -- the only shape a period id may have in a claim record or a server response. */
 export const WEEKLY_PERIOD_ID_PATTERN = /^weekly_\d{4}-W(0[1-9]|[1-4]\d|5[0-3])$/;
+
+/**
+ * The Monday..Sunday JST dates of a `weekly_YYYY-Www` period (for the dialog's "3/08〜14" label), or `null` for anything that is not
+ * a period id. ISO week 1 is the week with January 4th; Monday of week N is that Monday plus N-1 weeks.
+ */
+export function weeklyPeriodRange(periodId: string): JstWeekRange | null {
+  if (!WEEKLY_PERIOD_ID_PATTERN.test(periodId)) return null;
+  const year = Number(periodId.slice(7, 11));
+  const week = Number(periodId.slice(13));
+  const jan4 = new Date(Date.UTC(year, 0, 4));
+  const mondayOfWeek1 = Date.UTC(year, 0, 4 - ((jan4.getUTCDay() + 6) % 7));
+  const monday = mondayOfWeek1 + (week - 1) * WEEK_MS;
+  // 03:00 UTC = 12:00 JST on that Monday: well inside the day, so `jstWeekRange` reads the intended week.
+  return jstWeekRange(monday + 3 * 60 * 60 * 1000);
+}

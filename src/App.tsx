@@ -32,6 +32,8 @@ import { importSave } from "./state/saveExport";
 import { confirmSaveDurable } from "./state/saveDurability";
 import { ChangelogOverlay } from "./components/ChangelogOverlay";
 import { WeeklyRankingOverlay } from "./components/WeeklyRankingOverlay";
+import { WeeklyRewardDialog } from "./components/WeeklyRewardDialog";
+import { useWeeklyRewardClaim } from "./state/useWeeklyRewardClaim";
 import { LeaveHomeConfirmDialog } from "./components/LeaveHomeConfirmDialog";
 import { getReferencePizza } from "./data/referencePizza";
 import { computeSauceMetrics, emptySauceMetrics } from "./logic/sauceField";
@@ -533,6 +535,20 @@ function App() {
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps -- each arrival at HOME, including startup, after the save effect above.
   }, [screen, refreshSaveHealth]);
+
+  // Issue #1080 P3 (R-7): the weekly ranking reward is asked for and shown only on a HOME with nothing else in the way -- no save /
+  // round / menu notice, no discard dialog, no overlay on top. It never runs during play.
+  const homeIsClear =
+    screen === "HOME" &&
+    globalOverlay === null &&
+    !saveHealth.notice &&
+    !homeMenuNotice &&
+    !heldRoundReason &&
+    !heldDiscard &&
+    !heldDiscardDone &&
+    !settledRound?.settled &&
+    !roundSaveFailure;
+  const weeklyReward = useWeeklyRewardClaim({ active: homeIsClear, state, dispatch });
 
   // Firebase Ranking 1.0 Phase 1A (Issue #87): establishes an anonymous Firebase identity in
   // the background, ahead of Phase 1B's score-submission path actually needing one -- purely
@@ -2108,6 +2124,9 @@ function App() {
       {!SHOP_MODEL_ACTIVE && isChangelogOpen && <ChangelogOverlay onClose={closeOverlay} />}
 
       {isRankingOpen && <WeeklyRankingOverlay onClose={closeOverlay} />}
+      {homeIsClear && weeklyReward.dialog && (
+        <WeeklyRewardDialog credited={weeklyReward.dialog.credited} totalPitz={weeklyReward.dialog.totalPitz} onClose={weeklyReward.dismiss} />
+      )}
 
       {isLeaveHomeConfirmOpen && (
         <LeaveHomeConfirmDialog
