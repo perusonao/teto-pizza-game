@@ -23,6 +23,7 @@ import { ShopOverlay } from "../components/ShopOverlay";
 import { IngredientTray } from "../components/IngredientTray";
 import { pickMissionOrder } from "../mission/lunchRush";
 import { panFieldsFor } from "../logic/testSupport/requiredSauces";
+import { defaultSearLookForRecipe } from "../logic/sear/searWindow";
 import {
   LUNCH_RUSH_RULESET_VERSION,
   calculateLunchRushMissionScore,
@@ -125,7 +126,12 @@ describe("production tables: 32 recipes, one row each", () => {
 
 describe("exact-set discovery (Free Cooking)", () => {
   it.each(ordinaryRecipes(RECIPES).map((r) => r.id))("%s: its own ingredient set discovers exactly it", (id) => {
-    const outcome = evaluateDiscovery(signatureOfPizza({ ...pizzaWithItems(ingredientsOf(id)), ...panFieldsFor(id) }), RECIPE_DISCOVERY_CATALOG, []); // (E-2: grandma-pizza on the tray)
+    const recipe = RECIPES.find((r) => r.id === id)!;
+    const outcome = evaluateDiscovery(
+      signatureOfPizza({ ...pizzaWithItems(ingredientsOf(id)), ...panFieldsFor(id) }, defaultSearLookForRecipe(recipe)),
+      RECIPE_DISCOVERY_CATALOG,
+      [],
+    ); // (E-2: grandma-pizza on the tray; #941: salsiccia seared)
     expect(outcome).toMatchObject({ kind: "NEW_DISCOVERY", recipeId: id });
   });
 

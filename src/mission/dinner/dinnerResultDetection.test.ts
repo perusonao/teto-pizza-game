@@ -161,7 +161,8 @@ describe("identity: the Free Cooking matcher, reused (§3 / §4)", () => {
     // E5: Dinner has no FINISH (D2-0), so the late recipe (post-bake) is never a Dinner identity; pinned in finishD2Inert.test.ts.
     for (const recipe of ordinaryRecipes(RECIPES)) {
       // Square Dough E-2: grandma-pizza is identified only when cooked on the tray, and Dinner has no tray (AC2: no round cook discovers it), so it is never a Dinner identity.
-      const expected = recipe.id === "grandma-pizza" ? { kind: "NONE" } : { kind: "RECIPE", recipeId: recipe.id };
+      // Cooking Sear (#941): salsiccia is identified only when its sausage is seared within the window, and Dinner has no sear step, so an unseared salsiccia is never a Dinner identity.
+      const expected = recipe.id === "grandma-pizza" || recipe.id === "salsiccia" ? { kind: "NONE" } : { kind: "RECIPE", recipeId: recipe.id };
       expect(resolveDinnerIdentity(pizzaFor(recipe.id)), recipe.id).toEqual(expected);
     }
   });

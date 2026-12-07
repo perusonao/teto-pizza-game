@@ -46,6 +46,7 @@ export interface ResultNearMissInput {
   ownedIngredientIds: readonly string[];
   unlockedForShopIngredientIds: readonly string[];
   inventory: InventoryState;
+  searedLook?: Readonly<Record<string, number>>;
 }
 
 export interface ResultNearMissLine {
@@ -136,9 +137,9 @@ export function legacyResultNearMiss(
     // no candidates at all it gets no row, exactly like any other original in that state.
     if (candidates.length === 0) return null;
     const others = candidates.filter((r) => r.id !== discovery.recipeId);
-    const nearMiss = classifyNearMiss(signatureOfPizza(input.pizza), others);
+    const nearMiss = classifyNearMiss(signatureOfPizza(input.pizza, input.searedLook), others);
     return nearMissLine(nearMiss ?? { kind: "FAR", distance: 3, keyUnused: false }, false, options);
   }
-  const nearMiss = classifyNearMiss(signatureOfPizza(input.pizza), candidates);
+  const nearMiss = classifyNearMiss(signatureOfPizza(input.pizza, input.searedLook), candidates);
   return nearMiss ? nearMissLine(nearMiss, known, options) : null;
 }

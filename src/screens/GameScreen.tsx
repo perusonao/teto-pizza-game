@@ -109,8 +109,10 @@ import { buildRecipeChapters, chapterProgress, recipeChapter, recipeChapterSlot 
 import type { HintCategory } from "../logic/discovery/selectableHint";
 import { canUndoPlacement } from "../state/undoPlacement";
 import { canPlaceIngredient, canPlacePostBakeIngredient } from "../state/inventory";
-import { isLunchRushRound, isPracticeRound } from "../state/roundKind";
+import { isLunchRushRound, isPracticeRound, isRecipeFirstRound } from "../state/roundKind";
 import { shopCopy } from "../logic/progression/shopCopy";
+import { recipeSearTarget } from "../logic/sear/searWindow";
+import { searNoticeJa } from "../state/searNotice";
 import { CookingPrepLayer } from "../components/CookingPrepLayer";
 import { SearLayer } from "../components/SearLayer";
 
@@ -190,8 +192,8 @@ interface GameScreenProps {
   onUndoPlacement: () => void;
   /** Cooking Prep Phase 1 PR-B: dispatches PREP_INGREDIENT (the optional 炒める prep). Absent = the prep UI is never offered. */
   onPrepIngredient?: (ingredientId: string, progress: number) => void;
-  /** Cooking Sear Phase 1 (#724): dispatches SEAR_INGREDIENT (the optional 炙る long press). Absent = the sear UI is never offered. */
-  onSearIngredient?: (ingredientId: string, amount: number) => void;
+  /** Cooking Sear (#724 / #941): dispatches SEAR_INGREDIENT. Absent = the sear UI is never offered. */
+  onSearIngredient?: (ingredientId: string, amount: number, replace?: boolean) => void;
   onConfirmMakingStep: () => void;
   onStartBake: () => void;
   onShowHint: () => void;
@@ -1083,6 +1085,7 @@ export function GameScreen({
               selectedIngredientId={selectedIngredientId}
               ownedIngredientIds={state.ownedIngredientIds}
               searedLook={state.searedLook}
+              searTarget={!state.freeCook && isRecipeFirstRound(state) ? recipeSearTarget(state.recipe, selectedIngredientId) : null}
               makingStepToken={state.makingStepToken}
               resetToken={pizzaResetToken}
               onSear={onSearIngredient}
@@ -1560,6 +1563,7 @@ export function GameScreen({
           techniqueReveal={discoveryRevealOrder(state).includes("TECHNIQUE") ? state.lastTechniqueDiscovery : null}
           executionAdviceJa={state.freeCook ? executionAdviceJa(state.pizza) : null}
           panShapeNoticeJa={state.freeCook ? panShapeNoticeJa(state.pizza) : null}
+          searNoticeJa={state.freeCook ? searNoticeJa(state.pizza, state.searedLook) : null}
           trialNoticeNumber={state.freeCook && state.lastTrialAttempt?.kind === "DUPLICATE" ? state.lastTrialAttempt.number : null}
           onShowHint={state.freeCook ? onRetryWithHint : undefined}
           cookingTimeMs={state.cookingTiming?.completedMs ?? null}

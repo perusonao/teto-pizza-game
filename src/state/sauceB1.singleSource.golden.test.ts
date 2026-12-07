@@ -4,8 +4,14 @@ import { resolve } from "node:path";
 import { evaluatePizzaCompletion } from "../logic/completionGate";
 import { resolveFreeCookPizza } from "../logic/discovery/freeCook";
 import { classifyNearMiss } from "../logic/discovery/nearMiss";
+import { RECIPE_DISCOVERY_CATALOG } from "../data/discoveryCatalog";
 import { signatureOfPizza } from "../logic/discovery/signature";
+import { defaultSearLookForRecipe } from "../logic/sear/searWindow";
 import { computeScoringV2 } from "../logic/scoringV2";
+
+const LEGACY_PRE941_CATALOG = RECIPE_DISCOVERY_CATALOG.map((t) =>
+  t.recipeId === "salsiccia" ? { ...t, identityDimensions: { ...t.identityDimensions, prep: [] as const } } : t,
+);
 import { executionAdviceJa } from "./executionAdvice";
 import { consumePizzaInventory } from "./inventory";
 import {
@@ -186,11 +192,22 @@ function snapshotOf(recipe: (typeof RECIPES)[number], scenario: Scenario) {
     expect(end.hint).toEqual(buildHintLine(recipe, end.pizza, end.makingStep, false));
   }
   const pizza = finishedPizza(recipe, end.pizza);
-  const completion = evaluatePizzaCompletion(recipe, pizza);
+  const searedLook = defaultSearLookForRecipe(recipe);
+  const completion = evaluatePizzaCompletion(recipe, pizza, undefined, searedLook ? { searedLook } : undefined);
   const scoring = computeScoringV2(recipe, pizza);
   const signature = signatureOfPizza(pizza);
-  const near = classifyNearMiss(signature, RECIPES);
-  const free = resolveFreeCookPizza(pizza, start.dex);
+  // FIN-E2 (#604) & Cooking Sear (#941): `late` and `prep` became OBSERVED (their values are `[]` for these pre-FINISH / unseared pizzas).
+  // The golden was pinned before both axes became OBSERVED, so both the signature hash and pre-B1 near-miss comparison restore those two statuses.
+  const legacySignature = {
+    ...signature,
+    dimensions: {
+      ...signature.dimensions,
+      late: { status: "FIXED_BY_FLOW" as const, value: signature.dimensions.late.value },
+      prep: { status: "FIXED_BY_FLOW" as const, value: signature.dimensions.prep.value },
+    },
+  };
+  const near = classifyNearMiss(legacySignature, RECIPES, { catalog: LEGACY_PRE941_CATALOG });
+  const free = resolveFreeCookPizza(pizza, start.dex, undefined, searedLook);
   return {
     state: hashOf({
       sauceIds: end.pizza.sauceIds,
@@ -204,9 +221,7 @@ function snapshotOf(recipe: (typeof RECIPES)[number], scenario: Scenario) {
     completionStatus: completion.status,
     scoring: hashOf(scoring),
     totalScore: scoring.available ? scoring.totalScore : null,
-    // FIN-E2 (#604): the `late` axis became OBSERVED (its value is `[]` for these pre-FINISH pizzas). The golden was pinned with the axis
-    // FIXED_BY_FLOW, so the hash is taken with that one status restored: any other change to the signature still fails here.
-    signature: hashOf({ ...signature, dimensions: { ...signature.dimensions, late: { status: "FIXED_BY_FLOW", value: signature.dimensions.late.value } } }),
+    signature: hashOf(legacySignature),
     near: hashOf(near),
     free: hashOf(free.kind === "FAILED" ? { kind: free.kind, completion: free.completion } : { kind: free.kind }),
     advice: executionAdviceJa(pizza),

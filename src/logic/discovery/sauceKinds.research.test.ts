@@ -17,6 +17,7 @@ import { evaluateDiscovery } from "./matcher";
 import { resolveFreeCookPizza } from "./freeCook";
 import { classifyNearMiss } from "./nearMiss";
 import { signatureOfPizza } from "./signature";
+import { defaultSearLookForRecipe } from "../sear/searWindow";
 import { MULTI_SAUCE_RECIPE_IDS, requiredSauceIds } from "../testSupport/requiredSauces";
 
 /**
@@ -99,8 +100,9 @@ describe("near-miss: an extra sauce reveals nothing", () => {
   it("the class does not depend on WHICH extra sauce was added (no probing the identity of a sauce)", () => {
     for (const recipe of saucy) {
       const own = recipeSauceKind(recipe)!;
+      const searedLook = defaultSearLookForRecipe(recipe);
       const classes = SAUCE_KINDS.filter((k) => k !== own).map((extra) =>
-        classifyNearMiss(signatureOfPizza(withSauces(recipe, [own, extra])), RECIPES),
+        classifyNearMiss(signatureOfPizza(withSauces(recipe, [own, extra]), searedLook), RECIPES),
       );
       expect(classes[0], recipe.id).toEqual(classes[1]);
     }
@@ -109,7 +111,10 @@ describe("near-miss: an extra sauce reveals nothing", () => {
   it("the right toppings with a mixed sauce read as 'only the sauce differs', with the existing generic wording step", () => {
     for (const recipe of saucy) {
       const own = recipeSauceKind(recipe)!;
-      const near = classifyNearMiss(signatureOfPizza(withSauces(recipe, [own, otherSauceKind(own)])), RECIPES);
+      const near = classifyNearMiss(
+        signatureOfPizza(withSauces(recipe, [own, otherSauceKind(own)]), defaultSearLookForRecipe(recipe)),
+        RECIPES,
+      );
       expect(near, recipe.id).toMatchObject({ kind: "SAUCE_ONLY", distance: 1, sauceStep: "CHANGE" });
     }
   });

@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { bakeCompletionFailure, evaluatePizzaCompletion } from "./completionGate";
+import { defaultSearLookForRecipe } from "./sear/searWindow";
 import { classifyBake } from "./bake";
 import { computeScoringV2 } from "./scoringV2";
 import { RECIPES, getRecipe, type RecipeId } from "../data/recipes";
@@ -225,6 +226,7 @@ describe("evaluatePizzaCompletion", () => {
       const recipe = getRecipe(id)!;
       const reference = getReferencePizza(id);
       expect(reference).not.toBeNull();
+      const searedLook = defaultSearLookForRecipe(recipe);
       const idealPizza = pizzaWith({
         sauceIds: requiredSauceIds(recipe.id),
         sauceDeposits: buildIdealSauceFixture(),
@@ -236,6 +238,7 @@ describe("evaluatePizzaCompletion", () => {
           })),
         ),
         bakeResult: Math.round((recipe.bakeTarget.start + recipe.bakeTarget.end) / 2),
+        ...(searedLook ? { searedLook } : {}),
       });
       expect(evaluatePizzaCompletion(recipe, idealPizza).status).toBe("PASS");
 

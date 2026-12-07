@@ -5,6 +5,7 @@
  */
 import { RECIPES } from "../../data/recipes";
 import { gameReducer, type GameState } from "../../state/gameReducer";
+import { defaultSearLookForRecipe } from "../sear/searWindow";
 
 /** The POST_BAKE ingredient ids of the recipe whose whole ingredient set is exactly `ids` (the harness' "answer"); `[]` for every other set. */
 export function postBakeIdsOf(ids: readonly string[]): string[] {
@@ -20,17 +21,28 @@ export function postBakeIdsOf(ids: readonly string[]): string[] {
 }
 
 /**
- * Pinsa Romana (#577 P3-b): the harnesses bake "the answer" from an INGREDIENT SET, but a recipe is also its dough kind and its post-bake part, so two recipes can share
- * every ingredient (jamon-serrano-pizza / pinsa-romana). `answerVariantOf` is the one place that turns an answer into what a player does with it: which ingredients go
- * after the bake and which dough is chosen (the DOUGH chip, as `trayPanForIds` stands in for the ○/□ switch). With `recipeId` it is exactly that recipe's variant; without
- * it, the first recipe whose ingredient set matches (the previous behaviour, so every other caller is unchanged).
+ * Pinsa Romana (#577 P3-b) & Cooking Sear (#941): the harnesses bake "the answer" from an INGREDIENT SET, but a recipe is also its dough kind,
+ * its post-bake part, and any required sear (`searTarget`). `answerVariantOf` is the one place that turns an answer into what a player does
+ * with it. With `recipeId` it is exactly that recipe's variant; without it, the first recipe whose ingredient set matches.
  */
-export function answerVariantOf(ids: readonly string[], recipeId?: string): { post: string[]; dough?: "material-multigrain-long-ferment" } {
-  const recipe = recipeId === undefined ? undefined : RECIPES.find((r) => r.id === recipeId);
+export function answerVariantOf(
+  ids: readonly string[],
+  recipeId?: string,
+): { post: string[]; dough?: "material-multigrain-long-ferment"; searedLook?: Readonly<Record<string, number>> } {
+  const want = [...new Set(ids)].sort().join("|");
+  const recipe =
+    recipeId === undefined
+      ? RECIPES.find((r) => [...new Set(r.requiredIngredients.map((q) => q.ingredientId))].sort().join("|") === want)
+      : RECIPES.find((r) => r.id === recipeId);
   if (!recipe) return { post: postBakeIdsOf(ids) };
   const post = recipe.requiredIngredients.filter((q) => (q as { applicationPhase?: string }).applicationPhase === "POST_BAKE").map((q) => q.ingredientId);
   const dough = (recipe as { doughKind?: string }).doughKind;
-  return dough === "material-multigrain-long-ferment" ? { post, dough } : { post };
+  const searedLook = defaultSearLookForRecipe(recipe);
+  return {
+    post,
+    ...(dough === "material-multigrain-long-ferment" ? { dough } : {}),
+    ...(searedLook ? { searedLook } : {}),
+  };
 }
 
 /** Places `piecesOf(id)` pieces of each post-bake id in the FINISH step the round is waiting in (no-op for `post = []`). */

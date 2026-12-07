@@ -74,8 +74,8 @@ describe("Attempt Fingerprint — the matcher identity source is untouched by P1
   it("signature.ts declares no identity dimension OBSERVED except pan (Square Dough F1) and dough (Dough Kind P1, #577), and no supported capability except DOUGH_VARIANT", () => {
     const signature = sources["/src/logic/discovery/signature.ts"];
     expect(signature).toContain(`export const RUNTIME_SUPPORTED_CAPABILITIES: readonly string[] = ["DOUGH_VARIANT", "LATE_ADDITION"];`);
-    // the only OBSERVED rows of the dimension table are `pan` and `dough`; any other axis turning OBSERVED fails here on purpose
+    // the OBSERVED rows of the dimension table; any other axis turning OBSERVED fails here on purpose
     const observedRows = [...signature.matchAll(/^\s*(\w+): \{ status: "OBSERVED", reason/gm)].map((m) => m[1]);
-    expect(observedRows).toEqual(["dough", "pan", "late"]); // late: FIN-E2 (#604); the fingerprint excludes it (attemptFingerprint.ts NOT_ATTEMPT_IDENTITY)
+    expect(observedRows).toEqual(["dough", "pan", "late", "prep"]); // late: FIN-E2 (#604), prep: Cooking Sear (#941); the fingerprint excludes both (attemptFingerprint.ts NOT_ATTEMPT_IDENTITY)
   });
 });

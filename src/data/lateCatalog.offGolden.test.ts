@@ -39,9 +39,22 @@ describe("late catalog OFF == the catalog before FIN-E4 (golden prefix digests)"
     expect(lateCatalogEnabled()).toBe(true);
   });
 
-  it("recipes: the first N entries are unchanged and in the same order", () => {
+  it("recipes: the first N entries are unchanged and in the same order (except salsiccia's #941 sausage searTarget)", () => {
     expect(RECIPES.length).toBeGreaterThanOrEqual(golden.recipes.count);
-    expect(sha256(RECIPES.slice(0, golden.recipes.count))).toBe(golden.recipes.sha256);
+    // Issue #941: salsiccia's sausage requirement gained `searTarget`; stripping ONLY that field on salsiccia reproduces the frozen digest byte-for-byte.
+    const prefix = RECIPES.slice(0, golden.recipes.count).map((r) =>
+      r.id === "salsiccia"
+        ? {
+            ...r,
+            requiredIngredients: r.requiredIngredients.map((q) => {
+              if (q.ingredientId !== "sausage") return q;
+              const { searTarget: _searTarget, ...rest } = q as typeof q & { searTarget?: unknown };
+              return rest;
+            }),
+          }
+        : r,
+    );
+    expect(sha256(prefix)).toBe(golden.recipes.sha256);
   });
 
   it("ingredients: the first N entries are unchanged and in the same order", () => {
@@ -58,9 +71,13 @@ describe("late catalog OFF == the catalog before FIN-E4 (golden prefix digests)"
     );
   });
 
-  it("discovery catalog: the first N targets are unchanged (every ordinary recipe keeps the default identity, no capability)", () => {
+  it("discovery catalog: the first N targets are unchanged (except salsiccia's #941 prep sear identity)", () => {
     expect(RECIPE_DISCOVERY_CATALOG.length).toBeGreaterThanOrEqual(golden.discoveryTargets.count);
-    expect(sha256(RECIPE_DISCOVERY_CATALOG.slice(0, golden.discoveryTargets.count))).toBe(golden.discoveryTargets.sha256);
+    // Issue #941: salsiccia gained `prep: [["sear", ["sausage"]]]`; restoring ONLY that one field reproduces the frozen digest byte-for-byte.
+    const prefix = RECIPE_DISCOVERY_CATALOG.slice(0, golden.discoveryTargets.count).map((t) =>
+      t.recipeId === "salsiccia" ? { ...t, identityDimensions: { ...t.identityDimensions, prep: [] } } : t,
+    );
+    expect(sha256(prefix)).toBe(golden.discoveryTargets.sha256);
   });
 
   it("discovery target ids: the first N recipes keep their ids", () => {

@@ -98,12 +98,13 @@ export function resolveFreeCookPizza(
   pizza: PizzaState,
   dex: DexState,
   sources: FreeCookResolveSources = { catalog: RECIPE_DISCOVERY_CATALOG, getRecipe },
+  searedLook?: Readonly<Record<string, number>>,
 ): FreeCookResolution {
   const completion = evaluateFreeCookCompletion(pizza);
   if (completion.status === "FAILED") return { kind: "FAILED", completion };
 
   const outcome = evaluateDiscovery(
-    signatureOfPizza(pizza),
+    signatureOfPizza(pizza, searedLook),
     sources.catalog,
     discoveredRecipeIds(dex),
   );
@@ -119,7 +120,12 @@ export function resolveFreeCookPizza(
   // A recipe with no late requirement gets the same pizza object back -- every shipped recipe resolves exactly as before.
   if (
     !recipe ||
-    evaluatePizzaCompletion(withFreeCookBakeWindow(recipe), pizzaForFinalEvaluation(recipe, pizza), "recipe").status !== "PASS"
+    evaluatePizzaCompletion(
+      withFreeCookBakeWindow(recipe),
+      pizzaForFinalEvaluation(recipe, pizza),
+      "recipe",
+      searedLook ? { searedLook } : undefined,
+    ).status !== "PASS"
   ) {
     return {
       kind: "ORIGINAL",

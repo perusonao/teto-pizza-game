@@ -62,9 +62,9 @@ describe("signatureOfPizza (P3-1 runtime signature)", () => {
     }
   });
 
-  it("pan (Square Dough F1), dough (Dough Kind P1) and late (FIN-E2) are the only OBSERVED dimensions", () => {
+  it("pan (Square Dough F1), dough (Dough Kind P1), late (FIN-E2) and prep (Cooking Sear #941) are the only OBSERVED dimensions", () => {
     const observed = IDENTITY_DIMENSION_KEYS.filter((k) => RUNTIME_DIMENSION_OBSERVATION[k].status === "OBSERVED");
-    expect(observed).toEqual(["dough", "pan", "late"]);
+    expect(observed).toEqual(["dough", "pan", "late", "prep"]);
   });
 
   it("only zones and shape are UNAVAILABLE; the rest are fixed by the current flow", () => {

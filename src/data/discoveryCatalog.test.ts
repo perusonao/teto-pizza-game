@@ -89,6 +89,8 @@ describe("RECIPE_DISCOVERY_CATALOG (P3-1 runtime catalog)", () => {
       const pescatore = t.recipeId === "pescatore";
       // Expansion Batch 19 (#774): the two burrata recipes follow the grandma-pizza two-sauce precedent (primary sauce + olive-oil by presence): the matrix rows list MULTI_SPREAD_LAYER and \`spreadLayers\`, the runtime target has no such capability and \`spreadLayers: null\` (the two sauces are already in \`items\`). Unlike grandma-pizza there is no \`pan\` change.
       const batch19TwoSauce = t.recipeId === "pesto-burrata-pizza" || t.recipeId === "pizza-alla-crudaiola" || t.recipeId === "pesto-noci-pizza"; // (Expansion Batch 20-A, #790: pesto-noci-pizza is the same two-sauce shape: pesto + honey)
+      // Issue #941: salsiccia declares its sausage sear requirement on the observed `prep` axis (`[["sear", ["sausage"]]]`, no extra capability, mirroring grandma-pizza's `pan: "tray"`).
+      const salsicciaSear = t.recipeId === "salsiccia";
       const expectedItems = pescatore ? expected!.items.filter((i) => i !== "olive-oil") : expected!.items;
       if (pescatore) {
         expect(expected!.items).toContain("olive-oil");
@@ -98,7 +100,13 @@ describe("RECIPE_DISCOVERY_CATALOG (P3-1 runtime catalog)", () => {
       expect(t.items).toEqual([...expectedItems].sort());
       expect(t.capabilities).toEqual(grandma || pescatore || batch19TwoSauce ? [] : expected!.capabilities);
       expect(t.identityDimensions).toEqual(
-        grandma ? { ...expected!.identityDimensions, spreadLayers: null, pan: "tray" } : pescatore || batch19TwoSauce ? { ...expected!.identityDimensions, spreadLayers: null } : expected!.identityDimensions,
+        grandma
+          ? { ...expected!.identityDimensions, spreadLayers: null, pan: "tray" }
+          : pescatore || batch19TwoSauce
+            ? { ...expected!.identityDimensions, spreadLayers: null }
+            : salsicciaSear
+              ? { ...expected!.identityDimensions, prep: [["sear", ["sausage"]]] }
+              : expected!.identityDimensions,
       );
       expect(t.eligibility).toEqual({ status: "ELIGIBLE" });
     }

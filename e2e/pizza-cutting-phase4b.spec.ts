@@ -100,6 +100,10 @@ test.describe("Scenario B: newly CUT-enabled non-margherita recipe (Salsiccia)",
     await tapDoughPercent(page, 35, 45);
     await tapDoughPercent(page, 65, 45);
     await tapDoughPercent(page, 50, 65);
+    // Issue #941: salsiccia now requires seared sausage within the window to pass the Completion Gate.
+    await page.getByTestId("cooking-sear-pill").click();
+    await page.getByTestId("cooking-sear-stage-golden").click();
+    await page.getByTestId("cooking-sear-apply").click();
 
     await bakeToTarget(page, BAKE_TARGET.salsiccia);
 

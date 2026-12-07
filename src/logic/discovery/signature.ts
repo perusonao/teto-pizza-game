@@ -22,9 +22,11 @@
  * quality/completion inputs (Scoring 2.0, Completion Gate), not "which pizza is this". Phase 2
  * has no cut/serve identity dimension.
  */
+import { SEAR_TARGET_INGREDIENT_IDS } from "../../data/searIngredients";
 import type { PizzaState } from "../../state/pizzaState";
 import { resolveDoughKind } from "../dough/doughKind";
 import { sanitizeStringArray, sanitizeToppings } from "../scoringV2/boundary";
+import { evaluateSearAmount, SAUSAGE_SEAR_WINDOW } from "../sear/searWindow";
 
 export type AxisStatus = "OBSERVED" | "FIXED_BY_FLOW" | "UNAVAILABLE";
 
@@ -94,7 +96,7 @@ export const RUNTIME_SUPPORTED_CAPABILITIES: readonly string[] = ["DOUGH_VARIANT
  */
 export const RUNTIME_DIMENSION_OBSERVATION: {
   readonly [K in IdentityDimensionKey]: {
-    status: K extends "pan" | "dough" | "late" ? AxisStatus : Exclude<AxisStatus, "OBSERVED">;
+    status: K extends "pan" | "dough" | "late" | "prep" ? AxisStatus : Exclude<AxisStatus, "OBSERVED">;
     reason: string;
   };
 } = {
@@ -103,7 +105,7 @@ export const RUNTIME_DIMENSION_OBSERVATION: {
   layerOrder: { status: "FIXED_BY_FLOW", reason: "reducer enforces DOUGH -> SAUCE -> CHEESE -> TOPPING" },
   zones: { status: "UNAVAILABLE", reason: "piece positions exist but no zone classification rule" },
   late: { status: "OBSERVED", reason: "the ids of the pieces placed after the bake (PlacedTopping.stage === \"post\", FINISH); absent stage = before the bake, so no pizza made before FINISH existed changes identity (FIN-E2, #604)" },
-  prep: { status: "FIXED_BY_FLOW", reason: "no prep step exists (no PREP_STEP)" },
+  prep: { status: "OBSERVED", reason: "Issue #941: seared target ingredients placed on the pizza within the sear window ([[\"sear\", sortedIds]]); absent / underseared / overseared = []" },
   enclosure: { status: "FIXED_BY_FLOW", reason: "FOLD/SEAL are reserved steps with no gameplay" },
   shape: { status: "UNAVAILABLE", reason: "doughShape radii exist but no shape classification rule" },
   cook: { status: "FIXED_BY_FLOW", reason: "BAKE is the only cooking method" },
@@ -146,15 +148,37 @@ function lateOf(pizza: PizzaState): IdentityDimensions["late"] {
   return ids.length === 0 ? [] : [["POST_BAKE", sortedUnique(ids)]];
 }
 
+/**
+ * Issue #941: the `prep` axis observes sear-capable ingredients that are actually placed on the pizza AND seared
+ * within `SAUSAGE_SEAR_WINDOW` (`[["sear", sortedIds]]`). Unseared, underseared, or charred pieces produce `[]`,
+ * so a recipe requiring sear (`salsiccia`) is an identity mismatch in Free Cooking until properly seared.
+ */
+function prepOf(
+  pieceIds: readonly string[],
+  pizza: PizzaState,
+  searedLook?: Readonly<Record<string, number>>,
+): IdentityDimensions["prep"] {
+  const look = searedLook ?? pizza.searedLook;
+  if (!look) return [];
+  const placed = new Set(pieceIds);
+  const searedIds = SEAR_TARGET_INGREDIENT_IDS.filter(
+    (id) => placed.has(id) && evaluateSearAmount(look[id], SAUSAGE_SEAR_WINDOW) === "IN_WINDOW",
+  );
+  return searedIds.length === 0 ? [] : [["sear", sortedUnique(searedIds)]];
+}
+
 function sortedUnique(ids: readonly string[]): string[] {
   return [...new Set(ids)].sort();
 }
 
 /**
- * Builds the runtime signature of a pizza from canonical `PizzaState` only. Pure and total:
- * malformed collections are normalized (same boundary helpers Scoring 2.0 uses), never thrown on.
+ * Builds the runtime signature of a pizza from canonical `PizzaState` (and optional round `searedLook`).
+ * Pure and total: malformed collections are normalized (same boundary helpers Scoring 2.0 uses), never thrown on.
  */
-export function signatureOfPizza(pizza: PizzaState): RuntimeSignature {
+export function signatureOfPizza(
+  pizza: PizzaState,
+  searedLook?: Readonly<Record<string, number>>,
+): RuntimeSignature {
   const sauceIds = sanitizeStringArray(pizza.sauceIds);
   const pieceIds = sanitizeToppings(pizza.toppings).map((t) => t.ingredientId);
 
@@ -177,6 +201,9 @@ export function signatureOfPizza(pizza: PizzaState): RuntimeSignature {
 
   // late is the third OBSERVED dimension: only an explicit `stage: "post"` counts, so every pre-FINISH pizza keeps `[]`.
   dimensions.late = { status: "OBSERVED", value: lateOf(pizza) };
+
+  // prep is the fourth OBSERVED dimension (Issue #941): seared ingredients within the sear window.
+  dimensions.prep = { status: "OBSERVED", value: prepOf(pieceIds, pizza, searedLook) };
 
   return {
     ingredientSet: { status: "OBSERVED", value: sortedUnique([...sauceIds, ...pieceIds]) },

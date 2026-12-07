@@ -34,6 +34,10 @@ export function buildCompletionFailureMessage(failed: PizzaCompletionFailed): st
       // change is the only behavior change in that tuning pass -- the gate/threshold themselves
       // are untouched.
       return `${ingredientNameJa(failed.ingredientId)}をもう少し広くぬろう！`;
+    case "UNDERSEARED":
+      return `${ingredientNameJa(failed.ingredientId)}の炙りが足りません`;
+    case "OVERSEARED":
+      return `${ingredientNameJa(failed.ingredientId)}が焦げすぎて提供できません`;
     case "UNDERBAKED":
       return "生焼けで提供できません";
     case "OVERBAKED":

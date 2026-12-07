@@ -204,7 +204,11 @@ describe("b-2: the L1 judgement table on the real ON catalog (D2)", () => {
         ...("doughKind" in recipe ? { dough: (recipe as { doughKind: string }).doughKind } : {}),
         toppings: reference.pieceGroups.flatMap((g, gi) => g.positions.map((p, i) => ({ id: `${gi}-${i}`, ingredientId: g.ingredientId, ...p, ...(late.has(g.ingredientId) ? { stage: "post" as const } : {}) }))),
       } as PizzaState;
-      const o = on.matcher.evaluateDiscovery(on.signature.signatureOfPizza(pizza), on.catalog.RECIPE_DISCOVERY_CATALOG, [], { supportedCapabilities: ["DOUGH_VARIANT", "LATE_ADDITION"] });
+      const searPairs = (recipe.requiredIngredients as readonly { ingredientId: string; searTarget?: { min: number; max: number } }[])
+        .filter((q) => q.searTarget)
+        .map((q) => [q.ingredientId, (q.searTarget!.min + q.searTarget!.max) / 2] as const);
+      const searedLook = searPairs.length > 0 ? Object.fromEntries(searPairs) : undefined;
+      const o = on.matcher.evaluateDiscovery(on.signature.signatureOfPizza(pizza, searedLook), on.catalog.RECIPE_DISCOVERY_CATALOG, [], { supportedCapabilities: ["DOUGH_VARIANT", "LATE_ADDITION"] });
       expect(o, recipe.id).toMatchObject({ kind: "NEW_DISCOVERY", recipeId: recipe.id });
     }
   });

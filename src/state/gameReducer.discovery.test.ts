@@ -24,6 +24,7 @@ import { signatureOfPizza } from "../logic/discovery/signature";
 import { RECIPE_DISCOVERY_CATALOG } from "../data/discoveryCatalog";
 import { starsFromTotal } from "../logic/scoring";
 import { ordinaryRecipes } from "../logic/catalog/testSupport/lateIds";
+import { defaultSearLookForRecipe } from "../logic/sear/searWindow";
 
 
 /**
@@ -43,10 +44,13 @@ function referencePieces(recipeId: RecipeId): PlacedTopping[] {
 }
 
 function idealPizzaFor(recipeId: RecipeId, bakeResult = BAKE): PizzaState {
+  const recipe = getRecipe(recipeId);
+  const searedLook = recipe ? defaultSearLookForRecipe(recipe) : undefined;
   return {
     ...createEmptyPizza(),
     sauceIds: requiredSauceIds(recipeId),
     ...panFieldsFor(recipeId), // Square Dough E-2: grandma-pizza is only itself cooked on the tray
+    ...(searedLook ? { searedLook } : {}),
     sauceDeposits: idealSauceDepositsFor(recipeId),
     toppings: referencePieces(recipeId),
     bakeResult,
@@ -70,6 +74,7 @@ function playToResult(
     recipe,
     order: findOrderForRecipe(recipeId)!,
     pizza,
+    searedLook: pizza.searedLook ?? {},
     cookingProfile,
     cutState: createCutState(cookingProfile.cutConfig),
     isMissionRound,
@@ -84,7 +89,7 @@ function playToResult(
  *  `pizza`; the matcher (CONFIRM_BAKE) decides which recipe it is. */
 function freeCookToResult(pizza: PizzaState, dex: DexState = EMPTY_DEX): GameState {
   let state = gameReducer(createInitialGameState(dex, OWNED, 0, {}, []), { type: "START_FREE_COOK" });
-  state = { ...state, pizza };
+  state = { ...state, pizza, searedLook: pizza.searedLook ?? {} };
   state = gameReducer(state, { type: "START_BAKE" });
   state = gameReducer(state, { type: "CONFIRM_BAKE", value: pizza.bakeResult ?? BAKE });
   return walkPostBakeToResult(state);

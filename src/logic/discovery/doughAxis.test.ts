@@ -52,7 +52,7 @@ describe("dough identity axis (P1)", () => {
     const sig = signatureOfPizza(pizzaOf());
     for (const key of IDENTITY_DIMENSION_KEYS) {
       expect(sig.dimensions[key].value).toEqual(DEFAULT_IDENTITY_DIMENSIONS[key]);
-      if (key !== "dough" && key !== "pan" && key !== "late") expect(sig.dimensions[key].status).not.toBe("OBSERVED");
+      if (key !== "dough" && key !== "pan" && key !== "late" && key !== "prep") expect(sig.dimensions[key].status).not.toBe("OBSERVED");
     }
     expect(sig.dimensions.dough.status).toBe("OBSERVED");
   });
@@ -113,7 +113,10 @@ describe("dough identity axis (P1)", () => {
         ...(t.identityDimensions.pan === "tray" ? { pan: "tray" as const } : {}), // Square Dough E-2: a tray target is only itself cooked on the tray
         toppings: t.items.filter((id) => !base.includes(id)).map((ingredientId, i) => ({ id: `p${i}`, ingredientId, x: 30 + i, y: 50 })),
       };
-      const sig = signatureOfPizza(pizza);
+      const searedLook = t.identityDimensions.prep.some(([k]) => k === "sear")
+        ? Object.fromEntries(t.identityDimensions.prep.filter(([k]) => k === "sear").flatMap(([, ids]) => ids.map((id) => [id, 0.6])))
+        : undefined;
+      const sig = signatureOfPizza(pizza, searedLook);
       const match = matchDiscovery(sig, RECIPE_DISCOVERY_CATALOG);
       expect(match.kind === "UNIQUE_MATCH" && match.target.targetId, t.targetId).toBe(t.targetId);
     }

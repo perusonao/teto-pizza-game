@@ -184,19 +184,25 @@ export function discoveryIdentityOf(
   recipe: Pick<Recipe, "requiredIngredients"> & { readonly doughKind?: unknown; readonly panShape?: unknown },
 ): Pick<RecipeDiscoveryTarget, "identityDimensions" | "capabilities"> {
   const lateIds = [...new Set(recipe.requiredIngredients.filter((r) => r.applicationPhase === "POST_BAKE").map((r) => r.ingredientId))].sort();
+  // Issue #941: a recipe whose requirement declares a `searTarget` requires that ingredient to be seared within its window
+  // on the `prep` axis (`[["sear", searIds]]`), with no extra capability (the `prep` axis is OBSERVED, mirroring `pan`).
+  const searIds = [...new Set(recipe.requiredIngredients.filter((r) => r.searTarget !== undefined).map((r) => r.ingredientId))].sort();
   // P3-a2 (#577): a recipe that fixes a non-standard dough kind declares it on the `dough` axis and requires `DOUGH_VARIANT`, the same way a late
   // requirement is declared on `late`. `resolveDoughKind` is the one reader (absent / unknown = standard), so every shipped recipe is unchanged.
   const dough = resolveDoughKind(recipe);
   // Square Dough E-2 (#521): a recipe whose own pan is square (`panShape: "square"`) declares the `pan: "tray"` identity (AC1: the recipe and its target travel together),
   // so it is discovered only when cooked on the tray; no capability (the `pan` axis is OBSERVED, F1).
   const tray = recipe.panShape === "square";
-  if (lateIds.length === 0 && dough === "standard" && !tray) return { identityDimensions: DEFAULT_IDENTITY_DIMENSIONS, capabilities: [] };
+  if (lateIds.length === 0 && searIds.length === 0 && dough === "standard" && !tray) {
+    return { identityDimensions: DEFAULT_IDENTITY_DIMENSIONS, capabilities: [] };
+  }
   return {
     identityDimensions: {
       ...DEFAULT_IDENTITY_DIMENSIONS,
       ...(tray ? { pan: "tray" } : {}),
       ...(dough === "standard" ? {} : { dough }),
       ...(lateIds.length === 0 ? {} : { late: [["POST_BAKE", lateIds]] as IdentityDimensions["late"] }),
+      ...(searIds.length === 0 ? {} : { prep: [["sear", searIds]] as IdentityDimensions["prep"] }),
     },
     capabilities: [...(dough === "standard" ? [] : ["DOUGH_VARIANT"]), ...(lateIds.length === 0 ? [] : ["LATE_ADDITION"])],
   };

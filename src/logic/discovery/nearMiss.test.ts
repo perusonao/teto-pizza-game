@@ -14,6 +14,7 @@ import { discoverableHintCandidates, selectHintTarget } from "./hintTarget";
 import { evaluateDiscovery, matchDiscovery } from "./matcher";
 import { classifyNearMiss, type NearMiss } from "./nearMiss";
 import { signatureOfPizza } from "./signature";
+import { defaultSearLookForRecipe } from "../sear/searWindow";
 
 const recipe = (id: string): Recipe => RECIPES.find((r) => r.id === id)!;
 const LADDER_ORDER = ["margherita", ...W1_25_DISCOVERY_LADDER.steps.map((s) => s.keyRecipeId)];
@@ -215,11 +216,13 @@ describe("T-20 25-ladder reachability: H4 + near-miss reach every target, with t
     const named = steps.flatMap((s) => (s.namedIngredientId ? [s.namedIngredientId] : []));
     const notTomato = steps.some((s) => s.textJa === "ソースはトマトじゃないみたい");
     // Square Dough E-2: a square-pan recipe (grandma-pizza) is only reachable cooked on the tray, so its walk is the tray walk.
+    // Cooking Sear (#941): a sear-required recipe (salsiccia) is only reachable when its required ingredient is seared within the window.
     const onPan = (ids: readonly string[]) => ({ ...pizzaOf(ids), ...(r.panShape === "square" ? { pan: "tray" as const } : {}) });
-    const outcome = (ids: readonly string[]) => evaluateDiscovery(signatureOfPizza(onPan(ids)), RECIPE_DISCOVERY_CATALOG, discovered);
+    const searedLook = defaultSearLookForRecipe(r);
+    const outcome = (ids: readonly string[]) => evaluateDiscovery(signatureOfPizza(onPan(ids), searedLook), RECIPE_DISCOVERY_CATALOG, discovered);
 
     // Everything but one is named: the named-only pizza is one step away, with a direction.
-    const first = classifyNearMiss(signatureOfPizza(onPan(named)), candidates);
+    const first = classifyNearMiss(signatureOfPizza(onPan(named), searedLook), candidates);
     expect(first?.distance).toBe(1);
     expect(["ADD_ONE", "SAUCE_ONLY"]).toContain(first?.kind);
 
@@ -235,7 +238,7 @@ describe("T-20 25-ladder reachability: H4 + near-miss reach every target, with t
     expect(hits, r.id).toHaveLength(1);
     expect(pool.length).toBeLessThanOrEqual(inputs.ownedIngredientIds.length);
     for (const m of pool.filter((p) => !hits.includes(p))) {
-      expect(classifyNearMiss(signatureOfPizza(onPan([...named, m])), candidates)?.kind).not.toBe("ADD_ONE");
+      expect(classifyNearMiss(signatureOfPizza(onPan([...named, m]), searedLook), candidates)?.kind).not.toBe("ADD_ONE");
     }
   });
 });

@@ -594,9 +594,11 @@ export type GameAction =
   // Cooking Prep Phase 1 (PR-A): marks one prep-able ingredient (beef) as prepped for this round. TOPPING step of a GUIDED / FREE_COOK round only,
   // behind PREP_EXPERIENCE_PRODUCTION / the Preview opt-in. Optional: nothing requires it and nothing can fail.
   | { type: "PREP_INGREDIENT"; ingredientId: string; progress?: number }
-  // Cooking Sear Phase 1 (Issue #724): marks one sear-able ingredient (sausage) as seared for this round, at the amount the player's long press reached.
-  // TOPPING step of a GUIDED / FREE_COOK round only, behind SEAR_EXPERIENCE_PRODUCTION / the Preview opt-in. Optional: nothing requires it and nothing can fail.
-  | { type: "SEAR_INGREDIENT"; ingredientId: string; amount: number }
+  // Cooking Sear (Issue #724 / #941): sets the sear amount (0..1) for one sear-able ingredient (sausage) in this round.
+  // TOPPING step of a GUIDED / PRACTICE / FREE_COOK round only, behind SEAR_EXPERIENCE_PRODUCTION / the Preview opt-in.
+  // Without `replace: true`, the action is write-once (Phase 1 contract); with `replace: true`, players can re-adjust the
+  // whole-pizza sear level before baking (amount <= 0 resets to raw).
+  | { type: "SEAR_INGREDIENT"; ingredientId: string; amount: number; replace?: boolean }
   // Cooking Steam Phase 1 (Issue #726, S2): marks one steam-able ingredient (clam / mussel) as steamed for this round at the amount the steam pot kept. TOPPING step of a
   // GUIDED / FREE_COOK round only, behind STEAM_EXPERIENCE_PRODUCTION (fixed OFF) / the Preview opt-in. Optional: nothing requires it and nothing can see it but the piece look.
   | { type: "STEAM_INGREDIENT"; ingredientId: string; amount: number }
@@ -1413,15 +1415,26 @@ function baseGameReducer(state: GameState, action: GameAction, registrationModel
 
     case "SEAR_INGREDIENT": {
       // Every refusal returns the SAME state reference (the UI only offers it when this would pass). Nothing is consumed and nothing but `searedLook`
-      // changes, so pizza / score / completion / inventory are untouched.
+      // changes during PREPARE. Without `replace: true`, already-seared ingredients stay locked (Phase 1 contract); with `replace: true` (#941),
+      // players can re-adjust the whole-pizza sear level (amount <= 0 removes the entry back to raw).
       if (!searExperienceEnabled()) return state;
       if (state.phase !== "PREPARE" || state.makingStep !== "TOPPING") return state;
       if (!isCookingStepRound(state.roundKind)) return state;
       if (!canSearIngredient(action.ingredientId)) return state;
       if (!state.ownedIngredientIds.includes(action.ingredientId)) return state;
-      if (state.searedLook?.[action.ingredientId] !== undefined) return state;
+      if (!action.replace && state.searedLook?.[action.ingredientId] !== undefined) return state;
       if (!Number.isFinite(action.amount)) return state;
-      return { ...state, searedLook: { ...(state.searedLook ?? {}), [action.ingredientId]: Math.min(1, Math.max(0, action.amount)) } };
+      const clamped = Math.min(1, Math.max(0, action.amount));
+      if (action.replace && clamped <= 0) {
+        if (state.searedLook?.[action.ingredientId] === undefined) return state;
+        const { [action.ingredientId]: _removed, ...restLook } = state.searedLook;
+        if (Object.keys(restLook).length === 0) {
+          const { searedLook: _dropped, ...restState } = state;
+          return restState;
+        }
+        return { ...state, searedLook: restLook };
+      }
+      return { ...state, searedLook: { ...(state.searedLook ?? {}), [action.ingredientId]: clamped } };
     }
 
     case "STEAM_INGREDIENT": {
@@ -1599,6 +1612,7 @@ function baseGameReducer(state: GameState, action: GameAction, registrationModel
           dex: state.dex,
           inventory: state.inventory,
           finalization: "FINAL",
+          ...(state.searedLook ? { searedLook: state.searedLook } : {}),
         });
         if (finalized.kind === "UNMATCHED_FREE_COOK") {
           // FIN-E3a (UD-B): a Free round's FINISH confirmation that identified nothing -- the same one-time side effects the bake
@@ -1780,6 +1794,7 @@ function baseGameReducer(state: GameState, action: GameAction, registrationModel
         dex: state.dex,
         inventory: state.inventory,
         ...(runsFinish ? { finalization: "PROVISIONAL" as const } : {}),
+        ...(state.searedLook ? { searedLook: state.searedLook } : {}),
       });
       if (finalized.kind === "UNMATCHED_FREE_COOK") {
         return { ...state, ...unmatchedFreeCookPatch(state, finalized), phase: "RESULT" };
@@ -1864,7 +1879,7 @@ function baseGameReducer(state: GameState, action: GameAction, registrationModel
       // original-pizza reward is Phase 3-3 economy work). Same RESULT guard => exactly once.
       if (state.freeCook && !state.score) {
         if (state.completion?.status !== "PASS") return state;
-        const resolution = resolveMenuDevelopmentPizza(state.pizza, state.dex, progression.id);
+        const resolution = resolveMenuDevelopmentPizza(state.pizza, state.dex, progression.id, state.searedLook);
         if (resolution.kind !== "ORIGINAL") return state;
         // TQ-1C: an original pizza can still reveal a technique it used (usage path, affordance-
         // gated). The Dex does not change, so the recipe path adds nothing here. An AMBIGUOUS or
@@ -1911,7 +1926,7 @@ function baseGameReducer(state: GameState, action: GameAction, registrationModel
       const evaluatedDiscovery = state.isMissionRound
         ? null
         : evaluateDiscovery(
-            signatureOfPizza(state.pizza),
+            signatureOfPizza(state.pizza, state.searedLook),
             RECIPE_DISCOVERY_CATALOG,
             discoveredRecipeIds(state.dex),
           );
@@ -1954,6 +1969,7 @@ function baseGameReducer(state: GameState, action: GameAction, registrationModel
             state.pizza,
             // Issue #482: judged by the window the player saw -- the selected recipe's (Free Cooking: the generic one).
             state.freeCook ? FREE_COOK_BAKE_TARGET : state.recipe.bakeTarget,
+            state.searedLook,
           )
         : null;
       const dex = discoveryRegistration ? discoveryRegistration.dex : selectedRegistration.dex;
@@ -2505,7 +2521,7 @@ function roundTechniques(state: GameState, dexAfter: DexState, progression: Prog
       freeCook: state.freeCook,
     }),
     ledger: state.discoveredTechniqueIds,
-    signature: signatureOfPizza(state.pizza),
+    signature: signatureOfPizza(state.pizza, state.searedLook),
     completionPassed: state.completion?.status === "PASS",
     dexBefore: state.dex,
     dexAfter,

@@ -168,6 +168,8 @@ interface ResultPanelProps {
   /** Square Dough F3: the neutral dough-shape line (../state/panShapeNotice.ts), a function of the cooked pan only --
    *  identical for ORIGINAL / AMBIGUOUS / INCOMPLETE_MATCH. ORIGINAL card, Free Cooking only. */
   panShapeNoticeJa?: string | null;
+  /** Issue #941: recipe-independent cooking-method notice on Free Cooking ORIGINAL cards when a searable ingredient was used. */
+  searNoticeJa?: string | null;
   /** 229-C: 「💡 ヒントを見る」 -- cook freely again with the hint sheet open (App.tsx). Offered on
    *  an ORIGINAL result, and on a known pizza only next to a near-miss line. */
   onShowHint?: () => void;
@@ -277,6 +279,7 @@ export function ResultPanel({
   trialNoticeNumber = null,
   executionAdviceJa = null,
   panShapeNoticeJa = null,
+  searNoticeJa = null,
   onShowHint,
   researchLabelJa = null,
   researchRows = null,
@@ -646,6 +649,11 @@ export function ResultPanel({
               `discovery` (the lead above and this card are byte-identical for every original outcome). */}
           {freeCook && executionAdviceJa && <p className="original-pizza__advice">{executionAdviceJa}</p>}
           {freeCook && panShapeNoticeJa && <p className="original-pizza__advice original-pizza__pan-notice">{panShapeNoticeJa}</p>}
+          {freeCook && searNoticeJa && (
+            <p className="original-pizza__advice original-pizza__sear-notice" data-testid="sear-trial-notice">
+              {searNoticeJa}
+            </p>
+          )}
           {freeCook && trialNoticeText && <p className="original-pizza__trial-notice">{trialNoticeText}</p>}
 
           {/* §3.2 #7: 1-row chips (🔬 研究 +N + compact bake badge) */}

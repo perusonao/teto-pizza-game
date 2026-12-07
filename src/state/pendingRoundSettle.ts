@@ -66,6 +66,7 @@ export function settlePendingRound(base: GameState, round: PendingRound): Settle
     lastResearchPointGain: null,
     researchTargetId: round.research ? round.research.targetId : base.researchTargetId,
     researchTargetValidAtStart: round.research ? round.research.validAtStart : false,
+    ...(round.pizza.searedLook ? { searedLook: { ...round.pizza.searedLook } } : {}),
   };
 
   const finalized = finalizeRound({
@@ -80,6 +81,7 @@ export function settlePendingRound(base: GameState, round: PendingRound): Settle
     // A Free round is identified by the FINAL pass either way; a Guided round whose FINISH was never confirmed is completed with the
     // evaluation the bake produced (the late requirement left out of the gate), a finished one with the FINAL evaluation.
     finalization: freeCook || round.finished ? "FINAL" : "PROVISIONAL",
+    ...(round.pizza.searedLook ? { searedLook: round.pizza.searedLook } : {}),
   }, progression.id);
 
   let scored: GameState;

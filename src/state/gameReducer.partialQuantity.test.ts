@@ -12,6 +12,7 @@ import { createCutState } from "../logic/cut/state";
 import { evaluatePizzaCompletion } from "../logic/completionGate";
 import { calculatePitzReward } from "../logic/pitzReward";
 import { LUNCH_RUSH_RULESET_VERSION } from "../shared/lunchRushScoring";
+import { defaultSearLookForRecipe } from "../logic/sear/searWindow";
 import { walkPostBakeToResult } from "./testSupport/postBakeFlow";
 
 /**
@@ -30,7 +31,9 @@ function midBake(recipeId: RecipeId): number {
 /** The Reference pizza with `ingredientId` placed `count` times (Reference positions first,
  *  then extra pieces inside the dough for an excess). */
 function pizzaWithCount(recipeId: RecipeId, ingredientId: string, count: number): PizzaState {
+  const recipe = getRecipe(recipeId)!;
   const reference = getReferencePizza(recipeId)!;
+  const searedLook = defaultSearLookForRecipe(recipe);
   return {
     ...createEmptyPizza(),
     sauceIds: requiredSauceIds(recipeId),
@@ -43,6 +46,7 @@ function pizzaWithCount(recipeId: RecipeId, ingredientId: string, count: number)
       return positions.map((p, i) => ({ id: `${recipeId}-${gi}-${i}`, ingredientId: group.ingredientId, ...p }));
     }),
     bakeResult: midBake(recipeId),
+    ...(searedLook ? { searedLook } : {}),
   };
 }
 
