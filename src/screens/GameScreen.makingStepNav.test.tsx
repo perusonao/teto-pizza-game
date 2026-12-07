@@ -1,4 +1,3 @@
-import "../test/legacyProgression";
 import { afterEach, describe, expect, it } from "vitest";
 import { cleanup, render, screen } from "@testing-library/react";
 import { GameScreen } from "./GameScreen";
@@ -13,6 +12,9 @@ import { createEmptyPizza, type PizzaState } from "../state/pizzaState";
 import type { RecipeId } from "../data/recipes";
 import { getRecipe, type Recipe } from "../data/recipes";
 import { getCookingProfile } from "../data/cookingProfiles";
+import { MENU_CATALOG } from "../data/menuCatalog";
+import { stageMenuHeading } from "../logic/progression/shopStageView";
+import { recipeChapterSlot } from "../state/recipeChapters";
 
 /**
  * Issue #159 P0 (bullet 4): the making-step nav strip used to render only during PREPARE, so a
@@ -333,7 +335,7 @@ describe("DM-3R-0: one PREPARE dock for the whole round", () => {
 // Progression 2.0 W1-d: the Discovery Result's registration row comes from a real Free Cooking
 // matcher discovery and the canonical chapter functions (OD-DISC-9).
 describe("W1-d: Discovery Result from a real Free Cooking discovery", () => {
-  it("bismarck discovered after margherita: No.02（第1章 2/6）, ピザ図鑑を見る on that row", () => {
+  it("bismarck developed after margherita: its Dex slot and the stage count (2 of the stage menu), ピザ図鑑を見る on that row", () => {
     const REFERENCE = getReferencePizzaForTest("bismarck");
     let state = createInitialGameState(
       [{ recipeId: "margherita", discovered: true, bestScore: 70, bestStars: 3, timesMade: 1 }],
@@ -350,8 +352,11 @@ describe("W1-d: Discovery Result from a real Free Cooking discovery", () => {
     expect(state.lastDiscovery).toMatchObject({ kind: "NEW_DISCOVERY", recipeId: "bismarck" });
     renderAt(state);
     const row = document.querySelector(".dex-registration-row")!;
-    expect(row).toHaveTextContent("図鑑 No.02 に登録（第1章 2/6）");
-    expect(document.querySelector(".discovered-banner--new-pizza")).toHaveTextContent("ビスマルクを発見しました！");
+    // Shop model: the row reads the stage title and "discovered / adopted recipes of the stage" (margherita + bismarck of the stage's menu).
+    const stageSize = MENU_CATALOG.filter((e) => e.chapter === 1).length;
+    const slot = recipeChapterSlot(getRecipe("bismarck")!);
+    expect(row).toHaveTextContent(`図鑑 No.${String(slot).padStart(2, "0")} に登録（${stageMenuHeading(1)} 2/${stageSize}）`);
+    expect(document.querySelector(".discovered-banner--new-pizza")).toHaveTextContent("ビスマルクを新メニューとして開発しました！");
   });
 });
 

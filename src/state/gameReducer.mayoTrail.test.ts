@@ -1,7 +1,6 @@
-import "../test/legacyProgression";
 import { describe, expect, it } from "vitest";
 import { gameReducer, type GameAction, type GameState } from "./gameReducer";
-import { createGuidedInitialState, startGuidedPrepare } from "./testSupport/guidedRound";
+import { createGuidedInitialState, startFreeCookMayoPrepare, startGuidedPrepare } from "./testSupport/guidedRound";
 import { buildPendingRound, pizzaFromJournal, readStoredPendingRound } from "./pendingRound";
 import { consumePizzaInventory } from "./inventory";
 import type { PizzaState, PlacedTopping } from "./pizzaState";
@@ -56,7 +55,7 @@ function freeCookPotatoMayo(): GameState {
 
 describe("mayo squeeze: one traced stroke = one piece with a drawing-only trail", () => {
   it("a stroke in TOPPING places exactly ONE mayo piece, ON its line, carrying the (normalized) trail", () => {
-    const s = act(toTopping(startGuidedPrepare("potato-mayo-pizza")), squeeze(STROKE_A));
+    const s = act(toTopping(startFreeCookMayoPrepare()), squeeze(STROKE_A));
     const pieces = mayoPieces(s);
     expect(pieces).toHaveLength(1);
     expect(pieces[0].trail).toEqual(STROKE_A);
@@ -68,7 +67,7 @@ describe("mayo squeeze: one traced stroke = one piece with a drawing-only trail"
   });
 
   it("two strokes are two pieces (the recipe's 2), and CONFIRM_BAKE consumes exactly two mayo -- one per stroke", () => {
-    let s = otherToppings(cheese(startGuidedPrepare("potato-mayo-pizza")));
+    let s = otherToppings(cheese(startFreeCookMayoPrepare()));
     s = act(s, squeeze(STROKE_A), squeeze(STROKE_B));
     expect(mayoPieces(s)).toHaveLength(2);
     const before = s.inventory.mayo;
@@ -78,7 +77,7 @@ describe("mayo squeeze: one traced stroke = one piece with a drawing-only trail"
   });
 
   it("is ignored for every other ingredient: the same action with a trail is the plain tap, byte for byte", () => {
-    const base = toTopping(startGuidedPrepare("potato-mayo-pizza"));
+    const base = toTopping(startFreeCookMayoPrepare());
     const withTrail = act(base, { type: "PLACE_TOPPING", ingredientId: "potato", x: 42, y: 32, trail: STROKE_A });
     const tapped = act(base, place("potato", 42, 32));
     expect(withTrail.pizza.toppings.map(({ id: _id, ...rest }) => rest)).toEqual(tapped.pizza.toppings.map(({ id: _id, ...rest }) => rest));
@@ -86,7 +85,7 @@ describe("mayo squeeze: one traced stroke = one piece with a drawing-only trail"
   });
 
   it("a tap, a too-short or a malformed stroke is the ordinary drop (one piece, no trail) at the given point", () => {
-    const base = toTopping(startGuidedPrepare("potato-mayo-pizza"));
+    const base = toTopping(startFreeCookMayoPrepare());
     for (const trail of [[], [{ x: 40, y: 40 }, { x: 42, y: 40 }], [{ x: Number.NaN, y: 0 }, { x: 1, y: Number.NaN }]] as DoughPoint[][]) {
       const s = act(base, { type: "PLACE_TOPPING", ingredientId: "mayo", x: 40, y: 40, trail });
       expect(mayoPieces(s)).toEqual([expect.objectContaining({ ingredientId: "mayo", x: 40, y: 40 })]);
@@ -96,7 +95,7 @@ describe("mayo squeeze: one traced stroke = one piece with a drawing-only trail"
   });
 
   it("an over-long or off-pizza trail is cut to the limit and kept on the pizza (the reducer re-applies the gesture rules)", () => {
-    const base = toTopping(startGuidedPrepare("potato-mayo-pizza"));
+    const base = toTopping(startFreeCookMayoPrepare());
     const wild = [{ x: 4, y: 50 }, ...Array.from({ length: 60 }, (_, i) => ({ x: 6 + i * 2, y: 50 + (i % 2) * 30 }))];
     const piece = mayoPieces(act(base, { type: "PLACE_TOPPING", ingredientId: "mayo", x: 50, y: 50, trail: wild }))[0];
     expect(trailLength(piece.trail!)).toBeLessThanOrEqual(SQUEEZE_MAX_LENGTH + 1e-9);
@@ -105,7 +104,7 @@ describe("mayo squeeze: one traced stroke = one piece with a drawing-only trail"
 
   it("on a crowded line the piece moves ALONG the line to the first free point instead of disappearing", () => {
     // block the midpoint (42,32) with a potato; the stroke still lands, on a point of its own line
-    const base = act(toTopping(startGuidedPrepare("potato-mayo-pizza")), place("potato", 42, 32));
+    const base = act(toTopping(startFreeCookMayoPrepare()), place("potato", 42, 32));
     const s = act(base, squeeze(STROKE_A));
     const piece = mayoPieces(s)[0];
     expect(piece).toBeDefined();
@@ -117,7 +116,7 @@ describe("mayo squeeze: one traced stroke = one piece with a drawing-only trail"
 
   it("is refused like a tap when there is no stock left (rejected feedback, no piece)", () => {
     // a Guided round needs the recipe's 2 mayo to start; the third stroke has no stock
-    const base = toTopping(startGuidedPrepare("potato-mayo-pizza", { inventory: { potato: 9, bacon: 9, corn: 9, mayo: 2 } }));
+    const base = toTopping(startFreeCookMayoPrepare({ potato: 9, bacon: 9, corn: 9, mayo: 2 }));
     const two = act(base, squeeze(STROKE_A), squeeze(STROKE_B));
     expect(mayoPieces(two)).toHaveLength(2);
     const three = act(two, squeeze([{ x: 30, y: 50 }, { x: 45, y: 50 }]));
@@ -126,7 +125,7 @@ describe("mayo squeeze: one traced stroke = one piece with a drawing-only trail"
   });
 
   it("Undo takes back exactly the last stroke (its line with it); the earlier stroke stays", () => {
-    let s = act(toTopping(startGuidedPrepare("potato-mayo-pizza")), squeeze(STROKE_A), squeeze(STROKE_B));
+    let s = act(toTopping(startFreeCookMayoPrepare()), squeeze(STROKE_A), squeeze(STROKE_B));
     s = act(s, { type: "UNDO_LAST_PLACEMENT" });
     expect(mayoPieces(s)).toHaveLength(1);
     expect(mayoPieces(s)[0].trail).toEqual(STROKE_A);

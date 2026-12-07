@@ -3,7 +3,7 @@ import { buildIdealSauceFixture } from "../data/referencePizza";
 import { TECHNIQUES } from "../data/techniques";
 import { notebookView } from "../logic/discovery/trialNotebook";
 import { hint5SheetView, researchEntryViews } from "./discoveryHint";
-import { createInitialGameState, gameReducer, type GameAction, type GameState } from "./gameReducer";
+import { gameReducer, type GameAction, type GameState } from "./gameReducer";
 import { createEmptyPizza, type PizzaState } from "./pizzaState";
 import { NEAR_MISS_FAR_GENERIC_COPY, resultNearMiss } from "./resultNearMiss";
 import { shopResearchState } from "./testSupport/shopResearch";

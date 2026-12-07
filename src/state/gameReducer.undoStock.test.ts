@@ -1,7 +1,6 @@
-import "../test/legacyProgression";
 import { describe, expect, it } from "vitest";
 import { gameReducer, type GameAction, type GameState } from "./gameReducer";
-import { startGuidedPrepare } from "./testSupport/guidedRound";
+import { startFreeCookMayoPrepare } from "./testSupport/guidedRound";
 import { canPlaceIngredient } from "./inventory";
 import { canUndoPlacement } from "./undoPlacement";
 import { getIngredient } from "../data/ingredients";
@@ -16,7 +15,7 @@ import { getIngredient } from "../data/ingredients";
 const act = (state: GameState, ...actions: GameAction[]) => actions.reduce(gameReducer, state);
 const STROKE = [{ x: 30, y: 30 }, { x: 38, y: 36 }, { x: 46, y: 30 }, { x: 54, y: 36 }];
 function toppingStep(stock: number): GameState {
-  let state = startGuidedPrepare("potato-mayo-pizza", { inventory: { potato: stock, bacon: 9, corn: 9, mayo: stock } });
+  let state = startFreeCookMayoPrepare({ potato: stock, bacon: 9, corn: 9, mayo: stock });
   for (let i = 0; i < 6 && state.makingStep !== "TOPPING"; i += 1) state = gameReducer(state, { type: "CONFIRM_MAKING_STEP" });
   expect(state.makingStep).toBe("TOPPING");
   return state;

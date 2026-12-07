@@ -1,10 +1,9 @@
-import "../test/legacyProgression";
 import "@testing-library/jest-dom/vitest";
 import { useReducer } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { act as rtlAct, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { gameReducer, type GameState, type MakingStep } from "../state/gameReducer";
-import { startGuidedPrepare } from "../state/testSupport/guidedRound";
+import { startFreeCookMayoPrepare } from "../state/testSupport/guidedRound";
 import { getIngredient } from "../data/ingredients";
 import { PizzaStage } from "./PizzaStage";
 import type { DoughPoint } from "../logic/pizzaCoordinates";
@@ -18,7 +17,7 @@ const DOUGH_RECT = { left: 0, top: 0, width: 300, height: 300, right: 300, botto
 const POINTER = { isPrimary: true, pointerType: "touch" as const };
 
 function toppingState(): GameState {
-  let s = startGuidedPrepare("potato-mayo-pizza");
+  let s = startFreeCookMayoPrepare();
   for (let i = 0; i < 6 && s.makingStep !== "TOPPING"; i += 1) s = gameReducer(s, { type: "CONFIRM_MAKING_STEP" });
   return s;
 }
