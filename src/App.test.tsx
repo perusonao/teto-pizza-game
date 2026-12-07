@@ -394,28 +394,32 @@ describe("HOME/GAME separation (Issue #24)", () => {
     expect(document.querySelector(".pizza-select-screen")).not.toBeInTheDocument();
   });
 
-  it("navigates HOME -> Lunch Rush straight into the Mission Intro overlay", async () => {
-    // Progression 2.0 Phase 3-3 (Issue #198): Lunch Rush stays locked until the player has
-    // discovered something -- seed the narrow fixture (keeps the order pool margherita-only,
-    // same as a truly fresh save) so this stays a pure Lunch Rush mechanics check.
+  it("navigates HOME -> Lunch Rush straight into the dedicated LunchRushScreen (no GameScreen or modal behind it)", async () => {
+    // Progression 2.0 Phase 3-3 (Issue #198) + Issue #1070: Lunch Rush transitions to its own
+    // dedicated screen integrating rules, personal bests, Start CTA, and weekly ranking -- never
+    // a modal stacked over an underlying GAME/ORDER screen.
     seedLunchRushUnlockedOnly();
     const user = userEvent.setup();
     render(<App />);
     await user.click(screen.getByRole("button", { name: /ランチラッシュ/ }));
-    expect(document.querySelector(".game-screen")).toBeInTheDocument();
-    expect(document.querySelector(".mission-overlay")).toBeInTheDocument();
+    expect(screen.getByTestId("lunch-rush-screen")).toBeInTheDocument();
+    expect(document.querySelector(".game-screen")).not.toBeInTheDocument();
+    expect(document.querySelector(".mission-overlay")).not.toBeInTheDocument();
     expect(screen.getByRole("heading", { name: /ランチラッシュ/ })).toBeInTheDocument();
+    expect(screen.getByTestId("lunch-rush-my-best")).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: /週間ランキング/ })).toBeInTheDocument();
   });
 
-  it("returns to HOME when the Lunch Rush intro is closed", async () => {
+  it("returns to HOME when the Lunch Rush screen back button is clicked", async () => {
     seedLunchRushUnlockedOnly();
     const user = userEvent.setup();
     render(<App />);
 
     await user.click(screen.getByRole("button", { name: /ランチラッシュ/ }));
-    await user.click(screen.getByRole("button", { name: "閉じる" }));
+    await user.click(screen.getByRole("button", { name: /ホーム/ }));
 
     expect(document.querySelector(".home-screen")).toBeInTheDocument();
+    expect(document.querySelector(".lunch-rush-screen")).not.toBeInTheDocument();
     expect(document.querySelector(".game-screen")).not.toBeInTheDocument();
     expect(document.querySelector(".mission-overlay")).not.toBeInTheDocument();
   });

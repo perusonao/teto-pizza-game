@@ -14,10 +14,11 @@ describe("appNavigation (Issue #1038)", () => {
     expect(isHomeTab("SHOP")).toBe(true);
     expect(isHomeTab("SETTINGS")).toBe(true);
     expect(isHomeTab("ORDER_BOARD")).toBe(false);
+    expect(isHomeTab("LUNCH_RUSH")).toBe(false);
     expect(isHomeTab("GAME")).toBe(false);
   });
 
-  it("round-trips history state with order highlight and return target", () => {
+  it("round-trips history state with order highlight, return target, and LUNCH_RUSH screen", () => {
     const built = buildHistoryState(3, 2, {
       screen: "SHOP",
       overlay: null,
@@ -25,6 +26,9 @@ describe("appNavigation (Issue #1038)", () => {
       shopReturn: { kind: "ORDER_BOARD" },
     });
     expect(parseHistoryState(built)).toEqual(built);
+
+    const lunch = buildHistoryState(4, 0, { screen: "LUNCH_RUSH", overlay: null });
+    expect(parseHistoryState(lunch)).toEqual(lunch);
   });
 
   it("rejects malformed or foreign history.state payloads safely", () => {

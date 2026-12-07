@@ -9,7 +9,7 @@
 
 export type HomeTab = "HOME" | "CHANGELOG" | "SHOP" | "SETTINGS";
 
-export type AppScreen = HomeTab | "PIZZA_SELECT" | "GAME" | "DINNER" | "ORDER_BOARD";
+export type AppScreen = HomeTab | "PIZZA_SELECT" | "GAME" | "DINNER" | "ORDER_BOARD" | "LUNCH_RUSH";
 
 export type GlobalOverlay = "DEX" | "SHOP" | "INVENTORY" | "SETTINGS" | "CHANGELOG" | "RANKING" | null;
 
@@ -21,7 +21,6 @@ export type ShopReturnTarget =
 export interface NavSnapshot {
   screen: AppScreen;
   overlay: GlobalOverlay;
-  lunchIntro?: boolean;
   shopHighlightIds?: readonly string[];
   shopReturn?: ShopReturnTarget | null;
 }
@@ -42,6 +41,7 @@ const VALID_SCREENS: ReadonlySet<string> = new Set<AppScreen>([
   "GAME",
   "DINNER",
   "ORDER_BOARD",
+  "LUNCH_RUSH",
 ]);
 
 const VALID_OVERLAYS: ReadonlySet<string> = new Set<Exclude<GlobalOverlay, null>>([
@@ -69,7 +69,6 @@ export function buildHistoryState(
     snapshot: {
       screen: snapshot.screen,
       overlay: snapshot.overlay,
-      ...(snapshot.lunchIntro ? { lunchIntro: true } : {}),
       ...(snapshot.shopHighlightIds && snapshot.shopHighlightIds.length > 0
         ? { shopHighlightIds: [...snapshot.shopHighlightIds] }
         : {}),
@@ -127,7 +126,6 @@ export function parseHistoryState(raw: unknown): TetoHistoryState | null {
     snapshot: {
       screen: snapObj.screen as AppScreen,
       overlay,
-      ...(snapObj.lunchIntro === true ? { lunchIntro: true } : {}),
       ...(shopHighlightIds.length > 0 ? { shopHighlightIds } : {}),
       ...(shopReturn ? { shopReturn } : {}),
     },
@@ -149,7 +147,6 @@ export function shopBackLabelFor(target: ShopReturnTarget | null): string | null
 export function snapshotsEqual(a: NavSnapshot, b: NavSnapshot): boolean {
   if (a.screen !== b.screen) return false;
   if (a.overlay !== b.overlay) return false;
-  if (Boolean(a.lunchIntro) !== Boolean(b.lunchIntro)) return false;
   const aIds = a.shopHighlightIds ?? [];
   const bIds = b.shopHighlightIds ?? [];
   if (aIds.length !== bIds.length || aIds.some((id, i) => id !== bIds[i])) return false;

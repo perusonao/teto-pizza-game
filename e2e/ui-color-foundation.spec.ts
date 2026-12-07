@@ -111,8 +111,11 @@ for (const screen of screens) {
 test("Lunch Rush uses the yellow action color", async ({ page }) => {
   await open(page);
   await page.getByRole("button", { name: /ランチラッシュ/ }).click();
-  await expect(page.locator(".mission-overlay__panel")).toBeVisible();
-  if (!before) await expect.poll(() => css(page.locator(".mission-overlay__panel"), "border-top-color")).toBe("rgb(255, 214, 107)");
+  await expect(page.locator(".lunch-rush-screen")).toBeVisible();
+  if (!before) {
+    await expect.poll(() => css(page.locator(".lunch-rush-screen > .app-header"), "box-shadow")).toContain("rgb(255, 214, 107)");
+    await expect.poll(() => css(page.locator(".lunch-rush-screen__start"), "background-color")).toBe("rgb(255, 214, 107)");
+  }
   await capture(page, "06-lunch-rush-390x844");
 });
 

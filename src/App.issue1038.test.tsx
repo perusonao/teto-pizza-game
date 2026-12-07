@@ -108,7 +108,7 @@ describe("Issue #1038: bottom-tab screen transitions, order->shop return, and mo
     expect(document.querySelector('[data-testid="order-card"][data-recipe-id="funghi"]')).toHaveAttribute("data-readiness", "READY");
   });
 
-  it("remaining info modals (Dex & Lunch Rush intro) have × close button and close on backdrop tap + Escape", async () => {
+  it("remaining info modals (Dex) have × close button and close on backdrop tap + Escape, while Lunch Rush transitions to a dedicated screen", async () => {
     seedShopSave();
     const user = userEvent.setup();
     render(<App />);
@@ -128,13 +128,13 @@ describe("Issue #1038: bottom-tab screen transitions, order->shop return, and mo
     await user.keyboard("{Escape}");
     expect(document.querySelector(".dex-overlay")).toBeNull();
 
-    // Lunch Rush intro: × button + backdrop tap closes back to HOME
+    // Issue #1070: Lunch Rush transitions to its own dedicated screen (no modal, no underlying GameScreen)
     await user.click(screen.getByRole("button", { name: /ランチラッシュ/ }));
-    const lunchBackdrop = screen.getByTestId("lunch-rush-intro-overlay");
-    expect(lunchBackdrop).toHaveAttribute("data-modal-kind", "info");
-    expect(lunchBackdrop.querySelector('[data-modal-close="x"]')).toBeInTheDocument();
-    fireEvent.click(lunchBackdrop);
-    expect(screen.queryByTestId("lunch-rush-intro-overlay")).toBeNull();
+    expect(screen.getByTestId("lunch-rush-screen")).toBeInTheDocument();
+    expect(document.querySelector(".mission-overlay")).toBeNull();
+    expect(document.querySelector(".game-screen")).toBeNull();
+    await user.click(screen.getByRole("button", { name: /ホーム/ }));
+    expect(screen.queryByTestId("lunch-rush-screen")).toBeNull();
     expect(document.querySelector(".home-screen")).toBeInTheDocument();
   });
 

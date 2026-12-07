@@ -133,11 +133,12 @@ test.describe("Progression 2.0 Phase 3-3 onboarding (Issue #198)", () => {
     await expect(page.getByRole("button", { name: /ランチラッシュ/ })).toBeEnabled();
 
     await page.getByRole("button", { name: /ランチラッシュ/ }).click();
-    await expect(page.locator(".mission-overlay")).toBeVisible();
-    await page.locator(".mission-overlay__close").click(); // Lunch Rush intro's own "閉じる"
-    // Issue #971: closing the intro exits Mission and returns directly to HOME without exposing
+    await expect(page.getByTestId("lunch-rush-screen")).toBeVisible();
+    await expect(page.locator(".game-screen")).toHaveCount(0);
+    await page.getByTestId("lunch-rush-screen").getByRole("button", { name: /ホーム/ }).click();
+    // Issue #1070: Lunch Rush uses a dedicated screen, returning directly to HOME without exposing
     // GAME's underlying ORDER screen.
-    await expect(page.locator(".mission-overlay")).toHaveCount(0);
+    await expect(page.getByTestId("lunch-rush-screen")).toHaveCount(0);
     await expect(page.locator(".home-screen")).toBeVisible();
 
     await page.getByRole("button", { name: "\u{1F355} ピザを作る" }).click();

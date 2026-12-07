@@ -31,7 +31,6 @@ import { researchBoardOf } from "../logic/discovery/researchBoard";
 import { RESEARCH_UX_COPY } from "../components/researchUxCopy";
 import { ResearchContextLine } from "../components/ResearchLabel";
 import { MissionHud } from "../components/MissionHud";
-import { MissionIntroOverlay } from "../components/MissionIntroOverlay";
 import { MissionServePanel } from "../components/MissionServePanel";
 import { MissionShortagePanel } from "../components/MissionShortagePanel";
 import { recipeStockShortage } from "../state/recipeDiscoveryState";
@@ -146,7 +145,7 @@ interface GameScreenProps {
   state: GameState;
   mission: MissionState;
   missionNow: number;
-  missionDurationSeconds: number;
+  missionDurationSeconds?: number;
   missionBestAtStartOfRun: number;
   activeCategory: IngredientCategory;
   selectedIngredientId: string | null;
@@ -250,7 +249,8 @@ interface GameScreenProps {
   onMissionSkipOrder: () => void;
   onMissionStart: () => void;
   onMissionExitToFree: () => void;
-  onMissionCloseIntro: () => void;
+  /** @deprecated Issue #1070 moved Lunch Rush intro to dedicated LunchRushScreen; kept optional for existing GameScreen test harnesses. */
+  onMissionCloseIntro?: () => void;
   /** Firebase Ranking 1.0 Phase 2A (Issue #87): opens WeeklyRankingOverlay, rendered at
    *  App.tsx's own top level (mirrors onOpenDex/onOpenShop) rather than inside GameScreen --
    *  see App.tsx's `isRankingOpen` state. */
@@ -325,7 +325,6 @@ export function GameScreen({
   state,
   mission,
   missionNow,
-  missionDurationSeconds,
   missionBestAtStartOfRun,
   activeCategory,
   selectedIngredientId,
@@ -379,7 +378,6 @@ export function GameScreen({
   onMissionSkipOrder,
   onMissionStart,
   onMissionExitToFree,
-  onMissionCloseIntro,
   onShowRanking,
   onReferencePopoverChange,
   onDispenseProgress,
@@ -1610,15 +1608,6 @@ export function GameScreen({
 
       {dinnerSession?.abandonRequested && dinnerPlaying && dinnerUi && (
         <DinnerAbandonDialog onContinue={dinnerUi.onContinue} onQuit={dinnerUi.onQuit} />
-      )}
-
-      {mission.mode === "INTRO" && (
-        <MissionIntroOverlay
-          durationSeconds={missionDurationSeconds}
-          onStart={onMissionStart}
-          onClose={onMissionCloseIntro}
-          onShowRanking={onShowRanking}
-        />
       )}
 
       {mission.mode === "RESULT" && (
