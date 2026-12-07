@@ -1,7 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import { completeDoughStep, tapDoughPercent } from "./gestures";
 import { base, HAND_ON_OWNED, SAVE_KEY } from "./support/familyTray";
-import { startTargetlessFreeCook } from "./support/startFreeCook";
+import { pickResearchTargetIfPrompted, startTargetlessFreeCook } from "./support/startFreeCook";
 import { reloadPage } from "./support/diag";
 
 /**
@@ -24,6 +24,7 @@ async function toTopping(page: Page, query: string, variant: "round" | "oval" | 
   await page.goto(`/${query}`);
   await page.waitForSelector(".app-frame");
   await startTargetlessFreeCook(page);
+  await pickResearchTargetIfPrompted(page);
   await page.waitForSelector(".pizza-stage");
   if (variant === "oval") await page.getByRole("radio", { name: "ほかの生地" }).click();
   if (variant === "square") {

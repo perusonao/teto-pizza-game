@@ -110,7 +110,7 @@ test.describe("Lunch Rush RESULT: attempt/success/failure/success-rate stats (Ph
  * names explicitly (task spec: rendered "under each ranking row's display name").
  */
 async function freshHome(page: Page) {
-  await page.goto();
+  await page.goto("/");
   await page.evaluate(() => localStorage.clear());
   await page.reload();
   await page.waitForSelector(".app-frame");

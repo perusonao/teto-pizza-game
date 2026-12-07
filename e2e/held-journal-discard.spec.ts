@@ -65,7 +65,7 @@ const confirmButton = (page: Page) => page.locator("[data-held-discard-confirm]"
 
 async function boot(page: Page, journal: object) {
   await seed(page, journal);
-  await page.goto();
+  await page.goto("/");
   await page.waitForSelector(".app-frame");
   await expect(held(page)).toBeVisible();
 }

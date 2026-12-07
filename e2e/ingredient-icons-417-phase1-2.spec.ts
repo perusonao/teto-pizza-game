@@ -3,7 +3,7 @@ import { test, expect, type Page } from "@playwright/test";
 import { INGREDIENTS } from "../src/data/ingredients";
 import { RECIPES } from "../src/data/recipes";
 import { completeDoughStep } from "./gestures";
-import { startTargetlessFreeCook } from "./support/startFreeCook";
+import { pickResearchTargetIfPrompted, startTargetlessFreeCook } from "./support/startFreeCook";
 
 const SAVE_KEY = "teto-pizza-save-v1";
 const TARGET = "margherita";
@@ -71,6 +71,7 @@ test.describe("Issue #417 Phase 1–2 pilot identification UI", () => {
   test("Cooking Tray, Hint and Notebook use the shared identification renderer", async ({ page }, testInfo) => {
     await open(page);
     await startTargetlessFreeCook(page);
+  await pickResearchTargetIfPrompted(page);
     await page.waitForSelector(".pizza-stage");
     await completeDoughStep(page);
     await page.locator(".prepare-bake-bar").getByRole("button", { name: /次へ/ }).click();
