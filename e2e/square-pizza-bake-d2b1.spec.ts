@@ -106,7 +106,11 @@ test.describe("D2-b1 square pan: bake overlays", () => {
     const without = await screenPixels(page, [...corners, ...outside]);
     await setOverlaysVisible(page, true);
 
-    corners.forEach((c, i) => expect(distance(withOverlays[i], without[i]), `corner ${c} is baked`).toBeGreaterThan(30));
+    // The message carries every corner's numbers (and the two RGB reads), so a failure on one engine shows the whole picture; the bound is unchanged.
+    const bakedBy = corners.map((_, i) => distance(withOverlays[i], without[i]));
+    corners.forEach((c, i) =>
+      expect(bakedBy[i], `corner ${c} is baked (all four corners: ${JSON.stringify(bakedBy)}; with ${JSON.stringify(withOverlays[i])}, without ${JSON.stringify(without[i])})`).toBeGreaterThan(30),
+    );
     outside.forEach((c, i) => expect(distance(withOverlays[corners.length + i], without[corners.length + i]), `${c} (off the pan) is untouched`).toBeLessThanOrEqual(6));
   });
 
