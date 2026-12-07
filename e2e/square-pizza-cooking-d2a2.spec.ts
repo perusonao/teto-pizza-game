@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { bakeToTarget, completeDoughStep, tapDoughPercent } from "./gestures";
-import { startLegacyMargherita as startFreshMargherita } from "./support/legacyProgression";
+import { startShopMargherita as startFreshMargherita } from "./support/shopMargherita";
 
 /**
  * Square-Pan Dough D2-a2 (#537, Epic #532): the square pan through every cooking step of the real game -- DOUGH -> SAUCE -> CHEESE -> TOPPING -> BAKE ->
@@ -35,6 +35,26 @@ async function expectedPan(page: Page) {
   return { x: d.x + (d.w * PAN.from) / 100, y: d.y + (d.h * PAN.from) / 100, w: (d.w * (PAN.to - PAN.from)) / 100, h: (d.h * (PAN.to - PAN.from)) / 100 };
 }
 
+/**
+ * What a clip-path says about the pan: the legacy sheet is clipped by `inset(6% ...)`; Dough 2.0 clips to the shaped dough's own outline
+ * (a polygon of percent points). Either way nothing may reach past the 6%..94% pan, and a polygon must reach the pan's four edges (the
+ * dough was spread to the corners), so a blur or an overlay cannot bleed outside the tray.
+ */
+function expectClipWithinPan(clip: string, where: string) {
+  if (clip.includes("inset(6%")) return;
+  expect(clip.startsWith("polygon("), `${where}: clip-path ${clip.slice(0, 60)}`).toBe(true);
+  const points = [...clip.matchAll(/(-?[\d.]+)%\s+(-?[\d.]+)%/g)].map((m) => [Number(m[1]), Number(m[2])] as const);
+  expect(points.length, where).toBeGreaterThan(8);
+  const xs = points.map((p) => p[0]);
+  const ys = points.map((p) => p[1]);
+  expect(Math.min(...xs, ...ys), `${where}: inside the pan`).toBeGreaterThanOrEqual(PAN.from - 0.01);
+  expect(Math.max(...xs, ...ys), `${where}: inside the pan`).toBeLessThanOrEqual(PAN.to + 0.01);
+  expect(Math.min(...xs), `${where}: reaches the left edge`).toBeLessThanOrEqual(PAN.from + 1);
+  expect(Math.max(...xs), `${where}: reaches the right edge`).toBeGreaterThanOrEqual(PAN.to - 1);
+  expect(Math.min(...ys), `${where}: reaches the top edge`).toBeLessThanOrEqual(PAN.from + 1);
+  expect(Math.max(...ys), `${where}: reaches the bottom edge`).toBeGreaterThanOrEqual(PAN.to - 1);
+}
+
 function expectRect(actual: { x: number; y: number; w: number; h: number }, expected: { x: number; y: number; w: number; h: number }, tolerance = 1.5) {
   for (const key of ["x", "y", "w", "h"] as const) expect(Math.abs(actual[key] - expected[key]), key).toBeLessThanOrEqual(tolerance);
 }
@@ -53,22 +73,31 @@ test.describe("D2-a2 square pan: DOUGH -> RESULT", () => {
   test("the pan stays one square at every step; sauce, cheese and toppings reach the corners and stop at the edge", async ({ page }) => {
     test.setTimeout(90_000);
     await startFreshMargherita(page, QUERY);
-    await page.waitForSelector('[data-testid="square-dough-layer"]');
+    await page.waitForSelector('[data-testid="dough2-canvas"]');
 
-    // DOUGH: the layer's pan is the 6%..94% square of the dough's border box (the box every later step measures against)
-    expectRect(await rectOf(page, ".square-dough-layer__pan"), await expectedPan(page));
+    // DOUGH (Dough 2.0, the shop model's step): the target frame is the pan's square, inside the 6%..94% pan of the dough's border box and
+    // centred in it (the box every later step measures against)
+    const doughPan = await expectedPan(page);
+    const frame = await rectOf(page, '[data-testid="dough2-target"] rect');
+    expect(frame.x).toBeGreaterThanOrEqual(doughPan.x - 1.5);
+    expect(frame.y).toBeGreaterThanOrEqual(doughPan.y - 1.5);
+    expect(frame.x + frame.w).toBeLessThanOrEqual(doughPan.x + doughPan.w + 1.5);
+    expect(frame.y + frame.h).toBeLessThanOrEqual(doughPan.y + doughPan.h + 1.5);
+    expect(Math.abs(frame.x + frame.w / 2 - (doughPan.x + doughPan.w / 2))).toBeLessThanOrEqual(1.5);
+    expect(Math.abs(frame.y + frame.h / 2 - (doughPan.y + doughPan.h / 2))).toBeLessThanOrEqual(1.5);
     await expect(page.locator(".pizza-dough-shape")).toHaveCount(0);
     await shot(page, "1-dough");
     await noScroll(page);
 
     // SAUCE
+    await completeDoughStep(page);
     await page.getByRole("button", { name: /次へ/ }).click();
     await page.getByRole("button", { name: /トマトソース/ }).click();
     await expect(page.locator(".pizza-dough")).toHaveClass(/pizza-dough--square-pan/);
     await expect(page.locator(".pizza-dough")).not.toHaveClass(/pizza-dough--has-shape-layer/);
     await expect(page.locator(".pizza-dough-shape")).toHaveCount(0); // no round dough under the tray
     expectRect(await rectOf(page, ".pizza-dough-square"), await rectOf(page, ".pizza-dough")); // the plate is the dough's box, clipped to the pan by CSS
-    expect(await page.locator(".pizza-dough-square").evaluate((el) => getComputedStyle(el).clipPath)).toContain("inset(6%");
+    expectClipWithinPan(await page.locator(".pizza-dough-square").evaluate((el) => getComputedStyle(el).clipPath), "plate");
     await expect(page.locator("svg.square-target-guide rect")).toHaveCount(1);
     await expect(page.locator(".sauce-target-guide")).toHaveCount(0);
     for (const [x, y] of [[9, 9], [91, 9], [91, 91], [9, 91]]) await tapDoughPercent(page, x, y);
@@ -80,7 +109,7 @@ test.describe("D2-a2 square pan: DOUGH -> RESULT", () => {
     expect(await alphaAt(page, 3, 3)).toBe(0); // nothing is drawn past the pan's edge
     expect(await alphaAt(page, 3, 50)).toBe(0);
     expect(await alphaAt(page, 97, 50)).toBe(0);
-    expect(await page.locator("canvas.pizza-sauce-heatmap.square-sauce-canvas").evaluate((el) => getComputedStyle(el).clipPath)).toContain("inset(6%"); // and the blur cannot bleed past it
+    expectClipWithinPan(await page.locator("canvas.pizza-sauce-heatmap.square-sauce-canvas").evaluate((el) => getComputedStyle(el).clipPath), "sauce canvas"); // and the blur cannot bleed past it
     await shot(page, "2-sauce");
     await noScroll(page);
 

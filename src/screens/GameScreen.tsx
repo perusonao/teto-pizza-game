@@ -559,17 +559,18 @@ export function GameScreen({
     sauceReadout: referenceModeEnabled && referencePizza !== null,
   });
 
-  // Issue #399 (Owner decision) + Issue #1053 (Android short visible height):
-  // Keep the family filter on its own row ABOVE the ingredient cards wherever the stage can spare it (iPhone standalone
-  // 390x844, Android fullscreen 360x800 / 360x740 / 412x732, and always in legacy progression which has no
-  // MenuDevTargetCard above the stage). In shop-model menu development on short visible heights (e.g. Android Chrome
-  // with address bar visible <= 700px, or when the 42px row would shrink the pizza below its cap), fold the filter into
-  // the inline utility row so the board stays the same size as the Order flow.
+  // Issue #399 (Owner decision) + Issue #1053 (Android short visible height) + Phase 5 Q11 F1 (Owner 2026-12-07, PR #1075 comment 7475930327):
+  // Keep the family filter on its own row ABOVE the ingredient cards. On a SHORT visible height (<= 700px: Safari with its toolbars,
+  // 390x664 / 360x640) the row is the compressed 28px one (App.css, `.game-screen--menu-development` in the short media query) and the
+  // stage's paddings are trimmed to pay for it, so the board stays at 271 / 247px (Layout Contract floor 269.06 / 245.06). On taller
+  // heights the row is above wherever the stage can spare 42px (390x844, Android fullscreen 360x800 / 360x740 / 412x732, and always
+  // in legacy progression, which has no MenuDevTargetCard above the stage); if it cannot, the filter folds into the inline utility
+  // row so the board stays the same size as the Order flow.
   const gameScreenRef = useRef<HTMLDivElement>(null);
   const hasMenuDevTarget = menuDevTarget !== null;
   const [menuDevFamilyFits, setMenuDevFamilyFits] = useState(() => {
     if (typeof window === "undefined" || typeof window.matchMedia !== "function") return true;
-    return !window.matchMedia(SHORT_HEIGHT_QUERY).matches;
+    return true; // above on a short height too (the compressed row); a taller height is measured below
   });
   useLayoutEffect(() => {
     if (state.phase !== "PREPARE" || !hasMenuDevTarget || !dockReserve.familyRow) return;
@@ -581,7 +582,7 @@ export function GameScreen({
     const measure = () => {
       const shortViewport = mq?.matches ?? false;
       if (shortViewport) {
-        setMenuDevFamilyFits(false);
+        setMenuDevFamilyFits(true);
         return;
       }
       const cs = getComputedStyle(stage);
