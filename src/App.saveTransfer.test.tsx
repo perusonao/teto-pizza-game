@@ -85,12 +85,12 @@ describe("export", () => {
 
   it("テキストをコピー puts the same export on the clipboard", async () => {
     const user = userEvent.setup();
-    const writeText = vi.fn(async () => undefined);
+    const writeText = vi.fn(async (_text: string) => undefined);
     Object.defineProperty(navigator, "clipboard", { value: { writeText }, configurable: true });
     render(<App />);
     const section = await openTransfer(user);
     await user.click(within(section).getByRole("button", { name: "テキストをコピー" }));
-    expect(JSON.parse(writeText.mock.calls[0][0] as string).save).toEqual(JSON.parse(window.localStorage.getItem(SAVE_STORAGE_KEY)!));
+    expect(JSON.parse(writeText.mock.calls[0][0]).save).toEqual(JSON.parse(window.localStorage.getItem(SAVE_STORAGE_KEY)!));
     expect(within(section).getByTestId("save-export-status")).toHaveTextContent("コピーしました");
   });
 });
