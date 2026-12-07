@@ -198,3 +198,29 @@ Saved under `docs/reports/screenshots/topping-visuals-2/cycle19-aussie/`:
    - License: [CC BY 2.0 Generic](https://creativecommons.org/licenses/by/2.0/)
    - Stored resolution: 960×1446 JPEG (Wikimedia thumbnail of original 1328×2000)
 
+## Cycle 20: ブラジリアン・カラブレーザ (`brazilian-calabresa`)
+
+Saved under `docs/reports/screenshots/topping-visuals-2/cycle20-brazilian/`:
+
+1. **`real-brazilian-calabresa-casteloes.jpg`**
+   - Subject: Traditional São Paulo Paulista-style Pizza de Calabresa (no cheese) from Cantina Pizzaria Castelões (Brás, São Paulo/SP), topped with rich red tomato sauce, thick browned slices of smoked calabresa sausage, and dried oregano. Used as the primary real-world no-cheese red-sauce-plus-calabresa color, contrast, and browning reference for `brazilian-calabresa`.
+   - Source: [Wikimedia Commons — File:Pizza de calabresa (5465192982).jpg](https://commons.wikimedia.org/wiki/File:Pizza_de_calabresa_%285465192982%29.jpg)
+   - Author: Monica Kaneko (São Paulo, Brasil)
+   - License: [CC BY-SA 2.0 Generic](https://creativecommons.org/licenses/by-sa/2.0/)
+   - Stored resolution: 960×638 JPEG (Wikimedia thumbnail of original 1504×1000)
+
+2. **`real-brazilian-calabresa-whole.jpg`**
+   - Subject: Whole round Brazilian pizza from Rio de Janeiro (half calabresa with sliced smoked calabresa sausage rounds and generous dried oregano scatter). Used as the real-world Brazilian calabresa sausage round proportion, cut-face texture (deep cured red-brown meat with pale fat flecks and darker roasted rim), and oregano flake distribution reference.
+   - Source: [Wikimedia Commons — File:Pizza calabresa com catupiry e napolitana, borda recheada (Rio de Janeiro).jpg](https://commons.wikimedia.org/wiki/File:Pizza_calabresa_com_catupiry_e_napolitana%2C_borda_recheada_%28Rio_de_Janeiro%29.jpg)
+   - Author: Avelludo
+   - License: [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)
+   - Stored resolution: 960×856 JPEG (Wikimedia thumbnail of original 1590×1418)
+
+3. **`real-sausage-onion-olive-overhead.jpg`**
+   - Subject: Overhead whole baked pizza on red tomato sauce with sliced cured sausage rounds, thin white-to-translucent onion strips, and sliced black olive rings with clear open centers. Used as the primary top-down relative scale and contrast reference among sausage slices, onion slices, black olive rings, and red tomato sauce.
+   - Source: [Wikimedia Commons — File:Onions, olives, pepperoni, provolone, romano, and parmesan (4537842649).jpg](https://commons.wikimedia.org/wiki/File:Onions%2C_olives%2C_pepperoni%2C_provolone%2C_romano%2C_and_parmesan_%284537842649%29.jpg)
+   - Author: jeffreyw
+   - License: [CC BY 2.0 Generic](https://creativecommons.org/licenses/by/2.0/)
+   - Stored resolution: 960×638 JPEG (Wikimedia thumbnail of original 2048×1360)
+
+
