@@ -1,5 +1,4 @@
 import { test, expect, type Page } from "@playwright/test";
-import { LEGACY_PROGRESSION_QUERY } from "./support/legacyProgression";
 import { bakeToTarget, completeDoughStep, cutThreeLines, paintSauceRing, tapDoughPercent } from "./gestures";
 
 /**
@@ -70,12 +69,6 @@ async function boardSnapshot(page: Page) {
 }
 
 test.describe("注文ボード (shop model)", () => {
-  test("legacy: 「注文を受ける」 は無く、ボードも出ない", async ({ page }) => {
-    await open(page, LEGACY_PROGRESSION_QUERY, SAVE);
-    await expect(page.getByRole("button", { name: /注文を受ける/ })).toHaveCount(0);
-    await expect(page.getByTestId("order-board")).toHaveCount(0);
-  });
-
   test("a new save keeps the margherita guidance (no board for the first order)", async ({ page }) => {
     await open(page, "?progression=shop", null);
     await page.getByRole("button", { name: /注文を受ける/ }).click();

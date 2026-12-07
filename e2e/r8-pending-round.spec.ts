@@ -1,4 +1,3 @@
-import { legacyProgressionUrl } from "./support/legacyProgression";
 import { startBoardOrder } from "./support/orderBoard";
 import { mkdirSync } from "node:fs";
 import { expect, test, type Page } from "@playwright/test";
@@ -12,7 +11,7 @@ import {
   tapDoughPercent,
 } from "./gestures";
 import { SAVE_KEY } from "./support/familyTray";
-import { startTargetlessFreeCook } from "./support/startFreeCook";
+import { pickResearchTargetIfPrompted, startTargetlessFreeCook } from "./support/startFreeCook";
 
 /**
  * Save R8 (Issue #617, J-B): consumption and registration are saved together or not at all. Real browser, 390x844 (and 360x800 via
@@ -25,6 +24,12 @@ import { startTargetlessFreeCook } from "./support/startFreeCook";
  *   - A save that cannot take the bake (quota) stops the round at BAKE, says so, and a retry after space is freed goes through.
  *
  * HV_OUT_DIR (unset in CI) gets screenshots.
+ *
+ * Phase 5 (Q11 wave 2, E0; Issue #901, approval comment 7459172723): the shop model is the only model. Guided rounds start from the
+ * order board (「注文を受ける」), so their journal is shop-origin; the legacy page is gone. The one thing that needs a legacy-origin
+ * journal -- the K4 case (a legacy-origin round is held on the shop page, kept untouched, then discarded; §7-A A5) -- gets it as a
+ * FIXTURE in storage: a real shop journal whose `originMode` is rewritten to "legacy" before the page loads. The shop-origin
+ * settlement-once checks (settle on a reload, keep the record, confirm) are kept, now on the shop page only.
  */
 const OUT = process.env.HV_OUT_DIR;
 async function shot(page: Page, name: string, project: string) {
@@ -36,7 +41,7 @@ async function shot(page: Page, name: string, project: string) {
 const MARGHERITA_BAKE = { start: 60, end: 80 };
 const FREE_BAKE = { start: 58, end: 78 }; // FREE_COOK_BAKE_TARGET (src/data/freeCook.ts)
 
-const guidedSave = () => ({
+const baseSave = () => ({
   schemaVersion: 2,
   dex: [{ recipeId: "margherita", discovered: true, bestScore: 60, bestStars: 1, timesMade: 1 }],
   pitzBalance: 100,
@@ -46,7 +51,13 @@ const guidedSave = () => ({
   starterGrantClaimedRecipeIds: [] as string[],
 });
 
-const freeSave = () => ({ ...guidedSave(), dex: [] as unknown[], pitzBalance: 0 });
+/** The shop progress the guided saves carry: margherita served (so 「注文を受ける」 opens the board), two recipes waiting for the menu. */
+const SHOP_PROGRESS = {
+  reputation: 39, grantedMenuRecipeIds: [], awaitingMenuRecipeIds: ["meat-lovers", "funghi"], menuEntryPaidRecipeIds: ["funghi"],
+};
+const guidedSave = () => ({ ...baseSave(), shopProgress: SHOP_PROGRESS });
+
+const freeSave = () => ({ ...baseSave(), dex: [] as unknown[], pitzBalance: 0 });
 
 async function seed(page: Page, save: object) {
   await page.goto("icons/icon-16.png");
@@ -60,13 +71,13 @@ async function seed(page: Page, save: object) {
 const readSave = (page: Page) =>
   page.evaluate((k) => JSON.parse(localStorage.getItem(k) ?? "null") as Record<string, any> | null, SAVE_KEY);
 
+/** Margherita's order from the board (the save has served it, so the order entry opens the board). Lands at PREPARE. */
 async function startGuidedMargherita(page: Page) {
   await seed(page, guidedSave());
-  await page.goto(legacyProgressionUrl());
+  await page.goto("/");
   await page.waitForSelector(".app-frame");
-  await page.getByRole("button", { name: /ピザを作る/ }).click();
-  await page.getByRole("button", { name: /マルゲリータ、/ }).click();
-  await page.getByRole("button", { name: /このピザを作る/ }).click();
+  await page.getByRole("button", { name: /注文を受ける/ }).click();
+  await startBoardOrder(page);
 }
 
 async function prepareGuidedMargherita(page: Page) {
@@ -104,7 +115,7 @@ test("Guided CUT: a reload in the middle of CUT registers the baked pizza once, 
   // The bake wrote the journal (and nothing is registered yet): that is what a reload will complete.
   const mid = await readSave(page);
   expect(mid?.pendingRound?.status).toBe("pending");
-  expect(mid?.pendingRound?.originMode).toBe("legacy");
+  expect(mid?.pendingRound?.originMode).toBe("shop");
   expect(mid?.dex.find((e: any) => e.recipeId === "margherita").timesMade).toBe(1);
   await shot(page, "r8-01-cut-in-progress", info.project.name);
 
@@ -133,76 +144,49 @@ test("Guided CUT: a reload in the middle of CUT registers the baked pizza once, 
   await shot(page, "r8-03-home-after-confirm", info.project.name);
 });
 
-// Phase 5 PR-2a (Owner K4 = (b)): legacy → shop no longer settles; it is held and discarded (the test after this loop).
-for (const [origin, destination] of [["shop", "legacy"]] as const) {
-  test(`Guided CUT: ${origin} → ${destination} settles using the origin and preserves it on the return trip`, async ({ page }, info) => {
-    test.setTimeout(90_000);
-    const shopProgress = {
-      reputation: 39, grantedMenuRecipeIds: [], awaitingMenuRecipeIds: ["meat-lovers", "funghi"], menuEntryPaidRecipeIds: ["funghi"],
-    };
-    await seed(page, { ...guidedSave(), shopProgress });
-    const open = async (mode: string) => {
-      await page.goto("about:blank");
-      await page.goto(`./?progression=${mode}`);
-    };
-    await open(origin);
-    if (origin === "shop") {
-      // 注文ボード: the save has served margherita, so the order entry opens the board.
-      await page.getByRole("button", { name: /注文を受ける/ }).click();
-      await startBoardOrder(page);
-    } else {
-      await page.getByRole("button", { name: /ピザを作る/ }).click();
-      await page.getByRole("button", { name: /マルゲリータ、/ }).click();
-      await page.getByRole("button", { name: /このピザを作る/ }).click();
-    }
-    await prepareGuidedMargherita(page);
-    await bakeToTarget(page, MARGHERITA_BAKE);
-    await expect(page.getByRole("button", { name: /切り終わる/ })).toBeVisible();
-    const pending = await readSave(page);
-    expect(pending?.pendingRound).toMatchObject({ status: "pending", originMode: origin });
-    await shot(page, `r8-${origin}-to-${destination}-pending`, info.project.name);
+test("Guided CUT: a shop-origin round settles once on the reload, keeps the settled record on the return trip and is confirmed once", async ({ page }, info) => {
+  test.setTimeout(90_000);
+  await guidedToCut(page);
+  const pending = await readSave(page);
+  expect(pending?.pendingRound).toMatchObject({ status: "pending", originMode: "shop" });
+  await shot(page, "r8-shop-pending", info.project.name);
 
-    await open(destination);
-    await expect(notice(page)).toBeVisible();
-    await expect.poll(async () => (await readSave(page))?.pendingRound?.status).toBe("settled");
-    const settled = await readSave(page);
-    expect(settled?.pendingRound).toMatchObject({ originMode: origin, settled: { outcome: "REGISTERED", recipeId: "margherita" } });
-    expect(settled?.dex.find((entry: { recipeId: string }) => entry.recipeId === "margherita").timesMade).toBe(2);
-    expect(settled?.inventory).toEqual(pending?.inventory);
-    if (origin === "legacy") {
-      await expect(page.getByTestId("home-reputation")).toContainText("評判 39");
-      expect(settled?.shopProgress).toEqual(shopProgress);
-    } else {
-      await expect(page.getByTestId("home-reputation")).toHaveCount(0);
-      expect(settled?.shopProgress.reputation).toBeGreaterThan(42);
-      expect(settled?.shopProgress.menuEntryPaidRecipeIds).toEqual(["funghi", "meat-lovers"]);
-    }
-    await shot(page, `r8-${origin}-to-${destination}-settled`, info.project.name);
+  await page.goto("about:blank");
+  await page.goto("./");
+  await expect(notice(page)).toBeVisible();
+  await expect.poll(async () => (await readSave(page))?.pendingRound?.status).toBe("settled");
+  const settled = await readSave(page);
+  expect(settled?.pendingRound).toMatchObject({ originMode: "shop", settled: { outcome: "REGISTERED", recipeId: "margherita" } });
+  expect(settled?.dex.find((entry: { recipeId: string }) => entry.recipeId === "margherita").timesMade).toBe(2);
+  expect(settled?.inventory).toEqual(pending?.inventory);
+  expect(settled?.shopProgress.reputation).toBeGreaterThan(42);
+  expect(settled?.shopProgress.menuEntryPaidRecipeIds).toEqual(["funghi", "meat-lovers"]);
+  await expect(page.getByTestId("home-reputation")).toContainText(`評判 ${settled?.shopProgress.reputation}`);
+  await shot(page, "r8-shop-settled", info.project.name);
 
-    await open(origin);
-    await expect(notice(page)).toBeVisible();
-    expect(await readSave(page)).toMatchObject({ dex: settled?.dex, shopProgress: settled?.shopProgress, pitzBalance: settled?.pitzBalance });
-    await notice(page).getByRole("button", { name: "確認した" }).click();
-    await expect(notice(page)).toHaveCount(0);
-    await expect.poll(async () => (await readSave(page))?.pendingRound).toBeUndefined();
-    if (origin === "shop") await expect(page.getByTestId("home-reputation")).toContainText(`評判 ${settled?.shopProgress.reputation}`);
-  });
-}
+  // The return trip (another load): the settled record is shown again and nothing is settled a second time.
+  await page.goto("about:blank");
+  await page.goto("./");
+  await expect(notice(page)).toBeVisible();
+  expect(await readSave(page)).toMatchObject({ dex: settled?.dex, shopProgress: settled?.shopProgress, pitzBalance: settled?.pitzBalance });
+  await notice(page).getByRole("button", { name: "確認した" }).click();
+  await expect(notice(page)).toHaveCount(0);
+  await expect.poll(async () => (await readSave(page))?.pendingRound).toBeUndefined();
+  await expect(page.getByTestId("home-reputation")).toContainText(`評判 ${settled?.shopProgress.reputation}`);
+});
 
 test("Guided CUT (K4): a legacy-origin round is held on the shop page, kept untouched, then discarded", async ({ page }, info) => {
   test.setTimeout(90_000);
-  const shopProgress = {
-    reputation: 39, grantedMenuRecipeIds: [], awaitingMenuRecipeIds: ["meat-lovers", "funghi"], menuEntryPaidRecipeIds: ["funghi"],
-  };
-  await seed(page, { ...guidedSave(), shopProgress });
+  const shopProgress = SHOP_PROGRESS;
+  await guidedToCut(page);
+  // The legacy-origin journal is a fixture: the real pending journal of this round, rewritten to the origin a legacy-model page wrote.
   await page.goto("about:blank");
-  await page.goto("./?progression=legacy");
-  await page.getByRole("button", { name: /ピザを作る/ }).click();
-  await page.getByRole("button", { name: /マルゲリータ、/ }).click();
-  await page.getByRole("button", { name: /このピザを作る/ }).click();
-  await prepareGuidedMargherita(page);
-  await bakeToTarget(page, MARGHERITA_BAKE);
-  await expect(page.getByRole("button", { name: /切り終わる/ })).toBeVisible();
+  await page.goto("icons/icon-16.png");
+  await page.evaluate((key) => {
+    const save = JSON.parse(localStorage.getItem(key)!);
+    save.pendingRound = { ...save.pendingRound, originMode: "legacy" };
+    localStorage.setItem(key, JSON.stringify(save));
+  }, SAVE_KEY);
   const pending = await readSave(page);
   expect(pending?.pendingRound).toMatchObject({ status: "pending", originMode: "legacy" });
 
@@ -268,9 +252,10 @@ test("Guided CUT: confirming the cut registers and removes the journal in one go
 
 async function bootFreeFinish(page: Page, save: object) {
   await seed(page, save);
-  await page.goto(legacyProgressionUrl("/?freeFinish=on"));
+  await page.goto("/?freeFinish=on");
   await page.waitForSelector(".app-frame");
   await startTargetlessFreeCook(page);
+  await pickResearchTargetIfPrompted(page);
   await page.waitForSelector(".pizza-stage");
 }
 
@@ -303,7 +288,7 @@ test("Free Cooking FINISH: a reload in FINISH registers the previous pizza, the 
   expect(mid?.dex).toEqual([]);
   await shot(page, "r8-05-free-finish-before-reload", info.project.name);
 
-  await page.goto(legacyProgressionUrl()); // the reload without ?freeFinish=on: completing the journal does not depend on the gate
+  await page.goto("/"); // the reload without ?freeFinish=on: completing the journal does not depend on the gate
   await page.waitForSelector(".app-frame");
   await expect(notice(page)).toBeVisible();
   await expect(notice(page)).toContainText("マルゲリータ");
@@ -369,7 +354,7 @@ test("a save that cannot take the bake stops the round at BAKE, says why, and a 
 test("a journal this build cannot act on is kept untouched and the notice explains how to recover", async ({ page }, info) => {
   const future = { v: 3, id: "from-a-newer-build", status: "pending", anything: { new: "shape" } };
   await seed(page, { ...guidedSave(), pendingRound: future });
-  await page.goto(legacyProgressionUrl());
+  await page.goto("/");
   await page.waitForSelector(".app-frame");
   const held = page.locator('[data-round-notice="held"]');
   await expect(held).toBeVisible();
@@ -378,6 +363,6 @@ test("a journal this build cannot act on is kept untouched and the notice explai
   expect((await readSave(page))?.pendingRound).toEqual(future);
   await shot(page, "r8-08-held-journal-notice", info.project.name);
   // playing on does not touch it
-  await page.getByRole("button", { name: /ピザを作る/ }).click();
+  await page.getByRole("button", { name: /注文を受ける/ }).click();
   expect((await readSave(page))?.pendingRound).toEqual(future);
 });

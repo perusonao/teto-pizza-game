@@ -1,4 +1,3 @@
-import { LEGACY_PROGRESSION_QUERY } from "./support/legacyProgression";
 import { startBoardOrder } from "./support/orderBoard";
 import { legacyStartupSave } from "./support/legacyStartupSave";
 import { test, expect, type Page } from "@playwright/test";
@@ -55,13 +54,6 @@ async function savedShop(page: Page): Promise<{ reputation: number } | undefined
 }
 
 test.describe("B案 Phase 2a: service orders (shop model)", () => {
-  test("legacy: HOME is unchanged -- no reputation line, 「ピザを作る」 leads", async ({ page }) => {
-    await open(page, LEGACY_PROGRESSION_QUERY, null);
-    await expect(page.getByTestId("home-reputation")).toHaveCount(0);
-    await expect(page.getByRole("button", { name: /注文を受ける/ })).toHaveCount(0);
-    await expect(page.getByRole("button", { name: /ピザを作る/ })).toBeVisible();
-  });
-
   test("a legacy save opens in shop at reputation zero with the shared progress and order entry", async ({ page }) => {
     await open(page, "?progression=shop", legacyStartupSave);
     await expect(page.getByTestId("home-reputation")).toContainText("評判 0");

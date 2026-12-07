@@ -1,4 +1,3 @@
-import { LEGACY_PROGRESSION_QUERY } from "./support/legacyProgression";
 import { startBoardOrder } from "./support/orderBoard";
 import { mkdirSync } from "node:fs";
 import { test, expect, type Page } from "@playwright/test";
@@ -263,15 +262,5 @@ test.describe("B案 Phase 3b: a recipe waits for its stage (shop model)", () => 
     await page.getByTestId("result-reputation").scrollIntoViewIfNeeded();
     await capture(page, "07-result-stage4-split");
     await hold(page, 3500);
-  });
-
-  test("legacy: the same pizza is a discovery, as before", async ({ page }) => {
-    await open(page, LEGACY_PROGRESSION_QUERY, save(0));
-    await cookMeatLoversFreely(page);
-    await expect(page.locator(".result-panel--discovery")).toContainText("ミートラヴァーズ");
-    await expect(page.getByTestId("result-identified")).toHaveCount(0);
-    await expect(page.getByTestId("result-reputation")).toHaveCount(0);
-    await capture(page, "06-result-legacy");
-    await hold(page, 3000);
   });
 });

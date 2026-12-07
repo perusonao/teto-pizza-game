@@ -1,4 +1,3 @@
-import { LEGACY_PROGRESSION_QUERY } from "./support/legacyProgression";
 import { startBoardOrder } from "./support/orderBoard";
 import { mkdirSync } from "node:fs";
 import { test, expect, type Page } from "@playwright/test";
@@ -239,17 +238,5 @@ test.describe("B案 Phase 3c: research points (shop model)", () => {
     await line.scrollIntoViewIfNeeded();
     await capture(page, "07-lower-stage-match");
     await hold(page, 3000);
-  });
-
-  test("legacy: no research points anywhere, and the save gains no shopProgress", async ({ page }) => {
-    const { shopProgress: _drop, ...legacySave } = save();
-    await open(page, LEGACY_PROGRESSION_QUERY, legacySave);
-    await expect(pill(page)).toHaveCount(0);
-    await capture(page, "05-home-legacy");
-    await cookMeatLoversFreely(page);
-    await expect(page.locator(".result-panel--discovery")).toContainText("ミートラヴァーズ");
-    await expect(page.getByTestId("result-research-points")).toHaveCount(0);
-    expect(await saved(page)).not.toHaveProperty("shopProgress");
-    await capture(page, "06-result-legacy");
   });
 });

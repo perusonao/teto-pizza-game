@@ -1,4 +1,3 @@
-import { LEGACY_PROGRESSION_QUERY } from "./support/legacyProgression";
 import { mkdirSync } from "node:fs";
 import { test, expect, type Page } from "@playwright/test";
 import { completeDoughStep } from "./gestures";
@@ -170,17 +169,5 @@ test.describe("B案 Phase 3d: research point hints (shop model)", () => {
       expect((await saved(page)).shopProgress.researchPointsSpent ?? 0).toBe(0);
     }
     await capture(page, "06-hint-sheet-short");
-  });
-
-  test("legacy: the hint sheet is the Pitz ladder, unchanged", async ({ page }) => {
-    const { shopProgress: _drop, ...legacySave } = save();
-    await open(page, LEGACY_PROGRESSION_QUERY, legacySave);
-    await startTrialWithHintSheet(page);
-    await expect(page.getByTestId("shop-hint-board")).toHaveCount(0);
-    await expect(page.locator(".hint-sheet")).toContainText("Pitz");
-    await capture(page, "07-hint-sheet-legacy");
-    await closeSheet(page);
-    await expect(page.getByTestId("shop-hint-strip")).toHaveCount(0);
-    expect(await saved(page)).not.toHaveProperty("shopProgress");
   });
 });
