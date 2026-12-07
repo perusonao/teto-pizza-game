@@ -1,6 +1,4 @@
-import { legacyProgressionUrl } from "./support/legacyProgression";
 import { test, expect } from "@playwright/test";
-import { CATALOG_COUNTS } from "../src/logic/catalog/testSupport/catalogDerived";
 
 /**
  * Discovery Hint 3.0 (Issue #238), H3-2: the Selectable Hint fact ledger in a real browser. A save
@@ -8,6 +6,10 @@ import { CATALOG_COUNTS } from "../src/logic/catalog/testSupport/catalogDerived"
  * to the legacy `discoveryHintPurchases` is loaded by this build. The real mount-time write (the
  * Discovery Ladder unlocking `egg` for the seeded margherita discovery) must carry both ledgers
  * through unchanged, across a reload. Nothing in the UI reads the new ledger yet (H3-3).
+ *
+ * Phase 5 (Q11 wave 2, E1; Issue #901 comments 7456344846 / 7459203762 K7): kept as the §7-A A3 check -- old purchase records
+ * (`discoveryHintPurchases`, `discoveryHintFacts`) are still read and carried by the shop model. It opens the shop page, whose
+ * HOME says N/60 (menu count) instead of the legacy Dex pill.
  */
 
 const FACTS = {
@@ -26,6 +28,7 @@ const SAVE = {
   unlockedForShopIngredientIds: [],
   discoveryHintPurchases: { napoletana: 2, "future-unknown-recipe": 1 },
   discoveryHintFacts: FACTS,
+  shopProgress: { reputation: 0, grantedMenuRecipeIds: [] },
 };
 
 test("the fact ledger and the legacy ledger survive a real mount write and a reload; nothing pollutes", async ({ page }) => {
@@ -36,9 +39,9 @@ test("the fact ledger and the legacy ledger survive a real mount write and a rel
     localStorage.setItem("teto-pizza-save-v1", raw.replace('"discoveryHintFacts":{', '"discoveryHintFacts":{"__proto__":["ing:egg"],'));
   }, JSON.stringify(SAVE));
 
-  await page.goto(legacyProgressionUrl());
+  await page.goto("/");
   await page.waitForSelector(".app-frame");
-  await expect(page.locator(".app-header__dex-pill")).toHaveText(new RegExp(`1/${CATALOG_COUNTS.recipes}`));
+  await expect(page.locator(".home-status__menu-count")).toHaveText(/\/60/);
 
   const readSave = () => page.evaluate(() => JSON.parse(localStorage.getItem("teto-pizza-save-v1") ?? "null"));
   await expect.poll(async () => (await readSave()).unlockedForShopIngredientIds).toContain("egg");
@@ -52,7 +55,7 @@ test("the fact ledger and the legacy ledger survive a real mount write and a rel
 
   await page.reload();
   await page.waitForSelector(".app-frame");
-  await expect(page.locator(".app-header__dex-pill")).toHaveText(new RegExp(`1/${CATALOG_COUNTS.recipes}`));
+  await expect(page.locator(".home-status__menu-count")).toHaveText(/\/60/);
   const reloaded = await readSave();
   expect(reloaded.discoveryHintFacts).toEqual(FACTS);
   expect(reloaded.discoveryHintPurchases).toEqual(SAVE.discoveryHintPurchases);
