@@ -12271,3 +12271,73 @@ p.hint-sheet__step {
 }
 
 
+
+/* Phase 5 Q11 F1 (Owner 2026-12-07, PR #1075 comment 7475930327): on a SHORT visible height (390x664 / 360x640) the shop's menu-development
+   cooking screen keeps the family filter ABOVE the cards, like the tall screens, without taking the board below the Layout Contract floor
+   (269.06 / 245.06): the board is 271 / 247. What is spent and what pays for it (the row is 42 -> 28, so the dock takes +24 instead of +42):
+     family row        28 + 10 gap + 4 above the pager  ->  20 + 4 gap + 4 above the pager   (`--family-h` 42 -> 28; pill 28 -> 20)
+     panel overhead    2 padding + 4 section margin     ->  0 + 2                             (`--panel-overhead` 6 -> 2)
+     dock -> CTA bar   8px spacer                       ->  4px
+     stage padding     4 / 4                            ->  2 / 2   (the dough is an inscribed disc; the padding is transparent)
+     dev-target card   padding 5 / 5                    ->  3 / 3   (its 44px hint button is the floor: 54 -> 50)
+     CTA bar           padding 8 / 8                    ->  6 / 6   (the 54px CTA and the 44px buttons are unchanged)
+   The tab's TAP AREA stays 44px: the chip button is 44px tall in a scroller whose negative margin now gives back 12px per side (it was 8);
+   only the visible pill is 20px (`::before` inset 12px). Its lower 8px reach into the first card row (see family-layout-contract.spec.ts
+   for who wins that strip). Tall screens (> 700px) are not touched. */
+@media (max-height: 700px) {
+  .game-screen--menu-development .prepare-dock {
+    --family-h: 28px;
+    --panel-overhead: 2px;
+  }
+
+  .game-screen--menu-development .tray-family-row {
+    height: 20px;
+    margin-bottom: 4px;
+  }
+
+  .game-screen--menu-development .tray-family-chips {
+    margin-block: -12px;
+  }
+
+  .game-screen--menu-development .tray-family-chip::before {
+    inset: 12px 0;
+  }
+
+  .game-screen--menu-development .prepare-dock--family-above .ingredient-page-nav {
+    margin-top: 4px;
+  }
+
+  /* The pager's 44px target (28px body): with 4px gaps either side it would shrink to 9 + 28 + 4 = 41px (the bake bar answers from 4px below),
+     so it takes 13px above (9px of them over the last card row, like the family tab's 8px over the first) and 3px below (measured: the bake bar
+     answers from 3.25px under the body). 13 + 28 + 3 = 44. */
+  .game-screen--menu-development .ingredient-page-nav--row:not(.ingredient-page-nav--with-family) .ingredient-page-nav__button::after {
+    inset: -13px -4px -3px -4px;
+  }
+
+  .game-screen--menu-development .ingredient-panel {
+    padding-top: 0;
+  }
+
+  .game-screen--menu-development .ingredient-section {
+    margin-bottom: 2px;
+  }
+
+  .game-screen--menu-development > :not(.pizza-stage):has(+ .prepare-bake-bar) {
+    margin-bottom: 4px;
+  }
+
+  .game-screen--menu-development > .pizza-stage {
+    padding-top: 2px;
+    padding-bottom: 2px;
+  }
+
+  .game-screen--menu-development .order-card.dev-target-card {
+    padding-top: 3px;
+    padding-bottom: 3px;
+  }
+
+  .game-screen--menu-development .prepare-bake-bar {
+    padding-top: 6px;
+    padding-bottom: 6px;
+  }
+}

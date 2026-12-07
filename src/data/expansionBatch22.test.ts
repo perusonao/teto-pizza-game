@@ -1,4 +1,3 @@
-import "../test/legacyProgression";
 import { describe, expect, it } from "vitest";
 import { DISCOVERY_LADDER } from "./discoveryLadder";
 import { getIngredient, INGREDIENTS, STARTER_INGREDIENT_IDS } from "./ingredients";
@@ -20,9 +19,10 @@ import { evaluateDiscovery, matchDiscovery } from "../logic/discovery/matcher";
 import { signatureOfPizza } from "../logic/discovery/signature";
 import { researchCohortLetters } from "../logic/discovery/researchEntry";
 import { buildHint5Ladder } from "../logic/discovery/hint5Ladder";
-import { createInitialGameState, gameReducer, type GameAction, type GameState } from "../state/gameReducer";
+import { gameReducer, type GameAction, type GameState } from "../state/gameReducer";
 import { createEmptyPizza, type PizzaState } from "../state/pizzaState";
-import { discoveredRecipeIds, EMPTY_DEX } from "../state/dex";
+import { discoveredRecipeIds } from "../state/dex";
+import { isAdoptedRecipe, shopEverythingOwnedState } from "../state/testSupport/shopResearch";
 import { COMPOSED } from "../logic/catalog/testSupport/composedForBuild";
 
 /**
@@ -265,8 +265,6 @@ describe("Duplicate Gate and differentiation (the GLOBAL 0.4 Jaccard guideline i
   });
 });
 
-const ALL_IDS = INGREDIENTS.map((i) => i.id);
-const STOCK = Object.fromEntries(INGREDIENTS.filter((i) => i.unlockCondition).map((i) => [i.id, 99]));
 const act = (state: GameState, ...actions: GameAction[]) => actions.reduce(gameReducer, state);
 
 /** The Reference pieces of a recipe split by the phase of their requirement: [pre-bake, post-bake]; the sauces (one or two layers) painted before the bake. */
@@ -278,10 +276,10 @@ function referencePieces(id: string) {
   return { pre: all.filter((t) => phaseOf.get(t.ingredientId) !== "POST_BAKE"), post: all.filter((t) => phaseOf.get(t.ingredientId) === "POST_BAKE"), sauceIds: recipe.requiredIngredients.filter((q) => getIngredient(q.ingredientId)?.category === "sauce").map((q) => q.ingredientId) };
 }
 
-/** A real Production Free Cooking round: sauce(s) + pre-bake pieces, bake, FINISH pieces (late recipes), 完成. */
+/** A real Production Free Cooking round under the shop model (every stage open, every finite material owned and stocked): sauce(s) + pre-bake pieces, bake, FINISH pieces (late recipes), 完成. */
 function round(id: string, mutate?: (parts: ReturnType<typeof referencePieces>) => ReturnType<typeof referencePieces>, bakeValue = 68): GameState {
   const parts = (mutate ?? ((p) => p))(referencePieces(id));
-  const initial = createInitialGameState(EMPTY_DEX, ALL_IDS, 0, STOCK);
+  const initial = shopEverythingOwnedState();
   const prepared = act(initial, { type: "START_FREE_COOK", now: 0 }, { type: "BEGIN_PREPARE", now: 0 });
   const pizza: PizzaState = { ...createEmptyPizza(), sauceIds: parts.sauceIds, toppings: parts.pre };
   const atBake = act({ ...prepared, pizza }, { type: "START_BAKE", now: 20_000 });
@@ -290,8 +288,9 @@ function round(id: string, mutate?: (parts: ReturnType<typeof referencePieces>) 
   return gameReducer(next, { type: "CONFIRM_MAKING_STEP", now: 40_000 });
 }
 
-describe("Free Cooking: a perfect round passes the Completion Gate and discovers each recipe", () => {
-  it.each(NEW_IDS.map((id) => [id]))("%s: Completion Gate PASS -> UNIQUE_MATCH -> NEW_DISCOVERY, recorded in the Dex", (id) => {
+describe("Free Cooking: adopted recipes discover as NEW_DISCOVERY, while K14=(a) unadopted late recipes stay ORIGINAL", () => {
+  it.each(ORDINARY_IDS.map((id) => [id]))("%s: adopted — Completion Gate PASS -> UNIQUE_MATCH -> NEW_DISCOVERY, recorded in the Dex", (id) => {
+    expect(isAdoptedRecipe(id)).toBe(true);
     const result = round(id);
     expect(result.phase).toBe("RESULT");
     expect(result.recipe.id).toBe(id);
@@ -299,7 +298,19 @@ describe("Free Cooking: a perfect round passes the Completion Gate and discovers
     const registered = gameReducer(result, { type: "REGISTER_TO_DEX" });
     expect(registered.lastDiscovery).toMatchObject({ kind: "NEW_DISCOVERY", recipeId: id });
     expect(discoveredRecipeIds(registered.dex)).toContain(id);
-    if ((LATE_IDS as readonly string[]).includes(id)) expect(registered.discoveredTechniqueIds).toContain("late-addition");
+  });
+  it.each(LATE_IDS.map((id) => [id]))("%s: K14 (a) — unadopted under the shop model, so Free Cooking stays ORIGINAL and never records it in the Dex", (id) => {
+    expect(isAdoptedRecipe(id)).toBe(false);
+    const result = round(id);
+    expect(result.phase).toBe("RESULT");
+    expect(result.score).toBeNull();
+    expect(result.recipe.id).not.toBe(id);
+    expect(result.completion?.status).toBe("PASS");
+    const registered = gameReducer(result, { type: "REGISTER_TO_DEX" });
+    expect(registered.phase).toBe("DISCOVERED");
+    expect(registered.lastDiscovery).toEqual({ kind: "ORIGINAL", blockedTargetIds: [] });
+    expect(discoveredRecipeIds(registered.dex)).not.toContain(id);
+    expect(registered.discoveredTechniqueIds).toContain("late-addition");
   });
   it.each(NEW_IDS.map((id) => [id]))("%s: the signature of the finished pizza is a UNIQUE_MATCH of the catalog, and a Dex that has it does not announce it again", (id) => {
     const sig = signatureOfPizza(round(id).pizza);
@@ -311,7 +322,9 @@ describe("Free Cooking: a perfect round passes the Completion Gate and discovers
     const early = (p: ReturnType<typeof referencePieces>) => ({ ...p, pre: [...p.pre, ...p.post], post: [] });
     const lateless = (p: ReturnType<typeof referencePieces>) => ({ ...p, post: [] });
     for (const mutate of [early, lateless]) {
-      const registered = gameReducer(round(id, mutate), { type: "REGISTER_TO_DEX" });
+      const result = round(id, mutate);
+      expect(matchDiscovery(signatureOfPizza(result.pizza), RECIPE_DISCOVERY_CATALOG).kind).toBe("NO_MATCH");
+      const registered = gameReducer(result, { type: "REGISTER_TO_DEX" });
       expect(registered.lastDiscovery?.kind).toBe("ORIGINAL");
       expect(discoveredRecipeIds(registered.dex)).not.toContain(id);
     }

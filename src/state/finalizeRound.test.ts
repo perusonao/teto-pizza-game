@@ -1,13 +1,12 @@
-import "../test/legacyProgression";
 import { describe, expect, it } from "vitest";
 import { FREE_COOK_BAKE_TARGET } from "../data/freeCook";
 import { RECIPES } from "../data/recipes";
 import { postBakeSteps } from "../data/cookingProfiles";
 import { classifyBake } from "../logic/bake";
 import { bakeCompletionFailure, evaluatePizzaCompletion } from "../logic/completionGate";
-import { resolveFreeCookPizza, withFreeCookBakeWindow } from "../logic/discovery/freeCook";
+import { withFreeCookBakeWindow } from "../logic/discovery/freeCook";
 import { computeScoringV2, toLegacyScoreBreakdown } from "../logic/scoringV2";
-import { finalizeRound, type FinalizeRoundInput } from "./finalizeRound";
+import { finalizeRound, resolveMenuDevelopmentPizza, type FinalizeRoundInput } from "./finalizeRound";
 import { gameReducer, type GameState } from "./gameReducer";
 import { consumePizzaInventory } from "./inventory";
 import { completionPolicyForRound } from "./roundKind";
@@ -22,6 +21,7 @@ import {
   UNMATCHED_FREE_PIZZAS,
   type RoundMode,
 } from "./testSupport/confirmBakeMatrix";
+import { isAdoptedRecipe } from "./testSupport/shopResearch";
 import { ordinaryRecipes } from "../logic/catalog/testSupport/lateIds";
 import { roundRunsFinish } from "./finishEngine";
 
@@ -40,10 +40,10 @@ import { roundRunsFinish } from "./finishEngine";
  * 672 cases, byte-identical) is recorded in docs/reports/TETO_COOKING-STEPS-2.0_CS-1B_Result.md.
  */
 
-/** The pre-extraction CONFIRM_BAKE finalization, verbatim (oracle). */
+/** The pre-extraction CONFIRM_BAKE finalization, verbatim (oracle) using the active shop menu-development filter (K14=(a)). */
 function legacyFinalize(state: GameState, value: number) {
   const pizza = { ...state.pizza, bakeResult: value };
-  const freeCook = state.freeCook ? resolveFreeCookPizza(pizza, state.dex) : null;
+  const freeCook = state.freeCook ? resolveMenuDevelopmentPizza(pizza, state.dex) : null;
   if (freeCook && freeCook.kind !== "MATCHED") {
     return {
       matched: false as const,
@@ -114,6 +114,7 @@ describe("finalizeRound == the pre-extraction CONFIRM_BAKE, for every recipe x m
       const cases = ordinaryRecipes(RECIPES).flatMap((recipe) =>
         PIZZA_VARIANTS.flatMap((variant) => BAKE_LEVELS.map((level) => ({ recipe, variant, level }))),
       );
+      let freeUnadoptedGood = 0;
       for (const { recipe, variant, level } of cases) {
         const label = `${mode} / ${recipe.id} / ${variant} / ${level}`;
         const before = atBake(mode, recipe.id, variant);
@@ -122,6 +123,12 @@ describe("finalizeRound == the pre-extraction CONFIRM_BAKE, for every recipe x m
         const expected = legacyFinalize(before, value);
         const finalized = finalizeRound(inputOf(before, value));
 
+        // K14=(a): in Free Cooking under shop, unadopted recipes stay UNMATCHED_FREE_COOK (ORIGINAL on good bake), never SCORED.
+        if (mode === "free" && level === "good" && !isAdoptedRecipe(recipe.id)) {
+          freeUnadoptedGood += 1;
+          expect(finalized.kind, label).toBe("UNMATCHED_FREE_COOK");
+          if (finalized.kind === "UNMATCHED_FREE_COOK") expect(finalized.freeCook.kind, label).toBe("ORIGINAL");
+        }
         expect(finalized.kind, label).toBe(expected.matched ? "SCORED" : "UNMATCHED_FREE_COOK");
         expect(finalized.pizza, label).toEqual(expected.pizza);
         expect(finalized.bakeState, label).toEqual(expected.bakeState);
@@ -146,6 +153,7 @@ describe("finalizeRound == the pre-extraction CONFIRM_BAKE, for every recipe x m
           expect(after.bakeState, label).toEqual(expected.bakeState);
         }
       }
+      if (mode === "free") expect(freeUnadoptedGood).toBeGreaterThan(0);
     }, 120_000);
   }
 

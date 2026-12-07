@@ -1,4 +1,3 @@
-import "../test/legacyProgression";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { createEmptyPizza, type PizzaState } from "../state/pizzaState";
 import { PINSA_ROMANA_BATCH } from "../logic/catalog/testSupport/recipeBatchManifest";
@@ -32,12 +31,13 @@ async function load(pinsa: boolean) {
   const techniques = await import("../logic/techniques/detection");
   const dexView = await import("../logic/techniques/dexView");
   const doughSwitch = await import("../logic/techniques/doughSwitch");
+  const shopReach = await import("../logic/testSupport/shopReach");
   const chapters = await import("../state/recipeChapters");
   const dinner = await import("../mission/dinner/dinnerMission");
   const validator = await import("../logic/catalog/testSupport/recipeBatchValidator");
   const profiles = await import("./recipeSauceProfiles");
   const cooking = await import("./cookingProfiles");
-  return { late, recipes, ingredients, ladder, catalog, orders, matcher, signature, reference, research, hint, techniques, dexView, doughSwitch, chapters, dinner, validator, profiles, cooking };
+  return { late, recipes, ingredients, ladder, catalog, orders, matcher, signature, reference, research, hint, techniques, dexView, doughSwitch, shopReach, chapters, dinner, validator, profiles, cooking };
 }
 
 afterEach(() => {
@@ -279,19 +279,20 @@ describe("b-4: techniques and privacy (D3), gate ON", () => {
     expect(req(on).filter(([id]) => id !== PINSA)).toEqual(req(off));
   });
 
-  it("the dough technique's riddle opens from the credited count of arugula's step, depends on the Dex alone, and is a fixed string with no name / id / moment (T1, T2)", async () => {
+  it("the dough technique's riddle opens from the shop reputation of arugula's arrival, depends on the shop progress alone, and is a fixed string with no name / id / moment (T1, T2)", async () => {
     const on = await load(true);
-    const arugulaStep = on.ladder.DISCOVERY_LADDER.steps.find((s) => s.ingredientIds.includes("arugula"))!.step;
-    const dexOf = (n: number) => on.recipes.RECIPES.filter((r) => on.recipes.countsTowardLadder(r.id)).slice(0, n).map((r) => ({ recipeId: r.id, discovered: true, bestScore: 0, bestStars: 1 as const, timesMade: 1 }));
-    expect(on.doughSwitch.isDoughAffordanceOpen(dexOf(arugulaStep - 1))).toBe(false);
-    expect(on.doughSwitch.isDoughAffordanceOpen(dexOf(arugulaStep))).toBe(true);
-    const views = on.dexView.techniqueDexViews([], dexOf(arugulaStep));
+    const open = on.shopReach.openReputationOfItems(["arugula", "mozzarella", "prosciutto-crudo", "tomato-sauce"])!;
+    expect(open).toBeGreaterThan(0);
+    const fullDex = on.recipes.RECIPES.filter((r) => on.recipes.countsTowardLadder(r.id)).map((r) => ({ recipeId: r.id, discovered: true, bestScore: 0, bestStars: 1 as const, timesMade: 1 }));
+    expect(on.doughSwitch.isDoughAffordanceOpen(fullDex, undefined, on.shopReach.shopAt(open - 1))).toBe(false);
+    expect(on.doughSwitch.isDoughAffordanceOpen([], undefined, on.shopReach.shopAt(open))).toBe(true);
+    const views = on.dexView.techniqueDexViews([], [], undefined, on.shopReach.shopAt(open));
     const riddle = views.find((v) => v.id === "dough-pinsa-romana");
     expect(riddle).toEqual({ id: "dough-pinsa-romana", state: "RIDDLE", riddleJa: "同じ具材でも、生地の仕立て方で違う一枚になることがあるよ。" });
     // player-facing text only (the raw technique id is data, never rendered: PK-22 is pinned by techniques.dough.test.ts)
     expect(views.map((v) => (v.state === "RIDDLE" ? v.riddleJa : v.nameJa)).join("")).not.toMatch(/ピンサ|ロマーナ|ルッコラ|生ハム|焼き上|焼成|あと/);
-    // the same Dex gives the same views: nothing else (ownership, Research, purchased hints) is an input of this function
-    expect(on.dexView.techniqueDexViews([], dexOf(arugulaStep))).toEqual(views);
+    // the same shop state gives the same views: nothing else (ownership, Research, purchased hints) is an input of this function
+    expect(on.dexView.techniqueDexViews([], [], undefined, on.shopReach.shopAt(open))).toEqual(views);
     expect(on.dexView.techniqueDexViews.length).toBeLessThanOrEqual(3);
   });
 
@@ -303,11 +304,19 @@ describe("b-4: techniques and privacy (D3), gate ON", () => {
     expect(JSON.stringify(p.rungs)).not.toMatch(/dough|pinsa|late|POST|後乗せ|生地/i);
   });
 
-  it("chapters: Pinsa is in the chapter of its key step (arugula) and K2 keeps late-catalog recipes out of the cleared mark", async () => {
+  it("chapters: K14=(a) keeps unadopted Pinsa out of the shop chapters, while its ladder-derived chapter still matches jamon", async () => {
     const off = await load(false);
     const on = await load(true);
-    const chapterOf = (m: typeof on, id: string) => m.chapters.buildRecipeChapters().find((c) => c.recipes.some((r) => (r.id as string) === id));
-    expect(chapterOf(on, PINSA)?.chapter).toBe(chapterOf(on, JAMON)?.chapter);
-    expect(chapterOf(off, PINSA)).toBeUndefined();
+    const shopChapterOf = (m: typeof on, id: string) => m.chapters.buildRecipeChapters().find((c) => c.recipes.some((r) => (r.id as string) === id));
+    expect(shopChapterOf(on, PINSA)).toBeUndefined();
+    expect(shopChapterOf(on, JAMON)).toBeUndefined();
+    expect(shopChapterOf(off, PINSA)).toBeUndefined();
+    expect(on.chapters.buildRecipeChapters().map((c) => c.recipes.map((r) => r.id))).toEqual(
+      off.chapters.buildRecipeChapters().map((c) => c.recipes.map((r) => r.id)),
+    );
+    const ladderChapterOf = (m: typeof on, id: string) =>
+      m.chapters.buildRecipeChapters(m.recipes.RECIPES, m.ladder.DISCOVERY_LADDER).find((c) => c.recipes.some((r) => (r.id as string) === id));
+    expect(ladderChapterOf(on, PINSA)?.chapter).toBe(ladderChapterOf(on, JAMON)?.chapter);
+    expect(ladderChapterOf(off, PINSA)).toBeUndefined();
   });
 });

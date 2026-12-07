@@ -7,6 +7,7 @@ const STEP: Record<SaveAttemptStep, string> = {
   "dinner-clear": "特別注文",
   "home-menu": "ホームの精算",
   acknowledge: "完了の確認",
+  "shop-expansion": "店の拡張",
 };
 
 const REASON: Record<string, string> = {

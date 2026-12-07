@@ -1052,7 +1052,7 @@ describe("Topping Visuals 2.0 (#824 Cycle 17 meat-lovers): bake-aware bacon alon
     ).toHaveAttribute("data-pepperoni-bake-state", "raw");
     expect(
       container.querySelector('.pizza-topping--sausage svg[data-ingredient-visual="sausage-slices"]'),
-    ).not.toBeNull();
+    ).toHaveAttribute("data-sausage-bake-state", "raw");
 
     rerender(<PizzaStage {...commonProps} bakeProgress={70} />);
     expect(
@@ -1064,6 +1064,9 @@ describe("Topping Visuals 2.0 (#824 Cycle 17 meat-lovers): bake-aware bacon alon
     expect(
       container.querySelector('.pizza-topping--pepperoni svg[data-ingredient-visual="pepperoni-slices"]'),
     ).toHaveAttribute("data-pepperoni-bake-state", "cupped");
+    expect(
+      container.querySelector('.pizza-topping--sausage svg[data-ingredient-visual="sausage-slices"]'),
+    ).toHaveAttribute("data-sausage-bake-state", "roasted");
   });
 });
 

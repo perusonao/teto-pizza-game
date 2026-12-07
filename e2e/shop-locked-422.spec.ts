@@ -1,10 +1,10 @@
-import { legacyProgressionUrl } from "./support/legacyProgression";
 import { test, expect, type Page } from "@playwright/test";
 
 /**
  * #422 PR-B: the Shop's anonymous LOCKED section through real layout at 390x844 and 360x800.
  * Asserts: a separate 2-column grid, no horizontal overflow, nothing identifying inside the slots,
  * NEW/OWNED rows still a single column, and the section reachable by scrolling the Shop body.
+ * Phase 5 (Q11 wave 2, E2; Issue #901 comment 7456344846): the section is the shop's market tab now (the legacy Shop overlay is gone).
  * With SHOT=1 it also writes before/after screenshots for the Human Verification record.
  */
 
@@ -21,15 +21,16 @@ function save(unlocked: string[], owned: string[]) {
     inventory: Object.fromEntries(owned.map((id) => [id, 9])),
     starterGrantClaimedRecipeIds: [],
     unlockedForShopIngredientIds: unlocked,
+    shopProgress: { reputation: 0, grantedMenuRecipeIds: [] },
   };
 }
 
 async function openShop(page: Page, data: unknown) {
   await page.goto("icons/icon-16.png");
   await page.evaluate(([k, v]) => { localStorage.clear(); localStorage.setItem(k, v); }, [SAVE_KEY, JSON.stringify(data)] as const);
-  await page.goto(legacyProgressionUrl());
+  await page.goto("./");
   await page.waitForSelector(".app-frame");
-  await page.getByRole("button", { name: /お店/ }).click();
+  await page.getByRole("button", { name: "市場" }).first().click();
   await page.waitForSelector(".shop-overlay__body");
 }
 
@@ -45,7 +46,7 @@ test.describe("Shop LOCKED section (#422 PR-B)", () => {
     await shot(page, "before");
     await page.reload();
     await page.waitForSelector(".app-frame");
-    await page.getByRole("button", { name: /お店/ }).click();
+    await page.getByRole("button", { name: "市場" }).first().click();
     await page.waitForSelector(".shop-overlay__body");
 
     const section = page.locator("[data-shop-locked-section]");
@@ -90,14 +91,20 @@ test.describe("Shop LOCKED section (#422 PR-B)", () => {
     await shot(page, "after-end");
   });
 
-  test("the Shop close button is at least 44x44 and closes the Shop", async ({ page }) => {
+  // The market is a screen with the bottom tab bar, not an overlay with a close button: the same protection (a leave control that is at
+  // least 44 high, fully on screen, and works) is checked on the tab bar's 「ホーム」.
+  test("the market's way out (the bottom tab bar) is at least 44 high, on screen, and leaves the market", async ({ page }) => {
     await openShop(page, save(["egg"], []));
-    const close = page.locator(".shop-overlay__panel .dex-overlay__close");
-    const box = (await close.boundingBox())!;
-    expect(box.width).toBeGreaterThanOrEqual(44);
-    expect(box.height).toBeGreaterThanOrEqual(44);
-    expect(box.x + box.width).toBeLessThanOrEqual(page.viewportSize()!.width);
-    await close.click();
+    const tabs = page.getByTestId("home-tab-bar").getByRole("button");
+    const boxes = await tabs.evaluateAll((els) => els.map((el) => el.getBoundingClientRect().toJSON()));
+    expect(boxes.length).toBeGreaterThan(0);
+    for (const box of boxes) {
+      expect(box.height).toBeGreaterThanOrEqual(44);
+      expect(box.x).toBeGreaterThanOrEqual(0);
+      expect(box.x + box.width).toBeLessThanOrEqual(page.viewportSize()!.width + 0.5);
+      expect(box.y + box.height).toBeLessThanOrEqual(page.viewportSize()!.height + 0.5);
+    }
+    await page.getByTestId("home-tab-bar").getByRole("button", { name: "ホーム" }).click();
     await expect(page.locator(".shop-overlay__body")).toHaveCount(0);
   });
 

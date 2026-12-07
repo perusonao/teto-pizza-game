@@ -36,6 +36,7 @@ import { SPRINKLE_BOX_PX } from "./sprinkleLayout";
  * Napoletana (Cycle 13) adds anchovy: slender cured anchovy fillets with silver skin and oil sheen instead of the 🐟 emoji.
  * Tonno e Cipolla (Cycle 14) adds tuna: organic clusters of flaked oil-packed tuna chunks with toasted fiber tips instead of the 🐠 emoji.
  * Genovese (Cycle 15) adds cherry-tomato: stemless halved cherry tomatoes with twin seed locules and roasted skin wrinkles instead of the 🍅 emoji.
+ * Brazilian Calabresa (Cycle 20) refreshes sausage: dedicated diagonal-cut smoked sausage medallions (27% dough ratio, 180° rotation dispersion, 4-stage bakeHeat caramelization & rendered-fat sheen, removing the selection icon's detached floor-shadow oval).
  */
 const PLACED_VISUALS: ReadonlyMap<string, ComponentType> = new Map<string, ComponentType>([
   ["parmigiano", ParmigianoSprinkle],
@@ -65,6 +66,7 @@ export function renderPlacedVisual(ingredientId: string, bakeHeat?: number, reci
   if (ingredientId === "pepperoni") return createElement<{ bakeHeat?: number }>(PepperoniSlices, { bakeHeat });
   if (ingredientId === "garlic") return createElement<{ bakeHeat?: number }>(GarlicSlices, { bakeHeat });
   if (ingredientId === "onion") return createElement<{ bakeHeat?: number }>(OnionSlices, { bakeHeat });
+  if (ingredientId === "sausage") return createElement<{ bakeHeat?: number }>(SausagePlaced, { bakeHeat });
   if (ingredientId === "ham") return createElement<{ bakeHeat?: number }>(HamSlices, { bakeHeat });
   if (ingredientId === "corn") return createElement<{ bakeHeat?: number }>(CornKernels, { bakeHeat });
   if (ingredientId === "anchovy") return createElement<{ bakeHeat?: number }>(AnchovyFillets, { bakeHeat });

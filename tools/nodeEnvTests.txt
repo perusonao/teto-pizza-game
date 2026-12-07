@@ -115,7 +115,6 @@ src/logic/discovery/researchResultRows.test.ts
 src/logic/discovery/sauceKinds.research.test.ts
 src/logic/discovery/signature.test.ts
 src/logic/discovery/trialNotebook.test.ts
-src/logic/discoveryHintEconomy.sim.test.ts
 src/logic/discoveryLadder.ladderCredit.test.ts
 src/logic/dough/doughKind.test.ts
 src/logic/doughFeedback.test.ts
@@ -129,7 +128,6 @@ src/logic/fry/fryDrag.test.ts
 src/logic/fry/fryOffer.test.ts
 src/logic/fry/fryPot.test.ts
 src/logic/fry/fryTap.test.ts
-src/logic/hint5Economy.sim.test.ts
 src/logic/mastery.test.ts
 src/logic/materialShop.starGateHint.test.ts
 src/logic/materialShop.test.ts
@@ -163,11 +161,6 @@ src/logic/prep/prepIngredient.reducer.test.ts
 src/logic/prep/prepOffer.test.ts
 src/logic/referenceMatching.test.ts
 src/logic/referenceScoring.test.ts
-src/logic/researchAttempt.replayAudit.test.ts
-src/logic/researchAttempt.sim.mainOne.test.ts
-src/logic/researchAttempt.sim.sweepFull.test.ts
-src/logic/researchAttempt.sim.sweepOne.test.ts
-src/logic/researchAttempt.sim.test.ts
 src/logic/sauceDispenseController.headroom.test.ts
 src/logic/sauceDispenseController.test.ts
 src/logic/sauceEvaluation.test.ts

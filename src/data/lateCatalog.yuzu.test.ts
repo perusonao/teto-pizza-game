@@ -1,12 +1,13 @@
-import "../test/legacyProgression";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { discoveredRecipeIds, EMPTY_DEX } from "../state/dex";
-import { createInitialGameState, gameReducer, type GameState } from "../state/gameReducer";
-import { startGuidedPrepare } from "../state/testSupport/guidedRound";
+import { discoveredRecipeIds } from "../state/dex";
+import { gameReducer, type GameState } from "../state/gameReducer";
+import { createGuidedInitialState } from "../state/testSupport/guidedRound";
+import { isAdoptedRecipe, shopEverythingOwnedState } from "../state/testSupport/shopResearch";
 import { commit, ringBatch } from "../state/testSupport/sauceKindFixtures";
 import { DOUGH_CENTER } from "../logic/pizzaCoordinates";
 import { researchCohortLetters } from "../logic/discovery/researchEntry";
 import { materialOffer } from "../logic/materialShop";
+import { researchOpenReputationOf, shopAt } from "../logic/testSupport/shopReach";
 import { ordinaryLadderSteps } from "../logic/catalog/testSupport/lateIds";
 import { YUZU_SHRIMP_BATCH } from "../logic/catalog/testSupport/recipeBatchManifest";
 import { productionCatalogView, validateBatchManifest } from "../logic/catalog/testSupport/recipeBatchValidator";
@@ -152,8 +153,6 @@ describe("ladder, Shop, Research and the entitlement floor", () => {
 });
 
 // ---- the real Production reducer (nothing mocked): the late catalog and FINISH are ON ----
-const ALL_IDS = INGREDIENTS.map((i) => i.id);
-const STOCK = Object.fromEntries(INGREDIENTS.filter((i) => i.unlockCondition).map((i) => [i.id, 99]));
 const pre = (state: GameState, ingredientId: string, n: number, k: number): GameState => {
   let next = state;
   for (let i = 0; i < n; i += 1) {
@@ -163,9 +162,9 @@ const pre = (state: GameState, ingredientId: string, n: number, k: number): Game
 };
 const painted = (state: GameState): GameState => gameReducer(state, commit(SAUCE, ringBatch(DOUGH_CENTER, DOUGH_CENTER, 22, 40, 0.03)));
 
-/** A Free Cooking round: yuzu-kosho painted (optional), `preBake` pieces placed, baked, `post` placed in FINISH, 完成, registered. */
+/** A Free Cooking round under the shop model (every stage open, every finite material owned and stocked): yuzu-kosho painted (optional), `preBake` pieces placed, baked, `post` placed in FINISH, 完成, registered. */
 function freeRound(opts: { sauce: boolean; preBake: Record<string, number>; post: Record<string, number> }): GameState {
-  let s = createInitialGameState(EMPTY_DEX, ALL_IDS, 0, STOCK);
+  let s = shopEverythingOwnedState();
   s = [{ type: "START_FREE_COOK", now: 0 }, { type: "BEGIN_PREPARE", now: 0 }].reduce((a, x) => gameReducer(a, x as never), s);
   s = { ...s, makingStep: "SAUCE" };
   if (opts.sauce) s = painted(s);
@@ -189,6 +188,7 @@ const PRE = { mozzarella: 2, shrimp: 3 };
 
 describe("Free Cooking through the real reducer", () => {
   it("yuzu-kosho painted, mozzarella 2 + shrimp 3 before the bake, shiso 1 in FINISH: NEW_DISCOVERY, in the Dex, 後乗せ recorded", () => {
+    expect(isAdoptedRecipe(YUZU)).toBe(true);
     const r = freeRound({ sauce: true, preBake: PRE, post: { shiso: 1 } });
     expect(r.phase).toBe("DISCOVERED");
     expect(r.completion?.status).toBe("PASS");
@@ -216,7 +216,9 @@ describe("Free Cooking through the real reducer", () => {
 
 describe("a Guided replay of the discovered recipe through the real reducer", () => {
   it("DOUGH -> SAUCE (yuzu-kosho) -> CHEESE -> TOPPING -> BAKE -> FINISH (shiso) -> RESULT: PASS, stock consumed once per use, the Dex entry counted", () => {
-    let s = startGuidedPrepare(YUZU, {}, 0);
+    // yuzu-shrimp-pizza is adopted in stage 4: open its stage so it is on the shop menu before BEGIN_PREPARE.
+    const initial: GameState = { ...createGuidedInitialState(YUZU, {}), shop: shopAt(researchOpenReputationOf(YUZU)!) };
+    let s = gameReducer(initial, { type: "BEGIN_PREPARE", now: 0 });
     expect(s.cookingProfile?.steps).toEqual(["DOUGH", "SAUCE", "CHEESE", "TOPPING", "FINISH"]); // no CUT
     s = gameReducer(s, { type: "CONFIRM_MAKING_STEP", now: 2_000 });
     expect(s.makingStep).toBe("SAUCE");

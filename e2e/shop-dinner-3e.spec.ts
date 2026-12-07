@@ -187,16 +187,6 @@ test("shop takes the 360-second timeout without a reward or record", async ({ pa
   await capture(page, "06-timeout");
 });
 
-test("legacy still requires Dex discovery and has no default START", async ({ page }) => {
-  await openWithSave(page, menuSave(), "?progression=legacy");
-  await page.getByRole("button", { name: /特別注文/ }).click();
-  await expect(page.locator(".dinner-mission-card", { hasText: title })).toContainText("あと3種類のピザを発見すると解放");
-  await openWithSave(page, menuSave([], [...DM_A]), "?progression=legacy");
-  await openDinnerDetail(page, title);
-  await expect(page.locator(".dinner-detail")).toContainText("制限時間を調整中");
-  await expect(launch(page)).toBeDisabled();
-});
-
 test("shop selects the adopted Hint when the only Research entry from legacy is out of catalog", async ({ page }) => {
   const dex = RECIPES.filter((recipe) => recipe.id !== "margherita" && recipe.id !== "pesto-patate").map((recipe) => recipe.id);
   const save = menuSave([], dex);

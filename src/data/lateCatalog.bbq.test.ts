@@ -1,16 +1,21 @@
-import "../test/legacyProgression";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { discoveredRecipeIds, EMPTY_DEX } from "../state/dex";
-import { createInitialGameState, gameReducer, type GameState } from "../state/gameReducer";
-import { startGuidedPrepare } from "../state/testSupport/guidedRound";
+import { discoveredRecipeIds } from "../state/dex";
+import { gameReducer, type GameState } from "../state/gameReducer";
+import { canStartGuidedRound } from "../state/recipeDiscoveryState";
+import { createGuidedInitialState } from "../state/testSupport/guidedRound";
+import { isAdoptedRecipe, shopEverythingOwnedState } from "../state/testSupport/shopResearch";
 import { commit, ringBatch } from "../state/testSupport/sauceKindFixtures";
 import { DOUGH_CENTER } from "../logic/pizzaCoordinates";
+import { matchDiscovery } from "../logic/discovery/matcher";
 import { researchCohortLetters } from "../logic/discovery/researchEntry";
+import { signatureOfPizza } from "../logic/discovery/signature";
 import { materialOffer } from "../logic/materialShop";
+import { activeProgressionModel } from "../logic/progression/progressionModel";
 import { getReferenceSlots } from "../logic/pizzaReferenceLayout";
 import { ordinaryLadderSteps } from "../logic/catalog/testSupport/lateIds";
 import { BBQ_CHICKEN_BATCH } from "../logic/catalog/testSupport/recipeBatchManifest";
 import { productionCatalogView, validateBatchManifest } from "../logic/catalog/testSupport/recipeBatchValidator";
+import { getCookingProfile } from "./cookingProfiles";
 import { RECIPE_DISCOVERY_CATALOG, discoveryIdentityOf } from "./discoveryCatalog";
 import { DISCOVERY_LADDER } from "./discoveryLadder";
 import { getIngredient, INGREDIENTS } from "./ingredients";
@@ -196,8 +201,6 @@ describe("ladder, Shop, Research and the entitlement floor", () => {
 });
 
 // ---- the real Production reducer (nothing mocked): the late catalog and FINISH are ON ----
-const ALL_IDS = INGREDIENTS.map((i) => i.id);
-const STOCK = Object.fromEntries(INGREDIENTS.filter((i) => i.unlockCondition).map((i) => [i.id, 99]));
 const pre = (state: GameState, ingredientId: string, n: number, k: number): GameState => {
   let next = state;
   for (let i = 0; i < n; i += 1) {
@@ -207,9 +210,9 @@ const pre = (state: GameState, ingredientId: string, n: number, k: number): Game
 };
 const painted = (state: GameState): GameState => gameReducer(state, commit(SAUCE, ringBatch(DOUGH_CENTER, DOUGH_CENTER, 22, 40, 0.03)));
 
-/** A Free Cooking round: bbq-sauce painted (optional), mozzarella (CHEESE) and the toppings placed, baked, `post` placed in FINISH, 完成, registered. */
+/** A Free Cooking round under the shop model (every stage open, every finite material owned and stocked): bbq-sauce painted (optional), mozzarella (CHEESE) and the toppings placed, baked, `post` placed in FINISH, 完成, registered. */
 function freeRound(opts: { sauce: boolean; preBake: Record<string, number>; post: Record<string, number> }): GameState {
-  let s = createInitialGameState(EMPTY_DEX, ALL_IDS, 0, STOCK);
+  let s = shopEverythingOwnedState();
   s = [{ type: "START_FREE_COOK", now: 0 }, { type: "BEGIN_PREPARE", now: 0 }].reduce((a, x) => gameReducer(a, x as never), s);
   s = { ...s, makingStep: "SAUCE" };
   if (opts.sauce) s = painted(s);
@@ -231,14 +234,17 @@ function freeRound(opts: { sauce: boolean; preBake: Record<string, number>; post
 }
 const PRE = { mozzarella: 2, onion: 1, chicken: 3 };
 
-describe("Free Cooking through the real reducer", () => {
-  it("bbq-sauce painted, mozzarella 2 + onion 1 + chicken 3 before the bake, cilantro 2 in FINISH: NEW_DISCOVERY, in the Dex, 後乗せ recorded", () => {
+describe("Free Cooking through the real reducer (K14=(a): unadopted under the shop model)", () => {
+  it("bbq-sauce painted, mozzarella 2 + onion 1 + chicken 3 before the bake, cilantro 2 in FINISH: K14 (a) keeps it ORIGINAL under shop (never in Dex), while catalog identity stays UNIQUE_MATCH and 後乗せ records", () => {
+    expect(isAdoptedRecipe(BBQ)).toBe(false);
     const r = freeRound({ sauce: true, preBake: PRE, post: { [CIL]: 2 } });
     expect(r.phase).toBe("DISCOVERED");
     expect(r.completion?.status).toBe("PASS");
-    expect(r.lastDiscovery).toMatchObject({ kind: "NEW_DISCOVERY", recipeId: BBQ });
-    expect(discoveredRecipeIds(r.dex)).toContain(BBQ);
+    expect(r.score).toBeNull();
+    expect(r.lastDiscovery).toEqual({ kind: "ORIGINAL", blockedTargetIds: [] });
+    expect(discoveredRecipeIds(r.dex)).not.toContain(BBQ);
     expect(r.discoveredTechniqueIds).toContain("late-addition");
+    expect(matchDiscovery(signatureOfPizza(r.pizza), RECIPE_DISCOVERY_CATALOG)).toMatchObject({ kind: "UNIQUE_MATCH", target: { recipeId: BBQ } });
   });
 
   it("the cilantro placed BEFORE the bake, no bbq-sauce, or nothing placed in FINISH is a different pizza (ORIGINAL): the moment is part of the pizza and is never announced", () => {
@@ -247,44 +253,31 @@ describe("Free Cooking through the real reducer", () => {
       freeRound({ sauce: false, preBake: PRE, post: { [CIL]: 2 } }),
       freeRound({ sauce: true, preBake: PRE, post: {} }),
     ]) {
+      expect(matchDiscovery(signatureOfPizza(round.pizza), RECIPE_DISCOVERY_CATALOG).kind).toBe("NO_MATCH");
       expect(round.lastDiscovery?.kind).toBe("ORIGINAL");
       expect(discoveredRecipeIds(round.dex)).not.toContain(BBQ);
     }
   });
 
   it("a chicken placed AFTER the bake (or a missing onion / chicken) is a different pizza (ORIGINAL), not the recipe: the chicken is a pre-bake piece", () => {
-    expect(freeRound({ sauce: true, preBake: { mozzarella: 2, onion: 1 }, post: { [CIL]: 2, chicken: 3 } }).lastDiscovery?.kind).toBe("ORIGINAL");
-    expect(freeRound({ sauce: true, preBake: { mozzarella: 2, chicken: 3 }, post: { [CIL]: 2 } }).lastDiscovery?.kind).toBe("ORIGINAL");
-    expect(freeRound({ sauce: true, preBake: { mozzarella: 2, onion: 1 }, post: { [CIL]: 2 } }).lastDiscovery?.kind).toBe("ORIGINAL");
+    for (const round of [
+      freeRound({ sauce: true, preBake: { mozzarella: 2, onion: 1 }, post: { [CIL]: 2, chicken: 3 } }),
+      freeRound({ sauce: true, preBake: { mozzarella: 2, chicken: 3 }, post: { [CIL]: 2 } }),
+      freeRound({ sauce: true, preBake: { mozzarella: 2, onion: 1 }, post: { [CIL]: 2 } }),
+    ]) {
+      expect(matchDiscovery(signatureOfPizza(round.pizza), RECIPE_DISCOVERY_CATALOG).kind).toBe("NO_MATCH");
+      expect(round.lastDiscovery?.kind).toBe("ORIGINAL");
+    }
   });
 });
 
-describe("a Guided replay of the discovered recipe through the real reducer", () => {
-  it("DOUGH -> SAUCE (bbq-sauce) -> CHEESE -> TOPPING -> BAKE -> FINISH (cilantro x2) -> RESULT: PASS, stock consumed once per use, the Dex entry counted", () => {
-    let s = startGuidedPrepare(BBQ, {}, 0);
-    expect(s.cookingProfile?.steps).toEqual(["DOUGH", "SAUCE", "CHEESE", "TOPPING", "FINISH"]); // the cheese step is there (mozzarella), no CUT
-    s = gameReducer(s, { type: "CONFIRM_MAKING_STEP", now: 2_000 });
-    expect(s.makingStep).toBe("SAUCE");
-    s = painted(s);
-    expect(s.pizza.sauceIds).toEqual([SAUCE]);
-    s = gameReducer(s, { type: "CONFIRM_MAKING_STEP", now: 3_000 });
-    expect(s.makingStep).toBe("CHEESE");
-    s = pre(s, "mozzarella", 2, 0);
-    s = gameReducer(s, { type: "CONFIRM_MAKING_STEP", now: 4_000 });
-    expect(s.makingStep).toBe("TOPPING");
-    s = pre(s, "onion", 1, 2);
-    s = pre(s, "chicken", 3, 3);
-    s = gameReducer(s, { type: "CONFIRM_MAKING_STEP", now: 5_000 });
-    s = gameReducer(s, { type: "START_BAKE", now: 20_000 });
-    s = gameReducer(s, { type: "CONFIRM_BAKE", value: 68, now: 25_000 });
-    expect([s.phase, s.makingStep]).toEqual(["POST_BAKE", "FINISH"]);
-    const before = s.inventory;
-    for (let i = 0; i < 2; i += 1) s = gameReducer(s, { type: "PLACE_TOPPING", ingredientId: CIL, x: DOUGH_CENTER - 20 + i * 14, y: DOUGH_CENTER + 6 });
-    s = gameReducer(s, { type: "CONFIRM_MAKING_STEP", now: 40_000 });
-    expect(s.phase).toBe("RESULT");
-    expect(s.completion?.status).toBe("PASS");
-    expect(s.inventory[CIL]).toBe((before[CIL] ?? 0) - 2);
-    const done = gameReducer(s, { type: "REGISTER_TO_DEX" });
-    expect(done.dex.find((e) => e.recipeId === BBQ)?.timesMade).toBeGreaterThanOrEqual(1);
+describe("Guided replay under the shop model (K14=(a): unadopted recipe stays off the menu)", () => {
+  it("keeps its FINISH cooking profile data, while the shop model refuses Guided start even when present in an old Dex", () => {
+    expect(getCookingProfile(BBQ).steps).toEqual(["DOUGH", "SAUCE", "CHEESE", "TOPPING", "FINISH"]); // the cheese step is there (mozzarella), no CUT
+    const initial: GameState = { ...createGuidedInitialState(BBQ, {}), shop: shopEverythingOwnedState().shop };
+    expect(activeProgressionModel().isOnMenu(BBQ, initial)).toBe(false);
+    expect(canStartGuidedRound(BBQ, initial)).toBe(false);
+    expect(gameReducer(initial, { type: "BEGIN_PREPARE", now: 0 })).toBe(initial);
+    expect(gameReducer(initial, { type: "SELECT_RECIPE", recipeId: BBQ, now: 0 })).toBe(initial);
   });
 });

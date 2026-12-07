@@ -20,7 +20,7 @@ import { T25I7_HV_SCENARIOS } from "./t25i7HvSeeds";
  *
  * Both builds are real `vite build`s of this repo, made in memory (nothing is written), one without and
  * one with `VITE_PREVIEW_MODE` (what the Preview pipeline sets). The behavioural counterparts on the built
- * apps are in e2e/hint5-preview.spec.ts (P2 / P3 / P5 to P12).
+ * apps: the production half is e2e/production-ignores-dev-params.spec.ts (the Preview-build specs were removed in Phase 5 Q11, K7 / K8).
  */
 
 const root = path.resolve(__dirname, "../..");
