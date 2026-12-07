@@ -1,12 +1,14 @@
-import { legacyProgressionUrl } from "./support/legacyProgression";
 import { mkdirSync } from "node:fs";
 import { expect, type Page } from "@playwright/test";
 import { test } from "./support/failureEvidence"; // #394: DOM / waiting location on failure
 import { bakeToTarget, completeDoughStep, paintSauceRing, tapDoughPercent } from "./gestures";
 import { PROFILES, ProfileDriver } from "./support/layoutProfiles";
 import { runOnlyOnWidth } from "./support/projectGuard";
-import { startTargetlessFreeCook } from "./support/startFreeCook";
-import { CATALOG_COUNTS } from "../src/logic/catalog/testSupport/catalogDerived";
+import { pickResearchTargetIfPrompted, startTargetlessFreeCook } from "./support/startFreeCook";
+import { activeShopCatalog, catalogRecipes } from "../src/logic/progression/shopProgression";
+import { shopResearchScene } from "../src/logic/testSupport/shopResearchScene";
+import { openShopScene } from "./support/shopResearchSave";
+import { chipOnTray } from "./support/handPick";
 
 /**
  * Discovery 3.0 PR-1 (OD-D3-20 / OD-D3-23): the oracle neutralization, played for real (dough -> sauce -> cheese -> toppings -> bake)
@@ -19,20 +21,16 @@ import { CATALOG_COUNTS } from "../src/logic/catalog/testSupport/catalogDerived"
  * list of the player's own ingredients), and both must be recorded.
  *
  * Optional output: HV_SCREENSHOT_DIR (one RESULT screenshot per card). Runs once per engine (the *-390x844 project).
+ *
+ * Phase 5 (Q11 wave 2, E5): the shop model. The save is the Vitest scene `shopResearchScene("funghi")` (funghi the lone entry).
+ * Every shop round researches its target (picked through the mandatory picker), so the card also carries the research ○× of the
+ * player's own ingredients (Anti-Oracle Contract 2.1, per ingredient by design: mozzarella ○ on one card, basil / egg / bacon ×
+ * on the other). Like the player's own ingredient list, that panel is a statement about the player's ingredients, not about the
+ * combination, so the "nothing else tells them apart" comparison leaves it out with the list; everything else must be identical.
  */
 
-const SAVE_KEY = "teto-pizza-save-v1";
 const FREE_BAKE = { start: 58, end: 78 };
-const SAVE = {
-  schemaVersion: 2,
-  dex: ["margherita", "bismarck", "breakfast-pizza"].map((recipeId) => ({ recipeId, discovered: true, bestScore: 70, bestStars: 3, timesMade: 1 })),
-  pitzBalance: 999,
-  ownedIngredientIds: ["tomato-sauce", "mozzarella", "basil", "egg", "bacon", "mushroom"],
-  missionBest: {},
-  inventory: { egg: 30, bacon: 30, mushroom: 30 },
-  starterGrantClaimedRecipeIds: [],
-  unlockedForShopIngredientIds: ["egg", "bacon", "mushroom"],
-};
+const SCENE = shopResearchScene("funghi");
 
 type Pieces = { dab: boolean; cheese: [RegExp, number][]; toppings: [RegExp, number][] };
 const MOZ = /モッツァレラ/;
@@ -51,25 +49,21 @@ const OTHER_GOOD: Pieces = { dab: false, cheese: [], toppings: [[MUSH, 1], [BASI
 const bar = (page: Page) => page.locator(".prepare-bake-bar");
 
 async function openWithSave(page: Page) {
-  await page.goto("icons/icon-16.png");
-  await page.evaluate(([key, value]) => {
-    localStorage.clear();
-    localStorage.setItem(key, value);
-    localStorage.setItem("teto.dev.hint5Ladder", "0");
-  }, [SAVE_KEY, JSON.stringify(SAVE)] as const);
-  await page.goto(legacyProgressionUrl());
-  await page.waitForSelector(".app-frame");
-  await expect(page.locator(".app-header__dex-pill")).toHaveText(new RegExp(`3/${CATALOG_COUNTS.recipes}`));
+  await openShopScene(page, SCENE, { stock: 30 });
+  await expect(page.locator(".home-status__menu-count")).toHaveText(`${SCENE.discovered.length}/${catalogRecipes(activeShopCatalog()).length}`);
 }
 
 async function place(page: Page, name: RegExp, spots: [number, number][]) {
-  await page.locator(".ingredient-chip").filter({ hasText: name }).first().click();
+  // The shop scene owns every material reached at funghi's reputation: the tray pages.
+  await (await chipOnTray(page, page.locator(".ingredient-chip").filter({ hasText: name }).first())).click();
   for (const [x, y] of spots) await tapDoughPercent(page, x, y);
 }
 
 async function cook(page: Page, p: Pieces, from: "HOME" | "RESULT") {
-  if (from === "HOME") await startTargetlessFreeCook(page);
-  else await page.getByRole("button", { name: /もう一度試す/ }).click();
+  if (from === "HOME") {
+    await startTargetlessFreeCook(page);
+    await pickResearchTargetIfPrompted(page);
+  } else await page.getByRole("button", { name: /もう一度試す/ }).click();
   await page.waitForSelector(".pizza-stage");
   await completeDoughStep(page);
   await bar(page).getByRole("button", { name: /次へ/ }).click();
@@ -94,6 +88,10 @@ async function card(page: Page) {
   return page.evaluate(() => {
     const panel = document.querySelector(".result-panel")!.cloneNode(true) as HTMLElement;
     panel.querySelector(".original-pizza__ingredients")?.remove();
+    // The per-ingredient ○× of the player's own ingredients, and the class that only says whether that panel is there.
+    panel.querySelector('[data-testid="research-rows"]')?.remove();
+    panel.classList.remove("result-panel--s2-has-rows");
+    panel.querySelector(".result-findings-panel__used, .result-findings-panel__body")?.setAttribute("class", "result-findings-panel__content");
     const text = (sel: string) => document.querySelector(sel)?.textContent?.trim() ?? null;
     return {
       html: panel.outerHTML,
@@ -102,6 +100,7 @@ async function card(page: Page) {
       advice: text(".original-pizza__advice"),
       notice: text(".original-pizza__trial-notice"),
       hintCta: !!document.querySelector(".result-near-miss__cta"),
+      rows: (document.querySelector('[data-testid="research-rows"]') as HTMLElement | null)?.innerText ?? null,
     };
   });
 }
@@ -156,6 +155,12 @@ test.describe("Discovery 3.0 PR-1: the INCOMPLETE_MATCH oracle is closed", () =>
     expect(exact2.html).toBe(other2.html);
     expect(exact1.hintCta).toBe(true);
     expect(other1.hintCta).toBe(true);
+    // 6. the left-out ○× panels add nothing beyond the player's own first attempt: the first attempts judge each ingredient used,
+    // and a retry re-discloses only the × already shown (a known ○ is not repeated -- Anti-Oracle Contract 2.1, known(T)).
+    expect(exact1.rows).toBe("ソース\nトマトソース\n○\nチーズ\nモッツァレラ\n○");
+    expect(other1.rows).toBe("ソース\nトマトソース\n○\nトッピング\nバジル\n×\nたまご\n×\nベーコン\n×");
+    expect(exact2.rows).toBeNull();
+    expect(other2.rows).toBe("トッピング\nバジル\n×\nたまご\n×\nベーコン\n×");
   });
 
   test("with a good sauce: the exact combination still discovers (unchanged), another combination has no advice", async ({ page, browserName }) => {

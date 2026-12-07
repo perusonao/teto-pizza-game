@@ -1,4 +1,3 @@
-import "../test/legacyProgression";
 import "@testing-library/jest-dom/vitest";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, render, screen } from "@testing-library/react";
@@ -8,11 +7,9 @@ import { EMPTY_DEX } from "../state/dex";
 afterEach(cleanup);
 
 /**
- * Progression 2.0 W1 I5b-4: HOME keeps the same 2+1 CTA layout before and after the first
- * discovery -- row 1 「ピザを作る」+「ランチラッシュ」, row 2 a full-width フリークッキング. Before the first
- * discovery フリークッキング is the primary CTA and ランチラッシュ is LOCKED (Phase 3-3 intent);
- * previously the three buttons shared one row and 「フリークッキングで探す」 broke over 5-7 lines at
- * 360-390px.
+ * Phase 5 (Q11 V2, K8): shop HOME 2x2 CTA layout before and after the first developed menu.
+ * Row-major DOM order stays 注文を受ける / メニュー開発 / 市場 / ランチラッシュ; before the first
+ * menu is developed, メニュー開発 also takes primary lead emphasis and ランチラッシュ is LOCKED.
  */
 function renderHome(lunchRushLocked: boolean) {
   render(
@@ -22,6 +19,7 @@ function renderHome(lunchRushLocked: boolean) {
       ownedIngredientCount={3}
       totalIngredientCount={29}
       onStartFreePlay={vi.fn()}
+      onTakeOrder={vi.fn()}
       onStartLunchRush={vi.fn()}
       onStartFreeCook={vi.fn()}
       lunchRushLocked={lunchRushLocked}
@@ -35,26 +33,31 @@ function renderHome(lunchRushLocked: boolean) {
   return Array.from(document.querySelectorAll<HTMLButtonElement>(".home-cta-row .cta-button"));
 }
 
-describe("HomeScreen CTA layout (W1 I5b-4)", () => {
-  it("fresh save: ピザを作る / LOCKED ランチラッシュ, then a full-width primary フリークッキングで探す", () => {
-    const [make, rush, freeCook] = renderHome(true);
-    expect(make).toHaveTextContent("ピザを作る");
-    expect(make).toHaveClass("cta-button--secondary", "cta-button--home-secondary");
-    expect(make).toBeEnabled();
+describe("HomeScreen CTA layout (shop 2x2 grid)", () => {
+  it("fresh save: 注文を受ける + lead メニュー開発, 市場, and LOCKED ランチラッシュ", () => {
+    const [order, develop, shop, rush] = renderHome(true);
+    expect(order).toHaveTextContent("注文を受ける");
+    expect(order).toHaveClass("cta-button--primary", "cta-button--home");
+    expect(order).toBeEnabled();
+    expect(develop).toHaveTextContent("メニュー開発");
+    expect(develop).toHaveClass("cta-button--primary", "cta-button--free-cook", "cta-button--free-cook-lead");
+    expect(shop).toHaveTextContent("市場");
+    expect(shop).toHaveClass("cta-button--secondary", "cta-button--home-secondary");
     expect(rush).toHaveTextContent("ランチラッシュ");
     expect(rush).toBeDisabled();
-    expect(freeCook).toHaveTextContent("レシピ発見");
-    expect(freeCook).toHaveClass("cta-button--primary", "cta-button--free-cook", "cta-button--free-cook-lead");
-    expect(screen.getByText(/まず1枚ピザを発見しよう/)).toBeInTheDocument();
+    expect(screen.getByText(/まずメニューを1品開発しよう/)).toBeInTheDocument();
   });
 
-  it("after the first discovery: primary ピザを作る, enabled ランチラッシュ, secondary フリークッキング", () => {
-    const [make, rush, freeCook] = renderHome(false);
-    expect(make).toHaveClass("cta-button--primary", "cta-button--home");
+  it("after the first menu: primary 注文を受ける, secondary メニュー開発 and 市場, enabled ランチラッシュ", () => {
+    const [order, develop, shop, rush] = renderHome(false);
+    expect(order).toHaveTextContent("注文を受ける");
+    expect(order).toHaveClass("cta-button--primary", "cta-button--home");
+    expect(develop).toHaveTextContent("メニュー開発");
+    expect(develop).toHaveClass("cta-button--secondary", "cta-button--free-cook");
+    expect(develop).not.toHaveClass("cta-button--free-cook-lead");
+    expect(shop).toHaveTextContent("市場");
+    expect(rush).toHaveTextContent("ランチラッシュ");
     expect(rush).toBeEnabled();
-    expect(freeCook).toHaveTextContent("レシピ発見");
-    expect(freeCook).not.toHaveTextContent("で探す");
-    expect(freeCook).toHaveClass("cta-button--secondary", "cta-button--free-cook");
-    expect(freeCook).not.toHaveClass("cta-button--free-cook-lead");
+    expect(screen.queryByText(/まずメニューを1品開発しよう/)).toBeNull();
   });
 });

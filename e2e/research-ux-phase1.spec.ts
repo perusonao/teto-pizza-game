@@ -1,10 +1,10 @@
-import { legacyProgressionUrl } from "./support/legacyProgression";
 import { test, expect, type Page } from "@playwright/test";
-import { DISCOVERY_LADDER } from "../src/data/discoveryLadder";
 import { bakeToTarget, completeDoughStep, paintSauceRing, tapDoughPercent } from "./gestures";
 import { expectNoUndiscoveredIdentity } from "./support/antiSpoiler";
 import { startTargetlessFreeCook } from "./support/startFreeCook";
-import { materialsUpTo } from "../src/logic/catalog/testSupport/catalogDerived";
+import { chipOnTray } from "./support/handPick";
+import { shopResearchScene } from "../src/logic/testSupport/shopResearchScene";
+import { openShopScene, SHOP_SAVE_KEY } from "./support/shopResearchSave";
 
 /**
  * Research UX Phase 1 (P1-a / b / c / e): PREPARE guidance + direct 試作ノート entry, Hint sheet label, Research RESULT note.
@@ -12,36 +12,24 @@ import { materialsUpTo } from "../src/logic/catalog/testSupport/catalogDerived";
  * Measured at PREPARE: the research card, the guidance, 試作ノート, ヒント and 焼く！ all fit inside the viewport, the pizza
  * is not shrunk below its width-driven size, and there is no horizontal overflow.
  * HV_SCREENSHOT_DIR (optional) writes the Human Verification screenshots.
+ *
+ * Phase 5 (Q11 wave 2, E5): the shop model. The save is the Vitest scene `shopResearchScene("pesto-pollo")` (pesto-pollo the
+ * lone entry). The round's Hint button sits outside the bake bar. A shop round without a target exists only when nothing is left
+ * to research, so the targetless check opens the same scene with pesto-pollo developed.
  */
 
-const SAVE_KEY = "teto-pizza-save-v1";
+const SAVE_KEY = SHOP_SAVE_KEY;
 const FREE_BAKE = { start: 58, end: 78 };
-const keysBefore = (step: number) => ["margherita", ...DISCOVERY_LADDER.steps.filter((s) => s.step < step).map((s) => s.keyRecipeId)];
-
-const discovered = [...keysBefore(25), "brazilian-calabresa", "aussie", "chilean-napolitana", "grandma-pizza"];
-const materials = materialsUpTo(25);
-const SAVE = {
-  schemaVersion: 2,
-  dex: discovered.map((recipeId) => ({ recipeId, discovered: true, bestScore: 70, bestStars: 3, timesMade: 1 })),
-  pitzBalance: 999,
-  ownedIngredientIds: ["tomato-sauce", "mozzarella", "basil", ...materials],
-  missionBest: {},
-  inventory: Object.fromEntries(materials.map((m) => [m, 30])),
-  starterGrantClaimedRecipeIds: [],
-  unlockedForShopIngredientIds: materials,
-};
+const SCENE = shopResearchScene("pesto-pollo");
+const discovered = SCENE.discovered;
 
 const ORACLE = /一致しません|不一致|正解|不正解|✕|足りない|間違|残り|あと[0-9０-９]|おしい|かなり近|別の組み合わせ|新しく入荷|[0-9０-９]+\s*[/／]\s*[0-9０-９]+|[0-9０-９]+\s*[%％]/;
 const bar = (page: Page) => page.locator(".prepare-bake-bar");
+/** The shop round's Hint button (outside the bake bar). */
+const hintButton = (page: Page) => page.getByRole("button", { name: "ヒント", exact: true });
 
 async function open(page: Page) {
-  await page.goto("icons/icon-16.png");
-  await page.evaluate(([key, value]) => {
-    localStorage.clear();
-    localStorage.setItem(key, value);
-  }, [SAVE_KEY, JSON.stringify(SAVE)] as const);
-  await page.goto(legacyProgressionUrl("/"));
-  await page.waitForSelector(".app-frame");
+  await openShopScene(page, SCENE, { stock: 30 });
 }
 
 async function shot(page: Page, name: string) {
@@ -66,12 +54,7 @@ async function expectInViewport(page: Page, locator: ReturnType<Page["locator"]>
 
 async function pickChip(page: Page, name: RegExp) {
   const chip = page.locator(".ingredient-chip").filter({ hasText: name }).first();
-  const next = page.getByRole("button", { name: "次のページ" });
-  for (let i = 0; i < 6 && !(await chip.isVisible()); i += 1) {
-    if (!(await next.isEnabled().catch(() => false))) break;
-    await next.click();
-  }
-  await chip.click();
+  await (await chipOnTray(page, chip)).click();
 }
 
 /** Dough -> tomato sauce -> no cheese -> a lone chicken pair -> bake: a pizza no recipe has. Ends on its RESULT. */
@@ -109,7 +92,7 @@ async function expectPrepareFits(page: Page, where: string, expectedGuidance: st
   await expect(page.getByTestId("research-context")).toHaveCount(0);
   const vp = page.viewportSize()!;
   for (const [name, loc] of [
-    ["hint CTA", bar(page).getByRole("button", { name: "ヒント" })],
+    ["hint CTA", hintButton(page)],
     ["bake/next CTA", bar(page).locator(".cta-button--bake")],
   ] as const) {
     await expectInViewport(page, loc, `${where} ${name}`);
@@ -121,7 +104,7 @@ async function expectPrepareFits(page: Page, where: string, expectedGuidance: st
   await expectNoOverflow(page, where);
   await expectNoUndiscoveredIdentity(page, discovered, where);
 
-  await bar(page).getByRole("button", { name: "ヒント" }).click();
+  await hintButton(page).click();
   const sheet = page.getByRole("dialog", { name: /ヒント/ });
   await expect(sheet.locator("[data-hint-research]")).toContainText("🔎 研究中 ？？？ピザ");
   await expect(sheet.locator("[data-hint-research-details]")).toContainText(expectedGuidance);
@@ -143,7 +126,7 @@ test("Research UX Phase 1: PREPARE guidance / notebook / hint label -> RESULT no
   await shot(page, "p1-01-prepare");
 
   // The Hint sheet leads with the research context (label, what is known, the fixed ○× sentence) and no oracle
-  await bar(page).getByRole("button", { name: "ヒント" }).click();
+  await hintButton(page).click();
   const dialog = page.getByRole("dialog", { name: /ヒント/ });
   await expect(dialog.locator("[data-hint-research]")).toContainText("🔎 研究中 ？？？ピザ");
   expect(await dialog.locator("[data-hint-research], [data-hint-research-details]").allInnerTexts().then((t) => t.join(" "))).not.toMatch(ORACLE);
@@ -179,7 +162,7 @@ test("Research UX Phase 1: PREPARE guidance / notebook / hint label -> RESULT no
   await expect(entry).toBeFocused();
   await dialog.getByRole("button", { name: "閉じる" }).click();
   await expect(dialog).toHaveCount(0);
-  await expect(bar(page).getByRole("button", { name: "ヒント" })).toBeEnabled(); // controls work again
+  await expect(hintButton(page)).toBeEnabled(); // controls work again
   await expect(page.getByTestId("research-context")).toHaveCount(0);
 
   // P1-e: RESULT note (Issue #956 O-6: moved inside the 「？」 help popover)
@@ -196,7 +179,7 @@ test("Research UX Phase 1: PREPARE guidance / notebook / hint label -> RESULT no
   // the entry now has one attempt; retry keeps the target and the Hint sheet's notebook shows it
   await result.getByRole("button", { name: "もう一度試す" }).click();
   await expectPrepareFits(page, "PREPARE (retry)", PREPARE_GUIDANCE);
-  await bar(page).getByRole("button", { name: "ヒント" }).click();
+  await hintButton(page).click();
   await page.getByRole("dialog", { name: /ヒント/ }).getByRole("button", { name: /試作ノートを見る/ }).click();
   await expect(page.locator("[data-trial-entry]")).toHaveCount(1);
   await page.locator("[data-trial-notebook]").getByRole("button", { name: /もどる/ }).click();
@@ -221,17 +204,17 @@ test("Research UX Phase 1: last-stock retry has no ○× promise; targetless FRE
   await resultCard.getByTestId("original-help-btn").click();
   await resultCard.getByRole("button", { name: "もう一度試す" }).click();
   await expectPrepareFits(page, "PREPARE retry after the last stock", NOTEBOOK_GUIDANCE);
-  await bar(page).getByRole("button", { name: "ヒント" }).click();
+  await hintButton(page).click();
   expect(await page.locator("[data-hint-research]").innerText()).not.toMatch(/○|×/);
   await page.getByRole("dialog", { name: /ヒント/ }).getByRole("button", { name: "閉じる" }).click();
   await shot(page, "p1-05-last-stock-retry");
 
-  await page.goto(legacyProgressionUrl("/"));
-  await page.waitForSelector(".app-frame");
+  // Nothing left to research: the same scene with pesto-pollo developed.
+  await openShopScene(page, { ...SCENE, discovered: [...SCENE.discovered, "pesto-pollo"] }, { stock: 30 });
   await startTargetlessFreeCook(page);
   await page.waitForSelector(".pizza-stage");
   await expect(page.getByTestId("research-context")).toHaveCount(0);
-  await bar(page).getByRole("button", { name: "ヒント" }).click();
+  await hintButton(page).click();
   await expect(page.locator("[data-hint-research], [data-hint-research-details]")).toHaveCount(0); // a targetless round has no research block
   await page.getByRole("dialog", { name: /ヒント/ }).getByRole("button", { name: "閉じる" }).click();
   await expectNoOverflow(page, "targetless FREE");

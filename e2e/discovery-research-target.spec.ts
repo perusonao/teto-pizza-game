@@ -1,49 +1,26 @@
-import { legacyProgressionUrl } from "./support/legacyProgression";
 import { test, expect, type Page } from "@playwright/test";
-import { DISCOVERY_LADDER } from "../src/data/discoveryLadder";
 import { RECIPES } from "../src/data/recipes";
 import { expectNoUndiscoveredIdentity } from "./support/antiSpoiler";
 import { startTargetlessFreeCook } from "./support/startFreeCook";
-import { materialsUpTo } from "../src/logic/catalog/testSupport/catalogDerived";
+import { openShopScene, SHOP_SAVE_KEY } from "./support/shopResearchSave";
+import { shopCohortScene, shopResearchCohorts, shopResearchScene } from "../src/logic/testSupport/shopResearchScene";
 
 /**
  * Discovery 3.0 #346 S3: Research Entry -> 「このピザを研究する」 -> Free Cooking research context -> Hint.
  * Chromium 390×844 / 360×800 (the two iphone projects). Checked at each state: no horizontal overflow,
  * the research context and the Hint CTA inside the viewport, no hidden recipe identity in the DOM.
  * HV_SCREENSHOT_DIR (optional) writes the Human Verification screenshots.
+ *
+ * Phase 5 (Q11 wave 2, E5): the shop model. The saves are the Vitest scenes -- pesto-pollo as the lone entry
+ * (`shopResearchScene`, the legacy step 25 with calabresa / aussie / chilean-napolitana / grandma-pizza found) and the onion
+ * cohort (`shopCohortScene`, the legacy step 12). The Hint is the research-point board (data-hint-ladder="shop", K7), bought
+ * with research points, and a targetless round with 2+ entries opens the Research Target Picker (#900).
  */
 
-const SAVE_KEY = "teto-pizza-save-v1";
-const keysBefore = (step: number) => ["margherita", ...DISCOVERY_LADDER.steps.filter((s) => s.step < step).map((s) => s.keyRecipeId)];
-
-function save(step: number, extraDiscovered: readonly string[] = [], facts: Record<string, string[]> = {}) {
-  const materials = materialsUpTo(step);
-  const discovered = [...keysBefore(step), ...extraDiscovered];
-  return {
-    discovered,
-    json: {
-      schemaVersion: 2,
-      dex: discovered.map((recipeId) => ({ recipeId, discovered: true, bestScore: 70, bestStars: 3, timesMade: 1 })),
-      pitzBalance: 999,
-      ownedIngredientIds: ["tomato-sauce", "mozzarella", "basil", ...materials],
-      missionBest: {},
-      inventory: Object.fromEntries(materials.map((m) => [m, 10])),
-      starterGrantClaimedRecipeIds: [],
-      unlockedForShopIngredientIds: materials,
-      discoveryHintFacts: facts,
-    },
-  };
-}
-
-async function open(page: Page, s: object) {
-  await page.goto("icons/icon-16.png");
-  await page.evaluate(([key, value]) => {
-    localStorage.clear();
-    localStorage.setItem(key, value);
-  }, [SAVE_KEY, JSON.stringify(s)] as const);
-  await page.goto(legacyProgressionUrl());
-  await page.waitForSelector(".app-frame");
-}
+const SAVE_KEY = SHOP_SAVE_KEY;
+const POLLO = shopResearchScene("pesto-pollo");
+const ONION = shopCohortScene(shopResearchCohorts().find((c) => c.unlockId === "onion")!);
+const WITH_POINTS = { shopProgress: { researchPointsEarned: 10 } };
 
 async function openDex(page: Page) {
   await page.getByRole("button", { name: /ピザ図鑑/ }).click();
@@ -62,8 +39,8 @@ async function shot(page: Page, name: string) {
 }
 
 test("A. single entry (pesto-pollo): select -> research context -> Hint opens on it and buys a rung", async ({ page }) => {
-  const { discovered, json } = save(25, ["brazilian-calabresa", "aussie", "chilean-napolitana", "grandma-pizza"]);
-  await open(page, json);
+  const discovered = POLLO.discovered;
+  await openShopScene(page, POLLO, WITH_POINTS);
   await openDex(page);
   const section = page.locator(".dex-overlay__research");
   await expect(section.locator(".dex-research-card")).toHaveCount(1);
@@ -79,7 +56,7 @@ test("A. single entry (pesto-pollo): select -> research context -> Hint opens on
   await expect(page.getByTestId("research-context")).toHaveCount(0);
   await expectNoOverflow(page, "cooking");
   await expectNoUndiscoveredIdentity(page, discovered, "cooking context");
-  await page.locator(".prepare-bake-bar").getByRole("button", { name: "ヒント" }).click();
+  await page.getByTestId("dev-target-card").getByTestId("hint-button").click();
   const lead = page.getByRole("dialog", { name: /ヒント/ });
   const ctx = lead.locator("[data-hint-research]");
   const known = lead.locator("[data-hint-research-details]");
@@ -92,22 +69,23 @@ test("A. single entry (pesto-pollo): select -> research context -> Hint opens on
   await shot(page, "02-cooking-research-context");
   await lead.getByRole("button", { name: "閉じる" }).click();
 
-  // Hint: the explicit Research Target is the subject (a pool of one here, and the ladder opens)
-  await page.locator(".prepare-bake-bar").getByRole("button", { name: "ヒント" }).click();
+  // Hint: the explicit Research Target is the subject; the research-point board buys a hint
+  await page.getByTestId("dev-target-card").getByTestId("hint-button").click();
   const dialog = page.getByRole("dialog", { name: /ヒント/ });
   await expect(dialog).toBeVisible();
-  await expect(dialog).toHaveAttribute("data-hint-ladder", "hint5");
+  await expect(dialog).toHaveAttribute("data-hint-ladder", "shop");
   await expectNoOverflow(page, "hint sheet");
   await expectNoUndiscoveredIdentity(page, discovered, "hint sheet");
   await shot(page, "03-hint-sheet");
-  await dialog.locator(".hint-sheet__h5-next .hint-sheet__next").click();
-  await expect(dialog.locator(".hint-sheet__fact-line, .hint-sheet__chip").first()).toBeVisible();
+  const board = dialog.getByTestId("shop-hint-board");
+  await board.getByRole("button", { name: /ソースを見る/ }).click();
+  await expect(board.locator('[data-shop-hint-row="SAUCE"]')).toContainText("ジェノベーゼソース");
   await expectNoUndiscoveredIdentity(page, discovered, "after purchase");
 });
 
 test("B. Step 12 multiple: pick B -> only it is the Hint subject, the other stays anonymous", async ({ page }) => {
-  const { discovered, json } = save(12);
-  await open(page, json);
+  const discovered = ONION.discovered;
+  await openShopScene(page, ONION);
   await openDex(page);
   const section = page.locator(".dex-overlay__research");
   await section.scrollIntoViewIfNeeded();
@@ -128,44 +106,44 @@ test("B. Step 12 multiple: pick B -> only it is the Hint subject, the other stay
   await expect(page.getByTestId("research-context")).toHaveCount(0);
   await expectNoOverflow(page, "cooking multi");
   await shot(page, "05-cooking-multi");
-  await page.locator(".prepare-bake-bar").getByRole("button", { name: "ヒント" }).click();
+  await page.getByTestId("dev-target-card").getByTestId("hint-button").click();
   const dialog = page.getByRole("dialog", { name: /ヒント/ });
   await expect(dialog.locator("[data-hint-research]")).toContainText("？？？ピザ B（たまねぎ）");
   await expect(dialog.locator("[data-hint-research]")).not.toContainText("？？？ピザ A（たまねぎ）");
-  await expect(dialog).toHaveAttribute("data-hint-ladder", "hint5");
+  await expect(dialog).toHaveAttribute("data-hint-ladder", "shop");
   await expectNoUndiscoveredIdentity(page, discovered, "hint sheet multi");
   await expectNoOverflow(page, "hint multi");
   await shot(page, "06-hint-multi");
 });
 
-test("D. no Research Target (2 entries): plain Free Cooking asks to choose a research target (#353; no ladder, no research context)", async ({ page }) => {
-  const { json } = save(12);
-  await open(page, json);
+test("D. no Research Target (2+ entries): Menu Development asks to choose a research target (#353 / #900; no target, no research context)", async ({ page }) => {
+  await openShopScene(page, ONION);
   await startTargetlessFreeCook(page);
-  await page.waitForSelector(".pizza-stage");
+  const picker = page.getByTestId("research-target-picker");
+  await expect(picker).toBeVisible();
+  await expect(picker).toHaveAttribute("data-mandatory", "true");
+  await expect(picker.locator(".research-picker__card--selected")).toHaveCount(0);
+  await expect(page.getByTestId("dev-target-title")).toContainText("未選択");
   await expect(page.getByTestId("research-context")).toHaveCount(0);
-  await page.locator(".prepare-bake-bar").getByRole("button", { name: "ヒント" }).click();
-  const dialog = page.getByRole("dialog", { name: /ヒント/ });
-  await expect(dialog).toBeVisible();
-  await expect(dialog).not.toHaveAttribute("data-hint-ladder", "hint5");
-  await expect(dialog).toHaveAttribute("data-hint-kind", "CHOOSE_RESEARCH");
+  await expect(page.getByRole("dialog", { name: /ヒント/ })).toHaveCount(0);
 });
 
-test("E. a bought rung survives a reload and shows on the research card (discoveryHintFacts only)", async ({ page }) => {
-  const { json } = save(25, ["brazilian-calabresa", "aussie", "chilean-napolitana", "grandma-pizza"]);
-  await open(page, json);
+test("E. a bought hint survives a reload and shows on the research card (the shop's reveal record)", async ({ page }) => {
+  await openShopScene(page, POLLO, WITH_POINTS);
   await openDex(page);
   await page.locator(".dex-overlay__research").getByRole("button", { name: /^？？？ピザ（[^（）]+）を研究する$/ }).click();
   await page.waitForSelector(".pizza-stage");
-  await page.locator(".prepare-bake-bar").getByRole("button", { name: "ヒント" }).click();
+  await page.getByTestId("dev-target-card").getByTestId("hint-button").click();
   const dialog = page.getByRole("dialog", { name: /ヒント/ });
-  await dialog.locator(".hint-sheet__h5-next .hint-sheet__next").click(); // SAUCE
+  await dialog.getByTestId("shop-hint-board").getByRole("button", { name: /ソースを見る/ }).click(); // SAUCE
+  await expect(dialog.getByTestId("shop-hint-board").locator('[data-shop-hint-row="SAUCE"]')).toContainText("ジェノベーゼソース");
   await page.reload();
   await page.waitForSelector(".app-frame");
   await openDex(page);
   const card = page.locator(".dex-overlay__research .dex-research-card");
   await expect(card).toContainText("✓ チキンを使う");
-  await expect(card).toContainText("✓ ジェノベーゼソースを使う");
+  await expect(card).toContainText("ジェノベーゼソース");
   const stored = await page.evaluate((k) => JSON.parse(localStorage.getItem(k)!), SAVE_KEY);
+  expect(stored.shopProgress.hintRevealsByRecipe).toEqual({ "pesto-pollo": ["sauce"] });
   expect(JSON.stringify(stored)).not.toMatch(/researchTarget/);
 });

@@ -39,9 +39,10 @@ describe("renderPizzaVisualPieces (the shared Reference boundary)", () => {
   });
 
   it.each([
-    ["pizza-portuguesa", "boiled-egg-slices"],
-    ["bismarck", "egg-sunny-side-up"],
-  ])("uses the egg preparation of %s", (recipeId, glyph) => {
+    ["pizza-portuguesa", "boiled-egg-slices", "--boiled-egg-glyph-width"],
+    ["bismarck", "egg-sunny-side-up", "--egg-glyph-width"],
+    ["aussie", "egg-sunny-side-up", "--egg-glyph-width"],
+  ])("uses the egg preparation and 34%% dough ratio of %s", (recipeId, glyph, widthVar) => {
     const { container } = render(
       <div>
         {renderPizzaVisualPieces({
@@ -51,6 +52,9 @@ describe("renderPizzaVisualPieces (the shared Reference boundary)", () => {
         })}
       </div>,
     );
+    const wrapper = container.querySelector<HTMLElement>(".reference-piece");
+    expect(wrapper?.style.width).toBe("34%");
+    expect(wrapper?.style.getPropertyValue(widthVar)).toBe("100%");
     expect(container.querySelector(`svg[data-ingredient-visual="${glyph}"]`)).toBeInTheDocument();
   });
 

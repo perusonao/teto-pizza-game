@@ -58,6 +58,7 @@ describe("EggSunnySideUp (placed-only drawing)", () => {
     expect(svg).toHaveAttribute("aria-hidden", "true");
     expect(svg).toHaveAttribute("width", "1em");
     expect(svg).toHaveAttribute("height", "1em");
+    expect(svg).toHaveStyle({ width: "var(--egg-glyph-width, 1em)", height: "auto" });
     expect(container.innerHTML).not.toMatch(/\sid=|url\(#|<defs|Gradient/);
     for (const path of container.querySelectorAll("path")) expect(path.getAttribute("d")).not.toMatch(/NaN|undefined|Infinity/);
   });

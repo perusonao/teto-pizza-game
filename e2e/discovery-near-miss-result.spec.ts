@@ -1,11 +1,13 @@
-import { legacyProgressionUrl } from "./support/legacyProgression";
 import { test, expect, type Page } from "@playwright/test";
 import { bakeToTarget, completeDoughStep, paintSauceRing, tapDoughPercent } from "./gestures";
 import { PROFILES, ProfileDriver, readViewport, type Profile } from "./support/layoutProfiles";
 import { runOnlyOnWidth } from "./support/projectGuard";
 import { expectNoUndiscoveredIdentity } from "./support/antiSpoiler";
-import { startTargetlessFreeCook } from "./support/startFreeCook";
-import { CATALOG_COUNTS } from "../src/logic/catalog/testSupport/catalogDerived";
+import { pickResearchTargetIfPrompted, startTargetlessFreeCook } from "./support/startFreeCook";
+import { getRecipe } from "../src/data/recipes";
+import { activeShopCatalog, catalogRecipes } from "../src/logic/progression/shopProgression";
+import { shopResearchScene } from "../src/logic/testSupport/shopResearchScene";
+import { openShopScene, SHOP_SAVE_KEY } from "./support/shopResearchSave";
 
 /**
  * Discovery Hint 2.0 (Issue #229, 229-C): the Free Cooking RESULT's "おしい" row, played for real
@@ -16,33 +18,22 @@ import { CATALOG_COUNTS } from "../src/logic/catalog/testSupport/catalogDerived"
  * safe-area profiles: no horizontal overflow, the primary CTA fully on screen above the bottom
  * inset, and no recipe name on screen. 「💡 ヒントを見る」 then opens Free Cooking with the hint
  * sheet. Profiles are forced per state, so this runs once per engine (the *-390x844 project).
+ *
+ * Phase 5 (Q11 wave 2, E5): the shop model. The save is the Vitest scene `shopResearchScene("funghi")` (funghi the lone entry
+ * at the reputation that opens it, every other open-stage recipe developed, every material reached there owned and stocked).
+ * The purchase from the RESULT door is the research-point hint (K7: Pitz never buys a hint; PURCHASE_SHOP_HINT), so the
+ * Pitz-price CTA checks become the board's: the reveal is saved in `shopProgress.hintRevealsByRecipe` and Pitz is untouched.
  */
 
-const SAVE_KEY = "teto-pizza-save-v1";
+const SAVE_KEY = SHOP_SAVE_KEY;
 const FREE_BAKE = { start: 58, end: 78 };
-const DEX3_SAVE = {
-  schemaVersion: 2,
-  dex: ["margherita", "bismarck", "breakfast-pizza"].map((recipeId) => ({ recipeId, discovered: true, bestScore: 70, bestStars: 3, timesMade: 1 })),
-  pitzBalance: 999,
-  ownedIngredientIds: ["tomato-sauce", "mozzarella", "basil", "egg", "bacon", "mushroom"],
-  missionBest: {},
-  inventory: { egg: 30, bacon: 30, mushroom: 30 },
-  starterGrantClaimedRecipeIds: [],
-  unlockedForShopIngredientIds: ["egg", "bacon", "mushroom"],
-};
-const UNDISCOVERED = ["フンギ", "メランザーネピザ", "パルミジャーナピザ"];
+const SCENE = shopResearchScene("funghi");
+const DISCOVERED = SCENE.discovered;
+const UNDISCOVERED = catalogRecipes(activeShopCatalog()).filter((r) => !DISCOVERED.includes(r.id)).map((r) => r.nameJa);
 
 async function openWithSave(page: Page) {
-  await page.goto("icons/icon-16.png");
-  await page.evaluate(([key, value]) => {
-    localStorage.clear();
-    localStorage.setItem(key, value);
-    // Hint 5.0 is ON by default (H5-6); this suite covers the pre-Hint-5.0 sheet (the rollback path).
-    localStorage.setItem("teto.dev.hint5Ladder", "0");
-  }, [SAVE_KEY, JSON.stringify(DEX3_SAVE)] as const);
-  await page.goto(legacyProgressionUrl());
-  await page.waitForSelector(".app-frame");
-  await expect(page.locator(".app-header__dex-pill")).toHaveText(new RegExp(`3/${CATALOG_COUNTS.recipes}`));
+  await openShopScene(page, SCENE, { stock: 30, shopProgress: { researchPointsEarned: 10 } });
+  await expect(page.locator(".home-status__menu-count")).toHaveText(`${DISCOVERED.length}/${catalogRecipes(activeShopCatalog()).length}`);
 }
 
 const bar = (page: Page) => page.locator(".prepare-bake-bar");
@@ -55,6 +46,7 @@ async function place(page: Page, name: RegExp, spots: [number, number][]) {
 /** One Free Cooking round with tomato sauce plus `pieces`, baked on target, to its RESULT. */
 async function cookFree(page: Page, pieces: { cheese: [RegExp, number][]; toppings: [RegExp, number][]; sauceDab?: boolean }) {
   await startTargetlessFreeCook(page);
+  await pickResearchTargetIfPrompted(page); // the shop model asks for the target even for a lone entry
   await page.waitForSelector(".pizza-stage");
   await completeDoughStep(page);
   await bar(page).getByRole("button", { name: /次へ/ }).click();
@@ -97,7 +89,7 @@ async function checkResult(page: Page, driver: ProfileDriver, browserName: strin
   await driver.apply(PROFILES.N390);
   const text = (await page.locator(".result-panel").textContent()) ?? "";
   for (const name of UNDISCOVERED) expect(text, `${label}: ${name}`).not.toContain(name);
-  await expectNoUndiscoveredIdentity(page, DEX3_SAVE.dex.map((d) => d.recipeId), label);
+  await expectNoUndiscoveredIdentity(page, DISCOVERED, label);
 }
 
 async function capture(page: Page, name: string) {
@@ -145,33 +137,30 @@ test.describe("Discovery Hint 2.0 near-miss RESULT (229-C)", () => {
     const sheet = page.getByRole("dialog", { name: /ヒント/ });
     await expect(sheet).toBeVisible();
     await expect(page.locator(".order-card--free-cook")).toHaveCount(0); // the note card is gone (Hint sheet, Owner decision #401 HV)
-    await expect(sheet.locator(".hint-sheet__caption")).toHaveCount(1);
-    await expect(sheet).not.toContainText("フンギ");
-    await expectNoUndiscoveredIdentity(page, DEX3_SAVE.dex.map((d) => d.recipeId), "RESULT -> hint sheet");
+    await expect(sheet).toHaveAttribute("data-hint-ladder", "shop");
+    await expect(sheet).not.toContainText(getRecipe("funghi")!.nameJa);
+    await expectNoUndiscoveredIdentity(page, DISCOVERED, "RESULT -> hint sheet");
     await capture(page, "c5-hint-cta-sheet");
 
-    // HE-4 / Discovery Hint 3.0 (Issue #238, H3-3): the RESULT door buys through the same reducer
-    // authority (PURCHASE_SELECTABLE_HINT) -- the CTA names only the price, never the ingredient.
-    // DH4-2C U3-C: 「ヒントをもらう」 opens the family panel; 「たずねる」 on the 材料 card asks.
-    const cta = sheet.locator('.hint-sheet__card[data-hint-family="material"] .hint-sheet__next');
-    await sheet.getByRole("button", { name: "ヒントをもらう" }).click();
-    await expect(cta).toHaveText("たずねる 5 Pitz");
-    const before = await page.evaluate((key) => JSON.parse(localStorage.getItem(key)!).pitzBalance, SAVE_KEY);
-    await cta.click();
-    await expect(sheet.locator(".hint-sheet__chip")).toHaveCount(2);
-    await expect(sheet.getByRole("button", { name: "ヒントをもらう" })).not.toHaveAttribute("aria-disabled", "true");
-    await sheet.getByRole("button", { name: "ヒントをもらう" }).click();
-    await expect(cta).toHaveText("たずねる 10 Pitz");
-    await expect(sheet).toContainText(`所持 ${before - 5} Pitz`);
-    await expectNoUndiscoveredIdentity(page, DEX3_SAVE.dex.map((d) => d.recipeId), "RESULT -> hint sheet H1 bought");
+    // The RESULT door buys through the same reducer authority (PURCHASE_SHOP_HINT): research points, never Pitz.
+    const board = sheet.getByTestId("shop-hint-board");
+    const before = await page.evaluate((key) => JSON.parse(localStorage.getItem(key)!), SAVE_KEY);
+    // (The trial's research rows already made the sauce known, so the board sells the dough shape first.)
+    await board.getByRole("button", { name: /生地の形を見る/ }).click();
+    await expect(board.getByRole("button", { name: /生地の形を見る/ })).toHaveCount(0);
+    await expectNoUndiscoveredIdentity(page, DISCOVERED, "RESULT -> hint sheet bought");
     const saved = await page.evaluate((key) => JSON.parse(localStorage.getItem(key)!), SAVE_KEY);
-    expect(saved.pitzBalance).toBe(before - 5);
-    expect(saved.discoveryHintFacts).toEqual({ funghi: ["ing:tomato-sauce"] });
+    expect(saved.pitzBalance).toBe(before.pitzBalance);
+    expect(Object.keys(saved.shopProgress.hintRevealsByRecipe)).toEqual(["funghi"]);
+    expect(saved.shopProgress.hintRevealsByRecipe.funghi).toHaveLength(1);
+    expect(saved.shopProgress.researchPointsSpent).toBeGreaterThan(before.shopProgress.researchPointsSpent ?? 0);
+    // The facts the trial's research rows confirmed are unchanged by the purchase; no Pitz-era purchase record.
+    expect(saved.discoveryHintFacts ?? {}).toEqual(before.discoveryHintFacts ?? {});
     expect(saved.discoveryHintPurchases ?? {}).toEqual({});
 
     await sheet.getByRole("button", { name: "閉じる" }).click();
     await expect(sheet).toHaveCount(0);
-    await expect(bar(page).getByRole("button", { name: "ヒント" })).toBeFocused();
+    await expect(page.getByTestId("dev-target-card").getByTestId("hint-button")).toBeFocused();
     await expect(page.locator(".pizza-stage")).toBeVisible();
   });
 });

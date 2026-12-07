@@ -1,10 +1,11 @@
-import { legacyProgressionUrl } from "./support/legacyProgression";
 import { mkdirSync } from "node:fs";
 import { test, expect, type Page } from "@playwright/test";
 import { bakeToTarget, completeDoughStep, paintSauceRing, tapDoughPercent } from "./gestures";
 import { expectNoUndiscoveredIdentity } from "./support/antiSpoiler";
-import { startTargetlessFreeCook } from "./support/startFreeCook";
-import { CATALOG_COUNTS } from "../src/logic/catalog/testSupport/catalogDerived";
+import { pickResearchTargetIfPrompted, startTargetlessFreeCook } from "./support/startFreeCook";
+import { activeShopCatalog, catalogRecipes } from "../src/logic/progression/shopProgression";
+import { shopCohortScene, shopResearchCohorts, shopResearchScene, type ShopResearchScene } from "../src/logic/testSupport/shopResearchScene";
+import { openShopScene, SHOP_SAVE_KEY } from "./support/shopResearchSave";
 import { chipOnTray } from "./support/handPick";
 
 /**
@@ -17,39 +18,21 @@ import { chipOnTray } from "./support/handPick";
  * still schema v2 with no notebook in it.
  *
  * Optional output: HV_SCREENSHOT_DIR.
+ *
+ * Phase 5 (Q11 wave 2, E5): the shop model. The Dex 3 save is the Vitest scene `shopResearchScene("funghi")` (funghi the lone
+ * entry) and the Dex 12 save the onion cohort's (`shopCohortScene`, pool 3). A targetless Menu Development round asks for its
+ * target through the Research Target Picker (#900): the lone entry is picked as the only card, the pool-3 round picks
+ * calabresa's anonymous label. The Hint button is the target card's.
  */
 
-const SAVE_KEY = "teto-pizza-save-v1";
+const SAVE_KEY = SHOP_SAVE_KEY;
 const FREE_BAKE = { start: 58, end: 78 };
-const DEX3_SAVE = {
-  schemaVersion: 2,
-  dex: ["margherita", "bismarck", "breakfast-pizza"].map((recipeId) => ({ recipeId, discovered: true, bestScore: 70, bestStars: 3, timesMade: 1 })),
-  pitzBalance: 999,
-  ownedIngredientIds: ["tomato-sauce", "mozzarella", "basil", "egg", "bacon", "mushroom"],
-  missionBest: {},
-  inventory: { egg: 30, bacon: 30, mushroom: 30 },
-  starterGrantClaimedRecipeIds: [],
-  unlockedForShopIngredientIds: ["egg", "bacon", "mushroom"],
-};
-const LADDER12: [string, string[]][] = [
-  ["margherita", []], ["bismarck", ["egg"]], ["breakfast-pizza", ["bacon"]], ["funghi", ["mushroom"]],
-  ["melanzane-pizza", ["eggplant"]], ["parmigiana-pizza", ["parmigiano"]], ["pepperoni", ["pepperoni"]],
-  ["salsiccia", ["sausage"]], ["meat-lovers", ["ham"]], ["bambino", ["corn"]], ["hawaiian", ["pineapple"]],
-  ["capricciosa", ["black-olive", "oregano"]],
-];
-const materials12 = [...LADDER12.flatMap(([, m]) => m), "onion"];
-const DEX12_SAVE = {
-  schemaVersion: 2,
-  dex: LADDER12.map(([recipeId]) => ({ recipeId, discovered: true, bestScore: 70, bestStars: 3, timesMade: 1 })),
-  pitzBalance: 999,
-  ownedIngredientIds: ["tomato-sauce", "mozzarella", "basil", ...materials12],
-  missionBest: {},
-  inventory: Object.fromEntries(materials12.map((m) => [m, 30])),
-  starterGrantClaimedRecipeIds: [],
-  unlockedForShopIngredientIds: materials12,
-};
-const DISCOVERED_3 = ["margherita", "bismarck", "breakfast-pizza"];
-const DISCOVERED_12 = LADDER12.map(([id]) => id);
+const DEX3_SAVE = shopResearchScene("funghi");
+const DEX12_SAVE = shopCohortScene(shopResearchCohorts().find((c) => c.unlockId === "onion")!);
+const DISCOVERED_3 = DEX3_SAVE.discovered;
+const DISCOVERED_12 = DEX12_SAVE.discovered;
+const CALABRESA = "？？？ピザ B（たまねぎ）";
+const pill = (scene: ShopResearchScene) => `${scene.discovered.length}/${catalogRecipes(activeShopCatalog()).length}`;
 
 type Pieces = { cheese: [RegExp, number][]; toppings: [RegExp, number][]; sauceDab?: boolean };
 const ADD_ONE: Pieces = { cheese: [[/モッツァレラ/, 3]], toppings: [] };
@@ -61,15 +44,9 @@ const BASIL: Pieces = { cheese: [], toppings: [[/バジル/, 2]] };
 
 const bar = (page: Page) => page.locator(".prepare-bake-bar");
 
-async function openWithSave(page: Page, save: object, pill: RegExp) {
-  await page.goto("icons/icon-16.png");
-  await page.evaluate(([key, value]) => {
-    localStorage.clear();
-    localStorage.setItem(key, value);
-  }, [SAVE_KEY, JSON.stringify(save)] as const);
-  await page.goto(legacyProgressionUrl());
-  await page.waitForSelector(".app-frame");
-  await expect(page.locator(".app-header__dex-pill")).toHaveText(pill);
+async function openWithSave(page: Page, save: ShopResearchScene, count: string) {
+  await openShopScene(page, save, { stock: 30 });
+  await expect(page.locator(".home-status__menu-count")).toHaveText(count);
 }
 
 async function capture(page: Page, name: string, projectName: string) {
@@ -85,9 +62,12 @@ async function pickChip(page: Page, name: RegExp) {
   await (await chipOnTray(page, chip)).click();
 }
 
-async function startFree(page: Page, from: "HOME" | "RESULT") {
-  if (from === "HOME") await startTargetlessFreeCook(page);
-  else await page.getByRole("button", { name: /もう一度試す/ }).click();
+async function startFree(page: Page, from: "HOME" | "RESULT", target?: string) {
+  if (from === "HOME") {
+    await startTargetlessFreeCook(page);
+    if (target) await page.getByTestId("research-target-picker").getByRole("button", { name: `${target}を研究する` }).click();
+    else await pickResearchTargetIfPrompted(page);
+  } else await page.getByRole("button", { name: /もう一度試す/ }).click();
   await page.waitForSelector(".pizza-stage");
 }
 
@@ -119,7 +99,7 @@ async function cookFree(page: Page, pieces: Pieces, from: "HOME" | "RESULT") {
 const SPOTS: [number, number][] = [[50, 24], [73, 36], [76, 63], [58, 79], [38, 79], [22, 63], [25, 36], [50, 52]];
 /** Dex 12 save: sausage x3, onion x2, olive x2, oregano x`oregano`, no cheese. */
 async function cookCalabresa(page: Page, oregano: number, from: "HOME" | "RESULT") {
-  await startFree(page, from);
+  await startFree(page, from, CALABRESA);
   await completeDoughStep(page);
   await bar(page).getByRole("button", { name: /次へ/ }).click();
   await pickChip(page, /トマトソース/);
@@ -136,7 +116,7 @@ async function cookCalabresa(page: Page, oregano: number, from: "HOME" | "RESULT
   await page.waitForSelector(".result-panel");
 }
 
-const hintButton = (page: Page) => page.getByRole("button", { name: "ヒント", exact: true });
+const hintButton = (page: Page) => page.getByTestId("dev-target-card").getByTestId("hint-button");
 const hintSheet = (page: Page) => page.getByRole("dialog", { name: /^💡 ヒント/ });
 const notebook = (page: Page) => page.getByRole("dialog", { name: /試作ノート/ });
 const openNotebookFromHint = async (page: Page) => {
@@ -158,11 +138,11 @@ test.describe("Discovery 3.0 Notebook N1 (read-only 試作ノート from the Hin
   test.setTimeout(300_000);
 
   test("empty state: Hint -> 試作ノート (empty, not blank) -> back to the Hint -> close", async ({ page }, testInfo) => {
-    await openWithSave(page, DEX3_SAVE, new RegExp(`3/${CATALOG_COUNTS.recipes}`));
+    await openWithSave(page, DEX3_SAVE, pill(DEX3_SAVE));
     await startFree(page, "HOME");
     await openNotebookFromHint(page);
     await expect(notebook(page)).toContainText("まだ試作の記録はないよ。");
-    await expect(notebook(page)).toContainText("レシピ発見で作ってみよう！");
+    await expect(notebook(page)).toContainText("メニュー開発で作ってみよう！"); // the shop model's name for the trial round
     await expect(notebook(page)).toContainText("読み込みなおすと消える");
     await noHorizontalOverflow(page);
     // keyboard: the Hint underneath is inert, so Tab / Shift+Tab never land on a Hint control behind the notebook
@@ -183,7 +163,7 @@ test.describe("Discovery 3.0 Notebook N1 (read-only 試作ノート from the Hin
   });
 
   test("attempts show up (#n, own combination, line shown), a repeat shows its count, Notebook -> Hint -> retry; HOME/FREE keeps it; save stays v2 without the notebook", async ({ page }, testInfo) => {
-    await openWithSave(page, DEX3_SAVE, new RegExp(`3/${CATALOG_COUNTS.recipes}`));
+    await openWithSave(page, DEX3_SAVE, pill(DEX3_SAVE));
     await cookFree(page, ADD_ONE, "HOME");
     await cookFree(page, FAR, "RESULT");
     await startFree(page, "RESULT");
@@ -196,9 +176,16 @@ test.describe("Discovery 3.0 Notebook N1 (read-only 試作ノート from the Hin
     await expect(rows.nth(1)).toContainText("モッツァレラ");
     await expect(rows.nth(0)).toContainText("バジル");
     await expect(rows.nth(0)).toContainText("ベーコン");
-    // Near/Far Neutralization Phase 1: no near/far feedback is recorded, so no feedback row is shown.
-    await expect(rows.nth(0).locator(".trial-notebook__feedback")).toHaveCount(0);
-    await expect(rows.nth(1).locator(".trial-notebook__feedback")).toHaveCount(0);
+    // Near/Far Neutralization Phase 1: no near/far feedback is recorded. Under the shop model every round researches its target,
+    // so the feedback line is that trial's research ○× (the anonymous label + the judged ingredients), never a near/far line.
+    for (const i of [0, 1]) {
+      const feedback = rows.nth(i).locator(".trial-notebook__feedback");
+      await expect(feedback).toHaveCount(1);
+      await expect(feedback).toContainText(/^？？？ピザ（マッシュルーム） /);
+      expect(await feedback.innerText()).not.toMatch(/近い|遠い|おしい|かなり|あと|別の組み合わせ/);
+    }
+    await expect(rows.nth(0).locator(".trial-notebook__feedback")).toContainText("ベーコン×");
+    await expect(rows.nth(1).locator(".trial-notebook__feedback")).toContainText("モッツァレラ○");
     await noHorizontalOverflow(page);
     await capture(page, "n1-entries", testInfo.project.name);
     await backToHint(page);
@@ -243,7 +230,7 @@ test.describe("Discovery 3.0 Notebook N1 (read-only 試作ノート from the Hin
   });
 
   test("a long list scrolls inside the sheet and the way back stays on screen", async ({ page }, testInfo) => {
-    await openWithSave(page, DEX3_SAVE, new RegExp(`3/${CATALOG_COUNTS.recipes}`));
+    await openWithSave(page, DEX3_SAVE, pill(DEX3_SAVE));
     await cookFree(page, ADD_ONE, "HOME");
     await cookFree(page, FAR, "RESULT");
     await cookFree(page, EGG, "RESULT");
@@ -271,13 +258,13 @@ test.describe("Discovery 3.0 Notebook N1 (read-only 試作ノート from the Hin
   });
 
   test("pool = 2 (Dex 12) and an INCOMPLETE attempt: the notebook names no recipe and shows no count / match", async ({ page }, testInfo) => {
-    await openWithSave(page, DEX12_SAVE, new RegExp(`12/${CATALOG_COUNTS.recipes}`));
+    await openWithSave(page, DEX12_SAVE, pill(DEX12_SAVE));
     await cookCalabresa(page, 0, "HOME"); // no oregano: an incomplete attempt
     await startFree(page, "RESULT");
-    // pool > 1 and nothing bought: the Hint sheet offers the open-pool message only, yet the notebook is reachable.
+    // pool > 1: the round researches the picked anonymous label only, and the notebook is reachable from its Hint sheet.
     await hintButton(page).click();
     await expect(hintSheet(page)).toBeVisible();
-    await expect(hintSheet(page)).toContainText("研究するピザを選ぼう");
+    await expect(hintSheet(page).locator("[data-hint-research]")).toContainText(CALABRESA);
     await hintSheet(page).getByRole("button", { name: /試作ノートを見る/ }).click();
     await expect(notebook(page)).toBeVisible();
     await expect(hintSheet(page)).toHaveCount(0);
@@ -296,7 +283,7 @@ test.describe("Discovery 3.0 Notebook N1 (read-only 試作ノート from the Hin
   });
 
   test("pool = 1 (Dex 3) notebook rows pass the whole-document anti-spoiler sweep", async ({ page }) => {
-    await openWithSave(page, DEX3_SAVE, new RegExp(`3/${CATALOG_COUNTS.recipes}`));
+    await openWithSave(page, DEX3_SAVE, pill(DEX3_SAVE));
     await cookFree(page, INCOMPLETE, "HOME");
     await startFree(page, "RESULT");
     await openNotebookFromHint(page);

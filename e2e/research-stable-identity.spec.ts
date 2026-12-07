@@ -1,10 +1,10 @@
-import { legacyProgressionUrl } from "./support/legacyProgression";
 import { test, expect, type Page } from "@playwright/test";
-import { DISCOVERY_LADDER } from "../src/data/discoveryLadder";
 import { bakeToTarget, completeDoughStep, paintSauceRing, tapDoughPercent } from "./gestures";
 import { expectNoUndiscoveredIdentity } from "./support/antiSpoiler";
 import { expectResearchLead } from "./support/hintNote";
-import { materialsUpTo } from "../src/logic/catalog/testSupport/catalogDerived";
+import { chipOnTray } from "./support/handPick";
+import { shopCohortScene, shopResearchCohorts, shopResearchScene, type ShopResearchScene } from "../src/logic/testSupport/shopResearchScene";
+import { openShopScene } from "./support/shopResearchSave";
 
 /**
  * Research 2.0 Phase 1 (Stable Research Identity, D+ Cohort Letter): the Dex / PREPARE / Hint / RESULT / Notebook all read
@@ -12,11 +12,16 @@ import { materialsUpTo } from "../src/logic/catalog/testSupport/catalogDerived";
  * discovery never moves a letter. Production data only: ladder step 12 = A Aussie / B Brazilian Calabresa / C Pizza
  * Portuguesa (unlock = たまねぎ), step 28 = A Ratatouille / B Pesto Vegetariana (unlock = ズッキーニ). Chromium 390x844 and 360x800.
  * HV_SCREENSHOT_DIR (optional) writes the Human Verification screenshots.
+ *
+ * Phase 5 (Q11 wave 2, E5): the shop model. Step 12 / 28 / 25 become the onion cohort, the zucchini pair and the lone pesto-pollo
+ * (`shopCohortScene` / `shopResearchScene`, the Vitest scenes: every other open-stage recipe developed at the reputation that opens
+ * the cohort). The cohorts are derived from the adopted catalog; the label strings stay written down, as the player reads them.
  */
 
-const SAVE_KEY = "teto-pizza-save-v1";
 const FREE_BAKE = { start: 58, end: 78 };
-const keysBefore = (step: number) => ["margherita", ...DISCOVERY_LADDER.steps.filter((s) => s.step < step).map((s) => s.keyRecipeId)];
+const cohortOf = (unlockId: string) => shopResearchCohorts().find((c) => c.unlockId === unlockId)!;
+const ONION = cohortOf("onion");
+const ZUCCHINI = cohortOf("zucchini");
 const bar = (page: Page) => page.locator(".prepare-bake-bar");
 
 const LABELS = {
@@ -27,32 +32,12 @@ const LABELS = {
   vegB: "？？？ピザ B（ズッキーニ）",
 } as const;
 
-function save(step: number, extraDiscovered: readonly string[]) {
-  const materials = materialsUpTo(step);
-  const discovered = [...keysBefore(step), ...extraDiscovered];
-  return {
-    discovered,
-    json: JSON.stringify({
-      schemaVersion: 2,
-      dex: discovered.map((recipeId) => ({ recipeId, discovered: true, bestScore: 70, bestStars: 3, timesMade: 1 })),
-      pitzBalance: 999,
-      ownedIngredientIds: ["tomato-sauce", "mozzarella", "basil", ...materials],
-      missionBest: {},
-      inventory: Object.fromEntries(materials.map((m) => [m, 30])),
-      starterGrantClaimedRecipeIds: [],
-      unlockedForShopIngredientIds: materials,
-    }),
-  };
+function save(scene: ShopResearchScene) {
+  return { discovered: scene.discovered, scene };
 }
 
-async function open(page: Page, json: string) {
-  await page.goto("icons/icon-16.png");
-  await page.evaluate(([key, value]) => {
-    localStorage.clear();
-    localStorage.setItem(key, value);
-  }, [SAVE_KEY, json] as const);
-  await page.goto(legacyProgressionUrl("/"));
-  await page.waitForSelector(".app-frame");
+async function open(page: Page, scene: ShopResearchScene) {
+  await openShopScene(page, scene, { stock: 30 });
 }
 
 async function shot(page: Page, name: string) {
@@ -91,12 +76,7 @@ async function expectLabelsFit(section: ReturnType<Page["locator"]>, where: stri
 
 async function pickChip(page: Page, name: RegExp) {
   const chip = page.locator(".ingredient-chip").filter({ hasText: name }).first();
-  const next = page.getByRole("button", { name: "次のページ" });
-  for (let i = 0; i < 6 && !(await chip.isVisible()); i += 1) {
-    if (!(await next.isEnabled().catch(() => false))) break;
-    await next.click();
-  }
-  await chip.click();
+  await (await chipOnTray(page, chip)).click();
 }
 
 /** Dough -> tomato sauce -> no cheese -> a lone ham pair -> bake: a pizza no recipe has. Ends on its RESULT. */
@@ -117,8 +97,10 @@ async function cookOriginalFromPrepare(page: Page) {
 
 test("step 12: A / B / C in the Dex; B's PREPARE, Hint, RESULT and Notebook all say B; reload keeps A / B / C", async ({ page }) => {
   test.setTimeout(300_000);
-  const { discovered, json } = save(12, []);
-  await open(page, json);
+  // The onion cohort in letter order: A Aussie / B Brazilian Calabresa / C Pizza Portuguesa.
+  expect(ONION.members).toEqual(["aussie", "brazilian-calabresa", "pizza-portuguesa"]);
+  const { discovered, scene } = save(shopCohortScene(ONION));
+  await open(page, scene);
   let section = await openDex(page);
   expect(await titlesOf(section)).toEqual([LABELS.A, LABELS.B, LABELS.C]);
   await expect(section.locator("button")).toHaveCount(3);
@@ -141,7 +123,7 @@ test("step 12: A / B / C in the Dex; B's PREPARE, Hint, RESULT and Notebook all 
   await page.waitForSelector(".pizza-stage");
   // Owner decision (#401 HV): no Research card above the pizza; the label is the first block of the ヒント sheet.
   await expect(page.getByTestId("research-context")).toHaveCount(0);
-  await bar(page).getByRole("button", { name: "ヒント" }).click();
+  await page.getByRole("button", { name: "ヒント", exact: true }).click(); // the shop round's Hint is outside the bake bar
   const dialog = page.getByRole("dialog", { name: /ヒント/ });
   const ctx = dialog.locator("[data-hint-research]");
   await expect(ctx).toContainText(`🔎 研究中 ${LABELS.B}`);
@@ -182,8 +164,8 @@ test("step 12: A / B / C in the Dex; B's PREPARE, Hint, RESULT and Notebook all 
 });
 
 test("step 12 with B discovered: A and C stay A and C (also after a reload), and C researches as C", async ({ page }) => {
-  const { discovered, json } = save(12, ["brazilian-calabresa"]);
-  await open(page, json);
+  const { discovered, scene } = save(shopCohortScene(ONION, [ONION.members[1]]));
+  await open(page, scene);
   let section = await openDex(page);
   expect(await titlesOf(section)).toEqual([LABELS.A, LABELS.C]);
   await expectLabelsFit(section, "dex B discovered");
@@ -202,9 +184,9 @@ test("step 12 with B discovered: A and C stay A and C (also after a reload), and
 });
 
 test("step 28: A (Ratatouille) / B (Pesto Vegetariana); with A discovered B stays B", async ({ page }) => {
-  const closed = ["brazilian-calabresa", "aussie", "chilean-napolitana", "grandma-pizza", "spanish-chorizo-pizza", "supreme-pizza"]; // Batch 8a: both non-credit branches (steps 20 / 28) are settled (Expansion Batch 12: + supreme-pizza)
-  const both = save(28, closed);
-  await open(page, both.json);
+  expect(ZUCCHINI.members).toEqual(["ratatouille-pizza", "pesto-vegetariana"]);
+  const both = save(shopCohortScene(ZUCCHINI));
+  await open(page, both.scene);
   let section = await openDex(page);
   expect(await titlesOf(section)).toEqual([LABELS.vegA, LABELS.vegB]);
   await expectLabelsFit(section, "dex step 28");
@@ -212,8 +194,8 @@ test("step 28: A (Ratatouille) / B (Pesto Vegetariana); with A discovered B stay
   await expectNoUndiscoveredIdentity(page, both.discovered, "dex step 28");
   await shot(page, "r2-08-dex-step28-ab");
 
-  const afterA = save(28, [...closed, "ratatouille-pizza"]);
-  await open(page, afterA.json);
+  const afterA = save(shopCohortScene(ZUCCHINI, [ZUCCHINI.members[0]]));
+  await open(page, afterA.scene);
   section = await openDex(page);
   expect(await titlesOf(section)).toEqual([LABELS.vegB]);
   await shot(page, "r2-09-dex-step28-after-a");
@@ -225,8 +207,8 @@ test("step 28: A (Ratatouille) / B (Pesto Vegetariana); with A discovered B stay
 });
 
 test("a single cohort has no letter: the label is 「？？？ピザ（チキン）」, and no retired ①②③ appears anywhere", async ({ page }) => {
-  const { discovered, json } = save(25, ["brazilian-calabresa", "aussie", "chilean-napolitana", "grandma-pizza"]);
-  await open(page, json);
+  const { discovered, scene } = save(shopResearchScene("pesto-pollo"));
+  await open(page, scene);
   const section = await openDex(page);
   expect(await titlesOf(section)).toEqual(["？？？ピザ（チキン）"]);
   const html = await page.locator("body").innerText();

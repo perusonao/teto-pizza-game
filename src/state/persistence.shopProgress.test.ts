@@ -1,4 +1,6 @@
 import { describe, expect, it } from "vitest";
+import { STARTER_INGREDIENT_IDS } from "../data/ingredients";
+import { SHOP_PROGRESSION } from "../logic/progression/progressionModel";
 import { EMPTY_SHOP_PROGRESS, type ShopProgressState } from "../logic/progression/shopProgress";
 import {
   commitProgress,
@@ -11,6 +13,7 @@ import {
   SAVE_STORAGE_KEY,
   type ProgressionSnapshot,
 } from "./persistence";
+import { buildStartup } from "./startup";
 import { memoryStorage } from "./testSupport/memoryStorage";
 
 /**
@@ -186,3 +189,26 @@ describe("shopProgress: rollback / forward compatibility (a newer build's data i
     expect(loadSave(s).shopProgress).toEqual(SHOP);
   });
 });
+
+describe("shop startup: fresh boot with no save (Q11 V0 carryover from progressionFlagOff)", () => {
+  it("builds the default shop state without writing storage, with stage-1 shop entitlement and no unlock notice", () => {
+    const storage = memoryStorage();
+    const startup = buildStartup(storage);
+    const expectedEntitlement = SHOP_PROGRESSION.resolveEntitlement({
+      dex: [],
+      ownedIngredientIds: [...STARTER_INGREDIENT_IDS],
+      unlockedForShopIngredientIds: [],
+      inventory: {},
+      shop: EMPTY_SHOP_PROGRESS,
+    });
+    expect(storage.getItem(SAVE_STORAGE_KEY)).toBeNull();
+    expect(startup.settled).toBeNull();
+    expect(startup.held).toBeNull();
+    expect(startup.state.dex).toEqual([]);
+    expect(startup.state.ownedIngredientIds).toEqual([...STARTER_INGREDIENT_IDS]);
+    expect(startup.state.shop).toEqual(EMPTY_SHOP_PROGRESS);
+    expect(startup.state.unlockedForShopIngredientIds).toEqual(expectedEntitlement.unlockedForShopIngredientIds);
+    expect(startup.state.lastMaterialUnlockNotice).toBeNull();
+  });
+});
+
