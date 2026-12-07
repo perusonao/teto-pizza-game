@@ -1,26 +1,61 @@
-import "./test/legacyProgression";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import App from "./App";
 import { SAVE_STORAGE_KEY, createDefaultSave } from "./state/persistence";
-import { STARTER_INGREDIENT_IDS } from "./data/ingredients";
+import { getIngredient, STARTER_INGREDIENT_IDS } from "./data/ingredients";
 import { RECIPES } from "./data/recipes";
 import { SHIPPED_15_DISCOVERY_LADDER } from "./data/discoveryLadder";
 import { materialIdsOfSteps } from "./logic/discoveryLadder";
+import { reachedFiniteMaterialIds } from "./logic/testSupport/shopReach";
 import { LUNCH_RUSH_MISSION_ID } from "./mission/lunchRush";
 
 /**
- * Progression 2.0 W1 I5b-3: the Fresh Audit migration matrix A-G (docs/reports/
- * TETO_PROGRESS2_W1_I5B_FRESH-AUDIT.md §11) through the real App load path, now that the 25-recipe
- * ladder is live. Loading only ever *adds* entitlement: no relock, no stock loss, no free grant,
- * no load-time NEW MATERIAL notice; Pitz, Lunch Rush best, the claimed ledger, unknown ids and
- * unknown keys are kept.
+ * Phase 5 (Q11 V2 / K8, §7-A A1): legacy-save migration matrix A-G through the real App load path
+ * under the shop model. Loading a legacy save (no `shopProgress`) only ever *adds* entitlement
+ * (existing ledger + owned finite materials + shop stage-1 reach): no relock, no stock loss,
+ * no free grant, no load-time NEW MATERIAL notice; Pitz, Lunch Rush best, the claimed ledger,
+ * unknown ids and unknown keys are kept.
  */
 
 const d = (id: string) => ({ recipeId: id, discovered: true, bestScore: 70, bestStars: 3, timesMade: 1 });
 const PRE_W1_IDS = RECIPES.slice(0, 15).map((r) => r.id);
 const ALL_OLD_LADDER = materialIdsOfSteps(SHIPPED_15_DISCOVERY_LADDER.steps);
+const STAGE_1_REACH = reachedFiniteMaterialIds(0);
+const STARTERS = new Set<string>(STARTER_INGREDIENT_IDS);
+
+function uniqueOrder(...lists: readonly (readonly string[])[]): string[] {
+  const seen = new Set<string>();
+  const out: string[] = [];
+  for (const list of lists) {
+    for (const id of list) {
+      if (!seen.has(id)) {
+        seen.add(id);
+        out.push(id);
+      }
+    }
+  }
+  return out;
+}
+
+/** Expected stored `unlockedForShopIngredientIds` after loading a legacy save (reputation 0) under the shop model:
+ *  existing known ledger + owned finite + stage-1 shop reach, plus any unknown ids preserved by forward-compat merge. */
+function expectedShopLedger(save: Record<string, unknown> | null): string[] {
+  if (!save) return [...STAGE_1_REACH];
+  const storedLedger = (save.unlockedForShopIngredientIds as string[] | undefined) ?? [];
+  const ownedFinite = ((save.ownedIngredientIds as string[] | undefined) ?? []).filter(
+    (id) => !STARTERS.has(id) && !!getIngredient(id),
+  );
+  const knownLedger = storedLedger.filter((id) => !STARTERS.has(id) && !!getIngredient(id));
+  const unknownLedger = storedLedger.filter((id) => !getIngredient(id));
+  return uniqueOrder(knownLedger, ownedFinite, STAGE_1_REACH, unknownLedger);
+}
+
+/** Expected NEW rows shown in Market right after load: known finite materials in the ledger that are not owned. */
+function expectedShopNewRows(save: Record<string, unknown> | null): string[] {
+  const owned = new Set<string>((save?.ownedIngredientIds as string[] | undefined) ?? STARTER_INGREDIENT_IDS);
+  return expectedShopLedger(save).filter((id) => !!getIngredient(id) && !owned.has(id));
+}
 
 function stored(): Record<string, unknown> {
   return JSON.parse(window.localStorage.getItem(SAVE_STORAGE_KEY) ?? "null");
@@ -35,19 +70,13 @@ afterEach(() => {
 interface Case {
   name: string;
   save: Record<string, unknown> | null;
-  /** The ledger after load (order = existing ledger, then owned finite, then the ladder reach). */
-  expectedLedger: string[];
-  /** Materials that should show as NEW rows in the Shop right after load. */
-  expectedNewRows: string[];
 }
 
 const CASES: Case[] = [
-  { name: "A new save", save: null, expectedLedger: [], expectedNewRows: [] },
+  { name: "A new save", save: null },
   {
     name: "B Margherita only",
     save: { ...createDefaultSave(), dex: [d("margherita")], pitzBalance: 40, unlockedForShopIngredientIds: ["egg"] },
-    expectedLedger: ["egg"],
-    expectedNewRows: ["egg"],
   },
   {
     name: "C Dex 5 on the old ladder",
@@ -60,8 +89,6 @@ const CASES: Case[] = [
       unlockedForShopIngredientIds: ["egg", "bacon", "mushroom", "pepperoni", "sausage"],
       missionBest: { [LUNCH_RUSH_MISSION_ID]: 432 },
     },
-    expectedLedger: ["egg", "bacon", "mushroom", "pepperoni", "sausage", "eggplant", "parmigiano"],
-    expectedNewRows: ["eggplant", "parmigiano", "sausage"],
   },
   {
     name: "D all 15 old recipes discovered",
@@ -75,8 +102,6 @@ const CASES: Case[] = [
       unlockedForShopIngredientIds: ALL_OLD_LADDER,
       missionBest: { [LUNCH_RUSH_MISSION_ID]: 1200 },
     },
-    expectedLedger: [...ALL_OLD_LADDER, "eggplant", "corn", "pineapple"],
-    expectedNewRows: ["eggplant", "corn", "pineapple"],
   },
   {
     name: "E existing EP4 save (no ledger key)",
@@ -89,8 +114,6 @@ const CASES: Case[] = [
       inventory: { mushroom: 17, garlic: 3, oregano: 0 },
       starterGrantClaimedRecipeIds: ["funghi", "marinara"],
     },
-    expectedLedger: ["mushroom", "garlic", "oregano", "egg", "bacon"],
-    expectedNewRows: ["egg", "bacon"],
   },
   {
     name: "F I5a-era future save owning W1 materials",
@@ -102,8 +125,6 @@ const CASES: Case[] = [
       inventory: { egg: 7, clam: 6, corn: 0 },
       unlockedForShopIngredientIds: ["egg", "bacon", "clam", "corn"],
     },
-    expectedLedger: ["egg", "bacon", "clam", "corn"],
-    expectedNewRows: ["bacon"],
   },
   {
     name: "G unknown recipe / ingredient ids and keys",
@@ -116,13 +137,11 @@ const CASES: Case[] = [
       unlockedForShopIngredientIds: ["egg", "calabresa"],
       futureLedger: { purchased: ["calabresa"] },
     },
-    expectedLedger: ["egg", "calabresa"],
-    expectedNewRows: ["egg"],
   },
 ];
 
-describe("I5b-3 migration matrix A-G through the App load path", () => {
-  it.each(CASES)("$name", async ({ save, expectedLedger, expectedNewRows }) => {
+describe("§7-A (A1) legacy-save migration matrix A-G through the App load path (shop model)", () => {
+  it.each(CASES)("$name", async ({ save }) => {
     if (save) window.localStorage.setItem(SAVE_STORAGE_KEY, JSON.stringify(save));
     const user = userEvent.setup();
     render(<App />);
@@ -130,14 +149,20 @@ describe("I5b-3 migration matrix A-G through the App load path", () => {
     // No NEW MATERIAL notice at load (it only ever appears on a RESULT screen).
     expect(document.querySelector(".material-unlock-notice")).toBeNull();
 
+    const expectedLedger = expectedShopLedger(save);
+    const expectedNewRows = expectedShopNewRows(save);
     const after = stored();
+    expect(after).not.toBeNull();
+    expect(after.unlockedForShopIngredientIds).toEqual(expectedLedger);
+
     if (!save) {
-      // A brand-new player writes nothing on mount.
-      expect(after).toBeNull();
+      expect(after.dex).toEqual([]);
+      expect(after.ownedIngredientIds).toEqual([...STARTER_INGREDIENT_IDS]);
+      expect(after.inventory).toEqual({});
+      expect(after.pitzBalance).toBe(0);
     } else {
-      expect(after.unlockedForShopIngredientIds).toEqual(expectedLedger);
       // Nothing was re-locked: every entitlement the save already had is still there.
-      for (const id of save.unlockedForShopIngredientIds as string[] | undefined ?? []) {
+      for (const id of (save.unlockedForShopIngredientIds as string[] | undefined) ?? []) {
         expect(after.unlockedForShopIngredientIds).toContain(id);
       }
       // No stock loss, no free grant, Pitz / Lunch Rush / claimed ledger / unknown data kept.
@@ -150,9 +175,9 @@ describe("I5b-3 migration matrix A-G through the App load path", () => {
       if ("futureLedger" in save) expect(after.futureLedger).toEqual(save.futureLedger);
     }
 
-    // The Shop shows the newly reached materials as NEW at stock 0.
-    await user.click(screen.getByRole("button", { name: /お店/ }));
-    const shop = document.querySelector<HTMLElement>(".dex-overlay")!;
+    // The Market shows the newly reached unowned materials as NEW at stock 0.
+    await user.click(screen.getByTestId("home-action-shop"));
+    const shop = screen.getByTestId("shop-screen");
     const newRows = Array.from(shop.querySelectorAll<HTMLElement>('.shop-item[data-shop-state="NEW"]')).map(
       (e) => e.dataset.ingredientId,
     );

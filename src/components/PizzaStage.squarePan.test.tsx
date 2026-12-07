@@ -1,5 +1,3 @@
-// Dough Shaping 2.0: this suite pins the LEGACY model's DOUGH step (the shop model has its own, src/components/PizzaStage.dough2.test.tsx).
-import "../test/legacyProgression";
 import "@testing-library/jest-dom/vitest";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render } from "@testing-library/react";
@@ -107,12 +105,12 @@ describe("PizzaStage surface", () => {
     expect(container.querySelector(".pizza-dough-square")).not.toBeNull();
   });
 
-  it("while the square layer is up (DOUGH) it paints the sheet: no plate, still no round shape", () => {
+  it("while the square layer is up (DOUGH) it paints the Dough 2.0 canvas: no plate, still no round shape", () => {
     const { container } = renderStage(pizzaOf("tray", false), { makingStep: "DOUGH", squareDough: true });
-    expect(container.querySelector('[data-testid="square-dough-layer"]')).not.toBeNull();
+    expect(container.querySelector('[data-testid="dough2-canvas"]')).not.toBeNull();
+    expect(container.querySelector('[data-testid="dough2-target"] rect')).not.toBeNull();
     expect(container.querySelector(".pizza-dough-square")).toBeNull();
     expect(container.querySelector(".pizza-dough-shape")).toBeNull();
-    expect(container.querySelector(".dough-target-guide")).toBeNull();
   });
 
   it("the sauce guide is the square region, not the round ring", () => {
