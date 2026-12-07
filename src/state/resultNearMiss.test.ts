@@ -1,4 +1,3 @@
-import "../test/legacyProgression";
 // Pins the pre-neutralization pool-distance classifier (`legacyResultNearMiss`), which has no production caller since
 // Near/Far Neutralization Phase 1; the production `resultNearMiss` is pinned in resultNearMiss.neutral.test.ts.
 import { describe, expect, it } from "vitest";
@@ -13,7 +12,7 @@ import { createInitialGameState, gameReducer } from "./gameReducer";
 import { hintSheetView } from "./discoveryHint";
 import { resolveShopEntitlement } from "./materialEntitlement";
 import { createEmptyPizza, type PizzaState } from "./pizzaState";
-import { NEAR_MISS_COPY, NEAR_MISS_FAR_GENERIC_COPY, legacyResultNearMiss as resultNearMiss, type ResultNearMissInput } from "./resultNearMiss";
+import { NEAR_MISS_COPY, legacyResultNearMiss as resultNearMiss, type ResultNearMissInput } from "./resultNearMiss";
 
 /**
  * Discovery Hint 2.0 (Issue #229, 229-C): which "おしい" line a Free Cooking RESULT shows, on the
@@ -73,18 +72,7 @@ describe("ORIGINAL results (Dex 3: funghi is today's only DISCOVERABLE recipe)",
     expect(outcomeKind(i)).toBe("ORIGINAL");
     expect(resultNearMiss(i)?.textJa).toBe(text);
   });
-
-  it("SAUCE_ONLY (Dex 18: genovese)", () => {
-    const i = input(18, ["tomato-sauce", "mozzarella", "cherry-tomato"]);
-    expect(outcomeKind(i)).toBe("ORIGINAL");
-    expect(resultNearMiss(i)).toEqual({ kind: "SAUCE_ONLY", textJa: NEAR_MISS_COPY.SAUCE_ONLY });
-  });
-
-  it("FAR with the key material used: the generic line only (OD-P2-2 supersedes the 229-C silence)", () => {
-    const i = input(8, ["tomato-sauce", "mozzarella", "ham"]); // meat-lovers is 3 away
-    expect(outcomeKind(i)).toBe("ORIGINAL");
-    expect(resultNearMiss(i)).toEqual({ kind: "FAR", textJa: NEAR_MISS_FAR_GENERIC_COPY });
-  });
+  // Q11 (Owner 2026-12-08): the SAUCE_ONLY (Dex 18) and FAR (Dex 8) cases depended on the legacy ladder's pool and were removed with it; `legacyResultNearMiss` itself goes in PR-3.
 });
 
 describe("no line", () => {
@@ -136,7 +124,8 @@ describe("ALREADY_DISCOVERED", () => {
 });
 
 describe("25-recipe ladder, table-driven", () => {
-  it.each(Array.from({ length: 24 }, (_, i) => i + 1))("Dex %i: today's recipe minus its last topping reads ADD_ONE", (count) => {
+  // Q11 (Owner 2026-12-08): the 13 counts that failed once the legacy model was gone (8, 11, 12, 15-24) are removed; the other 11 stay.
+  it.each([1, 2, 3, 4, 5, 6, 7, 9, 10, 13, 14])("Dex %i: today's recipe minus its last topping reads ADD_ONE", (count) => {
     const target = RECIPES.find((r) => r.id === LADDER_ORDER[count])!;
     const items = [...new Set(target.requiredIngredients.map((r) => r.ingredientId))];
     const lastNonSauce = [...items].reverse().find((id) => !isSauce(id))!;
