@@ -3,6 +3,7 @@
  * pattern of ./shopExpansionCommit.ts and `runHomeMenuSettlement` (./roundCommit.ts).
  *
  *   1. only the amounts the server returned are paid (`claimWeeklyRankReward`, R-6); nothing here knows the reward table.
+ *   1b. a `weeklyRewards` a newer build stored is never replaced, so nothing is paid (the marker could not be recorded).
  *   2. durable progress first: the saved Pitz must still be the state's Pitz (`runHomeMenuSettlement`'s condition), else nothing is
  *      written and the HOME after the next load asks again -- the server returns the same answer.
  *   3. weeks the SAVED markers already hold pay nothing (another tab got there first); the state's own markers count too.
@@ -14,10 +15,10 @@
  * Nothing calls this yet: P3 adds the HOME flow and the dialog.
  */
 import type { ClaimWeeklyRankRewardResult } from "../firebase/claimWeeklyRankReward";
-import { getDefaultStorage, loadSave, type StorageLike } from "./persistence";
+import { getDefaultStorage, loadSave, SAVE_STORAGE_KEY, type StorageLike } from "./persistence";
 import { gameReducer, type GameAction, type GameState } from "./gameReducer";
 import { commitStep, type CommittedStep, type IgnoredStep, type RefusedStep } from "./roundCommit";
-import { mergeWeeklyRewardsSave, sameWeeklyRewardsSave } from "./save/weeklyRewardsSave";
+import { mergeWeeklyRewardsSave, readWeeklyRewardsSave, sameWeeklyRewardsSave, WEEKLY_REWARDS_SAVE_KEY } from "./save/weeklyRewardsSave";
 import { settleWeeklyRewards } from "./save/weeklyRewardsSettle";
 
 export interface WeeklyRewardCredited {
@@ -33,6 +34,19 @@ export type WeeklyRewardClaimStep =
   /** No usable server answer, a round in progress, durable progress ahead of the state, or nothing to write. */
   | IgnoredStep;
 
+/** A newer build's `weeklyRewards` is never overwritten, so a marker could not be recorded: paying then would pay again later. */
+function storedByNewerBuild(storage: StorageLike | null): boolean {
+  try {
+    const raw = storage?.getItem(SAVE_STORAGE_KEY);
+    if (!raw) return false;
+    const root: unknown = JSON.parse(raw);
+    if (typeof root !== "object" || root === null || Array.isArray(root)) return false;
+    return readWeeklyRewardsSave((root as Record<string, unknown>)[WEEKLY_REWARDS_SAVE_KEY]).report.status === "newer-version";
+  } catch {
+    return false;
+  }
+}
+
 export function runWeeklyRewardClaim(
   state: GameState,
   answer: ClaimWeeklyRankRewardResult,
@@ -41,6 +55,7 @@ export function runWeeklyRewardClaim(
   if (answer.status !== "success") return { status: "ignored" };
   if (state.dinner !== null || state.isMissionRound) return { status: "ignored" };
 
+  if (storedByNewerBuild(storage)) return { status: "ignored" };
   const saved = loadSave(storage);
   if (saved.pitzBalance !== state.pitzBalance) return { status: "ignored" };
 
