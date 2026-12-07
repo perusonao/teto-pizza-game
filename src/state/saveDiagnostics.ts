@@ -9,7 +9,7 @@ import type { M2ItemReadReport } from "./save/m2SaveCommon";
 
 export const SAVE_DIAGNOSTICS_LIMIT = 20;
 
-export type SaveAttemptStep = "bake" | "post-bake" | "leave" | "dinner-clear" | "home-menu" | "acknowledge" | "shop-expansion";
+export type SaveAttemptStep = "bake" | "post-bake" | "leave" | "dinner-clear" | "home-menu" | "acknowledge" | "shop-expansion" | "weekly-reward";
 
 export interface SaveAttemptRecord {
   /** Monotonic within the page (not a clock, so it is stable in tests). */

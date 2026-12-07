@@ -66,6 +66,17 @@ import {
   type ShopGrowthSaveState,
 } from "./save/shopGrowthSave";
 import {
+  DEFAULT_WEEKLY_REWARDS_SAVE,
+  isDefaultWeeklyRewardsSave,
+  mergeWeeklyRewardsSave,
+  normalizeWeeklyRewardsSave,
+  readWeeklyRewardsSave,
+  sameWeeklyRewardsSave,
+  WEEKLY_REWARDS_SAVE_KEY,
+  weeklyRewardsForWrite,
+  type WeeklyRewardsSaveState,
+} from "./save/weeklyRewardsSave";
+import {
   EMPTY_SHOP_SETUP_SAVE,
   isDefaultShopSetupSave,
   mergeShopSetupSave,
@@ -293,6 +304,10 @@ export interface PersistentSaveV2 {
   /** M2 §4.4: the menu / supply selections (./save/shopSetupSave.ts). Top-level key `shopSetup`; the larger `rev` wins per
    *  selection. Same optional / write rules as `regulars`. */
   shopSetup?: ShopSetupSaveState;
+  /** Issue #1080 P2 (R-11): the finished weeks already paid for and the newest finished week the server answered for
+   *  (./save/weeklyRewardsSave.ts). Top-level key `weeklyRewards`; monotonic (union / max). Same optional / write rules as
+   *  `shopGrowth`; read by the weekly-reward claim only (./weeklyRewardCommit.ts). */
+  weeklyRewards?: WeeklyRewardsSaveState;
 }
 
 /** TQ-1A: upper bound of stored technique ids (known + unknown). The registry is far smaller. */
@@ -733,6 +748,8 @@ interface ForwardCompatExtras {
   regularsRaw: unknown;
   shopGrowthRaw: unknown;
   shopSetupRaw: unknown;
+  /** Issue #1080 P2: the stored `weeklyRewards` value, verbatim. */
+  weeklyRewardsRaw: unknown;
 }
 
 const KNOWN_SAVE_KEYS: ReadonlySet<string> = new Set([
@@ -757,6 +774,8 @@ const KNOWN_SAVE_KEYS: ReadonlySet<string> = new Set([
   REGULARS_SAVE_KEY,
   SHOP_GROWTH_SAVE_KEY,
   SHOP_SETUP_SAVE_KEY,
+  // Issue #1080 P2: known => never an opaque extra; handled like the M2 items.
+  WEEKLY_REWARDS_SAVE_KEY,
   // DM-4-2: the in-memory name of the parsed Dinner state. Never stored; listed so a stray
   // serialized copy is neither read nor carried through as a forward-compat extra.
   "dinnerMissionRecordsState",
@@ -839,6 +858,7 @@ function extractForwardCompatExtras(raw: unknown): ForwardCompatExtras | null {
     regularsRaw: r[REGULARS_SAVE_KEY],
     shopGrowthRaw: r[SHOP_GROWTH_SAVE_KEY],
     shopSetupRaw: r[SHOP_SETUP_SAVE_KEY],
+    weeklyRewardsRaw: r[WEEKLY_REWARDS_SAVE_KEY],
   };
 }
 
@@ -1053,6 +1073,7 @@ function writeSave(
     regulars?: RegularsSaveState;
     shopGrowth?: ShopGrowthSaveState;
     shopSetup?: ShopSetupSaveState;
+    weeklyRewards?: WeeklyRewardsSaveState;
   } = {},
 ): {
   refusedDinnerMissionIds: string[];
@@ -1087,6 +1108,7 @@ function writeSave(
     regulars: _parsedRegulars,
     shopGrowth: _parsedShopGrowth,
     shopSetup: _parsedShopSetup,
+    weeklyRewards: _parsedWeeklyRewards,
     ...nextFields
   } = next;
   const dinner = mergeDinnerMissionRecordsForWrite(extras?.dinnerMissionRecordsRaw, dinnerMissionRecordsState.records);
@@ -1111,6 +1133,7 @@ function writeSave(
     [REGULARS_SAVE_KEY, regularsForWrite(options.regulars, extras?.regularsRaw)],
     [SHOP_GROWTH_SAVE_KEY, shopGrowthForWrite(options.shopGrowth, extras?.shopGrowthRaw)],
     [SHOP_SETUP_SAVE_KEY, shopSetupForWrite(options.shopSetup, extras?.shopSetupRaw)],
+    [WEEKLY_REWARDS_SAVE_KEY, weeklyRewardsForWrite(options.weeklyRewards, extras?.weeklyRewardsRaw)],
   ];
   const withM2 = <T extends object>(value: T) => {
     let out: object = value;
@@ -1271,14 +1294,16 @@ function sanitizeSave(raw: unknown): PersistentSaveV2 | null {
   };
 }
 
-function m2FieldsOf(r: Record<string, unknown>): Pick<PersistentSaveV2, "regulars" | "shopGrowth" | "shopSetup"> {
+function m2FieldsOf(r: Record<string, unknown>): Pick<PersistentSaveV2, "regulars" | "shopGrowth" | "shopSetup" | "weeklyRewards"> {
   const regulars = readRegularsSave(r[REGULARS_SAVE_KEY]).state;
   const shopGrowth = readShopGrowthSave(r[SHOP_GROWTH_SAVE_KEY]).state;
   const shopSetup = readShopSetupSave(r[SHOP_SETUP_SAVE_KEY]).state;
+  const weeklyRewards = readWeeklyRewardsSave(r[WEEKLY_REWARDS_SAVE_KEY]).state;
   return {
     ...(regulars === undefined ? {} : { regulars }),
     ...(shopGrowth === undefined ? {} : { shopGrowth }),
     ...(shopSetup === undefined ? {} : { shopSetup }),
+    ...(weeklyRewards === undefined ? {} : { weeklyRewards }),
   };
 }
 
@@ -1563,6 +1588,8 @@ export interface ProgressionSnapshot {
   regulars?: RegularsSaveState;
   shopGrowth?: ShopGrowthSaveState;
   shopSetup?: ShopSetupSaveState;
+  /** Issue #1080 P2: merged into the stored `weeklyRewards` (markers union, `checkedThrough` max). `undefined` leaves it as it is. */
+  weeklyRewards?: WeeklyRewardsSaveState;
 }
 
 /** What `persistProgress` reports back (DM-4-2). Every other outcome stays silent as before
@@ -1776,6 +1803,8 @@ function persistProgressImpl(
     const shopGrowthUnchanged = nextShopGrowth === undefined || sameShopGrowthSave(nextShopGrowth, current.shopGrowth);
     const nextShopSetup = nextM2ItemOf(current.shopSetup, snapshot.shopSetup, EMPTY_SHOP_SETUP_SAVE, normalizeShopSetupSave, mergeShopSetupSave, isDefaultShopSetupSave);
     const shopSetupUnchanged = nextShopSetup === undefined || sameShopSetupSave(nextShopSetup, current.shopSetup);
+    const nextWeeklyRewards = nextM2ItemOf(current.weeklyRewards, snapshot.weeklyRewards, DEFAULT_WEEKLY_REWARDS_SAVE, normalizeWeeklyRewardsSave, mergeWeeklyRewardsSave, isDefaultWeeklyRewardsSave);
+    const weeklyRewardsUnchanged = nextWeeklyRewards === undefined || sameWeeklyRewardsSave(nextWeeklyRewards, current.weeklyRewards);
     if (
       dexUnchanged &&
       pitzUnchanged &&
@@ -1793,7 +1822,8 @@ function persistProgressImpl(
       boardUnchanged &&
       regularsUnchanged &&
       shopGrowthUnchanged &&
-      shopSetupUnchanged
+      shopSetupUnchanged &&
+      weeklyRewardsUnchanged
     ) {
       return { refusedDinnerMissionIds };
     }
@@ -1821,6 +1851,7 @@ function persistProgressImpl(
       ...(regularsUnchanged ? {} : { regulars: nextRegulars }),
       ...(shopGrowthUnchanged ? {} : { shopGrowth: nextShopGrowth }),
       ...(shopSetupUnchanged ? {} : { shopSetup: nextShopSetup }),
+      ...(weeklyRewardsUnchanged ? {} : { weeklyRewards: nextWeeklyRewards }),
     });
     if (written.refusedDinnerMissionIds.length > 0) {
       refusedDinnerMissionIds = [...new Set([...refusedDinnerMissionIds, ...written.refusedDinnerMissionIds])];

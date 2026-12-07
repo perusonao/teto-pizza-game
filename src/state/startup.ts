@@ -71,6 +71,8 @@ export function buildStartup(storage?: StorageLike | null): Startup {
     // promotion is active (Owner 2026-12-07), every load also raises a stored rank / seededRank to the reputation's rank (max,
     // never lowered). A newer build's value is left alone (none held here). Nothing displayed or played changes.
     startupShopGrowth(save.shopGrowth, m2Reports.shopGrowth.status, shop.reputation),
+    // Issue #1080 P2: the stored weekly-reward markers (absent until the first answer of the server).
+    save.weeklyRewards,
   );
   if (pendingRound.kind === "held") return { state: initial, settled: null, held: pendingRound.reason };
   if (pendingRound.kind === "none") return { state: initial, settled: null, held: null };
