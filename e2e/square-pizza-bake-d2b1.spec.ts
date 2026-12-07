@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { completeDoughStep, enterBakePaused, landNeedleAndTakeOut, tapDoughPercent } from "./gestures";
-import { startLegacyMargherita as startFreshMargherita } from "./support/legacyProgression";
+import { startShopMargherita as startFreshMargherita } from "./support/shopMargherita";
 
 /**
  * Square-Pan Dough D2-b1 (#537, Epic #532): the bake overlays of a square pan -- the sheen / char layers, the char spots and the one-shot perfect-bake glow --
@@ -70,7 +70,8 @@ async function setOverlaysVisible(page: Page, visible: boolean) {
 /** a fresh square round up to the BAKE step (sauce, cheese, no toppings), the clock paused right after BAKE mounted */
 async function squareRoundToBake(page: Page) {
   await startFreshMargherita(page, QUERY);
-  await page.waitForSelector('[data-testid="square-dough-layer"]');
+  await page.waitForSelector('[data-testid="dough2-canvas"]');
+  await completeDoughStep(page);
   await page.getByRole("button", { name: /次へ/ }).click();
   await page.getByRole("button", { name: /トマトソース/ }).click();
   for (const [x, y] of [[9, 9], [91, 9], [91, 91], [9, 91], [50, 50]]) await tapDoughPercent(page, x, y);
