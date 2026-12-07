@@ -76,3 +76,11 @@ export function noteSaveReset(storage: object): void {
 export function resetSaveSessionsForTests(): void {
   sessions = new WeakMap();
 }
+
+/**
+ * M2-4 (save import): the stored save was just replaced by an imported one, so the in-memory state is no longer the player's save.
+ * Nothing this page holds may be written over it -- the same block as a failed startup read -- until the reload that follows.
+ */
+export function blockSaveSessionUntilReload(storage: object): void {
+  sessions.set(storage, { kind: "load-failed" });
+}
