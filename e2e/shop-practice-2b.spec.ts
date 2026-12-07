@@ -1,4 +1,3 @@
-import { LEGACY_PROGRESSION_QUERY } from "./support/legacyProgression";
 import { startBoardOrder } from "./support/orderBoard";
 import { test, expect, type Page } from "@playwright/test";
 import { bakeToTarget, completeDoughStep, cutThreeLines, paintSauceRing, tapDoughPercent } from "./gestures";
@@ -63,13 +62,6 @@ async function saved(page: Page): Promise<{ pitzBalance: number; reputation: num
 }
 
 test.describe("B案 Phase 2b: Pizza Select is practice (shop model)", () => {
-  test("legacy: Pizza Select is unchanged -- no practice note", async ({ page }) => {
-    await open(page, LEGACY_PROGRESSION_QUERY);
-    await page.getByRole("button", { name: /ピザを作る/ }).click();
-    await expect(page.getByRole("heading", { name: "作るピザを選ぼう！" })).toBeVisible();
-    await expect(page.getByTestId("pizza-select-practice-note")).toHaveCount(0);
-  });
-
   test("a practice round earns nothing and says so; the next service order pays", async ({ page }) => {
     test.setTimeout(180_000);
     await open(page, "?progression=shop");

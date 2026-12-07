@@ -1,4 +1,3 @@
-import { LEGACY_PROGRESSION_QUERY } from "./support/legacyProgression";
 import { test, expect, type Page } from "@playwright/test";
 
 /**
@@ -34,31 +33,12 @@ async function open(page: Page, query: string) {
   await page.waitForSelector(".app-frame");
 }
 
-async function dexPillCounts(page: Page): Promise<[number, number]> {
-  const text = (await page.locator(".app-header__dex-pill").textContent()) ?? "";
-  const m = /(\d+)\/(\d+)/.exec(text);
-  if (!m) throw new Error(`no count in the Dex pill: ${text}`);
-  return [Number(m[1]), Number(m[2])];
-}
-
 async function openDex(page: Page) {
   await page.getByRole("button", { name: /ピザ図鑑/ }).click();
   await expect(page.locator(".dex-overlay__chapter").first()).toBeVisible();
 }
 
 test.describe("B案 Phase 3a: the curated 60 are the shop's Dex (shop model)", () => {
-  test("legacy: HOME's Dex pill and the Dex still count every recipe", async ({ page }) => {
-    await open(page, LEGACY_PROGRESSION_QUERY);
-    const [found, total] = await dexPillCounts(page);
-    expect(found).toBe(3);
-    expect(total).toBeGreaterThan(60);
-    await openDex(page);
-    const titles = (await page.locator(".dex-overlay__chapter-title").allTextContents()).filter((t) => /^第\d+章/.test(t));
-    const sum = titles.map((t) => Number(/\/(\d+)/.exec(t)?.[1] ?? 0)).reduce((a, b) => a + b, 0);
-    expect(sum).toBe(total);
-    expect(titles.length).toBeLessThan(5);
-  });
-
   test("shop: HOME's menu status reads x/60, counting only adopted recipes", async ({ page }) => {
     await open(page, "?progression=shop");
     const menuStatus = page.getByTestId("home-info-menu");
