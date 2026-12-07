@@ -57,18 +57,5 @@ export function runShopExpansion(
   return step.status === "committed" ? { ...step, targetRank: check.targetRank, fee: check.fee } : step;
 }
 
-/**
- * §5.1-8 / M-13: waits until the save is confirmed where it lives. The browser's storage is synchronous (already confirmed); the
- * app's native storage confirms with `flush()`. `failed`: the native store did not take it (the game state is already promoted
- * and the adapter keeps retrying; the caller shows the save warning instead of the celebration).
- */
-export async function confirmSaveDurable(storage: StorageLike | null = getDefaultStorage()): Promise<"ok" | "failed"> {
-  const flush = (storage as { flush?: unknown } | null)?.flush;
-  if (typeof flush !== "function") return "ok";
-  try {
-    await (flush as () => Promise<void>).call(storage);
-    return "ok";
-  } catch {
-    return "failed";
-  }
-}
+/** §5.1-8 / M-13 (moved to ./saveDurability.ts in M2-4, which uses it for the import too). */
+export { confirmSaveDurable } from "./saveDurability";

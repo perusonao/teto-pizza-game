@@ -122,7 +122,7 @@ export type ParsedSaveImport =
   | { ok: true; raw: string; summary: SaveImportSummary }
   | { ok: false; reason: SaveImportRefusal };
 
-const M2_ITEM_NAMES: Readonly<Record<keyof M2ReadReports, string>> = { regulars: "常連", shopGrowth: "店の成長", shopSetup: "店の設定" };
+const M2_ITEM_NAMES: Readonly<Record<keyof M2ReadReports, string>> = { regulars: "常連", shopGrowth: "店の成長", shopSetup: "メニュー・仕入れの選択" };
 
 function isPlainObject(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
