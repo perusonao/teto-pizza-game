@@ -6,7 +6,7 @@
  * `SubmitLunchRushScoreError` into the Callable Function's `HttpsError`.
  */
 import { initializeApp } from "firebase-admin/app";
-import { FieldValue, getFirestore, Timestamp } from "firebase-admin/firestore";
+import { FieldPath, FieldValue, getFirestore, Timestamp } from "firebase-admin/firestore";
 import { HttpsError, onCall } from "firebase-functions/v2/https";
 import {
   handleSubmitLunchRushScore,
@@ -14,6 +14,12 @@ import {
   type FirestoreLike,
   type RunDocInput,
 } from "./submitLunchRushScore";
+import {
+  ClaimWeeklyRankRewardError,
+  handleClaimWeeklyRankReward,
+  type ClaimFirestoreLike,
+  type StoredWeeklyClaim,
+} from "./claimWeeklyRankReward";
 import {
   handleSetDisplayName,
   SetDisplayNameError,
@@ -149,6 +155,67 @@ export const setDisplayName = onCall({ region: "asia-northeast1" }, async (reque
     );
   } catch (error) {
     if (error instanceof SetDisplayNameError) {
+      throw new HttpsError(error.code, error.message);
+    }
+    throw error;
+  }
+});
+
+/**
+ * Issue #1080 P1. Wiring only -- the ranking and idempotency rules are in ./claimWeeklyRankReward.ts. The claim record lives at
+ * `users/{uid}/weeklyRewards/{periodId}`: no `firestore.rules` match covers it, so the deny-by-default backstop keeps every client
+ * read and write out; only this Function (Admin SDK) touches it.
+ */
+function createClaimFirestoreAdapter(): ClaimFirestoreLike {
+  const db = getFirestore();
+  const claimRef = (uid: string, periodId: string) => db.collection("users").doc(uid).collection("weeklyRewards").doc(periodId);
+
+  function readClaim(data: FirebaseFirestore.DocumentData | undefined): StoredWeeklyClaim | null {
+    if (!data) return null;
+    const { rank, pitz, score, tableVersion } = data;
+    if (![rank, pitz, score, tableVersion].every((value) => typeof value === "number" && Number.isFinite(value))) return null;
+    return { rank, pitz, score, tableVersion };
+  }
+
+  return {
+    async getClaim(uid, periodId) {
+      return readClaim((await claimRef(uid, periodId).get()).data());
+    },
+
+    async readTopEntries(periodId, limit) {
+      const snapshot = await db
+        .collection("leaderboards")
+        .doc(periodId)
+        .collection("entries")
+        .orderBy("score", "desc")
+        .orderBy("achievedAt", "asc")
+        .orderBy(FieldPath.documentId(), "asc")
+        .limit(limit)
+        .get();
+      return snapshot.docs.map((doc) => ({ uid: doc.id, score: Number(doc.data().score) }));
+    },
+
+    async createClaimIfAbsent(uid, periodId, claim) {
+      const ref = claimRef(uid, periodId);
+      return db.runTransaction(async (tx) => {
+        const existing = readClaim((await tx.get(ref)).data());
+        if (existing) return existing;
+        tx.create(ref, { ...claim, createdAt: FieldValue.serverTimestamp() });
+        return claim;
+      });
+    },
+  };
+}
+
+// Same region as submitLunchRushScore / setDisplayName; the client's getFunctions() call (src/firebase/claimWeeklyRankReward.ts) targets it too.
+export const claimWeeklyRankReward = onCall({ region: "asia-northeast1" }, async (request) => {
+  try {
+    return await handleClaimWeeklyRankReward(request.auth ? { uid: request.auth.uid } : null, {
+      firestore: createClaimFirestoreAdapter(),
+      now: () => Date.now(),
+    });
+  } catch (error) {
+    if (error instanceof ClaimWeeklyRankRewardError) {
       throw new HttpsError(error.code, error.message);
     }
     throw error;
