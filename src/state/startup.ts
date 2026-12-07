@@ -67,8 +67,9 @@ export function buildStartup(storage?: StorageLike | null): Startup {
     // 注文ボード: the stored board (fail-soft; absent -> drawn afresh when first opened). OPEN_ORDER_BOARD re-checks it.
     save.orderBoard ?? null,
     // M2-2 (M2 design §6): the stored shop growth, or -- for a save without a readable one -- the migration seed from the
-    // reputation (rank and `seededRank`). Written by the first save only when it differs from the default; once written it is
-    // never seeded again. A newer build's value is left alone (none held here). Nothing displayed or played changes.
+    // reputation (rank and `seededRank`). Written by the first save only when it differs from the default. Until #1002's
+    // promotion is active (Owner 2026-12-07), every load also raises a stored rank / seededRank to the reputation's rank (max,
+    // never lowered). A newer build's value is left alone (none held here). Nothing displayed or played changes.
     startupShopGrowth(save.shopGrowth, m2Reports.shopGrowth.status, shop.reputation),
   );
   if (pendingRound.kind === "held") return { state: initial, settled: null, held: pendingRound.reason };

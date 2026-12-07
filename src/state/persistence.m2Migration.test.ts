@@ -8,8 +8,9 @@ import { memoryStorage } from "./testSupport/memoryStorage";
 
 /**
  * M2-2 (docs/design/TETO_SAVE-FORMAT_M2_DESIGN_2026-12-07.md §6): an existing save (no `shopGrowth`) through the real startup and
- * the real save effect -- the rank its reputation holds is seeded ONCE (`rank` and `seededRank`), the first save writes it (only
- * when it differs from the default), a later load never seeds again, a newer build's value is left alone, the save key and
+ * the real save effect -- the rank its reputation holds is seeded (`rank` and `seededRank`), the first save writes it (only
+ * when it differs from the default), and -- until #1002's promotion is active (Owner 2026-12-07) -- every later load raises it to
+ * the reputation's rank (max, idempotent, never lowered); a newer build's value is left alone, the save key and
  * `schemaVersion` stay, and every existing item is read and written back as before.
  */
 
@@ -37,7 +38,7 @@ beforeEach(() => {
   resetSaveDiagnosticsForTests();
 });
 
-describe("M2-2 migration: an existing save is seeded from its reputation, once", () => {
+describe("M2-2 migration: an existing save is seeded from its reputation", () => {
   it.each([
     [25, 2],
     [120, 4],
@@ -70,15 +71,46 @@ describe("M2-2 migration: an existing save is seeded from its reputation, once",
     expect(state.shopGrowth?.lunchRushBestServed).toBe(0);
   });
 
-  it("once written, a later load does not seed again (the reputation rose meanwhile)", () => {
+  it("until #1002's promotion is active, every later load raises the written rank to the reputation's (Owner 2026-12-07)", () => {
     const storage = storageWith(existingSave(25));
     startAndSave(storage);
+    expect(stored(storage).shopGrowth).toMatchObject({ rank: 2, seededRank: 2 });
+    // the reputation rose (in this build or an older one) after shopGrowth was written, and a normal order was recorded
     const root = stored(storage);
-    storage.setItem(SAVE_STORAGE_KEY, JSON.stringify({ ...root, shopProgress: { reputation: 400, grantedMenuRecipeIds: ["margherita"] } }));
+    storage.setItem(
+      SAVE_STORAGE_KEY,
+      JSON.stringify({
+        ...root,
+        shopProgress: { reputation: 120, grantedMenuRecipeIds: ["margherita"] },
+        shopGrowth: { ...(root.shopGrowth as Root), servedOrderRecipeIds: ["margherita"], lunchRushBestServed: 7 },
+      }),
+    );
     resetSaveSessionsForTests();
     const state = startAndSave(storage);
-    expect(state.shopGrowth).toMatchObject({ rank: 2, seededRank: 2 });
-    expect(stored(storage).shopGrowth).toMatchObject({ rank: 2, seededRank: 2 });
+    expect(state.shopGrowth).toEqual({ rank: 4, seededRank: 4, expansionsPaid: {}, servedOrderRecipeIds: ["margherita"], lunchRushBestServed: 7 });
+    expect(stored(storage).shopGrowth).toMatchObject({ rank: 4, seededRank: 4, servedOrderRecipeIds: ["margherita"], lunchRushBestServed: 7 });
+  });
+
+  it("the raise is idempotent: loading the up-to-date save again changes and writes nothing", () => {
+    const storage = storageWith(existingSave(120));
+    startAndSave(storage);
+    const before = storage.getItem(SAVE_STORAGE_KEY);
+    resetSaveSessionsForTests();
+    let writes = 0;
+    const counting = { ...storage, setItem: (k: string, v: string) => ((writes += 1), storage.setItem(k, v)) };
+    const state = startAndSave(counting);
+    expect(state.shopGrowth).toMatchObject({ rank: 4, seededRank: 4 });
+    expect(writes).toBe(0);
+    expect(storage.getItem(SAVE_STORAGE_KEY)).toBe(before);
+  });
+
+  it("never lowers: a stored rank above the reputation's stays (the reputation went down, or a later promotion)", () => {
+    const storage = storageWith(
+      existingSave(25, { shopGrowth: { v: 1, rank: 5, seededRank: 3, expansionsPaid: { "4": 800, "5": 1800 }, servedOrderRecipeIds: [], lunchRushBestServed: 0 } }),
+    );
+    const state = startAndSave(storage);
+    expect(state.shopGrowth).toMatchObject({ rank: 5, seededRank: 3, expansionsPaid: { "4": 800, "5": 1800 } });
+    expect(stored(storage).shopGrowth).toMatchObject({ rank: 5, seededRank: 3 });
   });
 
   it("an unreadable shopGrowth is replaced by the seed; a newer build's is kept byte for byte and nothing is held", () => {
