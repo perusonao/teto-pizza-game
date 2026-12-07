@@ -733,9 +733,16 @@ function App() {
     } catch {
       // Ignore restricted history contexts.
     }
+    const now = Date.now();
     setMissionBestAtStartOfRun(loadMissionBest(LUNCH_RUSH_MISSION_ID));
-    missionDispatch({ type: "START", now: Date.now(), config: resolveMissionConfig() });
+    missionDispatch({ type: "START", now, config: resolveMissionConfig() });
     dispatch({ type: "MISSION_RESET_ORDER" });
+    // Issue #1070 (Owner decision 2026-12-07): Lunch Rush skips the pre-order conversation screen
+    // on the first order too (matching handleMissionServeNext / handleMissionSkipOrder). React 18
+    // batches same-tick dispatches so cookable orders land straight on PREPARE with the timer
+    // starting right as cooking begins; a short order (#212) is rejected by BEGIN_PREPARE's stock
+    // guard and stays on MissionShortagePanel so it can still be skipped.
+    dispatch({ type: "BEGIN_PREPARE", now });
   }
 
   // RESULT 2.0 Slice 1: FREE's Dex/BEST/Pitz registration (REGISTER_TO_DEX) used to be a
@@ -1657,7 +1664,7 @@ function App() {
 
   // Issue #33 D1: the dough boundary only starts rendering/clipping `.pizza-dough` once the
   // round has actually entered PREPARE (or later) -- ORDER's own pre-existing plain-circle
-  // dough preview (shown before Lunch Rush's own "ピザを作る！" tap) is untouched.
+  // dough preview (e.g. normal orders and Lunch Rush short-order screens) is untouched.
   const showDoughShape = state.phase !== "ORDER";
   // Live size-completion gate for the DOUGH step's own CTA (GameScreen): includes the
   // current in-progress gesture's uncommitted shape (`pendingDoughShape`) alongside the

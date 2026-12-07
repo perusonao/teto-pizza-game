@@ -84,7 +84,6 @@ describe("LK-8 through the App (legacy Dex-15 save)", () => {
     for (let trial = 0; trial < 5; trial++) {
       await user.click(screen.getByRole("button", { name: /ランチラッシュ/ }));
       await user.click(screen.getByRole("button", { name: "スタート" }));
-      await user.click(screen.getByRole("button", { name: "ピザを作る！" }));
       await user.click(screen.getByRole("button", { name: /ホーム/ }));
       await user.click(screen.getByRole("button", { name: "ホームに戻る" }));
       await user.click(screen.getByRole("button", { name: /ランチラッシュ/ }));

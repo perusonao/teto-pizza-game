@@ -33,6 +33,28 @@
   - `popOrReplaceNav` の非同期 `window.history.back()` が高速連続操作時の新規 `pushNav` と競合しないよう `pendingProgrammaticBackRef` で保護。
 - `src/screens/GameScreen.tsx`: `MissionIntroOverlay` のインポートおよび `mission.mode === "INTRO"` 描画を削除。
 
+### (4) ランチラッシュ開始時の注文前会話画面スキップ（Owner 実機確認フィードバック対応）
+- `src/App.tsx` (`startMission`):
+  - `missionDispatch({ type: "START", now, ... })`・`dispatch({ type: "MISSION_RESET_ORDER" })` に続けて `dispatch({ type: "BEGIN_PREPARE", now })` を同一バッチで実行するように変更。
+  - これにより、`スタート`（および結果画面の `もう一度`）押下後、作れる注文であれば注文前会話画面（客のセリフ＋てっちゃんの返事＋大きなピザ盤＋「ピザを作る！」ボタン）を表示せず、直接調理画面（`PREPARE` / `生地` タブ、注文内容は `.order-card` で提示）へ遷移する。
+  - 2 注文目以降（`handleMissionServeNext` / `handleMissionSkipOrder`）は既に `BEGIN_PREPARE` 直行だったため、ランチラッシュ中の作れる全注文が一貫して調理画面へ直行する形に統一された。
+  - タイマー（`mission.clock`）は `startMission` の同一ティックで調理画面遷移と同時に開始する現行仕様を維持（`LunchRushScreen` 上では進行しない）。
+  - 1 注文目が材料不足の場合（Issue #212）は `BEGIN_PREPARE` の既存在庫ガード（`gameReducer.ts`）により `ORDER` に留まり、`MissionShortagePanel`（「この注文をスキップ」）が従来どおり機能する。
+  - 通常注文（注文ボード / FREE モード）の会話画面には一切手を入れていない。
+  - スタート画面への会話（一言）の追加は Owner 文案検討中のため今回は未追加。
+
+### (5) プレビュー環境「ランキング機能は準備中です。」の切り分け調査
+- **結論: プレビュー環境側の意図的な Firebase 設定非注入によるものであり、PR #1071 の実装不具合ではない。本番環境では従来どおり週間ランキングが表示される。**
+- 根拠（リポジトリおよびプレビュー用リポジトリのワークフローを直接確認）：
+  1. **Preview 環境（`perusonao/teto-pizza-game-preview`）**:
+     - `.github/workflows/deploy-from-source.yml` / `.github/workflows/pr-page.yml` では `VITE_FIREBASE_*` 環境変数を注入しておらず、`pr-page.yml` には `Assert no Firebase config can reach the build`（`VITE_FIREBASE_*` が 1 つでも設定されていたらビルドを落とすガード）が明示的に入っている。
+     - このためプレビュービルドでは `getFirebaseConfig()`（`src/firebase/config.ts`）が `null` を返し、`getWeeklyLeaderboard()`（`src/firebase/getWeeklyLeaderboard.ts`）が `{ status: "unavailable" }` を返す結果、UI に「ランキング機能は準備中です。」が表示される。
+  2. **本番環境（`perusonao/teto-pizza-game/.github/workflows/deploy.yml`）**:
+     - 本番デプロイワークフローは `VITE_FIREBASE_API_KEY` / `VITE_FIREBASE_AUTH_DOMAIN` / `VITE_FIREBASE_PROJECT_ID` / `VITE_FIREBASE_APP_ID` の 4 シークレットすべてをビルド時に注入している。
+  3. **実装側の読み出し経路**:
+     - `LunchRushScreen` は共通フック `useWeeklyLeaderboard()`（`src/components/weeklyRanking.ts`）経由で、従来の `WeeklyRankingOverlay` と完全に同一の `getWeeklyLeaderboard()`（無変更）を呼び出している。
+     - 補足：コールドスタート直後に `App.tsx` の匿名認証（`ensureAnonymousUser()`）完了より先にランチラッシュ画面を開いた場合でも、公開 TOP 10 一覧は即座に表示され、匿名認証完了前の瞬間のみ「あなた」印や「今週のベスト」が未判定となる挙動は従来の `WeeklyRankingOverlay` と同一。
+
 ## 2. 受け入れ条件の検証結果
 
 | 受け入れ条件 | 検証結果 | 根拠 |
@@ -43,27 +65,26 @@
 | 390×844 で見出し・自分のベスト・スタートボタンがスクロールなしに見え、一覧が長い場合は一覧部分だけスクロールする | **PASS** | `e2e/issue-1070-lunch-rush-screen.spec.ts`（390×844 & 360×800）でページスクロール無し・全要素 viewport 内収まり・12 件注入時に `.lunch-rush-screen__ranking-body` のみスクロールし上部 3 要素の y 座標不変を検証、`after-02` / `after-03` で目視確認 |
 | 戻る操作でホームに戻れる | **PASS** | ヘッダー `🏠 ホーム` ボタンおよびブラウザ「戻る」（`page.goBack()` / `popstate`）の双方を E2E・動画で確認 |
 | 進行中の注文がある状態で開いても後ろに注文画面が透けない | **PASS** | 注文ボード→注文開始（`GAME`）→ホーム→ランチラッシュ遷移時に `.game-screen` / `.order-board-screen` が DOM に存在しないことを E2E・動画で確認 |
+| ランチラッシュ開始後は注文前会話画面を表示せず調理画面へ直行し、タイマー扱い・通常注文会話画面を壊さない | **PASS** | `App.test.tsx`・`e2e/issue-1070-lunch-rush-screen.spec.ts`・`e2e/lunch-rush-material-shortage.spec.ts`・`e2e/order-board.spec.ts`・`e2e/layout-contract.spec.ts`（`LC-3` / `LC-3b` / `LC-S`）・`after-05` スクリーンショット・動画で確認 |
 | 結果画面からのランキング導線は現状維持 | **PASS** | `e2e/issue-1070-lunch-rush-screen.spec.ts`、`e2e/viewport-1screen.spec.ts`、`e2e/lunch-rush-result-ranking-phase4.spec.ts`、`WeeklyRankingOverlay.test.tsx` 全件 PASS |
 
 ## 3. 自動テスト結果
 
 - `npm run lint`: **PASS**（0 errors、既存 warnings 25 件のまま増加なし）
 - `npm run build` (`tsc -b && vite build`): **PASS**
-- Vitest（関連 11 ファイル）:
+- Vitest（関連 8 ファイル 150 件、直近の再検証）：
+  - `src/App.test.tsx` (49)
+  - `src/App.leaveHomeConfirm939.test.tsx` (5)
+  - `src/App.lk8Backstop.test.tsx` (3)
+  - `src/App.homeTabBar.p5.test.tsx` (10)
+  - `src/App.issue1038.test.tsx` (5)
   - `src/screens/LunchRushScreen.test.tsx` (6)
   - `src/components/WeeklyRankingOverlay.test.tsx` (22)
-  - `src/state/appNavigation.test.ts` (5)
-  - `src/App.issue1038.test.tsx` (5)
-  - `src/App.homeTabBar.p5.test.tsx` (10)
-  - `src/App.globalOverlayShellSizing.test.tsx` (6)
-  - `src/App.lk8Backstop.test.tsx` (3)
-  - `src/App.test.tsx` (49)
   - `src/mission/lunchRush.test.ts` (50)
-  - `src/screens/HomeScreen.ctaLayout.test.tsx` (2)
-  - `src/screens/HomeScreen.discovery.test.tsx` (4)
-- Playwright E2E（ローカル Chromium）:
-  - `e2e/issue-1070-lunch-rush-screen.spec.ts`, `e2e/issue-1038-home-tabs-modal-ux.spec.ts`, `e2e/ui-color-foundation.spec.ts`（`iphone-390x844` & `iphone-360x800`）: **32/32 PASS**
-  - `e2e/progression2-p3-3-onboarding.spec.ts`, `e2e/lunch-rush-material-shortage.spec.ts`, `e2e/lunch-rush-result-ranking-phase4.spec.ts`, `e2e/viewport-1screen.spec.ts`（`iphone-390x844`）: **27/27 PASS**
+- Playwright E2E（ローカル Chromium、直近の再検証）：
+  - `e2e/issue-1070-lunch-rush-screen.spec.ts`, `e2e/lunch-rush-material-shortage.spec.ts`（`iphone-390x844` & `iphone-360x800`）: **12/12 PASS**
+  - `e2e/lunch-rush-r8-restore.spec.ts`, `e2e/lunch-rush-result-ranking-phase4.spec.ts`, `e2e/viewport-1screen.spec.ts`, `e2e/dynamic-cooking-steps.spec.ts`, `e2e/pizza-cutting-phase4b.spec.ts`, `e2e/order-board.spec.ts`（`iphone-390x844`）: **44/44 PASS**（360×800 専用テスト 2 件 skipped）
+  - `e2e/layout-contract.spec.ts`（`layout-chromium`: `LC-3` / `LC-3b` / `LC-S Lunch Rush`）: **3/3 PASS**
 
 ## 4. Before / After スクリーンショット
 
@@ -75,12 +96,13 @@
 | 週間ランキング表示 | `before-02-lunch-double-modal-ranking-390x844.png` | `after-02-lunch-rush-screen-ranking-rows-390x844.png` | 二重モーダルを廃止し、自分のベスト・スタートボタンの下に週間ランキングを直接統合 |
 | ランキング一覧スクロール後 | — | `after-03-lunch-rush-screen-ranking-scrolled-390x844.png` | 一覧が長い場合も一覧領域のみスクロールし、見出し・自分のベスト・スタートボタンが常時表示 |
 | 360×800（狭幅画面） | — | `after-04-lunch-rush-screen-360x800.png` | 横はみ出し・文字途切れなく 1 画面内に収まり、ルール文も読点位置で自然に改行 |
+| スタート直後の調理画面直行 | — | `after-05-lunch-rush-direct-prepare-390x844.png` | 注文前会話画面を挟まず調理画面（`生地` タブ＋`.order-card`＋タイマー HUD）へ直接遷移 |
 
 ## Human Verification Videos
 
 | Video | Viewport | Duration | Size | Verification |
 |---|---|---:|---:|---|
-| `issue-1070-lunch-rush-screen-390x844.mp4` | 390×844 | 28.0s | 748 KB | PASS |
+| `issue-1070-lunch-rush-screen-390x844.mp4` | 390×844 | 25.3s | 723 KB | PASS |
 
 - Codec: H.264 High (`avc1`, `yuv420p`, 25fps, `390×844`, `faststart`)
 - Download: セッション内直接提出（リポジトリには未 commit。gitignore 済み `artifacts/review/issue-1070-lunch-rush-screen-390x844.mp4` およびセッション成果物ディレクトリに配置）
@@ -88,12 +110,13 @@
 Video Verification: PASS
 
 この動画で確認できること:
-- 注文ボード→注文開始（`GAME`）→ホームに戻った直後（注文状態が存在する状態）で「ランチラッシュ」をタップしても、注文画面が背後に透けず専用 1 画面へ遷移すること
+- 通常注文（注文ボード→注文開始）の会話画面が従来どおり表示されること
+- ホームに戻った直後（注文状態が存在する状態）で「ランチラッシュ」をタップしても、注文画面が背後に透けず専用 1 画面へ遷移すること
 - 見出し「⏱ ランチラッシュ」、ルール説明、ミッション BEST／今週のベスト、スタートボタン、週間ランキング（順位・名前・スコア・日時・「あなた」印）が 390×844 の 1 画面に収まっていること
 - ランキング一覧が長い場合に一覧領域だけが滑らかにスクロールし、見出し・自分のベスト・スタートボタンが固定されたままであること
 - ヘッダーの `🏠 ホーム` ボタンおよびブラウザ「戻る」操作でホームに戻れること
-- `スタート` からランチラッシュ開始 → 結果画面へ到達し、結果画面の `🏆 ランキングを見る` シート導線が従来どおり動作すること
+- `スタート` 押下後、注文前会話画面を挟まず直接調理画面（`生地` タブ・`.order-card`・タイマー HUD 進行）に入り、時間切れで結果画面へ到達、結果画面の `🏆 ランキングを見る` シート導線が従来どおり動作すること
 
 ## 5. 未完了タスク・次の手順
 - GitHub Actions CI（build / lint / unit / layout-chromium / WebKit 390×844・360×800）および Codex 自動レビューの確認
-- Owner による iPhone 実機での Human Verification およびマージ判断
+- Owner による iPhone 実機での Human Verification およびマージ判断（スタート画面の一言会話は文案確定後に別対応）

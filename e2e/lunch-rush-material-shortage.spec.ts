@@ -80,8 +80,20 @@ async function hudSeconds(page: Page) {
 }
 
 test.describe("Lunch Rush material shortage (Issue #212)", () => {
-  test("the salsiccia order shows Takuya before cooking", async ({ page }) => {
+  test("cookable salsiccia enters PREPARE directly; short salsiccia still shows Takuya on shortage screen", async ({
+    page,
+  }) => {
+    // Issue #1070: cookable Lunch Rush orders go straight to PREPARE (no pre-order conversation screen).
     await openWithSave(page, save(["margherita", "salsiccia"], ["sausage"], { sausage: 10 }));
+    await startRun(page);
+
+    await expect(page.locator(".making-step-tabs")).toBeVisible();
+    await expect(page.locator(".order-card")).toContainText("サルシッチャ");
+    await expect(page.locator(".dialogue-area")).toHaveCount(0);
+    await expect(page.getByRole("button", { name: "ピザを作る！" })).toHaveCount(0);
+
+    // Preserves #1008 Takuya avatar regression on the ORDER shortage screen when sausage stock is 0.
+    await openWithSave(page, save(["margherita", "salsiccia"], ["sausage"], { sausage: 0 }));
     await startRun(page);
 
     const dialogue = page.locator(".dialogue-area");

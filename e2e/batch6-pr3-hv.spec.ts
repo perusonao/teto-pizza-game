@@ -140,7 +140,6 @@ test("Batch 6 PR-3 HV walkthrough (A-E) with video", async ({ page }, testInfo) 
   await page.getByRole("button", { name: /ランチラッシュ/ }).click();
   await hold(page, 1200);
   await page.getByRole("button", { name: "スタート" }).click();
-  await page.getByRole("button", { name: "ピザを作る！" }).click();
   await page.waitForSelector(".pizza-stage");
   await playFullMargheritaRound(page);
   await expect(page.locator(".mission-serve-panel")).toBeVisible();

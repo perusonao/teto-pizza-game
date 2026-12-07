@@ -162,16 +162,25 @@ test.describe("Issue #1070: Lunch Rush integrated dedicated screen", () => {
     await expect(page.getByTestId("lunch-rush-screen")).toHaveCount(0);
   });
 
-  test("Start button launches Lunch Rush cleanly and RESULT ranking sheet still works", async ({ page }) => {
-    await openSeededHome(page, "?missionDuration=1");
+  test("Start button goes straight to PREPARE (no pre-order dialogue) and RESULT ranking sheet still works", async ({
+    page,
+  }) => {
+    await openSeededHome(page, "?missionDuration=2");
 
     await page.getByRole("button", { name: /ランチラッシュ/ }).click();
     await expect(page.getByTestId("lunch-rush-screen")).toBeVisible();
     await page.getByRole("button", { name: "スタート" }).click();
 
-    // Transitions into GAME and reaches Lunch Rush RESULT after 1s
+    // Transitions directly into PREPARE (cooking screen) with no pre-order conversation screen
     await expect(page.getByTestId("lunch-rush-screen")).toHaveCount(0);
     await expect(page.locator(".game-screen--lunch")).toBeVisible();
+    await expect(page.locator(".making-step-tabs")).toBeVisible();
+    await expect(page.locator(".order-card")).toBeVisible();
+    await expect(page.locator(".mission-hud")).toBeVisible();
+    await expect(page.locator(".dialogue-area")).toHaveCount(0);
+    await expect(page.getByRole("button", { name: "ピザを作る！" })).toHaveCount(0);
+
+    // Timer runs after entering cooking screen and reaches Lunch Rush RESULT
     await page.waitForSelector(".mission-result__stats", { timeout: 8000 });
 
     // Out-of-scope regression check: RESULT's 「🏆 ランキングを見る」 still opens WeeklyRankingOverlay

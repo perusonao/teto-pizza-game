@@ -424,19 +424,21 @@ describe("HOME/GAME separation (Issue #24)", () => {
     expect(document.querySelector(".mission-overlay")).not.toBeInTheDocument();
   });
 
-  // Issue #47 Finding C only changes SELECT_RECIPE (Pizza Select's own path) -- Mission's own
-  // ORDER-phase round (MISSION_RESET_ORDER) must still show its own "ピザを作る！" ORDER CTA
-  // unaffected, never the フリープレイ label or a skip straight to PREPARE.
-  it("Lunch Rush's own ORDER screen is unaffected by the Pizza Select FREE-mode change", async () => {
-    // Progression 2.0 Phase 3-3 (Issue #198): Lunch Rush stays locked until the player has
-    // discovered something -- seed the narrow fixture (keeps the order pool margherita-only,
-    // same as a truly fresh save) so this stays a pure Lunch Rush mechanics check.
+  // Issue #1070 (Owner decision 2026-12-07): Lunch Rush skips the pre-order conversation screen
+  // on the first order as well as subsequent orders -- tapping スタート lands directly on PREPARE
+  // with the order shown in `.order-card` and the mission HUD timer active, never the ORDER dialogue
+  // or 「ピザを作る！」 button.
+  it("Lunch Rush: スタート goes straight to PREPARE without the pre-order conversation screen", async () => {
     seedLunchRushUnlockedOnly();
     const user = userEvent.setup();
     render(<App />);
     await user.click(screen.getByRole("button", { name: /ランチラッシュ/ }));
     await user.click(screen.getByRole("button", { name: "スタート" }));
-    expect(screen.getByRole("button", { name: "ピザを作る！" })).toBeInTheDocument();
+    expect(document.querySelector(".making-step-tabs")).toBeInTheDocument();
+    expect(document.querySelector(".order-card")).toHaveTextContent("マルゲリータ");
+    expect(document.querySelector(".mission-hud")).toBeInTheDocument();
+    expect(document.querySelector(".dialogue-area")).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "ピザを作る！" })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /フリープレイ/ })).not.toBeInTheDocument();
   });
 
@@ -453,7 +455,6 @@ describe("HOME/GAME separation (Issue #24)", () => {
     render(<App />);
     await user.click(screen.getByRole("button", { name: /ランチラッシュ/ }));
     await user.click(screen.getByRole("button", { name: "スタート" }));
-    await user.click(screen.getByRole("button", { name: "ピザを作る！" }));
     completeDoughStep();
     // Lunch Rush Completion Gate 1A: this round must actually PASS (see bakeMissionOrderPass's
     // own doc comment) -- an empty pizza is now a FAILED order (../logic/completionGate.ts),
@@ -482,7 +483,6 @@ describe("HOME/GAME separation (Issue #24)", () => {
     render(<App />);
     await user.click(screen.getByRole("button", { name: /ランチラッシュ/ }));
     await user.click(screen.getByRole("button", { name: "スタート" }));
-    await user.click(screen.getByRole("button", { name: "ピザを作る！" }));
     completeDoughStep();
     await bakeMissionOrderPass(user);
 
@@ -518,7 +518,6 @@ describe("HOME/GAME separation (Issue #24)", () => {
     render(<App />);
     await user.click(screen.getByRole("button", { name: /ランチラッシュ/ }));
     await user.click(screen.getByRole("button", { name: "スタート" }));
-    await user.click(screen.getByRole("button", { name: "ピザを作る！" }));
     completeDoughStep();
     await user.click(screen.getByRole("button", { name: /次へ/ }));
     await user.click(screen.getByRole("button", { name: /次へ/ }));
@@ -556,7 +555,6 @@ describe("HOME/GAME separation (Issue #24)", () => {
     render(<App />);
     await user.click(screen.getByRole("button", { name: /ランチラッシュ/ }));
     await user.click(screen.getByRole("button", { name: "スタート" }));
-    await user.click(screen.getByRole("button", { name: "ピザを作る！" }));
 
     for (let i = 0; i < 2; i += 1) {
       completeDoughStep();
@@ -586,7 +584,6 @@ describe("HOME/GAME separation (Issue #24)", () => {
     render(<App />);
     await user.click(screen.getByRole("button", { name: /ランチラッシュ/ }));
     await user.click(screen.getByRole("button", { name: "スタート" }));
-    await user.click(screen.getByRole("button", { name: "ピザを作る！" }));
 
     completeDoughStep();
     await user.click(screen.getByRole("button", { name: /次へ/ }));
@@ -1426,12 +1423,15 @@ describe("Lunch Rush material shortage (Issue #212)", () => {
     expect(saveBefore).not.toMatch(/soldOut|SoldOut/);
   });
 
-  it("A/M: a cookable order shows 「ピザを作る！」 and never a skip CTA", async () => {
+  it("A/M: a cookable order enters PREPARE directly and never shows a skip CTA or ORDER dialogue", async () => {
     seedV2(["margherita", "bismarck"], ["egg"], { egg: 3 });
     const user = userEvent.setup();
     render(<App />);
     await startRun(user);
-    expect(screen.getByRole("button", { name: "ピザを作る！" })).toBeInTheDocument();
+    expect(document.querySelector(".making-step-tabs")).toBeInTheDocument();
+    expect(document.querySelector(".order-card")).toBeInTheDocument();
+    expect(document.querySelector(".dialogue-area")).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "ピザを作る！" })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "この注文をスキップ" })).not.toBeInTheDocument();
     expect(document.querySelector(".mission-shortage-panel")).not.toBeInTheDocument();
   });

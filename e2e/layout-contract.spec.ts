@@ -329,7 +329,6 @@ test.describe("I5b-5 Layout Contract", () => {
     await lc.apply(mount);
     await page.getByRole("button", { name: /ランチラッシュ/ }).click();
     await page.getByRole("button", { name: "スタート" }).click();
-    await page.getByRole("button", { name: "ピザを作る！" }).click();
     await page.waitForSelector(".pizza-stage");
     await expect(page.locator(".mission-hud")).toBeVisible();
 
@@ -702,7 +701,6 @@ test.describe("DM-3R-0 Stage Size Stability (LC-S1..LC-S4)", () => {
     await lc.apply(mount);
     await page.getByRole("button", { name: /ランチラッシュ/ }).click();
     await page.getByRole("button", { name: "スタート" }).click();
-    await page.getByRole("button", { name: "ピザを作る！" }).click();
     await page.waitForSelector(".pizza-stage");
     const s = new StageStability(lc, page, "LUNCH", mount);
 

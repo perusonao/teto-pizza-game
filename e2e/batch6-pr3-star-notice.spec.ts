@@ -106,7 +106,6 @@ test.describe("Batch 6 PR-3 star-gated unlock UX", () => {
     await open(page, saveJson(118, LEDGER_49), "?missionDuration=25"); // total 119
     await page.getByRole("button", { name: /ランチラッシュ/ }).click();
     await page.getByRole("button", { name: "スタート" }).click();
-    await page.getByRole("button", { name: "ピザを作る！" }).click();
     await page.waitForSelector(".pizza-stage");
     await playFullMargheritaRound(page);
     await expect(page.locator(".mission-serve-panel")).toBeVisible();

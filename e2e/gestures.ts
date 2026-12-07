@@ -764,9 +764,9 @@ export async function playFullQuattroFormaggiRound(page: Page) {
  * Lunch Rush Phase 4 (Result Summary & Ranking achievedAt): starts a *real*, wall-clock Mission
  * run (unlike the `?missionDuration=1` fixtures used elsewhere in this repo's e2e suite, which
  * exist specifically to reach RESULT almost instantly with `servedCount=0`). Drives HOME ->
- * ランチラッシュ intro -> スタート -> the first order's own "ピザを作る！" tap, landing on
- * PREPARE/DOUGH for the first order -- from there, `playFullMargheritaRound`/
- * `failMissionOrderMissingSauce` below drive individual orders.
+ * ランチラッシュ screen -> スタート, landing directly on PREPARE/DOUGH for the first cookable
+ * order (Issue #1070) -- from there, `playFullMargheritaRound`/`failMissionOrderMissingSauce`
+ * below drive individual orders.
  */
 export async function startLunchRushMission(page: Page, durationSeconds: number) {
   // Progression 2.0 Phase 3-3 (Issue #198): Lunch Rush stays locked until the player's first
@@ -792,7 +792,6 @@ export async function startLunchRushMission(page: Page, durationSeconds: number)
   await page.waitForSelector(".app-frame");
   await page.getByRole("button", { name: /ランチラッシュ/ }).click();
   await page.getByRole("button", { name: "スタート" }).click();
-  await page.getByRole("button", { name: "ピザを作る！" }).click();
   await page.waitForSelector(".pizza-stage");
 }
 
