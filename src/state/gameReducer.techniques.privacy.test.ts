@@ -1,16 +1,12 @@
-import "../test/legacyProgression";
 import { describe, expect, it } from "vitest";
-import { DISCOVERY_LADDER } from "../data/discoveryLadder";
-import { STARTER_INGREDIENT_IDS } from "../data/ingredients";
 import { buildIdealSauceFixture } from "../data/referencePizza";
 import { TECHNIQUES } from "../data/techniques";
-import { deriveResearchEntries } from "../logic/discovery/researchEntry";
 import { notebookView } from "../logic/discovery/trialNotebook";
 import { hint5SheetView, researchEntryViews } from "./discoveryHint";
 import { createInitialGameState, gameReducer, type GameAction, type GameState } from "./gameReducer";
 import { createEmptyPizza, type PizzaState } from "./pizzaState";
 import { NEAR_MISS_FAR_GENERIC_COPY, resultNearMiss } from "./resultNearMiss";
-import { discoveredDex } from "./testSupport/guidedRound";
+import { shopResearchState } from "./testSupport/shopResearch";
 
 /**
  * Cooking Techniques 1.0 TQ-1D / Contract 2.1 Expansion Gate A (CLOSED, OD-TQ1D-1): Aussie, the one no-sauce recipe,
@@ -22,13 +18,13 @@ import { discoveredDex } from "./testSupport/guidedRound";
  */
 
 const act = (s: GameState, ...actions: GameAction[]) => actions.reduce(gameReducer, s);
-const ladderOwned = (step: number) => [...STARTER_INGREDIENT_IDS, ...DISCOVERY_LADDER.steps.filter((s) => s.step <= step).flatMap((s) => s.ingredientIds)];
-const keysBefore = (step: number) => ["margherita", ...DISCOVERY_LADDER.steps.filter((s) => s.step < step).map((s) => s.keyRecipeId)];
-/** Step 12 (the onion): three registered Research Entries (pizza-portuguesa, brazilian-calabresa, aussie). */
+/**
+ * The onion stage (the reputation that opens it) on the shop model: the Research Entries are pizza-portuguesa, brazilian-calabresa, aussie and
+ * grandma-pizza. grandma-pizza is left undeveloped on purpose: it is the one recipe of this stage that requires the tray, and a developed
+ * tray recipe backfills the tray into the ledger (INV-TQ-1), which would put a second technique into every "what the pizza discovers" check.
+ */
 function save12(stock = 10): GameState {
-  const owned = ladderOwned(12);
-  const base = createInitialGameState(discoveredDex(keysBefore(12)), owned, 1000);
-  return { ...base, inventory: Object.fromEntries(owned.map((id) => [id, stock])) };
+  return shopResearchState("aussie", { alsoUndiscovered: ["pizza-portuguesa", "brazilian-calabresa", "grandma-pizza"], stock: () => stock });
 }
 const spot = (i: number) => ({ x: 30 + (i % 8) * 5, y: 40 + Math.floor(i / 8) * 8 });
 const mk = (sauce: string | null, ...tops: string[]): PizzaState => ({
@@ -43,23 +39,27 @@ function finish(s: GameState, pizza: PizzaState, value = 60): GameState {
   for (let i = 0; i < 6 && t.phase !== "RESULT"; i += 1) t = act(t, { type: "CONFIRM_MAKING_STEP" });
   return act(t, { type: "REGISTER_TO_DEX" });
 }
-const entries = (s: GameState) => deriveResearchEntries(s).entries.map((e) => e.recipeId);
+const entries = (s: GameState) => researchEntryViews(s).map((e) => e.recipeId);
 const startOn = (s: GameState, id: string) => act(s, { type: "START_FREE_COOK", researchTargetId: id });
 
 /** Every phrase that would state or hint at the absence of a sauce, or name the Technique. */
 const ABSENCE = /ソースなし|ソース不要|ソースを使わ|ソースがない|ソース[:：]\s*なし|sauce-?less|no-sauce|NO_SAUCE|調理法|ぬるもの/i;
 const TECHNIQUE_WORDS = TECHNIQUES.flatMap((t) => [t.id, t.nameJa, t.riddleJa]);
 
-describe("Aussie is a Research Entry like any other (onion step 12)", () => {
-  it("is registered beside the other two onion recipes, and nobody can tell which is the no-sauce one", () => {
+describe("Aussie is a Research Entry like any other (the onion stage)", () => {
+  it("is registered beside the other onion-stage recipes, and nobody can tell which is the no-sauce one", () => {
     const s = save12();
     const ids = entries(s);
-    expect([...ids].sort()).toEqual(["aussie", "brazilian-calabresa", "pizza-portuguesa"]);
+    expect([...ids].sort()).toEqual(["aussie", "brazilian-calabresa", "grandma-pizza", "pizza-portuguesa"]);
     const views = researchEntryViews(s);
-    expect(views).toHaveLength(3);
+    expect(views).toHaveLength(4);
+    // grandma-pizza's card names the tray recipe's own newest material; the three onion recipes name the same one.
+    const onion = views.filter((v) => v.recipeId !== "grandma-pizza");
+    expect(onion).toHaveLength(3);
     for (const v of views) {
       expect(Object.keys(v).sort()).toEqual(Object.keys(views[0]).sort());
-      expect(v.knownExactIngredientIds).toEqual(["onion"]); // the same unlock fact for all three
+      expect(v.knownExactIngredientIds).toHaveLength(1);
+      if (v.recipeId !== "grandma-pizza") expect(v.knownExactIngredientIds).toEqual(onion[0].knownExactIngredientIds); // the same unlock fact for the onion trio
       expect(v.totalIngredientCount).toBeNull();
     }
     expect(JSON.stringify(views)).not.toMatch(ABSENCE);
