@@ -82,7 +82,8 @@ function traced(step: SaveAttemptStep, roundId: string | null, phase: string, ru
   return result;
 }
 
-function commitStep(
+/** One verified write of `next` (with `journal`), traced as `step`; `actions` are what to dispatch once it is `ok`. */
+export function commitStep(
   next: GameState,
   journal: PendingRound | null | undefined,
   actions: GameAction[],
