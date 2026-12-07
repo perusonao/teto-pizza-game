@@ -1,10 +1,12 @@
-import "../test/legacyProgression";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { discoveredRecipeIds, EMPTY_DEX } from "../state/dex";
-import { createInitialGameState, gameReducer, type GameState } from "../state/gameReducer";
+import { discoveredRecipeIds } from "../state/dex";
+import { gameReducer, type GameState } from "../state/gameReducer";
+import { isAdoptedRecipe, shopEverythingOwnedState } from "../state/testSupport/shopResearch";
 import { commit, ringBatch } from "../state/testSupport/sauceKindFixtures";
 import { DOUGH_CENTER } from "../logic/pizzaCoordinates";
+import { matchDiscovery } from "../logic/discovery/matcher";
 import { researchCohortLetters } from "../logic/discovery/researchEntry";
+import { signatureOfPizza } from "../logic/discovery/signature";
 import { materialOffer } from "../logic/materialShop";
 import { getReferenceSlots } from "../logic/pizzaReferenceLayout";
 import { ordinaryLadderSteps } from "../logic/catalog/testSupport/lateIds";
@@ -211,8 +213,6 @@ describe("ladder, Shop, Research and the entitlement floors", () => {
 });
 
 // ---- the real Production reducer (nothing mocked): the late catalog and FINISH are ON ----
-const ALL_IDS = INGREDIENTS.map((i) => i.id);
-const STOCK = Object.fromEntries(INGREDIENTS.filter((i) => i.unlockCondition).map((i) => [i.id, 99]));
 const pre = (state: GameState, ingredientId: string, n: number, k: number): GameState => {
   let next = state;
   for (let i = 0; i < n; i += 1) {
@@ -221,9 +221,9 @@ const pre = (state: GameState, ingredientId: string, n: number, k: number): Game
   return next;
 };
 
-/** A Free Cooking round: `sauce` painted (optional), pre-bake pieces placed, baked, `post` placed in FINISH, 完成, registered. */
+/** A Free Cooking round under the shop model (every stage open, every finite material owned and stocked): `sauce` painted (optional), pre-bake pieces placed, baked, `post` placed in FINISH, 完成, registered. */
 function freeRound(opts: { sauce: string | null; preBake: Record<string, number>; post: Record<string, number> }): GameState {
-  let s = createInitialGameState(EMPTY_DEX, ALL_IDS, 0, STOCK);
+  let s = shopEverythingOwnedState();
   s = [{ type: "START_FREE_COOK", now: 0 }, { type: "BEGIN_PREPARE", now: 0 }].reduce((a, x) => gameReducer(a, x as never), s);
   s = { ...s, makingStep: "SAUCE" };
   if (opts.sauce) s = gameReducer(s, commit(opts.sauce, ringBatch(DOUGH_CENTER, DOUGH_CENTER, 22, 40, 0.03)));
@@ -244,20 +244,23 @@ function freeRound(opts: { sauce: string | null; preBake: Record<string, number>
   return gameReducer(s, { type: "REGISTER_TO_DEX" });
 }
 
-describe("Free Cooking through the real reducer", () => {
+describe("Free Cooking through the real reducer (K14=(a): unadopted under the shop model)", () => {
   const cases: { id: RecipeId; sauce: string; preBake: Record<string, number>; post: Record<string, number> }[] = [
     { id: WASABI_BEEF, sauce: "soy-sauce", preBake: { mozzarella: 2, onion: 1, beef: 3 }, post: { wasabi: 1 } },
     { id: TARAKO, sauce: "fresh-cream-sauce", preBake: { mozzarella: 2 }, post: { "cod-roe": 2, nori: 1, shiso: 1 } },
   ];
 
   for (const c of cases) {
-    it(`${c.id}: NEW_DISCOVERY, in the Dex, 後乗せ recorded`, () => {
+    it(`${c.id}: K14 (a) — unadopted under the shop model (ORIGINAL, never in Dex), while catalog identity stays UNIQUE_MATCH and 後乗せ records`, () => {
+      expect(isAdoptedRecipe(c.id)).toBe(false);
       const r = freeRound(c);
       expect(r.phase).toBe("DISCOVERED");
       expect(r.completion?.status).toBe("PASS");
-      expect(r.lastDiscovery).toMatchObject({ kind: "NEW_DISCOVERY", recipeId: c.id });
-      expect(discoveredRecipeIds(r.dex)).toContain(c.id);
+      expect(r.score).toBeNull();
+      expect(r.lastDiscovery).toEqual({ kind: "ORIGINAL", blockedTargetIds: [] });
+      expect(discoveredRecipeIds(r.dex)).not.toContain(c.id);
       expect(r.discoveredTechniqueIds).toContain("late-addition");
+      expect(matchDiscovery(signatureOfPizza(r.pizza), RECIPE_DISCOVERY_CATALOG)).toMatchObject({ kind: "UNIQUE_MATCH", target: { recipeId: c.id } });
     });
 
     it(`${c.id}: the post-bake pieces placed BEFORE the bake, or the sauce missing, is a different pizza (ORIGINAL); the moment is never announced`, () => {
@@ -266,6 +269,7 @@ describe("Free Cooking through the real reducer", () => {
         freeRound({ sauce: c.sauce, preBake: { ...c.preBake, [postId]: postN }, post: Object.fromEntries(Object.entries(c.post).slice(1)) }),
         freeRound({ sauce: null, preBake: c.preBake, post: c.post }),
       ]) {
+        expect(matchDiscovery(signatureOfPizza(round.pizza), RECIPE_DISCOVERY_CATALOG).kind).toBe("NO_MATCH");
         expect(round.lastDiscovery?.kind).toBe("ORIGINAL");
         expect(discoveredRecipeIds(round.dex)).not.toContain(c.id);
       }
@@ -274,6 +278,7 @@ describe("Free Cooking through the real reducer", () => {
 
   it("the wasabi-beef set with white-sesame instead of wasabi is not this recipe (bulgogi is HOLD: the pair is not in the catalog)", () => {
     const r = freeRound({ sauce: "soy-sauce", preBake: { mozzarella: 2, onion: 1, beef: 3 }, post: { "white-sesame": 1 } });
+    expect(matchDiscovery(signatureOfPizza(r.pizza), RECIPE_DISCOVERY_CATALOG).kind).toBe("NO_MATCH");
     expect(r.lastDiscovery?.kind).toBe("ORIGINAL");
     expect(discoveredRecipeIds(r.dex)).not.toContain(WASABI_BEEF);
   });

@@ -1,4 +1,3 @@
-import "../test/legacyProgression";
 import { FREE_COOK_BAKE_TARGET } from "../data/freeCook";
 import { describe, expect, it } from "vitest";
 import { createInitialGameState, gameReducer, type GameState } from "./gameReducer";
@@ -17,6 +16,7 @@ import { applyPitzCredit } from "../logic/pitzReward";
 import { loadSave, persistProgress, SAVE_STORAGE_KEY, type StorageLike } from "./persistence";
 import { walkPostBakeToResult } from "./testSupport/postBakeFlow";
 import { discoveredDex } from "./testSupport/guidedRound";
+import { isAdoptedRecipe } from "./testSupport/shopResearch";
 import { registerDiscoveryToDex } from "./discoveryRegistration";
 import { evaluatePizzaCompletion } from "../logic/completionGate";
 import { evaluateDiscovery } from "../logic/discovery/matcher";
@@ -241,8 +241,10 @@ describe("REGISTER_TO_DEX discovery integration (P3-1)", () => {
     });
   });
 
-  it("12. every shipped recipe's reference pizza: Free Cooking discovers exactly that recipe and Dex/★/Pitz equal the legacy result", () => {
+  it("12. every shipped recipe's reference pizza: Free Cooking discovers adopted recipes (Dex/★ equal registerScoreToDex) and leaves K14=(a) unadopted recipes ORIGINAL", () => {
     // E5: the late recipe's pizza is finished in FINISH (post-bake pieces), covered end to end in lateCatalog.ikura.test.ts.
+    let adoptedCount = 0;
+    let unadoptedCount = 0;
     for (const recipe of ordinaryRecipes(RECIPES)) {
       // Issue #482 (OD-B6 F1): Free Cooking judges by the generic window its gauge shows, so the bake is the middle
       // of the part of the recipe's own window that the generic window covers (every recipe overlaps it).
@@ -252,11 +254,21 @@ describe("REGISTER_TO_DEX discovery integration (P3-1)", () => {
       const result = freeCookToResult(idealPizzaFor(recipe.id, bake));
       expect(result.completion?.status, recipe.id).toBe("PASS");
       const after = register(result);
-      expect(after.lastDiscovery, recipe.id).toMatchObject({ kind: "NEW_DISCOVERY", recipeId: recipe.id });
-      const legacyDex = registerScoreToDex(EMPTY_DEX, recipe.id, result.score!).dex;
-      expect(after.dex, recipe.id).toEqual(legacyDex);
-      expect(totalStars(after.dex)).toBe(totalStars(legacyDex));
+      if (isAdoptedRecipe(recipe.id)) {
+        adoptedCount += 1;
+        expect(after.lastDiscovery, recipe.id).toMatchObject({ kind: "NEW_DISCOVERY", recipeId: recipe.id });
+        const legacyDex = registerScoreToDex(EMPTY_DEX, recipe.id, result.score!).dex;
+        expect(after.dex, recipe.id).toEqual(legacyDex);
+        expect(totalStars(after.dex)).toBe(totalStars(legacyDex));
+      } else {
+        unadoptedCount += 1;
+        expect(result.score, recipe.id).toBeNull();
+        expect(after.lastDiscovery, recipe.id).toEqual({ kind: "ORIGINAL", blockedTargetIds: [] });
+        expect(after.dex, recipe.id).toEqual(EMPTY_DEX);
+      }
     }
+    expect(adoptedCount).toBeGreaterThan(0);
+    expect(unadoptedCount).toBeGreaterThan(0);
   });
 });
 

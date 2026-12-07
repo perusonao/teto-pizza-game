@@ -1,4 +1,3 @@
-import "../test/legacyProgression";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { DISCOVERY_LADDER } from "../data/discoveryLadder";
 import { FREE_COOK_FINISH_PRODUCTION } from "../data/freeCookFinishGate";
@@ -7,25 +6,28 @@ import { LATE_CATALOG_PRODUCTION } from "../data/lateCatalog";
 import { pinsaEnabled } from "../data/pinsaGate";
 import { RECIPES, countsTowardLadder } from "../data/recipes";
 import { RECIPE_DISCOVERY_CATALOG } from "../data/discoveryCatalog";
+import { evaluateDiscovery } from "../logic/discovery/matcher";
+import { signatureOfPizza } from "../logic/discovery/signature";
 import { DOUGH_CENTER } from "../logic/pizzaCoordinates";
 import { initialTechniqueLedger } from "../logic/techniques/runtime";
+import { openReputationOfItems, shopAt } from "../logic/testSupport/shopReach";
 import { discoveredRecipeIds, type DexState } from "./dex";
 import { createInitialGameState, gameReducer, type GameAction, type GameState } from "./gameReducer";
 import { createEmptyPizza, type PizzaState } from "./pizzaState";
 import { buildRecipeChapters, isChapterCleared } from "./recipeChapters";
 import { loadSave, persistProgress, SAVE_STORAGE_KEY, type StorageLike } from "./persistence";
+import { isAdoptedRecipe } from "./testSupport/shopResearch";
 import { isLateRecipeId } from "../logic/catalog/testSupport/lateIds";
 
 /**
  * Pinsa Romana PRODUCTION-ON (#577, Owner publish approval 2026-10-25): the real modules with the gate as shipped (`true`), nothing mocked, except the one rollback
- * test at the end. Pinned here:
- *  - the two ORIGINAL negative checks of the iPhone HV (a standard dough, and the arugula placed before the bake) through the real Research round;
- *  - existing saves keep everything they had (Dex, Pitz, materials, stock, technique ledger, chapter marks), and a save that holds Pinsa survives the gate being
- *    closed again (rollback safety).
+ * test at the end. Under the shop model (Phase 5 Q11, K14=(a), Owner 2026-12-06), pinsa-romana is outside the curated 60 so it cannot be developed in shop
+ * Free Cooking (stays ORIGINAL), while the dough technique's affordance, ORIGINAL negative checks, existing saves and rollback safety stay pinned.
  * The closed state is proven by `npm run test:pinsa-off` (the whole suite with the literal compiled to false).
  */
 const PINSA = "pinsa-romana";
 const DOUGH = "material-multigrain-long-ferment";
+const OPEN_REP = openReputationOfItems(["arugula", "mozzarella", "prosciutto-crudo", "tomato-sauce"])!;
 const ALL_IDS = INGREDIENTS.map((i) => i.id);
 const STOCK = Object.fromEntries(INGREDIENTS.filter((i) => i.unlockCondition).map((i) => [i.id, 99]));
 const act = (state: GameState, ...actions: GameAction[]) => actions.reduce(gameReducer, state);
@@ -48,11 +50,11 @@ function pizzaOf(opts: { dough?: boolean; arugulaBefore?: boolean }): PizzaState
   const ids = ["mozzarella", "mozzarella", "prosciutto-crudo", "prosciutto-crudo", "prosciutto-crudo", ...(opts.arugulaBefore ? ["arugula", "arugula"] : [])];
   return { ...createEmptyPizza(), sauceIds: ["tomato-sauce"], toppings: ids.map((id, i) => piece(id, i)), ...(opts.dough ? { dough: DOUGH } : {}) } as PizzaState;
 }
-/** A Research round on the Pinsa entry (every material owned, Dex = all ordinary recipes): returns the round at the DOUGH step. */
-function researchRound(dex: DexState = OLD_DEX): GameState {
-  const initial = createInitialGameState(dex, ALL_IDS, 0, STOCK);
+/** A shop Free Cooking round at `reputation` (default: the dough technique's opening reputation): K14=(a) ignores unadopted researchTargetId: PINSA. */
+function researchRound(dex: DexState = OLD_DEX, reputation = OPEN_REP): GameState {
+  const initial: GameState = { ...createInitialGameState(dex, ALL_IDS, 0, STOCK), shop: shopAt(reputation) };
   const started = act(initial, { type: "START_FREE_COOK", now: 0, researchTargetId: PINSA }, { type: "BEGIN_PREPARE", now: 0 });
-  expect(started.researchTargetId).toBe(PINSA);
+  expect(started.researchTargetId).toBeNull();
   return started;
 }
 function finishRound(round: GameState, pizza: PizzaState, post: readonly string[]): GameState {
@@ -81,22 +83,25 @@ describe.runIf(pinsaEnabled())("Production switches (gate open)", () => {
   });
 });
 
-describe.runIf(pinsaEnabled())("ORIGINAL negative checks through a real Research round (gate open)", () => {
-  it("the dough chip is offered by the technique's own derived affordance only, not before", () => {
-    const below = researchRound(OLD_DEX.slice(0, 20));
+describe.runIf(pinsaEnabled())("ORIGINAL negative checks through a real Free Cooking round (gate open, K14=(a))", () => {
+  it("the dough chip is offered by the technique's own derived shop affordance reputation only, not before", () => {
+    expect(OPEN_REP).toBeGreaterThan(0);
+    const below = researchRound(OLD_DEX, OPEN_REP - 1);
     expect(gameReducer(below, { type: "SELECT_DOUGH", dough: DOUGH as never })).toBe(below); // closed
-    const open = researchRound(OLD_DEX);
+    const open = researchRound(OLD_DEX, OPEN_REP);
     expect(gameReducer(open, { type: "SELECT_DOUGH", dough: DOUGH as never }).pizza.dough).toBe(DOUGH);
   });
 
-  it("positive: the other dough + arugula after the bake discovers Pinsa, records the dough technique and 後乗せ, and leaves jamon alone", () => {
+  it("K14=(a): the other dough + arugula after the bake stays ORIGINAL under shop (never added to Dex), records the dough technique and 後乗せ, and still matches Pinsa in catalog data", () => {
+    expect(isAdoptedRecipe(PINSA)).toBe(false);
     const round = researchRound();
     const chosen = gameReducer(round, { type: "SELECT_DOUGH", dough: DOUGH as never });
     const out = finishRound(chosen, pizzaOf({ dough: true }), ["arugula", "arugula"]);
-    expect(out.lastDiscovery).toMatchObject({ kind: "NEW_DISCOVERY", recipeId: PINSA });
-    expect(discoveredRecipeIds(out.dex)).toContain(PINSA);
+    expect(out.lastDiscovery).toEqual({ kind: "ORIGINAL", blockedTargetIds: [] });
+    expect(discoveredRecipeIds(out.dex)).not.toContain(PINSA);
     expect(out.discoveredTechniqueIds).toEqual(expect.arrayContaining(["dough-pinsa-romana", "late-addition"]));
     expect(discoveredRecipeIds(out.dex).filter((id) => ORDINARY_IDS.includes(id)).length).toBe(ORDINARY_IDS.length);
+    expect(evaluateDiscovery(signatureOfPizza(out.pizza), RECIPE_DISCOVERY_CATALOG, [], { supportedCapabilities: ["DOUGH_VARIANT", "LATE_ADDITION"] })).toMatchObject({ kind: "NEW_DISCOVERY", recipeId: PINSA });
   });
 
   it("negative 1: the standard dough with arugula after the bake is ORIGINAL -- Pinsa is not discovered and the dough technique is not recorded", () => {
@@ -104,6 +109,7 @@ describe.runIf(pinsaEnabled())("ORIGINAL negative checks through a real Research
     expect(out.lastDiscovery?.kind).toBe("ORIGINAL");
     expect(discoveredRecipeIds(out.dex)).not.toContain(PINSA);
     expect(out.discoveredTechniqueIds).not.toContain("dough-pinsa-romana");
+    expect(evaluateDiscovery(signatureOfPizza(out.pizza), RECIPE_DISCOVERY_CATALOG, [], { supportedCapabilities: ["DOUGH_VARIANT", "LATE_ADDITION"] }).kind).toBe("ORIGINAL");
   });
 
   it("negative 2: the other dough with the arugula BEFORE the bake is ORIGINAL -- the moment is part of the pizza", () => {
@@ -112,6 +118,7 @@ describe.runIf(pinsaEnabled())("ORIGINAL negative checks through a real Research
     const out = finishRound(chosen, pizzaOf({ dough: true, arugulaBefore: true }), []);
     expect(out.lastDiscovery?.kind).toBe("ORIGINAL");
     expect(discoveredRecipeIds(out.dex)).not.toContain(PINSA);
+    expect(evaluateDiscovery(signatureOfPizza(out.pizza), RECIPE_DISCOVERY_CATALOG, [], { supportedCapabilities: ["DOUGH_VARIANT", "LATE_ADDITION"] }).kind).toBe("ORIGINAL");
   });
 });
 
@@ -148,11 +155,14 @@ describe.runIf(pinsaEnabled())("existing saves (gate open)", () => {
     }
   });
 
-  it("a Pinsa discovery persists and loads back (Dex plus the technique ledger), with no other field changing", () => {
+  it("an existing Pinsa Dex entry and its techniques persist and load back unchanged, with no other field changing", () => {
     const storage = memory();
     const round = researchRound();
     const out = finishRound(gameReducer(round, { type: "SELECT_DOUGH", dough: DOUGH as never }), pizzaOf({ dough: true }), ["arugula", "arugula"]);
-    persistProgress({ dex: out.dex, pitzBalance: out.pitzBalance, ownedIngredientIds: out.ownedIngredientIds, inventory: out.inventory, starterGrantClaimedRecipeIds: out.starterGrantClaimedRecipeIds, discoveredTechniqueIds: out.discoveredTechniqueIds }, storage);
+    // K14=(a): shop Free Cooking does not add Pinsa itself; an existing legacy Dex entry holding Pinsa still round-trips with both techniques.
+    expect(discoveredRecipeIds(out.dex)).not.toContain(PINSA);
+    const dexWithPinsa: DexState = [...out.dex, entry(PINSA)];
+    persistProgress({ dex: dexWithPinsa, pitzBalance: out.pitzBalance, ownedIngredientIds: out.ownedIngredientIds, inventory: out.inventory, starterGrantClaimedRecipeIds: out.starterGrantClaimedRecipeIds, discoveredTechniqueIds: out.discoveredTechniqueIds }, storage);
     const back = loadSave(storage);
     expect(discoveredRecipeIds(back.dex)).toContain(PINSA);
     expect(back.pitzBalance).toBe(out.pitzBalance);

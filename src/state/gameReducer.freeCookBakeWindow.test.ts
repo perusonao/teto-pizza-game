@@ -1,4 +1,3 @@
-import "../test/legacyProgression";
 import { describe, expect, it } from "vitest";
 import { createInitialGameState, gameReducer, type GameState } from "./gameReducer";
 import { EMPTY_DEX } from "./dex";
@@ -13,6 +12,7 @@ import { createEmptyPizza, type PizzaState } from "./pizzaState";
 import { computeScoringV2 } from "../logic/scoringV2";
 import { starsFromTotal } from "../logic/scoring";
 import { walkPostBakeToResult } from "./testSupport/postBakeFlow";
+import { isAdoptedRecipe } from "./testSupport/shopResearch";
 import { ordinaryRecipes } from "../logic/catalog/testSupport/lateIds";
 
 /**
@@ -54,9 +54,14 @@ describe("#482 F1: Free Cooking judges by the generic window, for every recipe",
     expect([G_START, G_END]).toEqual([48, 88]);
   });
 
-  it("FAILED <=> outside the generic window; the badge is classifyBake of the SAME window; CUT is skipped on FAILED", () => {
+  it("FAILED <=> outside the generic window; the badge is classifyBake of the SAME window; CUT is skipped on FAILED; K14=(a) unadopted recipes stay ORIGINAL", () => {
     // E5: the late recipe's reference has post-bake pieces (identified at FINISH, not by this pre-bake fixture): lateCatalog.ikura.test.ts.
+    let adoptedCount = 0;
+    let unadoptedCount = 0;
     for (const recipe of ordinaryRecipes(RECIPES)) {
+      const adopted = isAdoptedRecipe(recipe.id);
+      if (adopted) adoptedCount += 1;
+      else unadoptedCount += 1;
       for (const bake of [0, 30, 40, 47.99, 48, 62, 68, 88, 88.01, 95, 100]) {
         const after = confirmBake(recipe.id, bake);
         const outside = bake < G_START || bake > G_END;
@@ -70,15 +75,23 @@ describe("#482 F1: Free Cooking judges by the generic window, for every recipe",
         } else {
           // Never a servable pizza with a 生焼け / 焦げ badge.
           expect(after.bakeState, label).toBe("perfect");
-          expect(after.recipe.id, label).toBe(recipe.id); // MATCHED: scored as the recipe it is
+          if (adopted) {
+            expect(after.recipe.id, label).toBe(recipe.id); // MATCHED: scored as the recipe it is
+          } else {
+            expect(after.score, label).toBeNull(); // K14=(a): unadopted stays ORIGINAL under shop
+            expect(after.recipe.id, label).not.toBe(recipe.id);
+            expect(gameReducer(after, { type: "REGISTER_TO_DEX" }).lastDiscovery, label).toEqual({ kind: "ORIGINAL", blockedTargetIds: [] });
+          }
         }
       }
     }
+    expect(adoptedCount).toBeGreaterThan(0);
+    expect(unadoptedCount).toBeGreaterThan(0);
   });
 });
 
 describe("#482 F1: the matched recipe's own window is Scoring 2.0's only", () => {
-  const recipe = RECIPES.find((r) => r.bakeTarget.start === 40 && r.bakeTarget.end === 80)!;
+  const recipe = RECIPES.find((r) => isAdoptedRecipe(r.id) && r.bakeTarget.start === 40 && r.bakeTarget.end === 80)!;
 
   it("a recipe-window bake below the generic window (44 for 40-80) is FAILED: 生焼け, no CUT, no credit", () => {
     const after = confirmBake(recipe.id, 44);

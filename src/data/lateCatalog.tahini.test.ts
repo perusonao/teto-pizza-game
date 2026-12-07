@@ -1,15 +1,20 @@
-import "../test/legacyProgression";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { discoveredRecipeIds, EMPTY_DEX } from "../state/dex";
-import { createInitialGameState, gameReducer, type GameState } from "../state/gameReducer";
-import { startGuidedPrepare } from "../state/testSupport/guidedRound";
+import { discoveredRecipeIds } from "../state/dex";
+import { gameReducer, type GameState } from "../state/gameReducer";
+import { canStartGuidedRound } from "../state/recipeDiscoveryState";
+import { createGuidedInitialState } from "../state/testSupport/guidedRound";
+import { isAdoptedRecipe, shopEverythingOwnedState } from "../state/testSupport/shopResearch";
 import { commit, ringBatch } from "../state/testSupport/sauceKindFixtures";
 import { DOUGH_CENTER } from "../logic/pizzaCoordinates";
+import { matchDiscovery } from "../logic/discovery/matcher";
 import { researchCohortLetters } from "../logic/discovery/researchEntry";
+import { signatureOfPizza } from "../logic/discovery/signature";
 import { materialOffer } from "../logic/materialShop";
+import { activeProgressionModel } from "../logic/progression/progressionModel";
 import { ordinaryLadderSteps } from "../logic/catalog/testSupport/lateIds";
 import { EGGPLANT_TAHINI_BATCH } from "../logic/catalog/testSupport/recipeBatchManifest";
 import { productionCatalogView, validateBatchManifest } from "../logic/catalog/testSupport/recipeBatchValidator";
+import { getCookingProfile } from "./cookingProfiles";
 import { RECIPE_DISCOVERY_CATALOG, discoveryIdentityOf } from "./discoveryCatalog";
 import { DISCOVERY_LADDER } from "./discoveryLadder";
 import { getIngredient, INGREDIENTS } from "./ingredients";
@@ -173,8 +178,6 @@ describe("ladder, Shop, Research and the entitlement floor", () => {
 });
 
 // ---- the real Production reducer (nothing mocked): the late catalog and FINISH are ON ----
-const ALL_IDS = INGREDIENTS.map((i) => i.id);
-const STOCK = Object.fromEntries(INGREDIENTS.filter((i) => i.unlockCondition).map((i) => [i.id, 99]));
 const pre = (state: GameState, ingredientId: string, n: number, k: number): GameState => {
   let next = state;
   for (let i = 0; i < n; i += 1) {
@@ -184,9 +187,9 @@ const pre = (state: GameState, ingredientId: string, n: number, k: number): Game
 };
 const painted = (state: GameState): GameState => gameReducer(state, commit(SAUCE, ringBatch(DOUGH_CENTER, DOUGH_CENTER, 22, 40, 0.03)));
 
-/** A Free Cooking round: tahini painted (optional), `preBake` pieces placed, baked, `post` placed in FINISH, 完成, registered. */
+/** A Free Cooking round under the shop model (every stage open, every finite material owned and stocked): tahini painted (optional), `preBake` pieces placed, baked, `post` placed in FINISH, 完成, registered. */
 function freeRound(opts: { sauce: boolean; preBake: Record<string, number>; post: Record<string, number> }): GameState {
-  let s = createInitialGameState(EMPTY_DEX, ALL_IDS, 0, STOCK);
+  let s = shopEverythingOwnedState();
   s = [{ type: "START_FREE_COOK", now: 0 }, { type: "BEGIN_PREPARE", now: 0 }].reduce((a, x) => gameReducer(a, x as never), s);
   s = { ...s, makingStep: "SAUCE" };
   if (opts.sauce) s = painted(s);
@@ -208,14 +211,17 @@ function freeRound(opts: { sauce: boolean; preBake: Record<string, number>; post
 }
 const PRE = { eggplant: 3, parsley: 1 };
 
-describe("Free Cooking through the real reducer", () => {
-  it("tahini painted, eggplant 3 + parsley 1 before the bake, pomegranate 2 in FINISH: NEW_DISCOVERY, in the Dex, 後乗せ recorded", () => {
+describe("Free Cooking through the real reducer (K14=(a): unadopted under the shop model)", () => {
+  it("tahini painted, eggplant 3 + parsley 1 before the bake, pomegranate 2 in FINISH: K14 (a) keeps it ORIGINAL under shop (never in Dex), while catalog identity stays UNIQUE_MATCH and 後乗せ records", () => {
+    expect(isAdoptedRecipe(TAHINI_PIZZA)).toBe(false);
     const r = freeRound({ sauce: true, preBake: PRE, post: { [POM]: 2 } });
     expect(r.phase).toBe("DISCOVERED");
     expect(r.completion?.status).toBe("PASS");
-    expect(r.lastDiscovery).toMatchObject({ kind: "NEW_DISCOVERY", recipeId: TAHINI_PIZZA });
-    expect(discoveredRecipeIds(r.dex)).toContain(TAHINI_PIZZA);
+    expect(r.score).toBeNull();
+    expect(r.lastDiscovery).toEqual({ kind: "ORIGINAL", blockedTargetIds: [] });
+    expect(discoveredRecipeIds(r.dex)).not.toContain(TAHINI_PIZZA);
     expect(r.discoveredTechniqueIds).toContain("late-addition");
+    expect(matchDiscovery(signatureOfPizza(r.pizza), RECIPE_DISCOVERY_CATALOG)).toMatchObject({ kind: "UNIQUE_MATCH", target: { recipeId: TAHINI_PIZZA } });
   });
 
   it("the pomegranate placed BEFORE the bake, no tahini, or nothing placed in FINISH is a different pizza (ORIGINAL): the moment is part of the pizza and is never announced", () => {
@@ -224,41 +230,31 @@ describe("Free Cooking through the real reducer", () => {
       freeRound({ sauce: false, preBake: PRE, post: { [POM]: 2 } }),
       freeRound({ sauce: true, preBake: PRE, post: {} }),
     ]) {
+      expect(matchDiscovery(signatureOfPizza(round.pizza), RECIPE_DISCOVERY_CATALOG).kind).toBe("NO_MATCH");
       expect(round.lastDiscovery?.kind).toBe("ORIGINAL");
       expect(discoveredRecipeIds(round.dex)).not.toContain(TAHINI_PIZZA);
     }
   });
 
   it("a parsley placed AFTER the bake (or a missing eggplant / parsley) is a different pizza (ORIGINAL), not the recipe: the parsley is a pre-bake piece", () => {
-    expect(freeRound({ sauce: true, preBake: { eggplant: 3 }, post: { [POM]: 2, parsley: 1 } }).lastDiscovery?.kind).toBe("ORIGINAL");
-    expect(freeRound({ sauce: true, preBake: { eggplant: 3 }, post: { [POM]: 2 } }).lastDiscovery?.kind).toBe("ORIGINAL");
-    expect(freeRound({ sauce: true, preBake: { parsley: 1 }, post: { [POM]: 2 } }).lastDiscovery?.kind).toBe("ORIGINAL");
+    for (const round of [
+      freeRound({ sauce: true, preBake: { eggplant: 3 }, post: { [POM]: 2, parsley: 1 } }),
+      freeRound({ sauce: true, preBake: { eggplant: 3 }, post: { [POM]: 2 } }),
+      freeRound({ sauce: true, preBake: { parsley: 1 }, post: { [POM]: 2 } }),
+    ]) {
+      expect(matchDiscovery(signatureOfPizza(round.pizza), RECIPE_DISCOVERY_CATALOG).kind).toBe("NO_MATCH");
+      expect(round.lastDiscovery?.kind).toBe("ORIGINAL");
+    }
   });
 });
 
-describe("a Guided replay of the discovered recipe through the real reducer", () => {
-  it("DOUGH -> SAUCE (tahini) -> TOPPING -> BAKE -> FINISH (pomegranate x2) -> RESULT: PASS, stock consumed once per use, the Dex entry counted", () => {
-    let s = startGuidedPrepare(TAHINI_PIZZA, {}, 0);
-    const steps = s.cookingProfile?.steps;
-    expect(steps).toEqual(["DOUGH", "SAUCE", "TOPPING", "FINISH"]); // no CHEESE (no cheese in the recipe), no CUT
-    s = gameReducer(s, { type: "CONFIRM_MAKING_STEP", now: 2_000 });
-    expect(s.makingStep).toBe("SAUCE");
-    s = painted(s);
-    expect(s.pizza.sauceIds).toEqual([SAUCE]);
-    s = gameReducer(s, { type: "CONFIRM_MAKING_STEP", now: 3_000 });
-    s = pre(s, "eggplant", 3, 0);
-    s = pre(s, "parsley", 1, 3);
-    s = gameReducer(s, { type: "CONFIRM_MAKING_STEP", now: 5_000 });
-    s = gameReducer(s, { type: "START_BAKE", now: 20_000 });
-    s = gameReducer(s, { type: "CONFIRM_BAKE", value: 68, now: 25_000 });
-    expect([s.phase, s.makingStep]).toEqual(["POST_BAKE", "FINISH"]);
-    const before = s.inventory;
-    for (let i = 0; i < 2; i += 1) s = gameReducer(s, { type: "PLACE_TOPPING", ingredientId: POM, x: DOUGH_CENTER - 20 + i * 14, y: DOUGH_CENTER + 6 });
-    s = gameReducer(s, { type: "CONFIRM_MAKING_STEP", now: 40_000 });
-    expect(s.phase).toBe("RESULT");
-    expect(s.completion?.status).toBe("PASS");
-    expect(s.inventory[POM]).toBe((before[POM] ?? 0) - 2);
-    const done = gameReducer(s, { type: "REGISTER_TO_DEX" });
-    expect(done.dex.find((e) => e.recipeId === TAHINI_PIZZA)?.timesMade).toBeGreaterThanOrEqual(1);
+describe("Guided replay under the shop model (K14=(a): unadopted recipe stays off the menu)", () => {
+  it("keeps its FINISH cooking profile data, while the shop model refuses Guided start even when present in an old Dex", () => {
+    expect(getCookingProfile(TAHINI_PIZZA).steps).toEqual(["DOUGH", "SAUCE", "TOPPING", "FINISH"]); // no CHEESE (no cheese in the recipe), no CUT
+    const initial: GameState = { ...createGuidedInitialState(TAHINI_PIZZA, {}), shop: shopEverythingOwnedState().shop };
+    expect(activeProgressionModel().isOnMenu(TAHINI_PIZZA, initial)).toBe(false);
+    expect(canStartGuidedRound(TAHINI_PIZZA, initial)).toBe(false);
+    expect(gameReducer(initial, { type: "BEGIN_PREPARE", now: 0 })).toBe(initial);
+    expect(gameReducer(initial, { type: "SELECT_RECIPE", recipeId: TAHINI_PIZZA, now: 0 })).toBe(initial);
   });
 });
