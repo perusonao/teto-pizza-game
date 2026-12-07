@@ -94,7 +94,7 @@ import { TUNA_GLYPH_DIAMETER_RATIO, TUNA_ROTATION_RANGE_DEGREES } from "./placed
 import { SAUSAGE_GLYPH_DIAMETER_RATIO, SAUSAGE_ROTATION_RANGE_DEGREES } from "./placedVisuals/sausagePlacedData";
 import { CORN_GLYPH_DIAMETER_RATIO } from "./placedVisuals/cornKernelsData";
 import { ONION_GLYPH_DIAMETER_RATIO, ONION_ROTATION_RANGE_DEGREES } from "./placedVisuals/onionSlicesData";
-import { GARLIC_GLYPH_DIAMETER_RATIO } from "./placedVisuals/garlicSlicesData";
+import { GARLIC_GLYPH_DIAMETER_RATIO, garlicPlacementRotation } from "./placedVisuals/garlicSlicesData";
 import { HAM_GLYPH_DIAMETER_RATIO } from "./placedVisuals/hamSlicesData";
 import { MUSHROOM_GLYPH_DIAMETER_RATIO } from "./placedVisuals/mushroomSlicesData";
 import { OREGANO_GLYPH_DIAMETER_RATIO } from "./placedVisuals/oreganoScatterData";
@@ -1636,6 +1636,9 @@ export function PizzaStage({
               } : {}),
               ...(ingredient.id === "tuna" ? {
                 "--tuna-rotation": `${stablePieceRotation(t.ingredientId, t.x, t.y, TUNA_ROTATION_RANGE_DEGREES)}deg`,
+              } : {}),
+              ...(ingredient.id === "garlic" ? {
+                "--garlic-rotation": `${garlicPlacementRotation(t.x, t.y)}deg`,
               } : {}),
               ...(ingredient.id === "sausage" ? {
                 "--sausage-rotation": `${stablePieceRotation(t.ingredientId, t.x, t.y, SAUSAGE_ROTATION_RANGE_DEGREES)}deg`,

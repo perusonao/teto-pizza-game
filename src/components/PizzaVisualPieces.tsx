@@ -12,7 +12,7 @@ import { TUNA_GLYPH_DIAMETER_RATIO, TUNA_ROTATION_RANGE_DEGREES } from "./placed
 import { SAUSAGE_GLYPH_DIAMETER_RATIO, SAUSAGE_ROTATION_RANGE_DEGREES } from "./placedVisuals/sausagePlacedData";
 import { CORN_GLYPH_DIAMETER_RATIO } from "./placedVisuals/cornKernelsData";
 import { ONION_GLYPH_DIAMETER_RATIO, ONION_ROTATION_RANGE_DEGREES } from "./placedVisuals/onionSlicesData";
-import { GARLIC_GLYPH_DIAMETER_RATIO } from "./placedVisuals/garlicSlicesData";
+import { GARLIC_GLYPH_DIAMETER_RATIO, garlicPlacementRotation } from "./placedVisuals/garlicSlicesData";
 import { HAM_GLYPH_DIAMETER_RATIO } from "./placedVisuals/hamSlicesData";
 import { MUSHROOM_GLYPH_DIAMETER_RATIO } from "./placedVisuals/mushroomSlicesData";
 import { OREGANO_GLYPH_DIAMETER_RATIO } from "./placedVisuals/oreganoScatterData";
@@ -72,22 +72,25 @@ export function renderPizzaVisualPieces({
     const ingredient = getIngredient(group.ingredientId);
     if (!ingredient) return [];
     return group.positions.map((position, index) => {
-      const rotationDeg = stablePieceRotation(
-        group.ingredientId, position.x, position.y,
-        ingredient.id === "onion"
-          ? ONION_ROTATION_RANGE_DEGREES
-          : ingredient.id === "anchovy"
-            ? ANCHOVY_ROTATION_RANGE_DEGREES
-            : ingredient.id === "bacon"
-              ? BACON_ROTATION_RANGE_DEGREES
-              : ingredient.id === "cherry-tomato"
-                ? CHERRY_TOMATO_ROTATION_RANGE_DEGREES
-                : ingredient.id === "tuna"
-                  ? TUNA_ROTATION_RANGE_DEGREES
-                  : ingredient.id === "sausage"
-                    ? SAUSAGE_ROTATION_RANGE_DEGREES
-                    : undefined,
-      );
+      const rotationDeg =
+        ingredient.id === "garlic"
+          ? garlicPlacementRotation(position.x, position.y)
+          : stablePieceRotation(
+              group.ingredientId, position.x, position.y,
+              ingredient.id === "onion"
+                ? ONION_ROTATION_RANGE_DEGREES
+                : ingredient.id === "anchovy"
+                  ? ANCHOVY_ROTATION_RANGE_DEGREES
+                  : ingredient.id === "bacon"
+                    ? BACON_ROTATION_RANGE_DEGREES
+                    : ingredient.id === "cherry-tomato"
+                      ? CHERRY_TOMATO_ROTATION_RANGE_DEGREES
+                      : ingredient.id === "tuna"
+                        ? TUNA_ROTATION_RANGE_DEGREES
+                        : ingredient.id === "sausage"
+                          ? SAUSAGE_ROTATION_RANGE_DEGREES
+                          : undefined,
+            );
       return (
         <span
           key={`${group.ingredientId}-${index}`}

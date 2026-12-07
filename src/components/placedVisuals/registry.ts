@@ -37,6 +37,7 @@ import { SPRINKLE_BOX_PX } from "./sprinkleLayout";
  * Tonno e Cipolla (Cycle 14) adds tuna: organic clusters of flaked oil-packed tuna chunks with toasted fiber tips instead of the 🐠 emoji.
  * Genovese (Cycle 15) adds cherry-tomato: stemless halved cherry tomatoes with twin seed locules and roasted skin wrinkles instead of the 🍅 emoji.
  * Brazilian Calabresa (Cycle 20) refreshes sausage: dedicated diagonal-cut smoked sausage medallions (27% dough ratio, 180° rotation dispersion, 4-stage bakeHeat caramelization & rendered-fat sheen, removing the selection icon's detached floor-shadow oval).
+ * Grandma Pizza (Cycle 21) refreshes garlic: 4 slim papery-translucent shaved garlic slices (open germ-vein lines, selective amber toasted tips replacing heavy bean-like outlines) with 180° deterministic rotation dispersion (`--garlic-rotation` / `garlicPlacementRotation`) synced between PizzaStage and reference views.
  */
 const PLACED_VISUALS: ReadonlyMap<string, ComponentType> = new Map<string, ComponentType>([
   ["parmigiano", ParmigianoSprinkle],

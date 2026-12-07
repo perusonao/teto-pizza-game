@@ -1,8 +1,10 @@
 /**
- * Topping Visuals 2.0 (Issue #824, Cycle 8 marinara): placed thinly sliced garlic cloves as they rest on
- * the pizza -- three varied natural slices (lengthwise crescent, oblique slice, thin chip) with delicate
- * translucent ivory flesh, subtle central germ-core hint, and bake-driven golden-brown edge toasting,
- * replacing the whole unpeeled 🧄 bulb emoji.
+ * Topping Visuals 2.0 (Issue #824, Cycle 8 marinara -> refreshed Cycle 21 grandma-pizza): placed
+ * thinly shaved/sliced garlic cloves as they rest on the pizza -- four varied slim papery slices
+ * (lengthwise clove slice, oblique notched cross-section, ultra-thin crescent sliver, and crisp
+ * chopped chip) with delicate translucent ivory flesh, subtle open germ-vein lines, 180-degree
+ * deterministic rotation dispersion (`--garlic-rotation`), and selective golden-amber tip toasting
+ * during BAKE -> RESULT, replacing the whole unpeeled 🧄 bulb emoji.
  *
  * PLACED-only drawing: the tray chip, drag preview, inventory, Shop, and Dex / recipe-card thumbnail keep
  * the existing 🧄 selection representation (`surface="selection"`). `ingredients.ts` is untouched.
@@ -28,52 +30,53 @@ function Slice({ slice, bakeState }: { slice: GarlicSlicePlacement; bakeState: G
       data-garlic-slice={slice.id}
       transform={`translate(${slice.cx} ${slice.cy}) rotate(${slice.angle}) scale(${slice.scale})`}
     >
-      {/* Subtle contact shadow grounding the thin slice onto the tomato sauce */}
+      {/* Subtle contact shadow grounding the thin slice onto the tomato / oil base */}
       <path
         data-garlic-part="shadow"
         d={geometry.outerD}
-        transform="translate(0.6 1.1)"
+        transform="translate(0.5 0.95)"
         fill={palette.sauceShadow}
         opacity={palette.sauceShadowOpacity}
       />
-      {/* Outer beveled rim (thinner margin that browns first in the oven) */}
+      {/* Papery thin outer beveled rim (thinner margin that turns golden first in the oven) */}
       <path
         data-garlic-part="outer-rim"
         d={geometry.outerD}
         fill={palette.rim[tone]}
         stroke={palette.outline[tone]}
-        strokeWidth="1.05"
+        strokeWidth={palette.outlineWidth}
         strokeLinejoin="round"
       />
       {/* Main translucent ivory-cream garlic flesh */}
       <path data-garlic-part="flesh" d={geometry.innerD} fill={palette.flesh[tone]} />
-      {/* Delicate central germ-core contour (芽芯) */}
+      {/* Delicate open central germ-vein line (芽芯の細い筋) */}
       <path
         data-garlic-part="germ-core"
         d={geometry.coreD}
         fill={palette.coreFill}
         stroke={palette.coreStroke}
-        strokeWidth="0.65"
-        opacity="0.72"
+        strokeWidth="0.62"
+        strokeLinecap="round"
+        opacity="0.62"
       />
-      {/* Soft top shoulder highlight */}
+      {/* Soft top shoulder translucent sheen / roasted oil gloss */}
       <path
         data-garlic-part="highlight"
         d={geometry.highlightD}
         fill="none"
         stroke={palette.highlight}
-        strokeWidth="1.05"
+        strokeWidth="0.92"
         strokeLinecap="round"
         opacity={palette.highlightOpacity}
       />
-      {/* Golden-brown toasted outer edge arcs during bake */}
+      {/* Selective caramelized amber-brown toasted tips & thin outer edge curls during bake */}
       {palette.toastArcOpacity > 0 && (
         <path
           data-garlic-part="toast-edge"
           d={geometry.toastArcD}
           fill="none"
           stroke={palette.toastArc}
-          strokeWidth="1.45"
+          strokeWidth={palette.toastArcWidth}
           strokeLinecap="round"
           opacity={palette.toastArcOpacity}
         />
@@ -92,7 +95,11 @@ export function GarlicSlices({ bakeHeat = 0 }: { bakeHeat?: number } = {}) {
       viewBox="0 0 64 64"
       width="1em"
       height="1em"
-      style={{ width: "var(--garlic-glyph-width, 1em)", height: "auto" }}
+      style={{
+        width: "var(--garlic-glyph-width, 1em)",
+        height: "auto",
+        transform: "rotate(var(--garlic-rotation, 0deg))",
+      }}
       aria-hidden="true"
       focusable="false"
     >
