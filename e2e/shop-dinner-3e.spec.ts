@@ -162,7 +162,10 @@ for (const arrival of ["HOME button", "reload from results"] as const) {
     await page.reload();
     await expect(page.locator(".home-screen")).toBeVisible();
     await expect(notice).toHaveCount(0);
-    expect(await readSave(page)).toEqual(paid);
+    // M2-2 (Owner 2026-12-07, PR #1066): until #1002's promotion is active, every load raises shopGrowth's rank / seededRank to the
+    // reputation's rank (47 -> 3). The HOME path wrote it at 39 (rank 2) and the reload raises it; the reload path already did.
+    // Everything else -- the paid bonus included -- must come back byte for byte.
+    expect(await readSave(page)).toEqual({ ...paid, shopGrowth: { ...paid.shopGrowth, rank: 3, seededRank: 3 } });
   });
 }
 
