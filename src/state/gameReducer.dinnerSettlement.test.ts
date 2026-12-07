@@ -6,7 +6,6 @@ import { requiredCutCount } from "../logic/cut/evaluation";
 import { resolveRequestedSliceCount, type CutLine } from "../logic/cut/types";
 import { DOUGH_CENTER, DOUGH_RADIUS } from "../logic/pizzaCoordinates";
 import type { QualityStars } from "../logic/scoring";
-import { getDinnerMission } from "../mission/dinner/dinnerMission";
 import { SHOP_DINNER_TIME_LIMIT_SECONDS } from "../mission/dinner/dinnerShopBalance";
 import { getDinnerRewardTable, SHOP_DINNER_REWARD_TABLE_ID, type DinnerRewardTable } from "../mission/dinner/dinnerReward";
 import type { DinnerMissionRecord } from "../mission/dinner/dinnerSettlement";

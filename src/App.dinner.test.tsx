@@ -3,6 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import App from "./App";
 import { INGREDIENTS, STARTER_INGREDIENT_IDS } from "./data/ingredients";
+import { SHOP_DINNER_TIME_LIMIT_SECONDS } from "./mission/dinner/dinnerShopBalance";
 import { SAVE_STORAGE_KEY } from "./state/persistence";
 
 /**
@@ -13,6 +14,8 @@ import { SAVE_STORAGE_KEY } from "./state/persistence";
  */
 
 const FINITE = INGREDIENTS.filter((i) => i.unlockCondition).map((i) => i.id);
+/** Shop model: the mission fixes the run length (`?dinnerDuration=` is not read), shown as mm:ss. */
+const LIMIT_CLOCK = `${String(Math.floor(SHOP_DINNER_TIME_LIMIT_SECONDS / 60)).padStart(2, "0")}:${String(SHOP_DINNER_TIME_LIMIT_SECONDS % 60).padStart(2, "0")}`;
 const DM_A = ["margherita", "bismarck", "breakfast-pizza", "funghi"];
 
 function seed(inventory: Record<string, number> = { egg: 5, bacon: 9, mushroom: 9 }) {
@@ -46,21 +49,24 @@ async function openDetail(user: ReturnType<typeof userEvent.setup>) {
 }
 
 describe("App: Dinner Mission (DM-3 / DM-3R-2)", () => {
-  it("HOME keeps its 2+1 CTAs and adds the Dinner entry", () => {
+  it("HOME keeps its shop CTAs and adds the Dinner entry", () => {
     seed();
     render(<App />);
-    expect(screen.getByRole("button", { name: /ピザを作る/ })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /注文を受ける/ })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /ランチラッシュ/ })).toBeEnabled();
-    expect(screen.getByRole("button", { name: /レシピ発見/ })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /メニュー開発/ })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /特別注文/ })).toHaveTextContent("解放 1");
   });
 
-  it("without ?dinnerDuration START is disabled (制限時間を調整中)", async () => {
+  it("the run length is the shop mission's own: START is enabled without ?dinnerDuration, and the param is not read", async () => {
     seed();
+    window.history.replaceState({}, "", "/?dinnerDuration=1");
     const user = userEvent.setup();
     render(<App />);
     await openDetail(user);
-    expect(screen.getByRole("button", { name: /スタート/ })).toBeDisabled();
+    expect(screen.getByRole("button", { name: /スタート/ })).toBeEnabled();
+    await user.click(screen.getByRole("button", { name: /スタート/ }));
+    expect(within(screen.getByTestId("dinner-target-row")).getByTestId("dinner-hud")).toHaveTextContent(LIMIT_CLOCK);
   });
 
   it("R1: START -> recipe-free cooking at once (no Target Board, no ORDER UI); HOME asks in-app; 続ける / やめる", async () => {
@@ -73,7 +79,7 @@ describe("App: Dinner Mission (DM-3 / DM-3R-2)", () => {
     await user.click(screen.getByRole("button", { name: /スタート/ }));
 
     const row = screen.getByTestId("dinner-target-row");
-    expect(within(row).getByTestId("dinner-hud")).toHaveTextContent("02:00");
+    expect(within(row).getByTestId("dinner-hud")).toHaveTextContent(LIMIT_CLOCK);
     expect(within(row).getByTestId("dinner-hud")).toHaveTextContent("0/4");
     for (const name of ["マルゲリータ", "ビスマルク", "ブレックファストピザ", "フンギ"]) expect(row).toHaveTextContent(name);
     expect(screen.queryByRole("region", { name: "ターゲット選択" })).toBeNull();
@@ -114,13 +120,15 @@ describe("App: Dinner Mission (DM-3 / DM-3R-2)", () => {
 
   it("a retry after TIME_UP starts a fresh round: nothing transient (the 見本 popover) carries over", async () => {
     seed();
-    window.history.replaceState({}, "", "/?dinnerDuration=1");
     const user = userEvent.setup();
     render(<App />);
     await openDetail(user);
+    const startedAt = Date.now();
     await user.click(screen.getByRole("button", { name: /スタート/ }));
     await user.click(screen.getByTestId("dinner-chip-margherita"));
     expect(screen.getByRole("dialog", { name: /マルゲリータ/ })).toBeInTheDocument();
+    // The wall clock passes the shop run length; the runtime's own tick ends the run.
+    vi.spyOn(Date, "now").mockReturnValue(startedAt + SHOP_DINNER_TIME_LIMIT_SECONDS * 1000 + 1000);
 
     const result = await screen.findByRole("dialog", { name: "特別注文の結果" }, { timeout: 3000 });
     expect(result).toHaveTextContent("時間切れ！");
