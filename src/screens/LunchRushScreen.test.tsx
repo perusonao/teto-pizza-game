@@ -175,4 +175,48 @@ describe("LunchRushScreen (Issue #1070)", () => {
       "制限時間25秒以内に、できるだけ多くのピザを提供しよう！",
     );
   });
+
+  it("displays one of the 3 verbatim Yui & Teto banter pairs at random each time the screen opens", async () => {
+    const { LUNCH_RUSH_DIALOGUE_PAIRS, pickLunchRushDialoguePair } = await import("../data/lunchRushDialogue");
+    expect(LUNCH_RUSH_DIALOGUE_PAIRS).toHaveLength(3);
+    expect(LUNCH_RUSH_DIALOGUE_PAIRS.map((p) => [p.customer.textJa, p.teto.textJa])).toEqual([
+      ["わあ、もう行列ができてるよ！", "ありがとう。みんなの分、ていねいに焼くね"],
+      ["てっちゃん、今日もがんばって！", "ありがとう！ おいしいピザをたくさん焼くね"],
+      ["今日のピザも楽しみにしてたんだ", "うれしいな。焼きたてを届けるね"],
+    ]);
+
+    expect(pickLunchRushDialoguePair(() => 0).id).toBe("lunch-rush.intro.1");
+    expect(pickLunchRushDialoguePair(() => 0.4).id).toBe("lunch-rush.intro.2");
+    expect(pickLunchRushDialoguePair(() => 0.99).id).toBe("lunch-rush.intro.3");
+
+    const randomSpy = vi.spyOn(Math, "random");
+    try {
+      const cases = [
+        { roll: 0.05, yui: "わあ、もう行列ができてるよ！", teto: "ありがとう。みんなの分、ていねいに焼くね" },
+        { roll: 0.5, yui: "てっちゃん、今日もがんばって！", teto: "ありがとう！ おいしいピザをたくさん焼くね" },
+        { roll: 0.95, yui: "今日のピザも楽しみにしてたんだ", teto: "うれしいな。焼きたてを届けるね" },
+      ];
+      for (const c of cases) {
+        randomSpy.mockReturnValue(c.roll);
+        getWeeklyLeaderboard.mockResolvedValue({ status: "unavailable" });
+        await renderLunchRush();
+
+        const dialogue = screen.getByTestId("lunch-rush-dialogue");
+        expect(within(dialogue).getByText("ユイ")).toBeInTheDocument();
+        expect(within(dialogue).getByText("てっちゃん")).toBeInTheDocument();
+        expect(within(dialogue).getByRole("img", { name: "ユイ" })).toBeInTheDocument();
+        expect(within(dialogue).getByRole("img", { name: "てっちゃん" })).toBeInTheDocument();
+        expect(within(dialogue).getByText(c.yui)).toBeInTheDocument();
+        expect(within(dialogue).getByText(c.teto)).toBeInTheDocument();
+
+        // Wait for async leaderboard settlement and confirm dialogue stays stable on the open screen
+        await waitFor(() => expect(screen.getByText("ランキング機能は準備中です。")).toBeInTheDocument());
+        expect(within(dialogue).getByText(c.yui)).toBeInTheDocument();
+        expect(within(dialogue).getByText(c.teto)).toBeInTheDocument();
+        cleanup();
+      }
+    } finally {
+      randomSpy.mockRestore();
+    }
+  });
 });

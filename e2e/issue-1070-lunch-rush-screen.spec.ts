@@ -72,8 +72,20 @@ test.describe("Issue #1070: Lunch Rush integrated dedicated screen", () => {
     await expect(page.locator(".order-board-screen")).toHaveCount(0);
     await expect(screen.getByRole("button", { name: /ランキングを見る/ })).toHaveCount(0);
 
-    // Required content present
+    // Required content present (including one of the 3 verbatim Yui & Teto banter pairs)
     await expect(screen.getByRole("heading", { level: 1, name: /⏱ ランチラッシュ/ })).toBeVisible();
+    const dialogue = screen.getByTestId("lunch-rush-dialogue");
+    await expect(dialogue).toBeVisible();
+    await expect(dialogue.locator(".dialogue-box__name")).toHaveText(["ユイ", "てっちゃん"]);
+    await expect(dialogue.getByRole("img", { name: "ユイ" })).toBeVisible();
+    await expect(dialogue.getByRole("img", { name: "てっちゃん" })).toBeVisible();
+    const dialogueLines = await dialogue.locator(".dialogue-box__text").allTextContents();
+    expect([
+      ["わあ、もう行列ができてるよ！", "ありがとう。みんなの分、ていねいに焼くね"],
+      ["てっちゃん、今日もがんばって！", "ありがとう！ おいしいピザをたくさん焼くね"],
+      ["今日のピザも楽しみにしてたんだ", "うれしいな。焼きたてを届けるね"],
+    ]).toContainEqual(dialogueLines);
+
     await expect(screen.getByText("制限時間3分以内に、できるだけ多くのピザを提供しよう！")).toBeVisible();
     await expect(screen.getByTestId("lunch-rush-mission-best")).toContainText("1,480");
     await expect(screen.getByTestId("lunch-rush-weekly-best")).toContainText("今週のベスト");
@@ -82,7 +94,7 @@ test.describe("Issue #1070: Lunch Rush integrated dedicated screen", () => {
     await expect(startBtn).toBeEnabled();
     await expect(screen.getByRole("heading", { level: 2, name: /週間ランキング/ })).toBeVisible();
 
-    // Viewport check: zero page scroll & zero horizontal overflow, heading/best/start all above fold
+    // Viewport check: zero page scroll & zero horizontal overflow, heading/dialogue/best/start all above fold
     const vp = page.viewportSize()!;
     const pageMetrics = await page.evaluate(() => ({
       scrollH: document.documentElement.scrollHeight,
@@ -94,9 +106,10 @@ test.describe("Issue #1070: Lunch Rush integrated dedicated screen", () => {
     expect(pageMetrics.scrollW).toBeLessThanOrEqual(pageMetrics.innerW + 1);
 
     const headingBox = (await screen.getByRole("heading", { level: 1 }).boundingBox())!;
+    const dialogueBox = (await dialogue.boundingBox())!;
     const bestBox = (await screen.getByTestId("lunch-rush-my-best").boundingBox())!;
     const startBox = (await startBtn.boundingBox())!;
-    for (const box of [headingBox, bestBox, startBox]) {
+    for (const box of [headingBox, dialogueBox, bestBox, startBox]) {
       expect(box.y).toBeGreaterThanOrEqual(0);
       expect(box.y + box.height).toBeLessThanOrEqual(vp.height);
     }
@@ -141,11 +154,13 @@ test.describe("Issue #1070: Lunch Rush integrated dedicated screen", () => {
     expect(scrollStats.docScrollH).toBeLessThanOrEqual(scrollStats.innerH + 1);
     expect(scrollStats.docScrollW).toBeLessThanOrEqual(scrollStats.innerW + 1);
 
-    // Header, my-best, and Start button stayed pinned at the exact same y coordinates after list scroll
+    // Header, banter, my-best, and Start button stayed pinned at the exact same y coordinates after list scroll
     const headingBoxAfter = (await screen.getByRole("heading", { level: 1 }).boundingBox())!;
+    const dialogueBoxAfter = (await dialogue.boundingBox())!;
     const bestBoxAfter = (await screen.getByTestId("lunch-rush-my-best").boundingBox())!;
     const startBoxAfter = (await startBtn.boundingBox())!;
     expect(Math.abs(headingBoxAfter.y - headingBox.y)).toBeLessThanOrEqual(1);
+    expect(Math.abs(dialogueBoxAfter.y - dialogueBox.y)).toBeLessThanOrEqual(1);
     expect(Math.abs(bestBoxAfter.y - bestBox.y)).toBeLessThanOrEqual(1);
     expect(Math.abs(startBoxAfter.y - startBox.y)).toBeLessThanOrEqual(1);
 

@@ -1,3 +1,5 @@
+import { useState } from "react";
+import { DialogueBox } from "../components/DialogueBox";
 import {
   extractCurrentUserWeeklyBest,
   formatRankingScore,
@@ -5,6 +7,7 @@ import {
   useWeeklyLeaderboard,
 } from "../components/weeklyRanking";
 import { WeeklyRankingBody } from "../components/WeeklyRankingBody";
+import { pickLunchRushDialoguePair } from "../data/lunchRushDialogue";
 import { shopCopy } from "../logic/progression/shopCopy";
 
 export type LunchRushStartBlockReason = "locked" | "no-cookable" | null;
@@ -32,6 +35,7 @@ function formatDuration(durationSeconds: number): string {
  * stacked on top) with one opaque full-screen route:
  * - Header: `🏠 ホーム` back button + `⏱ ランチラッシュ`
  * - Fixed upper hero (always visible without scroll on 390×844):
+ *   a randomly selected Yui & Teto banter pair (picked fresh each time this screen opens),
  *   rule description, player's own bests (ミッション BEST & 今週のベスト), Start button,
  *   and inability notice when no recipe can currently be cooked (reusing existing startability).
  * - Scrollable lower section: inline weekly ranking list (rank, displayName, score, achievedAt,
@@ -45,6 +49,9 @@ export function LunchRushScreen({
   onStart,
   onBack,
 }: LunchRushScreenProps) {
+  // Chosen once per mount so each visit to the Lunch Rush screen picks a fresh pair while
+  // leaderboard loads/re-renders do not swap the dialogue mid-read.
+  const [dialoguePair] = useState(() => pickLunchRushDialoguePair());
   const { state: leaderboardState, retry } = useWeeklyLeaderboard();
   const result = leaderboardState.phase === "loaded" ? leaderboardState.result : null;
   const weeklyBest = extractCurrentUserWeeklyBest(result);
@@ -75,6 +82,15 @@ export function LunchRushScreen({
       </header>
 
       <section className="lunch-rush-screen__hero" aria-label="ランチラッシュ概要">
+        <div
+          className="lunch-rush-screen__dialogue"
+          data-testid="lunch-rush-dialogue"
+          data-dialogue-id={dialoguePair.id}
+        >
+          <DialogueBox {...dialoguePair.customer} />
+          <DialogueBox {...dialoguePair.teto} />
+        </div>
+
         <p className="lunch-rush-screen__rule">
           <span className="lunch-rush-screen__rule-clause">制限時間{duration}以内に、</span>
           <span className="lunch-rush-screen__rule-clause">できるだけ多くのピザを提供しよう！</span>

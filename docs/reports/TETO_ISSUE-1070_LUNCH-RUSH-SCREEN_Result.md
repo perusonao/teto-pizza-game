@@ -41,9 +41,18 @@
   - タイマー（`mission.clock`）は `startMission` の同一ティックで調理画面遷移と同時に開始する現行仕様を維持（`LunchRushScreen` 上では進行しない）。
   - 1 注文目が材料不足の場合（Issue #212）は `BEGIN_PREPARE` の既存在庫ガード（`gameReducer.ts`）により `ORDER` に留まり、`MissionShortagePanel`（「この注文をスキップ」）が従来どおり機能する。
   - 通常注文（注文ボード / FREE モード）の会話画面には一切手を入れていない。
-  - スタート画面への会話（一言）の追加は Owner 文案検討中のため今回は未追加。
 
-### (5) プレビュー環境「ランキング機能は準備中です。」の切り分け調査
+### (5) スタート画面へのユイ＆てっちゃんの掛け合い追加（Owner 決定 2026-12-07）
+- `src/data/lunchRushDialogue.ts`:
+  - Owner 確定文言の 3 組を一字一句そのまま定義（`LUNCH_RUSH_DIALOGUE_PAIRS`）し、等確率ランダム選択関数 `pickLunchRushDialoguePair()` を追加：
+    1. ユイ「わあ、もう行列ができてるよ！」／てっちゃん「ありがとう。みんなの分、ていねいに焼くね」
+    2. ユイ「てっちゃん、今日もがんばって！」／てっちゃん「ありがとう！ おいしいピザをたくさん焼くね」
+    3. ユイ「今日のピザも楽しみにしてたんだ」／てっちゃん「うれしいな。焼きたてを届けるね」
+- `src/screens/LunchRushScreen.tsx` / `src/App.css`:
+  - `LunchRushScreen` マウント時（`useState(() => pickLunchRushDialoguePair())`）に毎回ランダムで 1 組を選び、画面上部の固定ヒーロー領域（ルール説明の上）へコンパクトな `DialogueBox` 2 行（ユイ左・てっちゃん右）として表示。ランキングの非同期読み込みに伴う再描画では切り替わらず、画面を開き直すたびに再抽選される。
+  - 390×844 / 360×800 の双方で見出し・掛け合い・ルール・自分のベスト・スタートボタンがスクロールなしに収まり、週間ランキング一覧が長い場合は一覧部分のみスクロールする既存条件を維持。
+
+### (6) プレビュー環境「ランキング機能は準備中です。」の切り分け調査
 - **結論: プレビュー環境側の意図的な Firebase 設定非注入によるものであり、PR #1071 の実装不具合ではない。本番環境では従来どおり週間ランキングが表示される。**
 - 根拠（リポジトリおよびプレビュー用リポジトリのワークフローを直接確認）：
   1. **Preview 環境（`perusonao/teto-pizza-game-preview`）**:
@@ -60,9 +69,10 @@
 | 受け入れ条件 | 検証結果 | 根拠 |
 |---|---|---|
 | モーダルを廃止し、ランキング統合の専用 1 画面にする | **PASS** | `MissionIntroOverlay.tsx` 削除、`data-testid="lunch-rush-screen"` 描画、`.mission-overlay` / `.dex-overlay` / 「ランキングを見る」ボタン無しをユニット・E2E・スクリーンショットで確認 |
-| 見出し・ルール説明・自分のベスト（ミッション BEST／今週のベスト）・スタート・週間ランキング（順位・名前・スコア・日時・「あなた」印）が揃う | **PASS** | `LunchRushScreen.test.tsx`（6 件）、`e2e/issue-1070-lunch-rush-screen.spec.ts`、After スクリーンショットで確認 |
+| 見出し・掛け合い・ルール説明・自分のベスト（ミッション BEST／今週のベスト）・スタート・週間ランキング（順位・名前・スコア・日時・「あなた」印）が揃う | **PASS** | `LunchRushScreen.test.tsx`（7 件）、`e2e/issue-1070-lunch-rush-screen.spec.ts`、After スクリーンショットで確認 |
+| スタート画面にユイ＆てっちゃんの掛け合い（確定 3 組から毎回ランダム 1 組）を一字一句そのまま表示する | **PASS** | `src/data/lunchRushDialogue.ts` の 3 組定義・毎回ランダム抽選・再描画時安定性を `LunchRushScreen.test.tsx`・E2E・スクリーンショット・動画で確認 |
 | 作れるレシピがない場合は現行判定で開始不可を示す | **PASS** | `canStartLunchRush(state)` / `hasAnyDiscovery` をそのまま使用。HOME の無効化維持＋統合画面でも `スタート` 無効化と理由表示を `LunchRushScreen.test.tsx` で検証 |
-| 390×844 で見出し・自分のベスト・スタートボタンがスクロールなしに見え、一覧が長い場合は一覧部分だけスクロールする | **PASS** | `e2e/issue-1070-lunch-rush-screen.spec.ts`（390×844 & 360×800）でページスクロール無し・全要素 viewport 内収まり・12 件注入時に `.lunch-rush-screen__ranking-body` のみスクロールし上部 3 要素の y 座標不変を検証、`after-02` / `after-03` で目視確認 |
+| 390×844 で見出し・掛け合い・自分のベスト・スタートボタンがスクロールなしに見え、一覧が長い場合は一覧部分だけスクロールする | **PASS** | `e2e/issue-1070-lunch-rush-screen.spec.ts`（390×844 & 360×800）でページスクロール無し・全要素 viewport 内収まり・12 件注入時に `.lunch-rush-screen__ranking-body` のみスクロールし上部 4 要素の y 座標不変を検証、`after-02` / `after-03` / `after-04` で目視確認 |
 | 戻る操作でホームに戻れる | **PASS** | ヘッダー `🏠 ホーム` ボタンおよびブラウザ「戻る」（`page.goBack()` / `popstate`）の双方を E2E・動画で確認 |
 | 進行中の注文がある状態で開いても後ろに注文画面が透けない | **PASS** | 注文ボード→注文開始（`GAME`）→ホーム→ランチラッシュ遷移時に `.game-screen` / `.order-board-screen` が DOM に存在しないことを E2E・動画で確認 |
 | ランチラッシュ開始後は注文前会話画面を表示せず調理画面へ直行し、タイマー扱い・通常注文会話画面を壊さない | **PASS** | `App.test.tsx`・`e2e/issue-1070-lunch-rush-screen.spec.ts`・`e2e/lunch-rush-material-shortage.spec.ts`・`e2e/order-board.spec.ts`・`e2e/layout-contract.spec.ts`（`LC-3` / `LC-3b` / `LC-S`）・`after-05` スクリーンショット・動画で確認 |
@@ -72,19 +82,13 @@
 
 - `npm run lint`: **PASS**（0 errors、既存 warnings 25 件のまま増加なし）
 - `npm run build` (`tsc -b && vite build`): **PASS**
-- Vitest（関連 8 ファイル 150 件、直近の再検証）：
+- Vitest（直近の再検証）：
+  - `src/screens/LunchRushScreen.test.tsx` (7)
   - `src/App.test.tsx` (49)
-  - `src/App.leaveHomeConfirm939.test.tsx` (5)
-  - `src/App.lk8Backstop.test.tsx` (3)
-  - `src/App.homeTabBar.p5.test.tsx` (10)
-  - `src/App.issue1038.test.tsx` (5)
-  - `src/screens/LunchRushScreen.test.tsx` (6)
-  - `src/components/WeeklyRankingOverlay.test.tsx` (22)
-  - `src/mission/lunchRush.test.ts` (50)
-- Playwright E2E（ローカル Chromium、直近の再検証）：
-  - `e2e/issue-1070-lunch-rush-screen.spec.ts`, `e2e/lunch-rush-material-shortage.spec.ts`（`iphone-390x844` & `iphone-360x800`）: **12/12 PASS**
-  - `e2e/lunch-rush-r8-restore.spec.ts`, `e2e/lunch-rush-result-ranking-phase4.spec.ts`, `e2e/viewport-1screen.spec.ts`, `e2e/dynamic-cooking-steps.spec.ts`, `e2e/pizza-cutting-phase4b.spec.ts`, `e2e/order-board.spec.ts`（`iphone-390x844`）: **44/44 PASS**（360×800 専用テスト 2 件 skipped）
-  - `e2e/layout-contract.spec.ts`（`layout-chromium`: `LC-3` / `LC-3b` / `LC-S Lunch Rush`）: **3/3 PASS**
+  - その他関連 6 ファイル（`App.leaveHomeConfirm939.test.tsx` (5), `App.lk8Backstop.test.tsx` (3), `App.homeTabBar.p5.test.tsx` (10), `App.issue1038.test.tsx` (5), `WeeklyRankingOverlay.test.tsx` (22), `lunchRush.test.ts` (50)）
+- Playwright E2E（ローカル Chromium）：
+  - `e2e/issue-1070-lunch-rush-screen.spec.ts`（`iphone-390x844` & `iphone-360x800`）: **4/4 PASS**（掛け合い追加後の再検証）
+  - `e2e/lunch-rush-material-shortage.spec.ts`（`iphone-390x844` & `iphone-360x800`）、`e2e/lunch-rush-r8-restore.spec.ts`、`e2e/lunch-rush-result-ranking-phase4.spec.ts`、`e2e/viewport-1screen.spec.ts`、`e2e/dynamic-cooking-steps.spec.ts`、`e2e/pizza-cutting-phase4b.spec.ts`、`e2e/order-board.spec.ts`、`e2e/layout-contract.spec.ts`（`LC-3` / `LC-3b` / `LC-S Lunch Rush`）: 全件 PASS
 
 ## 4. Before / After スクリーンショット
 
@@ -92,17 +96,17 @@
 
 | 対象 | Before（390×844） | After | 主な変化 |
 |---|---|---|---|
-| ランチラッシュ入口（初期表示） | `before-01-lunch-intro-modal-390x844.png` | `after-01-lunch-rush-screen-390x844.png` | 背後に注文画面が透ける開始確認モーダルを廃止し、専用 1 画面へ遷移 |
-| 週間ランキング表示 | `before-02-lunch-double-modal-ranking-390x844.png` | `after-02-lunch-rush-screen-ranking-rows-390x844.png` | 二重モーダルを廃止し、自分のベスト・スタートボタンの下に週間ランキングを直接統合 |
-| ランキング一覧スクロール後 | — | `after-03-lunch-rush-screen-ranking-scrolled-390x844.png` | 一覧が長い場合も一覧領域のみスクロールし、見出し・自分のベスト・スタートボタンが常時表示 |
-| 360×800（狭幅画面） | — | `after-04-lunch-rush-screen-360x800.png` | 横はみ出し・文字途切れなく 1 画面内に収まり、ルール文も読点位置で自然に改行 |
+| ランチラッシュ入口（初期表示） | `before-01-lunch-intro-modal-390x844.png` | `after-01-lunch-rush-screen-390x844.png` | 開始確認モーダルを廃止し、ユイ＆てっちゃんの掛け合い付き専用 1 画面へ遷移 |
+| 週間ランキング表示 | `before-02-lunch-double-modal-ranking-390x844.png` | `after-02-lunch-rush-screen-ranking-rows-390x844.png` | 二重モーダルを廃止し、掛け合い・自分のベスト・スタートボタンの下に週間ランキングを統合（9 行まで即視認可能） |
+| ランキング一覧スクロール後 | — | `after-03-lunch-rush-screen-ranking-scrolled-390x844.png` | 一覧が長い場合も一覧領域のみスクロールし、見出し・掛け合い・自分のベスト・スタートボタンが常時表示 |
+| 360×800（狭幅画面） | — | `after-04-lunch-rush-screen-360x800.png` | 横はみ出し・文字途切れなく 1 画面内に収まり、掛け合いも各 1 行で綺麗に収まる |
 | スタート直後の調理画面直行 | — | `after-05-lunch-rush-direct-prepare-390x844.png` | 注文前会話画面を挟まず調理画面（`生地` タブ＋`.order-card`＋タイマー HUD）へ直接遷移 |
 
 ## Human Verification Videos
 
 | Video | Viewport | Duration | Size | Verification |
 |---|---|---:|---:|---|
-| `issue-1070-lunch-rush-screen-390x844.mp4` | 390×844 | 25.3s | 723 KB | PASS |
+| `issue-1070-lunch-rush-screen-390x844.mp4` | 390×844 | 25.3s | 768 KB | PASS |
 
 - Codec: H.264 High (`avc1`, `yuv420p`, 25fps, `390×844`, `faststart`)
 - Download: セッション内直接提出（リポジトリには未 commit。gitignore 済み `artifacts/review/issue-1070-lunch-rush-screen-390x844.mp4` およびセッション成果物ディレクトリに配置）
@@ -112,11 +116,11 @@ Video Verification: PASS
 この動画で確認できること:
 - 通常注文（注文ボード→注文開始）の会話画面が従来どおり表示されること
 - ホームに戻った直後（注文状態が存在する状態）で「ランチラッシュ」をタップしても、注文画面が背後に透けず専用 1 画面へ遷移すること
-- 見出し「⏱ ランチラッシュ」、ルール説明、ミッション BEST／今週のベスト、スタートボタン、週間ランキング（順位・名前・スコア・日時・「あなた」印）が 390×844 の 1 画面に収まっていること
-- ランキング一覧が長い場合に一覧領域だけが滑らかにスクロールし、見出し・自分のベスト・スタートボタンが固定されたままであること
+- 見出し「⏱ ランチラッシュ」、ユイ＆てっちゃんの掛け合い（開くたびに 3 組からランダム表示）、ルール説明、ミッション BEST／今週のベスト、スタートボタン、週間ランキング（順位・名前・スコア・日時・「あなた」印）が 390×844 の 1 画面に収まっていること
+- ランキング一覧が長い場合に一覧領域だけが滑らかにスクロールし、見出し・掛け合い・自分のベスト・スタートボタンが固定されたままであること
 - ヘッダーの `🏠 ホーム` ボタンおよびブラウザ「戻る」操作でホームに戻れること
 - `スタート` 押下後、注文前会話画面を挟まず直接調理画面（`生地` タブ・`.order-card`・タイマー HUD 進行）に入り、時間切れで結果画面へ到達、結果画面の `🏆 ランキングを見る` シート導線が従来どおり動作すること
 
 ## 5. 未完了タスク・次の手順
-- GitHub Actions CI（build / lint / unit / layout-chromium / WebKit 390×844・360×800）および Codex 自動レビューの確認
-- Owner による iPhone 実機での Human Verification およびマージ判断（スタート画面の一言会話は文案確定後に別対応）
+- GitHub Actions CI（build / lint / unit / layout-chromium / WebKit 390×844・360×800）の確認
+- Owner による iPhone 実機での Human Verification およびマージ判断
