@@ -1,8 +1,7 @@
-import { legacyProgressionUrl } from "./support/legacyProgression";
 import { expect, test, type Page } from "@playwright/test";
 import { completeDoughStep } from "./gestures";
 import { base, SAVE_KEY } from "./support/familyTray";
-import { startTargetlessFreeCook } from "./support/startFreeCook";
+import { pickResearchTargetIfPrompted, startTargetlessFreeCook } from "./support/startFreeCook";
 
 /**
  * Square Dough F4-b (#538): the DOUGH step's ○/□ switch in the real game. No catalog recipe requires the tray yet, so Production never
@@ -21,13 +20,14 @@ async function open(page: Page, query: string, dex: unknown[] = []) {
     localStorage.clear();
     localStorage.setItem(k, v);
   }, [SAVE_KEY, JSON.stringify({ ...base(["tomato-sauce", "mozzarella", "basil"]), dex })] as const);
-  await page.goto(legacyProgressionUrl(`/${query}`));
+  await page.goto(`/${query}`);
   await page.waitForSelector(".app-frame");
 }
 
 async function freeCookDough(page: Page, query: string) {
   await open(page, query);
   await startTargetlessFreeCook(page);
+  await pickResearchTargetIfPrompted(page);
   await page.waitForSelector(".pizza-stage");
 }
 
