@@ -189,6 +189,47 @@ describe("firestore.rules", () => {
     });
   });
 
+  describe("users/{uid}/weeklyRewards/{periodId} (Lunch Rush weekly rewards, Issue #1080)", () => {
+    const path = "users/alice/weeklyRewards/weekly_2027-W05";
+    const record = { rank: 1, pitz: 500, score: 900, tableVersion: 1 };
+
+    // `users/{uid}` has its own match but it is not recursive: the subcollection falls to the deny-by-default backstop.
+
+    it("denies the owner reading their own claim record -- only claimWeeklyRankReward (Admin SDK) touches it", async () => {
+      await testEnv.withSecurityRulesDisabled(async (context) => {
+        await setDoc(doc(context.firestore(), path), record);
+      });
+      const alice = testEnv.authenticatedContext("alice");
+      await assertFails(getDoc(doc(alice.firestore(), path)));
+    });
+
+    it("denies the owner creating a claim record (a forged reward)", async () => {
+      const alice = testEnv.authenticatedContext("alice");
+      await assertFails(setDoc(doc(alice.firestore(), path), record));
+    });
+
+    it("denies the owner changing or deleting an existing claim record", async () => {
+      await testEnv.withSecurityRulesDisabled(async (context) => {
+        await setDoc(doc(context.firestore(), path), record);
+      });
+      const alice = testEnv.authenticatedContext("alice");
+      await assertFails(updateDoc(doc(alice.firestore(), path), { pitz: 5000 }));
+      await assertFails(deleteDoc(doc(alice.firestore(), path)));
+    });
+
+    it("denies another user and an unauthenticated client reading or writing it", async () => {
+      await testEnv.withSecurityRulesDisabled(async (context) => {
+        await setDoc(doc(context.firestore(), path), record);
+      });
+      const bob = testEnv.authenticatedContext("bob");
+      const anon = testEnv.unauthenticatedContext();
+      await assertFails(getDoc(doc(bob.firestore(), path)));
+      await assertFails(getDoc(doc(anon.firestore(), path)));
+      await assertFails(setDoc(doc(bob.firestore(), path), record));
+      await assertFails(setDoc(doc(anon.firestore(), path), record));
+    });
+  });
+
   describe("deny-by-default backstop", () => {
     it("denies read/write on an entirely unmatched collection", async () => {
       const alice = testEnv.authenticatedContext("alice");

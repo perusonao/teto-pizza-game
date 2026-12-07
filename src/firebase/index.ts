@@ -12,6 +12,11 @@ export {
   type SubmitLunchRushScoreResult,
 } from "./submitLunchRushScore";
 export {
+  claimWeeklyRankReward,
+  type ClaimWeeklyRankRewardResult,
+  type WeeklyRankReward,
+} from "./claimWeeklyRankReward";
+export {
   getWeeklyLeaderboard,
   type GetWeeklyLeaderboardResult,
   type WeeklyLeaderboardEntry,
