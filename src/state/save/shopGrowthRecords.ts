@@ -11,7 +11,8 @@
  * - Until #1002's promotion is active (Owner 2026-12-07, PR #1066 確認事項 1): EVERY load also raises a readable `rank` and
  *   `seededRank` to the rank the reputation holds (max, never lowered). While the rank is still shown from the reputation, this
  *   keeps the saved rank from falling behind what the player sees, so switching the display to the saved rank later never shows a
- *   lower rank (#1002 decision 5). Once the promotion is active (`SHOP_PROMOTION_ACTIVE`), only the one-time seed of §6 remains.
+ *   lower rank (#1002 decision 5). Once the promotion is active (`SHOP_PROMOTION_ACTIVE`), only the one-time seed of §6 remains,
+ *   plus 駆け出し (rank 1 -> 2 once the reputation reaches 15: M-12, ./shopExpansion.ts).
  * - Records: a recipe served as a normal order joins `servedOrderRecipeIds`; a Lunch Rush that ended normally raises
  *   `lunchRushBestServed` to its serve count. Both are monotonic and return the SAME object when nothing changes, so a repeat
  *   never makes a new state (and the save effect sees no change).
@@ -22,6 +23,7 @@
 import { rankForReputation } from "../../logic/progression/shopRank";
 import { SAVE_ID_PATTERN } from "../saveIdGrammar";
 import type { M2ItemReadReport } from "./m2SaveCommon";
+import { recordKakedashi } from "./shopExpansion";
 import {
   DEFAULT_SHOP_GROWTH_SAVE,
   MAX_STORED_SERVED_ORDER_RECIPE_IDS,
@@ -53,7 +55,8 @@ export function startupShopGrowth(
 ): ShopGrowthSaveState | undefined {
   if (status === "newer-version") return undefined;
   if (!stored) return seededShopGrowth(reputation);
-  return promotionActive ? stored : raiseShopGrowthToReputation(stored, reputation);
+  // M2-3 / M-12: with the promotion active only 駆け出し still follows the reputation (rank 1 -> 2).
+  return promotionActive ? recordKakedashi(stored, reputation) : raiseShopGrowthToReputation(stored, reputation);
 }
 
 /**

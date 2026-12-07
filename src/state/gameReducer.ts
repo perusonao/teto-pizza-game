@@ -1,6 +1,7 @@
 import type { RegularsSaveState } from "./save/regularsSave";
 import type { ShopGrowthSaveState } from "./save/shopGrowthSave";
 import { recordLunchRushServed, recordServedOrderRecipe } from "./save/shopGrowthRecords";
+import { expandShopGrowth, recordKakedashi } from "./save/shopExpansion";
 import type { ShopSetupSaveState } from "./save/shopSetupSave";
 import { findOrderForRecipe, getNextFreeOrder, type NextFreeOrderOptions, type Order } from "../data/orders";
 import { getRecipe, type Recipe, type RecipeId } from "../data/recipes";
@@ -479,7 +480,9 @@ export interface GameState {
   regulars?: RegularsSaveState;
   /** M2-2: set at startup (the stored value, or the §6 migration seed from the reputation; unset only for a newer build's
    *  value) and carried through every round (`ProgressionCarry`). REGISTER_TO_DEX records a served normal order, and
-   *  CLAIM_MISSION_REWARD a Lunch Rush's serve count (./save/shopGrowthRecords.ts). Nothing reads it for display or play yet. */
+   *  CLAIM_MISSION_REWARD a Lunch Rush's serve count (./save/shopGrowthRecords.ts). M2-3: EXPAND_SHOP pays the fee and promotes
+   *  (after `runShopExpansion` committed it), and every reducer step writes 駆け出し (rank 2) once the reputation reaches it
+   *  (M-12, ./save/shopExpansion.ts). Nothing reads it for display or play yet. */
   shopGrowth?: ShopGrowthSaveState;
   shopSetup?: ShopSetupSaveState;
   /** 進行中のラウンドがボードから選んだ注文なら、その id と条件。それ以外（legacy・最初の誘導注文・練習・メニュー開発・
@@ -727,6 +730,10 @@ export type GameAction =
   /** `servedCount` (M2-2): the run's serve count, recorded as `shopGrowth.lunchRushBestServed` (max) with the reward. Only a run
    *  that reached RESULT (time up / nothing left to cook) claims; a run left for HOME never does (M-10). */
   | { type: "CLAIM_MISSION_REWARD"; runId: number; amount: number; servedCount?: number }
+  /** M2-3 (§5.1-6): the shop expansion to `targetRank`, dispatched only after `runShopExpansion` (../shopExpansionCommit.ts)
+   *  wrote it in one verified save. Pays the fee from the table and promotes; idempotent on `targetRank` (a growth already at it
+   *  or above, or with it in the ledger, is left as it is), and refused without enough Pitz, during Dinner or Lunch Rush. */
+  | { type: "EXPAND_SHOP"; targetRank: number }
   // Economy & Progression 1.0 EP3 (Shop 2.0 restock), repriced by I4b-3: the REC-04 refill
   // (`refillPack`), a *separate* transaction from PURCHASE_INGREDIENT above. Repeatable, unlike
   // PURCHASE_INGREDIENT's exactly-once first pack.
@@ -2450,6 +2457,13 @@ function baseGameReducer(state: GameState, action: GameAction, registrationModel
       };
     }
 
+    case "EXPAND_SHOP": {
+      if (!state.shopGrowth || state.dinner !== null || state.isMissionRound) return state;
+      const expanded = expandShopGrowth(state.shopGrowth, action.targetRank);
+      if (!expanded || state.pitzBalance < expanded.fee) return state;
+      return { ...state, pitzBalance: state.pitzBalance - expanded.fee, shopGrowth: expanded.growth };
+    }
+
     // Cooking Time CT1 minimal pause boundary (see the GameAction doc comment above): a no-op
     // outside PREPARE or with no `cookingTiming` running (already finished, or a Mission round,
     // which never has one) -- so this can never affect BAKE/RESULT or leak into Lunch Rush.
@@ -3003,10 +3017,24 @@ function dinnerGuardedReducer(state: GameState, action: GameAction, session: Din
 /** Register a result using the selected rules, including the once-per-trial research credit. */
 export function registerRoundResult(state: GameState, progression = activeProgressionModel()): GameState {
   const next = baseGameReducer(state, { type: "REGISTER_TO_DEX" }, progression);
-  return registerToDexWithResearch(state, next, progression);
+  return withKakedashi(registerToDexWithResearch(state, next, progression));
+}
+
+/**
+ * M2-3 / M-12: 駆け出し is saved as rank 2 in the same state step that brings the reputation to it (so in the same save write as
+ * that reputation). The same object when nothing changes.
+ */
+function withKakedashi(state: GameState): GameState {
+  if (!state.shopGrowth) return state;
+  const shopGrowth = recordKakedashi(state.shopGrowth, state.shop.reputation);
+  return shopGrowth === state.shopGrowth ? state : { ...state, shopGrowth };
 }
 
 export function gameReducer(state: GameState, action: GameAction): GameState {
+  return withKakedashi(reduceGame(state, action));
+}
+
+function reduceGame(state: GameState, action: GameAction): GameState {
   if (action.type === "APPLY_HOME_MENU_SETTLEMENT") {
     return state.dinner === null ? { ...state, ...action.progress } : state;
   }
