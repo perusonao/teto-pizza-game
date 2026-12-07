@@ -223,4 +223,30 @@ Saved under `docs/reports/screenshots/topping-visuals-2/cycle20-brazilian/`:
    - License: [CC BY 2.0 Generic](https://creativecommons.org/licenses/by/2.0/)
    - Stored resolution: 960×638 JPEG (Wikimedia thumbnail of original 2048×1360)
 
+## Cycle 21: グランマピザ (`grandma-pizza`)
+
+Saved under `docs/reports/screenshots/topping-visuals-2/cycle21-grandma/`:
+
+1. **`real-grandma-pizza-louies.jpg`**
+   - Subject: Traditional Long Island / NYC Grandma pizza (Louie's Pizzeria) baked in an oiled rectangular/square sheet pan with thin crispy golden crust, crushed red tomato sauce, melted mozzarella pools with golden baked spots, finely sliced/chopped roasted garlic, herbs, and olive oil sheen. Used as the primary real-world proportion, garlic cut/browning, and tomato-cheese-oil visual reference for `grandma-pizza`.
+   - Source: [Wikimedia Commons — File:Grandma-pizza-01.jpg](https://commons.wikimedia.org/wiki/File:Grandma-pizza-01.jpg)
+   - Author: Jeffrey Tastes (Jeff)
+   - License: [CC BY-SA 2.0 Generic](https://creativecommons.org/licenses/by-sa/2.0/)
+   - Stored resolution: 960×720 JPEG (Wikimedia thumbnail of original 3264×2448)
+
+2. **`real-grandma-pizza-presidio.jpg`**
+   - Subject: Corner square slice of Grandma pizza (Presidio Pizza Company, San Francisco) showing thin crisp square pan crust edge, rich red tomato sauce, melted fresh mozzarella sheet with light golden blisters, and olive oil sheen. Used as the square-corner crust and mozzarella/tomato contrast reference for `grandma-pizza`.
+   - Source: [Wikimedia Commons — File:Presidio Pizza Company Grandma Pizza (23668946518).jpg](https://commons.wikimedia.org/wiki/File:Presidio_Pizza_Company_Grandma_Pizza_%2823668946518%29.jpg)
+   - Author: Willis Lam
+   - License: [CC BY-SA 2.0 Generic](https://creativecommons.org/licenses/by-sa/2.0/)
+   - Stored resolution: 960×720 JPEG (Wikimedia thumbnail of original 1600×1200)
+
+3. **`real-grandma-pizza-square.jpg`**
+   - Subject: Top-down whole square sheet-pan Grandma pizza showing full square pan silhouette, crispy golden corners, melted mozzarella with amber bake spots, bright red tomato sauce, and scattered garlic/herb accents. Used as the overhead square-pan layout and overall baked-appearance reference for `grandma-pizza`.
+   - Source: [Wikimedia Commons — File:Grandma pizza.jpg](https://commons.wikimedia.org/wiki/File:Grandma_pizza.jpg)
+   - Author: Oleg Yunakov
+   - License: [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)
+   - Stored resolution: 960×980 JPEG (Wikimedia thumbnail of original 5535×5650)
+
+
 

@@ -5,15 +5,18 @@ import { GarlicSlices } from "./GarlicSlices";
 import {
   GARLIC_GLYPH_DIAMETER_RATIO,
   GARLIC_PALETTE,
+  GARLIC_ROTATION_RANGE_DEGREES,
   GARLIC_SLICES,
   garlicBakeState,
+  garlicPlacementRotation,
 } from "./garlicSlicesData";
 
 /**
- * Topping Visuals 2.0 (Issue #824, Cycle 8 marinara): pins the structural, bake-state, and colour
- * contract of the placed garlic slices -- three varied translucent ivory slices with delicate germ
- * core contours and golden-brown toasted edges during BAKE -> RESULT inside a 64x64 viewBox,
- * replacing the whole unpeeled 🧄 bulb emoji.
+ * Topping Visuals 2.0 (Issue #824, Cycle 8 marinara -> Cycle 21 grandma-pizza): pins the
+ * structural, bake-state, rotation dispersion, and colour contract of the placed garlic slices --
+ * four slim papery-translucent shaved slices with delicate open germ-vein lines, 180-degree
+ * deterministic rotation dispersion (`--garlic-rotation`), and selective amber-brown toasted tips
+ * during BAKE -> RESULT inside a 64x64 viewBox, replacing the whole unpeeled 🧄 bulb emoji.
  */
 afterEach(() => {
   cleanup();
@@ -38,8 +41,13 @@ function contrastRatio(a: string, b: string): number {
   return (hi + 0.05) / (lo + 0.05);
 }
 
+function angularDeltaDeg(a: number, b: number): number {
+  const diff = Math.abs((((a - b) % 360) + 540) % 360 - 180);
+  return diff;
+}
+
 describe("GarlicSlices (placed-only drawing)", () => {
-  it("is a self-contained 64x64, 1em, aria-hidden svg with no ids, defs, or gradients", () => {
+  it("is a self-contained 64x64, 1em, aria-hidden svg with rotation hook and no ids, defs, or gradients", () => {
     const { container } = render(<GarlicSlices />);
     const svg = container.querySelector("svg");
     expect(svg).toHaveAttribute("data-ingredient-visual", "garlic-slices");
@@ -49,22 +57,26 @@ describe("GarlicSlices (placed-only drawing)", () => {
     expect(svg).toHaveAttribute("focusable", "false");
     expect(svg).toHaveAttribute("width", "1em");
     expect(svg).toHaveAttribute("height", "1em");
+    expect(svg?.style.transform).toContain("var(--garlic-rotation");
     expect(container.innerHTML).not.toMatch(/\sid=|url\(#|<defs|Gradient/);
     expect(container.innerHTML).not.toContain("\u{1F9C4}");
   });
 
-  it("draws three varied slices with shadow, outer rim, flesh, germ core, highlight, and bake toast arcs", () => {
+  it("draws four varied slim slices with shadow, outer rim, flesh, open germ vein, highlight, and selective bake toast tips", () => {
     const { container } = render(<GarlicSlices bakeHeat={1} />);
     const slices = container.querySelectorAll("g[data-garlic-slice]");
     expect(slices).toHaveLength(GARLIC_SLICES.length);
-    expect(slices).toHaveLength(3);
-    expect(new Set(GARLIC_SLICES.map((s) => s.variant)).size).toBe(3);
+    expect(slices).toHaveLength(4);
+    expect(new Set(GARLIC_SLICES.map((s) => s.variant)).size).toBe(4);
 
     for (const slice of slices) {
       expect(slice.querySelector('[data-garlic-part="shadow"]')).not.toBeNull();
       expect(slice.querySelector('[data-garlic-part="outer-rim"]')).not.toBeNull();
       expect(slice.querySelector('[data-garlic-part="flesh"]')).not.toBeNull();
-      expect(slice.querySelector('[data-garlic-part="germ-core"]')).not.toBeNull();
+      const germ = slice.querySelector('[data-garlic-part="germ-core"]');
+      expect(germ).not.toBeNull();
+      // Open fine germ-vein stroke rather than a filled closed bean-eye oval.
+      expect(germ).toHaveAttribute("fill", "none");
       expect(slice.querySelector('[data-garlic-part="highlight"]')).not.toBeNull();
       expect(slice.querySelector('[data-garlic-part="toast-edge"]')).not.toBeNull();
     }
@@ -90,11 +102,12 @@ describe("GarlicSlices (placed-only drawing)", () => {
       relativeLuminance(GARLIC_PALETTE.raw.rim.front),
     );
     expect(GARLIC_PALETTE.toasted.toastArcOpacity).toBeGreaterThan(GARLIC_PALETTE.warming.toastArcOpacity);
+    expect(GARLIC_PALETTE.toasted.outlineWidth).toBeLessThan(1.0);
     expect(contrastRatio(GARLIC_PALETTE.raw.flesh.front, "#c73b2e")).toBeGreaterThan(3.5);
     expect(contrastRatio(GARLIC_PALETTE.toasted.flesh.front, "#c73b2e")).toBeGreaterThan(3.0);
   });
 
-  it("keeps all three slice centers comfortably inside the 64x64 viewBox and within real proportion ratio", () => {
+  it("keeps all four slice centers comfortably inside the 64x64 viewBox and within real proportion ratio", () => {
     for (const slice of GARLIC_SLICES) {
       expect(slice.cx).toBeGreaterThanOrEqual(15);
       expect(slice.cx).toBeLessThanOrEqual(49);
@@ -103,5 +116,24 @@ describe("GarlicSlices (placed-only drawing)", () => {
     }
     expect(GARLIC_GLYPH_DIAMETER_RATIO).toBeGreaterThanOrEqual(0.2);
     expect(GARLIC_GLYPH_DIAMETER_RATIO).toBeLessThanOrEqual(0.26);
+  });
+
+  it("disperses symmetric Grandma Pizza (38, 70) / (62, 70) and Marinara placements deterministically within +/-180 deg", () => {
+    expect(GARLIC_ROTATION_RANGE_DEGREES).toBe(180);
+    const gLeft = garlicPlacementRotation(38, 70);
+    const gRight = garlicPlacementRotation(62, 70);
+    expect(gLeft).toBe(garlicPlacementRotation(38, 70));
+    expect(gLeft).toBeGreaterThanOrEqual(-180);
+    expect(gLeft).toBeLessThanOrEqual(180);
+    expect(gRight).toBeGreaterThanOrEqual(-180);
+    expect(gRight).toBeLessThanOrEqual(180);
+    expect(angularDeltaDeg(gLeft, gRight)).toBeGreaterThan(35);
+
+    const m1 = garlicPlacementRotation(33, 41);
+    const m2 = garlicPlacementRotation(69, 43);
+    const m3 = garlicPlacementRotation(50, 68);
+    expect(angularDeltaDeg(m1, m2)).toBeGreaterThan(25);
+    expect(angularDeltaDeg(m2, m3)).toBeGreaterThan(25);
+    expect(angularDeltaDeg(m1, m3)).toBeGreaterThan(25);
   });
 });
