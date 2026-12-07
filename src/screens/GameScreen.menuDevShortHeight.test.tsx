@@ -78,7 +78,7 @@ function renderMenuDev(state: GameState) {
   );
 }
 
-describe("Issue #1053: Menu Development folds family filter inline on short visible heights", () => {
+describe("Issue #1053 -> Phase 5 Q11 F1 (Owner 2026-12-07): Menu Development keeps the family filter above the tray on short visible heights too", () => {
   const originalMatchMedia = window.matchMedia;
 
   afterEach(() => {
@@ -120,24 +120,24 @@ describe("Issue #1053: Menu Development folds family filter inline on short visi
     expect(container.querySelector<HTMLElement>(".prepare-dock")!.style.getPropertyValue("--dock-family")).toBe("1");
   });
 
-  it("folds the family filter inline on short heights (<= 700px) and drops --dock-family reservation", () => {
+  it("keeps the family row above the tray on short heights (<= 700px) too: the compressed row is reserved by --dock-family (App.css pays for it)", () => {
     expect(SHOP_MODEL_ACTIVE).toBe(true);
     stubShortHeightMedia(true);
     const { container } = renderMenuDev(menuDevToppingState());
-    expect(container.querySelector(".tray-family-row")).toBeNull();
-    expect(container.querySelector(".ingredient-page-nav--with-family")).not.toBeNull();
-    expect(container.querySelector<HTMLElement>(".prepare-dock")!.style.getPropertyValue("--dock-family")).toBe("");
+    expect(container.querySelector(".tray-family-row")).not.toBeNull();
+    expect(container.querySelector(".ingredient-page-nav--with-family")).toBeNull();
+    expect(container.querySelector<HTMLElement>(".prepare-dock")!.style.getPropertyValue("--dock-family")).toBe("1");
   });
 
-  it("reacts to short-height media changes (Android Chrome address bar showing/hiding)", () => {
+  it("keeps the row above when the short-height media changes (Android Chrome address bar showing/hiding)", () => {
     expect(SHOP_MODEL_ACTIVE).toBe(true);
     const media = stubShortHeightMedia(false);
     const { container } = renderMenuDev(menuDevToppingState());
     expect(container.querySelector(".tray-family-row")).not.toBeNull();
 
     act(() => media.setMatches(true));
-    expect(container.querySelector(".tray-family-row")).toBeNull();
-    expect(container.querySelector(".ingredient-page-nav--with-family")).not.toBeNull();
-    expect(container.querySelector<HTMLElement>(".prepare-dock")!.style.getPropertyValue("--dock-family")).toBe("");
+    expect(container.querySelector(".tray-family-row")).not.toBeNull();
+    expect(container.querySelector(".ingredient-page-nav--with-family")).toBeNull();
+    expect(container.querySelector<HTMLElement>(".prepare-dock")!.style.getPropertyValue("--dock-family")).toBe("1");
   });
 });

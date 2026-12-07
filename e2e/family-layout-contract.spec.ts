@@ -1,8 +1,7 @@
 import { expect, test as base, type Page } from "@playwright/test";
 import { LayoutContract } from "./support/layoutContract";
 import { type ProfileId } from "./support/layoutProfiles";
-import { HAND_ON_OWNED, toTopping } from "./support/familyTray";
-import { bootLegacyFree as bootFree } from "./support/legacyProgression";
+import { bootFree, HAND_ON_OWNED, toTopping } from "./support/familyTray";
 
 /**
  * Cooking Tray family row x the Layout Contract profiles (Issue #399). On every profile of the project (the Layout Contract's
@@ -22,7 +21,11 @@ const test = base.extend<{ lc: LayoutContract }>({
   },
 });
 
-/** The authority (Owner HV): the family row is ALWAYS its own row above the ingredient cards, full width, and the Research / Free
+/** Phase 5 (Q11 wave 2, E3 / F1; Owner 2026-12-07, PR #1075 comment 7475930327): retaken on the SHOP's menu-development cooking screen.
+ *  What the numbers protect: the row above the cards on every profile (`expanded`), nothing sideways, the bake bar on screen, the board
+ *  never above its cap and NEVER BELOW `atLeast` -- the Layout Contract floor, the pizza a FREE round had before the family filter existed --
+ *  and, on Chromium, the exact board the Owner chose (S390 271 / S360 247: the F1 layout, which pays for the 28px row with trimmed paddings).
+ *  The authority (Owner HV): the family row is ALWAYS its own row above the ingredient cards, full width, and the Research / Free
  *  Cooking note cards above the pizza are gone. `atLeast` is the pizza a FREE round had before the family filter existed (the
  *  pre-#396 sizes measured on main: N = the cap, S / E = what the stage allowed with the 47px note card still there); `pizza` the
  *  Chromium size measured on this layout. */
@@ -30,8 +33,8 @@ const EXPECT: Record<ProfileId, { pizza: number; atLeast: number; family: number
   N390: { pizza: 290, atLeast: 290, family: 366 },
   N360: { pizza: 273.59, atLeast: 273.59, family: 336 },
   P390i: { pizza: 290, atLeast: 290, family: 366 },
-  S390: { pizza: 274, atLeast: 269.06, family: 366 },
-  S360: { pizza: 250, atLeast: 245.06, family: 336 },
+  S390: { pizza: 271, atLeast: 269.06, family: 366 },
+  S360: { pizza: 247, atLeast: 245.06, family: 336 },
   E390i: { pizza: 0, atLeast: 188.06, family: 366 },
   E360i: { pizza: 0, atLeast: 164.06, family: 336 },
 };

@@ -2,9 +2,10 @@ import { expect, type Page } from "@playwright/test";
 import { test } from "./support/failureEvidence"; // #394: DOM / waiting location on failure
 import { runOnlyOnWidth } from "./support/projectGuard";
 import { tapDoughPercent } from "./gestures";
-import { bootLegacyFree as bootFree, bootLegacyResearch as bootResearch } from "./support/legacyProgression";
 import {
   ALL_FAMILIES_OWNED,
+  bootFree,
+  bootResearch,
   dough,
   expectNoPageOverflow,
   expectSelectedClear,
@@ -30,14 +31,25 @@ import {
  * wins its own tap, and the page never scrolls sideways. The same holds on the short heights (390x664 / 360x640), where the
  * pizza gives way by the row's height instead of keeping its size.
  */
+/**
+ * Phase 5 (Q11 wave 2, E3 / F1; Owner 2026-12-07, PR #1075 comment 7475930327): the baselines are retaken on the SHOP model's cooking screen
+ * (the menu-development screen, whose 開発対象 card sits above the pizza). What they protect, not just what was measured:
+ *  - the family row is ALWAYS its own row above the ingredient cards, on every height, at the full row width;
+ *  - nothing moves between DOUGH and 具材 or while a family is chosen (the dock is reserved up front);
+ *  - the dock is exactly what its parts add up to (so a stray margin shows up): the tray's two rows (2 x 48 + 6 = 102), the panel
+ *    overhead, the pager row (34) and the family row; the tall screens: 6 + 102 + 34 + 42 = 184; the short ones, where App.css's
+ *    `@media (max-height: 700px)` block compresses the row (28 = pill 20 + 4 + 4) and the panel overhead (2): 2 + 102 + 34 + 28 = 166;
+ *  - the pizza board never falls below the Layout Contract floor (390x664 269.06 / 360x640 245.06, "what a FREE round had before the family
+ *    filter existed") and is the size the Owner chose: 271 / 247; tall screens keep their 290 / 273.6 (unchanged by the F1 layout);
+ *  - tap areas: the family chips are 44px tall everywhere (the visible pill is 28px, 20px on the short screens), the pager 44px.
+ */
 const VIEWPORTS = [
-  { width: 390, height: 844, pizza: 290 as number | null, family: 366, dock: 174 + 42, short: null },
-  { width: 360, height: 800, pizza: 273.6 as number | null, family: 336, dock: 174 + 42, short: null },
-  // A short visible height (Safari with its toolbars): the row is above here too (Owner decision) and the 上部 note cards are gone
-  // (Research and Free Cooking: they are in the ヒント sheet), so the pizza (stage-limited here) is at least what it was before the
-  // family filter (269.1 / 245.1 on FREE); the measured sizes are 274 / 250 on Chromium. The dock is the 162px short dock + the row.
-  { width: 390, height: 664, pizza: null, family: 366, dock: 162 + 42, short: { pizza: 274, atLeast: 269.1 } },
-  { width: 360, height: 640, pizza: null, family: 336, dock: 162 + 42, short: { pizza: 250, atLeast: 245.1 } },
+  { width: 390, height: 844, pizza: 290 as number | null, family: 366, dock: 6 + 102 + 34 + 42, pill: 28, short: null },
+  { width: 360, height: 800, pizza: 273.6 as number | null, family: 336, dock: 6 + 102 + 34 + 42, pill: 28, short: null },
+  // A short visible height (Safari with its toolbars): the row is above here too (Owner decision F1); the pizza is the stage-limited
+  // 271 / 247 (floor 269.1 / 245.1, the pre-family-filter size on FREE).
+  { width: 390, height: 664, pizza: null, family: 366, dock: 2 + 102 + 34 + 28, pill: 20, short: { pizza: 271, atLeast: 269.1 } },
+  { width: 360, height: 640, pizza: null, family: 336, dock: 2 + 102 + 34 + 28, pill: 20, short: { pizza: 247, atLeast: 245.1 } },
 ] as const;
 
 interface Geometry {
@@ -96,8 +108,8 @@ for (const vp of VIEWPORTS) {
       await expect(row).toBeVisible();
 
       const s0 = await rowState(page);
-      expect(s0.mode, "a normal visible height takes the expanded layout").toBe("expanded");
-      expect(s0.navHeight, "the filter row's visual height").toBe(28);
+      expect(s0.mode, "every height takes the expanded layout (the row above the cards)").toBe("expanded");
+      expect(s0.navHeight, "the filter row's visual height (the pill)").toBe(vp.pill);
       expect(s0.rowHeight, "the chips are 44px tap targets").toBe(44);
       expect(Math.abs(s0.rowWidth - vp.family), `filter usable width ${s0.rowWidth}`).toBeLessThanOrEqual(1);
       const pizza = (await dough(page))!;
@@ -115,7 +127,7 @@ for (const vp of VIEWPORTS) {
       }
       expect(Math.abs(pizza.width - doughAtStart.width), "the pizza is one size from DOUGH to 具材").toBeLessThanOrEqual(0.5);
       const g0 = await geometry(page);
-      if (sc.free) expect(g0.dockHeight, "dock = the viewport's own FREE dock + the row").toBeCloseTo(vp.dock, 0);
+      if (sc.free) expect(g0.dockHeight, "dock = panel overhead + the tray's two rows + the pager row + the family row").toBeCloseTo(vp.dock, 0);
       // order on the screen: filter row, then the ingredients, then the utility row
       expect(g0.chipBox.top).toBeLessThan(g0.firstCardTop);
       expect(g0.pager!.top).toBeGreaterThan(g0.lastCardBottom);
@@ -271,10 +283,20 @@ for (const vp of VIEWPORTS) {
     // 1. geometry: the 44px chip box ends before the first card begins; the 8px extensions of the pager and the entry
     //    end before the last card's bottom edge; the chip box starts below the pizza.
     expect(g.chipBox.height, "chip tap target height").toBe(44);
-    expect(g.firstCardTop - g.chipBox.bottom, "family chip target -> first card: positive gap").toBeGreaterThanOrEqual(1.5);
-    expect(g.pager!.top - 9 - g.lastCardBottom, "pager target (9px above its body) -> last card: positive gap").toBeGreaterThanOrEqual(0.5);
-    expect(g.chipBox.top - g.doughBottom, "family chip target -> pizza: no overlap").toBeGreaterThanOrEqual(0);
-    expect(g.barTop - (g.pager!.bottom + 7), "pager target (7px below its body) -> bake bar: no overlap").toBeGreaterThanOrEqual(0);
+    // Tall screens: a positive gap. Short screens (F1, Owner 2026-12-07): the 44px target is kept and its lower 8px reach into the first card
+    // row (pill 20 + 12 above and below, row gap 4); the hit-test below pins WHICH of the two answers in that strip.
+    if (vp.short) expect(g.chipBox.bottom - g.firstCardTop, "short: the chip target overlaps the first card row by 8px").toBeCloseTo(8, 0);
+    else expect(g.firstCardTop - g.chipBox.bottom, "family chip target -> first card: positive gap").toBeGreaterThanOrEqual(1.5);
+    // Short screens (F1): the row gaps are 4px, so the pager's 44px target (kept: 13 above + 28 + 3 below) reaches 9px into the last card row;
+    // the hit-test below pins who answers there (the pager), and below the body the bake bar answers from 3.25px under the body.
+    if (vp.short) expect(g.pager!.top - 13 - g.lastCardBottom, "short: the pager target overlaps the last card row by 9px").toBeCloseTo(-9, 0);
+    else expect(g.pager!.top - 9 - g.lastCardBottom, "pager target (9px above its body) -> last card: positive gap").toBeGreaterThanOrEqual(0.5);
+    // Short screens (F1): the stage's bottom padding is 2px, so the 44px target (12px above the 20px row) reaches 2px up into the dough's
+    // box (the lowest 2px of the disc's bounding square: the pizza is a circle, so only a sliver at the bottom centre is pizza).
+    if (vp.short) expect(g.chipBox.top - g.doughBottom, "short: the chip target reaches 2px into the dough's box").toBeCloseTo(-2, 0);
+    else expect(g.chipBox.top - g.doughBottom, "family chip target -> pizza: no overlap").toBeGreaterThanOrEqual(0);
+    if (vp.short) expect(g.barTop - (g.pager!.bottom + 3), "short: the pager target ends before the bake bar begins").toBeGreaterThanOrEqual(0);
+    else expect(g.barTop - (g.pager!.bottom + 7), "pager target (7px below its body) -> bake bar: no overlap").toBeGreaterThanOrEqual(0);
 
     // 2. hit-testing agrees: the card owns its whole box; the chip owns its whole 44px box; the pager its 44px; the bar its own
     const probe = (x: number, y: number) =>
@@ -287,13 +309,22 @@ for (const vp of VIEWPORTS) {
     expect((await probe(cx, g.chipBox.top + 0.5)).chip, "top edge of the chip target").toBe("meat");
     expect((await probe(cx, g.chipBox.bottom - 0.5)).chip, "bottom edge of the chip target").toBe("meat");
     const firstCard = (await page.locator(".ingredient-chip").first().boundingBox())!;
-    expect((await probe(firstCard.x + firstCard.width / 2, g.firstCardTop + 0.5)).card, "the card's own top edge is the card").toBe(true);
-    expect((await probe(cx, g.chipBox.bottom + 0.5)).chip, "the gap below the chip target is not the chip").toBeNull();
+    if (vp.short) {
+      // z-order (verified, F1): in the 8px strip where the target overlaps the first card row the FAMILY CHIP answers (the 44px target is
+      // whole; the first row's top 8px of its 48 are not a card tap). The card answers from the strip's end.
+      for (const dy of [0.5, 4, 7.5]) expect((await probe(firstCard.x + firstCard.width / 2, g.firstCardTop + dy)).chip, `short: ${dy}px into the overlap strip is the chip`).not.toBeNull();
+      expect((await probe(firstCard.x + firstCard.width / 2, g.chipBox.bottom + 0.5)).card, "short: below the target the card answers").toBe(true);
+    } else {
+      expect((await probe(firstCard.x + firstCard.width / 2, g.firstCardTop + 0.5)).card, "the card's own top edge is the card").toBe(true);
+      expect((await probe(cx, g.chipBox.bottom + 0.5)).chip, "the gap below the chip target is not the chip").toBeNull();
+    }
     const next = (await page.getByRole("button", { name: "次のページ" }).boundingBox())!;
     const nx = next.x + next.width / 2;
-    expect((await probe(nx, next.y - 8.5)).label, "pager target, 8.5px above its body").toBe("次のページ");
-    expect((await probe(nx, next.y + next.height + 6.5)).label, "pager target, 6.5px below its body").toBe("次のページ");
-    expect(next.height + 9 + 7, "pager target height").toBeGreaterThanOrEqual(44);
+    const above = vp.short ? 13 : 9;
+    const below = vp.short ? 3 : 7;
+    expect((await probe(nx, next.y - (above - 0.5))).label, `pager target, ${above - 0.5}px above its body`).toBe("次のページ");
+    expect((await probe(nx, next.y + next.height + (below - 0.5))).label, `pager target, ${below - 0.5}px below its body`).toBe("次のページ");
+    expect(next.height + above + below, "pager target height").toBeGreaterThanOrEqual(44);
     expect((await probe(next.x + next.width + 3.5, next.y + next.height / 2)).label, "pager target, 3.5px beside its body").toBe("次のページ");
     const lastCard = (await page.locator(".ingredient-chip").last().boundingBox())!;
     expect((await probe(lastCard.x + lastCard.width / 2, g.lastCardBottom - 0.5)).card, "the last card's own bottom edge is the card").toBe(true);

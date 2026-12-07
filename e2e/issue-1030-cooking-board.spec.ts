@@ -128,21 +128,35 @@ test("Issue #1030: order and stocked menu development share the cooking board si
   }
 });
 
-test("Issue #1053: short visible heights (Android address bar) keep menu development board at order size", async ({ page, browserName }) => {
+/**
+ * Tall heights: the menu-development board is the order board's size (within 2% of the width, #1030). Short heights (<= 700px): the F1 layout
+ * (Owner 2026-12-07, PR #1075 comment 7475930327) keeps the family row above the cards by trimming paddings, at the price of exactly 8px of
+ * board (390x664 279 -> 271, 360x640 255 -> 247): never larger than the order board, never more than 8px (+1px of layout rounding) smaller.
+ */
+function expectBoardWithinChoice(dev: number, order: number, vp: { width: number; short: boolean }, message: string) {
+  if (!vp.short) {
+    expect(Math.abs(dev - order) / vp.width, message).toBeLessThanOrEqual(0.02);
+    return;
+  }
+  expect(order - dev, `${message}: not larger than the order board`).toBeGreaterThanOrEqual(-0.5);
+  expect(order - dev, `${message}: at most the 8px the F1 layout costs`).toBeLessThanOrEqual(9);
+}
+
+test("Issue #1053 / F1: short visible heights keep the menu development board within 8px of the order size, the family row above the cards", async ({ page, browserName }) => {
   test.setTimeout(120_000);
   const { width } = page.viewportSize()!;
   const cases =
     width === 360
       ? [
-          { id: "360x640", width: 360, height: 640, inset: null, expectInline: true },
-          { id: "360x680", width: 360, height: 680, inset: null, expectInline: true },
-          { id: "360x740", width: 360, height: 740, inset: null, expectInline: false },
-          { id: "360x800", width: 360, height: 800, inset: null, expectInline: false },
+          { id: "360x640", width: 360, height: 640, inset: null, short: true },
+          { id: "360x680", width: 360, height: 680, inset: null, short: true },
+          { id: "360x740", width: 360, height: 740, inset: null, short: false },
+          { id: "360x800", width: 360, height: 800, inset: null, short: false },
         ]
       : [
-          { id: "390x664", width: 390, height: 664, inset: null, expectInline: true },
-          { id: "412x660", width: 412, height: 660, inset: null, expectInline: true },
-          { id: "390x844", width: 390, height: 844, inset: browserName === "chromium" ? { top: 62, bottom: 34 } : null, expectInline: false },
+          { id: "390x664", width: 390, height: 664, inset: null, short: true },
+          { id: "412x660", width: 412, height: 660, inset: null, short: true },
+          { id: "390x844", width: 390, height: 844, inset: browserName === "chromium" ? { top: 62, bottom: 34 } : null, short: false },
         ];
 
   const boot = async (target: Page, development: boolean) => {
@@ -175,7 +189,7 @@ test("Issue #1053: short visible heights (Android address bar) keep menu develop
     await devDriver.apply({ id: "P390i", width: vp.width, height: vp.height, inset: vp.inset });
     const o = await measure(page, `1053-order-${vp.id}`, "dough");
     const d = await measure(devPage, `1053-dev-${vp.id}`, "dough");
-    expect(Math.abs(d.width - o.width) / vp.width, `${vp.id} DOUGH board width difference`).toBeLessThanOrEqual(0.02);
+    expectBoardWithinChoice(d.width, o.width, vp, `${vp.id} DOUGH board width difference`);
   }
 
   // Advance menu development to TOPPING and verify family filter placement + dynamic height transitions
@@ -192,13 +206,10 @@ test("Issue #1053: short visible heights (Android address bar) keep menu develop
     await devDriver.apply({ id: "P390i", width: vp.width, height: vp.height, inset: vp.inset });
     const o = await measure(page, `1053-order-${vp.id}`, "dough-ref");
     const d = await measure(devPage, `1053-dev-${vp.id}`, "topping");
-    expect(Math.abs(d.width - o.width) / vp.width, `${vp.id} TOPPING board width difference`).toBeLessThanOrEqual(0.02);
-    if (vp.expectInline) {
-      await expect(devPage.locator(".ingredient-page-nav--with-family"), `${vp.id} inline family row`).toBeVisible();
-      await expect(devPage.locator(".tray-family-row"), `${vp.id} no above family row`).toHaveCount(0);
-    } else {
-      await expect(devPage.locator(".tray-family-row"), `${vp.id} above family row`).toBeVisible();
-    }
+    expectBoardWithinChoice(d.width, o.width, vp, `${vp.id} TOPPING board width difference`);
+    // F1 (Owner 2026-12-07): the family row is above the cards on short heights too (it was folded inline there by #1053).
+    await expect(devPage.locator(".tray-family-row"), `${vp.id} above family row`).toBeVisible();
+    await expect(devPage.locator(".ingredient-page-nav--with-family"), `${vp.id} no inline family row`).toHaveCount(0);
   }
 });
 
