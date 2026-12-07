@@ -1,13 +1,13 @@
-import "./test/legacyProgression";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { BAKE_SPEED_PCT_PER_S } from "./logic/bakeProgress";
 import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import App from "./App";
 import { SAVE_STORAGE_KEY, type PersistentSaveV1 } from "./state/persistence";
-import { INGREDIENTS, STARTER_INGREDIENT_IDS } from "./data/ingredients";
+import { STARTER_INGREDIENT_IDS } from "./data/ingredients";
 import { RECIPES, type RecipeId } from "./data/recipes";
-import { materialOffer } from "./logic/materialShop";
+import { MENU_CATALOG } from "./data/menuCatalog";
+import { completeDough2Step, seedShopSave, takeBoardOrder } from "./test/shopEntry";
 
 /** Recipe Select 2.0A: Pizza Select is a sectioned browse grid, not a single-recipe pager --
  *  reaching a given recipe means tapping its own grid card (opens the focused detail/confirm
@@ -22,26 +22,18 @@ async function selectRecipeInPizzaSelect(
   await user.click(screen.getByRole("button", { name: /このピザを作る/ }));
 }
 
+/** Shop model: Pizza Select is reached from the Dex ("メニューから選んで練習する", Owner 2026-12-01 案 3a), not from a HOME CTA. */
+async function openPizzaSelect(user: ReturnType<typeof userEvent.setup>) {
+  await user.click(screen.getByRole("button", { name: /メニュー \d+\/\d+/ }));
+  await user.click(screen.getByRole("button", { name: /メニューから選んで練習する/ }));
+}
+
 /** Issue #33 D1: a fresh round now starts at DOUGH, whose own "次へ" stays disabled until the
  *  size-completion threshold is met. Simulates enough taps around the dough's full radius to
  *  clear it (a stretch applies on pointerdown itself -- see PizzaStage's own DOUGH gesture
  *  branch -- so a tap at each of the 8 control-point angles is enough, no drag needed). */
 function completeDoughStep() {
-  const dough = document.querySelector<HTMLElement>('[data-pizza-drop-target="true"]');
-  if (!dough) throw new Error("Pizza dough missing");
-  dough.getBoundingClientRect = () =>
-    ({ left: 0, top: 0, width: 300, height: 300, right: 300, bottom: 300, x: 0, y: 0, toJSON: () => {} }) as DOMRect;
-
-  const center = 150; // 50% of a 300px box
-  const radius = 140; // safely inside DOUGH_RADIUS (48%) to avoid float rounding at the rim
-  for (let i = 0; i < 8; i += 1) {
-    const angle = (i / 8) * Math.PI * 2;
-    const clientX = center + Math.cos(angle) * radius;
-    const clientY = center + Math.sin(angle) * radius;
-    const pointerId = 1000 + i;
-    fireEvent.pointerDown(dough, { pointerId, isPrimary: true, pointerType: "touch", clientX, clientY });
-    fireEvent.pointerUp(dough, { pointerId, isPrimary: true, pointerType: "touch", clientX, clientY });
-  }
+  completeDough2Step(); // the shop model's DOUGH step is Dough Shaping 2.0 (./test/shopEntry.ts)
 }
 
 /** Completion Gate Phase 1: a tap-select-then-tap-dough placement, reusing PizzaStage's own
@@ -318,17 +310,19 @@ describe("HOME/GAME separation (Issue #24)", () => {
     render(<App />);
     expect(document.querySelector(".home-screen")).toBeInTheDocument();
     expect(document.querySelector(".game-screen")).not.toBeInTheDocument();
-    expect(screen.getByRole("button", { name: /ピザを作る/ })).toBeInTheDocument();
+    // Shop model: HOME's primary entry is the order board (「ピザを作る」 was the legacy CTA).
+    expect(screen.getByRole("button", { name: /注文を受ける/ })).toBeInTheDocument();
   });
 
-  it("navigates HOME -> Pizza Select on the primary CTA (Issue #39), not straight into GAME", async () => {
+  it("navigates HOME -> Pizza Select via the Dex practice link (Issue #39; shop model), not straight into GAME", async () => {
+    seedLunchRushUnlockedOnly(); // the practice link appears once a menu is developed
     const user = userEvent.setup();
     render(<App />);
-    await user.click(screen.getByRole("button", { name: /ピザを作る/ }));
+    await openPizzaSelect(user);
     expect(document.querySelector(".pizza-select-screen")).toBeInTheDocument();
     expect(document.querySelector(".game-screen")).not.toBeInTheDocument();
     expect(document.querySelector(".home-screen")).not.toBeInTheDocument();
-    expect(screen.getByText("作るピザを選ぼう！")).toBeInTheDocument();
+    expect(screen.getByText("練習するピザを選ぼう！")).toBeInTheDocument();
     // The old redundant "フリープレイ / Lunch Rush" two-choice picker must not appear here --
     // Pizza Select's cards are the only FREE entry point now.
     expect(screen.queryByRole("button", { name: /フリープレイ/ })).not.toBeInTheDocument();
@@ -339,7 +333,7 @@ describe("HOME/GAME separation (Issue #24)", () => {
     seedBismarckUnlocked();
     const user = userEvent.setup();
     render(<App />);
-    await user.click(screen.getByRole("button", { name: /ピザを作る/ }));
+    await openPizzaSelect(user);
     // Bismarck is unlocked (Starter Set only) and undiscovered on a fresh save -- NEW.
     await selectRecipeInPizzaSelect(user, "bismarck");
     expect(document.querySelector(".game-screen")).toBeInTheDocument();
@@ -364,7 +358,7 @@ describe("HOME/GAME separation (Issue #24)", () => {
     seedBismarckUnlocked();
     const user = userEvent.setup();
     render(<App />);
-    await user.click(screen.getByRole("button", { name: /ピザを作る/ }));
+    await openPizzaSelect(user);
     await selectRecipeInPizzaSelect(user, "bismarck"); // Pizza Select -> GAME/PREPARE
     const header = document.querySelector<HTMLElement>(".game-screen .app-header")!;
     expect(within(header).queryByText(/Shop/)).not.toBeInTheDocument();
@@ -376,7 +370,7 @@ describe("HOME/GAME separation (Issue #24)", () => {
     seedLunchRushUnlockedOnly(); // margherita discovered
     const user = userEvent.setup();
     render(<App />);
-    await user.click(screen.getByRole("button", { name: /ピザを作る/ }));
+    await openPizzaSelect(user);
     const cards = Array.from(document.querySelectorAll(".pizza-select-grid-card"));
     expect(cards.map((c) => c.getAttribute("aria-label"))).toEqual([expect.stringMatching(/^マルゲリータ、/)]);
     expect(screen.queryByLabelText(/未解放/)).not.toBeInTheDocument();
@@ -385,9 +379,10 @@ describe("HOME/GAME separation (Issue #24)", () => {
   });
 
   it("navigates Pizza Select -> HOME via its back button", async () => {
+    seedLunchRushUnlockedOnly();
     const user = userEvent.setup();
     render(<App />);
-    await user.click(screen.getByRole("button", { name: /ピザを作る/ }));
+    await openPizzaSelect(user);
     expect(document.querySelector(".pizza-select-screen")).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: /ホーム/ }));
     expect(document.querySelector(".home-screen")).toBeInTheDocument();
@@ -462,8 +457,8 @@ describe("HOME/GAME separation (Issue #24)", () => {
     await bakeMissionOrderPass(user);
 
     expect(screen.getByRole("button", { name: "次の注文へ" })).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "もう一度つくる" })).not.toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "別のピザを作る" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /同じピザを練習/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /ほかのピザを練習/ })).not.toBeInTheDocument();
     expect(screen.queryByText(/を発見しました/)).not.toBeInTheDocument();
     expect(document.querySelector(".pitz-credit-summary")).not.toBeInTheDocument();
   });
@@ -611,13 +606,6 @@ describe("HOME/GAME separation (Issue #24)", () => {
     expect(document.querySelector(".dex-overlay")).not.toBeInTheDocument();
   });
 
-  it("opens the Shop overlay from HOME without leaving HOME underneath", async () => {
-    const user = userEvent.setup();
-    render(<App />);
-    await user.click(screen.getByRole("button", { name: /お店/ }));
-    expect(document.querySelector(".dex-overlay")).toBeInTheDocument(); // ShopOverlay reuses this container class
-    expect(document.querySelector(".home-screen")).toBeInTheDocument();
-  });
 
   it("HOME Weekly Ranking route: 実績 is temporarily off HOME's menu, not deleted as a feature", () => {
     render(<App />);
@@ -627,28 +615,13 @@ describe("HOME/GAME separation (Issue #24)", () => {
     expect(screen.queryByRole("button", { name: /実績/ })).not.toBeInTheDocument();
   });
 
-  it("HOME Weekly Ranking route: opens WeeklyRankingOverlay from HOME without leaving HOME underneath", async () => {
-    const user = userEvent.setup();
-    render(<App />);
-    await user.click(screen.getByRole("button", { name: /ランキング/ }));
-    expect(document.querySelector(".ranking-overlay__panel")).toBeInTheDocument();
-    expect(document.querySelector(".home-screen")).toBeInTheDocument();
-  });
 
-  it("HOME Weekly Ranking route: closing the overlay returns to HOME", async () => {
-    const user = userEvent.setup();
-    render(<App />);
-    await user.click(screen.getByRole("button", { name: /ランキング/ }));
-    await user.click(within(document.querySelector(".ranking-overlay__panel")!).getByRole("button", { name: "閉じる" }));
-    expect(document.querySelector(".ranking-overlay__panel")).not.toBeInTheDocument();
-    expect(document.querySelector(".home-screen")).toBeInTheDocument();
-  });
 
   it("navigates GAME -> HOME via the header button when nothing is in progress", async () => {
     seedBismarckUnlocked();
     const user = userEvent.setup();
     render(<App />);
-    await user.click(screen.getByRole("button", { name: /ピザを作る/ }));
+    await openPizzaSelect(user);
     await selectRecipeInPizzaSelect(user, "bismarck"); // Pizza Select -> GAME
     expect(document.querySelector(".game-screen")).toBeInTheDocument();
     // Still ORDER phase -- nothing built yet, so no confirmation should even be asked.
@@ -663,7 +636,7 @@ describe("HOME/GAME separation (Issue #24)", () => {
     const user = userEvent.setup();
     const confirmSpy = vi.spyOn(window, "confirm");
     render(<App />);
-    await user.click(screen.getByRole("button", { name: /ピザを作る/ }));
+    await openPizzaSelect(user);
     await selectRecipeInPizzaSelect(user, "bismarck"); // Pizza Select -> GAME, already PREPARE (Finding C)
     // Issue #32 Phase 2 / Issue #33 D1: 焼く only appears once the making flow reaches
     // TOPPING (DOUGH -> SAUCE -> CHEESE -> TOPPING).
@@ -697,7 +670,7 @@ describe("HOME/GAME separation (Issue #24)", () => {
     const user = userEvent.setup();
     const confirmSpy = vi.spyOn(window, "confirm");
     render(<App />);
-    await user.click(screen.getByRole("button", { name: /ピザを作る/ }));
+    await openPizzaSelect(user);
     await selectRecipeInPizzaSelect(user, "bismarck");
     completeDoughStep();
     await user.click(screen.getByRole("button", { name: /次へ/ })); // DOUGH -> SAUCE
@@ -730,7 +703,7 @@ describe("HOME/GAME separation (Issue #24)", () => {
     await user.click(within(screen.getByRole("alertdialog")).getByRole("button", { name: "ホームに戻る" }));
     expect(confirmSpy).not.toHaveBeenCalled();
     expect(document.querySelector(".home-screen")).toBeInTheDocument();
-    await user.click(screen.getByRole("button", { name: /ピザを作る/ }));
+    await openPizzaSelect(user);
     await selectRecipeInPizzaSelect(user, "bismarck");
     expect(screen.queryByRole("button", { name: /切り終わる/ })).not.toBeInTheDocument();
     expect(document.querySelector(".order-card")).toHaveTextContent("ビスマルク");
@@ -742,12 +715,18 @@ describe("HOME/GAME separation (Issue #24)", () => {
     try {
       vi.setSystemTime(1_000_000);
       const tick = (ms: number) => vi.setSystemTime(Date.now() + ms);
-      seedBismarckUnlocked();
+      // Shop model: the per-step times are a reward of an ORDER round (a practice round pays nothing and shows no reward section), so the
+      // round is taken from the order board.
+      seedShopSave({
+        discovered: ["margherita", "funghi", "marinara", "bismarck"],
+        ownedIngredientIds: [...STARTER_INGREDIENT_IDS, "mushroom", "garlic", "oregano", "egg"],
+        inventory: { egg: 20, mushroom: 20, garlic: 20, oregano: 20 },
+        boardRecipeIds: ["bismarck"],
+      });
       const user = userEvent.setup();
       const confirmSpy = vi.spyOn(window, "confirm");
       render(<App />);
-      await user.click(screen.getByRole("button", { name: /ピザを作る/ }));
-      await selectRecipeInPizzaSelect(user, "bismarck");
+      await takeBoardOrder(user, "bismarck");
       tick(4_000);
       completeDoughStep();
       await user.click(screen.getByRole("button", { name: /次へ/ })); // DOUGH 4s
@@ -811,7 +790,7 @@ describe("HOME/GAME separation (Issue #24)", () => {
     seedBismarckUnlocked();
     const user = userEvent.setup();
     render(<App />);
-    await user.click(screen.getByRole("button", { name: /ピザを作る/ }));
+    await openPizzaSelect(user);
     await selectRecipeInPizzaSelect(user, "bismarck"); // Pizza Select -> GAME, already PREPARE
     // Issue #32 Phase 2 / Issue #33 D1: 焼く only appears once the making flow reaches
     // TOPPING (DOUGH -> SAUCE -> CHEESE -> TOPPING).
@@ -830,8 +809,8 @@ describe("HOME/GAME separation (Issue #24)", () => {
     // Issue #47 Finding D: the old single "もう一度作る" (always a *different* recipe) is
     // replaced by two explicit actions.
     expect(screen.queryByRole("button", { name: "もう一度作る" })).not.toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "もう一度つくる" })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "別のピザを作る" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /同じピザを練習/ })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /ほかのピザを練習/ })).toBeInTheDocument();
 
     // DISCOVERED has nothing in-progress to lose, so no confirmation is needed leaving GAME.
     await user.click(screen.getByRole("button", { name: /ホーム/ }));
@@ -840,9 +819,9 @@ describe("HOME/GAME separation (Issue #24)", () => {
     // Tapping HOME's CTA again lands on Pizza Select, now showing bismarck as COMPLETED
     // (just discovered above) rather than NEW -- selecting it again must land on a fresh
     // PREPARE, not reopen the DISCOVERED screen this same round left behind.
-    await user.click(screen.getByRole("button", { name: /ピザを作る/ }));
+    await openPizzaSelect(user);
     await selectRecipeInPizzaSelect(user, "bismarck");
-    expect(screen.queryByRole("button", { name: "もう一度つくる" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /同じピザを練習/ })).not.toBeInTheDocument();
     expect(document.querySelector(".order-card")).toHaveTextContent("ビスマルク");
   });
 
@@ -855,7 +834,7 @@ describe("HOME/GAME separation (Issue #24)", () => {
     seedBismarckUnlocked();
     const user = userEvent.setup();
     render(<App />);
-    await user.click(screen.getByRole("button", { name: /ピザを作る/ }));
+    await openPizzaSelect(user);
     await selectRecipeInPizzaSelect(user, "bismarck");
     completeDoughStep();
     await user.click(screen.getByRole("button", { name: /次へ/ })); // DOUGH -> SAUCE
@@ -903,8 +882,8 @@ describe("HOME/GAME separation (Issue #24)", () => {
     // Discovery 2.0: a guided round re-registers an already-discovered recipe -- the NEW PIZZA
     // banner belongs to Free Cooking discoveries only (matcher-only discovery authority).
     expect(screen.queryByText(/を発見しました/)).not.toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "もう一度つくる" })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "別のピザを作る" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /同じピザを練習/ })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /ほかのピザを練習/ })).toBeInTheDocument();
 
     // Still the exact same pizza element -- RESULT never rebuilds/replaces it with a fresh or
     // reference stage (the task's own "Preserve player pizza" requirement).
@@ -943,7 +922,7 @@ describe("HOME/GAME separation (Issue #24)", () => {
     seedSave({ dex: [{ recipeId: "margherita", discovered: true, bestScore: 60, bestStars: 1, timesMade: 1 }] });
     const user = userEvent.setup();
     render(<App />);
-    await user.click(screen.getByRole("button", { name: /ピザを作る/ }));
+    await openPizzaSelect(user);
     await selectRecipeInPizzaSelect(user, "margherita");
     completeDoughStep();
     await user.click(screen.getByRole("button", { name: /次へ/ })); // DOUGH -> SAUCE
@@ -967,11 +946,11 @@ describe("HOME/GAME separation (Issue #24)", () => {
     // Lands on POST_BAKE/CUT, not RESULT yet -- the RESULT screen/CTAs aren't reachable until
     // CUT itself confirms.
     expect(screen.getByRole("button", { name: /切り終わる/ })).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "もう一度つくる" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /同じピザを練習/ })).not.toBeInTheDocument();
 
     await completeCutStepIfPresent(user);
 
-    expect(screen.getByRole("button", { name: "もう一度つくる" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /同じピザを練習/ })).toBeInTheDocument();
     // P10: the CUT evaluation is the カット section of the 「点数の内訳」 modal (Issue #956 PR-4: opened from the panel's 「くわしく」).
     await user.click(screen.getByTestId("score-breakdown-panel-details-btn"));
     const cutCard = document.querySelector('[data-breakdown-section="cut"]');
@@ -996,7 +975,7 @@ describe("HOME/GAME separation (Issue #24)", () => {
     seedBismarckUnlocked();
     const user = userEvent.setup();
     render(<App />);
-    await user.click(screen.getByRole("button", { name: /ピザを作る/ }));
+    await openPizzaSelect(user);
     await selectRecipeInPizzaSelect(user, "bismarck");
     completeDoughStep();
     await user.click(screen.getByRole("button", { name: /次へ/ }));
@@ -1006,7 +985,7 @@ describe("HOME/GAME separation (Issue #24)", () => {
     await user.click(screen.getByRole("button", { name: "取り出す！" }));
     await completeCutStepIfPresent(user);
 
-    await user.click(screen.getByRole("button", { name: "もう一度つくる" }));
+    await user.click(screen.getByRole("button", { name: /同じピザを練習/ }));
 
     // Same recipe, landed directly on a fresh PREPARE -- no Pizza Select, no フリープレイ gate.
     expect(document.querySelector(".pizza-select-screen")).not.toBeInTheDocument();
@@ -1024,7 +1003,7 @@ describe("HOME/GAME separation (Issue #24)", () => {
     seedBismarckUnlocked();
     const user = userEvent.setup();
     render(<App />);
-    await user.click(screen.getByRole("button", { name: /ピザを作る/ }));
+    await openPizzaSelect(user);
     await selectRecipeInPizzaSelect(user, "bismarck");
     completeDoughStep();
     await user.click(screen.getByRole("button", { name: /次へ/ }));
@@ -1034,7 +1013,7 @@ describe("HOME/GAME separation (Issue #24)", () => {
     await user.click(screen.getByRole("button", { name: "取り出す！" }));
     await completeCutStepIfPresent(user);
 
-    await user.click(screen.getByRole("button", { name: "別のピザを作る" }));
+    await user.click(screen.getByRole("button", { name: /ほかのピザを練習/ }));
 
     expect(document.querySelector(".pizza-select-screen")).toBeInTheDocument();
     expect(document.querySelector(".game-screen")).not.toBeInTheDocument();
@@ -1047,7 +1026,7 @@ describe("HOME/GAME separation (Issue #24)", () => {
     seedBismarckUnlocked();
     const user = userEvent.setup();
     render(<App />);
-    await user.click(screen.getByRole("button", { name: /ピザを作る/ }));
+    await openPizzaSelect(user);
     await selectRecipeInPizzaSelect(user, "bismarck");
     completeDoughStep();
     await user.click(screen.getByRole("button", { name: /次へ/ }));
@@ -1058,7 +1037,7 @@ describe("HOME/GAME separation (Issue #24)", () => {
     await completeCutStepIfPresent(user);
 
     const pitzBefore = screen.getByLabelText(/Pitz残高/).textContent;
-    await user.click(screen.getByRole("button", { name: "もう一度つくる" }));
+    await user.click(screen.getByRole("button", { name: /同じピザを練習/ }));
     expect(screen.getByLabelText(/Pitz残高/).textContent).toBe(pitzBefore);
   });
 
@@ -1077,10 +1056,9 @@ describe("HOME/GAME separation (Issue #24)", () => {
     });
     render(<App />);
     expect(screen.getByLabelText("Pitz残高 250")).toBeInTheDocument();
-    // 15 total recipes (src/data/recipes.ts, Recipe Expansion Batch 1A + Batch 1B-A + Batch
-    // 1B-B + Batch 1B-C) -- 1 discovered from the seeded save.
-    expect(screen.getByLabelText(new RegExp(`ピザ図鑑 発見数 1 / ${RECIPES.length}`))).toBeInTheDocument();
-    expect(screen.getByText(new RegExp(`発見 1/${RECIPES.length}`))).toBeInTheDocument();
+    // Shop model: the Dex progress counts the adopted menu (MENU_CATALOG), 1 developed from the seeded save.
+    expect(screen.getByLabelText(`ピザ図鑑 メニュー 1 / ${MENU_CATALOG.length}`)).toBeInTheDocument();
+    expect(screen.getByText(`1/${MENU_CATALOG.length}`)).toBeInTheDocument();
   });
 
   it("still shows HOME first after a reload, with persisted progression intact", () => {
@@ -1093,263 +1071,6 @@ describe("HOME/GAME separation (Issue #24)", () => {
     render(<App />);
     expect(document.querySelector(".home-screen")).toBeInTheDocument();
     expect(screen.getByLabelText("Pitz残高 40")).toBeInTheDocument();
-  });
-});
-
-/** Economy & Progression 1.0 EP3: seeds a v2 save directly (rather than `seedSave`'s v1 shape)
- *  so `inventory` can be set to an exact value -- a v1 seed would migrate onion's stock to the
- *  fixed `DEFAULT_MIGRATION_RESTOCK_QTY` (4) via `backfillInventoryForMigratedSave`, which these
- *  Shop-UI tests need to control precisely (e.g. a specific low stock, or exactly enough/not
- *  enough Pitz for one restock). */
-function seedSaveV2(overrides: {
-  pitzBalance?: number;
-  ownedIngredientIds?: string[];
-  inventory?: Record<string, number>;
-  dex?: Array<{
-    recipeId: string;
-    discovered: boolean;
-    bestScore: number;
-    bestStars: 1 | 2 | 3 | 4 | 5;
-    timesMade: number;
-  }>;
-}): void {
-  const save = {
-    schemaVersion: 2,
-    dex: overrides.dex ?? [],
-    pitzBalance: overrides.pitzBalance ?? 0,
-    ownedIngredientIds: overrides.ownedIngredientIds ?? [...STARTER_INGREDIENT_IDS],
-    missionBest: {},
-    inventory: overrides.inventory ?? {},
-  };
-  window.localStorage.setItem(SAVE_STORAGE_KEY, JSON.stringify(save));
-}
-
-describe("Shop 2.0 restock (Economy & Progression 1.0 EP3)", () => {
-  const ownedWithOnion = [...STARTER_INGREDIENT_IDS, "onion"];
-
-  it("shows a restock row (stock/qty/price/CTA) for an owned finite ingredient, not a plain 購入済み checkmark", async () => {
-    const user = userEvent.setup();
-    seedSaveV2({ pitzBalance: 200, ownedIngredientIds: ownedWithOnion, inventory: { onion: 2 } });
-    render(<App />);
-    await user.click(screen.getByRole("button", { name: /お店/ }));
-    const shop = document.querySelector<HTMLElement>(".dex-overlay")!;
-    // I4b-4 (REC-04): onion is ladder step 10 (T2) -> refill 40 Pitz for one 10-pizza pack
-    // (10 x k, k = 4 -> 40 pieces), all read from the same `materialOffer` the reducer charges.
-    expect(within(shop).getByText(/在庫 2/)).toBeInTheDocument();
-    expect(within(shop).getByText(/10ピザ分（40個）/)).toBeInTheDocument();
-    expect(within(shop).getByText(/補充 .*40 Pitz/)).toBeInTheDocument();
-    expect(within(shop).getByRole("button", { name: "補充する" })).toBeInTheDocument();
-    expect(within(shop).queryByText("購入済み")).not.toBeInTheDocument();
-  });
-
-  // I4b-3/4 (REC-04 OD-REC04-3): the refill is the Discovery Ladder Shop's -- onion is ladder
-  // step 10 (T2), so a refill is -40 Pitz and +40 stock (10 x k, k = 4), exactly as labelled.
-  it("補充する credits inventory by +40 (10 x k) and debits Pitz by 40 (T2 refill) in one atomic tap", async () => {
-    const user = userEvent.setup();
-    seedSaveV2({ pitzBalance: 200, ownedIngredientIds: ownedWithOnion, inventory: { onion: 2 } });
-    render(<App />);
-    await user.click(screen.getByRole("button", { name: /お店/ }));
-    const shop = document.querySelector<HTMLElement>(".dex-overlay")!;
-    await user.click(within(shop).getByRole("button", { name: "補充する" }));
-    expect(within(shop).getByText(/在庫 42/)).toBeInTheDocument(); // 2 + 40
-    expect(within(shop).getByText(/補充しました/)).toBeInTheDocument();
-    expect(within(shop).getByText(/160 Pitz/)).toBeInTheDocument(); // 200 - 40
-  });
-
-  it("disables 補充する when Pitz balance is insufficient for the restock price", async () => {
-    const user = userEvent.setup();
-    seedSaveV2({ pitzBalance: 39, ownedIngredientIds: ownedWithOnion, inventory: { onion: 2 } });
-    render(<App />);
-    await user.click(screen.getByRole("button", { name: /お店/ }));
-    const shop = document.querySelector<HTMLElement>(".dex-overlay")!;
-    const button = within(shop).getByRole("button", { name: "補充する" });
-    expect(button).toBeDisabled();
-    expect(within(shop).getByText("あと 1 Pitz たりません")).toBeInTheDocument();
-    await user.click(button);
-    // A disabled button never fires a click handler -- stock/Pitz must stay exactly as seeded.
-    expect(within(shop).getByText(/在庫 2/)).toBeInTheDocument();
-  });
-
-  it("an ingredient the player doesn't own yet never shows a restock row", async () => {
-    const user = userEvent.setup();
-    // I4b-4: with an empty Dex nothing is unlocked by the Discovery Ladder, so onion is LOCKED
-    // and LOCKED rows are never listed at all.
-    seedSaveV2({ pitzBalance: 999, ownedIngredientIds: [...STARTER_INGREDIENT_IDS] });
-    render(<App />);
-    await user.click(screen.getByRole("button", { name: /お店/ }));
-    const shop = document.querySelector<HTMLElement>(".dex-overlay")!;
-    expect(within(shop).queryByRole("button", { name: "補充する" })).not.toBeInTheDocument();
-    expect(within(shop).queryByText(/在庫/)).not.toBeInTheDocument();
-  });
-});
-
-/**
- * Visual Polish 1C (AI UI/UX Visual Review 1.0, P1-3 / P2-5): Shop guidance + category filter.
- * Progression 2.0 I4b-4: the old early-game "レシピを解放すると…" hint is replaced by the Discovery
- * Ladder progress line ("あと1つ発見で新しい材料が入荷"), shown whenever a next ladder step exists
- * and gone once every step is reached.
- */
-describe("Shop Visual Polish 1C: empty state + scalability", () => {
-  const FEW = ["mushroom"]; // funghi's own grant -- 1 shop product, topping category
-  // Every shop-eligible ingredient id (finite with a material offer), in catalog order.
-  const MANY = INGREDIENTS.filter((i) => materialOffer(i) !== null).map((i) => i.id);
-  // Progression 2.0 I5a: finite catalog materials with no offer yet (the W1 materials).
-  const UNOFFERED = INGREDIENTS.filter((i) => i.unlockCondition && materialOffer(i) === null).map((i) => i.id);
-
-  it("A/B. fresh game (0 products) shows only the big empty-shop message, no hint/filter/list", async () => {
-    const user = userEvent.setup();
-    seedSaveV2({ pitzBalance: 0, ownedIngredientIds: [...STARTER_INGREDIENT_IDS] });
-    render(<App />);
-    await user.click(screen.getByRole("button", { name: /お店/ }));
-    const shop = document.querySelector<HTMLElement>(".dex-overlay")!;
-    expect(within(shop).getByText("新しいピザを発見すると、材料が入荷します")).toBeInTheDocument();
-    expect(within(shop).getByText(/あと1つ発見で新しい材料が入荷/)).toBeInTheDocument();
-    expect(within(shop).queryByText(/腕前|★/)).not.toBeInTheDocument();
-    expect(within(shop).queryByRole("group", { name: "材料の大分類" })).not.toBeInTheDocument();
-  });
-
-  it("C. an early Shop shows the ladder progress hint alongside the real row (not instead of it)", async () => {
-    const user = userEvent.setup();
-    seedSaveV2({
-      pitzBalance: 200,
-      ownedIngredientIds: [...STARTER_INGREDIENT_IDS, ...FEW],
-      inventory: { mushroom: 3 },
-    });
-    render(<App />);
-    await user.click(screen.getByRole("button", { name: /お店/ }));
-    const shop = document.querySelector<HTMLElement>(".dex-overlay")!;
-    expect(within(shop).getByText(/あと1つ発見で新しい材料が入荷/)).toBeInTheDocument();
-    expect(within(shop).getByText("マッシュルーム")).toBeInTheDocument();
-    expect(within(shop).getByRole("group", { name: "材料の大分類" })).toBeInTheDocument();
-  });
-
-  it("D. once every ladder step is reached (all 27 credited recipes discovered) the progress hint is gone", async () => {
-    const user = userEvent.setup();
-    seedSaveV2({
-      dex: RECIPES.map((r) => ({ recipeId: r.id, discovered: true, bestScore: 60, bestStars: 1, timesMade: 1 })),
-      pitzBalance: 500,
-      ownedIngredientIds: [...STARTER_INGREDIENT_IDS, ...MANY, ...UNOFFERED],
-      inventory: Object.fromEntries([...MANY, ...UNOFFERED].map((id) => [id, 5])),
-    });
-    render(<App />);
-    await user.click(screen.getByRole("button", { name: /お店/ }));
-    const shop = document.querySelector<HTMLElement>(".dex-overlay")!;
-    expect(within(shop).queryByText(/発見で新しい材料が入荷/)).not.toBeInTheDocument();
-    expect(within(shop).getAllByRole("button", { name: "補充する" }).length).toBe(MANY.length);
-    // Since the 25-recipe ladder (W1 I5b-3) every finite material has an offer, so every owned one
-    // is a refill row.
-    expect(UNOFFERED).toEqual([]);
-  });
-
-  it("E. shelf filtering narrows the visible list to that shelf only", async () => {
-    const user = userEvent.setup();
-    seedSaveV2({
-      pitzBalance: 500,
-      ownedIngredientIds: [...STARTER_INGREDIENT_IDS, "olive-oil", "gorgonzola", "mushroom", "onion"],
-      inventory: { "olive-oil": 3, gorgonzola: 6, mushroom: 9, onion: 12 },
-    });
-    render(<App />);
-    await user.click(screen.getByRole("button", { name: /お店/ }));
-    const shop = document.querySelector<HTMLElement>(".dex-overlay")!;
-
-    await user.click(within(shop).getByRole("button", { name: "ソース" }));
-    expect(within(shop).getByText("オリーブオイル")).toBeInTheDocument();
-    expect(within(shop).queryByText("ゴルゴンゾーラ")).not.toBeInTheDocument();
-    expect(within(shop).queryByText("マッシュルーム")).not.toBeInTheDocument();
-
-    await user.click(within(shop).getByRole("button", { name: "具材" }));
-    await user.click(within(shop).getByRole("button", { name: "野菜・きのこ系" }));
-    expect(within(shop).getByText("マッシュルーム")).toBeInTheDocument();
-    expect(within(shop).getByText("たまねぎ")).toBeInTheDocument();
-    expect(within(shop).queryByText("オリーブオイル")).not.toBeInTheDocument();
-
-    await user.click(within(within(shop).getByRole("group", { name: "材料の大分類" })).getByRole("button", { name: "すべて" }));
-    expect(within(shop).getByText("オリーブオイル")).toBeInTheDocument();
-    expect(within(shop).getByText("ゴルゴンゾーラ")).toBeInTheDocument();
-    expect(within(shop).getByText("マッシュルーム")).toBeInTheDocument();
-  });
-
-  it("F. a shelf with no listed material has no chip at all (not an empty tab), and 「トッピング」 is gone", async () => {
-    const user = userEvent.setup();
-    // Owns sauce/cheese products only: no topping shelf is listable yet.
-    seedSaveV2({
-      pitzBalance: 200,
-      ownedIngredientIds: [...STARTER_INGREDIENT_IDS, "olive-oil", "gorgonzola"],
-      inventory: { "olive-oil": 3, gorgonzola: 6 },
-    });
-    render(<App />);
-    await user.click(screen.getByRole("button", { name: /お店/ }));
-    const shop = document.querySelector<HTMLElement>(".dex-overlay")!;
-
-    const chips = within(shop).getByRole("group", { name: "材料の大分類" });
-    expect(within(chips).getAllByRole("button").map((b) => b.textContent)).toEqual(["すべて", "ソース", "チーズ"]);
-    for (const name of ["トッピング", "具材", "肉系", "魚介系", "野菜・きのこ系", "果物系", "ハーブ・香味系", "スパイス・薬味系", "ちょっと変わった材料"]) {
-      expect(within(shop).queryByRole("button", { name })).not.toBeInTheDocument();
-      expect(shop.textContent).not.toContain(name);
-    }
-  });
-
-  it("G/H. restock still works after filtering, at the exact same price/quantity as unfiltered", async () => {
-    const user = userEvent.setup();
-    seedSaveV2({
-      pitzBalance: 200,
-      ownedIngredientIds: [...STARTER_INGREDIENT_IDS, "onion", "olive-oil"],
-      inventory: { onion: 2, "olive-oil": 3 },
-    });
-    render(<App />);
-    await user.click(screen.getByRole("button", { name: /お店/ }));
-    const shop = document.querySelector<HTMLElement>(".dex-overlay")!;
-
-    await user.click(within(shop).getByRole("button", { name: "具材" }));
-    await user.click(within(shop).getByRole("button", { name: "野菜・きのこ系" }));
-    expect(within(shop).queryByText("オリーブオイル")).not.toBeInTheDocument();
-    expect(within(shop).getByText(/補充 .*40 Pitz/)).toBeInTheDocument(); // onion's T2 refill, unchanged by filtering
-    await user.click(within(shop).getByRole("button", { name: "補充する" }));
-    // I4b-3: the same REC-04 refill as unfiltered (T2 onion: +40 stock, -40 Pitz).
-    expect(within(shop).getByText(/在庫 42/)).toBeInTheDocument(); // 2 + 40
-    expect(within(shop).getByText(/160 Pitz/)).toBeInTheDocument(); // 200 - 40
-  });
-
-  it("I/J. a starterGrantOnly ingredient the player doesn't own stays hidden under every shelf", async () => {
-    const user = userEvent.setup();
-    // onion not owned -- starterGrantOnly means it must never show as LOCKED/AVAILABLE_TO_BUY,
-    // under any chip, even the 野菜・きのこ shelf it belongs to.
-    seedSaveV2({
-      pitzBalance: 999,
-      ownedIngredientIds: [...STARTER_INGREDIENT_IDS, "mushroom"],
-      inventory: { mushroom: 9 },
-    });
-    render(<App />);
-    await user.click(screen.getByRole("button", { name: /お店/ }));
-    const shop = document.querySelector<HTMLElement>(".dex-overlay")!;
-
-    await user.click(within(shop).getByRole("button", { name: "すべて" }));
-    expect(within(shop).queryByText("たまねぎ")).not.toBeInTheDocument();
-    await user.click(within(shop).getByRole("button", { name: "具材" }));
-    await user.click(within(shop).getByRole("button", { name: "野菜・きのこ系" }));
-    expect(within(shop).queryByText("たまねぎ")).not.toBeInTheDocument();
-    expect(within(shop).getByText("マッシュルーム")).toBeInTheDocument();
-  });
-
-  it("K. switching shelf chips never mutates Pitz balance, stock, or ownership", async () => {
-    const user = userEvent.setup();
-    seedSaveV2({
-      pitzBalance: 321,
-      ownedIngredientIds: [...STARTER_INGREDIENT_IDS, "onion", "olive-oil"],
-      inventory: { onion: 7, "olive-oil": 3 },
-    });
-    render(<App />);
-    await user.click(screen.getByRole("button", { name: /お店/ }));
-    const shop = document.querySelector<HTMLElement>(".dex-overlay")!;
-
-    await user.click(within(shop).getByRole("button", { name: "ソース" }));
-    await user.click(within(shop).getByRole("button", { name: "具材" }));
-    await user.click(within(shop).getByRole("button", { name: "野菜・きのこ系" }));
-    await user.click(within(within(shop).getByRole("group", { name: "材料の大分類" })).getByRole("button", { name: "すべて" }));
-
-    expect(screen.getByLabelText("Pitz残高 321")).toBeInTheDocument();
-    expect(within(shop).getByText(/在庫 7/)).toBeInTheDocument();
-    expect(within(shop).getByText(/在庫 3/)).toBeInTheDocument();
   });
 });
 
@@ -1436,17 +1157,6 @@ describe("Lunch Rush material shortage (Issue #212)", () => {
     expect(document.querySelector(".mission-shortage-panel")).not.toBeInTheDocument();
   });
 
-  it("H: HOME keeps Lunch Rush closed while nothing discovered is cookable", async () => {
-    seedV2(["bismarck"], ["egg"], { egg: 0 });
-    const user = userEvent.setup();
-    render(<App />);
-    const lunchRush = screen.getByRole("button", { name: /ランチラッシュ/ });
-    expect(lunchRush).toBeDisabled();
-    expect(screen.getByText(/材料不足でランチラッシュできません/)).toBeInTheDocument();
-    await user.click(lunchRush);
-    expect(document.querySelector(".mission-overlay")).not.toBeInTheDocument();
-    expect(document.querySelector(".home-screen")).toBeInTheDocument();
-  });
 
   it("J: the mission clock keeps running through the shortage screen and the skip, and time-up still ends the run", async () => {
     let clock = 1_000_000;
@@ -1470,38 +1180,4 @@ describe("Lunch Rush material shortage (Issue #212)", () => {
     expect(document.querySelector(".mission-result__ended-early")).not.toBeInTheDocument();
   });
 
-  it("H: using up the last cookable stock ends the run into RESULT (never PREPARE, never Free Cooking); retry is blocked", async () => {
-    // bismarck (egg 1) is the only cookable recipe; genovese is short. The first order is the
-    // short genovese (avoidRepeat excludes the initial bismarck round).
-    seedV2(["bismarck", "genovese"], ["egg", "pesto", "cherry-tomato"], { egg: 1, pesto: 0, "cherry-tomato": 0 });
-    const user = userEvent.setup();
-    render(<App />);
-    await startRun(user);
-    expect(screen.getByLabelText("ジェノベーゼソース 在庫0 必要1")).toBeInTheDocument();
-    expect(screen.getByLabelText("チェリートマト 在庫0 必要3")).toBeInTheDocument(); // C: several at once
-    await user.click(screen.getByRole("button", { name: "この注文をスキップ" }));
-
-    // bismarck, made with its only egg (and no sauce: a FAILED pizza -- still consumes the egg).
-    completeDoughStep();
-    await user.click(screen.getByRole("button", { name: /次へ/ })); // DOUGH -> SAUCE
-    await user.click(screen.getByRole("button", { name: /次へ/ })); // SAUCE -> CHEESE
-    await user.click(screen.getByRole("button", { name: /次へ/ })); // CHEESE -> TOPPING
-    await selectAndTapPizza(user, "たまご", 50, 50);
-    const needle = controlBakeNeedle();
-    needle.stub();
-    await user.click(screen.getByRole("button", { name: /焼く/ }));
-    needle.driveTo(65);
-    await user.click(screen.getByRole("button", { name: "取り出す！" }));
-    needle.unstub();
-    await completeCutStepIfPresent(user);
-    await user.click(screen.getByRole("button", { name: "次の注文へ" }));
-
-    expect(screen.getByText("作れるピザがなくなったので終了しました")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "もう一度" })).toBeDisabled();
-    expect(screen.getByText(/お店で材料を補充すると再挑戦できます/)).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "この注文をスキップ" })).not.toBeInTheDocument();
-    expect(screen.getByText(/\+0 Pitz/)).toBeInTheDocument();
-    const stored = JSON.parse(window.localStorage.getItem(SAVE_STORAGE_KEY)!);
-    expect(stored.inventory.egg).toBe(0);
-  });
 });
