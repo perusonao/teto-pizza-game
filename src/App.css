@@ -10920,6 +10920,8 @@ p.hint-sheet__step {
 .home-screen--tabbed .home-hero.home-hero--stage {
   flex: 1 1 256px;
   min-height: 112px;
+  /* Surplus height (the CTAs are <= 64px) must not widen the hero gaps: cap at the 16:10 picture height. */
+  max-height: calc(min(100vw, 430px) / 1.52 + 2px);
   margin: 4px 0 0;
   padding: 0;
   border-radius: 0;
@@ -12403,7 +12405,7 @@ p.hint-sheet__step {
   }
 
   .game-screen--menu-development .prepare-bake-bar {
-    padding-top: 6px;
+    padding-top: 2px; /* + the pager's 8px margin: the pager -> CTA distance stays 10px, the bar's height shrinks by what the margin grew */
     /* Layout Contract L-A / L-F / L-I: the bar keeps the bottom safe-area inset (the compact padding used to drop it). */
     padding-bottom: calc(6px + env(safe-area-inset-bottom, 0px));
   }
