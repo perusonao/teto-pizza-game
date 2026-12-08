@@ -9,6 +9,7 @@ import { SAVE_KEY } from "./support/starGateSave";
  *   N1    the first read of the save on page load throws once (a transient failure), every later read works. Before PR-3 the
  *         mount-time save then replaced the real save with the default state.
  *   #282  a second tab of the same browser saves; this tab's next save (a Shop purchase) must be refused.
+ *   #1091 the same, but this tab shows the stale-save notice at once (the `storage` event), mid-round and on HOME.
  *
  * Output (optional): HV_OUT_DIR gets screenshots and the recorded video. HV_VIDEO_SIZE=WxH sets the video size.
  */
@@ -116,6 +117,61 @@ test("#282: a tab whose save is out of date does not overwrite what another tab 
   await expectNoOverflow(page, "stale-save notice");
   await hold(page);
   await shot(page, "after-03-home-stale-save", info.project.name);
+  expect(await readSave(page)).toBe(savedByOtherTab);
+
+  await alert.getByRole("button", { name: "再読み込み" }).click();
+  await page.waitForSelector(".app-frame");
+  await expect(page.locator("[data-save-notice]")).toHaveCount(0);
+  expect(JSON.parse((await readSave(page)) as string).pitzBalance).toBe(9000);
+  await hold(page);
+});
+
+// Issue #1091 (#1089 案A): the same situation as #282, but this tab is told AT ONCE -- before it tries to save anything -- through the
+// browser's `storage` event. Mid-round (GAME) first, where before this the player only learned at the bake commit; then HOME.
+test("#1091: another tab saves -> this tab shows the stale-save notice at once (GAME, then HOME), without writing", async ({ page, context }, info) => {
+  const otherTabSaves = async (raw: string) => {
+    const other = await context.newPage();
+    await other.goto("icons/icon-16.png");
+    await other.evaluate(([k, v]) => localStorage.setItem(k, v), [SAVE_KEY, raw] as const);
+    await other.close();
+  };
+  const alert = page.locator('[data-save-notice="stale-save"]');
+
+  // GAME: a fresh start, the first order taken.
+  await page.goto("icons/icon-16.png");
+  await page.evaluate(() => { localStorage.clear(); sessionStorage.clear(); });
+  await page.goto("/");
+  await page.waitForSelector(".app-frame");
+  await page.getByRole("button", { name: /注文を受ける/ }).click();
+  await expect(page.getByTestId("home-tab-bar")).toHaveCount(0);
+  await expect(page.locator("[data-save-notice]")).toHaveCount(0);
+  await hold(page, 1000);
+  await shot(page, "1091-01-game-before-other-tab", info.project.name);
+
+  await otherTabSaves(REAL_SAVE);
+  // No action on this tab: the notice is already there, and this tab wrote nothing over the other tab's save.
+  await expect(alert).toBeVisible();
+  await expect(alert).toContainText("別のタブ");
+  await expectNoOverflow(page, "stale-save notice (GAME)");
+  await hold(page);
+  await shot(page, "1091-02-game-notice-at-once", info.project.name);
+  expect(await readSave(page)).toBe(REAL_SAVE);
+
+  // The notice's reload loads the other tab's save; no notice after it.
+  await alert.getByRole("button", { name: "再読み込み" }).click();
+  await page.waitForSelector(".app-frame");
+  await expect(page.getByTestId("home-tab-bar")).toBeVisible();
+  await expect(page.locator("[data-save-notice]")).toHaveCount(0);
+  await hold(page, 1000);
+  await shot(page, "1091-03-home-before-other-tab", info.project.name);
+
+  // HOME: the same, again without any action here.
+  const savedByOtherTab = JSON.stringify({ ...JSON.parse(REAL_SAVE), pitzBalance: 9000 });
+  await otherTabSaves(savedByOtherTab);
+  await expect(alert).toBeVisible();
+  await expectNoOverflow(page, "stale-save notice (HOME)");
+  await hold(page);
+  await shot(page, "1091-04-home-notice-at-once", info.project.name);
   expect(await readSave(page)).toBe(savedByOtherTab);
 
   await alert.getByRole("button", { name: "再読み込み" }).click();

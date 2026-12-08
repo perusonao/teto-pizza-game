@@ -16,6 +16,7 @@ import { OnionSlices } from "./OnionSlices";
 import { OreganoScatter } from "./OreganoScatter";
 import { ParmigianoSprinkle } from "./ParmigianoSprinkle";
 import { PepperoniSlices } from "./PepperoniSlices";
+import { RosemaryScatter } from "./RosemaryScatter";
 import { SausagePlaced } from "./SausagePlaced";
 import { TunaFlakes } from "./TunaFlakes";
 import { SPRINKLE_BOX_PX } from "./sprinkleLayout";
@@ -38,6 +39,7 @@ import { SPRINKLE_BOX_PX } from "./sprinkleLayout";
  * Genovese (Cycle 15) adds cherry-tomato: stemless halved cherry tomatoes with twin seed locules and roasted skin wrinkles instead of the 🍅 emoji.
  * Brazilian Calabresa (Cycle 20) refreshes sausage: dedicated diagonal-cut smoked sausage medallions (27% dough ratio, 180° rotation dispersion, 4-stage bakeHeat caramelization & rendered-fat sheen, removing the selection icon's detached floor-shadow oval).
  * Grandma Pizza (Cycle 21) refreshes garlic: 4 slim papery-translucent shaved garlic slices (open germ-vein lines, selective amber toasted tips replacing heavy bean-like outlines) with 180° deterministic rotation dispersion (`--garlic-rotation` / `garlicPlacementRotation`) synced between PizzaStage and reference views.
+ * Pizza Bianca (Cycle 22) adds rosemary: flat-lying leafy sprig tips + 11 scattered pine-like needles (34% dough ratio, 180° deterministic rotation dispersion, 4-stage bakeHeat olive-oil sheen & crisped tips while preserving green herb identity, replacing the upright V-shaped selection icon + floating floor shadow on the pizza surface).
  */
 const PLACED_VISUALS: ReadonlyMap<string, ComponentType> = new Map<string, ComponentType>([
   ["parmigiano", ParmigianoSprinkle],
@@ -57,6 +59,7 @@ const PLACED_VISUALS: ReadonlyMap<string, ComponentType> = new Map<string, Compo
   ["cherry-tomato", CherryTomatoHalves],
   ["tuna", TunaFlakes],
   ["black-olive", BlackOliveRings],
+  ["rosemary", RosemaryScatter],
 ]);
 
 /** The placed drawing for an ingredient id as an element, or `null` when none is registered (the caller then draws its usual representation). */
@@ -73,6 +76,7 @@ export function renderPlacedVisual(ingredientId: string, bakeHeat?: number, reci
   if (ingredientId === "anchovy") return createElement<{ bakeHeat?: number }>(AnchovyFillets, { bakeHeat });
   if (ingredientId === "cherry-tomato") return createElement<{ bakeHeat?: number }>(CherryTomatoHalves, { bakeHeat });
   if (ingredientId === "tuna") return createElement<{ bakeHeat?: number }>(TunaFlakes, { bakeHeat });
+  if (ingredientId === "rosemary") return createElement<{ bakeHeat?: number }>(RosemaryScatter, { bakeHeat });
   const Visual = PLACED_VISUALS.get(ingredientId);
   return Visual ? createElement(Visual) : null;
 }

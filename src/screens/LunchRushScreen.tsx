@@ -6,6 +6,7 @@ import {
   formatWeekRangeLabel,
   useWeeklyLeaderboard,
 } from "../components/weeklyRanking";
+import { buildWeeklyRewardLine } from "../components/weeklyRewardLine";
 import { WeeklyRankingBody } from "../components/WeeklyRankingBody";
 import { pickLunchRushDialoguePair } from "../data/lunchRushDialogue";
 
@@ -54,6 +55,7 @@ export function LunchRushScreen({
   const { state: leaderboardState, retry } = useWeeklyLeaderboard();
   const result = leaderboardState.phase === "loaded" ? leaderboardState.result : null;
   const weeklyBest = extractCurrentUserWeeklyBest(result);
+  const rewardLine = buildWeeklyRewardLine(result);
   const duration = formatDuration(durationSeconds);
 
   const missionBestText = missionBest > 0 ? formatRankingScore(missionBest) : "未記録";
@@ -124,6 +126,16 @@ export function LunchRushScreen({
             </strong>
           </div>
         </div>
+
+        {rewardLine && (
+          <p
+            className="lunch-rush-screen__reward-line"
+            data-testid="lunch-rush-reward-line"
+            data-reward-kind={rewardLine.kind}
+          >
+            {rewardLine.text}
+          </p>
+        )}
 
         <button
           type="button"

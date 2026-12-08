@@ -142,7 +142,7 @@ function expectBoardWithinChoice(dev: number, order: number, vp: { width: number
   expect(order - dev, `${message}: at most the 8px the F1 layout costs`).toBeLessThanOrEqual(9);
 }
 
-test("Issue #1053 / F1: short visible heights keep the menu development board within 8px of the order size, the family row above the cards", async ({ page, browserName }) => {
+test("Issue #1053 / F1: short visible heights keep the menu development board within 8px of the order size, the family row above the cards", async ({ page, browser, browserName }, info) => {
   test.setTimeout(120_000);
   const { width } = page.viewportSize()!;
   const cases =
@@ -180,7 +180,11 @@ test("Issue #1053 / F1: short visible heights keep the menu development board wi
   };
 
   const orderDriver = await boot(page, false);
-  const devPage = await page.context().newPage();
+  // Its own browser context (its own localStorage): the two boards are two separate saves, not two tabs of one save. In one context the
+  // menu development save written here is another tab's write to the order page, which then shows the stale-save notice (#1091) and
+  // its board shrinks under it.
+  const devContext = await browser.newContext(info.project.use);
+  const devPage = await devContext.newPage();
   const devDriver = await boot(devPage, true);
 
   // Check DOUGH across all short and normal viewports
@@ -211,5 +215,6 @@ test("Issue #1053 / F1: short visible heights keep the menu development board wi
     await expect(devPage.locator(".tray-family-row"), `${vp.id} above family row`).toBeVisible();
     await expect(devPage.locator(".ingredient-page-nav--with-family"), `${vp.id} no inline family row`).toHaveCount(0);
   }
+  await devContext.close();
 });
 

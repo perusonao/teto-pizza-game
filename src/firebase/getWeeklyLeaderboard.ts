@@ -1,6 +1,7 @@
 import {
   collection,
   doc,
+  documentId,
   getCountFromServer,
   getDoc,
   getDocs,
@@ -14,7 +15,11 @@ import {
 } from "firebase/firestore";
 import { getFirebaseApp } from "./client";
 import { getCurrentAuthUser } from "./auth";
-import { isoWeekId, jstWeekRange, type JstWeekRange } from "../shared/lunchRushPeriodIds";
+import {
+  isoWeekId,
+  jstWeekRange,
+  type JstWeekRange,
+} from "../shared/lunchRushPeriodIds";
 import { FALLBACK_DISPLAY_NAME } from "../shared/displayNameValidation";
 
 /**
@@ -29,7 +34,9 @@ import { FALLBACK_DISPLAY_NAME } from "../shared/displayNameValidation";
  *
  * Read shape, in order:
  *   1. top 10 entries for the current week, `orderBy("score", "desc"), orderBy("achievedAt",
- *      "asc"), limit(10)` -- the same `score DESC, achievedAt ASC` tie-break the server's own
+ *      "asc"), orderBy(documentId()), limit(10)` -- the same `score DESC, achievedAt ASC, uid ASC` tie-break
+ *      (the trailing uid key is the claim function's own tie-break, Issue #1080 R-4; it is the implicit
+ *      last key of the index already, so it needs no new index) the server's own
  *      upsert-if-higher semantics were designed around (docs/design/
  *      TETO_FIREBASE-RANKING_SETUP.md section 14).
  *   2. only if the signed-in uuid's own entry is *not* already in that top 10: one single-doc
@@ -119,7 +126,9 @@ function toAchievedAtMillis(value: unknown): number | null {
  *  written before this phase shipped (no field at all) or any other unexpected shape, not a
  *  second content-validation pass. */
 function resolveEntryDisplayName(value: unknown): string {
-  return typeof value === "string" && value.length > 0 ? value : FALLBACK_DISPLAY_NAME;
+  return typeof value === "string" && value.length > 0
+    ? value
+    : FALLBACK_DISPLAY_NAME;
 }
 
 /**
@@ -127,7 +136,9 @@ function resolveEntryDisplayName(value: unknown): string {
  * production callers always use the default (`Date.now()`), matching every other Phase 1B/2A
  * "the server/client's own clock, never a hidden dependency" convention.
  */
-export async function getWeeklyLeaderboard(now: number = Date.now()): Promise<GetWeeklyLeaderboardResult> {
+export async function getWeeklyLeaderboard(
+  now: number = Date.now(),
+): Promise<GetWeeklyLeaderboardResult> {
   const db = getFirebaseFirestore();
   if (!db) return { status: "unavailable" };
 
@@ -138,23 +149,33 @@ export async function getWeeklyLeaderboard(now: number = Date.now()): Promise<Ge
   try {
     const entriesRef = collection(db, "leaderboards", periodId, "entries");
     const topSnapshot = await getDocs(
-      query(entriesRef, orderBy("score", "desc"), orderBy("achievedAt", "asc"), limit(TOP_ENTRY_LIMIT)),
+      query(
+        entriesRef,
+        orderBy("score", "desc"),
+        orderBy("achievedAt", "asc"),
+        orderBy(documentId(), "asc"),
+        limit(TOP_ENTRY_LIMIT),
+      ),
     );
 
-    const top: WeeklyLeaderboardEntry[] = topSnapshot.docs.map((entrySnapshot, index) => ({
-      rank: index + 1,
-      score: entrySnapshot.data().score as number,
-      achievedAt: toAchievedAtMillis(entrySnapshot.data().achievedAt),
-      isCurrentUser: uid !== null && entrySnapshot.id === uid,
-      displayName: resolveEntryDisplayName(entrySnapshot.data().displayName),
-    }));
+    const top: WeeklyLeaderboardEntry[] = topSnapshot.docs.map(
+      (entrySnapshot, index) => ({
+        rank: index + 1,
+        score: entrySnapshot.data().score as number,
+        achievedAt: toAchievedAtMillis(entrySnapshot.data().achievedAt),
+        isCurrentUser: uid !== null && entrySnapshot.id === uid,
+        displayName: resolveEntryDisplayName(entrySnapshot.data().displayName),
+      }),
+    );
 
     let currentUserOutsideTop: WeeklyLeaderboardCurrentUserRank | null = null;
     if (uid !== null && !top.some((entry) => entry.isCurrentUser)) {
       const ownSnapshot = await getDoc(doc(entriesRef, uid));
       if (ownSnapshot.exists()) {
         const ownScore = ownSnapshot.data().score as number;
-        const higherCount = await getCountFromServer(query(entriesRef, where("score", ">", ownScore)));
+        const higherCount = await getCountFromServer(
+          query(entriesRef, where("score", ">", ownScore)),
+        );
         currentUserOutsideTop = {
           rank: higherCount.data().count + 1,
           score: ownScore,
@@ -164,9 +185,18 @@ export async function getWeeklyLeaderboard(now: number = Date.now()): Promise<Ge
       }
     }
 
-    return { status: "success", periodId, weekRange, top, currentUserOutsideTop };
+    return {
+      status: "success",
+      periodId,
+      weekRange,
+      top,
+      currentUserOutsideTop,
+    };
   } catch (error) {
-    return { status: "error", message: error instanceof Error ? error.message : String(error) };
+    return {
+      status: "error",
+      message: error instanceof Error ? error.message : String(error),
+    };
   }
 }
 

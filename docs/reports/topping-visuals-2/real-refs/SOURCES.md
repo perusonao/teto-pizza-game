@@ -248,5 +248,27 @@ Saved under `docs/reports/screenshots/topping-visuals-2/cycle21-grandma/`:
    - License: [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)
    - Stored resolution: 960×980 JPEG (Wikimedia thumbnail of original 5535×5650)
 
+## Cycle 22: ピッツァ・ビアンカ (`pizza-bianca`)
 
+Saved under `docs/reports/screenshots/topping-visuals-2/cycle22-bianca/`:
 
+1. **`real-pizza-bianca-round.jpg`**
+   - Subject: Whole round golden-baked olive-oil and rosemary flatbread / pizza bianca (`Focaccia al rosmarino`) showing a warm golden crust with olive oil sheen and slender rosemary needles scattered naturally across the round dough. Used as the primary round-crust proportion, olive-oil sheen, and rosemary distribution reference for `pizza-bianca`.
+   - Source: [Wikimedia Commons — File:Rosemary Focaccia.jpg](https://commons.wikimedia.org/wiki/File:Rosemary_Focaccia.jpg)
+   - Author: Parkerman & Christie
+   - License: [CC BY 2.0 Generic](https://creativecommons.org/licenses/by/2.0/)
+   - Stored resolution: 960×720 JPEG (Wikimedia thumbnail of original 2592×1944)
+
+2. **`real-pizza-bianca-olive-rosemary-closeup.jpg`**
+   - Subject: Top-down macro close-up of blistered golden sourdough crust topped with glistening olive oil pools, flaky sea salt, and baked rosemary needles/clusters (deep olive-pine green with pale silvery-sage undersides and lightly toasted dark tips). Used as the primary rosemary shape, needle detail, olive-oil pool luster, and bake-roasting reference for `pizza-bianca`.
+   - Source: [Wikimedia Commons — File:Focaccia Crust.jpg](https://commons.wikimedia.org/wiki/File:Focaccia_Crust.jpg)
+   - Author: Fred Benenson
+   - License: [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)
+   - Stored resolution: 960×1280 JPEG (Wikimedia thumbnail of original 3024×4032)
+
+3. **`real-pizza-bianca-baked-rosemary.jpg`**
+   - Subject: Golden-brown oven-baked olive-oil dough scattered with crisply baked rosemary needles across a dimpled surface. Used as the supplementary baked-crust color contrast and roasted rosemary appearance reference for `pizza-bianca`.
+   - Source: [Wikimedia Commons — File:Focaccia con rosmarino del giardino.jpg](https://commons.wikimedia.org/wiki/File:Focaccia_con_rosmarino_del_giardino.jpg)
+   - Author: Jennifer (kuriousoranj)
+   - License: [CC BY-SA 2.0 Generic](https://creativecommons.org/licenses/by-sa/2.0/)
+   - Stored resolution: 960×640 JPEG (Wikimedia thumbnail of original 1280×853)

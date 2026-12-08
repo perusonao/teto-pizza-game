@@ -32,6 +32,8 @@ import { importSave } from "./state/saveExport";
 import { confirmSaveDurable } from "./state/saveDurability";
 import { ChangelogOverlay } from "./components/ChangelogOverlay";
 import { WeeklyRankingOverlay } from "./components/WeeklyRankingOverlay";
+import { WeeklyRewardDialog } from "./components/WeeklyRewardDialog";
+import { useWeeklyRewardClaim } from "./state/useWeeklyRewardClaim";
 import { LeaveHomeConfirmDialog } from "./components/LeaveHomeConfirmDialog";
 import { getReferencePizza } from "./data/referencePizza";
 import { computeSauceMetrics, emptySauceMetrics } from "./logic/sauceField";
@@ -104,6 +106,8 @@ import { shopHintBoardFor } from "./state/shopHintState";
 import { techniqueDexViews } from "./logic/techniques/dexView";
 import { ingredientCollectionCount, newShopMaterialCount } from "./state/materialEntitlement";
 import { inspectSaveHealth, type SaveHealth } from "./state/saveHealth";
+import { checkSaveSession } from "./state/saveSession";
+import { SaveNoticeBanner } from "./components/SaveNoticeBanner";
 import { acknowledgeQuarantine, discardQuarantine } from "./state/saveQuarantine";
 import { ensureAnonymousUser, isFirebaseAvailable, submitLunchRushScore } from "./firebase";
 import {
@@ -465,6 +469,34 @@ function App() {
     setSaveHealth((current) => (JSON.stringify(current) === JSON.stringify(next) ? current : next));
   }, []);
 
+  // Issue #1091 (#1089 案A): another tab changed (or removed) the save. The write gate already refuses this page's next write
+  // (`checkSaveSession` -> `stale-save`), but the page would only find out at that write -- e.g. the bake commit, mid-round. The
+  // browser's `storage` event (fired for OTHER documents' writes only, never for this page's own) lets the existing stale-save
+  // notice show right away. The decision stays the gate's: only a change the session itself rejects is reported (the same text
+  // written back, or another key, is not). Nothing is written here.
+  const [saveChangedElsewhere, setSaveChangedElsewhere] = useState(false);
+  useEffect(() => {
+    const storage = getDefaultStorage();
+    if (!storage) return;
+    const onStorage = (event: StorageEvent) => {
+      if (event.storageArea !== storage) return;
+      // `key === null`: the whole storage was cleared.
+      if (event.key !== null && event.key !== SAVE_STORAGE_KEY) return;
+      let raw: string | null;
+      try {
+        raw = storage.getItem(SAVE_STORAGE_KEY);
+      } catch {
+        return;
+      }
+      if (checkSaveSession(storage, raw) !== "stale-save") return;
+      lastWriteBlockRef.current = "stale-save";
+      setSaveChangedElsewhere(true);
+      refreshSaveHealth();
+    };
+    window.addEventListener("storage", onStorage);
+    return () => window.removeEventListener("storage", onStorage);
+  }, [refreshSaveHealth]);
+
   // Fires whenever any of GameState's own persisted progression fields change (Dex BEST/
   // timesMade, Pitz balance, owned ingredients) -- the reducer itself stays pure, this is the
   // one place that saves them (Phase 3C-5's canonical `persistProgress`, see
@@ -526,6 +558,20 @@ function App() {
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps -- each arrival at HOME, including startup, after the save effect above.
   }, [screen, refreshSaveHealth]);
+
+  // Issue #1080 P3 (R-7): the weekly ranking reward is asked for and shown only on a HOME with nothing else in the way -- no save /
+  // round / menu notice, no discard dialog, no overlay on top. It never runs during play.
+  const homeIsClear =
+    screen === "HOME" &&
+    globalOverlay === null &&
+    !saveHealth.notice &&
+    !homeMenuNotice &&
+    !heldRoundReason &&
+    !heldDiscard &&
+    !heldDiscardDone &&
+    !settledRound?.settled &&
+    !roundSaveFailure;
+  const weeklyReward = useWeeklyRewardClaim({ active: homeIsClear, state, dispatch });
 
   // Firebase Ranking 1.0 Phase 1A (Issue #87): establishes an anonymous Firebase identity in
   // the background, ahead of Phase 1B's score-submission path actually needing one -- purely
@@ -1946,7 +1992,17 @@ function App() {
           onPlaceTrail={handlePlaceTrail}
           onBakeTick={handleBakeTick}
           onConfirmBake={handleConfirmBake}
-          roundNotices={roundSaveFailure && <RoundSaveFailureNotice copy={roundSaveFailure} />}
+          roundNotices={
+            roundSaveFailure ? (
+              <RoundSaveFailureNotice copy={roundSaveFailure} />
+            ) : (
+              // Issue #1091: mid-round, the stale-save notice that HOME shows -- so the player learns before the bake commit.
+              saveChangedElsewhere &&
+              saveHealth.notice?.kind === "stale-save" && (
+                <SaveNoticeBanner notice={saveHealth.notice} onOpenSettings={() => navigateToTab("SETTINGS")} />
+              )
+            )
+          }
           onRetrySameRecipe={handleRetrySameRecipe}
           onNextOrder={handleTakeOrder}
           onBackToPizzaSelect={handleBackToPizzaSelectFromDiscovered}
@@ -2024,6 +2080,9 @@ function App() {
       )}
 
       {isRankingOpen && <WeeklyRankingOverlay onClose={closeOverlay} />}
+      {homeIsClear && weeklyReward.dialog && (
+        <WeeklyRewardDialog credited={weeklyReward.dialog.credited} totalPitz={weeklyReward.dialog.totalPitz} onClose={weeklyReward.dismiss} />
+      )}
 
       {isLeaveHomeConfirmOpen && (
         <LeaveHomeConfirmDialog

@@ -86,6 +86,14 @@ describe("maskRecipeDescription (Phase 4 UI P7)", () => {
     }
   });
 
+  it("the recipe's own name never appears in an undiscovered recipe's public description (all ingredients revealed or not)", () => {
+    const recipe = { nameJa: "カレーピザ", description: "カレーケチャップを塗った生地に、チキンをのせた、日本風のカレーピザ。", requiredIngredients: [], mysteryLock: false };
+    expect(maskRecipeDescription(recipe, new Set())).not.toContain("カレーピザ");
+    expect(maskRecipeDescription(recipe, new Set())).toContain("日本風の？？？。");
+    const withIngredient = { ...recipe, requiredIngredients: [{ ingredientId: "tomato-sauce", minCount: 1 }] };
+    expect(maskRecipeDescription(withIngredient, new Set(["tomato-sauce"]))).not.toContain("カレーピザ");
+  });
+
   it("primary proposal (a): negative statements about absent ingredients stay visible", () => {
     const marinara = getRecipe("marinara")!;
     expect(maskRecipeDescription(marinara, new Set())).toBe(

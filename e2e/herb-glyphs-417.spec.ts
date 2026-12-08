@@ -19,7 +19,7 @@ const STARTERS = ["tomato-sauce", "mozzarella", "basil"];
 const ALL_IDS = RECIPES.map((r) => r.id as string);
 const SPOTS: [number, number][] = [[50, 24], [73, 36], [76, 63], [58, 79], [38, 79], [22, 63], [25, 36], [50, 52]];
 const HERBS: [name: RegExp, selectionVisual: string, placedVisual?: string][] = [
-  [/ローズマリー/, "rosemary-sprigs"],
+  [/ローズマリー/, "rosemary-sprigs", "rosemary-scatter"],
   [/オレガノ/, "oregano-flakes", "oregano-scatter"],
   [/ほうれん草/, "spinach-leaves"],
   [/アーティチョーク/, "artichoke-quarter"],

@@ -59,19 +59,41 @@ let higherScoreCount = 0;
 let getDocsError: Error | null = null;
 
 const getFirestore = vi.fn((_app: unknown) => fakeDb);
-const collection = vi.fn((_db: unknown, ...segments: string[]) => ({ path: segments.join("/") }));
-const query = vi.fn((ref: unknown, ...constraints: unknown[]) => ({ ref, constraints }));
-const orderBy = vi.fn((field: string, direction: string) => ({ type: "orderBy", field, direction }));
+const collection = vi.fn((_db: unknown, ...segments: string[]) => ({
+  path: segments.join("/"),
+}));
+const query = vi.fn((ref: unknown, ...constraints: unknown[]) => ({
+  ref,
+  constraints,
+}));
+const orderBy = vi.fn((field: unknown, direction: string) => ({
+  type: "orderBy",
+  field,
+  direction,
+}));
+const documentId = vi.fn(() => ({ type: "documentId" }));
 const limit = vi.fn((n: number) => ({ type: "limit", n }));
-const where = vi.fn((field: string, op: string, value: unknown) => ({ type: "where", field, op, value }));
-const doc = vi.fn((ref: { path: string }, id: string) => ({ path: `${ref.path}/${id}`, id }));
+const where = vi.fn((field: string, op: string, value: unknown) => ({
+  type: "where",
+  field,
+  op,
+  value,
+}));
+const doc = vi.fn((ref: { path: string }, id: string) => ({
+  path: `${ref.path}/${id}`,
+  id,
+}));
 
 const getDocs = vi.fn(async (_q: unknown) => {
   if (getDocsError) throw getDocsError;
   return {
     docs: topDocs.map((d) => ({
       id: d.id,
-      data: () => ({ score: d.score, achievedAt: d.achievedAt, displayName: d.displayName }),
+      data: () => ({
+        score: d.score,
+        achievedAt: d.achievedAt,
+        displayName: d.displayName,
+      }),
     })),
   };
 });
@@ -79,7 +101,13 @@ const getDocs = vi.fn(async (_q: unknown) => {
 const getDoc = vi.fn(async (ref: { id: string }) => ({
   exists: () => ownDoc !== null && ownDoc.id === ref.id,
   data: () =>
-    ownDoc ? { score: ownDoc.score, achievedAt: ownDoc.achievedAt, displayName: ownDoc.displayName } : undefined,
+    ownDoc
+      ? {
+          score: ownDoc.score,
+          achievedAt: ownDoc.achievedAt,
+          displayName: ownDoc.displayName,
+        }
+      : undefined,
 }));
 
 const getCountFromServer = vi.fn(async (_q: unknown) => ({
@@ -89,8 +117,10 @@ const getCountFromServer = vi.fn(async (_q: unknown) => ({
 vi.mock("firebase/firestore", () => ({
   getFirestore: (app: unknown) => getFirestore(app),
   collection: (...args: [unknown, ...string[]]) => collection(...args),
-  query: (...args: unknown[]) => (query as (...a: unknown[]) => unknown)(...args),
-  orderBy: (field: string, direction: string) => orderBy(field, direction),
+  query: (...args: unknown[]) =>
+    (query as (...a: unknown[]) => unknown)(...args),
+  orderBy: (field: unknown, direction: string) => orderBy(field, direction),
+  documentId: () => documentId(),
   limit: (n: number) => limit(n),
   where: (field: string, op: string, value: unknown) => where(field, op, value),
   doc: (ref: { path: string }, id: string) => doc(ref, id),
@@ -131,8 +161,15 @@ describe("getWeeklyLeaderboard", () => {
     const { getWeeklyLeaderboard } = await import("./getWeeklyLeaderboard");
     const result = await getWeeklyLeaderboard(NOW);
     expect(result.status).toBe("success");
-    expect(result.status === "success" && result.periodId).toBe(EXPECTED_PERIOD_ID);
-    expect(collection).toHaveBeenCalledWith(fakeDb, "leaderboards", EXPECTED_PERIOD_ID, "entries");
+    expect(result.status === "success" && result.periodId).toBe(
+      EXPECTED_PERIOD_ID,
+    );
+    expect(collection).toHaveBeenCalledWith(
+      fakeDb,
+      "leaderboards",
+      EXPECTED_PERIOD_ID,
+      "entries",
+    );
   });
 
   it("B/C/D. queries score DESC, achievedAt ASC (tie-break) ordering", async () => {
@@ -140,6 +177,8 @@ describe("getWeeklyLeaderboard", () => {
     await getWeeklyLeaderboard(NOW);
     expect(orderBy).toHaveBeenNthCalledWith(1, "score", "desc");
     expect(orderBy).toHaveBeenNthCalledWith(2, "achievedAt", "asc");
+    // Issue #1080 R-4: uid ASC is the last tie-break, the same one the claim function uses.
+    expect(orderBy).toHaveBeenNthCalledWith(3, { type: "documentId" }, "asc");
   });
 
   it("E. limits the top query to 10 entries", async () => {
@@ -151,22 +190,48 @@ describe("getWeeklyLeaderboard", () => {
   it("G. empty week -> top is an empty array, no currentUserOutsideTop", async () => {
     const { getWeeklyLeaderboard } = await import("./getWeeklyLeaderboard");
     const result = await getWeeklyLeaderboard(NOW);
-    expect(result).toMatchObject({ status: "success", top: [], currentUserOutsideTop: null });
+    expect(result).toMatchObject({
+      status: "success",
+      top: [],
+      currentUserOutsideTop: null,
+    });
   });
 
   it("F. marks the signed-in user's own entry within the top 10", async () => {
     getCurrentAuthUser.mockReturnValue({ uid: "bob" });
     topDocs = [
-      { id: "alice", score: 500, achievedAt: new FakeTimestamp(1000) as unknown as null, displayName: "テトマスター" },
-      { id: "bob", score: 400, achievedAt: new FakeTimestamp(2000) as unknown as null, displayName: "ぺるそなお" },
+      {
+        id: "alice",
+        score: 500,
+        achievedAt: new FakeTimestamp(1000) as unknown as null,
+        displayName: "テトマスター",
+      },
+      {
+        id: "bob",
+        score: 400,
+        achievedAt: new FakeTimestamp(2000) as unknown as null,
+        displayName: "ぺるそなお",
+      },
     ];
     const { getWeeklyLeaderboard } = await import("./getWeeklyLeaderboard");
     const result = await getWeeklyLeaderboard(NOW);
     expect(result.status).toBe("success");
     if (result.status !== "success") throw new Error("unreachable");
     expect(result.top).toEqual([
-      { rank: 1, score: 500, achievedAt: 1000, isCurrentUser: false, displayName: "テトマスター" },
-      { rank: 2, score: 400, achievedAt: 2000, isCurrentUser: true, displayName: "ぺるそなお" },
+      {
+        rank: 1,
+        score: 500,
+        achievedAt: 1000,
+        isCurrentUser: false,
+        displayName: "テトマスター",
+      },
+      {
+        rank: 2,
+        score: 400,
+        achievedAt: 2000,
+        isCurrentUser: true,
+        displayName: "ぺるそなお",
+      },
     ]);
     expect(result.currentUserOutsideTop).toBeNull();
     expect(getDoc).not.toHaveBeenCalled();
@@ -174,8 +239,19 @@ describe("getWeeklyLeaderboard", () => {
 
   it("outside-top-10: fetches the own entry and derives an approximate rank via count()", async () => {
     getCurrentAuthUser.mockReturnValue({ uid: "carol" });
-    topDocs = [{ id: "alice", score: 500, achievedAt: new FakeTimestamp(1000) as unknown as null }];
-    ownDoc = { id: "carol", score: 100, achievedAt: new FakeTimestamp(3000) as unknown as null, displayName: "ななしピザ職人2号" };
+    topDocs = [
+      {
+        id: "alice",
+        score: 500,
+        achievedAt: new FakeTimestamp(1000) as unknown as null,
+      },
+    ];
+    ownDoc = {
+      id: "carol",
+      score: 100,
+      achievedAt: new FakeTimestamp(3000) as unknown as null,
+      displayName: "ななしピザ職人2号",
+    };
     higherScoreCount = 4;
     const { getWeeklyLeaderboard } = await import("./getWeeklyLeaderboard");
     const result = await getWeeklyLeaderboard(NOW);
@@ -196,8 +272,19 @@ describe("getWeeklyLeaderboard", () => {
 
   it("outside-top-10 with a legacy entry missing achievedAt -> achievedAt is null, never throws", async () => {
     getCurrentAuthUser.mockReturnValue({ uid: "erin" });
-    topDocs = [{ id: "alice", score: 500, achievedAt: new FakeTimestamp(1000) as unknown as null }];
-    ownDoc = { id: "erin", score: 50, achievedAt: null, displayName: "レガシー勢" };
+    topDocs = [
+      {
+        id: "alice",
+        score: 500,
+        achievedAt: new FakeTimestamp(1000) as unknown as null,
+      },
+    ];
+    ownDoc = {
+      id: "erin",
+      score: 50,
+      achievedAt: null,
+      displayName: "レガシー勢",
+    };
     higherScoreCount = 9;
     const { getWeeklyLeaderboard } = await import("./getWeeklyLeaderboard");
     const result = await getWeeklyLeaderboard(NOW);
@@ -213,7 +300,13 @@ describe("getWeeklyLeaderboard", () => {
 
   it("signed-in user with no entry this week -> currentUserOutsideTop stays null, no count() query", async () => {
     getCurrentAuthUser.mockReturnValue({ uid: "dave" });
-    topDocs = [{ id: "alice", score: 500, achievedAt: new FakeTimestamp(1000) as unknown as null }];
+    topDocs = [
+      {
+        id: "alice",
+        score: 500,
+        achievedAt: new FakeTimestamp(1000) as unknown as null,
+      },
+    ];
     ownDoc = null;
     const { getWeeklyLeaderboard } = await import("./getWeeklyLeaderboard");
     const result = await getWeeklyLeaderboard(NOW);
@@ -224,7 +317,9 @@ describe("getWeeklyLeaderboard", () => {
   });
 
   it("I. a Firestore error resolves 'error' with a message, never throws", async () => {
-    getDocsError = new Error("permission-denied: missing or insufficient permissions");
+    getDocsError = new Error(
+      "permission-denied: missing or insufficient permissions",
+    );
     const { getWeeklyLeaderboard } = await import("./getWeeklyLeaderboard");
     const result = await getWeeklyLeaderboard(NOW);
     expect(result).toEqual({
@@ -244,7 +339,12 @@ describe("getWeeklyLeaderboard", () => {
   describe("displayName mapping", () => {
     it("parses a present displayName field through unchanged", async () => {
       topDocs = [
-        { id: "alice", score: 500, achievedAt: new FakeTimestamp(1000) as unknown as null, displayName: "テトマスター" },
+        {
+          id: "alice",
+          score: 500,
+          achievedAt: new FakeTimestamp(1000) as unknown as null,
+          displayName: "テトマスター",
+        },
       ];
       const { getWeeklyLeaderboard } = await import("./getWeeklyLeaderboard");
       const result = await getWeeklyLeaderboard(NOW);
@@ -254,7 +354,13 @@ describe("getWeeklyLeaderboard", () => {
     });
 
     it("a legacy entry with no displayName field falls back to FALLBACK_DISPLAY_NAME", async () => {
-      topDocs = [{ id: "alice", score: 500, achievedAt: new FakeTimestamp(1000) as unknown as null }];
+      topDocs = [
+        {
+          id: "alice",
+          score: 500,
+          achievedAt: new FakeTimestamp(1000) as unknown as null,
+        },
+      ];
       const { getWeeklyLeaderboard } = await import("./getWeeklyLeaderboard");
       const result = await getWeeklyLeaderboard(NOW);
       expect(result.status).toBe("success");
@@ -280,7 +386,12 @@ describe("getWeeklyLeaderboard", () => {
 
     it("an empty-string displayName field falls back rather than rendering blank", async () => {
       topDocs = [
-        { id: "alice", score: 500, achievedAt: new FakeTimestamp(1000) as unknown as null, displayName: "" },
+        {
+          id: "alice",
+          score: 500,
+          achievedAt: new FakeTimestamp(1000) as unknown as null,
+          displayName: "",
+        },
       ];
       const { getWeeklyLeaderboard } = await import("./getWeeklyLeaderboard");
       const result = await getWeeklyLeaderboard(NOW);
