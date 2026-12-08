@@ -111,7 +111,7 @@ test("Issue #1030: order and stocked menu development share the cooking board si
       localStorage.clear();
       if (save) localStorage.setItem("teto-pizza-save-v1", JSON.stringify(save));
     }, development ? HEAVY_INVENTORY_SAVE : null);
-    await target.goto("?progression=shop");
+    await target.goto("");
   };
   await open(page, false);
   await page.getByRole("button", { name: /注文を受ける/ }).click();
@@ -167,7 +167,7 @@ test("Issue #1053 / F1: short visible heights keep the menu development board wi
       localStorage.clear();
       if (save) localStorage.setItem("teto-pizza-save-v1", JSON.stringify(save));
     }, development ? HEAVY_INVENTORY_SAVE : null);
-    await target.goto("?progression=shop");
+    await target.goto("");
     if (development) {
       await target.locator(".cta-button--free-cook").first().click();
       await expect(target.getByTestId("dev-target-card")).toBeVisible();

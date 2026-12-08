@@ -84,7 +84,7 @@ test.describe("B案 Phase 3d: research point hints (shop model)", () => {
   test("buy on the hint sheet -> revealed on the sheet, the cooking screen and the Dex -> a reload keeps it", async ({ page }) => {
     const errors: string[] = [];
     page.on("pageerror", (e) => errors.push(String(e)));
-    await open(page, "?progression=shop", save());
+    await open(page, "", save());
     await capture(page, "01-home-shop");
     await hold(page, 1500);
 
@@ -161,7 +161,7 @@ test.describe("B案 Phase 3d: research point hints (shop model)", () => {
   });
 
   test("not enough points: nothing can be bought, and the sheet says so", async ({ page }) => {
-    await open(page, "?progression=shop", save(0));
+    await open(page, "", save(0));
     await startTrialWithHintSheet(page);
     if (STRICT) {
       for (const button of await board(page).getByRole("button").all()) await expect(button).toBeDisabled();

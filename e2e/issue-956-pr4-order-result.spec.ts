@@ -74,7 +74,7 @@ async function openShop(page: Page, save: object) {
     },
     [SAVE_KEY, JSON.stringify(save)] as const,
   );
-  await page.goto("?progression=shop");
+  await page.goto("/");
   await page.waitForSelector(".app-frame");
 }
 

@@ -55,7 +55,7 @@ async function savedShop(page: Page): Promise<{ reputation: number } | undefined
 
 test.describe("B案 Phase 2a: service orders (shop model)", () => {
   test("a legacy save opens in shop at reputation zero with the shared progress and order entry", async ({ page }) => {
-    await open(page, "?progression=shop", legacyStartupSave);
+    await open(page, "", legacyStartupSave);
     await expect(page.getByTestId("home-reputation")).toContainText("評判 0");
     await expect(page.getByLabel("Pitz残高 731")).toBeVisible();
     await expect(page.getByLabel("ピザ図鑑 メニュー 1 / 60")).toBeVisible();
@@ -77,7 +77,7 @@ test.describe("B案 Phase 2a: service orders (shop model)", () => {
 
   test("a new save: take margherita's order, serve it, earn reputation, take the next order", async ({ page }) => {
     test.setTimeout(120_000);
-    await open(page, "?progression=shop", null);
+    await open(page, "", null);
     await expect(page.getByTestId("home-reputation")).toContainText("評判 0");
     await expect(page.getByTestId("home-reputation")).toContainText("見習い（屋台）");
 
@@ -101,7 +101,7 @@ test.describe("B案 Phase 2a: service orders (shop model)", () => {
 
   test("crossing a chapter floor: 「一人前（小さな店）に昇格！」 and the new materials are announced", async ({ page }) => {
     test.setTimeout(120_000);
-    await open(page, "?progression=shop", {
+    await open(page, "", {
       schemaVersion: 2,
       dex: [{ recipeId: "margherita", discovered: true, bestScore: 60, bestStars: 1, timesMade: 1 }],
       pitzBalance: 0,

@@ -11,7 +11,7 @@ import { completeDough2Step, paintSauceRing, tapDoughPercent } from "./gestures"
 async function openFirstShopOrder(page: Page) {
   await page.goto("/");
   await page.evaluate(() => localStorage.clear());
-  await page.goto("/?progression=shop");
+  await page.goto("/");
   await page.waitForSelector(".app-frame");
   await page.getByRole("button", { name: /注文を受ける/ }).click();
   await page.getByRole("button", { name: /ピザを作る/ }).click();

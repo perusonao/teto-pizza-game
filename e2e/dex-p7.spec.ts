@@ -58,7 +58,7 @@ async function openShopHome(page: Page) {
     },
     [SAVE_KEY, JSON.stringify(SAVE)] as const,
   );
-  await page.goto("/?progression=shop");
+  await page.goto("/");
   await page.waitForSelector(".home-screen");
 }
 

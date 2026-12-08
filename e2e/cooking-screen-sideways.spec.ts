@@ -209,7 +209,7 @@ test("Issue #1046: menu development keeps narrow-width chip horizontal padding a
     localStorage.clear();
     localStorage.setItem(k, v);
   }, [SAVE_KEY, MENU_DEV_SAVE] as const);
-  await page.goto("?progression=shop");
+  await page.goto("/");
   await page.waitForSelector(".app-frame");
   await page.locator(".cta-button--free-cook").first().click();
   await pickResearchTargetIfPrompted(page);

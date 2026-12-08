@@ -70,7 +70,7 @@ async function boardSnapshot(page: Page) {
 
 test.describe("注文ボード (shop model)", () => {
   test("a new save keeps the margherita guidance (no board for the first order)", async ({ page }) => {
-    await open(page, "?progression=shop", null);
+    await open(page, "", null);
     await page.getByRole("button", { name: /注文を受ける/ }).click();
     const dialogue = page.locator(".dialogue-area");
     await expect(dialogue.locator(".dialogue-box__name")).toHaveText(["ユイ", "てっちゃん"]);
@@ -80,7 +80,7 @@ test.describe("注文ボード (shop model)", () => {
 
   test("board -> buy the missing material -> start -> serve -> the served slot alone is refilled", async ({ page }) => {
     test.setTimeout(150_000);
-    await open(page, "?progression=shop", SAVE);
+    await open(page, "", SAVE);
     await page.getByRole("button", { name: /注文を受ける/ }).click();
     await expect(page.getByTestId("order-board")).toBeVisible();
     await expect(page.getByTestId("order-card")).toHaveCount(3);
@@ -134,7 +134,7 @@ test.describe("注文ボード (shop model)", () => {
       })),
       nextSeq: 4,
     };
-    await open(page, "?progression=shop", { ...SAVE, orderBoard });
+    await open(page, "", { ...SAVE, orderBoard });
     await page.getByRole("button", { name: /注文を受ける/ }).click();
     const cards = page.getByTestId("order-card");
     await expect(cards).toHaveCount(3);
@@ -179,7 +179,7 @@ test.describe("注文ボード (shop model)", () => {
       shopProgress: { reputation: 25, grantedMenuRecipeIds: [] },
       orderBoard,
     };
-    await open(page, "?progression=shop", readySave);
+    await open(page, "", readySave);
     await page.getByRole("button", { name: /注文を受ける/ }).click();
     const cards = page.getByTestId("order-card");
     await expect(cards).toHaveCount(3);
@@ -263,7 +263,7 @@ test.describe("注文ボード (shop model)", () => {
         orders: recipes.map((recipeId, i) => ({ id: `board-${i + 1}`, recipeId, condition: { kind: "QUALITY", minStars: 3 } })),
         nextSeq: 4,
       };
-      await open(page, "?progression=shop", { ...READY_SAVE, dex: recipes.map(entry), orderBoard });
+      await open(page, "", { ...READY_SAVE, dex: recipes.map(entry), orderBoard });
       await page.getByRole("button", { name: /注文を受ける/ }).click();
       await expect(page.getByTestId("order-card")).toHaveCount(Number(count));
       await expect(page.getByTestId("order-board-empty-slot")).toHaveCount(3 - Number(count));
@@ -288,7 +288,7 @@ test.describe("注文ボード (shop model)", () => {
         orders: recipes.map((recipeId, i) => ({ id: `board-${i + 1}`, recipeId, condition: { kind: "QUALITY", minStars: 3 } })),
         nextSeq: 4,
       };
-      await open(page, "?progression=shop", { ...save, dex: recipes.map(entry), orderBoard });
+      await open(page, "", { ...save, dex: recipes.map(entry), orderBoard });
       await page.getByRole("button", { name: /注文を受ける/ }).click();
       const cards = page.getByTestId("order-card");
       await expect(cards).toHaveCount(3);
@@ -308,7 +308,7 @@ test.describe("注文ボード (shop model)", () => {
 
   test("a reload restores the same board (no reroll by reloading)", async ({ page }) => {
     // 4 menu recipes for 3 slots, so a redraw would be visible; the save carries the board once the board is opened.
-    await open(page, "?progression=shop", { ...SAVE, dex: [...SAVE.dex, entry("marinara")] });
+    await open(page, "", { ...SAVE, dex: [...SAVE.dex, entry("marinara")] });
     await page.getByRole("button", { name: /注文を受ける/ }).click();
     await expect(page.getByTestId("order-card")).toHaveCount(3);
     const before = await boardSnapshot(page);
@@ -326,7 +326,7 @@ test.describe("注文ボード (shop model)", () => {
   });
 
   test("a broken stored board does not break the game: a fresh board is drawn", async ({ page }) => {
-    await open(page, "?progression=shop", { ...SAVE, orderBoard: { v: 1, orders: "broken", nextSeq: -4 } });
+    await open(page, "", { ...SAVE, orderBoard: { v: 1, orders: "broken", nextSeq: -4 } });
     await page.getByRole("button", { name: /注文を受ける/ }).click();
     await expect(page.getByTestId("order-card")).toHaveCount(3);
   });
@@ -348,7 +348,7 @@ test.describe("注文ボード (shop model)", () => {
         ],
         nextSeq: 4,
       };
-      await open(page, "?progression=shop", { ...SAVE, orderBoard: board });
+      await open(page, "", { ...SAVE, orderBoard: board });
       await page.getByRole("button", { name: /注文を受ける/ }).click();
       await card(page, "margherita").getByRole("button", { name: /この注文を作る/ }).click();
       await cookMargherita(page);

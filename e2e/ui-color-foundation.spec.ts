@@ -24,7 +24,7 @@ async function open(page: Page) {
     localStorage.clear();
     localStorage.setItem("teto-pizza-save-v1", JSON.stringify(save));
   }, SAVE);
-  await page.goto("/?progression=shop");
+  await page.goto("/");
   await expect(page.locator(".home-screen")).toBeVisible();
 }
 
