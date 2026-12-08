@@ -467,8 +467,8 @@ test.describe("I5b-5 Layout Contract", () => {
     }, mount);
 
     await page.getByRole("button", { name: /レシピ一覧に戻る/ }).click();
-    await page.getByRole("button", { name: /ホーム/ }).click();
-    await page.locator(".home-menu__card").filter({ hasText: "お店" }).click();
+    await page.getByRole("button", { name: /ホーム/ }).first().click();
+    await page.getByTestId("home-action-shop").click();
     await page.waitForSelector(".shop-overlay__list");
     // The Shop list scrolls inside `.dex-overlay__body` (its bottom padding includes the inset). #422 PR-B
     // appends the anonymous LOCKED grid below the list, so the very end of the body is no longer the last
@@ -478,7 +478,7 @@ test.describe("I5b-5 Layout Contract", () => {
     await lc.checkpoint({ label: "Shop last row (scrolled to view middle)", meta: { screen: "SHOP" } }, ["L-A", "L-D", "L-I"], {
       primary: lastBuy,
       header: ".dex-overlay__header",
-      headerControls: ".dex-overlay__close",
+      headerControls: ":not(*)", // Shop model: the market is a tab screen (no 閉じる); the HOME tab bar is the way out
       bottomControls: ":not(*)",
     }, mount, {
       beforeMeasure: async () => {
