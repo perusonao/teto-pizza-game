@@ -102,21 +102,23 @@ export function revealedIngredientIdsFromBoard(
  * Returns `null` when `recipe.mysteryLock` is true (primary proposal (b): description is hidden).
  */
 export function maskRecipeDescription(
-  recipe: Pick<Recipe, "description" | "requiredIngredients" | "mysteryLock">,
+  recipe: Pick<Recipe, "description" | "requiredIngredients" | "mysteryLock"> & { nameJa?: string },
   revealedIngredientIds: ReadonlySet<string>,
   catalogIngredients: readonly Ingredient[] = INGREDIENTS,
 ): string | null {
   if (recipe.mysteryLock) return null;
+  // The recipe's own name is never part of an undiscovered recipe's public text (a description such as 「…日本風のカレーピザ。」 would name it).
+  const hideOwnName = (text: string) => (recipe.nameJa ? text.split(recipe.nameJa).join("？？？") : text);
   const unrevealedRequired = new Set<string>();
   for (const req of recipe.requiredIngredients) {
     if (!revealedIngredientIds.has(req.ingredientId)) {
       unrevealedRequired.add(req.ingredientId);
     }
   }
-  if (unrevealedRequired.size === 0) return recipe.description;
+  if (unrevealedRequired.size === 0) return hideOwnName(recipe.description);
 
   const buckets = termBucketsFor(catalogIngredients);
-  const text = recipe.description;
+  const text = hideOwnName(recipe.description);
   let out = "";
   let pos = 0;
   while (pos < text.length) {

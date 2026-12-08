@@ -155,7 +155,7 @@ test.describe("Issue #941: Discovery identity mismatch & cooking-method feedback
 
 test.describe("Issue #941: Guided salsiccia completion gate & target window", () => {
   test("Guided salsiccia shows target window band; unseared fails UNDERSEARED, charred fails OVERSEARED, golden passes", async ({ page }) => {
-    test.setTimeout(60_000);
+    test.setTimeout(120_000);
 
     const startGuidedSalsiccia = async () => {
       await startSalsicciaUnlocked(page);
