@@ -1,15 +1,13 @@
 import { expectMenuCount } from "./support/menuCount";
 import { test, expect, type Page } from "@playwright/test";
-import { bakeToTarget, completeDoughStep, cutThreeLines, playFullMargheritaRound, tapDoughPercent } from "./gestures";
-import { CATALOG_COUNTS } from "../src/logic/catalog/testSupport/catalogDerived";
+import { playFullMargheritaRound } from "./gestures";
 
 /**
  * Issue #212 (H-R / OD-2): Lunch Rush material-shortage orders in a real browser, at 390x844 and
  * 360x800 (Chromium and WebKit projects). A short order shows 「材料が足りません」, the missing
  * materials and 「この注文をスキップ」 (never 「ピザを作る！」); a skip draws a cookable order straight
  * into PREPARE while the mission clock keeps running; the skipped recipe never comes back in the
- * same run; with nothing cookable HOME keeps Lunch Rush closed and a running run ends into its
- * RESULT. See docs/reports/TETO_LUNCH-RUSH_MATERIAL-SHORTAGE-SKIP_Fresh-Revalidation.md §8.
+ * same run. (The "nothing cookable" states cannot be built in the shop model -- Owner decision, #1065 comment 7510923034.) See docs/reports/TETO_LUNCH-RUSH_MATERIAL-SHORTAGE-SKIP_Fresh-Revalidation.md §8.
  */
 
 const SAVE_KEY = "teto-pizza-save-v1";
@@ -142,50 +140,5 @@ test.describe("Lunch Rush material shortage (Issue #212)", () => {
     const stored = await page.evaluate((key) => localStorage.getItem(key) ?? "", SAVE_KEY);
     expect(JSON.parse(stored).inventory.egg).toBe(0);
     expect(stored).not.toMatch(/soldOut|SoldOut/);
-  });
-
-  test("H: HOME keeps Lunch Rush closed while nothing discovered is cookable", async ({ page }) => {
-    await openWithSave(page, save(["bismarck"], ["egg"], { egg: 0 }));
-    const button = page.getByRole("button", { name: /ランチラッシュ/ });
-    await expect(button).toBeDisabled();
-    await expect(page.locator(".home-lunch-rush-hint--no-stock")).toHaveText(/材料不足でランチラッシュできません/);
-    await expectNoPageScroll(page);
-  });
-
-  test("H: using the last cookable stock ends the run into RESULT; retry is blocked", async ({ page }) => {
-    test.setTimeout(120_000);
-    // bismarck (egg 1) is the only cookable recipe; genovese is short on two materials (C).
-    await openWithSave(
-      page,
-      save(["bismarck", "genovese"], ["egg", "pesto", "cherry-tomato"], { egg: 1, pesto: 0, "cherry-tomato": 0 }),
-      "?missionDuration=120",
-    );
-    await startRun(page);
-    await expect(page.locator(".mission-shortage-panel__item")).toHaveText([/ジェノベーゼソース\s*0\/1$/, /チェリートマト\s*0\/3$/]);
-    await expectInViewport(page, ".mission-shortage-panel .cta-button");
-    await page.getByRole("button", { name: "この注文をスキップ" }).click();
-
-    // bismarck with its only egg (no sauce: FAILED -- the egg is still used up).
-    await expect(page.locator(".order-card")).toContainText("ビスマルク");
-    await completeDoughStep(page);
-    await page.getByRole("button", { name: /次へ/ }).click(); // -> SAUCE
-    await page.getByRole("button", { name: /次へ/ }).click(); // -> CHEESE
-    await page.getByRole("button", { name: /次へ/ }).click(); // -> TOPPING
-    await page.getByRole("button", { name: /たまご/ }).click();
-    await tapDoughPercent(page, 50, 50);
-    await bakeToTarget(page, { start: 55, end: 75 });
-    if (await page.getByRole("button", { name: /切り終わる/ }).count()) {
-      await cutThreeLines(page);
-      await page.getByRole("button", { name: /切り終わる/ }).click();
-    }
-    await expect(page.locator(".mission-serve-panel")).toBeVisible();
-    await page.getByRole("button", { name: "次の注文へ" }).click();
-
-    await expect(page.locator(".mission-result__ended-early")).toHaveText("作れるピザがなくなったので終了しました");
-    await expect(page.getByRole("button", { name: "もう一度" })).toBeDisabled();
-    await expect(page.locator(".mission-result__retry-blocked")).toBeVisible();
-    await expect(page.locator(".making-step-tabs")).toHaveCount(0); // never back into PREPARE
-    await expectInViewport(page, ".mission-result__nav-row");
-    await expectNoPageScroll(page);
   });
 });

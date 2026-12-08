@@ -392,6 +392,7 @@ test.describe("I5b-5 Layout Contract", () => {
         ownedIngredientIds: ["tomato-sauce", "mozzarella", "basil", ...qf],
         missionBest: {},
         inventory: Object.fromEntries(qf.map((m) => [m, 0])),
+        shopProgress: { reputation: 340, grantedMenuRecipeIds: [] }, // shop model: every stage open, so the recipe is orderable
       },
       "?missionDuration=900",
     );
