@@ -85,7 +85,7 @@ export function discoverableHintCandidates(
   recipes?: readonly Recipe[],
 ): Recipe[] {
   // B案 Phase 3b (shop model only): a recipe whose stage is not open is no candidate -- the Research Target, the researchable
-  // entries and the Hint target all read this list (legacy: every stage is open, so the list is unchanged).
+  // entries and the Hint target all read this list.
   const model = activeProgressionModel();
   const population = hintRecipePopulation(recipes);
   return population

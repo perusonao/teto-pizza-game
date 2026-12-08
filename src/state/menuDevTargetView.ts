@@ -8,8 +8,7 @@
  *
  * - Never modifies discovery matching, scoring, or research-point calculation.
  * - Never exposes undiscovered recipe names, IDs, counts, or unrevealed ingredients in display text.
- * - Returns `null` under the legacy progression model so legacy screens and tests stay untouched.
- */
+ * */
 import { getIngredient } from "../data/ingredients";
 import { getRecipe, type RecipeId } from "../data/recipes";
 import { maskRecipeDescription, revealedIngredientIdsFromBoard } from "../logic/dexDescriptionMask";

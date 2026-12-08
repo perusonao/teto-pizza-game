@@ -31,7 +31,7 @@ export interface RecipeDiscoveryInputs {
   ownedIngredientIds: readonly string[];
   unlockedForShopIngredientIds: readonly string[];
   inventory: InventoryState;
-  /** B案 Phase 2a: the shop model's state (its menu reads it); the legacy model does not. */
+  /** B案 Phase 2a: the shop model's state (its menu reads it). */
   shop?: ShopProgressState;
 }
 
@@ -80,7 +80,7 @@ export interface GuidedRoundInputs {
   dex: DexState;
   ownedIngredientIds: readonly string[];
   inventory: InventoryState;
-  /** B案 Phase 2a: the shop model's state (its menu reads it). The legacy model does not; a `GameState` carries it. */
+  /** B案 Phase 2a: the shop model's state (its menu reads it). A `GameState` carries it. */
   shop?: ShopProgressState;
 }
 
@@ -150,6 +150,6 @@ export function recipeStockShortage(
 export function canStartGuidedRound(recipeId: string, inputs: GuidedRoundInputs): boolean {
   const recipe = getRecipe(recipeId as RecipeId);
   if (!recipe) return false;
-  // B案 Phase 2a (R6): "on the menu" is the one test (legacy: DISCOVERED, the same `isDiscovered` as before).
+  // B案 Phase 2a (R6): "on the menu" is the one test.
   return activeProgressionModel().isOnMenu(recipe.id, inputs) && isRecipeCookable(recipe, inputs);
 }

@@ -32,8 +32,8 @@ export function buildStartup(storage?: StorageLike | null): Startup {
   // anything newly entitled starts at stock 0. Nothing is granted and
   // `starterGrantClaimedRecipeIds` is carried through unchanged (so a rollback to a pre-I4b
   // build never re-grants a claimed recipe). A complete no-op for an up-to-date save.
-  // B案 Phase 1a (#901): through the progression port (legacy = `resolveShopEntitlement`, unchanged output).
-  // Phase 1b: the shop state rides along (a save without `shopProgress` starts from the default; legacy does not read it).
+  // B案 Phase 1a (#901): through the progression port.
+  // Phase 1b: the shop state rides along (a save without `shopProgress` starts from the default).
   const shop = save.shopProgress ?? EMPTY_SHOP_PROGRESS;
   const activeModel = activeProgressionModel();
   const entitlement = activeModel.resolveEntitlement({

@@ -167,7 +167,7 @@ export interface DinnerMissionUnlockView {
 
 export type DinnerMenuMembership = (recipeId: RecipeId) => boolean;
 
-/** Derived from the player menu in shop mode and the Dex in legacy. Never saved. */
+/** Derived from the player menu. Never saved. */
 export function dinnerMissionUnlock(
   mission: DinnerMissionDefinition,
   dex: DexState,

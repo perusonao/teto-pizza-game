@@ -47,7 +47,7 @@ export function progressionSnapshotOf(state: GameState, pendingRound: PendingRou
     // B案 Phase 1b: merged on write (reputation max, union); a default state never creates the key.
     shopProgress: state.shop,
     pendingRound,
-    // 注文ボード: latest wins; no board this session (legacy, or not drawn yet) leaves the stored one as it is.
+    // 注文ボード: latest wins; no board this session (not drawn yet) leaves the stored one as it is.
     ...(state.orderBoard ? { orderBoard: state.orderBoard } : {}),
     // M2 (§4): merged into the stored values on write. Absent (every state in M2-1: the game does not hold them yet) leaves the
     // stored values as they are.

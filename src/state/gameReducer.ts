@@ -307,7 +307,7 @@ export interface GameState {
    *  never re-grant a recipe that was already claimed. */
   starterGrantClaimedRecipeIds: readonly string[];
   /** Progression 2.0 W1 Integration I4b-3 (REC-04 OD-REC04-1): every material the Discovery
-   *  Ladder has unlocked for the Shop (./materialEntitlement.ts's `resolveShopEntitlement`). A
+   *  Ladder has unlocked for the Shop (`resolveShopModelEntitlement`). A
    *  ledger -- only ever grows. Unlocking grants no stock; `purchaseFirstPack` is what makes a
    *  material OWNED. Resolved at the same places EP4 used to grant (REGISTER_TO_DEX,
    *  MISSION_NEXT_ORDER, App.tsx's load path); carried through every other action unchanged. */
@@ -459,10 +459,10 @@ export interface GameState {
    *  `null` for every fresh round exactly like `lastPitzCredit`. */
   lastEfficiencyCredit: CookingEfficiencyCredit | null;
   /** B案 Phase 2a (Issue #901): what this round added to the reputation (shop model only; RESULT shows it once). `null` for
-   *  the legacy model, a Lunch Rush / Dinner round, and every fresh round. Never saved: the reputation itself is `shop`. */
+   *  a Lunch Rush / Dinner round, and every fresh round. Never saved: the reputation itself is `shop`. */
   lastReputationGain: ReputationGain | null;
   /** 注文ボード（shop モードのみ、./orderBoard.ts）: 並んでいる注文。セッション内だけ（保存しない。再読込で引き直す）。
-   *  `ProgressionCarry` で全ラウンドをまたいで残る。legacy モードと、最初の注文を提供する前は `null`。 */
+   *  `ProgressionCarry` で全ラウンドをまたいで残る。最初の注文を提供する前は `null`。 */
   orderBoard: OrderBoard | null;
   /** M2 セーブ形式（docs/design/TETO_SAVE-FORMAT_M2_DESIGN_2026-12-07.md §4）: the three M2 save items, once the game holds
    *  them. When set, `progressionSnapshotOf` passes them to the save, which merges them; when unset, every write leaves the
@@ -478,7 +478,7 @@ export interface GameState {
   /** Issue #1080 P2: the weekly ranking rewards already paid for (./save/weeklyRewardsSave.ts). Set at startup when the stored value
    *  reads and carried through every round; CREDIT_WEEKLY_REWARD adds a week's Pitz and its marker. */
   weeklyRewards?: WeeklyRewardsSaveState;
-  /** 進行中のラウンドがボードから選んだ注文なら、その id と条件。それ以外（legacy・最初の誘導注文・練習・メニュー開発・
+  /** 進行中のラウンドがボードから選んだ注文なら、その id と条件。それ以外（最初の誘導注文・練習・メニュー開発・
    *  ランチラッシュ・特別注文・R8 ジャーナルからの完了）は `null`。新しいラウンドごとにリセット。 */
   activeBoardOrder: ActiveBoardOrder | null;
   /** shop の注文（GUIDED・練習以外）1 件の段階係数と条件の精算結果。RESULT が表示する。それ以外は `null`。保存しない。 */
@@ -492,7 +492,7 @@ export interface GameState {
   lastMenuEntries: MenuEntryNotice | null;
   /** B案 Phase 3c (shop model only): the research points this Free Cooking trial earned, once, when its result came out (RESULT
    *  shows "+N" and the balance). Also the per-round guard: while it is set, no further REGISTER_TO_DEX of this round pays again.
-   *  `null` for the legacy model, every guided / practice / Lunch Rush / Dinner round and every fresh round; never saved (the
+   *  `null` for every guided / practice / Lunch Rush / Dinner round and every fresh round; never saved (the
    *  points themselves are `shop.researchPointsEarned`). */
   lastResearchPointGain: ResearchPointGain | null;
   /** Progression 2.0 Phase 3-1 (Issue #192): what REGISTER_TO_DEX's signature match
@@ -513,7 +513,7 @@ export interface GameState {
   researchExclusions: ResearchExclusions;
   /** B案 Phase 1b (Issue #901): the shop model's progression state (../logic/progression/shopProgress.ts), saved under
    *  `shopProgress` only once it differs from the default. Carried through every round transition; nothing in the reducer
-   *  changes it in Phase 1b (the legacy model never reads it). A save without one starts from the default. */
+   *  changes it in Phase 1b. A save without one starts from the default. */
   shop: ShopProgressState;
   /** P3-3a: the display-only result of the Trial Notebook record committed by this round's REGISTER_TO_DEX
    *  (`NEW` / `DUPLICATE` with the stable `#n`), or `null` (not recorded, or no ORIGINAL committed yet). Reset for
@@ -557,7 +557,7 @@ export interface GameState {
 }
 
 export type GameAction =
-  /** 注文ボード（shop のみ）: ボードを用意する（空き枠の補充と詰み防止）。legacy・最初の注文の前は何もしない。 */
+  /** 注文ボード（shop のみ）: ボードを用意する（空き枠の補充と詰み防止）。最初の注文の前は何もしない。 */
   | { type: "OPEN_ORDER_BOARD" }
   /** 注文ボード（shop のみ）: 並んでいる注文を 1 件選んで調理を始める（いま作れるときだけ。PREPARE へ直行）。 */
   | { type: "TAKE_BOARD_ORDER"; orderId: string; now?: number }
@@ -684,7 +684,7 @@ export type GameAction =
   // from the DOM; a stale or unknown id falls back to the automatic target.
   | { type: "SHOW_HINT"; pinnedRecipeId?: string }
   // B案 Phase 3d (shop model only): buys one research point hint item for `recipeId` (../logic/progression/shopHints.ts).
-  // `expectedPrice` is the price the board showed (a double tap or a stale board is refused). Legacy: a no-op.
+  // `expectedPrice` is the price the board showed (a double tap or a stale board is refused).
   | { type: "PURCHASE_SHOP_HINT"; recipeId: string; kind: ShopHintItemKind; expectedPrice: number }
   | { type: "CLOSE_HINT" }
   // Phase 3C-4 (Lunch Rush): both below reuse this same round machinery (an ORDER phase with
@@ -938,7 +938,7 @@ function nextOrderState(
 }
 
 /** Recipe ids a guided round may start for right now (the menu ∩ cookable), in RECIPES order. B案 Phase 2a: the menu comes
- *  from the progression model (legacy: DISCOVERED, the same list as before; shop: the shop menu -- the FREE service orders
+ *  from the progression model (the shop menu -- the FREE service orders
  *  are the shop model's service orders). */
 function guidedRecipeIds(carry: Pick<ProgressionCarry, "dex" | "ownedIngredientIds" | "inventory" | "shop">): RecipeId[] {
   return activeProgressionModel()
@@ -946,7 +946,7 @@ function guidedRecipeIds(carry: Pick<ProgressionCarry, "dex" | "ownedIngredientI
     .filter((id) => canStartGuidedRound(id, carry)) as RecipeId[];
 }
 
-/** 注文ボードの文脈（shop model only; `null` for the legacy model or an incomplete table). */
+/** 注文ボードの文脈（`null` until the first order is served). */
 function orderBoardContextOf(
   inputs: Pick<
     GameState,
@@ -984,7 +984,7 @@ function nextMissionOrderState(
   const pool = cookableOnly ? cookable : missionOrderRecipeIds(state, missionSoldOutRecipeIds);
   // Discovery 2.0 (OD-DISC-5): both pools are discovered-only already, so the discovered filter
   // inside `pickMissionOrder` is the unchanged Issue #200 backstop.
-  // B案 Phase 2a: the backstop reads the menu (legacy: the discovered list, as before).
+  // B案 Phase 2a: the backstop reads the menu.
   const order = pickMissionOrder(pool, [...activeProgressionModel().menuRecipeIds(state)], state.recipe.id);
   if (!order) return null;
   return buildOrderState(
@@ -1908,7 +1908,7 @@ function baseGameReducer(state: GameState, action: GameAction, registrationModel
       // a guided round only ever re-registers an already-discovered recipe. A guided round whose
       // recipe is undiscovered (unreachable behind SELECT_RECIPE/BEGIN_PREPARE/RETRY, kept as the
       // last backstop) writes nothing for that id -- only the matcher below may discover it.
-      // B案 Phase 2a: "already discovered" is "on the menu" (legacy: the same `isDiscovered`). The shop model's first menu
+      // B案 Phase 2a: "already discovered" is "on the menu". The shop model's first menu
       // (margherita, Q2) is on the menu before the Dex has it, so its first served order registers it.
       const guidedIdOnly = !state.freeCook && !progression.isOnMenu(state.recipe.id, state);
       const selectedRegistration = guidedIdOnly
@@ -1955,7 +1955,7 @@ function baseGameReducer(state: GameState, action: GameAction, registrationModel
       // applied. EP4 is retired: nothing is granted, `ownedIngredientIds`/`inventory`/
       // `starterGrantClaimedRecipeIds` are carried through untouched, and a newly unlocked
       // material starts at stock 0 (OD-REC04-2) until its first pack is bought.
-      // B案 Phase 1a (#901): via the progression port (legacy = `resolveShopEntitlement`, same output).
+      // B案 Phase 1a (#901): via the progression port (the shop model's entitlement).
       // B案 Phase 2a: the rewards read the evaluation only through the adapter (Scoring 3.0 / #176 changes only the adapter).
       const quality = serviceQualityOf(state.score, state.cutState.evaluation);
       // B案 Phase 2a (shop model only): a served order earns reputation by its stars, a menu development (first discovery) the
@@ -2077,7 +2077,7 @@ function baseGameReducer(state: GameState, action: GameAction, registrationModel
           ? replaceServedOrder(state.orderBoard, servedBoardOrderId, boardCtx)
           : state.orderBoard;
       // M2-2 (M2 design §4.3, M-9): a normal order served -- a board order, the first guided order, or one the R8 journal completed
-      // (it runs this same case) -- records its recipe. Practice, Lunch Rush, menu development and the legacy model are not
+      // (it runs this same case) -- records its recipe. Practice, Lunch Rush, menu development are not
       // `serviceOrder`; a FAILED pizza never gets here; the unreachable off-menu backstop (`guidedIdOnly`, no reputation) is left
       // out too. Never read from the Dex `timesMade` (I-5).
       const shopGrowth =
@@ -2216,7 +2216,7 @@ function baseGameReducer(state: GameState, action: GameAction, registrationModel
       // itself (REGISTER_TO_DEX above) is untouched scope, not an oversight.
       // Discovery 2.0: Lunch Rush never discovers -- only an already-discovered recipe is
       // re-registered (its pool is discovered-only; this is the reducer backstop).
-      // B案 Phase 2a: "on the menu" (legacy: the same `isDiscovered`).
+      // B案 Phase 2a: "on the menu".
       const dex = activeProgressionModel().isOnMenu(state.recipe.id, state)
         ? registerScoreToDex(state.dex, state.recipe.id, state.score).dex
         : state.dex;

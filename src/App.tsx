@@ -1484,7 +1484,7 @@ function App() {
   // Full Game Reset (Issue #89): the reload itself is the reset mechanism (Fresh Audit §13
   // Option B), not a new fresh-state construction here -- clearing the one save key means the
   // very next mount's `useReducer` lazy initializer above (`loadSave()` -> `createDefaultSave()`
-  // -> `resolveShopEntitlement` -> `createInitialGameState`) runs exactly as it does for a genuine
+  // -> `resolveEntitlement` -> `createInitialGameState`) runs exactly as it does for a genuine
   // first launch, and the reload also discards every one of this component's other ~13
   // useState/useReducer hooks (screen, overlay flags, mission state, ...) for free, with no
   // per-field enumeration to keep in sync. `resetSave` (persistence.ts) verifies the key is
