@@ -27,21 +27,23 @@ import { dinnerMenuMembership } from "./dinnerProgression";
 const ALL_IDS = INGREDIENTS.map((i) => i.id);
 const DM_A = getDinnerMission("dm-a")!;
 const DM_B = getDinnerMission("dm-b")!;
+/** A definition with no limits (the shipped ones carry the shop's): the override paths are for such a mission. */
+const UNTIMED = { ...DM_A, timeLimit: { seconds: null }, quality: { minimumStars: null } };
 const DM_A_IDS = ["margherita", "bismarck", "breakfast-pizza", "funghi"];
 const dexOf = (ids: readonly string[]): DexEntry[] =>
   ids.map((recipeId) => ({ recipeId, discovered: true, bestScore: 70, bestStars: 3, timesMade: 1 }));
 
 describe("resolveDinnerDurationMs (OD-DM3-1)", () => {
-  it("production (no override search) has no duration while the time limit is untuned", () => {
-    expect(resolveDinnerDurationMs(DM_A, "")).toBeNull();
-    expect(resolveDinnerDurationMs(DM_A, "?missionDuration=30")).toBeNull();
+  it("production (no override search) has no duration while the mission has no time limit", () => {
+    expect(resolveDinnerDurationMs(UNTIMED, "")).toBeNull();
+    expect(resolveDinnerDurationMs(UNTIMED, "?missionDuration=30")).toBeNull();
   });
 
   it("DEV / Preview may inject ?dinnerDuration=<seconds>", () => {
-    expect(resolveDinnerDurationMs(DM_A, "?dinnerDuration=300")).toBe(300_000);
+    expect(resolveDinnerDurationMs(UNTIMED, "?dinnerDuration=300")).toBe(300_000);
     // 0.0001 s rounds to 0 ms and 1e306 s overflows to Infinity ms: neither may enable START.
     for (const bad of ["?dinnerDuration=0", "?dinnerDuration=-5", "?dinnerDuration=abc", "?dinnerDuration=", "?dinnerDuration=0.0001", "?dinnerDuration=1e306"]) {
-      expect(resolveDinnerDurationMs(DM_A, bad), bad).toBeNull();
+      expect(resolveDinnerDurationMs(UNTIMED, bad), bad).toBeNull();
     }
   });
 
@@ -187,17 +189,17 @@ describe("dinnerReadiness", () => {
 });
 
 describe("resolveDinnerMinimumStars (OD-R2: S is DM-5's, injected until then)", () => {
-  it("production (preview not allowed) has no S while every mission is untuned", () => {
-    expect(resolveDinnerMinimumStars(DM_A, "", false)).toBeNull();
-    expect(resolveDinnerMinimumStars(DM_A, "?dinnerMinStars=2", false)).toBeNull();
+  it("production (preview not allowed) has no S while the mission has none", () => {
+    expect(resolveDinnerMinimumStars(UNTIMED, "", false)).toBeNull();
+    expect(resolveDinnerMinimumStars(UNTIMED, "?dinnerMinStars=2", false)).toBeNull();
   });
 
   it("DEV / Preview: the explicit placeholder, or a valid ?dinnerMinStars override", () => {
-    expect(resolveDinnerMinimumStars(DM_A, "", true)).toBe(DINNER_PREVIEW_MINIMUM_STARS_PLACEHOLDER);
-    expect(resolveDinnerMinimumStars(DM_A, "?dinnerMinStars=5", true)).toBe(5);
-    expect(resolveDinnerMinimumStars(DM_A, "?dinnerMinStars=1", true)).toBe(1);
+    expect(resolveDinnerMinimumStars(UNTIMED, "", true)).toBe(DINNER_PREVIEW_MINIMUM_STARS_PLACEHOLDER);
+    expect(resolveDinnerMinimumStars(UNTIMED, "?dinnerMinStars=5", true)).toBe(5);
+    expect(resolveDinnerMinimumStars(UNTIMED, "?dinnerMinStars=1", true)).toBe(1);
     for (const bad of ["0", "6", "2.5", "abc", ""]) {
-      expect(resolveDinnerMinimumStars(DM_A, `?dinnerMinStars=${bad}`, true), bad).toBeNull();
+      expect(resolveDinnerMinimumStars(UNTIMED, `?dinnerMinStars=${bad}`, true), bad).toBeNull();
     }
   });
 
