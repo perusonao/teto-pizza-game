@@ -2,7 +2,7 @@
  * The single switch for RESULT-based identification (Anti-Oracle Contract 2.1; originally added for #356, and reused
  * as Contract 2.1's flag, OD-RB-16).
  *
- * The same shape as the Hint 5.0 flag (./hint5Flag.ts) but without a new Preview module: a Production build
+ * The same shape as the Hint 5.0 flag (removed in Phase 5 PR-3) but without a new Preview module: a Production build
  * (`import.meta.env.DEV` and `VITE_PREVIEW_MODE` both absent) follows `RESEARCH_IDENTIFY_PRODUCTION_DEFAULT` (ON) and has no opt-out; dev / Preview builds are ON, with a dev-only
  * opt-out (`localStorage["teto.dev.researchIdentify"] = "0"`) so a layout baseline without the feature can be taken.
  * OFF means the existing Production behavior: no RESULT membership rows, no `ing:` facts from an attempt and no

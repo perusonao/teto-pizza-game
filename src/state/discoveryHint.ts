@@ -1,36 +1,17 @@
 /**
- * Discovery Hint 2.0 (Issue #229, slice 229-B): the hint progress behind the Free Cooking
- * 「ヒント」 sheet, and the view the sheet renders. Pure; the reducer owns the state.
+ * The hint target / session logic behind the Free Cooking 「ヒント」 sheet, and the view the sheet renders. Pure; the reducer
+ * owns the state.
  *
- * Discovery Hint Economy 1.0 (Issue #232, HE-2): from Dex 1 on, what the sheet shows comes from
- * the persisted purchase ledger (`discoveryHintPurchases`, recipe x level), not from the session:
- * every level bought for the target is shown, the next one is offered at its price
- * (`../logic/discovery/hintPurchase.ts`), and `unlockNextHint` is the one way to get it.
+ * Phase 5 PR-3 (K7): Pitz no longer buys a hint (Hint 2.0 levels, Hint 3.0 selectable facts, Hint 4.0 deduction and the
+ * Hint 5.0 ladder were removed). The sheet's view is only `TARGET` (the research point hint board of the session target,
+ * rendered from `./shopHintState.ts`), `CHOOSE_RESEARCH` or an empty kind. The old ledgers (`discoveryHintPurchases`,
+ * `discoveryHintFacts`) are still read and kept: they feed the shop's hint board as already-revealed hints.
  *
- * - `HintSession` lives on `GameState` only (target, Dex pin, and the Dex-0 reveal index). It is
- *   never written to the save; the purchases are.
- * - It is carried across Free Cooking retries (ProgressionCarry) so one discovery search keeps
- *   its target. `resolveHintSession` re-checks it every time the sheet opens: the target stays
- *   only while `selectHintTarget` still returns it (sticky once H1+ was revealed or bought, or
- *   pinned from the Dex, and only while DISCOVERABLE); any other target starts again at H0.
- *   HE-UI-4: with no session target, a DISCOVERABLE recipe with purchased levels is preferred
- *   (so a reload keeps it); once it is no longer DISCOVERABLE, a lone candidate is the target and
- *   with 2+ candidates none is (PR-4b-A D-1: `OPEN_POOL`, no arbitrary pick).
- * - Dex 0 + Margherita (OD-HE-5): the onboarding is free. The reveal stays session-only, and the
- *   pre-first-discovery escalation (`preDiscoveryFreeCookAttempts`) still counts: the sheet shows
- *   the larger of that automatic step and the manually revealed one (Fresh Audit §6 F-1/F-2).
- *
- * Discovery Hint 3.0 (Issue #238, H3-3): every target except that onboarding now uses the Selectable
- * Hint (`SELECTABLE` view, `purchaseSelectableHintFact`). The H3-1 pure authority prices and resolves
- * each purchase; H3-2's `selectableHintSavedState` supplies its input from both ledgers. A purchase
- * adds facts to `discoveryHintFacts` and never advances the legacy `discoveryHintPurchases`, which
- * stays the read-only source of `LegacyHintProgress` and `grandfatheredSteps`. Economy 1.0 levels
- * are no longer sold (`unlockNextHint` only runs for the onboarding, see the reducer).
- *
- * Discovery Hint 5.0 (Issue #292, H5-2): behind `HINT5_LADDER_ENABLED` (off in every build), one
- * ladder rung is bought through the H5-1 pure authority (`requestHint5RungFact`), and the ladder's
- * view model is `hint5SheetView`. With the flag on, the 材料 / 構成 / 特徴 purchases are refused
- * (see the reducer). The Dex-0 Margherita onboarding keeps its free Hint 2.0 reveal.
+ * - `HintSession` lives on `GameState` only (target, Dex pin, and the Dex-0 reveal index). It is never written to the save.
+ * - It is carried across Free Cooking retries (ProgressionCarry) so one discovery search keeps its target.
+ *   `resolveHintSession` re-checks it every time the sheet opens: the target stays only while `selectHintTarget` still
+ *   returns it (sticky once H1+ was revealed or bought, or pinned from the Dex, and only while DISCOVERABLE); any other
+ *   target starts again at H0. With 2+ candidates and no Research Target none is picked (`OPEN_POOL` / `CHOOSE_RESEARCH`).
  */
 import { getRecipe, type RecipeId } from "../data/recipes";
 import { purchasedHintLevel, type DiscoveryHintPurchases } from "../logic/discovery/hintPurchase";
