@@ -13,6 +13,8 @@ import { SAUSAGE_GLYPH_DIAMETER_RATIO, SAUSAGE_ROTATION_RANGE_DEGREES } from "./
 import { CORN_GLYPH_DIAMETER_RATIO } from "./placedVisuals/cornKernelsData";
 import { ONION_GLYPH_DIAMETER_RATIO, ONION_ROTATION_RANGE_DEGREES } from "./placedVisuals/onionSlicesData";
 import { GARLIC_GLYPH_DIAMETER_RATIO, garlicPlacementRotation } from "./placedVisuals/garlicSlicesData";
+import { GORGONZOLA_GLYPH_DIAMETER_RATIO, gorgonzolaPlacementRotation } from "./placedVisuals/gorgonzolaChunksData";
+import { FONTINA_GLYPH_DIAMETER_RATIO, fontinaPlacementRotation } from "./placedVisuals/fontinaMeltsData";
 import { HAM_GLYPH_DIAMETER_RATIO } from "./placedVisuals/hamSlicesData";
 import { MUSHROOM_GLYPH_DIAMETER_RATIO } from "./placedVisuals/mushroomSlicesData";
 import { OREGANO_GLYPH_DIAMETER_RATIO } from "./placedVisuals/oreganoScatterData";
@@ -72,28 +74,36 @@ export function renderPizzaVisualPieces({
   return pieceGroups.flatMap((group) => {
     const ingredient = getIngredient(group.ingredientId);
     if (!ingredient) return [];
+    const doughScaledCheeseStyle: CSSProperties | undefined =
+      ingredient.id === "gorgonzola" || ingredient.id === "fontina"
+        ? { width: "100%", height: "auto", aspectRatio: "1 / 1" }
+        : undefined;
     return group.positions.map((position, index) => {
       const rotationDeg =
         ingredient.id === "garlic"
           ? garlicPlacementRotation(position.x, position.y)
           : ingredient.id === "rosemary"
             ? rosemaryPlacementRotation(position.x, position.y)
-            : stablePieceRotation(
-                group.ingredientId, position.x, position.y,
-                ingredient.id === "onion"
-                  ? ONION_ROTATION_RANGE_DEGREES
-                  : ingredient.id === "anchovy"
-                    ? ANCHOVY_ROTATION_RANGE_DEGREES
-                    : ingredient.id === "bacon"
-                      ? BACON_ROTATION_RANGE_DEGREES
-                      : ingredient.id === "cherry-tomato"
-                        ? CHERRY_TOMATO_ROTATION_RANGE_DEGREES
-                        : ingredient.id === "tuna"
-                          ? TUNA_ROTATION_RANGE_DEGREES
-                          : ingredient.id === "sausage"
-                            ? SAUSAGE_ROTATION_RANGE_DEGREES
-                            : undefined,
-              );
+            : ingredient.id === "gorgonzola"
+              ? gorgonzolaPlacementRotation(position.x, position.y)
+              : ingredient.id === "fontina"
+                ? fontinaPlacementRotation(position.x, position.y)
+                : stablePieceRotation(
+                    group.ingredientId, position.x, position.y,
+                    ingredient.id === "onion"
+                      ? ONION_ROTATION_RANGE_DEGREES
+                      : ingredient.id === "anchovy"
+                        ? ANCHOVY_ROTATION_RANGE_DEGREES
+                        : ingredient.id === "bacon"
+                          ? BACON_ROTATION_RANGE_DEGREES
+                          : ingredient.id === "cherry-tomato"
+                            ? CHERRY_TOMATO_ROTATION_RANGE_DEGREES
+                            : ingredient.id === "tuna"
+                              ? TUNA_ROTATION_RANGE_DEGREES
+                              : ingredient.id === "sausage"
+                                ? SAUSAGE_ROTATION_RANGE_DEGREES
+                                : undefined,
+                  );
       return (
         <span
           key={`${group.ingredientId}-${index}`}
@@ -105,6 +115,18 @@ export function renderPizzaVisualPieces({
               transform: `translate(-50%, -50%) rotate(${rotationDeg}deg)`,
               "--piece-rank-scale": activeToppingRankScale(group.ingredientId),
               // Reference positions and sizes share the same percentage coordinate system.
+              ...(ingredient.id === "gorgonzola" ? {
+                width: `${GORGONZOLA_GLYPH_DIAMETER_RATIO * 100}%`,
+                "--gorgonzola-glyph-width": "100%",
+                "--piece-scale": 1,
+                "--piece-rank-scale": 1,
+              } : {}),
+              ...(ingredient.id === "fontina" ? {
+                width: `${FONTINA_GLYPH_DIAMETER_RATIO * 100}%`,
+                "--fontina-glyph-width": "100%",
+                "--piece-scale": 1,
+                "--piece-rank-scale": 1,
+              } : {}),
               ...(ingredient.id === "bacon" ? {
                 width: `${BACON_GLYPH_DIAMETER_RATIO * 100}%`,
                 "--bacon-glyph-width": "100%",
@@ -173,7 +195,7 @@ export function renderPizzaVisualPieces({
             } as CSSProperties
           }
         >
-          <IngredientPieceVisual ingredient={ingredient} recipeId={recipeId} surface="placed" />
+          <IngredientPieceVisual ingredient={ingredient} recipeId={recipeId} surface="placed" style={doughScaledCheeseStyle} />
         </span>
       );
     });

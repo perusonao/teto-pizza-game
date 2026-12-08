@@ -95,6 +95,8 @@ import { SAUSAGE_GLYPH_DIAMETER_RATIO, SAUSAGE_ROTATION_RANGE_DEGREES } from "./
 import { CORN_GLYPH_DIAMETER_RATIO } from "./placedVisuals/cornKernelsData";
 import { ONION_GLYPH_DIAMETER_RATIO, ONION_ROTATION_RANGE_DEGREES } from "./placedVisuals/onionSlicesData";
 import { GARLIC_GLYPH_DIAMETER_RATIO, garlicPlacementRotation } from "./placedVisuals/garlicSlicesData";
+import { GORGONZOLA_GLYPH_DIAMETER_RATIO, gorgonzolaPlacementRotation } from "./placedVisuals/gorgonzolaChunksData";
+import { FONTINA_GLYPH_DIAMETER_RATIO, fontinaPlacementRotation } from "./placedVisuals/fontinaMeltsData";
 import { HAM_GLYPH_DIAMETER_RATIO } from "./placedVisuals/hamSlicesData";
 import { MUSHROOM_GLYPH_DIAMETER_RATIO } from "./placedVisuals/mushroomSlicesData";
 import { OREGANO_GLYPH_DIAMETER_RATIO } from "./placedVisuals/oreganoScatterData";
@@ -121,6 +123,8 @@ const DOUGH_SCALED_GLYPHS: ReadonlyMap<string, number> = new Map([
   ["cherry-tomato", CHERRY_TOMATO_GLYPH_DIAMETER_RATIO],
   ["tuna", TUNA_GLYPH_DIAMETER_RATIO],
   ["black-olive", BLACK_OLIVE_GLYPH_DIAMETER_RATIO],
+  ["gorgonzola", GORGONZOLA_GLYPH_DIAMETER_RATIO],
+  ["fontina", FONTINA_GLYPH_DIAMETER_RATIO],
   ["eggplant", 0.2 * (64 / 42.4)], // The larger slice (with outline) spans 42.4 viewBox units.
 ]);
 
@@ -1201,6 +1205,18 @@ export function PizzaStage({
         filter: `brightness(${cheeseFrame.brightness.toFixed(3)}) saturate(${cheeseFrame.saturate.toFixed(3)}) sepia(${cheeseFrame.sepia.toFixed(3)})`,
       } as CSSProperties)
     : undefined;
+  const cheesePieceStyle = (ingredient: Ingredient): CSSProperties | undefined => {
+    const glyphScale = doughScaledGlyph(ingredient.id, resultCompact);
+    if (glyphScale && doughPx > 0) {
+      return {
+        ...cheeseStyle,
+        "--cheese-glyph-size": `${doughPx * glyphScale}px`,
+        "--piece-rank-scale": 1,
+        "--piece-phase-scale": 1,
+      } as CSSProperties;
+    }
+    return cheeseStyle;
+  };
   // Gameplay UX PR-E (Finished Pizza Visual 2.0): a non-cheese topping's own dedicated,
   // continuous roast curve (../logic/bakeVisual.ts's own file comment on `toppingVisualFrame`
   // explains why this replaces reusing `cheeseStyle` for every topping) -- keyed per-ingredient
@@ -1642,6 +1658,12 @@ export function PizzaStage({
               ...(ingredient.id === "garlic" ? {
                 "--garlic-rotation": `${garlicPlacementRotation(t.x, t.y)}deg`,
               } : {}),
+              ...(ingredient.id === "gorgonzola" ? {
+                "--gorgonzola-rotation": `${gorgonzolaPlacementRotation(t.x, t.y)}deg`,
+              } : {}),
+              ...(ingredient.id === "fontina" ? {
+                "--fontina-rotation": `${fontinaPlacementRotation(t.x, t.y)}deg`,
+              } : {}),
               ...(ingredient.id === "sausage" ? {
                 "--sausage-rotation": `${stablePieceRotation(t.ingredientId, t.x, t.y, SAUSAGE_ROTATION_RANGE_DEGREES)}deg`,
               } : {}),
@@ -1679,14 +1701,16 @@ export function PizzaStage({
                     ingredient.id === "anchovy" ||
                     ingredient.id === "cherry-tomato" ||
                     ingredient.id === "tuna" ||
-                    ingredient.id === "rosemary"
+                    ingredient.id === "rosemary" ||
+                    ingredient.id === "gorgonzola" ||
+                    ingredient.id === "fontina"
                       ? bakeHeat
                       : undefined
                   }
                   className={preparedLook?.className ?? searLook?.className}
                   style={
                     ingredient.category === "cheese"
-                      ? cheeseStyle
+                      ? cheesePieceStyle(ingredient)
                       : preparedLook
                         ? { ...toppingPieceStyle(ingredient), ...preparedLook.style }
                         : searLook
