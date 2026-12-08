@@ -116,7 +116,6 @@ test.describe("Issue #941: whole-pizza bulk sear controls & visible stages", () 
 
 test.describe("Issue #941: Discovery identity mismatch & cooking-method feedback", () => {
   test("unseared salsiccia in Free Cooking becomes ORIGINAL with cooking-method clue; seared discovers salsiccia", async ({ page }) => {
-    test.setTimeout(120_000); // the shop model's Dough 2.0 flow is slower on a loaded WebKit shard (30s default timed out)
     const save = {
       ...base(SALSICCIA_OWNED),
       dex: [{ recipeId: "margherita", discovered: true, bestScore: 85, bestStars: 4, timesMade: 1 }],
@@ -156,7 +155,7 @@ test.describe("Issue #941: Discovery identity mismatch & cooking-method feedback
 
 test.describe("Issue #941: Guided salsiccia completion gate & target window", () => {
   test("Guided salsiccia shows target window band; unseared fails UNDERSEARED, charred fails OVERSEARED, golden passes", async ({ page }) => {
-    test.setTimeout(120_000);
+    test.setTimeout(60_000);
 
     const startGuidedSalsiccia = async () => {
       await startSalsicciaUnlocked(page);
