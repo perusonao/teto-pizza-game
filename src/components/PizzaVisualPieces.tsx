@@ -17,6 +17,7 @@ import { HAM_GLYPH_DIAMETER_RATIO } from "./placedVisuals/hamSlicesData";
 import { MUSHROOM_GLYPH_DIAMETER_RATIO } from "./placedVisuals/mushroomSlicesData";
 import { OREGANO_GLYPH_DIAMETER_RATIO } from "./placedVisuals/oreganoScatterData";
 import { PEPPERONI_GLYPH_DIAMETER_RATIO } from "./placedVisuals/pepperoniSlicesData";
+import { ROSEMARY_GLYPH_DIAMETER_RATIO, rosemaryPlacementRotation } from "./placedVisuals/rosemaryScatterData";
 
 export interface PizzaVisualPieceGroup {
   ingredientId: string;
@@ -75,22 +76,24 @@ export function renderPizzaVisualPieces({
       const rotationDeg =
         ingredient.id === "garlic"
           ? garlicPlacementRotation(position.x, position.y)
-          : stablePieceRotation(
-              group.ingredientId, position.x, position.y,
-              ingredient.id === "onion"
-                ? ONION_ROTATION_RANGE_DEGREES
-                : ingredient.id === "anchovy"
-                  ? ANCHOVY_ROTATION_RANGE_DEGREES
-                  : ingredient.id === "bacon"
-                    ? BACON_ROTATION_RANGE_DEGREES
-                    : ingredient.id === "cherry-tomato"
-                      ? CHERRY_TOMATO_ROTATION_RANGE_DEGREES
-                      : ingredient.id === "tuna"
-                        ? TUNA_ROTATION_RANGE_DEGREES
-                        : ingredient.id === "sausage"
-                          ? SAUSAGE_ROTATION_RANGE_DEGREES
-                          : undefined,
-            );
+          : ingredient.id === "rosemary"
+            ? rosemaryPlacementRotation(position.x, position.y)
+            : stablePieceRotation(
+                group.ingredientId, position.x, position.y,
+                ingredient.id === "onion"
+                  ? ONION_ROTATION_RANGE_DEGREES
+                  : ingredient.id === "anchovy"
+                    ? ANCHOVY_ROTATION_RANGE_DEGREES
+                    : ingredient.id === "bacon"
+                      ? BACON_ROTATION_RANGE_DEGREES
+                      : ingredient.id === "cherry-tomato"
+                        ? CHERRY_TOMATO_ROTATION_RANGE_DEGREES
+                        : ingredient.id === "tuna"
+                          ? TUNA_ROTATION_RANGE_DEGREES
+                          : ingredient.id === "sausage"
+                            ? SAUSAGE_ROTATION_RANGE_DEGREES
+                            : undefined,
+              );
       return (
         <span
           key={`${group.ingredientId}-${index}`}
@@ -129,6 +132,10 @@ export function renderPizzaVisualPieces({
               ...(ingredient.id === "oregano" ? {
                 width: `${OREGANO_GLYPH_DIAMETER_RATIO * 100}%`,
                 "--oregano-glyph-width": "100%",
+              } : {}),
+              ...(ingredient.id === "rosemary" ? {
+                width: `${ROSEMARY_GLYPH_DIAMETER_RATIO * 100}%`,
+                "--rosemary-glyph-width": "100%",
               } : {}),
               ...(ingredient.id === "ham" ? {
                 width: `${HAM_GLYPH_DIAMETER_RATIO * 100}%`,
