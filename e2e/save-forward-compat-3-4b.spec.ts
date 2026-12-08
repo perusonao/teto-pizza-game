@@ -59,7 +59,9 @@ test("a save carrying future recipe/ingredient data loads unchanged and survives
     productionReputationTable(),
     activeShopCatalog(),
   ).unlockedForShopIngredientIds;
-  expect(written.unlockedForShopIngredientIds).toEqual(entitled);
+  // Same ids (no duplicates, nothing missing, nothing extra); the app appends the carried future entry after the entitled ones, so order is not part of the contract.
+  expect(new Set(written.unlockedForShopIngredientIds).size).toBe(written.unlockedForShopIngredientIds.length);
+  expect([...written.unlockedForShopIngredientIds].sort()).toEqual([...entitled].sort());
   expect(entitled).toEqual(expect.arrayContaining(["egg", "calabresa"]));
   // Nothing was granted: the retired EP4 ledger is carried through as it was.
   expect(written.starterGrantClaimedRecipeIds).toEqual(["future-unknown-recipe"]);
@@ -78,5 +80,5 @@ test("a save carrying future recipe/ingredient data loads unchanged and survives
   expect(reloaded.ownedIngredientIds).toContain("calabresa");
   expect(reloaded.inventory).toMatchObject({ calabresa: 10 });
   expect(reloaded.futureLedger).toEqual(FUTURE_SAVE.futureLedger);
-  expect(reloaded.unlockedForShopIngredientIds).toEqual(entitled);
+  expect(reloaded.unlockedForShopIngredientIds).toEqual(written.unlockedForShopIngredientIds);
 });

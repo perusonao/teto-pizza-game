@@ -148,11 +148,12 @@ test.describe("Dinner Mission DM-3R-2", () => {
     await expect(result(page)).toHaveAttribute("data-category", "NON_TARGET");
     await expect(result(page)).toContainText("マリナーラができた！");
     await nextDinnerPizza(page);
-    // OD-R6 / OD-R4: the undiscovered identity never reaches the DOM -- not while baking or
-    // cutting (its window and CUT step are used, its name is not), not in the result.
+    // OD-R6 / OD-R4: the undiscovered identity never reaches the DOM -- not while baking, not in the result.
+    // Shop model: a recipe that is not on the player's menu is anonymous (generic window, no CUT step).
     await cookDinnerPizza(page, "hawaiian", {
+      noCut: true,
       onStep: async (step) => {
-        if (step === "bake" || step === "cut") {
+        if (step === "bake") {
           await expectNoUndiscoveredIdentity(page, [...DM_A, "marinara"], `Dinner ${step} of an undiscovered recipe`);
         }
       },
