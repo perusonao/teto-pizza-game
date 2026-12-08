@@ -162,12 +162,12 @@ test.describe("__LABEL__ (train __TRAIN__, played end to end)", () => {
       // 2. Dex -> Research entry (names only the cohort key; no undiscovered identity anywhere).
       await page.getByRole("button", { name: /ピザ図鑑/ }).click();
       await page.waitForSelector(".dex-overlay");
-      await expect(page.locator(".dex-overlay__research")).toContainText(new RegExp(`？？？ピザ（${plan.cohortKey}）`));
+      await expect(page.locator(".dex-overlay__research")).toContainText(new RegExp(`？？？ピザ(?: [A-Z])?（${plan.cohortKey}）`));
       await expectNoUndiscoveredIdentity(page, discovered, "Dex Research Entry");
       await noOverflow(page, "Dex Research Entry");
       await capture(page, `${plan.tag}-research-entry`, project);
       await hold(page, 2000);
-      await page.locator(".dex-overlay__research").getByRole("button", { name: new RegExp(`^？？？ピザ（${plan.cohortKey}）を研究する$`) }).click();
+      await page.locator(".dex-overlay__research").getByRole("button", { name: new RegExp(`^？？？ピザ(?: [A-Z])?（${plan.cohortKey}）を研究する$`) }).click();
       await expectResearchLead(page, "？？？ピザ");
       await expectNoUndiscoveredIdentity(page, discovered, "Research PREPARE");
 
