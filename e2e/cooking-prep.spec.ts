@@ -35,41 +35,9 @@ async function toTopping(page: Page, query: string, variant: "round" | "oval" | 
   await expect(page.getByTestId("prepare-dock")).toBeVisible();
 }
 
-/** The square tray's two-step dough (same drive as e2e/pan-switch-f4b.spec.ts). */
+/** The square tray's dough: Dough Shaping 2.0's press / spread (the shop model's only dough step). */
 async function finishSquareDough(page: Page) {
-  const layer = page.getByTestId("square-dough-layer");
-  const attr = async (name: string) => (await layer.getAttribute(name)) ?? "";
-  const at = async (x: number, y: number) => {
-    const b = (await layer.boundingBox())!;
-    return { x: b.x + (b.width * x) / 100, y: b.y + (b.height * y) / 100 };
-  };
-  const drag = async (pts: [number, number][]) => {
-    const f = await at(...pts[0]);
-    await page.mouse.move(f.x, f.y);
-    await page.mouse.down();
-    for (const pt of pts.slice(1)) {
-      const q = await at(...pt);
-      await page.mouse.move(q.x, q.y, { steps: 6 });
-    }
-    await page.mouse.up();
-  };
-  const rows = [14, 26, 38, 50, 62, 74, 86];
-  for (let i = 0; i < rows.length; i += 1) await drag(i % 2 === 0 ? [[10, rows[i]], [50, rows[i]], [90, rows[i]]] : [[90, rows[i]], [50, rows[i]], [10, rows[i]]]);
-  for (const [x, y] of [[10, 10], [90, 10], [90, 90], [10, 90]]) await drag([[50, 50], [x, y]]);
-  for (let k = 0; k < 8 && (await attr("data-step")) !== "2"; k += 1) await drag([[12, 12 + k * 10], [88, 12 + k * 10]]);
-  for (let k = 0; k < 60 && (await attr("data-complete")) !== "true"; k += 1) {
-    const idx = await layer.evaluate((el) => {
-      const v = (el.getAttribute("data-thickness") ?? "").split(",").map(Number);
-      let best = 0;
-      for (let i = 1; i < v.length; i += 1) if (v[i] > v[best]) best = i;
-      return best;
-    });
-    const q = await at(((idx % 16) + 0.5) * (100 / 16), (Math.floor(idx / 16) + 0.5) * (100 / 16));
-    await page.mouse.move(q.x, q.y);
-    await page.mouse.down();
-    await page.waitForTimeout(k % 3 === 0 ? 700 : 30);
-    await page.mouse.up();
-  }
+  await completeDoughStep(page);
 }
 
 async function select(page: Page, label: string) {
@@ -152,7 +120,9 @@ test.describe("Cooking Prep: HV entry (?cookPrepHv=1)", () => {
     await page.waitForSelector(".app-frame");
     await expect(page.locator("html")).not.toHaveAttribute("data-cook-prep-hv", /.*/);
     await expect(pill(page)).toHaveCount(0);
-    expect(await page.evaluate((k) => localStorage.getItem(k), SAVE_KEY)).toBe(REAL);
+    // Shop model: a normal load syncs the shop entitlement, which is a first write; the unreadable value is quarantined byte for byte, never lost.
+    const quarantined = await page.evaluate((k) => localStorage.getItem(`${k}.quarantine-v1.first`), SAVE_KEY);
+    expect(JSON.parse(quarantined!).raw).toBe(REAL);
   });
 });
 

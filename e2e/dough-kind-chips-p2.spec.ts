@@ -159,7 +159,8 @@ test.describe("P2 dough-kind chips", () => {
     await expect(page.getByRole("button", { name: /トマトソース/ })).toBeVisible();
 
     await open(page, "?doughSwitch=open", { dex: [{ recipeId: "margherita", discovered: true, bestScore: 60, bestStars: 1, timesMade: 1 }] });
-    await page.getByRole("button", { name: /ピザを作る/ }).click();
+    await page.getByRole("button", { name: /ピザ図鑑を開く/ }).click();
+    await page.getByRole("button", { name: /メニューから選んで練習する/ }).click();
     await page.getByRole("button", { name: /マルゲリータ、/ }).click();
     await page.getByRole("button", { name: /このピザを作る/ }).click();
     await page.waitForSelector(".pizza-stage");

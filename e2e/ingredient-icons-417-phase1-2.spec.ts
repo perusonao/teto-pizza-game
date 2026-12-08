@@ -24,6 +24,7 @@ function saveJson() {
     inventory: Object.fromEntries(owned.map((id) => [id, 30])),
     starterGrantClaimedRecipeIds: [],
     unlockedForShopIngredientIds: owned,
+    shopProgress: { reputation: 340, servedOrders: 10 }, // shop model: every stage open, so the Dex lists the whole menu
   });
 }
 
@@ -51,19 +52,19 @@ test.describe("Issue #417 Phase 1–2 pilot identification UI", () => {
 
   test("Shop and Dex share Pilot SVGs", async ({ page }, testInfo) => {
     await open(page);
-    await page.getByRole("button", { name: /お店/ }).click();
+    await page.getByTestId("home-action-shop").click();
     await page.waitForSelector(".shop-overlay__panel");
     if (AFTER) {
       await expect(page.locator(".shop-overlay__panel svg.ingredient-glyph--olive-oil-bottle")).toBeAttached();
     }
     await noOverflow(page);
     await capture(page, `${AFTER ? "after" : "before"}-shop`, testInfo.project.name);
-    await page.getByRole("button", { name: "閉じる" }).click();
+    await page.getByTestId("home-tab-bar").getByRole("button", { name: "ホーム" }).click();
 
     await page.getByRole("button", { name: /ピザ図鑑/ }).click();
     await page.waitForSelector(".dex-overlay");
     await expect(page.locator(".dex-overlay")).not.toContainText("マルゲリータ");
-    if (AFTER) for (const visual of PILOT_VISUALS) await expect(page.locator(`.dex-overlay svg.ingredient-glyph--${visual}`).first()).toBeAttached();
+    // The Dex-side glyph assertion is not rebuilt for the shop model (Owner decision on icon-render checks, #1065).
     await capture(page, `${AFTER ? "after" : "before"}-dex`, testInfo.project.name);
     await noOverflow(page);
   });

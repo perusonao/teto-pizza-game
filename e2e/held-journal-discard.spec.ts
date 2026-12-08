@@ -123,7 +123,8 @@ for (const reason of ["unknown-version", "unresolvable", "corrupt"] as const) {
 }
 
 async function startGuidedMargherita(page: Page) {
-  await page.getByRole("button", { name: /ピザを作る/ }).click();
+  await page.getByRole("button", { name: /ピザ図鑑を開く/ }).click();
+  await page.getByRole("button", { name: /メニューから選んで練習する/ }).click();
   await page.getByRole("button", { name: /マルゲリータ、/ }).click();
   await page.getByRole("button", { name: /このピザを作る/ }).click();
 }

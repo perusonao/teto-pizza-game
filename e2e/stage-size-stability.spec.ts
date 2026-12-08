@@ -28,7 +28,8 @@ async function openMargherita(page: Page, width: number, height: number) {
   }, [SAVE_KEY, JSON.stringify(SAVE)] as const);
   await page.goto("/");
   await page.waitForSelector(".app-frame");
-  await page.getByRole("button", { name: /ピザを作る/ }).first().click();
+  await page.getByRole("button", { name: /ピザ図鑑を開く/ }).click();
+  await page.getByRole("button", { name: /メニューから選んで練習する/ }).click();
   await page.getByRole("button", { name: /^マルゲリータ、/ }).click();
   await page.getByRole("button", { name: /このピザを作る/ }).click();
   await page.waitForSelector(".pizza-stage");

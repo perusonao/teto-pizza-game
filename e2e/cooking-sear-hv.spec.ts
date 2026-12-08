@@ -176,6 +176,8 @@ test.describe("Cooking Sear HV entry (?cookSearHv=1)", () => {
     await page.waitForSelector(".app-frame");
     await expect(page.locator("html")).not.toHaveAttribute("data-cook-sear-hv", /.*/);
     await expect(pill(page)).toHaveCount(0);
-    expect(await page.evaluate((k) => localStorage.getItem(k), SAVE_KEY)).toBe(REAL);
+    // Shop model: a normal load syncs the shop entitlement, which is a first write; the unreadable value is quarantined byte for byte, never lost.
+    const quarantined = await page.evaluate((k) => localStorage.getItem(`${k}.quarantine-v1.first`), SAVE_KEY);
+    expect(JSON.parse(quarantined!).raw).toBe(REAL);
   });
 });

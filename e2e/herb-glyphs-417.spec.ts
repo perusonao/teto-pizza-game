@@ -36,6 +36,7 @@ const saveJson = (discovered: readonly string[], owned: readonly string[]) =>
     inventory: Object.fromEntries(owned.map((m) => [m, 30])),
     starterGrantClaimedRecipeIds: [],
     unlockedForShopIngredientIds: [...owned],
+    shopProgress: { reputation: 340, servedOrders: 10 }, // shop model: every stage open
   });
 
 if (process.env.HV_VIDEO) test.use({ video: { mode: "on", size: { width: 390, height: 844 } } });
@@ -69,7 +70,8 @@ test.describe("Issue #417: rosemary / oregano / spinach / artichoke draw their d
     const errors: string[] = [];
     page.on("pageerror", (e) => errors.push(String(e)));
     await open(page, saveJson(ALL_IDS, materialsUpTo(HERB_STEP)));
-    await page.getByRole("button", { name: /ピザを作る/ }).click();
+    await page.getByRole("button", { name: /ピザ図鑑を開く/ }).click();
+    await page.getByRole("button", { name: /メニューから選んで練習する/ }).click();
     await page.waitForSelector(".pizza-thumbnail");
     await capture(page, "01-pizza-select", testInfo.project.name);
     await hold(page, 2500);

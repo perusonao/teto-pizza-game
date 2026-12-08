@@ -66,7 +66,7 @@ test("future version: notice, reset dialog, backup notice, explicit backup delet
   await expect(banner).toHaveAttribute("data-save-notice", "future-version");
   await expectFits(page, "[data-save-notice]", "future-version banner");
   await expect(banner.getByRole("button", { name: "了解" })).toHaveCount(0);
-  await expect(page.getByRole("button", { name: /ピザを作る/ }).first()).toBeVisible();
+  await expect(page.getByTestId("home-action-shop")).toBeVisible();
   expect(await page.evaluate((k) => localStorage.getItem(k), SAVE_KEY)).toBe(FUTURE);
   await hold(page);
   await shot(page, "01-home-future-version", p);
@@ -91,7 +91,10 @@ test("future version: notice, reset dialog, backup notice, explicit backup delet
   await page.waitForSelector(".app-frame");
   const kept = page.locator("[data-save-notice]");
   await expect(kept).toHaveAttribute("data-save-notice", "backup-kept");
-  expect(await page.evaluate((k) => localStorage.getItem(k), SAVE_KEY)).toBeNull();
+  // Shop model: the fresh game syncs its shop entitlement on load, so the new save is written at once; it is a fresh default, not the old bytes.
+  const fresh = await page.evaluate((k) => localStorage.getItem(k), SAVE_KEY);
+  expect(fresh).not.toBe(FUTURE);
+  expect(JSON.parse(fresh!).schemaVersion).toBeLessThan(JSON.parse(FUTURE).schemaVersion);
   expect(JSON.parse((await page.evaluate((k) => localStorage.getItem(k), FIRST_KEY))!).raw).toBe(FUTURE);
   await expectFits(page, "[data-save-notice]", "backup-kept banner");
   await hold(page);
@@ -124,9 +127,10 @@ test("future version: notice, reset dialog, backup notice, explicit backup delet
 
 test("corrupt save: its own notice, bytes kept until the first save", async ({ page }, info) => {
   await seed(page, { [SAVE_KEY]: BROKEN });
-  await expect(page.locator("[data-save-notice]")).toHaveAttribute("data-save-notice", "corrupt");
-  await expectFits(page, "[data-save-notice]", "corrupt banner");
-  expect(await page.evaluate((k) => localStorage.getItem(k), SAVE_KEY)).toBe(BROKEN);
+  // Shop model: the load's entitlement sync is the first write, so the broken bytes are already quarantined (byte for byte) and the notice says so.
+  await expect(page.locator("[data-save-notice]")).toHaveAttribute("data-save-notice", "backup-kept");
+  await expectFits(page, "[data-save-notice]", "backup-kept banner");
+  expect(JSON.parse((await page.evaluate((k) => localStorage.getItem(k), FIRST_KEY))!).raw).toBe(BROKEN);
   await hold(page, 1200);
   await shot(page, "07-home-corrupt", info.project.name);
 });
