@@ -73,6 +73,8 @@ function makeSave(discovered: readonly string[]) {
     inventory: Object.fromEntries(ALL_MATERIALS.map((m) => [m, 99])),
     starterGrantClaimedRecipeIds: [],
     unlockedForShopIngredientIds: ALL_MATERIALS,
+    // Shop model: every stage open, so the guided rounds below (Portuguesa and later) are on the menu.
+    shopProgress: { reputation: 340, grantedMenuRecipeIds: [] },
   };
 }
 
@@ -99,7 +101,7 @@ const SEED_DOCUMENT = "icons/icon-16.png";
  * overwrite the seed (CI run 36221989353). The Dex pill is asserted so a seed that did not load
  * can never pass unnoticed.
  */
-async function openWithSave(page: Page, save: { dex: unknown[] } | null, query = "") {
+async function openWithSave(page: Page, save: { dex: unknown[]; shopProgress?: { reputation: number } } | null, query = "") {
   await page.goto(SEED_DOCUMENT);
   await page.evaluate(
     ([key, value]) => {
@@ -110,7 +112,7 @@ async function openWithSave(page: Page, save: { dex: unknown[] } | null, query =
   );
   await page.goto(`/${query}`);
   await page.waitForSelector(".app-frame");
-  await expectMenuCount(page, save ? save.dex.map((d: { recipeId: string }) => d.recipeId) : [], "seeded save loaded");
+  await expectMenuCount(page, save ? save.dex.map((d: { recipeId: string }) => d.recipeId) : [], "seeded save loaded", save?.shopProgress?.reputation ?? 0);
 }
 
 const bar = (page: Page) => page.locator(".prepare-bake-bar");

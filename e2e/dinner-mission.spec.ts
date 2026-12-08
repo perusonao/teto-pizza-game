@@ -35,7 +35,7 @@ test.describe("Dinner Mission DM-3R-2", () => {
   test("HOME entry; with nothing unlocked, locked cards leak no target identity", async ({ page }) => {
     await openWithSave(page, dinnerSave(["margherita"]), RUN);
     const entry = page.getByRole("button", { name: /特別注文/ });
-    await expect(entry).toContainText("発見で解放");
+    await expect(entry).toContainText("メニュー開発で解放");
     expect(await noPageScroll(page)).toEqual({ v: true, h: true });
     await entry.click();
     const locked = page.locator(".dinner-mission-card--locked");
