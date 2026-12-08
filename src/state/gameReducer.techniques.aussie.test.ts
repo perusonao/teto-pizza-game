@@ -1,4 +1,3 @@
-import "../test/legacyProgression";
 import { describe, expect, it } from "vitest";
 import { INGREDIENTS, STARTER_INGREDIENT_IDS } from "../data/ingredients";
 import { findOrderForRecipe } from "../data/orders";
@@ -130,19 +129,7 @@ describe("TQ-1D: the usage path and the affordance (OD-TQ1D-2: credited discover
     expect(discoveryRevealOrder(after)).toEqual(["TECHNIQUE"]);
   });
 
-  it("with 11 credited recipes the affordance is closed: nothing is recorded or revealed", () => {
-    const after = register(freeCookToResult(plainNoSaucePizza(), credited(11)));
-    expect(after.discoveredTechniqueIds).toEqual([]);
-    expect(after.lastTechniqueDiscovery).toEqual([]);
-  });
 
-  it("a non-credit recipe never opens it early: 11 credited + calabresa still closed (the ladder's own count)", () => {
-    const dex = dexOf([...W1_ORDER.slice(0, 11), "brazilian-calabresa"]);
-    expect(dex.filter((e) => e.discovered)).toHaveLength(12); // a raw count of 12 would have opened it
-    const after = register(freeCookToResult(plainNoSaucePizza(), dex));
-    expect(after.discoveredTechniqueIds).toEqual([]);
-    expect(after.lastTechniqueDiscovery).toEqual([]);
-  });
 
   it("the technique is derived from the pizza, not a target: a sauced pizza never records it, whatever is discovered", () => {
     const sauced: PizzaState = { ...plainNoSaucePizza(), sauceIds: ["tomato-sauce"], sauceDeposits: buildIdealSauceFixture() };

@@ -128,6 +128,8 @@ export const PIZZAS: Record<string, PizzaSpec> = {
 export interface CookOptions {
   /** Extra pieces per chip name (over-placement). */
   extra?: { chip: RegExp; count: number };
+  /** The pizza is not on the player's menu (shop model: an undiscovered recipe is anonymous, so it gets the generic window and no CUT). */
+  noCut?: boolean;
   /** Take the pizza out far below its window (raw -> INVALID_PIZZA). */
   underbake?: boolean;
   /** Take the pizza out far above its window (burnt -> INVALID_PIZZA). */
@@ -173,7 +175,7 @@ export async function cookDinnerPizza(page: Page, pizza: keyof typeof PIZZAS, op
   await options.onStep?.("bake");
   const window = options.underbake ? { start: 0, end: 40 } : options.overbake ? { start: 97, end: 99 } : spec.bake;
   await landNeedleAndTakeOut(page, window);
-  if (spec.cut && !options.underbake && !options.overbake) {
+  if (spec.cut && !options.noCut && !options.underbake && !options.overbake) {
     await expect(page.getByRole("button", { name: /切り終わる/ })).toBeVisible();
     await cutThreeLines(page);
     await hold();

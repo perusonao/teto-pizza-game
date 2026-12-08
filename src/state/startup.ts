@@ -2,7 +2,7 @@
  * The state the page starts from (moved out of App.tsx so the save -> state step, including R8's completion of a baked round, is
  * testable without React). A pure function of the stored save, apart from telling the write gate what this page loaded.
  */
-import { activeProgressionModel, progressionModelFor } from "../logic/progression/progressionModel";
+import { activeProgressionModel } from "../logic/progression/progressionModel";
 import { EMPTY_SHOP_PROGRESS } from "../logic/progression/shopProgress";
 import { initialTechniqueLedger } from "../logic/techniques/runtime";
 import { createInitialGameState, type GameState } from "./gameReducer";
@@ -36,10 +36,7 @@ export function buildStartup(storage?: StorageLike | null): Startup {
   // Phase 1b: the shop state rides along (a save without `shopProgress` starts from the default; legacy does not read it).
   const shop = save.shopProgress ?? EMPTY_SHOP_PROGRESS;
   const activeModel = activeProgressionModel();
-  const entitlementModel = pendingRound.kind === "round" && pendingRound.round.status === "pending"
-    ? progressionModelFor(pendingRound.round.originMode ?? "legacy")
-    : activeModel;
-  const entitlement = entitlementModel.resolveEntitlement({
+  const entitlement = activeModel.resolveEntitlement({
     dex: save.dex,
     ownedIngredientIds: save.ownedIngredientIds,
     unlockedForShopIngredientIds: save.unlockedForShopIngredientIds,
@@ -82,11 +79,6 @@ export function buildStartup(storage?: StorageLike | null): Startup {
   // second initialization builds the same state.
   const completed = settlePendingRound(initial, pendingRound.round);
   if (!completed) return { state: initial, settled: null, held: "unresolvable" };
-  if (entitlementModel !== activeModel) {
-    // The round has finished. Apply this page's load-time entitlement to the progress it produced.
-    const { unlockedForShopIngredientIds } = activeModel.resolveEntitlement(completed.state);
-    return { state: { ...completed.state, unlockedForShopIngredientIds }, settled: completed.settled, held: null };
-  }
   return { state: completed.state, settled: completed.settled, held: null };
 }
 

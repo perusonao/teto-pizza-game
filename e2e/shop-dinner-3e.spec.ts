@@ -3,7 +3,7 @@ import { expect, test, type Page } from "@playwright/test";
 import { RECIPES } from "../src/data/recipes";
 import { cookDinnerPizza, dinnerSave, DM_A, nextDinnerPizza, openDinnerDetail, openWithSave, readSave } from "./support/dinner";
 
-const SHOP = "?progression=shop";
+const SHOP = "";
 const title = /特別注文 1/;
 const result = (page: Page) => page.getByRole("dialog", { name: "特別注文の結果" });
 const launch = (page: Page) => page.getByRole("button", { name: /スタート/ });

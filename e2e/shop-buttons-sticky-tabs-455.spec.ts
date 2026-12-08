@@ -1,4 +1,3 @@
-import { legacyProgressionUrl } from "./support/legacyProgression";
 import { test, expect, type Page } from "@playwright/test";
 
 /**
@@ -33,13 +32,13 @@ function save(pitz: number) {
 async function openApp(page: Page, pitz: number) {
   await page.goto("icons/icon-16.png");
   await page.evaluate(([k, v]) => { localStorage.clear(); localStorage.setItem(k, v); }, [SAVE_KEY, JSON.stringify(save(pitz))] as const);
-  await page.goto(legacyProgressionUrl("/"));
+  await page.goto("/");
   await page.waitForSelector(".app-frame");
 }
 
 async function openShop(page: Page, pitz = 70) {
   await openApp(page, pitz);
-  await page.getByRole("button", { name: /お店/ }).click();
+  await page.getByTestId("home-action-shop").click();
   await page.waitForSelector(".shop-overlay__body");
 }
 
@@ -104,6 +103,7 @@ test.describe("Shop buttons and sticky tabs (#455)", () => {
 
   test("P2-2: the tabs stay pinned and usable while the list scrolls; a tab tap filters the list", async ({ page }) => {
     await openShop(page);
+    const listedAll = await page.locator(".shop-item").count();
     const facts = () =>
       page.evaluate(() => {
         const body = document.querySelector<HTMLElement>(".shop-overlay__body")!;
@@ -139,7 +139,7 @@ test.describe("Shop buttons and sticky tabs (#455)", () => {
     expect(meat.every((t) => t.includes("肉系"))).toBe(true);
     // back to すべて from the pinned row, without scrolling to the top first
     await page.getByRole("group", { name: "材料の大分類" }).getByRole("button", { name: "すべて", exact: true }).click();
-    expect(await page.locator(".shop-item").count()).toBe(18);
+    expect(await page.locator(".shop-item").count()).toBe(listedAll);
   });
 
   test("P2-2: the pinned tabs release before the LOCKED section and never cover its slots", async ({ page }) => {
@@ -165,7 +165,8 @@ test.describe("Shop buttons and sticky tabs (#455)", () => {
 
   test("regression: the Inventory tabs are not sticky and keep their layout", async ({ page }) => {
     await openApp(page, 70);
-    await page.getByRole("button", { name: /材料/ }).first().click();
+    await page.getByTestId("home-action-shop").click();
+    await page.getByRole("button", { name: /持っている材料/ }).click();
     await page.waitForSelector(".inventory-overlay__body");
     const pos = await page.evaluate(() => getComputedStyle(document.querySelector(".inventory-overlay__shelves .shelf-tabs")!).position);
     expect(pos).toBe("static");

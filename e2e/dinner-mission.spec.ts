@@ -1,7 +1,8 @@
 import { expect, test, type Page } from "@playwright/test";
 import { expectNoUndiscoveredIdentity } from "./support/antiSpoiler";
+import { getDinnerRewardTable, SHOP_DINNER_REWARD_TABLE_ID } from "../src/mission/dinner/dinnerReward";
+import { SHOP_DINNER_TIME_LIMIT_SECONDS } from "../src/mission/dinner/dinnerShopBalance";
 import { cookDinnerPizza, DM_A, dinnerSave, nextDinnerPizza, openDinnerDetail, openWithSave, readSave } from "./support/dinner";
-import { LEGACY_PROGRESSION_QUERY } from "./support/legacyProgression";
 
 /**
  * Dinner Mission DM-3 (Issue #242, ported from PR #243) / DM-3R-2 (Issue #250): the playable
@@ -13,7 +14,11 @@ import { LEGACY_PROGRESSION_QUERY } from "./support/legacyProgression";
  * quality gate.
  */
 
-const RUN = `${LEGACY_PROGRESSION_QUERY}&dinnerDuration=900&dinnerMinStars=1`;
+const mmss = (sec: number) => `${String(Math.floor(sec / 60)).padStart(2, "0")}:${String(sec % 60).padStart(2, "0")}`;
+/** The shop Dinner's fixed limit as the HUD shows it right after START (the clock has run for at most a second or two). */
+const LIMIT_CLOCK_NOW = new RegExp(`${mmss(SHOP_DINNER_TIME_LIMIT_SECONDS)}|${mmss(SHOP_DINNER_TIME_LIMIT_SECONDS - 1)}|${mmss(SHOP_DINNER_TIME_LIMIT_SECONDS - 2)}`);
+
+const RUN = `?dinnerDuration=900&dinnerMinStars=1`;
 
 function noPageScroll(page: Page) {
   return page.evaluate(() => ({
@@ -36,7 +41,7 @@ test.describe("Dinner Mission DM-3R-2", () => {
   test("HOME entry; with nothing unlocked, locked cards leak no target identity", async ({ page }) => {
     await openWithSave(page, dinnerSave(["margherita"]), RUN);
     const entry = page.getByRole("button", { name: /特別注文/ });
-    await expect(entry).toContainText("発見で解放");
+    await expect(entry).toContainText("メニュー開発で解放");
     expect(await noPageScroll(page)).toEqual({ v: true, h: true });
     await entry.click();
     const locked = page.locator(".dinner-mission-card--locked");
@@ -54,11 +59,13 @@ test.describe("Dinner Mission DM-3R-2", () => {
     await expect(page.locator(".shop-overlay__balance")).toBeVisible();
   });
 
-  test("OD-DM3-1: without an injected duration START stays disabled (制限時間を調整中)", async ({ page }) => {
-    await openWithSave(page, dinnerSave([...DM_A]), LEGACY_PROGRESSION_QUERY);
+  test("shop model: the Dinner time limit is fixed by the mission, so START is enabled without any injected duration", async ({ page }) => {
+    await openWithSave(page, dinnerSave([...DM_A]), "");
     await openDinnerDetail(page, /特別注文 1/);
-    await expect(page.locator(".dinner-detail")).toContainText("調整中");
-    await expect(page.getByRole("button", { name: /スタート/ })).toBeDisabled();
+    await expect(page.locator(".dinner-detail")).not.toContainText("調整中");
+    await expect(page.getByRole("button", { name: /スタート/ })).toBeEnabled();
+    await page.getByRole("button", { name: /スタート/ }).click();
+    await expect(page.getByTestId("dinner-hud")).toContainText(LIMIT_CLOCK_NOW);
   });
 
   test("R1/R27/R21/R22: START -> cooking with no declaration; a chip opens the reference only; no Shop / hint", async ({ page }) => {
@@ -110,7 +117,10 @@ test.describe("Dinner Mission DM-3R-2", () => {
     await expect(page.getByTestId("dinner-result-last")).toHaveText(new RegExp(`^最後のピザ：${order[order.length - 1][1]} ★[1-5]$`));
     const after = await readSave(page);
     expect(after.dex).toEqual(before.dex);
-    expect(after.pitzBalance).toBe(before.pitzBalance);
+    // Shop model: no pizza pays Pitz on its own; the only movement is the run's settlement (the shop reward table's first clear).
+    const record = after.dinnerMissionRecords["dm-a"];
+    const payout = getDinnerRewardTable(SHOP_DINNER_REWARD_TABLE_ID)!.pitz!.firstClear;
+    expect(after.pitzBalance).toBe(before.pitzBalance + payout.clear + (record.bestTier ? payout.tierBonus[record.bestTier as "GOLD" | "SILVER" | "BRONZE"] : 0));
     expect(after.inventory.egg).toBe(before.inventory.egg - 2);
     await overlay(page).getByRole("button", { name: "もう一度" }).click();
     await expect(page.getByTestId("dinner-target-row")).toContainText("0/4");
@@ -138,11 +148,12 @@ test.describe("Dinner Mission DM-3R-2", () => {
     await expect(result(page)).toHaveAttribute("data-category", "NON_TARGET");
     await expect(result(page)).toContainText("マリナーラができた！");
     await nextDinnerPizza(page);
-    // OD-R6 / OD-R4: the undiscovered identity never reaches the DOM -- not while baking or
-    // cutting (its window and CUT step are used, its name is not), not in the result.
+    // OD-R6 / OD-R4: the undiscovered identity never reaches the DOM -- not while baking, not in the result.
+    // Shop model: a recipe that is not on the player's menu is anonymous (generic window, no CUT step).
     await cookDinnerPizza(page, "hawaiian", {
+      noCut: true,
       onStep: async (step) => {
-        if (step === "bake" || step === "cut") {
+        if (step === "bake") {
           await expectNoUndiscoveredIdentity(page, [...DM_A, "marinara"], `Dinner ${step} of an undiscovered recipe`);
         }
       },
@@ -157,22 +168,17 @@ test.describe("Dinner Mission DM-3R-2", () => {
     await expect(result(page)).toContainText("完成 0 / 4");
   });
 
-  test("R5/R9: ★ below S -> QUALITY_FAIL; a raw pizza -> INVALID_PIZZA; the targets stay open", async ({ page }) => {
+  // Shop model: S is fixed by the mission and a pizza that passes the Completion Gate always reaches it, so the old "★ below S -> QUALITY_FAIL" half cannot be built in a browser (reported to the Owner; the reducer side is covered in gameReducer.dinner.test with a raised S).
+  test("R9: a raw pizza -> INVALID_PIZZA; the targets stay open", async ({ page }) => {
     test.setTimeout(180_000);
-    await start(page, dinnerSave([...DM_A], { egg: 5 }), `${LEGACY_PROGRESSION_QUERY}&dinnerDuration=900&dinnerMinStars=5`);
-    await cookDinnerPizza(page, "bismarck");
-    await expect(result(page)).toHaveAttribute("data-category", "QUALITY_FAIL");
-    await expect(result(page)).toContainText("もう少し丁寧に作ろう");
-    await expect(result(page)).toContainText("合格は★5以上");
-    await expect(page.getByTestId("dinner-attempt-gap")).toHaveText(/^あと★[1-4]$/);
-    await nextDinnerPizza(page);
+    await start(page, dinnerSave([...DM_A], { egg: 5 }));
     await cookDinnerPizza(page, "bismarck", { underbake: true });
     await expect(result(page)).toHaveAttribute("data-category", "INVALID_PIZZA");
     await expect(result(page)).toContainText("生焼け");
     // Issue #256: the bake failed the Completion Gate, so no CUT step came before the result.
     await expect(page.getByRole("button", { name: /切り終わる/ })).toHaveCount(0);
     await expect(result(page)).toContainText("完成 0 / 4");
-    expect((await readSave(page)).inventory.egg).toBe(3);
+    expect((await readSave(page)).inventory.egg).toBe(4);
   });
 
   // bismarck's band ends at 85, so the helper's burnt take-out (97-99) is far from the edge.
@@ -190,11 +196,11 @@ test.describe("Dinner Mission DM-3R-2", () => {
 
   test("R20: the clock reaching 0 -> 時間切れ", async ({ page }) => {
     await page.clock.install();
-    await openWithSave(page, dinnerSave([...DM_A]), `${LEGACY_PROGRESSION_QUERY}&dinnerDuration=30`);
+    await openWithSave(page, dinnerSave([...DM_A]), "");
     await openDinnerDetail(page, /特別注文 1/);
     await page.getByRole("button", { name: /スタート/ }).click();
-    await expect(page.getByTestId("dinner-hud")).toContainText("00:30");
-    await page.clock.fastForward(31_000);
+    await expect(page.getByTestId("dinner-hud")).toContainText(LIMIT_CLOCK_NOW);
+    await page.clock.fastForward((SHOP_DINNER_TIME_LIMIT_SECONDS + 1) * 1000);
     await expect(overlay(page)).toContainText("時間切れ！");
     await expect(overlay(page)).toContainText("0 / 4");
     await overlay(page).getByRole("button", { name: /ホーム/ }).click();

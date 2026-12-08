@@ -862,10 +862,9 @@ export interface ResearchPointGain {
  * a failed round -- parked at RESULT -- carries from its first REGISTER_TO_DEX). The journal settle (restart / leaving for HOME)
  * runs the same REGISTER_TO_DEX, and its `settled` journal never settles again, so a reload cannot pay twice either.
  */
-function registerToDexWithResearch(before: GameState, after: GameState, progression: ProgressionModel): GameState {
+function registerToDexWithResearch(before: GameState, after: GameState): GameState {
   if (before.phase !== "RESULT" || before.lastResearchPointGain !== null) return after;
   if (!before.freeCook || before.isMissionRound || isDinnerRound(before)) return after;
-  if (progression.id !== "shop") return after;
   const exactMatchRecipeId = before.score ? before.recipe.id : null;
   const { stage } = researchTrialStage(before.researchTargetId, exactMatchRecipeId, activeShopCatalog());
   const earned = researchPointsForStage(stage);
@@ -989,12 +988,10 @@ function orderBoardContextOf(
     "dex" | "shop" | "ownedIngredientIds" | "unlockedForShopIngredientIds" | "inventory" | "pitzBalance"
   >,
   lastServedRecipeId: string | null,
-  progression: ProgressionModel,
-): OrderBoardContext | null {
-  if (progression.id !== "shop") return null;
+): OrderBoardContext {
   const table = completeReputationTable();
   return {
-    menuRecipeIds: progression.menuRecipeIds(inputs),
+    menuRecipeIds: activeProgressionModel().menuRecipeIds(inputs),
     inputs,
     playerStage: chapterForReputation(inputs.shop.reputation, table.chapterFloors),
     lastServedRecipeId,
@@ -1058,9 +1055,8 @@ function startPreparingRecipe(
   if (!order) return null;
   const round = buildOrderState(order, carry, false);
   // B案 Phase 2b (design §6 Q7): under the shop model a recipe the player picks themself (Pizza Select, a retry) is practice --
-  // the same guided round, without Pitz or reputation. Only a service order (the FREE service order, `nextOrderState`) pays. The
-  // legacy model (Production) never takes this branch: its picked rounds stay `GUIDED`, byte for byte.
-  const practice = activeProgressionModel().id === "shop" ? { ...round, roundKind: "PRACTICE" as const } : round;
+  // the same guided round, without Pitz or reputation. Only a service order (the FREE service order, `nextOrderState`) pays.
+  const practice = { ...round, roundKind: "PRACTICE" as const };
   return startPreparing(practice, now);
 }
 
@@ -1891,7 +1887,7 @@ function baseGameReducer(state: GameState, action: GameAction, registrationModel
       // original-pizza reward is Phase 3-3 economy work). Same RESULT guard => exactly once.
       if (state.freeCook && !state.score) {
         if (state.completion?.status !== "PASS") return state;
-        const resolution = resolveMenuDevelopmentPizza(state.pizza, state.dex, progression.id, state.searedLook);
+        const resolution = resolveMenuDevelopmentPizza(state.pizza, state.dex, state.searedLook);
         if (resolution.kind !== "ORIGINAL") return state;
         // TQ-1C: an original pizza can still reveal a technique it used (usage path, affordance-
         // gated). The Dex does not change, so the recipe path adds nothing here. An AMBIGUOUS or
@@ -1954,15 +1950,14 @@ function baseGameReducer(state: GameState, action: GameAction, registrationModel
         ? { dex: state.dex, wasNewDiscovery: false, isNewBest: false }
         : registerScoreToDex(state.dex, state.recipe.id, state.score);
       const { isNewBest } = selectedRegistration;
-      // A first discovery is menu development, so it comes from Free Cooking only. Legacy: a guided round only re-registers a
-      // discovered recipe, so this is `selectedRegistration.wasNewDiscovery` unchanged. Shop: serving a first-menu recipe
+      // A first discovery is menu development, so it comes from Free Cooking only: serving a first-menu recipe
       // registers it in the Dex, but it is an order, not a discovery (no discovery bonus, no NEW_DISCOVERY banner).
-      const developedNow = selectedRegistration.wasNewDiscovery && (progression.id === "legacy" || state.freeCook);
+      const developedNow = selectedRegistration.wasNewDiscovery && state.freeCook;
       // B案 Phase 3b (Owner 2026-11-27, shop model only): an exact match for an adopted recipe whose stage is not open yet is
       // identified (判明) -- recorded in the Dex, but it joins the menu, and pays the menu-development bonus, only once its stage
       // opens (`settleAwaitingMenu` below). A repeat while it still waits is shown the same way.
       const awaitingChapter =
-        progression.id === "shop" && state.freeCook && !progression.isRecipeStageOpen(state.recipe.id, state)
+        state.freeCook && !progression.isRecipeStageOpen(state.recipe.id, state)
           ? catalogChapterOf(state.recipe.id, activeShopCatalog())
           : null;
       const identifiedAwaiting: IdentifiedAwaiting | null =
@@ -2006,7 +2001,7 @@ function baseGameReducer(state: GameState, action: GameAction, registrationModel
       // 注文ボード（Owner 2026-11-29, shop model only）: a served order (GUIDED, not practice / Lunch Rush / menu development)
       // pays its recipe stage's coefficient on the base Pitz, and -- for a board order with a condition -- the condition bonus
       // when met (bonus type: the base reward is paid either way). The stage bonus is filled in once the base credit exists.
-      const serviceOrder = progression.id === "shop" && !state.isMissionRound && !practice && !state.freeCook;
+      const serviceOrder = !state.isMissionRound && !practice && !state.freeCook;
       const boardCondition = serviceOrder ? (state.activeBoardOrder?.condition ?? null) : null;
       const orderCreditBase = serviceOrder
         ? evaluateOrderCredit({
@@ -2017,8 +2012,7 @@ function baseGameReducer(state: GameState, action: GameAction, registrationModel
             completedMs: state.cookingTiming?.completedMs ?? null,
           })
         : null;
-      const reputationTable =
-        progression.id === "shop" && !state.isMissionRound && !practice ? completeReputationTable() : null;
+      const reputationTable = !state.isMissionRound && !practice ? completeReputationTable() : null;
       const reputation = reputationTable
         ? addReputation(
             state.shop,
@@ -2111,7 +2105,6 @@ function baseGameReducer(state: GameState, action: GameAction, registrationModel
                 pitzBalance,
               },
               state.recipe.id,
-              progression,
             )
           : null;
       const orderBoard =
@@ -2164,8 +2157,7 @@ function baseGameReducer(state: GameState, action: GameAction, registrationModel
       if (!isOrderBoardUnlocked(state.dex) || isDinnerRound(state)) return state;
       // "Just served" only when this round is a served order sitting at DISCOVERED (the idle ORDER round a page load builds is not).
       const justServed = state.phase === "DISCOVERED" && state.roundKind === "GUIDED" && !state.isMissionRound ? state.recipe.id : null;
-      const ctx = orderBoardContextOf(state, justServed, activeProgressionModel());
-      if (!ctx) return state;
+      const ctx = orderBoardContextOf(state, justServed);
       const orderBoard = ensureOrderBoard(state.orderBoard, ctx);
       return orderBoard === state.orderBoard ? state : { ...state, orderBoard };
     }
@@ -2173,7 +2165,7 @@ function baseGameReducer(state: GameState, action: GameAction, registrationModel
     case "TAKE_BOARD_ORDER": {
       // The board's own pick: only an order on the board whose recipe can be cooked right now (the same LK-8 authority as every
       // guided round). It starts like the order round it replaces -- a service order (GUIDED, paid), straight at PREPARE.
-      if (activeProgressionModel().id !== "shop" || !state.orderBoard || isDinnerRound(state)) return state;
+      if (!state.orderBoard || isDinnerRound(state)) return state;
       const entry = state.orderBoard.orders.find((o) => o.id === action.orderId);
       if (!entry || !canStartGuidedRound(entry.recipeId, state)) return state;
       const order = findOrderForRecipe(entry.recipeId);
@@ -2719,7 +2711,7 @@ function dinnerActionReducer(state: GameState, action: DinnerAction): GameState 
     const definition = getDinnerMission(action.missionId);
     if (!definition) return state;
     const isOnMenu = dinnerMenuMembership(state);
-    const mission = isOnMenu ? shopDinnerMission(definition) : definition;
+    const mission = shopDinnerMission(definition);
     const minimumStars = mission.quality.minimumStars ?? action.minimumStars;
     if (!isValidMinimumStars(minimumStars)) return state;
     const started = startDinnerRun(
@@ -2731,7 +2723,7 @@ function dinnerActionReducer(state: GameState, action: DinnerAction): GameState 
         inventory: state.inventory,
       },
       action.now,
-      isOnMenu ? undefined : action.durationMs,
+      undefined,
     );
     if (!started.ok) return state;
     const session: DinnerSession = {
@@ -2967,7 +2959,7 @@ function dinnerSettle(state: GameState): GameState {
     return withSettlement({ kind: "REFUSED", runKey, pitz: 0, problems: [decision.reason, ...decision.problems] });
   }
   const records = state.dinnerMissionRecordsState;
-  const reputation = activeProgressionModel().id === "shop" && decision.schedule === "FIRST_CLEAR"
+  const reputation = decision.schedule === "FIRST_CLEAR"
     ? SHOP_DINNER_FIRST_CLEAR_REPUTATION : 0;
   return withSettlement(
     {
@@ -3052,7 +3044,7 @@ function dinnerGuardedReducer(state: GameState, action: GameAction, session: Din
 /** Register a result using the selected rules, including the once-per-trial research credit. */
 export function registerRoundResult(state: GameState, progression = activeProgressionModel()): GameState {
   const next = baseGameReducer(state, { type: "REGISTER_TO_DEX" }, progression);
-  return withKakedashi(registerToDexWithResearch(state, next, progression));
+  return withKakedashi(registerToDexWithResearch(state, next));
 }
 
 /**

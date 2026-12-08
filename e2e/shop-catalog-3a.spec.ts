@@ -40,7 +40,7 @@ async function openDex(page: Page) {
 
 test.describe("B案 Phase 3a: the curated 60 are the shop's Dex (shop model)", () => {
   test("shop: HOME's menu status reads x/60, counting only adopted recipes", async ({ page }) => {
-    await open(page, "?progression=shop");
+    await open(page, "");
     const menuStatus = page.getByTestId("home-info-menu");
     const text = (await menuStatus.textContent()) ?? "";
     const m = /(\d+)\/(\d+)/.exec(text);
@@ -49,7 +49,7 @@ test.describe("B案 Phase 3a: the curated 60 are the shop's Dex (shop model)", (
   });
 
   test("shop: the Dex lists the 60 in five stages of 12", async ({ page }) => {
-    await open(page, "?progression=shop");
+    await open(page, "");
     await openDex(page);
     // Phase 4 UI P7: shop Dex uses title-based group tabs (見習い..匠) and 「{称号}のメニュー」 headings instead of 「第○章」.
     const tabLabels = ["見習い", "一人前", "職人", "達人", "匠"];
@@ -72,7 +72,7 @@ test.describe("B案 Phase 3a: the curated 60 are the shop's Dex (shop model)", (
   });
 
   test("shop: Pizza Select (practice) shows the menu by stage, counting x/12", async ({ page }) => {
-    await open(page, "?progression=shop");
+    await open(page, "");
     // Phase 4 UI P5 (Owner 2026-12-01 案 3a): the practice link lives in the ピザ図鑑 (opened from the info card).
     await page.getByRole("button", { name: /ピザ図鑑を開く/ }).click();
     await page.getByRole("button", { name: /メニューから選んで練習する/ }).click();

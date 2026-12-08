@@ -14,7 +14,7 @@
  */
 import { FREE_COOK_RECIPE } from "../data/freeCook";
 import { getRecipe, type RecipeId } from "../data/recipes";
-import { progressionModelFor } from "../logic/progression/progressionModel";
+import { activeProgressionModel } from "../logic/progression/progressionModel";
 import { finalizeRound } from "./finalizeRound";
 import { gameReducer, registerRoundResult, unmatchedFreeCookPatch, type GameState } from "./gameReducer";
 import {
@@ -41,7 +41,7 @@ export function settlePendingRound(base: GameState, round: PendingRound): Settle
   const freeCook = round.kind === "FREE_COOK";
   const recipe = freeCook ? FREE_COOK_RECIPE : getRecipe(round.recipeId as RecipeId);
   if (!recipe) return null;
-  const progression = progressionModelFor(round.originMode ?? "legacy");
+  const progression = activeProgressionModel();
 
   const roundState: GameState = {
     ...base,
@@ -82,7 +82,7 @@ export function settlePendingRound(base: GameState, round: PendingRound): Settle
     // evaluation the bake produced (the late requirement left out of the gate), a finished one with the FINAL evaluation.
     finalization: freeCook || round.finished ? "FINAL" : "PROVISIONAL",
     ...(round.pizza.searedLook ? { searedLook: round.pizza.searedLook } : {}),
-  }, progression.id);
+  });
 
   let scored: GameState;
   if (finalized.kind === "UNMATCHED_FREE_COOK") {

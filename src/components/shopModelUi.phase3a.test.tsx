@@ -4,17 +4,11 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 // B案 Phase 3a: the Dex, HOME's Dex pill and Pizza Select under the shop model (what `?progression=shop` selects on
 // Preview) read the curated 60 (`MENU_CATALOG`). The flag is a per-page-load constant, so the module is replaced before
 // anything imports it. The legacy side is ./shopModelUi.phase3a.legacy.test.tsx.
-vi.mock("../logic/progression/progressionModelFlag", () => ({
-  PROGRESSION_MODEL_ID: "shop",
-  PROGRESSION_MODEL_DEV_KEY: "teto.dev.progressionModel",
-  progressionModelId: () => "shop",
-}));
-
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { STARTER_INGREDIENT_IDS } from "../data/ingredients";
 import { MENU_CATALOG } from "../data/menuCatalog";
 import { RECIPES, getRecipe, type RecipeId } from "../data/recipes";
-import { activeProgressionModel } from "../logic/progression/progressionModel";
+import { SHOP_PROGRESSION, activeProgressionModel } from "../logic/progression/progressionModel";
 import { HomeScreen } from "../screens/HomeScreen";
 import { PizzaSelectScreen } from "../screens/PizzaSelectScreen";
 import type { DexEntry, DexState } from "../state/dex";
@@ -60,7 +54,7 @@ function home(dex: DexState) {
 
 describe("the shop model's Dex recipes are the curated 60", () => {
   it("dexRecipes() is the adopted recipes in RECIPES order", () => {
-    expect(activeProgressionModel().id).toBe("shop");
+    expect(activeProgressionModel()).toBe(SHOP_PROGRESSION);
     expect(dexRecipes().map((r) => r.id)).toEqual(RECIPES.filter((r) => ADOPTED.has(r.id)).map((r) => r.id));
     expect(dexRecipes()).toHaveLength(60);
     expect(dexRecipes()).toBe(dexRecipes());

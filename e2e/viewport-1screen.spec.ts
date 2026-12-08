@@ -1,4 +1,3 @@
-import { legacyProgressionUrl } from "./support/legacyProgression";
 import { test, expect } from "@playwright/test";
 import {
   completeDoughStep,
@@ -19,8 +18,27 @@ import {
  * already owns that behavior.
  */
 
+import { MENU_CATALOG } from "../src/data/menuCatalog";
+
 async function freshHome(page: import("@playwright/test").Page) {
-  await page.goto(legacyProgressionUrl("/"));
+  await page.goto("/");
+  await page.evaluate(() => localStorage.clear());
+  await page.reload();
+  await page.waitForSelector(".app-frame");
+}
+
+/** Shop model: the weekly-ranking modal is reached from the Lunch Rush RESULT ("ランキングを見る"); HOME has no ranking card. */
+async function openRanking(page: import("@playwright/test").Page) {
+  await page.getByRole("button", { name: /ランチラッシュ/ }).click();
+  await page.getByRole("button", { name: "スタート" }).click();
+  await page.waitForSelector(".mission-overlay__panel", { timeout: 8000 });
+  await page.getByRole("button", { name: /ランキングを見る/ }).click();
+}
+
+/** A fresh save that unlocks Lunch Rush with a one-second mission, so the RESULT (and its ranking button) is reached quickly. */
+async function freshLunchRushHome(page: import("@playwright/test").Page) {
+  await seedLunchRushUnlockedOnly(page);
+  await page.goto("/?missionDuration=1");
   await page.evaluate(() => localStorage.clear());
   await page.reload();
   await page.waitForSelector(".app-frame");
@@ -46,36 +64,45 @@ test.describe("Static screens fit the viewport with no page/body scroll", () => 
 
   test("Settings / Shop / Inventory / Dex overlays never grow the page", async ({ page }) => {
     await freshHome(page);
-    for (const name of [/お店/, /材料/, /ピザ図鑑/]) {
-      await page.getByRole("button", { name }).click();
+    const grows = async (what: string) => {
       const s = await pageScrollState(page);
-      expect(s.docScrollHeight, `${name} overlay produced page scroll`).toBeLessThanOrEqual(s.innerHeight);
-      await page.getByRole("button", { name: "閉じる", exact: true }).click();
-    }
+      expect(s.docScrollHeight, `${what} produced page scroll`).toBeLessThanOrEqual(s.innerHeight);
+    };
+    const toHome = () => page.getByTestId("home-tab-bar").getByRole("button", { name: "ホーム" }).click();
+    // Shop model: the market and settings are tab screens (leave through the HOME tab); the inventory and the Dex are overlays.
+    await page.getByTestId("home-action-shop").click();
+    await grows("shop");
+    await page.getByRole("button", { name: /持っている材料/ }).click();
+    await grows("inventory");
+    await page.getByRole("button", { name: "閉じる", exact: true }).click();
+    await toHome();
+    await page.getByRole("button", { name: /ピザ図鑑/ }).click();
+    await grows("dex");
+    await page.getByRole("button", { name: "閉じる", exact: true }).click();
     await page.getByRole("button", { name: "設定" }).click();
-    const s = await pageScrollState(page);
-    expect(s.docScrollHeight).toBeLessThanOrEqual(s.innerHeight);
+    await grows("settings");
   });
 });
 
 test.describe("Recipe Select: browse grid scrolls internally, not the page", () => {
   test("grid content overflows its own scroll region, never the document", async ({ page }) => {
-    // Discovery 2.0 (A′): Pizza Select lists discovered recipes only, so the long-content case is a
-    // save that has discovered the 15 shipped recipes.
-    await page.addInitScript(() => {
-      const ids = ["margherita", "marinara", "quattro-formaggi", "genovese", "bismarck", "funghi", "fugazza", "salsiccia",
-        "pepperoni", "napoletana", "tonno-e-cipolla", "pizza-bianca", "breakfast-pizza", "capricciosa", "meat-lovers"];
+    // Shop model: Pizza Select lists the discovered menu recipes and is reached from the Dex (「メニューから選んで練習する」), so the
+    // long-content case is a save with a developed menu: the first 30 adopted recipes, every stage open.
+    await page.addInitScript((ids) => {
       localStorage.setItem("teto-pizza-save-v1", JSON.stringify({
-        schemaVersion: 1,
+        schemaVersion: 2,
         dex: ids.map((recipeId) => ({ recipeId, discovered: true, bestScore: 60, bestStars: 1, timesMade: 1 })),
         pitzBalance: 0,
         ownedIngredientIds: ["tomato-sauce", "mozzarella", "basil"],
         missionBest: {},
+        shopProgress: { reputation: 340, grantedMenuRecipeIds: [] },
       }));
-    });
-    await page.goto(legacyProgressionUrl("/"));
+    }, MENU_CATALOG.slice(0, 30).map((e) => e.recipeId as string));
+    await page.goto("/");
     await page.waitForSelector(".app-frame");
-    await page.getByRole("button", { name: /ピザを作る/ }).click();
+    await page.getByRole("button", { name: /ピザ図鑑/ }).click();
+    await page.getByRole("button", { name: /メニューから選んで練習する/ }).click();
+    await page.waitForSelector(".pizza-select-body");
 
     const s = await pageScrollState(page);
     expect(s.docScrollHeight, "Recipe Select must not grow the page").toBeLessThanOrEqual(s.innerHeight);
@@ -101,8 +128,8 @@ test.describe("Recipe Select: browse grid scrolls internally, not the page", () 
 
 test.describe("Weekly Ranking modal sizes to content, not a fixed 80dvh", () => {
   test("empty/status-only state (no Firebase configured in this env) stays compact", async ({ page }) => {
-    await freshHome(page);
-    await page.getByRole("button", { name: /ランキング/ }).click();
+    await freshLunchRushHome(page);
+    await openRanking(page);
     await page.waitForTimeout(300);
 
     const s = await pageScrollState(page);
@@ -118,8 +145,8 @@ test.describe("Weekly Ranking modal sizes to content, not a fixed 80dvh", () => 
   });
 
   test("2 synthetic rows render compact; 10 synthetic rows cap and scroll internally", async ({ page }) => {
-    await freshHome(page);
-    await page.getByRole("button", { name: /ランキング/ }).click();
+    await freshLunchRushHome(page);
+    await openRanking(page);
     await page.waitForTimeout(300);
 
     // The dev environment has no Firebase project configured, so getWeeklyLeaderboard() always
@@ -178,9 +205,9 @@ test.describe("Weekly Ranking modal sizes to content, not a fixed 80dvh", () => 
   });
 
   test("opening the modal never enables background page scroll", async ({ page }) => {
-    await freshHome(page);
+    await freshLunchRushHome(page);
     const before = await page.evaluate(() => getComputedStyle(document.documentElement).overflowY);
-    await page.getByRole("button", { name: /ランキング/ }).click();
+    await openRanking(page);
     await page.waitForTimeout(200);
     const s = await pageScrollState(page);
     expect(s.docScrollHeight).toBeLessThanOrEqual(s.innerHeight);
@@ -212,7 +239,7 @@ async function seedLunchRushUnlockedOnly(page: import("@playwright/test").Page) 
 test.describe("Lunch Rush RESULT -> Weekly Ranking stack never scrolls the page", () => {
   test("mission result + ranking overlay stacked", async ({ page }) => {
     await seedLunchRushUnlockedOnly(page);
-    await page.goto(legacyProgressionUrl("/?missionDuration=1"));
+    await page.goto("/?missionDuration=1");
     await page.evaluate(() => localStorage.clear());
     await page.reload();
     await page.waitForSelector(".app-frame");
@@ -251,7 +278,7 @@ test.describe("Lunch Rush RESULT -> Weekly Ranking stack never scrolls the page"
  */
 async function reachLunchRushResult(page: import("@playwright/test").Page) {
   await seedLunchRushUnlockedOnly(page);
-  await page.goto(legacyProgressionUrl("/?missionDuration=1"));
+  await page.goto("/?missionDuration=1");
   await page.evaluate(() => localStorage.clear());
   await page.reload();
   await page.waitForSelector(".app-frame");
@@ -317,12 +344,12 @@ test.describe("Lunch Rush RESULT: four navigation CTAs (Gameplay UX Phase 2)", (
 
     // HOME's own primary CTA must be genuinely operable post-navigation -- hover it (Human Feel
     // Gate: a numerically-present but inert button would not be a real fix) and confirm it still
-    // opens Pizza Select on click.
-    const primaryCta = page.getByRole("button", { name: /ピザを作る/ });
+    // opens the market on click.
+    const primaryCta = page.getByTestId("home-action-shop");
     await expect(primaryCta).toBeVisible();
     await primaryCta.hover();
     await primaryCta.click();
-    await expect(page.locator(".pizza-select-body")).toBeVisible();
+    await expect(page.locator(".shop-overlay__body")).toBeVisible();
 
     expect(consoleErrors, `console errors after ホームへ navigation: ${consoleErrors.join("; ")}`).toEqual(
       [],

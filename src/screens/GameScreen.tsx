@@ -1,6 +1,4 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type MutableRefObject, type ReactNode } from "react";
-import { SHOP_MODEL_ACTIVE } from "../logic/progression/shopStatus";
-import { DOUGH2_ACTIVE } from "../logic/dough2/dough2Flag";
 import { isSquareDough2Complete } from "../logic/dough2/doughModel";
 import { Dough2Gauge } from "../components/dough2/Dough2Gauge";
 import { useDough2StatusText } from "../components/dough2/useDough2StatusText";
@@ -72,7 +70,7 @@ import type { SauceMetrics } from "../logic/sauceField";
 import type { SauceReferenceShadowScore } from "../logic/referenceScoring";
 import type { SauceDeposit } from "../state/pizzaState";
 import type { DoughShape } from "../logic/doughShape";
-import { DOUGH_SIZE_STATUS_TEXT, type DoughSizeStatus } from "../logic/doughFeedback";
+import { type DoughSizeStatus } from "../logic/doughFeedback";
 import {
   buildCustomerOrderLine,
   buildTetoBakeLine,
@@ -90,10 +88,7 @@ import { calculateMissionReward } from "../logic/economy";
 import type { PieceReferenceMetrics } from "../logic/referenceMatching";
 import type { DoughPoint } from "../logic/pizzaCoordinates";
 import { createInitialSquareDough, type SquareDough } from "../logic/pan/squareDough";
-import { squareDoughProgress } from "../logic/pan/squareDoughProgress";
 import { DOUGH2_HINT, DOUGH2_HINT_EXPLICIT, DOUGH_HINT, DOUGH_HINT_EXPLICIT, buildHintLine } from "../data/hints";
-import { SquareDoughGauge } from "../components/SquareDoughGauge";
-import { SquareDoughNext, SquareDoughSteps } from "../components/SquareDoughGuide";
 import { createLumpySquareDough } from "../logic/pan/squareDoughFixtures";
 import { wantsLumpySquareStart } from "../preview/panShapePreview";
 import { doughOutlineOf } from "../logic/dough/doughOutline";
@@ -109,7 +104,6 @@ import type { HintCategory } from "../logic/discovery/selectableHint";
 import { canUndoPlacement } from "../state/undoPlacement";
 import { canPlaceIngredient, canPlacePostBakeIngredient } from "../state/inventory";
 import { isLunchRushRound, isPracticeRound, isRecipeFirstRound } from "../state/roundKind";
-import { shopCopy } from "../logic/progression/shopCopy";
 import { recipeSearTarget } from "../logic/sear/searWindow";
 import { searNoticeJa } from "../state/searNotice";
 import { CookingPrepLayer } from "../components/CookingPrepLayer";
@@ -286,12 +280,11 @@ function usedIngredientIds(pizza: GameState["pizza"]): string[] {
 /** The order card's line for a square-pan DOUGH step (the round pizza's "のばしたり縮めたり" does not describe it); only the default DOUGH line is replaced, never a hint the player asked for. */
 /** Dough Shaping 2.0: in a shop-model DOUGH step the dough hints read the new step's copy (the game state keeps the legacy lines). */
 function dough2HintText(text: string | undefined): string | undefined {
-  if (!DOUGH2_ACTIVE) return undefined;
   if (text === DOUGH_HINT) return DOUGH2_HINT;
   if (text === DOUGH_HINT_EXPLICIT) return DOUGH2_HINT_EXPLICIT;
   return undefined;
 }
-const SQUARE_DOUGH_ORDER_TEXT = DOUGH2_ACTIVE ? "四すみまで生地を広げよう" : "四隅まで伸ばして、厚みをそろえよう";
+const SQUARE_DOUGH_ORDER_TEXT = "四すみまで生地を広げよう";
 
 /** The PREPARE order card's line for `hint` (the one place that maps the reducer's hint to the words on the card). */
 function orderCardHintText(state: GameState, hint: GameState["hint"], squareDoughRound: boolean): string {
@@ -317,10 +310,6 @@ function hintButtonActive(state: GameState, squareDoughRound: boolean, isFinishS
   const explicit = buildHintLine(state.recipe, state.pizza, state.makingStep, true, state.preDiscoveryFreeCookAttempts);
   return orderCardHintText(state, explicit, squareDoughRound) !== orderCardHintText(state, state.hint, squareDoughRound);
 }
-const SQUARE_DOUGH_OPERATION_TEXT = {
-  1: "メイン：なぞる＝のばす／タップ・長おしもOK",
-  2: "メイン：タップ＝おす・長おし＝ならす／なぞるもOK",
-} as const;
 
 export function GameScreen({
   dinner: dinnerUi,
@@ -418,7 +407,7 @@ export function GameScreen({
   // The RESULT keeps the research context even if the trial used up the target's last stock (not cookable now).
   const researchResult = state.freeCook ? researchResultView(state) : null;
   // Issue #967 + #900 (shop model only): permanent top Target Card & Research Target Picker view-model.
-  const menuDevTarget = SHOP_MODEL_ACTIVE && state.freeCook ? menuDevTargetView(state) : null;
+  const menuDevTarget = state.freeCook ? menuDevTargetView(state) : null;
   // Research Board (Phase 2 / S4): the S1 read model of the selected Research Target only; no target -> no Board.
   const researchBoard = researchResult
     ? researchBoardOf(
@@ -515,11 +504,9 @@ export function GameScreen({
     () => state.pizza.squareDough ?? (squareDoughLumpyStart ? createLumpySquareDough() : createInitialSquareDough()),
     [state.pizza.squareDough, squareDoughLumpyStart],
   );
-  // Square-Pan Dough C (#536): the step and the finish are derived from the committed dough alone; 「次へ」 follows the finish.
-  const squareProgress = useMemo(() => squareDoughProgress(squareDoughStart), [squareDoughStart]);
   // Dough Shaping 2.0 (Q1 / Q3): the shop model's square dough is done when every corner is reached and the pan is covered; a round one
-  // when it is big enough (App's `doughShapeComplete`, at the 2.0 threshold). Legacy keeps the square STEP 1 / 2 finish.
-  const squareDoughComplete = DOUGH2_ACTIVE ? isSquareDough2Complete(squareDoughStart) : squareProgress.complete;
+  // when it is big enough (App's `doughShapeComplete`, at the 2.0 threshold).
+  const squareDoughComplete = isSquareDough2Complete(squareDoughStart);
   const nextStepReady = state.makingStep !== "DOUGH" || (squareDoughRound ? squareDoughComplete : doughShapeComplete);
   const dough2StatusText = useDough2StatusText(squareDoughRound ? squareDoughComplete : doughShapeComplete);
   // Issue #474 A-1: the status line must agree with the CTA above, so an unavailable 次へ always
@@ -752,7 +739,7 @@ export function GameScreen({
           return {
             slot: recipeChapterSlot(state.recipe),
             // Issue #956 O-3: shop model uses title notation (e.g. 「一人前のメニュー」); legacy keeps 「第○章」.
-            chapterTitleJa: SHOP_MODEL_ACTIVE ? stageMenuHeading(chapter.chapter) : chapter.titleJa,
+            chapterTitleJa: stageMenuHeading(chapter.chapter),
             discovered: progress.discovered,
             total: progress.total,
           };
@@ -1001,7 +988,7 @@ export function GameScreen({
           <div className="order-card__text">
             <span className="order-card__recipe-name">
               {state.freeCook ? (
-                researchResult ? <ResearchContextLine labelJa={researchResult.label} /> : <>{"\u{1F3A8}"} {shopCopy("レシピ発見の試作", "メニュー開発の試作")}</>
+                researchResult ? <ResearchContextLine labelJa={researchResult.label} /> : <>{"\u{1F3A8}"} {"メニュー開発の試作"}</>
               ) : (
                 state.recipe.nameJa
               )}
@@ -1259,7 +1246,6 @@ export function GameScreen({
             {/* Issue #474 A-1: DOUGH's one fixed-height status line (inside the dock's own reserved,
                 otherwise-empty DOUGH space, so nothing moves). Words only: no number, no score. */}
             {/* Square-Pan Dough B2 (#535): STEP 1/2 strip + the goal sentence, above the operation line. Square rounds only. */}
-            {state.makingStep === "DOUGH" && squareDoughRound && !DOUGH2_ACTIVE && <SquareDoughSteps fallbackDough={squareDoughStart} />}
             {state.makingStep === "DOUGH" && (
               <div
                 id="dough-size-status"
@@ -1269,14 +1255,12 @@ export function GameScreen({
                 data-testid="dough-size-status"
                 data-status={squareDoughRound ? "SQUARE" : doughStatus}
               >
-                {DOUGH2_ACTIVE ? dough2StatusText : squareDoughRound ? SQUARE_DOUGH_OPERATION_TEXT[squareProgress.step] : DOUGH_SIZE_STATUS_TEXT[doughStatus]}
+                {dough2StatusText}
               </div>
             )}
             {/* Square-Pan Dough B2 (#535): the smoothness gauge -- the dough's real evenness, and what each gesture changed. Square rounds only. */}
-            {state.makingStep === "DOUGH" && squareDoughRound && !DOUGH2_ACTIVE && <SquareDoughGauge fallbackDough={squareDoughStart} />}
-            {state.makingStep === "DOUGH" && squareDoughRound && !DOUGH2_ACTIVE && <SquareDoughNext fallbackDough={squareDoughStart} />}
             {/* Dough Shaping 2.0 (Q7): two bars with words, never a number. */}
-            {state.makingStep === "DOUGH" && DOUGH2_ACTIVE && <Dough2Gauge />}
+            {state.makingStep === "DOUGH" && <Dough2Gauge />}
             {/* Dough Kind P2 (#577): the ○/□ switch and the dough-kind chips are separate radiogroups. When BOTH are open they share one row
                 (a second row would grow the dock and shrink the pizza); when only one is open the DOM is exactly what it was. */}
             {(() => {
@@ -1406,12 +1390,12 @@ export function GameScreen({
               notebook={notebookRows}
               researchLabelJa={researchResult?.label ?? null}
               researchBoard={researchBoard}
-              researchPointBalance={SHOP_MODEL_ACTIVE && state.freeCook ? researchPointBalanceOf(state.shop) : null}
-              shopHint={SHOP_MODEL_ACTIVE ? { board: shopHintBoardFor(state, state.hintSession?.targetId) } : null}
+              researchPointBalance={state.freeCook ? researchPointBalanceOf(state.shop) : null}
+              shopHint={{ board: shopHintBoardFor(state, state.hintSession?.targetId) }}
               onBuyShopHint={onBuyShopHint}
               freeCookNote={
                 state.freeCook && !researchResult
-                  ? { titleJa: shopCopy("\u{1F3A8} レシピ発見の試作", "\u{1F3A8} メニュー開発の試作"), bodyJa: dough2HintText(state.hint?.textJa) ?? state.hint?.textJa ?? state.recipe.description }
+                  ? { titleJa: "\u{1F3A8} メニュー開発の試作", bodyJa: dough2HintText(state.hint?.textJa) ?? state.hint?.textJa ?? state.recipe.description }
                   : null
               }
               researchDetails={
@@ -1603,7 +1587,7 @@ export function GameScreen({
           run={dinnerRun}
           titleJa={dinnerTitleJa}
           lastResult={dinnerSession?.lastResult ?? null}
-          settlement={SHOP_MODEL_ACTIVE ? dinnerSession?.settlement : undefined}
+          settlement={dinnerSession?.settlement}
           retryBlocked={dinnerUi.retryBlocked}
           onRetry={dinnerUi.onRetry}
           onHome={dinnerUi.onHome}

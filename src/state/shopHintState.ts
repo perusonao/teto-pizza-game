@@ -32,7 +32,7 @@ export interface ShopHintStateInputs {
 
 /** True while the shop model runs: Pitz never buys a hint then. (Phase 5 PR-2a, K1: the table is always complete.) */
 export function shopHintsActive(): boolean {
-  return activeProgressionModel().id === "shop";
+  return true;
 }
 
 /** One-entry memo: the Dex renders a board per slot from the same state, so the projection is derived once. */

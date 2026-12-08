@@ -105,7 +105,7 @@ type DinnerClearStep = RoundStep | { status: "records-refused"; actions: GameAct
 /** Finalizes a shop Dinner payout before the result can display it. Dinner uses no journal of its own. */
 export function runDinnerClear(state: GameState, action: DinnerClearAction, storage?: StorageLike | null): DinnerClearStep {
   const run = state.dinner?.run;
-  if (run?.status !== "PLAYING" || activeProgressionModel().id !== "shop") return { status: "ignored" };
+  if (run?.status !== "PLAYING") return { status: "ignored" };
   if (run.targetRecipeIds.length - run.completedRecipeIds.length !== 1) return { status: "ignored" };
   if (action.type === "CONFIRM_MAKING_STEP" ? state.phase !== "POST_BAKE" : state.phase !== "BAKE") return { status: "ignored" };
   const next = gameReducer(state, action);
@@ -129,7 +129,7 @@ export function runHomeMenuSettlement(
   storage: StorageLike | null = getDefaultStorage(),
 ): HomeMenuStep {
   const progression = activeProgressionModel();
-  if (progression.id !== "shop" || state.dinner || !state.shop.awaitingMenuRecipeIds?.length) return { status: "ignored" };
+  if (state.dinner || !state.shop.awaitingMenuRecipeIds?.length) return { status: "ignored" };
   const table = completeReputationTable();
 
   const saved = loadSave(storage);

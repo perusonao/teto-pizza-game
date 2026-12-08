@@ -56,10 +56,10 @@ describe("reputation table gate", () => {
   it("K1: the production table and the curated catalog are complete, so the shop model can always run", async () => {
     expect(isReputationTableComplete(REPUTATION_TABLE)).toBe(true);
     expect(MENU_CATALOG).toHaveLength(60);
-    const { completeReputationTable, SHOP_PROGRESSION } = await import("./progressionModel");
+    const { completeReputationTable, SHOP_PROGRESSION, activeProgressionModel } = await import("./progressionModel");
     const { activeShopCatalog } = await import("./shopProgression");
     expect(completeReputationTable()).toBe(REPUTATION_TABLE);
-    expect(SHOP_PROGRESSION.id).toBe("shop");
+    expect(activeProgressionModel()).toBe(SHOP_PROGRESSION);
     expect(activeShopCatalog().entries).toBe(MENU_CATALOG);
   });
 });

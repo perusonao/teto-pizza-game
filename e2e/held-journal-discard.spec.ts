@@ -1,4 +1,3 @@
-import { legacyProgressionUrl } from "./support/legacyProgression";
 import { mkdirSync } from "node:fs";
 import { expect, test, type Page } from "@playwright/test";
 import { bakeToTarget, completeDoughStep, cutThreeLines, enterBakePaused, landNeedleAndTakeOut, paintSauceRing, tapDoughPercent } from "./gestures";
@@ -66,7 +65,7 @@ const confirmButton = (page: Page) => page.locator("[data-held-discard-confirm]"
 
 async function boot(page: Page, journal: object) {
   await seed(page, journal);
-  await page.goto(legacyProgressionUrl());
+  await page.goto("/");
   await page.waitForSelector(".app-frame");
   await expect(held(page)).toBeVisible();
 }
@@ -124,7 +123,8 @@ for (const reason of ["unknown-version", "unresolvable", "corrupt"] as const) {
 }
 
 async function startGuidedMargherita(page: Page) {
-  await page.getByRole("button", { name: /ピザを作る/ }).click();
+  await page.getByRole("button", { name: /ピザ図鑑を開く/ }).click();
+  await page.getByRole("button", { name: /メニューから選んで練習する/ }).click();
   await page.getByRole("button", { name: /マルゲリータ、/ }).click();
   await page.getByRole("button", { name: /このピザを作る/ }).click();
 }

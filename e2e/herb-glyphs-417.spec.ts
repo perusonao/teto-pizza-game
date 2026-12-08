@@ -1,11 +1,10 @@
-import { legacyProgressionUrl } from "./support/legacyProgression";
 import { mkdirSync } from "node:fs";
 import { test, expect, type Page } from "@playwright/test";
 import { RECIPES } from "../src/data/recipes";
 import { DISCOVERY_LADDER } from "../src/data/discoveryLadder";
 import { bakeToTarget, completeDoughStep, tapDoughPercent } from "./gestures";
 import { chipOnTrayOrPin } from "./support/handPick";
-import { startTargetlessFreeCook } from "./support/startFreeCook";
+import { pickResearchTargetIfPrompted, startTargetlessFreeCook } from "./support/startFreeCook";
 import { materialsUpTo } from "../src/logic/catalog/testSupport/catalogDerived";
 
 /**
@@ -37,6 +36,7 @@ const saveJson = (discovered: readonly string[], owned: readonly string[]) =>
     inventory: Object.fromEntries(owned.map((m) => [m, 30])),
     starterGrantClaimedRecipeIds: [],
     unlockedForShopIngredientIds: [...owned],
+    shopProgress: { reputation: 340, servedOrders: 10 }, // shop model: every stage open
   });
 
 if (process.env.HV_VIDEO) test.use({ video: { mode: "on", size: { width: 390, height: 844 } } });
@@ -59,7 +59,7 @@ async function open(page: Page, json: string) {
     localStorage.clear();
     localStorage.setItem(key, value);
   }, [SAVE_KEY, json] as const);
-  await page.goto(legacyProgressionUrl("/"));
+  await page.goto("/");
   await page.waitForSelector(".app-frame");
 }
 
@@ -70,7 +70,8 @@ test.describe("Issue #417: rosemary / oregano / spinach / artichoke draw their d
     const errors: string[] = [];
     page.on("pageerror", (e) => errors.push(String(e)));
     await open(page, saveJson(ALL_IDS, materialsUpTo(HERB_STEP)));
-    await page.getByRole("button", { name: /ピザを作る/ }).click();
+    await page.getByRole("button", { name: /ピザ図鑑を開く/ }).click();
+    await page.getByRole("button", { name: /メニューから選んで練習する/ }).click();
     await page.waitForSelector(".pizza-thumbnail");
     await capture(page, "01-pizza-select", testInfo.project.name);
     await hold(page, 2500);
@@ -91,6 +92,7 @@ test.describe("Issue #417: rosemary / oregano / spinach / artichoke draw their d
     const project = testInfo.project.name;
     await open(page, saveJson(ALL_IDS, materialsUpTo(HERB_STEP)));
     await startTargetlessFreeCook(page);
+    await pickResearchTargetIfPrompted(page);
     await page.waitForSelector(".pizza-stage");
     await hold(page);
     await completeDoughStep(page);

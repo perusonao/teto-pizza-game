@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
 import { INGREDIENTS } from "../data/ingredients";
 import { MENU_CATALOG } from "../data/menuCatalog";
 import { buildIdealSauceFixture, getReferencePizza } from "../data/referencePizza";
@@ -22,12 +22,6 @@ import { progressionSnapshotOf, runDinnerClear, runHomeMenuSettlement } from "./
 import { buildStartup } from "./startup";
 import { faultyStorage } from "./testSupport/faultyStorage";
 import { memoryStorage } from "./testSupport/memoryStorage";
-
-vi.mock("../logic/progression/progressionModelFlag", () => ({
-  PROGRESSION_MODEL_ID: "shop",
-  PROGRESSION_MODEL_DEV_KEY: "teto.dev.progressionModel",
-  progressionModelId: () => "shop",
-}));
 
 const ingredients = INGREDIENTS.map((i) => i.id);
 const inventory = Object.fromEntries(ingredients.map((id) => [id, 30]));

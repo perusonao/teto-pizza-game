@@ -1,6 +1,6 @@
 import { openScoreBreakdown, scoreBreakdownPanel } from "./support/resultBreakdown";
-import { legacyProgressionUrl } from "./support/legacyProgression";
 import { test, expect, type Page } from "@playwright/test";
+import { pickResearchTargetIfPrompted, startTargetlessFreeCook } from "./support/startFreeCook";
 import {
   bakeToTarget,
   completeDoughStep,
@@ -99,13 +99,14 @@ test.describe("Issue #215 Completion Gate partial-quantity", () => {
     page,
   }) => {
     test.setTimeout(60_000);
-    await page.goto(legacyProgressionUrl("/"));
+    await page.goto("/");
     await page.waitForSelector(".app-frame");
-    await page.getByRole("button", { name: /レシピ発見/ }).click();
+    await startTargetlessFreeCook(page);
+    await pickResearchTargetIfPrompted(page);
     await page.waitForSelector(".pizza-stage");
 
     await playMargherita(page, 1, FREE_COOK_BAKE_TARGET);
-    await expect(page.locator(".discovered-banner--new-pizza")).toHaveText(/NEW PIZZA!.*マルゲリータを発見しました！/);
+    await expect(page.locator(".discovered-banner--new-pizza")).toHaveText(/NEW MENU!.*マルゲリータを新メニューとして開発しました！/);
     await expect(page.getByTestId("score-breakdown-panel-notes")).toHaveText(
       "モッツァレラがお手本より少なめ（1個／お手本3個）",
     );

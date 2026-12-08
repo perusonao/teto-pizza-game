@@ -3,14 +3,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 // B案 Phase 3c: the screens under the shop model (what `?progression=shop` selects on Preview). The flag is a per-page-load constant,
 // so the module is replaced before anything imports it. The legacy side is ./shopModelUi.phase3c.legacy.test.tsx.
-vi.mock("../logic/progression/progressionModelFlag", () => ({
-  PROGRESSION_MODEL_ID: "shop",
-  PROGRESSION_MODEL_DEV_KEY: "teto.dev.progressionModel",
-  progressionModelId: () => "shop",
-}));
-
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { SHOP_MODEL_ACTIVE } from "../logic/progression/shopStatus";
 import type { ShopProgressState } from "../logic/progression/shopProgress";
 import { HomeScreen } from "../screens/HomeScreen";
 import type { DexEntry, DexState } from "../state/dex";
@@ -73,11 +66,6 @@ function home(researchPointBalance: number | null | undefined) {
 
 const FREE_NOTE_VIEW: HintSheetView = { kind: "TARGET", steps: [], canRevealMore: false, next: null, pitzBalance: 30 };
 
-describe("Phase 3c: the shop model runs here", () => {
-  it("SHOP_MODEL_ACTIVE (App and GameScreen pass the balance only then)", () => {
-    expect(SHOP_MODEL_ACTIVE).toBe(true);
-  });
-});
 
 describe("HOME: the balance beside Pitz", () => {
   it("shows 🔬 N right after the Pitz pill, labelled with the name and the 'not yet' line", () => {

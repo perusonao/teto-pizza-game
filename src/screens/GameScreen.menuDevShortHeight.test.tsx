@@ -4,7 +4,6 @@ import { GameScreen } from "./GameScreen";
 import { createInitialGameState, gameReducer, type GameState } from "../state/gameReducer";
 import { INITIAL_MISSION_STATE } from "../mission/lunchRush";
 import { emptySauceMetrics } from "../logic/sauceField";
-import { SHOP_MODEL_ACTIVE } from "../logic/progression/shopStatus";
 import { SHORT_HEIGHT_QUERY } from "../logic/prepareDock";
 
 const TOPPINGS = ["mushroom", "egg", "bacon", "pepperoni", "sausage", "ham", "corn", "onion"];
@@ -111,7 +110,6 @@ describe("Issue #1053 -> Phase 5 Q11 F1 (Owner 2026-12-07): Menu Development kee
   }
 
   it("keeps the family row above the tray on normal heights (iPhone standalone / Android fullscreen)", () => {
-    expect(SHOP_MODEL_ACTIVE).toBe(true);
     stubShortHeightMedia(false);
     const { container } = renderMenuDev(menuDevToppingState());
     expect(container.querySelector(".game-screen--menu-development")).not.toBeNull();
@@ -121,7 +119,6 @@ describe("Issue #1053 -> Phase 5 Q11 F1 (Owner 2026-12-07): Menu Development kee
   });
 
   it("keeps the family row above the tray on short heights (<= 700px) too: the compressed row is reserved by --dock-family (App.css pays for it)", () => {
-    expect(SHOP_MODEL_ACTIVE).toBe(true);
     stubShortHeightMedia(true);
     const { container } = renderMenuDev(menuDevToppingState());
     expect(container.querySelector(".tray-family-row")).not.toBeNull();
@@ -130,7 +127,6 @@ describe("Issue #1053 -> Phase 5 Q11 F1 (Owner 2026-12-07): Menu Development kee
   });
 
   it("keeps the row above when the short-height media changes (Android Chrome address bar showing/hiding)", () => {
-    expect(SHOP_MODEL_ACTIVE).toBe(true);
     const media = stubShortHeightMedia(false);
     const { container } = renderMenuDev(menuDevToppingState());
     expect(container.querySelector(".tray-family-row")).not.toBeNull();

@@ -7,7 +7,6 @@ import { SaveNoticeBanner } from "../components/SaveNoticeBanner";
 import type { SaveNotice } from "../state/saveHealth";
 import type { ShopReputationStatus } from "../logic/progression/shopStatus";
 import { RESEARCH_POINTS_COPY } from "../components/ResearchPointsNote";
-import { shopCopy } from "../logic/progression/shopCopy";
 import { rankLabel } from "../logic/progression/shopRank";
 import { HomeTabBar } from "./HomeTabBar";
 import { shopHeroArtFor } from "./shopHeroArt";
@@ -177,7 +176,7 @@ export function HomeScreen({
             )}
             <span
               className="app-header__dex-pill"
-              aria-label={`ピザ図鑑 ${shopCopy("発見数", "メニュー")} ${discoveredCount} / ${totalRecipes}`}
+              aria-label={`ピザ図鑑 メニュー ${discoveredCount} / ${totalRecipes}`}
             >
               {"\u{1F451}"} メニュー {discoveredCount}/{totalRecipes}
             </span>
@@ -446,9 +445,9 @@ export function HomeScreen({
               className="cta-button cta-button--primary cta-button--home cta-button--free-cook cta-button--free-cook-lead home-action--research"
               onClick={onStartFreeCook}
             >
-              {"\u{1F3A8}"} {shopCopy("レシピ発見", "メニュー開発")}
+              {"\u{1F3A8}"} {"メニュー開発"}
               <span className="cta-button__sub">
-                {shopCopy("持っている食材で、新しいレシピを発見しよう", "持っている食材で、新しいメニューを開発しよう")}
+                {"持っている食材で、新しいメニューを開発しよう"}
               </span>
             </button>
           ) : (
@@ -457,12 +456,12 @@ export function HomeScreen({
               className="cta-button cta-button--secondary cta-button--home-secondary cta-button--free-cook home-action--research"
               onClick={onStartFreeCook}
             >
-              {"\u{1F3A8}"} {shopCopy("レシピ発見", "メニュー開発")}
+              {"\u{1F3A8}"} {"メニュー開発"}
             </button>
           ))}
         {lunchRushLocked && (
           <p className="home-lunch-rush-hint">
-            {"\u{1F512}"} {shopCopy("まず1枚ピザを発見しよう", "まずメニューを1品開発しよう")}
+            {"\u{1F512}"} {"まずメニューを1品開発しよう"}
           </p>
         )}
         {!lunchRushLocked && lunchRushNoCookable && (
@@ -488,7 +487,7 @@ export function HomeScreen({
             <span className="home-menu__sub">
               {dinnerUnlockedCount > 0
                 ? `時間内に指定のピザを全部作ろう！（解放 ${dinnerUnlockedCount}）`
-                : shopCopy("時間内に指定のピザを全部作ろう！ 発見で解放", "時間内に指定のピザを全部作ろう！ メニュー開発で解放")}
+                : "時間内に指定のピザを全部作ろう！ メニュー開発で解放"}
             </span>
           </button>
         )}
@@ -500,7 +499,7 @@ export function HomeScreen({
             {dexHasNew && <span className="home-menu__badge">NEW</span>}
           </span>
           <span className="home-menu__sub">
-            {shopCopy("発見", "メニュー")} {discoveredCount}/{totalRecipes}
+            {"メニュー"} {discoveredCount}/{totalRecipes}
           </span>
         </button>
         )}

@@ -1,13 +1,7 @@
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
 
 // M2-3: under the shop model (where the reputation is earned). The flag is a per-page-load constant, so the module is replaced
 // before anything imports it (same as ./gameReducer.shopGrowth.test.ts).
-vi.mock("../logic/progression/progressionModelFlag", () => ({
-  PROGRESSION_MODEL_ID: "shop",
-  PROGRESSION_MODEL_DEV_KEY: "teto.dev.progressionModel",
-  progressionModelId: () => "shop",
-}));
-
 import { STARTER_INGREDIENT_IDS } from "../data/ingredients";
 import { EMPTY_SHOP_PROGRESS } from "../logic/progression/shopProgress";
 import type { DexEntry } from "./dex";

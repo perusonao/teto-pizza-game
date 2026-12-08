@@ -1,16 +1,9 @@
-/**
- * B案再構成 Phase 2a (Issue #901): what the UI reads about the shop model. Everything here is `false` / `null` under the
- * legacy model.
- */
+/** B案再構成 Phase 2a (Issue #901): what the UI reads about the shop model. */
 import { completeReputationTable } from "./progressionModel";
-import { PROGRESSION_MODEL_ID } from "./progressionModelFlag";
 import type { CompleteReputationTable } from "./reputationTable";
 import type { ShopProgressState } from "./shopProgress";
 import { chapterForReputation, nextChapterFloor } from "./shopProgression";
 import { nextRankAbove, rankAtFloor, rankForReputation, type ShopRank } from "./shopRank";
-
-/** True for a page load that selected the shop model. */
-export const SHOP_MODEL_ACTIVE: boolean = PROGRESSION_MODEL_ID === "shop";
 
 export interface ShopReputationStatus {
   reputation: number;
@@ -26,12 +19,8 @@ export interface ShopReputationStatus {
   nextMaterialRank: ShopRank | null;
 }
 
-/**
- * The HOME line's numbers, or `null` when the shop rules are not running. Phase 5 PR-2a (K1 = (a)): the incomplete-table `null`
- * is gone (the table is always complete); the remaining `null` is the legacy model's, removed with it in PR-2b.
- */
-export function shopReputationStatus(shop: ShopProgressState): ShopReputationStatus | null {
-  if (!SHOP_MODEL_ACTIVE) return null;
+/** The HOME line's numbers (Phase 5: never `null` -- the legacy model that returned `null` is gone). */
+export function shopReputationStatus(shop: ShopProgressState): ShopReputationStatus {
   return buildShopReputationStatus(shop.reputation, completeReputationTable());
 }
 

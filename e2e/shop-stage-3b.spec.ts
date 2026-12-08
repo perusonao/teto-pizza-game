@@ -149,7 +149,7 @@ test.describe("B案 Phase 3b: a recipe waits for its stage (shop model)", () => 
   test("identified before stage 2 -> 判明 in the Dex -> an order crosses 40 -> it joins the menu with its bonus, once", async ({ page }) => {
     const errors: string[] = [];
     page.on("pageerror", (e) => errors.push(String(e)));
-    await open(page, "?progression=shop", save(39));
+    await open(page, "", save(39));
     await expect(page.getByTestId("home-reputation")).toContainText("評判 39");
     await capture(page, "01-home-shop-rep39");
 
@@ -242,7 +242,7 @@ test.describe("B案 Phase 3b: a recipe waits for its stage (shop model)", () => 
   });
 
   test("stage 4 opens: 8 developable now, 4 waiting for materials (reputation 275) -- Owner 2026-11-27", async ({ page }) => {
-    await open(page, "?progression=shop", {
+    await open(page, "", {
       schemaVersion: 2,
       dex: [{ recipeId: "margherita", discovered: true, bestScore: 60, bestStars: 1, timesMade: 1 }],
       pitzBalance: 0,

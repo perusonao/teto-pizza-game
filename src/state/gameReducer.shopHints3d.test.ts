@@ -1,12 +1,6 @@
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
 
 // B案 Phase 3d: this file runs the reducer under the shop model (what `?progression=shop` selects on Preview).
-vi.mock("../logic/progression/progressionModelFlag", () => ({
-  PROGRESSION_MODEL_ID: "shop",
-  PROGRESSION_MODEL_DEV_KEY: "teto.dev.progressionModel",
-  progressionModelId: () => "shop",
-}));
-
 import { INGREDIENTS } from "../data/ingredients";
 import { hintRevealsOf, researchPointBalanceOf, researchPointsSpentOf, type ShopProgressState } from "../logic/progression/shopProgress";
 import type { DexEntry, DexState } from "./dex";

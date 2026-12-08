@@ -23,7 +23,6 @@ import { FREE_COOK_BAKE_TARGET } from "../data/freeCook";
 import { classifyBake, type BakeState } from "../logic/bake";
 import { evaluatePizzaCompletion, type PizzaCompletionResult } from "../logic/completionGate";
 import { resolveFreeCookPizza, withFreeCookBakeWindow, type FreeCookResolution, type FreeCookResolveSources } from "../logic/discovery/freeCook";
-import { progressionModelId, type ProgressionModelId } from "../logic/progression/progressionModelFlag";
 import type { ScoreBreakdown } from "../logic/scoring";
 import { computeScoringV2, toLegacyScoreBreakdown, type ScoringV2Result } from "../logic/scoringV2";
 import type { DexState } from "./dex";
@@ -101,22 +100,19 @@ const SHOP_DEVELOPMENT_SOURCES: FreeCookResolveSources = {
 export function resolveMenuDevelopmentPizza(
   pizza: PizzaState,
   dex: DexState,
-  mode = progressionModelId(),
   searedLook?: Readonly<Record<string, number>>,
 ): FreeCookResolution {
-  return mode === "shop"
-    ? resolveFreeCookPizza(pizza, dex, SHOP_DEVELOPMENT_SOURCES, searedLook)
-    : resolveFreeCookPizza(pizza, dex, undefined, searedLook);
+  return resolveFreeCookPizza(pizza, dex, SHOP_DEVELOPMENT_SOURCES, searedLook);
 }
 
-export function finalizeRound(input: FinalizeRoundInput, mode?: ProgressionModelId): FinalizedRound {
+export function finalizeRound(input: FinalizeRoundInput): FinalizedRound {
   const { bakeValue } = input;
   const pizza: PizzaState = { ...input.pizza, bakeResult: bakeValue };
   const searedLook = input.searedLook ?? pizza.searedLook;
   // Progression 2.0 Phase 3-2: a free-cook pizza is identified here, once, by the Phase 3-1 matcher.
   // A MATCHED pizza becomes that recipe's round from this point on; anything else keeps the sentinel
   // and is either FAILED (not a dish) or an unscored ORIGINAL pizza.
-  const freeCook = input.freeCook ? resolveMenuDevelopmentPizza(pizza, input.dex, mode, searedLook) : null;
+  const freeCook = input.freeCook ? resolveMenuDevelopmentPizza(pizza, input.dex, searedLook) : null;
   if (freeCook && freeCook.kind !== "MATCHED") {
     return {
       kind: "UNMATCHED_FREE_COOK",

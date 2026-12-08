@@ -8,7 +8,7 @@ import { DM_A, openDinnerDetail, openWithSave } from "./support/dinner";
  * and fit cleanly within one screen on 390x844 and 360x800 without vertical or horizontal scroll.
  */
 
-const SHOP = "?progression=shop";
+const SHOP = "";
 
 function shopSave(discovered: readonly string[], reputation = 10) {
   return {

@@ -1,6 +1,5 @@
 import { useState, type ReactNode } from "react";
 import type { ShopReputationStatus } from "../logic/progression/shopStatus";
-import { shopCopy } from "../logic/progression/shopCopy";
 import { INGREDIENTS, type Ingredient } from "../data/ingredients";
 import {
   familiesPresent,
@@ -236,7 +235,7 @@ export function ShopOverlay({
                 <>
                   {"\u{1F4E6}"} {feedback.ingredientNameJa}を買いました！（{feedback.quantityLabelJa}）
                   <br />
-                  {"\u{1F373}"} {shopCopy("レシピ発見で使ってみよう", "メニュー開発で使ってみよう")}
+                  {"\u{1F373}"} {"メニュー開発で使ってみよう"}
                 </>
               ) : (
                 <>

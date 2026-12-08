@@ -25,7 +25,6 @@ import { useRevealOpenedResultDetail } from "./revealOpenedResultDetail";
 import type { ReputationGain } from "../logic/progression/shopProgression";
 import type { ResearchPointGain } from "../state/gameReducer";
 import { RESEARCH_POINTS_COPY, ResearchPointsResultLine } from "./ResearchPointsNote";
-import { shopCopy, SHOP_COPY_ACTIVE } from "../logic/progression/shopCopy";
 import { nextRankAbove, rankForReputation, rankLabel } from "../logic/progression/shopRank";
 import { buildResultBreakdownSections, ingredientFeedbackScore, orderStageBonusLabelJa, resultTotalPitz } from "../logic/resultBreakdownSections";
 import { BakeBadge, ResultBadges, ResultStarsScore, ResultTetoLine, ScoreBreakdownButton } from "./ResultSummaryParts";
@@ -349,7 +348,7 @@ export function ResultPanel({
     : practice || onNextOrder
       ? ORDER_RETRY_PRACTICE_LABEL_JA
       : "もう一度つくる";
-  const backLabel = freeCook ? "レシピを選んで作る" : SHOP_COPY_ACTIVE ? ORDER_OTHER_PRACTICE_LABEL_JA : "別のピザを作る";
+  const backLabel = freeCook ? "レシピを選んで作る" : ORDER_OTHER_PRACTICE_LABEL_JA;
   const actions = (
     <div className="action-row action-row--column result-panel__actions">
       {!freeCook && onNextOrder && (
@@ -716,10 +715,7 @@ export function ResultPanel({
         </div>
         {researchPointGain && <ResearchPointsResultLine gain={researchPointGain} />}
         <p className="original-pizza__note">
-          {shopCopy(
-            "ピザ図鑑のピザと同じ組み合わせで作ると「発見」＆Pitzがもらえるよ。",
-            "ピザ図鑑のピザと同じ組み合わせで作ると「メニュー開発」＆Pitzがもらえるよ。",
-          )}
+          {"ピザ図鑑のピザと同じ組み合わせで作ると「メニュー開発」＆Pitzがもらえるよ。"}
         </p>
         {actions}
       </div>
@@ -756,7 +752,7 @@ export function ResultPanel({
       researchPointNoteJa: RESEARCH_POINTS_COPY.usable,
       stepTimingRows,
       menuEntryBonusPitz: serviceMenuEntryBonusPitz,
-      discoveryBonusLabelJa: shopCopy("初回発見ボーナス", "メニュー開発ボーナス"),
+      discoveryBonusLabelJa: "メニュー開発ボーナス",
       stageOpening: promotedRank ? stageOpening : null,
       menuEntries: promotedRank ? menuEntries : null,
       promotedRankLabelJa,
@@ -835,7 +831,7 @@ export function ResultPanel({
         {(justDiscovered || justGotNewBest) && (
           <p className={`discovered-banner${justGotNewBest ? " discovered-banner--best" : ""}`} aria-live="polite">
             {justDiscovered
-              ? `✨ ${recipeNameJa}${shopCopy("を発見しました！", "を新メニューとして開発しました！")}`
+              ? `✨ ${recipeNameJa}を新メニューとして開発しました！`
               : `\u{1F31F} NEW BEST!`}
           </p>
         )}
@@ -1007,7 +1003,7 @@ export function ResultPanel({
       researchPointNoteJa: RESEARCH_POINTS_COPY.usable,
       stepTimingRows,
       menuEntryBonusPitz,
-      discoveryBonusLabelJa: shopCopy("初回発見ボーナス", "メニュー開発ボーナス"),
+      discoveryBonusLabelJa: "メニュー開発ボーナス",
       stageOpening: promotedRank ? stageOpening : null,
       menuEntries: promotedRank ? menuEntries : null,
       promotedRankLabelJa,
@@ -1075,11 +1071,11 @@ export function ResultPanel({
         {/* P0 Hero: Blessing (NEW MENU stamp + big recipe name >= 22px + 1-line subtitle). */}
         <p className="discovered-banner discovered-banner--new-pizza" aria-live="polite">
           <span className="discovered-banner__stamp">
-            {shopCopy("NEW PIZZA!", "NEW MENU!")} {"✨"}
+            {"NEW MENU!"} {"✨"}
           </span>{" "}
           <span className="discovered-banner__name">{recipeNameJa}</span>
           <span className="discovered-banner__sub">
-            {shopCopy("を発見しました！", "を新メニューとして開発しました！")}
+            {"を新メニューとして開発しました！"}
           </span>
         </p>
 
@@ -1264,7 +1260,7 @@ export function ResultPanel({
       researchPointNoteJa: RESEARCH_POINTS_COPY.usable,
       stepTimingRows,
       menuEntryBonusPitz,
-      discoveryBonusLabelJa: shopCopy("初回発見ボーナス", "メニュー開発ボーナス"),
+      discoveryBonusLabelJa: "メニュー開発ボーナス",
       stageOpening: promotedRank ? stageOpening : null,
       menuEntries: promotedRank ? menuEntries : null,
       promotedRankLabelJa,
@@ -1467,7 +1463,7 @@ export function ResultPanel({
       researchPointNoteJa: RESEARCH_POINTS_COPY.usable,
       stepTimingRows,
       menuEntryBonusPitz,
-      discoveryBonusLabelJa: shopCopy("初回発見ボーナス", "メニュー開発ボーナス"),
+      discoveryBonusLabelJa: "メニュー開発ボーナス",
       stageOpening: promotedRank ? stageOpening : null,
       menuEntries: promotedRank ? menuEntries : null,
       promotedRankLabelJa,
@@ -1506,7 +1502,7 @@ export function ResultPanel({
         {/* §3.4 #3: Calm known-recipe heading + optional 🌟 NEW BEST! (replaces S1 blessing) */}
         <div className="result-known-header" data-testid="result-known">
           <p className="free-cook-known" aria-live="polite">
-            {"\u{1F4D6}"} {recipeNameJa}ができた！{shopCopy("（発見済み）", "（メニューにあります）")}
+            {"\u{1F4D6}"} {recipeNameJa}ができた！{"（メニューにあります）"}
           </p>
           {justGotNewBest && (
             <p className="discovered-banner discovered-banner--best" aria-live="polite">
@@ -1643,9 +1639,9 @@ export function ResultPanel({
       {isDiscoveryResult ? (
         <>
           <p className="discovered-banner discovered-banner--new-pizza" aria-live="polite">
-            <span className="discovered-banner__stamp">{shopCopy("NEW PIZZA!", "NEW MENU!")} {"✨"}</span>{" "}
+            <span className="discovered-banner__stamp">{"NEW MENU!"} {"✨"}</span>{" "}
             <span className="discovered-banner__name">{recipeNameJa}</span>
-            {shopCopy("を発見しました！", "を新メニューとして開発しました！")}
+            {"を新メニューとして開発しました！"}
           </p>
           <div className="dex-registration-row">
             <p className="dex-registration-row__text">
@@ -1707,7 +1703,7 @@ export function ResultPanel({
             +{totalPitz} Pitz
             {pitzCredit && pitzCredit.discoveryBonusPitz > 0 && (
               <span className="result-panel__pitz-bonus">
-                （{shopCopy("初回発見", "メニュー開発")} +{pitzCredit.discoveryBonusPitz}）
+                （{"メニュー開発"} +{pitzCredit.discoveryBonusPitz}）
               </span>
             )}
           </p>
@@ -1732,7 +1728,7 @@ export function ResultPanel({
       )}
       {freeCookMatch === "ALREADY_DISCOVERED" && !identifiedAwaiting && (
         <p className="free-cook-known" aria-live="polite">
-          {"\u{1F4D6}"} {recipeNameJa}ができた！{shopCopy("（発見済み）", "（メニューにあります）")}
+          {"\u{1F4D6}"} {recipeNameJa}ができた！{"（メニューにあります）"}
         </p>
       )}
       {freeCookMatch === "ALREADY_DISCOVERED" && nearMiss && hintRow(nearMiss, true)}
@@ -1743,7 +1739,7 @@ export function ResultPanel({
           aria-live="polite"
         >
           {justDiscovered
-            ? `✨ ${recipeNameJa}${shopCopy("を発見しました！", "を新メニューとして開発しました！")}`
+            ? `✨ ${recipeNameJa}を新メニューとして開発しました！`
             : `\u{1F31F} NEW BEST!`}
         </p>
       )}
@@ -1905,7 +1901,7 @@ export function ResultPanel({
                   on one screen. 手際ボーナス (a Pitz amount, not a timing fact) stays here. */}
               {pitzCredit.discoveryBonusPitz > 0 && (
                 <div className="pitz-credit-summary__row">
-                  <dt>{shopCopy("初回発見ボーナス", "メニュー開発ボーナス")}</dt>
+                  <dt>{"メニュー開発ボーナス"}</dt>
                   <dd>+{pitzCredit.discoveryBonusPitz} Pitz</dd>
                 </div>
               )}

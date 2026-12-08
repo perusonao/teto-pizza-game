@@ -1,6 +1,8 @@
-import { legacyProgressionUrl } from "./support/legacyProgression";
+import { expectMenuCount } from "./support/menuCount";
 import { test, expect } from "@playwright/test";
-import { CATALOG_COUNTS } from "../src/logic/catalog/testSupport/catalogDerived";
+import { EMPTY_SHOP_PROGRESS } from "../src/logic/progression/shopProgress";
+import { activeShopCatalog, resolveShopModelEntitlement } from "../src/logic/progression/shopProgression";
+import { productionReputationTable } from "../src/logic/testSupport/shopReach";
 
 /**
  * Progression 2.0 Phase 3-4B: save forward-compat, in a real browser. A save written by a newer
@@ -40,9 +42,9 @@ test("a save carrying future recipe/ingredient data loads unchanged and survives
     localStorage.setItem("teto-pizza-save-v1", JSON.stringify(save));
   }, FUTURE_SAVE);
 
-  await page.goto(legacyProgressionUrl("/"));
+  await page.goto("/");
   await page.waitForSelector(".app-frame");
-  await expect(page.locator(".app-header__dex-pill")).toHaveText(new RegExp(`1/${CATALOG_COUNTS.recipes}`));
+  await expectMenuCount(page, ["margherita"]);
   await expect(page.getByRole("button", { name: /ランチラッシュ/ })).toBeEnabled();
 
   const readSave = () =>
@@ -51,7 +53,16 @@ test("a save carrying future recipe/ingredient data loads unchanged and survives
   // The mount-time write happened (the ladder unlocked egg) and kept the future data.
   await expect.poll(async () => (await readSave()).unlockedForShopIngredientIds).toContain("egg");
   const written = await readSave();
-  expect(written.unlockedForShopIngredientIds).toEqual(["egg", "calabresa"]);
+  // Shop model: the mount write is the shop entitlement of this save (computed by the production function, order included), with the future entry kept first.
+  const entitled = resolveShopModelEntitlement(
+    { ownedIngredientIds: FUTURE_SAVE.ownedIngredientIds, unlockedForShopIngredientIds: FUTURE_SAVE.unlockedForShopIngredientIds, shop: EMPTY_SHOP_PROGRESS },
+    productionReputationTable(),
+    activeShopCatalog(),
+  ).unlockedForShopIngredientIds;
+  // Same ids (no duplicates, nothing missing, nothing extra); the app appends the carried future entry after the entitled ones, so order is not part of the contract.
+  expect(new Set(written.unlockedForShopIngredientIds).size).toBe(written.unlockedForShopIngredientIds.length);
+  expect([...written.unlockedForShopIngredientIds].sort()).toEqual([...entitled].sort());
+  expect(entitled).toEqual(expect.arrayContaining(["egg", "calabresa"]));
   // Nothing was granted: the retired EP4 ledger is carried through as it was.
   expect(written.starterGrantClaimedRecipeIds).toEqual(["future-unknown-recipe"]);
   expect(written.inventory).toEqual({ calabresa: 10 });
@@ -63,11 +74,11 @@ test("a save carrying future recipe/ingredient data loads unchanged and survives
 
   await page.reload();
   await page.waitForSelector(".app-frame");
-  await expect(page.locator(".app-header__dex-pill")).toHaveText(new RegExp(`1/${CATALOG_COUNTS.recipes}`));
+  await expectMenuCount(page, ["margherita"]);
   const reloaded = await readSave();
   expect(reloaded.dex).toContainEqual(FUTURE_SAVE.dex[1]);
   expect(reloaded.ownedIngredientIds).toContain("calabresa");
   expect(reloaded.inventory).toMatchObject({ calabresa: 10 });
   expect(reloaded.futureLedger).toEqual(FUTURE_SAVE.futureLedger);
-  expect(reloaded.unlockedForShopIngredientIds).toEqual(["egg", "calabresa"]);
+  expect(reloaded.unlockedForShopIngredientIds).toEqual(written.unlockedForShopIngredientIds);
 });

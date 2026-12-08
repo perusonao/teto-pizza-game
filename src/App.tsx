@@ -53,7 +53,6 @@ import { getRecipe, RECIPES, type RecipeId } from "./data/recipes";
 import { getIngredient, STARTER_INGREDIENT_IDS, type Ingredient, type IngredientCategory } from "./data/ingredients";
 import { isDoughShapeComplete, type DoughShape } from "./logic/doughShape";
 import { doughSizeStatus } from "./logic/doughFeedback";
-import { DOUGH2_ACTIVE } from "./logic/dough2/dough2Flag";
 import { COMPLETE_SIZE as DOUGH2_COMPLETE_SIZE } from "./logic/dough2/dough2Params";
 import { isAnyCookingTimingPauseReasonActive } from "./logic/cookingTiming";
 import {
@@ -101,7 +100,7 @@ import {
   type ResetSaveResult,
 } from "./state/persistence";
 import { activeProgressionModel } from "./logic/progression/progressionModel";
-import { SHOP_MODEL_ACTIVE, shopReputationStatus } from "./logic/progression/shopStatus";
+import { shopReputationStatus } from "./logic/progression/shopStatus";
 import { researchPointBalanceOf } from "./logic/progression/shopProgress";
 import { shopHintBoardFor } from "./state/shopHintState";
 import { techniqueDexViews } from "./logic/techniques/dexView";
@@ -179,7 +178,7 @@ const DINNER_PREVIEW_ALLOWED = Boolean(import.meta.env.DEV || import.meta.env.VI
  */
 function dinnerDurationFor(mission: DinnerMissionDefinition): number | null {
   return resolveDinnerDurationMs(
-    SHOP_MODEL_ACTIVE ? shopDinnerMission(mission) : mission,
+    shopDinnerMission(mission),
     DINNER_PREVIEW_ALLOWED ? window.location.search : "",
   );
 }
@@ -191,7 +190,7 @@ function dinnerDurationFor(mission: DinnerMissionDefinition): number | null {
  */
 function dinnerMinimumStarsFor(mission: DinnerMissionDefinition): QualityStars | null {
   return resolveDinnerMinimumStars(
-    SHOP_MODEL_ACTIVE ? shopDinnerMission(mission) : mission,
+    shopDinnerMission(mission),
     DINNER_PREVIEW_ALLOWED ? window.location.search : "",
     DINNER_PREVIEW_ALLOWED,
   );
@@ -272,9 +271,7 @@ function App() {
   // first discovery. Derived, never independently stored, same discipline as `activeCategory`.
   // B案 Phase 2a: under the shop model (Preview only) the gate is "the menu has a recipe" (the first menu, Q2); the legacy
   // expression is unchanged.
-  const hasAnyDiscovery = SHOP_MODEL_ACTIVE
-    ? activeProgressionModel().menuRecipeIds(state).length > 0
-    : state.dex.some((entry) => entry.discovered);
+  const hasAnyDiscovery = activeProgressionModel().menuRecipeIds(state).length > 0;
   // Phase 4 UI P5 (Owner 2026-12-01): the Dex's practice link waits for the first developed menu (the HOME 「メニュー n/60」 count,
   // not the starting margherita guidance that `hasAnyDiscovery` already counts under the shop model).
   const hasDevelopedMenu = dexDiscoveredCount(menuCountableDex(state.dex, state.shop)) > 0;
@@ -305,10 +302,6 @@ function App() {
   // Issue #939: in-app confirmation modal for leaving an in-progress round via 🏠ホーム
   // (replaces browser-native window.confirm). Holds the open timestamp for Issue #453's CUT span exclusion.
   const [leaveHomeConfirm, setLeaveHomeConfirm] = useState<{ openedAt: number } | null>(null);
-  // Legacy mode only: Dex -> Shop round trip without keeping Dex mounted behind Shop (#378 / #880).
-  const shopReturnOverlayRef = useRef<"DEX" | null>(null);
-  // Legacy mode only: Shop -> Inventory return destination.
-  const inventoryReturnOverlayRef = useRef<"SHOP" | null>(null);
   // Issue #1038: in shop mode, tracks where the full-screen Shop should return when opened from a sub-screen (Order Board, Dex, etc.).
   const [shopReturnTarget, setShopReturnTarget] = useState<ShopReturnTarget | null>(null);
   // 注文ボードの「お店で買う」: the order's missing materials, highlighted in the Shop (cleared on every other entry).
@@ -554,7 +547,7 @@ function App() {
   ]);
 
   useEffect(() => {
-    if (screen !== "HOME" || !SHOP_MODEL_ACTIVE) return;
+    if (screen !== "HOME") return;
     const step = runHomeMenuSettlement(state, state.pendingRound ?? settledRound ?? undefined);
     if (step.status === "ignored") return;
     lastWriteBlockRef.current = step.status === "refused" && step.commit.status === "blocked" ? step.commit.block : null;
@@ -634,7 +627,7 @@ function App() {
   const isCookingTimingPauseSignal = isAnyCookingTimingPauseReasonActive(
     isReferencePopoverOpen,
     isDexOpen,
-    SHOP_MODEL_ACTIVE ? screen === "SHOP" : isShopOpen,
+    screen === "SHOP",
     isInventoryOpen,
     // Discovery Hint 2.0 (229-B, OD-HINT-8 no penalty): reading hints never costs cooking time.
     isHintSheetOpen,
@@ -1305,15 +1298,7 @@ function App() {
   }
 
   function navigateToTab(tab: HomeTab) {
-    if (!SHOP_MODEL_ACTIVE) {
-      if (tab === "HOME") showHome();
-      else if (tab === "CHANGELOG") openOverlay("CHANGELOG");
-      else if (tab === "SHOP") openShop();
-      else if (tab === "SETTINGS") openOverlay("SETTINGS");
-      return;
-    }
     if (tab === "SHOP" && dinnerRuntime.active) return;
-    shopReturnOverlayRef.current = null;
     setLeaveHomeConfirm(null);
     if (screen === tab && globalOverlay === null && shopReturnTarget === null && shopHighlightIds.length === 0) {
       return;
@@ -1325,94 +1310,67 @@ function App() {
   // purchases and refills during Dinner too; this keeps the overlay/screen closed).
   function openShop() {
     if (dinnerRuntime.active) return;
-    if (SHOP_MODEL_ACTIVE) {
-      if (globalOverlay === "DEX") {
-        pushNav({ screen: "SHOP", overlay: null, shopReturn: { kind: "DEX", screen } });
-        return;
-      }
-      if (screen === "HOME" || screen === "CHANGELOG" || screen === "SETTINGS") {
-        pushNav({ screen: "SHOP", overlay: null });
-        return;
-      }
-      if (screen === "SHOP") {
-        if (globalOverlay !== null) {
-          pushNav({ screen: "SHOP", overlay: null, shopHighlightIds, shopReturn: shopReturnTarget });
-        }
-        return;
-      }
-      const label = screen === "DINNER" ? "特別注文へ戻る" : screen === "ORDER_BOARD" ? "注文へ戻る" : "戻る";
-      pushNav({ screen: "SHOP", overlay: null, shopReturn: { kind: "SCREEN", screen, label } });
+    if (globalOverlay === "DEX") {
+      pushNav({ screen: "SHOP", overlay: null, shopReturn: { kind: "DEX", screen } });
       return;
     }
-    shopReturnOverlayRef.current = globalOverlay === "DEX" ? "DEX" : null;
-    pushNav({ screen, overlay: "SHOP" });
+    if (screen === "HOME" || screen === "CHANGELOG" || screen === "SETTINGS") {
+      pushNav({ screen: "SHOP", overlay: null });
+      return;
+    }
+    if (screen === "SHOP") {
+      if (globalOverlay !== null) {
+        pushNav({ screen: "SHOP", overlay: null, shopHighlightIds, shopReturn: shopReturnTarget });
+      }
+      return;
+    }
+    const label = screen === "DINNER" ? "特別注文へ戻る" : screen === "ORDER_BOARD" ? "注文へ戻る" : "戻る";
+    pushNav({ screen: "SHOP", overlay: null, shopReturn: { kind: "SCREEN", screen, label } });
   }
 
   function closeShop() {
-    if (SHOP_MODEL_ACTIVE) {
-      if (shopReturnTarget?.kind === "ORDER_BOARD") {
-        popOrReplaceNav({ screen: "ORDER_BOARD", overlay: null });
-        return;
-      }
-      if (shopReturnTarget?.kind === "DEX") {
-        popOrReplaceNav({ screen: shopReturnTarget.screen, overlay: "DEX" });
-        return;
-      }
-      if (shopReturnTarget?.kind === "SCREEN") {
-        popOrReplaceNav({ screen: shopReturnTarget.screen, overlay: null });
-        return;
-      }
-      popOrReplaceNav({ screen: "HOME", overlay: null });
+    if (shopReturnTarget?.kind === "ORDER_BOARD") {
+      popOrReplaceNav({ screen: "ORDER_BOARD", overlay: null });
       return;
     }
-    const returnTo = shopReturnOverlayRef.current;
-    shopReturnOverlayRef.current = null;
-    popOrReplaceNav({ screen, overlay: returnTo });
+    if (shopReturnTarget?.kind === "DEX") {
+      popOrReplaceNav({ screen: shopReturnTarget.screen, overlay: "DEX" });
+      return;
+    }
+    if (shopReturnTarget?.kind === "SCREEN") {
+      popOrReplaceNav({ screen: shopReturnTarget.screen, overlay: null });
+      return;
+    }
+    popOrReplaceNav({ screen: "HOME", overlay: null });
   }
 
   function openInventoryFromShop() {
-    if (SHOP_MODEL_ACTIVE) {
-      pushNav({
-        screen: "SHOP",
-        overlay: "INVENTORY",
-        shopHighlightIds,
-        shopReturn: shopReturnTarget,
-      });
-      return;
-    }
-    inventoryReturnOverlayRef.current = "SHOP";
-    pushNav({ screen, overlay: "INVENTORY", shopHighlightIds });
+    pushNav({
+      screen: "SHOP",
+      overlay: "INVENTORY",
+      shopHighlightIds,
+      shopReturn: shopReturnTarget,
+    });
   }
 
   function closeInventory() {
-    if (SHOP_MODEL_ACTIVE) {
-      popOrReplaceNav({
-        screen,
-        overlay: null,
-        shopHighlightIds,
-        shopReturn: shopReturnTarget,
-      });
-      return;
-    }
-    const returnTo = inventoryReturnOverlayRef.current;
-    inventoryReturnOverlayRef.current = null;
-    popOrReplaceNav({ screen, overlay: returnTo, shopHighlightIds });
+    popOrReplaceNav({
+      screen,
+      overlay: null,
+      shopHighlightIds,
+      shopReturn: shopReturnTarget,
+    });
   }
 
   /** 注文ボード: the Shop with the order's missing materials highlighted. Returning goes back to the board. */
   function openShopForOrder(ingredientIds: readonly string[]) {
     if (dinnerRuntime.active) return;
-    if (SHOP_MODEL_ACTIVE) {
-      pushNav({
-        screen: "SHOP",
-        overlay: null,
-        shopHighlightIds: ingredientIds,
-        shopReturn: { kind: "ORDER_BOARD" },
-      });
-      return;
-    }
-    shopReturnOverlayRef.current = null;
-    pushNav({ screen, overlay: "SHOP", shopHighlightIds: ingredientIds });
+    pushNav({
+      screen: "SHOP",
+      overlay: null,
+      shopHighlightIds: ingredientIds,
+      shopReturn: { kind: "ORDER_BOARD" },
+    });
   }
 
   // --- Dinner Mission (DM-3 #242 / DM-3R-2 #250) -----------------------------------------------
@@ -1446,7 +1404,6 @@ function App() {
   /** Every navigation to HOME clears the App-level modal slot first, so an overlay that was
    * opened over a result screen can never survive the underlying screen transition (#880). */
   function showHome() {
-    shopReturnOverlayRef.current = null;
     setLeaveHomeConfirm(null);
     pushNav({ screen: "HOME", overlay: null });
   }
@@ -1459,13 +1416,8 @@ function App() {
   /** After a finished run only: leave it first (the Shop is closed while a run exists). */
   function handleDinnerOpenShop() {
     dinnerRuntime.exitFinished();
-    shopReturnOverlayRef.current = null;
     setLeaveHomeConfirm(null);
-    if (SHOP_MODEL_ACTIVE) {
-      pushNav({ screen: "SHOP", overlay: null });
-    } else {
-      pushNav({ screen: "HOME", overlay: "SHOP" });
-    }
+    pushNav({ screen: "SHOP", overlay: null });
   }
 
   function handleDinnerQuit() {
@@ -1591,7 +1543,7 @@ function App() {
   // 注文ボード (Owner 2026-11-29): once the save's first order (the margherita guidance) has been served, 「注文を受ける」 /
   // 「次の注文へ」 open the board instead (shop model only; legacy never reaches this handler's board branch).
   function handleTakeOrder() {
-    if (SHOP_MODEL_ACTIVE && mission.mode === "FREE" && state.dinner === null && isOrderBoardUnlocked(state.dex)) {
+    if (mission.mode === "FREE" && state.dinner === null && isOrderBoardUnlocked(state.dex)) {
       dispatch({ type: "OPEN_ORDER_BOARD" });
       pushNav({ screen: "ORDER_BOARD", overlay: null });
       return;
@@ -1645,7 +1597,7 @@ function App() {
   // that card's recipe. The reducer re-checks the pin: a recipe no longer DISCOVERABLE falls back
   // to the automatic target.
   function handleDexShowHint(recipeId: string) {
-    if (SHOP_MODEL_ACTIVE && isValidResearchTarget(state, recipeId)) {
+    if (isValidResearchTarget(state, recipeId)) {
       dispatch({ type: "START_FREE_COOK", now: Date.now(), researchTargetId: recipeId });
       pushNav({ screen: "GAME", overlay: null });
     } else {
@@ -1667,8 +1619,7 @@ function App() {
   // under legacy -> back to the Dex's anonymous Research cards (the player picks; nothing is chosen for them).
   function handleResearchNext(recipeId: string | null) {
     if (recipeId) handleStartResearch(recipeId);
-    else if (SHOP_MODEL_ACTIVE) handleStartFreeCook();
-    else openOverlay("DEX");
+    else handleStartFreeCook();
   }
 
   // Progression 2.0 Phase 3-2 (Issue #194): HOME's フリークッキング -- a fresh FREE round with
@@ -1687,8 +1638,7 @@ function App() {
     const route = homeDiscoveryRoute(state);
     if (route.kind === "RESEARCH") handleStartResearch(route.recipeId);
     else if (route.kind === "CHOOSE" && mission.mode === "FREE") {
-      if (SHOP_MODEL_ACTIVE) handleStartFreeCook();
-      else openOverlay("DEX");
+      handleStartFreeCook();
     } else handleStartFreeCook();
   }
 
@@ -1743,7 +1693,7 @@ function App() {
   );
   // Dough Shaping 2.0 (Q3): the shop model's round dough completes at 0.90 of the ring (the shape it commits is derived so that its
   // mean radius is the dough's mean outline radius); legacy keeps DOUGH_COMPLETION_THRESHOLD.
-  const doughThreshold = DOUGH2_ACTIVE ? DOUGH2_COMPLETE_SIZE : undefined;
+  const doughThreshold = DOUGH2_COMPLETE_SIZE;
   const doughShapeComplete = useMemo(
     () => isDoughShapeComplete(pendingDoughShape ?? state.pizza.doughShape, doughThreshold),
     [pendingDoughShape, state.pizza.doughShape, doughThreshold],
@@ -1827,9 +1777,9 @@ function App() {
           ownedIngredientCount={ingredientCollection.owned}
           totalIngredientCount={ingredientCollection.total}
           onStartFreePlay={handleStartFreePlay}
-          onTakeOrder={SHOP_MODEL_ACTIVE ? handleTakeOrder : undefined}
-          shopStatus={SHOP_MODEL_ACTIVE ? shopReputationStatus(state.shop) : null}
-          researchPointBalance={SHOP_MODEL_ACTIVE ? researchPointBalanceOf(state.shop) : null}
+          onTakeOrder={handleTakeOrder}
+          shopStatus={shopReputationStatus(state.shop)}
+          researchPointBalance={researchPointBalanceOf(state.shop)}
           onStartFreeCook={handleStartDiscovery}
           onStartLunchRush={handleStartLunchRush}
           onOpenDinner={() => pushNav({ screen: "DINNER", overlay: null })}
@@ -1839,7 +1789,6 @@ function App() {
           onOpenDex={() => openOverlay("DEX")}
           onOpenShop={openShop}
           onOpenInventory={() => {
-            inventoryReturnOverlayRef.current = null;
             openOverlay("INVENTORY");
           }}
           onOpenSettings={() => navigateToTab("SETTINGS")}
@@ -1884,7 +1833,7 @@ function App() {
         />
       )}
 
-      {SHOP_MODEL_ACTIVE && screen === "CHANGELOG" && (
+      {screen === "CHANGELOG" && (
         <ChangelogOverlay
           variant="screen"
           onClose={() => navigateToTab("HOME")}
@@ -1892,7 +1841,7 @@ function App() {
         />
       )}
 
-      {SHOP_MODEL_ACTIVE && screen === "SHOP" && (
+      {screen === "SHOP" && (
         <ShopOverlay
           variant="screen"
           dex={state.dex}
@@ -1912,7 +1861,7 @@ function App() {
         />
       )}
 
-      {SHOP_MODEL_ACTIVE && screen === "SETTINGS" && (
+      {screen === "SETTINGS" && (
         <SettingsOverlay
           variant="screen"
           onClose={() => navigateToTab("HOME")}
@@ -1969,7 +1918,7 @@ function App() {
         <OrderBoardScreen
           board={state.orderBoard}
           inputs={state}
-          shopStatus={SHOP_MODEL_ACTIVE ? shopReputationStatus(state.shop) : null}
+          shopStatus={shopReputationStatus(state.shop)}
           onTakeOrder={handleTakeBoardOrder}
           onOpenShop={openShopForOrder}
           onBack={() => popOrReplaceNav({ screen: "HOME", overlay: null })}
@@ -2055,7 +2004,7 @@ function App() {
             )
           }
           onRetrySameRecipe={handleRetrySameRecipe}
-          onNextOrder={SHOP_MODEL_ACTIVE ? handleTakeOrder : undefined}
+          onNextOrder={handleTakeOrder}
           onBackToPizzaSelect={handleBackToPizzaSelectFromDiscovered}
           onOpenShop={openShop}
           onOpenDex={() => openOverlay("DEX")}
@@ -2096,19 +2045,14 @@ function App() {
           inventory={state.inventory}
           discoveryHintFacts={state.discoveryHintFacts}
           techniqueViews={techniqueViews}
-          shopHint={
-            SHOP_MODEL_ACTIVE
-              ? {
-                  boardOf: (recipeId) => shopHintBoardFor(state, recipeId),
-                  onBuy: (recipeId, kind, expectedPrice) => dispatch({ type: "PURCHASE_SHOP_HINT", recipeId, kind, expectedPrice }),
-                }
-              : undefined
-          }
+          shopHint={{
+            boardOf: (recipeId) => shopHintBoardFor(state, recipeId),
+            onBuy: (recipeId, kind, expectedPrice) => dispatch({ type: "PURCHASE_SHOP_HINT", recipeId, kind, expectedPrice }),
+          }}
           onGoFreeCook={
             mission.mode === "FREE"
               ? () => {
-                  if (SHOP_MODEL_ACTIVE) handleStartDiscovery();
-                  else handleStartFreeCook();
+                  handleStartDiscovery();
                 }
               : undefined
           }
@@ -2118,28 +2062,12 @@ function App() {
           onStartPractice={
             // Phase 4 UI P5 (Owner 2026-12-01 案 3a): HOME's 「メニューから選んで練習する」 lives here now -- shop model, HOME
             // only (never over a round), and only once a menu is developed.
-            SHOP_MODEL_ACTIVE && screen === "HOME" && mission.mode === "FREE" && hasDevelopedMenu
+            screen === "HOME" && mission.mode === "FREE" && hasDevelopedMenu
               ? () => {
                   handleStartFreePlay();
                 }
               : undefined
           }
-        />
-      )}
-
-      {!SHOP_MODEL_ACTIVE && isShopOpen && (
-        <ShopOverlay
-          dex={state.dex}
-          ownedIngredientIds={state.ownedIngredientIds}
-          unlockedForShopIngredientIds={state.unlockedForShopIngredientIds}
-          pitzBalance={state.pitzBalance}
-          inventory={state.inventory}
-          onPurchase={handlePurchaseIngredient}
-          onRestock={handleRestockIngredient}
-          onClose={closeShop}
-          shopStatus={null}
-          highlightIngredientIds={shopHighlightIds}
-          onOpenInventory={undefined}
         />
       )}
 
@@ -2150,18 +2078,6 @@ function App() {
           onClose={closeInventory}
         />
       )}
-
-      {!SHOP_MODEL_ACTIVE && isSettingsOpen && (
-        <SettingsOverlay
-          onClose={closeOverlay}
-          onResetGameData={handleResetGameData}
-          saveHealth={saveHealth}
-          onDiscardQuarantine={handleDiscardQuarantine}
-          onImportSave={handleImportSave}
-        />
-      )}
-
-      {!SHOP_MODEL_ACTIVE && isChangelogOpen && <ChangelogOverlay onClose={closeOverlay} />}
 
       {isRankingOpen && <WeeklyRankingOverlay onClose={closeOverlay} />}
       {homeIsClear && weeklyReward.dialog && (

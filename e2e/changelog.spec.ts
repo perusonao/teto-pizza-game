@@ -1,4 +1,3 @@
-import { legacyProgressionUrl } from "./support/legacyProgression";
 import { test, expect, type Page } from "@playwright/test";
 
 /**
@@ -11,7 +10,7 @@ const INTERNAL = /#\d|\bPR\b|\bIssue\b|\bSHA\b|\bS[0-4]\b|\bCI\b|WebKit|matcher|
 async function openHome(page: Page) {
   await page.goto("icons/icon-16.png");
   await page.evaluate(() => localStorage.clear());
-  await page.goto(legacyProgressionUrl("/"));
+  await page.goto("/");
   await page.waitForSelector(".app-frame");
 }
 
@@ -31,7 +30,8 @@ test("HOME -> 更新情報 -> close -> HOME", async ({ page }) => {
   await shot(page, "home-entry");
   await entry.click();
 
-  const dialog = page.getByRole("dialog", { name: "更新情報" });
+  // Shop model: the changelog is a tab screen (no dialog / 閉じる); it is left through the HOME tab.
+  const dialog = page.getByTestId("changelog-screen");
   await expect(dialog).toBeVisible();
   await expect(dialog.getByRole("heading", { name: "レシピ発見アップデート" })).toBeVisible();
   await expect(dialog.getByText("発見したピザは図鑑に登録されます")).toBeVisible();
@@ -46,7 +46,7 @@ test("HOME -> 更新情報 -> close -> HOME", async ({ page }) => {
   expect(dims.sw).toBeLessThanOrEqual(dims.cw);
   expect(dims.oy).toBe("auto");
 
-  const close = dialog.getByRole("button", { name: "閉じる" });
+  const close = page.getByTestId("home-tab-bar").getByRole("button", { name: "ホーム" });
   const box = (await close.boundingBox())!;
   const vp = page.viewportSize()!;
   expect(box.y).toBeGreaterThanOrEqual(0);
@@ -55,7 +55,7 @@ test("HOME -> 更新情報 -> close -> HOME", async ({ page }) => {
   await close.click();
 
   await expect(dialog).toHaveCount(0);
-  for (const name of [/ピザを作る/, /レシピ発見/, /ピザ図鑑/, /お店/]) {
+  for (const name of [/注文を受ける/, /メニュー開発/, /ピザ図鑑/, /市場/]) {
     await expect(page.getByRole("button", { name }).first()).toBeVisible();
   }
 });

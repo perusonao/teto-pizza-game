@@ -1,4 +1,3 @@
-import { legacyProgressionUrl } from "./support/legacyProgression";
 import { expect, test, type Page } from "@playwright/test";
 import { BAKE_SPEED_PCT_PER_S } from "../src/logic/bakeProgress";
 import { SEAR_FULL_MS, SEAR_LOOK_COPY, searAmountAt, searLookOf } from "../src/logic/sear/searHold";
@@ -27,7 +26,7 @@ async function openEntry(page: Page, query: string) {
     sessionStorage.clear();
     localStorage.setItem(k, v);
   }, [SAVE_KEY, REAL] as const);
-  await page.goto(legacyProgressionUrl(`/${query}`));
+  await page.goto(`/${query}`);
 }
 
 /**
@@ -177,6 +176,8 @@ test.describe("Cooking Sear HV entry (?cookSearHv=1)", () => {
     await page.waitForSelector(".app-frame");
     await expect(page.locator("html")).not.toHaveAttribute("data-cook-sear-hv", /.*/);
     await expect(pill(page)).toHaveCount(0);
-    expect(await page.evaluate((k) => localStorage.getItem(k), SAVE_KEY)).toBe(REAL);
+    // Shop model: a normal load syncs the shop entitlement, which is a first write; the unreadable value is quarantined byte for byte, never lost.
+    const quarantined = await page.evaluate((k) => localStorage.getItem(`${k}.quarantine-v1.first`), SAVE_KEY);
+    expect(JSON.parse(quarantined!).raw).toBe(REAL);
   });
 });

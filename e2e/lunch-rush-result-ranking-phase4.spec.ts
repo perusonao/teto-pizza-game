@@ -1,4 +1,3 @@
-import { legacyProgressionUrl } from "./support/legacyProgression";
 import { test, expect, type Page } from "@playwright/test";
 import {
   playFullMargheritaRound,
@@ -111,10 +110,31 @@ test.describe("Lunch Rush RESULT: attempt/success/failure/success-rate stats (Ph
  * names explicitly (task spec: rendered "under each ranking row's display name").
  */
 async function freshHome(page: Page) {
-  await page.goto(legacyProgressionUrl());
-  await page.evaluate(() => localStorage.clear());
-  await page.reload();
+  // Shop model: the weekly-ranking modal opens from the Lunch Rush RESULT, so the page starts with Lunch Rush unlocked and a one-second mission.
+  await page.addInitScript(() => {
+    if (sessionStorage.getItem("__ranking_seeded")) return;
+    sessionStorage.setItem("__ranking_seeded", "1");
+    localStorage.setItem(
+      "teto-pizza-save-v1",
+      JSON.stringify({
+        schemaVersion: 1,
+        dex: [{ recipeId: "margherita", discovered: true, bestScore: 60, bestStars: 1, timesMade: 1 }],
+        pitzBalance: 0,
+        ownedIngredientIds: ["tomato-sauce", "mozzarella", "basil"],
+        missionBest: {},
+      }),
+    );
+  });
+  await page.goto("/?missionDuration=1");
   await page.waitForSelector(".app-frame");
+}
+
+/** Lunch Rush screen -> start -> RESULT -> 「ランキングを見る」 (the only way to the ranking modal in the shop model). */
+async function openRankingModal(page: Page) {
+  await page.getByRole("button", { name: /ランチラッシュ/ }).click();
+  await page.getByRole("button", { name: "スタート" }).click();
+  await page.waitForSelector(".mission-overlay__panel", { timeout: 8000 });
+  await page.getByRole("button", { name: /ランキングを見る/ }).click();
 }
 
 interface SyntheticRow {
@@ -171,7 +191,7 @@ test.describe("Weekly Ranking: per-row achievedAt (Phase 4)", () => {
     page,
   }) => {
     await freshHome(page);
-    await page.getByRole("button", { name: /ランキング/ }).click();
+    await openRankingModal(page);
     await page.waitForTimeout(300);
 
     const rows: SyntheticRow[] = Array.from({ length: 10 }, (_, i) => ({
@@ -213,7 +233,7 @@ test.describe("Weekly Ranking: per-row achievedAt (Phase 4)", () => {
 
   test("current-user outside-top-10 row also shows achievedAt", async ({ page }) => {
     await freshHome(page);
-    await page.getByRole("button", { name: /ランキング/ }).click();
+    await openRankingModal(page);
     await page.waitForTimeout(300);
 
     const rows: SyntheticRow[] = Array.from({ length: 3 }, (_, i) => ({
@@ -247,7 +267,7 @@ test.describe("Weekly Ranking + achievedAt: 360x800 layout regression (Phase 4)"
     page,
   }) => {
     await freshHome(page);
-    await page.getByRole("button", { name: /ランキング/ }).click();
+    await openRankingModal(page);
     await page.waitForTimeout(300);
 
     // Longer synthetic displayName/achievedAt values -- the more layout-constrained case this

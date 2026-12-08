@@ -56,7 +56,7 @@ async function openShopHome(page: Page, reputation: number) {
     },
     [SAVE_KEY, JSON.stringify(shopSave(reputation))] as const,
   );
-  await page.goto("?progression=shop");
+  await page.goto("/");
   await page.waitForSelector(".app-frame");
 }
 

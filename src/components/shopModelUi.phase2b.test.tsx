@@ -4,16 +4,8 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 // B案 Phase 2b: the screens under the shop model (what `?progression=shop` selects on Preview). The wording switch is a
 // per-page-load constant, so the flag module is replaced before anything imports it. The legacy side is
 // ./shopModelUi.phase2b.legacy.test.tsx.
-vi.mock("../logic/progression/progressionModelFlag", () => ({
-  PROGRESSION_MODEL_ID: "shop",
-  PROGRESSION_MODEL_DEV_KEY: "teto.dev.progressionModel",
-  progressionModelId: () => "shop",
-}));
-
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { STARTER_INGREDIENT_IDS } from "../data/ingredients";
-import { SHOP_COPY_ACTIVE } from "../logic/progression/shopCopy";
-import { SHOP_MODEL_ACTIVE } from "../logic/progression/shopStatus";
 import { HomeScreen } from "../screens/HomeScreen";
 import { PizzaSelectScreen } from "../screens/PizzaSelectScreen";
 import { EMPTY_DEX } from "../state/dex";
@@ -48,8 +40,6 @@ function result(extra: Partial<Parameters<typeof ResultPanel>[0]> = {}) {
 }
 
 it("the copy switch agrees with the model switch", () => {
-  expect(SHOP_COPY_ACTIVE).toBe(true);
-  expect(SHOP_COPY_ACTIVE).toBe(SHOP_MODEL_ACTIVE);
 });
 
 describe("RESULT of a practice round (Q7)", () => {

@@ -1,4 +1,6 @@
-import { legacyProgressionUrl } from "./support/legacyProgression";
+import { expectMenuCount } from "./support/menuCount";
+import { pickResearchTargetIfPrompted, startTargetlessFreeCook } from "./support/startFreeCook";
+import { MENU_CATALOG } from "../src/data/menuCatalog";
 import { test as base, expect, type Page } from "@playwright/test";
 import {
   completeDoughStep,
@@ -73,6 +75,8 @@ function makeSave(discovered: readonly string[]) {
     inventory: Object.fromEntries(ALL_MATERIALS.map((m) => [m, 99])),
     starterGrantClaimedRecipeIds: [],
     unlockedForShopIngredientIds: ALL_MATERIALS,
+    // Shop model: every stage open, so the guided rounds below (Portuguesa and later) are on the menu.
+    shopProgress: { reputation: 340, grantedMenuRecipeIds: [] },
   };
 }
 
@@ -99,7 +103,7 @@ const SEED_DOCUMENT = "icons/icon-16.png";
  * overwrite the seed (CI run 36221989353). The Dex pill is asserted so a seed that did not load
  * can never pass unnoticed.
  */
-async function openWithSave(page: Page, save: { dex: unknown[] } | null, query = "") {
+async function openWithSave(page: Page, save: { dex: unknown[]; shopProgress?: { reputation: number } } | null, query = "") {
   await page.goto(SEED_DOCUMENT);
   await page.evaluate(
     ([key, value]) => {
@@ -108,9 +112,9 @@ async function openWithSave(page: Page, save: { dex: unknown[] } | null, query =
     },
     [SAVE_KEY, save ? JSON.stringify(save) : null] as const,
   );
-  await page.goto(legacyProgressionUrl(`/${query}`));
+  await page.goto(`/${query}`);
   await page.waitForSelector(".app-frame");
-  await expect(page.locator(".app-header__dex-pill"), "seeded save loaded").toHaveText(new RegExp(`${save ? save.dex.length : 0}/${CATALOG_COUNTS.recipes}`));
+  await expectMenuCount(page, save ? save.dex.map((d: { recipeId: string }) => d.recipeId) : [], "seeded save loaded", save?.shopProgress?.reputation ?? 0);
 }
 
 const bar = (page: Page) => page.locator(".prepare-bake-bar");
@@ -188,7 +192,8 @@ test.describe("I5b-5 Layout Contract", () => {
     // Every recipe but margherita discovered: the round below discovers it (Discovery Result).
     await openWithSave(page, makeSave(ALL_RECIPES.filter((r) => r !== "margherita")));
     await lc.apply(mount);
-    await page.getByRole("button", { name: /^🎨 レシピ発見/ }).click();
+    await startTargetlessFreeCook(page);
+    await pickResearchTargetIfPrompted(page);
     await page.waitForSelector(".pizza-stage");
     const cp = (state: StateLabel, ids: InvariantId[], slots: SlotSelectors = COOKING_SLOTS.prepare) =>
       lc.checkpoint(state, ids, slots, mount);
@@ -214,7 +219,7 @@ test.describe("I5b-5 Layout Contract", () => {
     // Discovery Hint 2.0 (#229 229-B): in Free Cooking 「ヒント」 opens the hint bottom sheet (a
     // modal over the screen) instead of rewriting the order-card line, so the tray pages are
     // cycled after closing it; the sheet's own mobile checks are e2e/discovery-hint-sheet.spec.ts.
-    await bar(page).getByRole("button", { name: "ヒント" }).click();
+    await page.getByRole("button", { name: "ヒント", exact: true }).first().click(); // shop model: the hint button sits in the target header, not in the CTA bar
     const hintSheet = page.getByRole("dialog", { name: /ヒント/ });
     await expect(hintSheet).toBeVisible();
     await hintSheet.getByRole("button", { name: "閉じる" }).click();
@@ -256,7 +261,8 @@ test.describe("I5b-5 Layout Contract", () => {
     const mount = lc.mountProfile("nominal");
     await openWithSave(page, makeSave(ALL_RECIPES));
     await lc.apply(mount);
-    await page.getByRole("button", { name: /ピザを作る/ }).first().click();
+    await page.getByRole("button", { name: /ピザ図鑑を開く/ }).click();
+    await page.getByRole("button", { name: /メニューから選んで練習する/ }).click();
     await page.getByRole("button", { name: /^ピッツァ・ポルトゲーザ、/ }).click();
     await page.getByRole("button", { name: /このピザを作る/ }).click();
     await page.waitForSelector(".pizza-stage");
@@ -292,7 +298,8 @@ test.describe("I5b-5 Layout Contract", () => {
     const mount = lc.mountProfile("nominal");
     await openWithSave(page, makeSave(ALL_RECIPES));
     await lc.apply(mount);
-    await page.getByRole("button", { name: /ピザを作る/ }).first().click();
+    await page.getByRole("button", { name: /ピザ図鑑を開く/ }).click();
+    await page.getByRole("button", { name: /メニューから選んで練習する/ }).click();
     await page.getByRole("button", { name: /^ニューヘイブンアピッツァ、/ }).click();
     await page.getByRole("button", { name: /このピザを作る/ }).click();
     await page.waitForSelector(".pizza-stage");
@@ -385,6 +392,7 @@ test.describe("I5b-5 Layout Contract", () => {
         ownedIngredientIds: ["tomato-sauce", "mozzarella", "basil", ...qf],
         missionBest: {},
         inventory: Object.fromEntries(qf.map((m) => [m, 0])),
+        shopProgress: { reputation: 340, grantedMenuRecipeIds: [] }, // shop model: every stage open, so the recipe is orderable
       },
       "?missionDuration=900",
     );
@@ -444,10 +452,11 @@ test.describe("I5b-5 Layout Contract", () => {
     const mount = lc.mountProfile("nominal");
     await openWithSave(page, makeSave(ALL_RECIPES));
     await lc.apply(mount);
-    await page.getByRole("button", { name: /ピザを作る/ }).first().click();
+    await page.getByRole("button", { name: /ピザ図鑑を開く/ }).click();
+    await page.getByRole("button", { name: /メニューから選んで練習する/ }).click();
     await page.waitForSelector(".pizza-select-grid-card");
-    await expect(page.locator(".pizza-select-grid-card")).toHaveCount(28);
-    await lc.checkpoint({ label: "Pizza Select grid (28 cards)", meta: { screen: "PIZZA_SELECT" } }, ["L-D", "L-L"], {
+    await expect(page.locator(".pizza-select-grid-card")).toHaveCount(MENU_CATALOG.filter((e) => ALL_RECIPES.includes(e.recipeId as string)).length);
+    await lc.checkpoint({ label: "Pizza Select grid (every menu card)", meta: { screen: "PIZZA_SELECT" } }, ["L-D", "L-L"], {
       primary: ".pizza-select-grid-card",
       names: { name: ".pizza-select-grid-card .pizza-select-card__name", card: ".pizza-select-grid-card" },
     }, mount);
@@ -459,8 +468,8 @@ test.describe("I5b-5 Layout Contract", () => {
     }, mount);
 
     await page.getByRole("button", { name: /レシピ一覧に戻る/ }).click();
-    await page.getByRole("button", { name: /ホーム/ }).click();
-    await page.locator(".home-menu__card").filter({ hasText: "お店" }).click();
+    await page.getByRole("button", { name: /ホーム/ }).first().click();
+    await page.getByTestId("home-action-shop").click();
     await page.waitForSelector(".shop-overlay__list");
     // The Shop list scrolls inside `.dex-overlay__body` (its bottom padding includes the inset). #422 PR-B
     // appends the anonymous LOCKED grid below the list, so the very end of the body is no longer the last
@@ -470,7 +479,7 @@ test.describe("I5b-5 Layout Contract", () => {
     await lc.checkpoint({ label: "Shop last row (scrolled to view middle)", meta: { screen: "SHOP" } }, ["L-A", "L-D", "L-I"], {
       primary: lastBuy,
       header: ".dex-overlay__header",
-      headerControls: ".dex-overlay__close",
+      headerControls: ":not(*)", // Shop model: the market is a tab screen (no 閉じる); the HOME tab bar is the way out
       bottomControls: ":not(*)",
     }, mount, {
       beforeMeasure: async () => {
@@ -624,7 +633,8 @@ test.describe("DM-3R-0 Stage Size Stability (LC-S1..LC-S4)", () => {
     const mount = lc.mountProfile("nominal");
     await openWithSave(page, makeSave(ALL_RECIPES));
     await lc.apply(mount);
-    await page.getByRole("button", { name: /ピザを作る/ }).first().click();
+    await page.getByRole("button", { name: /ピザ図鑑を開く/ }).click();
+    await page.getByRole("button", { name: /メニューから選んで練習する/ }).click();
     await page.getByRole("button", { name: /^マルゲリータ、/ }).click();
     await page.getByRole("button", { name: /このピザを作る/ }).click();
     await page.waitForSelector(".pizza-stage");
@@ -667,7 +677,8 @@ test.describe("DM-3R-0 Stage Size Stability (LC-S1..LC-S4)", () => {
     const mount = lc.mountProfile("short");
     await openWithSave(page, makeSave(ALL_RECIPES.filter((r) => r !== "margherita")));
     await lc.apply(mount);
-    await page.getByRole("button", { name: /^🎨 レシピ発見/ }).click();
+    await startTargetlessFreeCook(page);
+    await pickResearchTargetIfPrompted(page);
     await page.waitForSelector(".pizza-stage");
     const s = new StageStability(lc, page, "FREE", mount);
 

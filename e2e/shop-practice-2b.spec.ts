@@ -64,7 +64,7 @@ async function saved(page: Page): Promise<{ pitzBalance: number; reputation: num
 test.describe("B案 Phase 2b: Pizza Select is practice (shop model)", () => {
   test("a practice round earns nothing and says so; the next service order pays", async ({ page }) => {
     test.setTimeout(180_000);
-    await open(page, "?progression=shop");
+    await open(page, "");
     await expect(page.getByTestId("home-reputation")).toContainText("評判 20");
     await expect(page.getByTestId("home-reputation")).toContainText("駆け出し（屋台）");
     await expect(page.getByTestId("home-reputation")).toContainText("次のランクまで あと 20");

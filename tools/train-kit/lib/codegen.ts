@@ -354,7 +354,7 @@ export interface E2eFacts {
 
 /** The `PLANS` rows of the generated E2E: one end-to-end play per recipe, derived from the spec (no hand-written step). */
 export function e2eValues(kit: KitTrain, facts: E2eFacts): Record<string, string> {
-  const chip = (id: string) => `/${facts.nameJa(id).replace(/[.*+?^${}()|[\]\\/]/g, "\\$&")}/`;
+  const chip = (id: string) => `/(?:^|[^ぁ-んァ-ヶー一-龠])${facts.nameJa(id).replace(/[.*+?^${}()|[\]\\/]/g, "\\$&")}(?![ァ-ヶー一-龠])/`;
   const keyed = kit.recipes.filter((r) => r.ladderStep);
   const plans = keyed.map((r, n) => {
     const step = r.ladderStep!.ingredientIds;

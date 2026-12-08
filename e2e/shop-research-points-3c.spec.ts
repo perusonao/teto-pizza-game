@@ -138,7 +138,7 @@ test.describe("B案 Phase 3c: research points (shop model)", () => {
   test("a trial earns by its stage -> RESULT +N and the balance -> HOME -> reload keeps it, once -> the hint sheet shows it", async ({ page }) => {
     const errors: string[] = [];
     page.on("pageerror", (e) => errors.push(String(e)));
-    await open(page, "?progression=shop", save());
+    await open(page, "", save());
     if (STRICT) {
       await expect(pill(page)).toHaveText("🔬 研究 0");
       await expect(pill(page)).toHaveAttribute("aria-label", /研究ポイント 0/);
@@ -205,7 +205,7 @@ test.describe("B案 Phase 3c: research points (shop model)", () => {
   });
 
   test("a served order earns no research points", async ({ page }) => {
-    await open(page, "?progression=shop", {
+    await open(page, "", {
       schemaVersion: 2,
       dex: [{ recipeId: "margherita", discovered: true, bestScore: 60, bestStars: 1, timesMade: 1 }],
       pitzBalance: 0,
@@ -223,7 +223,7 @@ test.describe("B案 Phase 3c: research points (shop model)", () => {
   });
 
   test("a stage-1 Margherita earns one point under a stage-2 research target", async ({ page }) => {
-    await open(page, "?progression=shop", save());
+    await open(page, "", save());
     await page.getByRole("button", { name: /図鑑/ }).first().click();
     await page.locator(".dex-overlay__research").getByRole("button", { name: /ソーセージ.*を研究する/ }).click();
     await hold(page);

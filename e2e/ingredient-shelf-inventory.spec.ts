@@ -1,6 +1,7 @@
-import { legacyProgressionUrl } from "./support/legacyProgression";
 import { test, expect, type Page } from "@playwright/test";
 import { INGREDIENTS } from "../src/data/ingredients";
+import { ingredientAttributeFamily } from "../src/data/ingredientTaxonomy";
+import { FAMILY_DISPLAY } from "../src/data/familyDisplay";
 
 /**
  * Ingredient Category Tabs 1.0 Phase 4 (Ingredients), two-tier since Pantry / Category Tabs (OD-1 / OD-8): the shelf tabs on the Ingredients
@@ -32,15 +33,16 @@ function save(unlocked: string[], owned: string[] = []) {
 async function load(page: Page, data: unknown) {
   await page.goto("icons/icon-16.png");
   await page.evaluate(([k, v]) => { localStorage.clear(); localStorage.setItem(k, v); }, [SAVE_KEY, JSON.stringify(data)] as const);
-  await page.goto(legacyProgressionUrl("/"));
+  await page.goto("/");
   await page.waitForSelector(".app-frame");
 }
 const openIngredients = async (page: Page) => {
-  await page.getByRole("button", { name: /材料/ }).click();
+  await page.getByTestId("home-action-shop").click();
+  await page.getByRole("button", { name: /持っている材料/ }).click();
   await page.waitForSelector(".inventory-grid");
 };
 const openShop = async (page: Page) => {
-  await page.getByRole("button", { name: /お店/ }).click();
+  await page.getByTestId("home-action-shop").click();
   await page.waitForSelector(".shop-overlay__body");
 };
 const close = (page: Page) => page.getByRole("button", { name: "閉じる" }).first().click();
@@ -118,7 +120,7 @@ test.describe("Ingredients shelf tabs (two tiers)", () => {
     await load(page, save(FINITE, FINITE));
     await openIngredients(page);
     await tapIn(page, MAJOR, "具材");
-    const body = page.locator(".dex-overlay__body");
+    const body = page.locator(".inventory-overlay__body");
     const top = await body.evaluate((el) => el.scrollTop);
     await row(page, FAMILY).evaluate((el) => { el.scrollLeft = el.scrollWidth; });
     await tapIn(page, FAMILY, "スパイス・薬味系");
@@ -149,35 +151,40 @@ test.describe("Ingredients shelf tabs (two tiers)", () => {
   });
 
   test("B/C. Shop purchase -> ownership -> Ingredients: an unbought NEW material adds no family chip; buying it does", async ({ page }) => {
-    await load(page, save(["mushroom", "ham"]));
-    // B: mushroom is a Shop NEW row (entitled, unbought) -> Ingredients must not show its shelf.
+    await load(page, save([]));
+    // B: Ingredients lists only what is owned (the starters). The Shop's NEW rows must not add their shelf.
     await openIngredients(page);
     await tapIn(page, MAJOR, "具材");
-    expect(await chipTexts(page, FAMILY)).toEqual(["すべて", "ハーブ・香味系"]);
-    expect(await page.locator("body").innerText()).not.toContain("野菜・きのこ");
-    await close(page);
+    const ownedFamilies = await chipTexts(page, FAMILY);
+    await close(page); // the inventory overlay: back to the market
+    const newIds = await page.locator('.shop-item[data-shop-state="NEW"][data-ingredient-id]').evaluateAll((els) => els.map((e) => e.getAttribute("data-ingredient-id")!));
+    const target = newIds.find((id) => {
+      const fam = ingredientAttributeFamily(id);
+      return INGREDIENTS.find((i) => i.id === id)?.category === "topping" && fam && !ownedFamilies.includes(FAMILY_DISPLAY[fam].labelJa);
+    })!;
+    expect(target, "the market lists a NEW topping of a family the player does not own yet").toBeTruthy();
+    const familyLabel = FAMILY_DISPLAY[ingredientAttributeFamily(target)!].labelJa;
+    const targetName = INGREDIENTS.find((i) => i.id === target)!.nameJa;
     // Buy it in the Shop.
-    await openShop(page);
     await tapIn(page, MAJOR, "具材");
-    await tapIn(page, FAMILY, "野菜・きのこ系");
-    await page.getByRole("button", { name: "買う" }).click();
+    await tapIn(page, FAMILY, familyLabel);
+    await page.locator(`.shop-item[data-ingredient-id="${target}"]`).getByRole("button", { name: "買う" }).click();
     const afterBuy = await page.evaluate((k) => JSON.parse(localStorage.getItem(k)!), SAVE_KEY);
-    expect(afterBuy.ownedIngredientIds).toContain("mushroom");
-    expect(afterBuy.ownedIngredientIds).not.toContain("ham");
-    await close(page);
+    expect(afterBuy.ownedIngredientIds).toContain(target);
     // C: Ingredients now shows the material and, for the first time, its shelf chip.
-    await openIngredients(page);
-    expect(await cards(page)).toContain("マッシュルーム");
+    await page.getByRole("button", { name: /持っている材料/ }).click();
+    await page.waitForSelector(".inventory-grid");
+    expect(await cards(page)).toContain(targetName);
     await tapIn(page, MAJOR, "具材");
-    expect(await chipTexts(page, FAMILY)).toEqual(["すべて", "野菜・きのこ系", "ハーブ・香味系"]);
-    await tapIn(page, FAMILY, "野菜・きのこ系");
-    expect(await cards(page)).toEqual(["マッシュルーム"]);
-    // The unbought ham is still not owned and adds no 肉系 chip.
-    expect(await chipTexts(page, FAMILY)).not.toContain("肉系");
+    expect(await chipTexts(page, FAMILY)).toContain(familyLabel);
+    expect(ownedFamilies).not.toContain(familyLabel);
+    await tapIn(page, FAMILY, familyLabel);
+    expect(await cards(page)).toContain(targetName);
     // G: filtering and closing/reopening leave the save untouched.
     const beforeClose = await page.evaluate((k) => JSON.parse(localStorage.getItem(k)!), SAVE_KEY);
     await close(page);
-    await openIngredients(page);
+    await page.getByRole("button", { name: /持っている材料/ }).click();
+    await page.waitForSelector(".inventory-grid");
     const reopened = await page.evaluate((k) => JSON.parse(localStorage.getItem(k)!), SAVE_KEY);
     expect(reopened).toEqual(beforeClose);
     expect(reopened).toEqual(afterBuy);

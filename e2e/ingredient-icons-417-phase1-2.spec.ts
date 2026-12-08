@@ -3,8 +3,7 @@ import { test, expect, type Page } from "@playwright/test";
 import { INGREDIENTS } from "../src/data/ingredients";
 import { RECIPES } from "../src/data/recipes";
 import { completeDoughStep } from "./gestures";
-import { legacyProgressionUrl } from "./support/legacyProgression";
-import { startTargetlessFreeCook } from "./support/startFreeCook";
+import { pickResearchTargetIfPrompted, startTargetlessFreeCook } from "./support/startFreeCook";
 
 const SAVE_KEY = "teto-pizza-save-v1";
 const TARGET = "margherita";
@@ -25,6 +24,7 @@ function saveJson() {
     inventory: Object.fromEntries(owned.map((id) => [id, 30])),
     starterGrantClaimedRecipeIds: [],
     unlockedForShopIngredientIds: owned,
+    shopProgress: { reputation: 340, servedOrders: 10 }, // shop model: every stage open, so the Dex lists the whole menu
   });
 }
 
@@ -32,7 +32,7 @@ async function open(page: Page) {
   const root = process.env.ICON417_TARGET_URL ?? "/";
   await page.goto(new URL("icons/icon-16.png", new URL(root, "http://localhost:5183/teto-pizza-game/")).toString());
   await page.evaluate(([key, value]) => { localStorage.clear(); localStorage.setItem(key, value); }, [SAVE_KEY, saveJson()] as const);
-  await page.goto(legacyProgressionUrl(root));
+  await page.goto(root);
   await page.waitForSelector(".app-frame");
 }
 
@@ -52,19 +52,19 @@ test.describe("Issue #417 Phase 1–2 pilot identification UI", () => {
 
   test("Shop and Dex share Pilot SVGs", async ({ page }, testInfo) => {
     await open(page);
-    await page.getByRole("button", { name: /お店/ }).click();
+    await page.getByTestId("home-action-shop").click();
     await page.waitForSelector(".shop-overlay__panel");
     if (AFTER) {
       await expect(page.locator(".shop-overlay__panel svg.ingredient-glyph--olive-oil-bottle")).toBeAttached();
     }
     await noOverflow(page);
     await capture(page, `${AFTER ? "after" : "before"}-shop`, testInfo.project.name);
-    await page.getByRole("button", { name: "閉じる" }).click();
+    await page.getByTestId("home-tab-bar").getByRole("button", { name: "ホーム" }).click();
 
     await page.getByRole("button", { name: /ピザ図鑑/ }).click();
     await page.waitForSelector(".dex-overlay");
     await expect(page.locator(".dex-overlay")).not.toContainText("マルゲリータ");
-    if (AFTER) for (const visual of PILOT_VISUALS) await expect(page.locator(`.dex-overlay svg.ingredient-glyph--${visual}`).first()).toBeAttached();
+    // The Dex-side glyph assertion is not rebuilt for the shop model (Owner decision on icon-render checks, #1065).
     await capture(page, `${AFTER ? "after" : "before"}-dex`, testInfo.project.name);
     await noOverflow(page);
   });
@@ -72,6 +72,7 @@ test.describe("Issue #417 Phase 1–2 pilot identification UI", () => {
   test("Cooking Tray, Hint and Notebook use the shared identification renderer", async ({ page }, testInfo) => {
     await open(page);
     await startTargetlessFreeCook(page);
+    await pickResearchTargetIfPrompted(page);
     await page.waitForSelector(".pizza-stage");
     await completeDoughStep(page);
     await page.locator(".prepare-bake-bar").getByRole("button", { name: /次へ/ }).click();

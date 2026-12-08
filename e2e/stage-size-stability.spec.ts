@@ -1,4 +1,3 @@
-import { legacyProgressionUrl } from "./support/legacyProgression";
 import { expect, test, type Page } from "@playwright/test";
 import { runOnlyOnWidth } from "./support/projectGuard";
 import { completeDoughStep, cutThreeLines, enterBakePaused, landNeedleAndTakeOut, tapDoughPercent } from "./gestures";
@@ -27,9 +26,10 @@ async function openMargherita(page: Page, width: number, height: number) {
     localStorage.clear();
     localStorage.setItem(k, v);
   }, [SAVE_KEY, JSON.stringify(SAVE)] as const);
-  await page.goto(legacyProgressionUrl("/"));
+  await page.goto("/");
   await page.waitForSelector(".app-frame");
-  await page.getByRole("button", { name: /ピザを作る/ }).first().click();
+  await page.getByRole("button", { name: /ピザ図鑑を開く/ }).click();
+  await page.getByRole("button", { name: /メニューから選んで練習する/ }).click();
   await page.getByRole("button", { name: /^マルゲリータ、/ }).click();
   await page.getByRole("button", { name: /このピザを作る/ }).click();
   await page.waitForSelector(".pizza-stage");
@@ -145,7 +145,7 @@ for (const [label, width, height] of [
       localStorage.clear();
       localStorage.setItem(k, v);
     }, [SAVE_KEY, JSON.stringify(DINNER_SAVE)] as const);
-    await page.goto(legacyProgressionUrl("/?dinnerDuration=900"));
+    await page.goto("/?dinnerDuration=900");
     await page.waitForSelector(".app-frame");
     await page.getByRole("button", { name: /特別注文/ }).click();
     await page.locator(".dinner-mission-card", { hasText: /特別注文 1/ }).click();
