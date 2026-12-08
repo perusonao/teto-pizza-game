@@ -42,13 +42,7 @@ export interface DinnerRewardTable {
   pitz: { firstClear: DinnerPayout; repeatClear: DinnerPayout } | null;
 }
 
-export const DINNER_PHASE1_REWARD_TABLE_ID = "dinner-phase1-untuned";
 export const SHOP_DINNER_REWARD_TABLE_ID = "dinner-shop-phase3e";
-
-/** Tables used by the legacy mission definitions and the legacy progression estimates. */
-export const DINNER_REWARD_TABLES: readonly DinnerRewardTable[] = [
-  { tableId: DINNER_PHASE1_REWARD_TABLE_ID, thresholds: null, pitz: null },
-];
 
 const SHOP_DINNER_REWARD_TABLE: DinnerRewardTable = {
   tableId: SHOP_DINNER_REWARD_TABLE_ID,
@@ -64,8 +58,7 @@ const SHOP_DINNER_REWARD_TABLE: DinnerRewardTable = {
 };
 
 export function getDinnerRewardTable(tableId: string): DinnerRewardTable | undefined {
-  if (tableId === SHOP_DINNER_REWARD_TABLE_ID) return SHOP_DINNER_REWARD_TABLE;
-  return DINNER_REWARD_TABLES.find((t) => t.tableId === tableId);
+  return tableId === SHOP_DINNER_REWARD_TABLE_ID ? SHOP_DINNER_REWARD_TABLE : undefined;
 }
 
 function isNonNegativeFinite(value: number): boolean {

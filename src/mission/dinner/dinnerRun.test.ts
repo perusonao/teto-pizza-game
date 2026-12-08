@@ -117,8 +117,9 @@ describe("START gate (OD-DM-2)", () => {
     expect(startDinnerRun(DM_A, { dex: DEX_A, ...stockOf({ ...EXACT_A, egg: 1 }) }, T0, DURATION).ok).toBe(false);
   });
 
-  it("an untuned time limit needs an explicit duration", () => {
-    const result = startDinnerRun(DM_A, { dex: DEX_A, ...stockOf(EXACT_A) }, T0);
+  it("a definition without a time limit needs an explicit duration", () => {
+    const untimed = { ...DM_A, timeLimit: { seconds: null } };
+    const result = startDinnerRun(untimed, { dex: DEX_A, ...stockOf(EXACT_A) }, T0);
     expect(result).toEqual({ ok: false, block: { reason: "NO_TIME_LIMIT" } });
   });
 

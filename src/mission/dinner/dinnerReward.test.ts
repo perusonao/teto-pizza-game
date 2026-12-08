@@ -1,8 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
   DINNER_CLEAR_TIERS,
-  DINNER_PHASE1_REWARD_TABLE_ID,
-  DINNER_REWARD_TABLES,
   SHOP_DINNER_REWARD_TABLE_ID,
   dinnerClearTier,
   getDinnerRewardTable,
@@ -22,13 +20,14 @@ const TUNED: DinnerRewardTable = {
 };
 
 describe("Phase 1 reward table (OD-DM-9: shape only)", () => {
-  it("ships one untuned table: no thresholds, no Pitz", () => {
-    expect(DINNER_REWARD_TABLES).toEqual([{ tableId: DINNER_PHASE1_REWARD_TABLE_ID, thresholds: null, pitz: null }]);
-    expect(DINNER_REWARD_TABLES.flatMap(validateDinnerRewardTable)).toEqual([]);
+  it("ships one table, the shop's, and it is valid; an unknown id resolves to none", () => {
+    const table = getDinnerRewardTable(SHOP_DINNER_REWARD_TABLE_ID)!;
+    expect(validateDinnerRewardTable(table)).toEqual([]);
+    expect(getDinnerRewardTable("dinner-phase1-untuned")).toBeUndefined();
   });
 
   it("an untuned quote names the clear but pays nothing and has no tier", () => {
-    const table = getDinnerRewardTable(DINNER_PHASE1_REWARD_TABLE_ID)!;
+    const table: DinnerRewardTable = { tableId: "untuned", thresholds: null, pitz: null };
     expect(quoteDinnerReward({ kind: "CLEAR", clearMs: 1 }, table, { isFirstClear: true })).toEqual({
       kind: "CLEAR",
       clearMs: 1,

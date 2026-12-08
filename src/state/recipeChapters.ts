@@ -1,7 +1,7 @@
 import { DISCOVERY_LADDER, type DiscoveryLadder } from "../data/discoveryLadder";
 import { getIngredient } from "../data/ingredients";
 import { LATE_RECIPES } from "../data/lateCatalog";
-import { RECIPES, type Recipe } from "../data/recipes";
+import { type Recipe } from "../data/recipes";
 import { MATERIAL_PRICE_TIERS, materialLadderStep, priceTierForStep } from "../logic/materialShop";
 import { activeProgressionModel } from "../logic/progression/progressionModel";
 import type { ShopProgressState } from "../logic/progression/shopProgress";
@@ -30,8 +30,8 @@ export function recipeKeyStep(recipe: Recipe, ladder: DiscoveryLadder = DISCOVER
 }
 
 /**
- * The legacy chapter rule: 1-based chapter number = 1 + index of the key step's price tier (starter-only -> 1).
- * `LEGACY_PROGRESSION.chapterOf` (../logic/progression/progressionModel.ts) delegates here.
+ * The ladder-tier chapter rule (kept data, Owner K5; the name is historical): 1-based chapter number = 1 + index of the key
+ * step's price tier (starter-only -> 1). The shop model uses it for a recipe the catalog does not adopt and for the interim catalog.
  */
 export function legacyRecipeChapter(recipe: Recipe, ladder: DiscoveryLadder = DISCOVERY_LADDER): number {
   const tier = priceTierForStep(Math.max(1, recipeKeyStep(recipe, ladder)));
@@ -40,30 +40,26 @@ export function legacyRecipeChapter(recipe: Recipe, ladder: DiscoveryLadder = DI
 }
 
 /**
- * A recipe's chapter. B案 Phase 1a (Issue #901): with no ladder given, the chapter comes from the active progression
- * model (legacy: `legacyRecipeChapter` on `DISCOVERY_LADDER`, the same number as before). An explicit ladder (catalog
- * validators, tests) keeps the legacy rule on that ladder.
+ * A recipe's chapter. With no ladder given, the chapter comes from the active progression model (the shop catalog's
+ * chapter, else the ladder-tier rule). An explicit ladder (catalog validators, tests) uses the ladder-tier rule on that ladder.
  */
 export function recipeChapter(recipe: Recipe, ladder?: DiscoveryLadder): number {
   return ladder === undefined ? activeProgressionModel().chapterOf(recipe) : legacyRecipeChapter(recipe, ladder);
 }
 
 /**
- * B案 Phase 3a (Issue #901): the recipes the Dex lists and counts -- the active model's catalog. Legacy: `RECIPES` itself
- * (the same array, so every legacy caller is unchanged). Shop: the curated 60 (`MENU_CATALOG`).
+ * B案 Phase 3a (Issue #901): the recipes the Dex lists and counts -- the active model's catalog: the curated 60 (`MENU_CATALOG`).
  */
 export function dexRecipes(): readonly Recipe[] {
   return activeProgressionModel().catalogRecipes();
 }
 
 /**
- * The Dex's discovered count. Legacy: every discovered entry, exactly as before. Shop: only the adopted recipes count, so a
- * recipe the catalog does not adopt never shows up as "x/60" progress.
+ * The Dex's discovered count: only the adopted recipes count, so a recipe the catalog does not adopt never shows up as
+ * "x/60" progress.
  */
 export function dexDiscoveredCount(dex: DexState): number {
-  const recipes = dexRecipes();
-  if (recipes === RECIPES) return dex.filter((e) => e.discovered).length;
-  const ids = new Set(recipes.map((r) => r.id as string));
+  const ids = new Set(dexRecipes().map((r) => r.id as string));
   return dex.filter((e) => e.discovered && ids.has(e.recipeId)).length;
 }
 

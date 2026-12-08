@@ -3,6 +3,8 @@ import { getRecipe } from "../../data/recipes";
 import { packQuantity } from "../../logic/materialShop";
 import type { DexEntry, DexState } from "../../state/dex";
 import { aggregateFiniteNeed } from "../../state/recipeSetFeasibility";
+import { SHOP_DINNER_REWARD_TABLE_ID } from "./dinnerReward";
+import { SHOP_DINNER_MINIMUM_STARS, SHOP_DINNER_TIME_LIMIT_SECONDS } from "./dinnerShopBalance";
 import {
   DINNER_MISSIONS,
   dinnerMissionUnlock,
@@ -50,10 +52,10 @@ describe("Phase 1 definitions (OD-DM-13)", () => {
     }
   });
 
-  it("time limits and reward amounts are untuned until DM-5", () => {
+  it("time limits and the reward table are the shop's", () => {
     for (const m of DINNER_MISSIONS) {
-      expect(m.timeLimit.seconds).toBeNull();
-      expect(m.reward.tableId).toBe("dinner-phase1-untuned");
+      expect(m.timeLimit.seconds).toBe(SHOP_DINNER_TIME_LIMIT_SECONDS);
+      expect(m.reward.tableId).toBe(SHOP_DINNER_REWARD_TABLE_ID);
     }
   });
 });
@@ -91,8 +93,8 @@ describe("validateDinnerMissions", () => {
 });
 
 describe("DM-3R-2 quality gate slot (OD-R2, S decided in DM-5)", () => {
-  it("every shipped mission leaves minimumStars untuned (null) -- no production balance value", () => {
-    for (const m of DINNER_MISSIONS) expect(m.quality.minimumStars, m.missionId).toBeNull();
+  it("every shipped mission carries the shop's quality gate", () => {
+    for (const m of DINNER_MISSIONS) expect(m.quality.minimumStars, m.missionId).toBe(SHOP_DINNER_MINIMUM_STARS);
   });
 
   it("accepts an integer 1..5 or null and rejects anything else", () => {

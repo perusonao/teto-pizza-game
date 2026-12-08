@@ -3,11 +3,12 @@ import { INGREDIENTS } from "../../data/ingredients";
 import type { DexEntry, DexState } from "../../state/dex";
 import { getDinnerMission, type DinnerMissionDefinition } from "./dinnerMission";
 import {
-  DINNER_PHASE1_REWARD_TABLE_ID,
   getDinnerRewardTable,
+  SHOP_DINNER_REWARD_TABLE_ID,
   type DinnerClearTier,
   type DinnerRewardTable,
 } from "./dinnerReward";
+import { SHOP_DINNER_MINIMUM_STARS, SHOP_DINNER_TIME_LIMIT_SECONDS } from "./dinnerShopBalance";
 import { dinnerRunReducer, startDinnerRun, type DinnerAttempt, type DinnerRunState } from "./dinnerRun";
 import {
   DINNER_DEFAULT_REVISION_POLICY,
@@ -252,12 +253,12 @@ describe("FAILED / TIME_UP / ABANDON / partial: 0 Pitz and no record change (OD-
 });
 
 describe("reward table unavailable (E12)", () => {
-  const untuned = getDinnerRewardTable(DINNER_PHASE1_REWARD_TABLE_ID)!;
+  const untuned: DinnerRewardTable = { tableId: "untuned", thresholds: null, pitz: null };
 
   it.each<[string, DinnerRewardTable | null | undefined]>([
     ["undefined", undefined],
     ["null", null],
-    ["the shipped untuned table", untuned],
+    ["an untuned table", untuned],
     ["thresholds only (pitz null)", { ...TABLE, pitz: null }],
     ["invalid (unordered thresholds)", { ...TABLE, thresholds: { goldMaxClearMs: 3, silverMaxClearMs: 2, bronzeMaxClearMs: 1 } }],
     ["invalid (negative amount)", { ...TABLE, pitz: { ...TABLE.pitz!, repeatClear: { clear: -5, tierBonus: { GOLD: 0, SILVER: 0, BRONZE: 0 } } } }],
@@ -496,10 +497,14 @@ describe("boundaries of the pure layer (OD-DM4-1 / OD-DM4-5 / OD-DM5-2)", () => 
     }
   });
 
-  it("the shipped missions still have no production time limit or quality gate (DM-5-2)", () => {
-    expect(getDinnerMission("dm-a")!.timeLimit.seconds).toBeNull();
-    expect(getDinnerMission("dm-b")!.timeLimit.seconds).toBeNull();
-    expect(getDinnerMission("dm-a")!.quality.minimumStars).toBeNull();
-    expect(getDinnerRewardTable(DINNER_PHASE1_REWARD_TABLE_ID)).toMatchObject({ thresholds: null, pitz: null });
+  it("the shipped missions carry the shop's time limit, quality gate and reward table (Phase 5 PR-3 S7)", () => {
+    for (const id of ["dm-a", "dm-b"]) {
+      const m = getDinnerMission(id)!;
+      expect(m.timeLimit.seconds).toBe(SHOP_DINNER_TIME_LIMIT_SECONDS);
+      expect(m.quality.minimumStars).toBe(SHOP_DINNER_MINIMUM_STARS);
+      expect(m.reward.tableId).toBe(SHOP_DINNER_REWARD_TABLE_ID);
+    }
+    expect(getDinnerRewardTable(SHOP_DINNER_REWARD_TABLE_ID)).not.toBeNull();
   });
+
 });

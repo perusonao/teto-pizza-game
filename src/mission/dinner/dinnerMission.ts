@@ -63,9 +63,9 @@ export const DINNER_MISSIONS: readonly DinnerMissionDefinition[] = [
     revision: 1,
     populationId: "w1-25",
     targetRecipeIds: ["margherita", "bismarck", "breakfast-pizza", "funghi"],
-    timeLimit: { seconds: null },
-    quality: { minimumStars: null },
-    reward: { tableId: "dinner-phase1-untuned" },
+    timeLimit: { seconds: SHOP_DINNER_TIME_LIMIT_SECONDS },
+    quality: { minimumStars: SHOP_DINNER_MINIMUM_STARS },
+    reward: { tableId: SHOP_DINNER_REWARD_TABLE_ID },
     unlock: { kind: "ALL_TARGETS_DISCOVERED" },
     display: { titleJa: "特別注文 1", order: 1, band: "EARLY" },
   },
@@ -74,9 +74,9 @@ export const DINNER_MISSIONS: readonly DinnerMissionDefinition[] = [
     revision: 1,
     populationId: "w1-25",
     targetRecipeIds: ["margherita", "funghi", "melanzane-pizza", "parmigiana-pizza"],
-    timeLimit: { seconds: null },
-    quality: { minimumStars: null },
-    reward: { tableId: "dinner-phase1-untuned" },
+    timeLimit: { seconds: SHOP_DINNER_TIME_LIMIT_SECONDS },
+    quality: { minimumStars: SHOP_DINNER_MINIMUM_STARS },
+    reward: { tableId: SHOP_DINNER_REWARD_TABLE_ID },
     unlock: { kind: "ALL_TARGETS_DISCOVERED" },
     display: { titleJa: "特別注文 2", order: 2, band: "EARLY" },
   },
@@ -84,16 +84,6 @@ export const DINNER_MISSIONS: readonly DinnerMissionDefinition[] = [
 
 export function getDinnerMission(missionId: string): DinnerMissionDefinition | undefined {
   return DINNER_MISSIONS.find((m) => m.missionId === missionId);
-}
-
-/** Apply Phase 3e's shop rules to the existing missions and record IDs. */
-export function shopDinnerMission(mission: DinnerMissionDefinition): DinnerMissionDefinition {
-  return {
-    ...mission,
-    timeLimit: { seconds: SHOP_DINNER_TIME_LIMIT_SECONDS },
-    quality: { minimumStars: SHOP_DINNER_MINIMUM_STARS },
-    reward: { tableId: SHOP_DINNER_REWARD_TABLE_ID },
-  };
 }
 
 /** The target recipes, in definition order; `null` if any id is unknown (fails closed). */

@@ -104,7 +104,7 @@ import {
   EMPTY_INVENTORY,
   type InventoryState, addInventory, consumedInventory } from "./inventory";
 import { cookableMissionRecipeIds, missionOrderRecipeIds, pickMissionOrder } from "../mission/lunchRush";
-import { getDinnerMission, shopDinnerMission } from "../mission/dinner/dinnerMission";
+import { getDinnerMission } from "../mission/dinner/dinnerMission";
 import { SHOP_DINNER_FIRST_CLEAR_REPUTATION } from "../mission/dinner/dinnerShopBalance";
 import { dinnerMenuMembership } from "./dinnerProgression";
 import { dinnerRunReducer, startDinnerRun, type DinnerRunState } from "../mission/dinner/dinnerRun";
@@ -2626,7 +2626,7 @@ function dinnerActionReducer(state: GameState, action: DinnerAction): GameState 
     const definition = getDinnerMission(action.missionId);
     if (!definition) return state;
     const isOnMenu = dinnerMenuMembership(state);
-    const mission = shopDinnerMission(definition);
+    const mission = definition;
     const minimumStars = mission.quality.minimumStars ?? action.minimumStars;
     if (!isValidMinimumStars(minimumStars)) return state;
     const started = startDinnerRun(

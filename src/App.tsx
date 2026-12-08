@@ -131,7 +131,6 @@ import {
   DINNER_MISSIONS,
   getDinnerMission,
   isDinnerMissionUnlocked,
-  shopDinnerMission,
   type DinnerMissionDefinition,
 } from "./mission/dinner/dinnerMission";
 import { dinnerStartBlock } from "./mission/dinner/dinnerRun";
@@ -178,7 +177,7 @@ const DINNER_PREVIEW_ALLOWED = Boolean(import.meta.env.DEV || import.meta.env.VI
  */
 function dinnerDurationFor(mission: DinnerMissionDefinition): number | null {
   return resolveDinnerDurationMs(
-    shopDinnerMission(mission),
+    mission,
     DINNER_PREVIEW_ALLOWED ? window.location.search : "",
   );
 }
@@ -190,7 +189,7 @@ function dinnerDurationFor(mission: DinnerMissionDefinition): number | null {
  */
 function dinnerMinimumStarsFor(mission: DinnerMissionDefinition): QualityStars | null {
   return resolveDinnerMinimumStars(
-    shopDinnerMission(mission),
+    mission,
     DINNER_PREVIEW_ALLOWED ? window.location.search : "",
     DINNER_PREVIEW_ALLOWED,
   );
