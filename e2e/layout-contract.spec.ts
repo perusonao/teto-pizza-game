@@ -219,7 +219,7 @@ test.describe("I5b-5 Layout Contract", () => {
     // Discovery Hint 2.0 (#229 229-B): in Free Cooking 「ヒント」 opens the hint bottom sheet (a
     // modal over the screen) instead of rewriting the order-card line, so the tray pages are
     // cycled after closing it; the sheet's own mobile checks are e2e/discovery-hint-sheet.spec.ts.
-    await bar(page).getByRole("button", { name: "ヒント" }).click();
+    await page.getByRole("button", { name: "ヒント", exact: true }).first().click(); // shop model: the hint button sits in the target header, not in the CTA bar
     const hintSheet = page.getByRole("dialog", { name: /ヒント/ });
     await expect(hintSheet).toBeVisible();
     await hintSheet.getByRole("button", { name: "閉じる" }).click();
