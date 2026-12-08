@@ -30,7 +30,6 @@ export const DURATION_WEIGHTS_MS: Readonly<Record<string, number>> = Object.free
   "src/logic/cheesePool.test.ts": 9_000,
   "src/components/DexOverlay.hint.test.tsx": 6_000,
   "src/App.cookingTimingBackground.test.tsx": 8_000,
-  "src/dev/DiscoveryProgressionInspector.test.tsx": 6_000,
   "src/components/HintSheet.hint5.test.tsx": 6_000,
   "src/App.hintSheet.test.tsx": 5_000,
   "src/components/DexOverlay.silhouette.test.tsx": 3_000,

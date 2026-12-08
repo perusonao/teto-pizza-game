@@ -34,7 +34,6 @@ async function boot(search: string, env: { preview: boolean; dev: boolean }) {
 }
 
 const editor = () => document.querySelector("[data-dev-state-editor]");
-const inspector = () => document.querySelector("[data-inspector]");
 const app = () => document.querySelector('[data-testid="app-stub"]');
 
 beforeEach(() => window.localStorage.clear());
@@ -55,7 +54,6 @@ describe("main.tsx startup order for ?dev=state", () => {
     const { seeds, persistence } = await boot(`?dev=state&hv=${VALID_HV}`, { preview: true, dev: false });
     await waitFor(() => expect(editor()).not.toBeNull());
     expect(app()).toBeNull();
-    expect(inspector()).toBeNull();
     expect(seeds.applyPreviewHvSeed).not.toHaveBeenCalled();
     expect(persistence.resetSave).not.toHaveBeenCalled();
     expect(persistence.persistProgress).not.toHaveBeenCalled();
@@ -72,12 +70,6 @@ describe("main.tsx startup order for ?dev=state", () => {
     expect(seeds.applyPreviewHvSeed).not.toHaveBeenCalled();
     expect(persistence.persistProgress).not.toHaveBeenCalled();
     expect(window.localStorage.length).toBe(0);
-  });
-
-  it("the Inspector request still wins over ?dev=state (one developer page at a time)", async () => {
-    await boot("?inspector=discovery&dev=state", { preview: false, dev: true });
-    await waitFor(() => expect(inspector()).not.toBeNull());
-    expect(editor()).toBeNull();
   });
 
   it("production + ?dev=state (+ hv): the editor is unreachable, the app opens, no seed, nothing is written", async () => {
