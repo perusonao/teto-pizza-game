@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { DINNER_CLEAR_TIERS, getDinnerRewardTable, SHOP_DINNER_REWARD_TABLE_ID } from "../src/mission/dinner/dinnerReward";
 import { cookDinnerPizza, DM_A, dinnerSave, nextDinnerPizza, openDinnerDetail, openWithSave, readSave } from "./support/dinner";
 import { reloadApp } from "./support/diag";
 
@@ -25,7 +26,7 @@ async function clearDmA(page: import("@playwright/test").Page) {
   await expect(overlay(page)).toContainText("特別注文クリア！");
 }
 
-test("a CLEAR is recorded with its settlement (0 Pitz under the untuned table); reload never re-settles", async ({ page }) => {
+test("a CLEAR is recorded with its settlement (the shop reward table); reload never re-settles", async ({ page }) => {
   test.setTimeout(300_000);
   await openWithSave(page, dinnerSave([...DM_A]), RUN);
   const before = await readSave(page);
@@ -35,9 +36,16 @@ test("a CLEAR is recorded with its settlement (0 Pitz under the untuned table); 
   await expect.poll(async () => (await readSave(page)).dinnerMissionRecords?.["dm-a"]?.clears).toBe(1);
   const first = await readSave(page);
   const record = first.dinnerMissionRecords["dm-a"];
-  expect(record).toMatchObject({ revision: 1, clears: 1, bestTier: null, firstClearRewarded: false });
+  // Shop model: the shop reward table pays the first clear (its tier comes from the clear time) and marks the first-clear right used.
+  const table = getDinnerRewardTable(SHOP_DINNER_REWARD_TABLE_ID)!;
+  expect(record).toMatchObject({ revision: 1, clears: 1, firstClearRewarded: true });
   expect(record.bestClearMs).toBeGreaterThan(0);
-  expect(first.pitzBalance).toBe(before.pitzBalance); // untuned: no payout
+  const th = table.thresholds!;
+  const tier = record.bestClearMs <= th.goldMaxClearMs ? "GOLD" : record.bestClearMs <= th.silverMaxClearMs ? "SILVER" : record.bestClearMs <= th.bronzeMaxClearMs ? "BRONZE" : null;
+  expect(record.bestTier).toBe(tier);
+  expect(DINNER_CLEAR_TIERS).toContain(record.bestTier);
+  const first1 = table.pitz!.firstClear;
+  expect(first.pitzBalance).toBe(before.pitzBalance + first1.clear + first1.tierBonus[tier as "GOLD" | "SILVER" | "BRONZE"]);
   expect(first.dex).toEqual(before.dex); // no Dex write
   expect(first.inventory.egg).toBe(before.inventory.egg - 2); // the same write carried the consumption
 

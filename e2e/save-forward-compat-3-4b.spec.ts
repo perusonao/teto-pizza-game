@@ -1,6 +1,8 @@
 import { expectMenuCount } from "./support/menuCount";
 import { test, expect } from "@playwright/test";
-import { CATALOG_COUNTS } from "../src/logic/catalog/testSupport/catalogDerived";
+import { EMPTY_SHOP_PROGRESS } from "../src/logic/progression/shopProgress";
+import { activeShopCatalog, resolveShopModelEntitlement } from "../src/logic/progression/shopProgression";
+import { productionReputationTable } from "../src/logic/testSupport/shopReach";
 
 /**
  * Progression 2.0 Phase 3-4B: save forward-compat, in a real browser. A save written by a newer
@@ -51,7 +53,14 @@ test("a save carrying future recipe/ingredient data loads unchanged and survives
   // The mount-time write happened (the ladder unlocked egg) and kept the future data.
   await expect.poll(async () => (await readSave()).unlockedForShopIngredientIds).toContain("egg");
   const written = await readSave();
-  expect(written.unlockedForShopIngredientIds).toEqual(["egg", "calabresa"]);
+  // Shop model: the mount write is the shop entitlement of this save (computed by the production function, order included), with the future entry kept first.
+  const entitled = resolveShopModelEntitlement(
+    { ownedIngredientIds: FUTURE_SAVE.ownedIngredientIds, unlockedForShopIngredientIds: FUTURE_SAVE.unlockedForShopIngredientIds, shop: EMPTY_SHOP_PROGRESS },
+    productionReputationTable(),
+    activeShopCatalog(),
+  ).unlockedForShopIngredientIds;
+  expect(written.unlockedForShopIngredientIds).toEqual(entitled);
+  expect(entitled).toEqual(expect.arrayContaining(["egg", "calabresa"]));
   // Nothing was granted: the retired EP4 ledger is carried through as it was.
   expect(written.starterGrantClaimedRecipeIds).toEqual(["future-unknown-recipe"]);
   expect(written.inventory).toEqual({ calabresa: 10 });
@@ -69,5 +78,5 @@ test("a save carrying future recipe/ingredient data loads unchanged and survives
   expect(reloaded.ownedIngredientIds).toContain("calabresa");
   expect(reloaded.inventory).toMatchObject({ calabresa: 10 });
   expect(reloaded.futureLedger).toEqual(FUTURE_SAVE.futureLedger);
-  expect(reloaded.unlockedForShopIngredientIds).toEqual(["egg", "calabresa"]);
+  expect(reloaded.unlockedForShopIngredientIds).toEqual(entitled);
 });
