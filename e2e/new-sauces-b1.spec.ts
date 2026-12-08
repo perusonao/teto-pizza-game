@@ -119,9 +119,9 @@ const PLANS: Plan[] = [
   {
     id: "sichuan-eggplant-pizza", name: "四川風ナスピザ", tag: "NSB1-sichuan-eggplant-pizza",
     materials: [["doubanjiang", "豆板醤"], ["green-onion", "青ねぎ"]], cohortKey: "青ねぎ",
-    sauces: [{ chip: /(?<![ぁ-んァ-ヶー一-龠])豆板醤(?![ぁ-んァ-ヶー一-龠])/, mode: "ring" }],
+    sauces: [{ chip: /(?:^|[^ぁ-んァ-ヶー一-龠])豆板醤(?![ァ-ヶー一-龠])/, mode: "ring" }],
     notYet: [], bake: { start: 50, end: 86 },
-    pre: [{ id: "mozzarella", chip: /(?<![ぁ-んァ-ヶー一-龠])モッツァレラ(?![ぁ-んァ-ヶー一-龠])/, tab: "チーズ" }, { id: "eggplant", chip: /(?<![ぁ-んァ-ヶー一-龠])ナス(?![ぁ-んァ-ヶー一-龠])/, tab: "具材" }, { id: "garlic", chip: /(?<![ぁ-んァ-ヶー一-龠])にんにく(?![ぁ-んァ-ヶー一-龠])/, tab: "具材" }, { id: "green-onion", chip: /(?<![ぁ-んァ-ヶー一-龠])青ねぎ(?![ぁ-んァ-ヶー一-龠])/, tab: "具材" }],
+    pre: [{ id: "mozzarella", chip: /(?:^|[^ぁ-んァ-ヶー一-龠])モッツァレラ(?![ァ-ヶー一-龠])/, tab: "チーズ" }, { id: "eggplant", chip: /(?:^|[^ぁ-んァ-ヶー一-龠])ナス(?![ァ-ヶー一-龠])/, tab: "具材" }, { id: "garlic", chip: /(?:^|[^ぁ-んァ-ヶー一-龠])にんにく(?![ァ-ヶー一-龠])/, tab: "具材" }, { id: "green-onion", chip: /(?:^|[^ぁ-んァ-ヶー一-龠])青ねぎ(?![ァ-ヶー一-龠])/, tab: "具材" }],
     post: [],
   },
 ];

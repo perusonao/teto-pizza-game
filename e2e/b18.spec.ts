@@ -119,9 +119,9 @@ const PLANS: Plan[] = [
   {
     id: "baingan-bharta-pizza", name: "バインガンバルタピザ", tag: "B18-baingan-bharta-pizza",
     materials: [["cilantro", "パクチー"]], cohortKey: "パクチー",
-    sauces: [{ chip: /(?<![ぁ-んァ-ヶー一-龠])カレーケチャップ(?![ぁ-んァ-ヶー一-龠])/, mode: "ring" }],
+    sauces: [{ chip: /(?:^|[^ぁ-んァ-ヶー一-龠])カレーケチャップ(?![ァ-ヶー一-龠])/, mode: "ring" }],
     notYet: [], bake: { start: 50, end: 86 },
-    pre: [{ id: "mozzarella", chip: /(?<![ぁ-んァ-ヶー一-龠])モッツァレラ(?![ぁ-んァ-ヶー一-龠])/, tab: "チーズ" }, { id: "eggplant", chip: /(?<![ぁ-んァ-ヶー一-龠])ナス(?![ぁ-んァ-ヶー一-龠])/, tab: "具材" }, { id: "fresh-tomato", chip: /(?<![ぁ-んァ-ヶー一-龠])トマト(?![ぁ-んァ-ヶー一-龠])/, tab: "具材" }, { id: "onion", chip: /(?<![ぁ-んァ-ヶー一-龠])たまねぎ(?![ぁ-んァ-ヶー一-龠])/, tab: "具材" }, { id: "cilantro", chip: /(?<![ぁ-んァ-ヶー一-龠])パクチー(?![ぁ-んァ-ヶー一-龠])/, tab: "具材" }],
+    pre: [{ id: "mozzarella", chip: /(?:^|[^ぁ-んァ-ヶー一-龠])モッツァレラ(?![ァ-ヶー一-龠])/, tab: "チーズ" }, { id: "eggplant", chip: /(?:^|[^ぁ-んァ-ヶー一-龠])ナス(?![ァ-ヶー一-龠])/, tab: "具材" }, { id: "fresh-tomato", chip: /(?:^|[^ぁ-んァ-ヶー一-龠])トマト(?![ァ-ヶー一-龠])/, tab: "具材" }, { id: "onion", chip: /(?:^|[^ぁ-んァ-ヶー一-龠])たまねぎ(?![ァ-ヶー一-龠])/, tab: "具材" }, { id: "cilantro", chip: /(?:^|[^ぁ-んァ-ヶー一-龠])パクチー(?![ァ-ヶー一-龠])/, tab: "具材" }],
     post: [],
   },
 ];

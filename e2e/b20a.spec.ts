@@ -119,9 +119,9 @@ const PLANS: Plan[] = [
   {
     id: "pesto-noci-pizza", name: "ペスト・ノーチピザ", tag: "B20A-pesto-noci-pizza",
     materials: [["honey", "はちみつ"], ["walnut", "くるみ"]], cohortKey: "くるみ",
-    sauces: [{ chip: /(?<![ぁ-んァ-ヶー一-龠])ジェノベーゼソース(?![ぁ-んァ-ヶー一-龠])/, mode: "ring" }, { chip: /(?<![ぁ-んァ-ヶー一-龠])はちみつ(?![ぁ-んァ-ヶー一-龠])/, mode: "presence-dab" }],
+    sauces: [{ chip: /(?:^|[^ぁ-んァ-ヶー一-龠])ジェノベーゼソース(?![ァ-ヶー一-龠])/, mode: "ring" }, { chip: /(?:^|[^ぁ-んァ-ヶー一-龠])はちみつ(?![ァ-ヶー一-龠])/, mode: "presence-dab" }],
     notYet: [], bake: { start: 50, end: 86 },
-    pre: [{ id: "gorgonzola", chip: /(?<![ぁ-んァ-ヶー一-龠])ゴルゴンゾーラ(?![ぁ-んァ-ヶー一-龠])/, tab: "チーズ" }, { id: "walnut", chip: /(?<![ぁ-んァ-ヶー一-龠])くるみ(?![ぁ-んァ-ヶー一-龠])/, tab: "具材" }],
+    pre: [{ id: "gorgonzola", chip: /(?:^|[^ぁ-んァ-ヶー一-龠])ゴルゴンゾーラ(?![ァ-ヶー一-龠])/, tab: "チーズ" }, { id: "walnut", chip: /(?:^|[^ぁ-んァ-ヶー一-龠])くるみ(?![ァ-ヶー一-龠])/, tab: "具材" }],
     post: [],
   },
 ];

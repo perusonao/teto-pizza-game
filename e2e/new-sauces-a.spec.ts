@@ -119,9 +119,9 @@ const PLANS: Plan[] = [
   {
     id: "flammkuchen", name: "タルトフランベ", tag: "NSA-flammkuchen",
     materials: [["fromage-blanc-sauce", "フロマージュブランソース"]], cohortKey: "フロマージュブランソース",
-    sauces: [{ chip: /(?<![ぁ-んァ-ヶー一-龠])フロマージュブランソース(?![ぁ-んァ-ヶー一-龠])/, mode: "ring" }],
+    sauces: [{ chip: /(?:^|[^ぁ-んァ-ヶー一-龠])フロマージュブランソース(?![ァ-ヶー一-龠])/, mode: "ring" }],
     notYet: [], bake: { start: 50, end: 86 },
-    pre: [{ id: "onion", chip: /(?<![ぁ-んァ-ヶー一-龠])たまねぎ(?![ぁ-んァ-ヶー一-龠])/, tab: "具材" }, { id: "bacon", chip: /(?<![ぁ-んァ-ヶー一-龠])ベーコン(?![ぁ-んァ-ヶー一-龠])/, tab: "具材" }],
+    pre: [{ id: "onion", chip: /(?:^|[^ぁ-んァ-ヶー一-龠])たまねぎ(?![ァ-ヶー一-龠])/, tab: "具材" }, { id: "bacon", chip: /(?:^|[^ぁ-んァ-ヶー一-龠])ベーコン(?![ァ-ヶー一-龠])/, tab: "具材" }],
     post: [],
   },
 ];

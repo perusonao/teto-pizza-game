@@ -119,9 +119,9 @@ const PLANS: Plan[] = [
   {
     id: "pesto-gamberi", name: "ペストガンベリピザ", tag: "S1-pesto-gamberi",
     materials: [["shrimp", "エビ"]], cohortKey: "エビ",
-    sauces: [{ chip: /(?<![ぁ-んァ-ヶー一-龠])ジェノベーゼソース(?![ぁ-んァ-ヶー一-龠])/, mode: "ring" }],
+    sauces: [{ chip: /(?:^|[^ぁ-んァ-ヶー一-龠])ジェノベーゼソース(?![ァ-ヶー一-龠])/, mode: "ring" }],
     notYet: [], bake: { start: 42, end: 78 },
-    pre: [{ id: "fresh-tomato", chip: /(?<![ぁ-んァ-ヶー一-龠])トマト(?![ぁ-んァ-ヶー一-龠])/, tab: "具材" }, { id: "garlic", chip: /(?<![ぁ-んァ-ヶー一-龠])にんにく(?![ぁ-んァ-ヶー一-龠])/, tab: "具材" }, { id: "shrimp", chip: /(?<![ぁ-んァ-ヶー一-龠])エビ(?![ぁ-んァ-ヶー一-龠])/, tab: "具材" }],
+    pre: [{ id: "fresh-tomato", chip: /(?:^|[^ぁ-んァ-ヶー一-龠])トマト(?![ァ-ヶー一-龠])/, tab: "具材" }, { id: "garlic", chip: /(?:^|[^ぁ-んァ-ヶー一-龠])にんにく(?![ァ-ヶー一-龠])/, tab: "具材" }, { id: "shrimp", chip: /(?:^|[^ぁ-んァ-ヶー一-龠])エビ(?![ァ-ヶー一-龠])/, tab: "具材" }],
     post: [],
   },
 ];

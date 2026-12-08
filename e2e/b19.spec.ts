@@ -119,9 +119,9 @@ const PLANS: Plan[] = [
   {
     id: "pesto-burrata-pizza", name: "ペスト・ブッラータピザ", tag: "B19-pesto-burrata-pizza",
     materials: [["burrata", "ブッラータ"]], cohortKey: "ブッラータ",
-    sauces: [{ chip: /(?<![ぁ-んァ-ヶー一-龠])ジェノベーゼソース(?![ぁ-んァ-ヶー一-龠])/, mode: "ring" }, { chip: /(?<![ぁ-んァ-ヶー一-龠])オリーブオイル(?![ぁ-んァ-ヶー一-龠])/, mode: "presence-dab" }],
+    sauces: [{ chip: /(?:^|[^ぁ-んァ-ヶー一-龠])ジェノベーゼソース(?![ァ-ヶー一-龠])/, mode: "ring" }, { chip: /(?:^|[^ぁ-んァ-ヶー一-龠])オリーブオイル(?![ァ-ヶー一-龠])/, mode: "presence-dab" }],
     notYet: [], bake: { start: 50, end: 86 },
-    pre: [{ id: "burrata", chip: /(?<![ぁ-んァ-ヶー一-龠])ブッラータ(?![ぁ-んァ-ヶー一-龠])/, tab: "チーズ" }, { id: "fresh-tomato", chip: /(?<![ぁ-んァ-ヶー一-龠])トマト(?![ぁ-んァ-ヶー一-龠])/, tab: "具材" }],
+    pre: [{ id: "burrata", chip: /(?:^|[^ぁ-んァ-ヶー一-龠])ブッラータ(?![ァ-ヶー一-龠])/, tab: "チーズ" }, { id: "fresh-tomato", chip: /(?:^|[^ぁ-んァ-ヶー一-龠])トマト(?![ァ-ヶー一-龠])/, tab: "具材" }],
     post: [],
   },
 ];
