@@ -26,7 +26,7 @@ import { getIngredient, INGREDIENTS, STARTER_INGREDIENT_IDS } from "../data/ingr
 import { countsTowardLadder, participatesInLunchRush, RECIPES, type Recipe } from "../data/recipes";
 import { selectHintTarget } from "../logic/discovery/hintTarget";
 import { EMPTY_DEX, registerScoreToDex, type DexState } from "../state/dex";
-import { resolveShopEntitlement } from "../state/materialEntitlement";
+import { resolveShopEntitlement } from "../logic/testSupport/legacyLadderEntitlement";
 import { buildRecipeChapters } from "../state/recipeChapters";
 import { recipeDiscoveryState, type RecipeDiscoveryInputs } from "../state/recipeDiscoveryState";
 

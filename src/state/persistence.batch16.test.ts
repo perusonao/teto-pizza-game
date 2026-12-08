@@ -4,7 +4,7 @@ import { STARTER_INGREDIENT_IDS } from "../data/ingredients";
 import { RECIPES, countsTowardLadder } from "../data/recipes";
 import { loadSave, persistProgress, SAVE_STORAGE_KEY, type PersistentSaveV2 } from "./persistence";
 import { memoryStorage } from "./testSupport/memoryStorage";
-import { resolveShopEntitlement } from "./materialEntitlement";
+import { resolveShopEntitlement } from "../logic/testSupport/legacyLadderEntitlement";
 import type { DexEntry } from "./dex";
 
 /**

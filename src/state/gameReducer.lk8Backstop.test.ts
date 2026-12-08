@@ -11,7 +11,7 @@ import { getCookingProfile } from "../data/cookingProfiles";
 import { createCutState } from "../logic/cut/state";
 import { createEmptyPizza, type PizzaState } from "./pizzaState";
 import { canStartGuidedRound, isRecipeCookable, recipeDiscoveryState } from "./recipeDiscoveryState";
-import { resolveShopEntitlement } from "./materialEntitlement";
+import { resolveShopEntitlement } from "../logic/testSupport/legacyLadderEntitlement";
 import { createGuidedInitialState, discoveredDex } from "./testSupport/guidedRound";
 import { walkPostBakeToResult } from "./testSupport/postBakeFlow";
 

@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { getIngredient } from "../data/ingredients";
 import { RECIPES } from "../data/recipes";
 import { deriveResearchEntries, researchEntryLabel } from "../logic/discovery/researchEntry";
-import { resolveShopEntitlement } from "../state/materialEntitlement";
+import { resolveShopEntitlement } from "../logic/testSupport/legacyLadderEntitlement";
 import type { StorageLike } from "../state/persistence";
 import {
   B18_HV_SCENARIOS,

@@ -5,7 +5,7 @@ import { LATE_ENTITLEMENT_FLOORS, LATE_LADDER_STEPS, lateCatalogEnabled } from "
 import { ordinaryLadderSteps } from "../logic/catalog/testSupport/lateIds";
 import { appendLadderSteps } from "../logic/discoveryLadder";
 import { ladderSave } from "../logic/catalog/testSupport/catalogDerived";
-import { resolveShopEntitlement } from "./materialEntitlement";
+import { resolveShopEntitlement } from "../logic/testSupport/legacyLadderEntitlement";
 import type { DexEntry } from "./dex";
 import { COMPOSED } from "../logic/catalog/testSupport/composedForBuild";
 

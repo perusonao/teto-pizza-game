@@ -21,7 +21,7 @@ import { countsTowardLadder, RECIPES, type Recipe, type RecipeId } from "../../d
 import { DEFAULT_IDENTITY_DIMENSIONS } from "../discovery/signature";
 import type { RecipeDiscoveryTarget } from "../discovery/matcher";
 import { EMPTY_DEX, registerScoreToDex, type DexState } from "../../state/dex";
-import { resolveShopEntitlement } from "../../state/materialEntitlement";
+import { resolveShopEntitlement } from "./legacyLadderEntitlement";
 import { recipeKeyStep } from "../../state/recipeChapters";
 import { recipeDiscoveryState, type RecipeDiscoveryInputs } from "../../state/recipeDiscoveryState";
 import { discoveredRecipeCount } from "../discoveryLadder";

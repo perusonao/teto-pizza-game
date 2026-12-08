@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { RECIPES, type Recipe, type RecipeId } from "../data/recipes";
 import { STARTER_INGREDIENT_IDS } from "../data/ingredients";
 import { SHIPPED_15_DISCOVERY_LADDER } from "../data/discoveryLadder";
-import { resolveShopEntitlement } from "../state/materialEntitlement";
+import { resolveShopEntitlement } from "./testSupport/legacyLadderEntitlement";
 import type { DexEntry, DexState } from "../state/dex";
 
 /**

@@ -1,26 +1,12 @@
 import { DISCOVERY_LADDER, type DiscoveryLadder } from "../data/discoveryLadder";
 import { INGREDIENTS, getIngredient } from "../data/ingredients";
-import { LATE_ENTITLEMENT_FLOORS } from "../data/lateCatalog";
-import { countsTowardLadder as recipeCountsTowardLadder } from "../data/recipes";
-import { discoveredRecipeCount, materialIdsOfSteps, resolveMaterialUnlocks } from "../logic/discoveryLadder";
-import { totalStars } from "../logic/mastery";
-import type { DexState } from "./dex";
+import { materialIdsOfSteps } from "../logic/discoveryLadder";
 
 /**
- * Progression 2.0 W1 Integration I4b-3: the one bridge from runtime state to the Discovery Ladder
- * (REC-04 OD-REC04-1/2; docs/reports/TETO_PROGRESS2_W1_I4B_Fresh-Audit.md §3 A/B/D/K). Replaces
- * EP4's `applyStarterGrants` at the same three call sites (gameReducer's REGISTER_TO_DEX and
- * MISSION_NEXT_ORDER, App.tsx's load path).
- *
- * The Shop entitlement is the union of
- * - the persisted ledger (`unlockedForShopIngredientIds`; never shrinks),
- * - every finite material already OWNED (bought, or granted by the retired EP4 -- an existing save
- *   keeps those as OWNED with its stock), and
- * - the ladder materials reached at the Dex discovered count.
- *
- * Unlocking grants no stock and never touches `ownedIngredientIds`/`inventory` (OD-REC04-2: stock
- * 0 until the first pack is bought). The onboarding starters are never part of it. Pure and
- * deterministic; a no-op call returns the input ledger by reference.
+ * Material entitlement helpers shared by the shop model (Phase 5 PR-3 S3: the discovered-count ladder entitlement
+ * `resolveShopEntitlement` / `creditedDiscoveredCount` left production; test fixtures read them from
+ * ../logic/testSupport/legacyLadderEntitlement.ts). The shop model's entitlement is `resolveShopModelEntitlement`
+ * (../logic/progression/shopProgression.ts); it returns `ShopEntitlementResult`.
  */
 
 export interface ShopEntitlementResult {
@@ -31,53 +17,6 @@ export interface ShopEntitlementResult {
 
 function isFiniteMaterial(id: string): boolean {
   return !!getIngredient(id)?.unlockCondition;
-}
-
-/**
- * The ladder's own input from play: how many discovered recipes advance the ladder (`countsTowardLadder`,
- * so a `ladderCredit: false` recipe is not counted). Cooking Techniques TQ-1D (OD-TQ1D-2): the technique
- * affordance reads the Dex through this one bridge, so it can never open earlier than the ladder step its
- * recipe is derived from.
- */
-export function creditedDiscoveredCount(
-  dex: DexState,
-  countsTowardLadder: (recipeId: string) => boolean = recipeCountsTowardLadder,
-): number {
-  return discoveredRecipeCount(dex, countsTowardLadder);
-}
-
-export function resolveShopEntitlement(
-  dex: DexState,
-  ownedIngredientIds: readonly string[],
-  unlockedForShopIngredientIds: readonly string[],
-  ladder: DiscoveryLadder = DISCOVERY_LADDER,
-  countsTowardLadder: (recipeId: string) => boolean = recipeCountsTowardLadder,
-): ShopEntitlementResult {
-  const discoveredCount = discoveredRecipeCount(dex, countsTowardLadder);
-  const resolved = resolveMaterialUnlocks({
-    ladder,
-    discoveredCount,
-    // Batch 6 starGate: derived from the Dex BEST stars every call (no new save field, nothing
-    // spent), so an existing save is evaluated retroactively and the union below never re-locks.
-    totalStars: totalStars(dex),
-    alreadyUnlockedMaterialIds: [
-      ...unlockedForShopIngredientIds,
-      ...ownedIngredientIds.filter(isFiniteMaterial),
-    ],
-  });
-  // Compatibility floor for late materials (see LATE_ENTITLEMENT_FLOORS): only ids the given ladder actually sells, so an OFF / custom ladder is untouched.
-  const floored = Object.entries(LATE_ENTITLEMENT_FLOORS)
-    .filter(([id, floor]) => discoveredCount >= floor && ladder.steps.some((s) => s.ingredientIds.includes(id)) && !resolved.unlockedMaterialIds.includes(id))
-    .map(([id]) => id);
-  const unlockedMaterialIds = [...resolved.unlockedMaterialIds, ...floored];
-  const newlyUnlockedMaterialIds = [...resolved.newlyUnlockedMaterialIds, ...floored];
-  const unchanged =
-    unlockedMaterialIds.length === unlockedForShopIngredientIds.length &&
-    unlockedMaterialIds.every((id, i) => id === unlockedForShopIngredientIds[i]);
-  return {
-    unlockedForShopIngredientIds: unchanged ? unlockedForShopIngredientIds : unlockedMaterialIds,
-    newlyUnlockedMaterialIds,
-  };
 }
 
 /** Transient NEW MATERIAL notice for the DISCOVERED screen (never persisted, reset every round,

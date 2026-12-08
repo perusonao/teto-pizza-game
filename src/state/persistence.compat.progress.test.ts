@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { SAVE_STORAGE_KEY, loadSave, persistProgress, type PersistentSaveV2, type ProgressionSnapshot } from "./persistence";
 import { createInitialGameState, gameReducer, type GameState } from "./gameReducer";
 import { EMPTY_DEX, type DexEntry, type DexState } from "./dex";
-import { creditedDiscoveredCount, resolveShopEntitlement } from "./materialEntitlement";
+import { creditedDiscoveredCount, resolveShopEntitlement } from "../logic/testSupport/legacyLadderEntitlement";
 import { createEmptyPizza, type PizzaState } from "./pizzaState";
 import type { InventoryState } from "./inventory";
 import { getRecipe } from "../data/recipes";

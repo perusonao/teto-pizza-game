@@ -435,6 +435,8 @@ describe("runtime wiring boundary (I4b-3/4)", () => {
       "./testSupport/branchingFixture.ts",
       // Batch 6 PR-2: the walk harnesses replay for the star gates of ladder steps 50 / 51 (test-only; nothing in production imports it).
       "./testSupport/starGateReplay.ts",
+      // Phase 5 PR-3 S3: the discovered-count ladder entitlement kept as a test fixture builder (test-only; nothing in production imports it).
+      "./testSupport/legacyLadderEntitlement.ts",
       // Recipe Expansion speed-up Phase 1: catalog-derived test seeds and the Recipe Batch Validator read the ladder
       // (test-only; nothing in production imports them).
       "./catalog/testSupport/catalogDerived.ts",

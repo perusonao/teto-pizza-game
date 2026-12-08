@@ -9,7 +9,7 @@ import { availableRecipeIds, recipeUnlocked } from "./progression";
 import { recipeCardState } from "./pizzaSelect";
 import { pickMissionOrder } from "../mission/lunchRush";
 import { discoveredRecipeIds } from "./dex";
-import { resolveShopEntitlement } from "./materialEntitlement";
+import { resolveShopEntitlement } from "../logic/testSupport/legacyLadderEntitlement";
 import type { InventoryState } from "./inventory";
 import { walkPostBakeToResult } from "./testSupport/postBakeFlow";
 

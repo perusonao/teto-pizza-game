@@ -17,7 +17,7 @@ import { discoverAll, pizzaOf, W1_ORDER } from "../logic/testSupport/branchingFi
 import { missionOrderRecipeIds } from "../mission/lunchRush";
 import { researchEntryViews } from "./discoveryHint";
 import { recipeChapter, recipeChapterSlot, recipeKeyStep } from "./recipeChapters";
-import { resolveShopEntitlement } from "./materialEntitlement";
+import { resolveShopEntitlement } from "../logic/testSupport/legacyLadderEntitlement";
 import { recipeDiscoveryState, type RecipeDiscoveryInputs } from "./recipeDiscoveryState";
 import { createDefaultSave } from "./persistence";
 import type { GameState } from "./gameReducer";

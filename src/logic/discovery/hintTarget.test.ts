@@ -3,7 +3,7 @@ import { W1_25_DISCOVERY_LADDER } from "../../data/discoveryLadder";
 import { STARTER_INGREDIENT_IDS } from "../../data/ingredients";
 import { RECIPES, countsTowardLadder, type Recipe, type RecipeId } from "../../data/recipes";
 import { EMPTY_DEX, registerScoreToDex, type DexState } from "../../state/dex";
-import { resolveShopEntitlement } from "../../state/materialEntitlement";
+import { resolveShopEntitlement } from "../testSupport/legacyLadderEntitlement";
 import { recipeKeyStep } from "../../state/recipeChapters";
 import { recipeDiscoveryState, type RecipeDiscoveryInputs } from "../../state/recipeDiscoveryState";
 import { lastOwnedFiniteOf, shopPoolState, shopResearchState } from "../../state/testSupport/shopResearch";

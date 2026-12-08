@@ -3,7 +3,7 @@ import { DISCOVERY_LADDER } from "../data/discoveryLadder";
 import { RECIPES } from "../data/recipes";
 import { validateAppendOnlyExtension } from "../logic/discoveryLadder";
 import type { DexEntry, DexState } from "./dex";
-import { resolveShopEntitlement } from "./materialEntitlement";
+import { resolveShopEntitlement } from "../logic/testSupport/legacyLadderEntitlement";
 import { ordinaryLadderSteps } from "../logic/catalog/testSupport/lateIds";
 import { COMPOSED } from "../logic/catalog/testSupport/composedForBuild";
 

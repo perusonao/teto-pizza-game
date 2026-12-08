@@ -1,5 +1,5 @@
 import type { DexEntry, DexState } from "../state/dex";
-import { resolveShopEntitlement } from "../state/materialEntitlement";
+import { resolveShopEntitlement } from "../logic/testSupport/legacyLadderEntitlement";
 import {
   createDefaultSave,
   loadSave,

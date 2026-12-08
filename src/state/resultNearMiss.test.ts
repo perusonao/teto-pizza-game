@@ -10,7 +10,7 @@ import { signatureOfPizza } from "../logic/discovery/signature";
 import { discoveredRecipeIds, EMPTY_DEX, registerScoreToDex, type DexState } from "./dex";
 import { createInitialGameState, gameReducer } from "./gameReducer";
 import { hintSheetView } from "./discoveryHint";
-import { resolveShopEntitlement } from "./materialEntitlement";
+import { resolveShopEntitlement } from "../logic/testSupport/legacyLadderEntitlement";
 import { createEmptyPizza, type PizzaState } from "./pizzaState";
 import { NEAR_MISS_COPY, legacyResultNearMiss as resultNearMiss, type ResultNearMissInput } from "./resultNearMiss";
 

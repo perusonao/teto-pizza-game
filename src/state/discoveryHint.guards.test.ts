@@ -7,7 +7,7 @@ import { evaluateDiscovery } from "../logic/discovery/matcher";
 import { signatureOfPizza } from "../logic/discovery/signature";
 import { EMPTY_DEX, registerScoreToDex, type DexState } from "./dex";
 import { hintSheetView, resolveHintSession, type DiscoveryHintState } from "./discoveryHint";
-import { resolveShopEntitlement } from "./materialEntitlement";
+import { resolveShopEntitlement } from "../logic/testSupport/legacyLadderEntitlement";
 import { createDefaultSave } from "./persistence";
 import { createEmptyPizza } from "./pizzaState";
 import { openStageRecipeIds, reachedFiniteMaterialIds, shopAt } from "../logic/testSupport/shopReach";

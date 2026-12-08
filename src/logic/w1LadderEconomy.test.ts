@@ -23,7 +23,8 @@ import {
   buildKeyRecipeLadder,
   toMaterialLadder,
 } from "./testSupport/discoveryLadderRule";
-import { ingredientCollectionCount, obtainableIngredientIds, resolveShopEntitlement } from "../state/materialEntitlement";
+import { ingredientCollectionCount, obtainableIngredientIds } from "../state/materialEntitlement";
+import { resolveShopEntitlement } from "./testSupport/legacyLadderEntitlement";
 import type { DexEntry, DexState } from "../state/dex";
 
 /**

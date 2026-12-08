@@ -5,7 +5,7 @@ import { reachedStepNumber } from "../logic/discoveryLadder";
 import { onboardingRecipeId } from "./editorCatalog";
 import { starsFromTotal } from "../logic/scoring";
 import { totalStars } from "../logic/mastery";
-import { creditedDiscoveredCount, resolveShopEntitlement } from "../state/materialEntitlement";
+import { creditedDiscoveredCount, resolveShopEntitlement } from "../logic/testSupport/legacyLadderEntitlement";
 import { loadSave, SAVE_STORAGE_KEY } from "../state/persistence";
 import { applyEditableState, inspectStoredSave } from "./apply";
 import { productionCatalog, type EditorCatalog } from "./editorCatalog";

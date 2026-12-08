@@ -3,7 +3,7 @@ import { DISCOVERY_LADDER } from "../data/discoveryLadder";
 import { countsTowardLadder, RECIPES } from "../data/recipes";
 import type { ScoreBreakdown } from "../logic/scoring";
 import { EMPTY_DEX, registerScoreToDex, type DexState } from "./dex";
-import { creditedDiscoveredCount, resolveShopEntitlement } from "./materialEntitlement";
+import { creditedDiscoveredCount, resolveShopEntitlement } from "../logic/testSupport/legacyLadderEntitlement";
 
 /**
  * Issue #561: `frango-catupiry` moved from `ladderCredit: false` to credited (the only Batch 8a change). The credited count is derived

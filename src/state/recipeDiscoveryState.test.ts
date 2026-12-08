@@ -10,7 +10,7 @@ import {
   recipeDiscoveryState,
   type RecipeDiscoveryInputs,
 } from "./recipeDiscoveryState";
-import { resolveShopEntitlement } from "./materialEntitlement";
+import { resolveShopEntitlement } from "../logic/testSupport/legacyLadderEntitlement";
 import { recipeUnlocked } from "./progression";
 
 const recipe = (id: string): Recipe => RECIPES.find((r) => r.id === id)!;
