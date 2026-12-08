@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { buildIdealSauceFixture } from "../data/referencePizza";
 import { TECHNIQUES } from "../data/techniques";
 import { notebookView } from "../logic/discovery/trialNotebook";
-import { hint5SheetView, researchEntryViews } from "./discoveryHint";
+import { researchEntryViews } from "./discoveryHint";
 import { gameReducer, type GameAction, type GameState } from "./gameReducer";
 import { createEmptyPizza, type PizzaState } from "./pizzaState";
 import { NEAR_MISS_FAR_GENERIC_COPY, resultNearMiss } from "./resultNearMiss";
@@ -65,15 +65,7 @@ describe("Aussie is a Research Entry like any other (the onion stage)", () => {
     expect(JSON.stringify(views)).not.toMatch(ABSENCE);
   });
 
-  it("the Hint 5.0 view of Aussie names no absence, no Technique and no sauce rung (it simply starts at CHEESE)", () => {
-    const s = act(startOn(save12(), "aussie"), { type: "SHOW_HINT" });
-    expect(s.hintSession?.targetId).toBe("aussie");
-    const view = hint5SheetView(s)!;
-    expect(view.next).toMatchObject({ rungIndex: 1, kind: "CHEESE" });
-    const serialized = JSON.stringify(view);
-    expect(serialized).not.toMatch(ABSENCE);
-    for (const w of TECHNIQUE_WORDS) expect(serialized).not.toContain(w);
-  });
+
 });
 
 describe("Research RESULT and Notebook never depend on the target's own sauce (Gate A)", () => {

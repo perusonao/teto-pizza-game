@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { discoverableHintCandidates, selectHintTarget } from "../logic/discovery/hintTarget";
 import { activeShopCatalog, catalogRecipes } from "../logic/progression/shopProgression";
-import { hintSheetView, isValidResearchTarget, needsResearchTargetChoice, resolveHintSession, unlockNextHint, type DiscoveryHintState } from "./discoveryHint";
+import { hintSheetView, isValidResearchTarget, needsResearchTargetChoice, resolveHintSession, type DiscoveryHintState } from "./discoveryHint";
 import { discoveredDex } from "./testSupport/guidedRound";
 import { shopCohortState, shopPoolState, shopResearchCohorts, shopResearchDiscovered, shopResearchState } from "./testSupport/shopResearch";
 
@@ -116,13 +116,11 @@ describe("resolveHintSession / hintSheetView on a pool of 2+ (3 entries at the f
     expect(resolveHintSession(legacy({ hintSession: { targetId: pool[1], revealedIndex: 0 } }))).toBeNull();
   });
 
-  it("#353: bought facts stay saved; the sheet names no recipe until one is chosen, and an unlock is refused", () => {
+  it("#353: bought facts stay saved; the sheet names no recipe until one is chosen, ", () => {
     const bought = legacy({ discoveryHintFacts: { [pool[0]]: ["ing:tomato-sauce"] } });
     expect(hintSheetView(bought)).toEqual({ kind: "CHOOSE_RESEARCH" });
     expect(hintSheetView({ ...bought, hintSession: { targetId: pool[0], revealedIndex: 0 } })).toEqual({ kind: "CHOOSE_RESEARCH" });
     const chosen = { ...bought, researchTargetId: pool[0] };
-    expect(hintSheetView({ ...chosen, hintSession: resolveHintSession(chosen) }).kind).toBe("SELECTABLE");
-    const stray = legacy({ hintSession: { targetId: pool[1], revealedIndex: 0 } });
-    expect(unlockNextHint(stray, 1)).toBeNull();
+    expect(hintSheetView({ ...chosen, hintSession: resolveHintSession(chosen) }).kind).toBe("TARGET");
   });
 });

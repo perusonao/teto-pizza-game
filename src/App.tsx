@@ -1977,11 +1977,6 @@ function App() {
           onConfirmMakingStep={handleConfirmMakingStep}
           onStartBake={() => dispatch({ type: "START_BAKE", now: Date.now() })}
           onShowHint={() => dispatch({ type: "SHOW_HINT" })}
-          onUnlockHint={(level) => dispatch({ type: "PURCHASE_DISCOVERY_HINT", level })}
-          onBuySelectableHint={(preference, expectedPaidCount, family) =>
-            dispatch({ type: "PURCHASE_SELECTABLE_HINT", preference, expectedPaidCount, ...(family && family !== "material" ? { family } : {}) })
-          }
-          onBuyHint5Rung={(expectedRungIndex) => dispatch({ type: "PURCHASE_HINT5_RUNG", expectedRungIndex })}
           onBuyShopHint={(recipeId, kind, expectedPrice) => dispatch({ type: "PURCHASE_SHOP_HINT", recipeId, kind, expectedPrice })}
           onCloseHint={() => dispatch({ type: "CLOSE_HINT" })}
           onRetryWithHint={handleRetryWithHint}

@@ -109,16 +109,16 @@ describe("Phase 4 UI P7: shop-mode Dex redesign", () => {
     expect(researchDescs.join("\n")).not.toContain("アルゼンチン生まれ");
 
     cleanup();
-    const targetView: HintSheetView = { kind: "TARGET", steps: [], canRevealMore: false, next: null, pitzBalance: 100 };
+    const targetView: HintSheetView = { kind: "TARGET" };
     const bismarckBoard = shopHintBoardFor(s, "bismarck")!;
-    render(<HintSheet view={targetView} onUnlock={vi.fn()} onClose={vi.fn()} shopHint={{ board: bismarckBoard }} onBuyShopHint={vi.fn()} />);
+    render(<HintSheet view={targetView} onClose={vi.fn()} shopHint={{ board: bismarckBoard }} onBuyShopHint={vi.fn()} />);
     expect(screen.getByTestId("hint-sheet-masked-description")).toHaveTextContent(
       "トマトソースと？？？の上に卵をのせて焼き上げる、まんなかがとろ〜り輝くピザ。",
     );
 
     cleanup();
     const fugazzaBoard = shopHintBoardFor(s, "fugazza")!;
-    render(<HintSheet view={targetView} onUnlock={vi.fn()} onClose={vi.fn()} shopHint={{ board: fugazzaBoard }} onBuyShopHint={vi.fn()} />);
+    render(<HintSheet view={targetView} onClose={vi.fn()} shopHint={{ board: fugazzaBoard }} onBuyShopHint={vi.fn()} />);
     expect(screen.queryByTestId("hint-sheet-masked-description")).toBeNull();
   });
 

@@ -6,15 +6,10 @@ import { researchPointBalanceOf } from "../logic/progression/shopProgress";
 import { HintSheet } from "../components/HintSheet";
 import { createInitialGameState, gameReducer, type GameAction, type GameState } from "./gameReducer";
 import {
-  hint5SheetView,
   hintSheetView,
   needsResearchTargetChoice,
-  purchaseSelectableHintFact,
-  requestDeductionHintFact,
-  requestHint5RungFact,
   researchEntryViews,
   resolveHintSession,
-  unlockNextHint,
 } from "./discoveryHint";
 import { shopHintBoardFor } from "./shopHintState";
 import { shopCohortState, shopResearchCohorts, shopResearchState } from "./testSupport/shopResearch";
@@ -67,7 +62,6 @@ describe("multi-entry + targetless + bought facts: no implicit recipe", () => {
     expect(opened.hintSession).toBeNull();
     expect(opened.researchTargetId).toBeNull();
     expect(hintSheetView(opened)).toEqual({ kind: "CHOOSE_RESEARCH" });
-    expect(hint5SheetView(opened)).toBeNull();
   });
 
   it("a new start (HOME) drops a Hint session carried from an earlier round, even a Dex-pinned one: it is not this round's choice", () => {
@@ -100,26 +94,16 @@ describe("multi-entry + targetless + bought facts: no implicit recipe", () => {
 });
 
 describe("nothing is bought or changed while the choice is open", () => {
-  const open = () => act(startFree(multi(BOUGHT)), { type: "SHOW_HINT" });
 
-  it("every purchase / request path is refused: no Pitz, no facts, no state change", () => {
-    const s = open();
-    expect(purchaseSelectableHintFact(s, "sauce", 0)).toBeNull();
-    expect(requestDeductionHintFact(s, "structure", 0, true)).toBeNull();
-    expect(requestDeductionHintFact(s, "attribute", 0, true)).toBeNull();
-    expect(requestHint5RungFact(s, 0, true)).toBeNull();
-    expect(unlockNextHint(s, 1)).toBeNull();
-    const after = act(
-      s,
-      { type: "PURCHASE_HINT5_RUNG", expectedRungIndex: 0 },
-      { type: "PURCHASE_SELECTABLE_HINT", preference: "sauce", expectedPaidCount: 0 },
-      { type: "PURCHASE_SELECTABLE_HINT", preference: "sauce", expectedPaidCount: 0, family: "structure" },
-      { type: "PURCHASE_DISCOVERY_HINT", level: 1 },
-    );
-    expect(after.pitzBalance).toBe(s.pitzBalance);
-    expect(after.discoveryHintFacts).toEqual(s.discoveryHintFacts);
-    expect(after.discoveryHintPurchases).toEqual(s.discoveryHintPurchases);
+  it("opening the sheet never changes Pitz, the saved facts or the research points", () => {
+    const before = startFree(multi(BOUGHT));
+    const s = act(before, { type: "SHOW_HINT" });
+    expect(s.pitzBalance).toBe(before.pitzBalance);
+    expect(s.discoveryHintFacts).toEqual(before.discoveryHintFacts);
+    expect(s.discoveryHintPurchases).toEqual(before.discoveryHintPurchases);
+    expect(s.shop).toEqual(before.shop);
   });
+
 });
 
 describe("explicit Dex selection is the player's choice", () => {
@@ -129,7 +113,7 @@ describe("explicit Dex selection is the player's choice", () => {
     expect(needsResearchTargetChoice(s)).toBe(false);
     const opened = act(s, { type: "SHOW_HINT" });
     expect(opened.hintSession?.targetId).toBe(A);
-    expect(hintSheetView(opened).kind).toBe("SELECTABLE");
+    expect(hintSheetView(opened).kind).toBe("TARGET");
     expect(opened.pitzBalance).toBe(s.pitzBalance);
     expect(opened.discoveryHintFacts).toEqual(BOUGHT.discoveryHintFacts);
   });
@@ -182,7 +166,7 @@ describe("unchanged states", () => {
   });
 
   it("with a Research Target nothing changes: the target's Hint, and a purchase still works", () => {
-    // Phase 5 (K7): the purchase is the shop's research-point hint (the Pitz rung is kept unchanged in the .hint5 file).
+    // Phase 5 (K7): the purchase is the shop's research-point hint.
     const s = act(startFree(multi({ shop: { ...multi().shop, researchPointsEarned: 100 } }), A), { type: "SHOW_HINT" });
     expect(s.hintSession?.targetId).toBe(A);
     const board = shopHintBoardFor(s, A)!;
@@ -203,7 +187,7 @@ describe("unchanged states", () => {
 describe("CHOOSE_RESEARCH sheet DOM (privacy)", () => {
   it("fixed copy only: no recipe name, id, number, count, fact or oracle word; the button navigates", () => {
     const onChoose = vi.fn();
-    const { container } = render(<HintSheet view={{ kind: "CHOOSE_RESEARCH" }} onUnlock={() => {}} onChooseResearch={onChoose} onClose={() => {}} />);
+    const { container } = render(<HintSheet view={{ kind: "CHOOSE_RESEARCH" }} shopHint={{ board: null }} onChooseResearch={onChoose} onClose={() => {}} />);
     fireEvent.click(screen.getByRole("button", { name: /研究するピザを選ぶ/ }));
     expect(onChoose).toHaveBeenCalledTimes(1);
     expect(container.querySelector("[data-hint-kind]")?.getAttribute("data-hint-kind")).toBe("CHOOSE_RESEARCH");
