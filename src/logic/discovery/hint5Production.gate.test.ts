@@ -397,7 +397,7 @@ describe("wiring boundary (H5-1 unwired -> H5-2 reducer -> H5-3 sheet, all behin
       .filter(([path]) => !/\/(hint5Ladder|recipeHintRoles|hintClassDisplay)\.ts$/.test(path))
       .filter(([, text]) => /from\s+["'][^"']*\/(hint5Ladder|recipeHintRoles|hintClassDisplay)["']/.test(text))
       .map(([path]) => path);
-    // H5-3: the sheet imports types and the ordinal helper for its ladder body.
-    expect(importers.sort()).toEqual(["../../components/HintSheet.tsx", "../../state/discoveryHint.ts"]);
+    // H5-3: the ladder body left the sheet in Phase 5 PR-3 (K7); only the hint state module keeps the markers.
+    expect(importers.sort()).toEqual(["../../state/discoveryHint.ts"]);
   });
 });
