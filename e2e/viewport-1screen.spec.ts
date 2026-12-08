@@ -27,10 +27,21 @@ async function freshHome(page: import("@playwright/test").Page) {
   await page.waitForSelector(".app-frame");
 }
 
-/** Shop model: the weekly ranking is reached from the Lunch Rush screen. */
+/** Shop model: the weekly-ranking modal is reached from the Lunch Rush RESULT ("ランキングを見る"); HOME has no ranking card. */
 async function openRanking(page: import("@playwright/test").Page) {
   await page.getByRole("button", { name: /ランチラッシュ/ }).click();
-  await page.getByRole("button", { name: /ランキング/ }).click();
+  await page.getByRole("button", { name: "スタート" }).click();
+  await page.waitForSelector(".mission-overlay__panel", { timeout: 8000 });
+  await page.getByRole("button", { name: /ランキングを見る/ }).click();
+}
+
+/** A fresh save that unlocks Lunch Rush with a one-second mission, so the RESULT (and its ranking button) is reached quickly. */
+async function freshLunchRushHome(page: import("@playwright/test").Page) {
+  await seedLunchRushUnlockedOnly(page);
+  await page.goto("/?missionDuration=1");
+  await page.evaluate(() => localStorage.clear());
+  await page.reload();
+  await page.waitForSelector(".app-frame");
 }
 
 async function pageScrollState(page: import("@playwright/test").Page) {
@@ -117,7 +128,7 @@ test.describe("Recipe Select: browse grid scrolls internally, not the page", () 
 
 test.describe("Weekly Ranking modal sizes to content, not a fixed 80dvh", () => {
   test("empty/status-only state (no Firebase configured in this env) stays compact", async ({ page }) => {
-    await freshHome(page);
+    await freshLunchRushHome(page);
     await openRanking(page);
     await page.waitForTimeout(300);
 
@@ -134,7 +145,7 @@ test.describe("Weekly Ranking modal sizes to content, not a fixed 80dvh", () => 
   });
 
   test("2 synthetic rows render compact; 10 synthetic rows cap and scroll internally", async ({ page }) => {
-    await freshHome(page);
+    await freshLunchRushHome(page);
     await openRanking(page);
     await page.waitForTimeout(300);
 
@@ -194,7 +205,7 @@ test.describe("Weekly Ranking modal sizes to content, not a fixed 80dvh", () => 
   });
 
   test("opening the modal never enables background page scroll", async ({ page }) => {
-    await freshHome(page);
+    await freshLunchRushHome(page);
     const before = await page.evaluate(() => getComputedStyle(document.documentElement).overflowY);
     await openRanking(page);
     await page.waitForTimeout(200);
@@ -333,12 +344,12 @@ test.describe("Lunch Rush RESULT: four navigation CTAs (Gameplay UX Phase 2)", (
 
     // HOME's own primary CTA must be genuinely operable post-navigation -- hover it (Human Feel
     // Gate: a numerically-present but inert button would not be a real fix) and confirm it still
-    // opens Pizza Select on click.
-    const primaryCta = page.getByRole("button", { name: /ピザを作る/ });
+    // opens the market on click.
+    const primaryCta = page.getByTestId("home-action-shop");
     await expect(primaryCta).toBeVisible();
     await primaryCta.hover();
     await primaryCta.click();
-    await expect(page.locator(".pizza-select-body")).toBeVisible();
+    await expect(page.locator(".shop-overlay__body")).toBeVisible();
 
     expect(consoleErrors, `console errors after ホームへ navigation: ${consoleErrors.join("; ")}`).toEqual(
       [],

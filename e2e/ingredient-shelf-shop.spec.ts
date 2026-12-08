@@ -1,4 +1,7 @@
 import { test, expect, type Page } from "@playwright/test";
+import { INGREDIENTS } from "../src/data/ingredients";
+import { ATTRIBUTE_FAMILIES, ingredientAttributeFamily } from "../src/data/ingredientTaxonomy";
+import { FAMILY_DISPLAY } from "../src/data/familyDisplay";
 
 /**
  * Ingredient Category Tabs 1.0 Phase 3 (Shop): the shelf chip row through real layout at
@@ -38,6 +41,13 @@ async function openShop(page: Page, data: unknown) {
 
 const MAJOR = "材料の大分類";
 const FAMILY = "具材の分類";
+/** The listed market rows' ids (shop model: what is listed follows the reputation, not the save's legacy unlock list). */
+const listedIds = (page: Page) => page.locator(".shop-item[data-ingredient-id]").evaluateAll((els) => els.map((e) => e.getAttribute("data-ingredient-id")!));
+const MAJOR_LABEL = { sauce: "ソース", cheese: "チーズ", topping: "具材" } as const;
+/** Expected major chips for a list of ingredient ids: すべて + the listed categories, in the shelf's fixed order. */
+const expectedMajors = (ids: string[]) => ["すべて", ...(["sauce", "cheese", "topping"] as const).filter((c) => ids.some((id) => INGREDIENTS.find((i) => i.id === id)?.category === c)).map((c) => MAJOR_LABEL[c])];
+/** Expected family chips (under 具材) for a list of ingredient ids: すべて + the listed families, in taxonomy order. */
+const expectedFamilies = (ids: string[]) => ["すべて", ...ATTRIBUTE_FAMILIES.filter((f) => ids.some((id) => ingredientAttributeFamily(id) === f.id)).map((f) => FAMILY_DISPLAY[f.id].labelJa)];
 const row = (page: Page, label: string) => page.getByRole("group", { name: label });
 const chipTexts = (page: Page, label = MAJOR) => row(page, label).locator(".shelf-chip").allTextContents();
 const tapIn = (page: Page, label: string, name: string) => row(page, label).getByRole("button", { name, exact: true }).click();
@@ -67,10 +77,11 @@ async function chipRowFacts(page: Page, label = MAJOR) {
 test.describe("Shop shelf tabs (two tiers)", () => {
   test("A. early Shop: only listed majors (具材), one row, 44px, no overflow; the family row is under 具材 only", async ({ page }) => {
     await openShop(page, save(["egg", "ham"]));
-    expect(await chipTexts(page)).toEqual(["すべて", "具材"]);
+    const ids = await listedIds(page);
+    expect(await chipTexts(page)).toEqual(expectedMajors(ids));
     await expect(row(page, FAMILY)).toHaveCount(0);
     await tapIn(page, MAJOR, "具材");
-    expect(await chipTexts(page, FAMILY)).toEqual(["すべて", "肉系", "ちょっと変わった材料"]);
+    expect(await chipTexts(page, FAMILY)).toEqual(expectedFamilies(ids));
     const f = await chipRowFacts(page, FAMILY);
     expect(f.oneRow).toBe(true);
     expect(f.minHeight).toBeGreaterThanOrEqual(44);
@@ -130,19 +141,26 @@ test.describe("Shop shelf tabs (two tiers)", () => {
   });
 
   test("E/F. buy under a shelf: same semantics; close and reopen leaves the save consistent", async ({ page }) => {
-    await openShop(page, save(["mushroom", "ham"], []));
+    await openShop(page, save([], []));
     const listedBefore = await page.locator(".shop-item").count();
     await tapIn(page, MAJOR, "具材");
-    await tapIn(page, FAMILY, "野菜・きのこ系");
-    await expect(page.locator(".shop-item")).toHaveCount(1);
-    await page.getByRole("button", { name: "買う" }).click();
-    await expect(page.locator(".shop-item__restock-button")).toHaveCount(1); // NEW -> OWNED row stays visible
+    // Pick a family that lists at least one NEW row (derived from what the market shows, not a fixed list).
+    const newTopping = await page.locator('.shop-item[data-shop-state="NEW"][data-ingredient-id]').evaluateAll((els) => els.map((e) => e.getAttribute("data-ingredient-id")!));
+    const target = newTopping.find((id) => INGREDIENTS.find((i) => i.id === id)?.category === "topping" && ingredientAttributeFamily(id));
+    expect(target, "the market lists a NEW topping with a family").toBeTruthy();
+    const familyLabel = FAMILY_DISPLAY[ingredientAttributeFamily(target)!].labelJa;
+    await tapIn(page, FAMILY, familyLabel);
+    const inFamily = (await listedIds(page));
+    expect(inFamily).toContain(target);
+    for (const id of inFamily) expect(FAMILY_DISPLAY[ingredientAttributeFamily(id)!].labelJa).toBe(familyLabel);
+    const targetRow = page.locator(`.shop-item[data-ingredient-id="${target}"]`);
+    await targetRow.getByRole("button", { name: "買う" }).click();
+    await expect(targetRow.locator(".shop-item__restock-button")).toHaveCount(1); // NEW -> OWNED row stays visible
     const after = await page.evaluate((k) => JSON.parse(localStorage.getItem(k)!), SAVE_KEY);
-    expect(after.ownedIngredientIds).toContain("mushroom");
-    expect(after.ownedIngredientIds).not.toContain("ham");
+    expect(after.ownedIngredientIds).toContain(target);
     expect(after.pitzBalance).toBeLessThan(999);
-    // Close and reopen: nothing changed by the filter; the filter itself starts fresh at すべて.
-    await page.getByRole("button", { name: "閉じる" }).first().click();
+    // Leave through the HOME tab and reopen: nothing changed by the filter; the filter itself starts fresh at すべて.
+    await page.getByTestId("home-tab-bar").getByRole("button", { name: "ホーム" }).click();
     await page.getByTestId("home-action-shop").click();
     const reopened = await page.evaluate((k) => JSON.parse(localStorage.getItem(k)!), SAVE_KEY);
     expect(reopened).toEqual(after);
