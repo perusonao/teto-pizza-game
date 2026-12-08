@@ -272,3 +272,28 @@ Saved under `docs/reports/screenshots/topping-visuals-2/cycle22-bianca/`:
    - Author: Jennifer (kuriousoranj)
    - License: [CC BY-SA 2.0 Generic](https://creativecommons.org/licenses/by-sa/2.0/)
    - Stored resolution: 960×640 JPEG (Wikimedia thumbnail of original 1280×853)
+
+## Cycle 23: クアトロ フォルマッジ (`quattro-formaggi`)
+
+Saved under `docs/reports/screenshots/topping-visuals-2/cycle23-quattro-formaggi/`:
+
+1. **`real-quattro-formaggi-neapolitan.jpg`**
+   - Subject: Authentic Italian white-base (olive oil, no tomato sauce) Neapolitan Pizza ai Quattro Formaggi showing melted creamy mozzarella, pockets of blue-green veined gorgonzola, golden melted cheese pools with olive-oil sheen, and warm amber-brown toasted cheese spots on a blistered crust. Used as the primary real-world whole-pie cheese harmony, color contrast, and bake-melt reference for `quattro-formaggi`.
+   - Source: [Wikimedia Commons — File:Италия 4 сыр пиццасы.jpg](https://commons.wikimedia.org/wiki/File:%D0%98%D1%82%D0%B0%D0%BB%D0%B8%D1%8F_4_%D1%81%D1%8B%D1%80_%D0%BF%D0%B8%D1%86%D1%86%D0%B0%D1%81%D1%8B.jpg)
+   - Author: Aiyanakk
+   - License: [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)
+   - Stored resolution: 960×846 JPEG (Wikimedia thumbnail of original 3024×2664)
+
+2. **`real-quattro-formaggi-gorgonzola-closeup.jpg`**
+   - Subject: Macro close-up of baked Pizza Quattro Formaggi highlighting melted gorgonzola pockets with diffused cloudy blue-green Penicillium marbling and scattered tiny dark-teal specks nestled beside glossy melted pale-gold cheese with light golden-amber oven blisters. Used as the primary real-world texture and melt-behavior reference for `gorgonzola`.
+   - Source: [Wikimedia Commons — File:Pizza - quattro formaggi (34436873120).jpg](https://commons.wikimedia.org/wiki/File:Pizza_-_quattro_formaggi_%2834436873120%29.jpg)
+   - Author: www.snack-nieuws.nl
+   - License: [CC BY 2.0 Generic](https://creativecommons.org/licenses/by/2.0/)
+   - Stored resolution: 960×540 JPEG (Wikimedia thumbnail of original 5312×2988)
+
+3. **`real-quattro-formaggi-four-cheese-slices.jpg`**
+   - Subject: Whole round white-base four-cheese pizza cut into 6 slices, showing the contrast between warm pale-gold melted fontina/cheese sheets with golden browned spots and creamy white cheese clusters across every cut slice. Used as the real-world 6-slice cut balance and melted golden fontina color/browning reference for `quattro-formaggi`.
+   - Source: [Wikimedia Commons — File:Four cheese pizza.jpg](https://commons.wikimedia.org/wiki/File:Four_cheese_pizza.jpg)
+   - Author: Shreya13jain
+   - License: [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)
+   - Stored resolution: 960×794 JPEG (Wikimedia thumbnail of original 2890×2389)
