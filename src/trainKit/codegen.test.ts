@@ -76,8 +76,8 @@ describe("renderers", () => {
       category: (id) => id === "ponzu" || id === "yogurt-sauce" ? "sauce" : id === "mozzarella" ? "cheese" : "topping",
       pieceVisual: () => null,
     });
-    expect(values.PLANS).toContain('{ chip: /ポン酢/, mode: "ring" }');
-    expect(values.PLANS).toContain('{ chip: /ヨーグルトソース/, mode: "presence-dab" }');
+    expect(values.PLANS).toContain('{ chip: /(?<![ぁ-んァ-ヶー一-龠])ポン酢(?![ぁ-んァ-ヶー一-龠])/, mode: "ring" }');
+    expect(values.PLANS).toContain('{ chip: /(?<![ぁ-んァ-ヶー一-龠])ヨーグルトソース(?![ぁ-んァ-ヶー一-龠])/, mode: "presence-dab" }');
   });
 });
 
