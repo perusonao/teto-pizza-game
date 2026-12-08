@@ -188,7 +188,7 @@ describe("Dex 0 onboarding through the reducer", () => {
   it("failed tries still escalate the sheet (larger of automatic and manual)", () => {
     const s = apply({ ...freeCookDex0(), preDiscoveryFreeCookAttempts: 3 }, "SHOW_HINT");
     const view = hintSheetView(s);
-    expect(view).toMatchObject({ kind: "TARGET", canRevealMore: false });
+    expect(view).toEqual({ kind: "TARGET" });
   });
 });
 

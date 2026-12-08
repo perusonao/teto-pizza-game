@@ -128,7 +128,7 @@ describe("explicit Dex selection is the player's choice", () => {
   it("a Dex card's Hint pin (SHOW_HINT { pinnedRecipeId }) is an explicit choice: its recipe, over a bought one; it keeps working on reopen / retry", () => {
     const s = act(startFree(multi(BOUGHT)), { type: "SHOW_HINT", pinnedRecipeId: B });
     expect(s.hintSession).toMatchObject({ targetId: B, fromDex: true });
-    expect(hintSheetView(s).kind).toBe("SELECTABLE");
+    expect(hintSheetView(s).kind).toBe("TARGET");
     expect(s.discoveryHintFacts[A]).toEqual(["ing:tomato-sauce"]);
     expect(act(s, { type: "CLOSE_HINT" }, { type: "SHOW_HINT" }).hintSession?.targetId).toBe(B);
   });

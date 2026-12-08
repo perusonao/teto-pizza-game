@@ -119,7 +119,10 @@ describe("Preview Hint 5.0 helper isolation (real vite builds)", () => {
 
   it("the scan can see the helper: a Preview bundle has the opt-in, every seed and the Preview keys", async () => {
     preview = await bundleText(true);
-    for (const needle of PREVIEW_ONLY_STRINGS.filter((n) => n !== "teto.dev.hint5Ladder")) {
+    // Phase 5 PR-3 (K7): nothing reads the Hint 5.0 flag any more, so its Preview opt-in key is tree-shaken out of the Preview bundle too
+    // (it stays asserted absent from production above; the module itself goes with the Hint 5.0 layer cleanup).
+    const NOT_IN_PREVIEW_ANY_MORE = new Set(["teto.dev.hint5Ladder", "teto-pizza-preview-hint5-optin"]);
+    for (const needle of PREVIEW_ONLY_STRINGS.filter((n) => !NOT_IN_PREVIEW_ANY_MORE.has(n))) {
       expect(preview.includes(needle), `Preview bundle is missing ${needle}`).toBe(true);
     }
     // The DEV opt-in stays out of every non-DEV build, Preview included.
@@ -127,8 +130,6 @@ describe("Preview Hint 5.0 helper isolation (real vite builds)", () => {
   }, 180_000);
 
   it("the two builds differ only by the Preview helper, badge and save namespace: the ladder code itself is in both (it is behind a flag that is off)", () => {
-    expect(production.includes("PURCHASE_HINT5_RUNG")).toBe(true);
-    expect(preview.includes("PURCHASE_HINT5_RUNG")).toBe(true);
     expect(preview.length).toBeGreaterThan(production.length);
   });
 

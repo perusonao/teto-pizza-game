@@ -345,7 +345,6 @@ describe("T-15 wiring boundary (DH4-2B)", () => {
       "../../data/familyDisplay.ts",
       "../../data/hintClassDisplay.ts",
       "../../data/ingredientShelf.ts",
-      "../../state/discoveryHint.ts",
       "./hint5Ladder.ts",
     ]);
     expect(Object.keys(sources).some((p) => p.endsWith("/App.tsx"))).toBe(true);
