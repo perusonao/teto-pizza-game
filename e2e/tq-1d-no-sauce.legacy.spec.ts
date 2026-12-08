@@ -1,3 +1,4 @@
+import { pickResearchTargetIfPrompted, startTargetlessFreeCook } from "./support/startFreeCook";
 import { mkdirSync } from "node:fs";
 import { test, expect, type Page } from "@playwright/test";
 import { DISCOVERY_LADDER } from "../src/data/discoveryLadder";
@@ -100,8 +101,8 @@ test.describe("TQ-1D: Aussie and the Technique 「ソースなし」", () => {
     // Shop model: other techniques (e.g. the tray) can already be open at stage 1, so the section may exist; the no-sauce technique must not show.
     await expect(page.locator(".dex-overlay")).not.toContainText(/ソースなし/);
     await capture(page, "tq1d-07-dex-before-affordance", project);
-    await page.getByRole("button", { name: "閉じる", exact: true }).click();
-    await page.getByRole("button", { name: /レシピ発見/ }).first().click();
+    await startTargetlessFreeCook(page);
+    await pickResearchTargetIfPrompted(page);
     await page.waitForSelector(".pizza-stage");
     await cookPrepared(page, { cheese: [[/モッツァレラ/, 2]], toppings: [] });
     await expect(page.locator(".result-panel")).toBeVisible();

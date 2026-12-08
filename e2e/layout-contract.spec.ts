@@ -1,4 +1,6 @@
 import { expectMenuCount } from "./support/menuCount";
+import { pickResearchTargetIfPrompted, startTargetlessFreeCook } from "./support/startFreeCook";
+import { MENU_CATALOG } from "../src/data/menuCatalog";
 import { test as base, expect, type Page } from "@playwright/test";
 import {
   completeDoughStep,
@@ -190,7 +192,8 @@ test.describe("I5b-5 Layout Contract", () => {
     // Every recipe but margherita discovered: the round below discovers it (Discovery Result).
     await openWithSave(page, makeSave(ALL_RECIPES.filter((r) => r !== "margherita")));
     await lc.apply(mount);
-    await page.getByRole("button", { name: /^🎨 レシピ発見/ }).click();
+    await startTargetlessFreeCook(page);
+    await pickResearchTargetIfPrompted(page);
     await page.waitForSelector(".pizza-stage");
     const cp = (state: StateLabel, ids: InvariantId[], slots: SlotSelectors = COOKING_SLOTS.prepare) =>
       lc.checkpoint(state, ids, slots, mount);
@@ -258,7 +261,8 @@ test.describe("I5b-5 Layout Contract", () => {
     const mount = lc.mountProfile("nominal");
     await openWithSave(page, makeSave(ALL_RECIPES));
     await lc.apply(mount);
-    await page.getByRole("button", { name: /ピザを作る/ }).first().click();
+    await page.getByRole("button", { name: /ピザ図鑑を開く/ }).click();
+    await page.getByRole("button", { name: /メニューから選んで練習する/ }).click();
     await page.getByRole("button", { name: /^ピッツァ・ポルトゲーザ、/ }).click();
     await page.getByRole("button", { name: /このピザを作る/ }).click();
     await page.waitForSelector(".pizza-stage");
@@ -294,7 +298,8 @@ test.describe("I5b-5 Layout Contract", () => {
     const mount = lc.mountProfile("nominal");
     await openWithSave(page, makeSave(ALL_RECIPES));
     await lc.apply(mount);
-    await page.getByRole("button", { name: /ピザを作る/ }).first().click();
+    await page.getByRole("button", { name: /ピザ図鑑を開く/ }).click();
+    await page.getByRole("button", { name: /メニューから選んで練習する/ }).click();
     await page.getByRole("button", { name: /^ニューヘイブンアピッツァ、/ }).click();
     await page.getByRole("button", { name: /このピザを作る/ }).click();
     await page.waitForSelector(".pizza-stage");
@@ -446,10 +451,11 @@ test.describe("I5b-5 Layout Contract", () => {
     const mount = lc.mountProfile("nominal");
     await openWithSave(page, makeSave(ALL_RECIPES));
     await lc.apply(mount);
-    await page.getByRole("button", { name: /ピザを作る/ }).first().click();
+    await page.getByRole("button", { name: /ピザ図鑑を開く/ }).click();
+    await page.getByRole("button", { name: /メニューから選んで練習する/ }).click();
     await page.waitForSelector(".pizza-select-grid-card");
-    await expect(page.locator(".pizza-select-grid-card")).toHaveCount(28);
-    await lc.checkpoint({ label: "Pizza Select grid (28 cards)", meta: { screen: "PIZZA_SELECT" } }, ["L-D", "L-L"], {
+    await expect(page.locator(".pizza-select-grid-card")).toHaveCount(MENU_CATALOG.filter((e) => ALL_RECIPES.includes(e.recipeId as string)).length);
+    await lc.checkpoint({ label: "Pizza Select grid (every menu card)", meta: { screen: "PIZZA_SELECT" } }, ["L-D", "L-L"], {
       primary: ".pizza-select-grid-card",
       names: { name: ".pizza-select-grid-card .pizza-select-card__name", card: ".pizza-select-grid-card" },
     }, mount);
@@ -626,7 +632,8 @@ test.describe("DM-3R-0 Stage Size Stability (LC-S1..LC-S4)", () => {
     const mount = lc.mountProfile("nominal");
     await openWithSave(page, makeSave(ALL_RECIPES));
     await lc.apply(mount);
-    await page.getByRole("button", { name: /ピザを作る/ }).first().click();
+    await page.getByRole("button", { name: /ピザ図鑑を開く/ }).click();
+    await page.getByRole("button", { name: /メニューから選んで練習する/ }).click();
     await page.getByRole("button", { name: /^マルゲリータ、/ }).click();
     await page.getByRole("button", { name: /このピザを作る/ }).click();
     await page.waitForSelector(".pizza-stage");
@@ -669,7 +676,8 @@ test.describe("DM-3R-0 Stage Size Stability (LC-S1..LC-S4)", () => {
     const mount = lc.mountProfile("short");
     await openWithSave(page, makeSave(ALL_RECIPES.filter((r) => r !== "margherita")));
     await lc.apply(mount);
-    await page.getByRole("button", { name: /^🎨 レシピ発見/ }).click();
+    await startTargetlessFreeCook(page);
+    await pickResearchTargetIfPrompted(page);
     await page.waitForSelector(".pizza-stage");
     const s = new StageStability(lc, page, "FREE", mount);
 
