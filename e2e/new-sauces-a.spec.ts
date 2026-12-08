@@ -1,4 +1,5 @@
 import { mkdirSync } from "node:fs";
+import { expectMenuCount } from "./support/menuCount";
 import { test, expect, type Page } from "@playwright/test";
 import { RECIPES } from "../src/data/recipes";
 import { bakeToTarget, completeDoughStep, paintSauceRing, tapDoughPercent } from "./gestures";
@@ -65,7 +66,7 @@ test.describe("New Sauces Phase A (representative: step 55 flammkuchen; fromage-
     }, [SAVE_KEY, saveJson(discovered, materialsUpTo(LAST_STEP - 1))] as const);
     await page.goto("/");
     await page.waitForSelector(".app-frame");
-    await expect(page.locator(".app-header__dex-pill")).toHaveText(new RegExp(`${discovered.length}/${CATALOG_COUNTS.recipes}`));
+    await expectMenuCount(page, discovered);
     await hold(page);
 
     // 1. Shop: the sauce is NEW (T4: 120 Pitz; a spread sauce, k = 1 -> one pack is 10 uses), no per-ingredient price.

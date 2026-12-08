@@ -1,5 +1,6 @@
 import { legacyProgressionUrl } from "./support/legacyProgression";
 import { mkdirSync } from "node:fs";
+import { expectMenuCount } from "./support/menuCount";
 import { test, expect, type Page } from "@playwright/test";
 import { RECIPES } from "../src/data/recipes";
 import { DISCOVERY_LADDER } from "../src/data/discoveryLadder";
@@ -167,7 +168,7 @@ test.describe("Expansion Batch 22 (six recipes, played end to end)", () => {
       const own = DISCOVERY_LADDER.steps.find((s) => s.step === step)!.ingredientIds as readonly string[];
       const owned = DISCOVERY_LADDER.steps.flatMap((s) => s.ingredientIds as readonly string[]).filter((id) => !own.includes(id));
       await open(page, saveJson(discovered, owned));
-      await expect(page.locator(".app-header__dex-pill")).toHaveText(new RegExp(`${discovered.length}/${CATALOG_COUNTS.recipes}`));
+      await expectMenuCount(page, discovered);
       await hold(page);
 
       // 1. Shop: the step's materials are NEW; buy them.

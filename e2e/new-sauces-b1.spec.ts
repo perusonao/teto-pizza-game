@@ -1,4 +1,5 @@
 import { mkdirSync } from "node:fs";
+import { expectMenuCount } from "./support/menuCount";
 import { test, expect, type Page } from "@playwright/test";
 import { RECIPES } from "../src/data/recipes";
 import { DISCOVERY_LADDER } from "../src/data/discoveryLadder";
@@ -79,7 +80,7 @@ test.describe("New Sauces Phase B-1 (representative: sichuan-eggplant-pizza; dou
     const project = testInfo.project.name;
     const discovered = ALL_IDS.filter((id) => id !== ID);
     await open(page, saveJson(discovered, materialsUpTo(LAST_STEP - 1)));
-    await expect(page.locator(".app-header__dex-pill")).toHaveText(new RegExp(`${discovered.length}/${CATALOG_COUNTS.recipes}`));
+    await expectMenuCount(page, discovered);
     await hold(page);
 
     // 1. Shop: both materials of the newest step are NEW (T4: 120 Pitz each, no star gate). doubanjiang k=1 -> 10 uses; green-onion k=2 -> 20 pieces.

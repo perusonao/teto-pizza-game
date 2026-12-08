@@ -1,5 +1,6 @@
 import { legacyProgressionUrl } from "./support/legacyProgression";
 import { mkdirSync } from "node:fs";
+import { expectMenuCount } from "./support/menuCount";
 import { test, expect, type Page } from "@playwright/test";
 import { RECIPES } from "../src/data/recipes";
 import { DISCOVERY_LADDER } from "../src/data/discoveryLadder";
@@ -110,7 +111,7 @@ test.describe("B19 (pesto-burrata-pizza / pizza-alla-crudaiola, played end to en
       // The other new recipe stays undiscovered too only for its own case; a discovered sibling keeps its cohort slot (letters are ownership-based).
       const discovered = ALL_IDS.filter((id) => id !== c.id);
       await open(page, saveJson(discovered, materialsUpTo(step - 1)));
-      await expect(page.locator(".app-header__dex-pill")).toHaveText(new RegExp(`${discovered.length}/${CATALOG_COUNTS.recipes}`));
+      await expectMenuCount(page, discovered);
       await hold(page);
 
       // 1. Shop: the step's material is NEW (T4: 120 Pitz, no star gate).

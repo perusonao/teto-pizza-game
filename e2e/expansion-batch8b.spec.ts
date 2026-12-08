@@ -1,5 +1,6 @@
 import { legacyProgressionUrl } from "./support/legacyProgression";
 import { mkdirSync } from "node:fs";
+import { expectMenuCount } from "./support/menuCount";
 import { test, expect, type Page } from "@playwright/test";
 import { RECIPES } from "../src/data/recipes";
 import { bakeToTarget, completeDoughStep, tapDoughPercent } from "./gestures";
@@ -109,7 +110,7 @@ test.describe("Batch 8b (representative: step 54 shirasu-pizza NO_SAUCE; shiso +
     const project = testInfo.project.name;
     const discovered = ALL_IDS.filter((id) => id !== SHIRASU);
     await open(page, saveJson(discovered, materialsUpTo(LAST_STEP - 1)));
-    await expect(page.locator(".app-header__dex-pill")).toHaveText(new RegExp(`${discovered.length}/${CATALOG_COUNTS.recipes}`));
+    await expectMenuCount(page, discovered);
     await hold(page);
 
     // 1. Shop: both step-54 materials are NEW (T4: 120 Pitz each, no star gate). Packs: shiso k=2 -> 20 pieces, whitebait k=4 -> 40 (Expansion Batch 16 raised both: ume-shiso-pizza uses shiso x2 / whitebait x4; the Owner-approved consumption, was k=1 / k=3).

@@ -1,5 +1,6 @@
 import { legacyProgressionUrl } from "./support/legacyProgression";
 import { mkdirSync } from "node:fs";
+import { expectMenuCount } from "./support/menuCount";
 import { test, expect, type Page } from "@playwright/test";
 import { RECIPES } from "../src/data/recipes";
 import { DISCOVERY_LADDER } from "../src/data/discoveryLadder";
@@ -104,7 +105,7 @@ test.describe("B17 (goulash-pizza, played end to end)", () => {
       // This save has played everything but the target; it owns every material before the target's step.
       const discovered = ALL_IDS.filter((id) => id !== c.id);
       await open(page, saveJson(discovered, materialsUpTo(step - 1)));
-      await expect(page.locator(".app-header__dex-pill")).toHaveText(new RegExp(`${discovered.length}/${CATALOG_COUNTS.recipes}`));
+      await expectMenuCount(page, discovered);
       await hold(page);
 
       // 1. Shop: the step's material is NEW (T4: 120 Pitz, no star gate).
