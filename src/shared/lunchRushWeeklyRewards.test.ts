@@ -1,10 +1,12 @@
 import { describe, expect, it } from "vitest";
+import { isoWeekId, jstWeekRange } from "./lunchRushPeriodIds";
 import {
   claimableWeeklyPeriodIds,
   finalizedWeeklyPeriodIds,
   WEEKLY_PERIOD_ID_PATTERN,
   WEEKLY_REWARD_FIRST_PERIOD_ID,
   WEEKLY_REWARD_MAX_PITZ,
+  weeklyPeriodRange,
   weeklyRewardPitzForRank,
 } from "./lunchRushWeeklyRewards";
 
@@ -110,4 +112,24 @@ describe("WEEKLY_PERIOD_ID_PATTERN", () => {
       expect(id).not.toMatch(WEEKLY_PERIOD_ID_PATTERN);
     },
   );
+});
+
+describe("weeklyPeriodRange", () => {
+  it("maps a period id to its Monday..Sunday (round-trips isoWeekId)", () => {
+    expect(weeklyPeriodRange("weekly_2027-W05")).toEqual({ monday: { year: 2027, month: 2, day: 1 }, sunday: { year: 2027, month: 2, day: 7 } });
+    expect(weeklyPeriodRange("weekly_2027-W01")).toEqual({ monday: { year: 2027, month: 1, day: 4 }, sunday: { year: 2027, month: 1, day: 10 } });
+  });
+  it("handles a 53-week year and a week that spans a month / year end", () => {
+    expect(weeklyPeriodRange("weekly_2026-W53")).toEqual({ monday: { year: 2026, month: 12, day: 28 }, sunday: { year: 2027, month: 1, day: 3 } });
+    expect(weeklyPeriodRange("weekly_2026-W01")).toEqual({ monday: { year: 2025, month: 12, day: 29 }, sunday: { year: 2026, month: 1, day: 4 } });
+  });
+  it("agrees with isoWeekId / jstWeekRange for every week of 2026-2028", () => {
+    for (let ms = jst("2026-01-07T12:00:00"); ms < jst("2028-12-31T12:00:00"); ms += 7 * 24 * 3600 * 1000) {
+      expect(weeklyPeriodRange(`weekly_${isoWeekId(ms)}`)).toEqual(jstWeekRange(ms));
+    }
+  });
+  it("is null for anything that is not a weekly period id", () => {
+    expect(weeklyPeriodRange("monthly_2027-02")).toBeNull();
+    expect(weeklyPeriodRange("weekly_2027-W54")).toBeNull();
+  });
 });
