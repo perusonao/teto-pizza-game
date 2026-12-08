@@ -119,17 +119,17 @@ const PLANS: Plan[] = [
   {
     id: "curry-pizza-japan", name: "カレーピザ", tag: "B10P1-curry-pizza-japan",
     materials: [["curry-ketchup", "カレーケチャップ"]], cohortKey: "カレーケチャップ",
-    sauces: [{ chip: /カレーケチャップ/, mode: "ring" }],
+    sauces: [{ chip: /(?<![ぁ-んァ-ヶー一-龠])カレーケチャップ(?![ぁ-んァ-ヶー一-龠])/, mode: "ring" }],
     notYet: ["cuban-pizza"], bake: { start: 50, end: 86 },
-    pre: [{ id: "mozzarella", chip: /モッツァレラ/, tab: "チーズ" }, { id: "chicken", chip: /チキン/, tab: "具材" }, { id: "onion", chip: /たまねぎ/, tab: "具材" }],
+    pre: [{ id: "mozzarella", chip: /(?<![ぁ-んァ-ヶー一-龠])モッツァレラ(?![ぁ-んァ-ヶー一-龠])/, tab: "チーズ" }, { id: "chicken", chip: /(?<![ぁ-んァ-ヶー一-龠])チキン(?![ぁ-んァ-ヶー一-龠])/, tab: "具材" }, { id: "onion", chip: /(?<![ぁ-んァ-ヶー一-龠])たまねぎ(?![ぁ-んァ-ヶー一-龠])/, tab: "具材" }],
     post: [],
   },
   {
     id: "cuban-pizza", name: "キューバンピザ", tag: "B10P1-cuban-pizza",
     materials: [["mustard", "マスタード"], ["pickles", "ピクルス"], ["swiss-cheese", "スイスチーズ"]], cohortKey: "スイスチーズ",
-    sauces: [{ chip: /マスタード/, mode: "ring" }],
+    sauces: [{ chip: /(?<![ぁ-んァ-ヶー一-龠])マスタード(?![ぁ-んァ-ヶー一-龠])/, mode: "ring" }],
     notYet: [], bake: { start: 50, end: 86 },
-    pre: [{ id: "swiss-cheese", chip: /スイスチーズ/, tab: "チーズ" }, { id: "pork", chip: /豚肉/, tab: "具材" }, { id: "ham", chip: /ハム/, tab: "具材" }, { id: "pickles", chip: /ピクルス/, tab: "具材" }],
+    pre: [{ id: "swiss-cheese", chip: /(?<![ぁ-んァ-ヶー一-龠])スイスチーズ(?![ぁ-んァ-ヶー一-龠])/, tab: "チーズ" }, { id: "pork", chip: /(?<![ぁ-んァ-ヶー一-龠])豚肉(?![ぁ-んァ-ヶー一-龠])/, tab: "具材" }, { id: "ham", chip: /(?<![ぁ-んァ-ヶー一-龠])ハム(?![ぁ-んァ-ヶー一-龠])/, tab: "具材" }, { id: "pickles", chip: /(?<![ぁ-んァ-ヶー一-龠])ピクルス(?![ぁ-んァ-ヶー一-龠])/, tab: "具材" }],
     post: [],
   },
 ];

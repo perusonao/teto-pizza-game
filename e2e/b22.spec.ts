@@ -121,15 +121,15 @@ const PLANS: Plan[] = [
     materials: [["brie", "ブリーチーズ"]], cohortKey: "ブリーチーズ",
     sauces: [],
     notYet: ["buffalo-chicken"], bake: { start: 50, end: 86 },
-    pre: [{ id: "brie", chip: /ブリーチーズ/, tab: "チーズ" }, { id: "mozzarella", chip: /モッツァレラ/, tab: "チーズ" }, { id: "prosciutto-crudo", chip: /生ハム/, tab: "具材" }, { id: "walnut", chip: /くるみ/, tab: "具材" }],
+    pre: [{ id: "brie", chip: /(?<![ぁ-んァ-ヶー一-龠])ブリーチーズ(?![ぁ-んァ-ヶー一-龠])/, tab: "チーズ" }, { id: "mozzarella", chip: /(?<![ぁ-んァ-ヶー一-龠])モッツァレラ(?![ぁ-んァ-ヶー一-龠])/, tab: "チーズ" }, { id: "prosciutto-crudo", chip: /(?<![ぁ-んァ-ヶー一-龠])生ハム(?![ぁ-んァ-ヶー一-龠])/, tab: "具材" }, { id: "walnut", chip: /(?<![ぁ-んァ-ヶー一-龠])くるみ(?![ぁ-んァ-ヶー一-龠])/, tab: "具材" }],
     post: [],
   },
   {
     id: "buffalo-chicken", name: "バッファローチキンピザ", tag: "B22-buffalo-chicken",
     materials: [["buffalo-sauce", "バッファローソース"]], cohortKey: "バッファローソース",
-    sauces: [{ chip: /バッファローソース/, mode: "ring" }],
+    sauces: [{ chip: /(?<![ぁ-んァ-ヶー一-龠])バッファローソース(?![ぁ-んァ-ヶー一-龠])/, mode: "ring" }],
     notYet: [], bake: { start: 50, end: 86 },
-    pre: [{ id: "mozzarella", chip: /モッツァレラ/, tab: "チーズ" }, { id: "gorgonzola", chip: /ゴルゴンゾーラ/, tab: "チーズ" }, { id: "chicken", chip: /チキン/, tab: "具材" }],
+    pre: [{ id: "mozzarella", chip: /(?<![ぁ-んァ-ヶー一-龠])モッツァレラ(?![ぁ-んァ-ヶー一-龠])/, tab: "チーズ" }, { id: "gorgonzola", chip: /(?<![ぁ-んァ-ヶー一-龠])ゴルゴンゾーラ(?![ぁ-んァ-ヶー一-龠])/, tab: "チーズ" }, { id: "chicken", chip: /(?<![ぁ-んァ-ヶー一-龠])チキン(?![ぁ-んァ-ヶー一-龠])/, tab: "具材" }],
     post: [],
   },
 ];

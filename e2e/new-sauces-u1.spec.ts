@@ -119,10 +119,10 @@ const PLANS: Plan[] = [
   {
     id: "yuzu-shrimp-pizza", name: "柚子えびピザ", tag: "NSU1-yuzu-shrimp-pizza",
     materials: [["yuzu-kosho", "柚子胡椒"]], cohortKey: "柚子胡椒",
-    sauces: [{ chip: /柚子胡椒/, mode: "ring" }],
+    sauces: [{ chip: /(?<![ぁ-んァ-ヶー一-龠])柚子胡椒(?![ぁ-んァ-ヶー一-龠])/, mode: "ring" }],
     notYet: [], bake: { start: 50, end: 86 },
-    pre: [{ id: "mozzarella", chip: /モッツァレラ/, tab: "チーズ" }, { id: "shrimp", chip: /エビ/, tab: "具材" }],
-    post: [{ id: "shiso", chip: /大葉/ }],
+    pre: [{ id: "mozzarella", chip: /(?<![ぁ-んァ-ヶー一-龠])モッツァレラ(?![ぁ-んァ-ヶー一-龠])/, tab: "チーズ" }, { id: "shrimp", chip: /(?<![ぁ-んァ-ヶー一-龠])エビ(?![ぁ-んァ-ヶー一-龠])/, tab: "具材" }],
+    post: [{ id: "shiso", chip: /(?<![ぁ-んァ-ヶー一-龠])大葉(?![ぁ-んァ-ヶー一-龠])/ }],
   },
 ];
 

@@ -119,9 +119,9 @@ const PLANS: Plan[] = [
   {
     id: "goulash-pizza", name: "グヤーシュピザ", tag: "B17-goulash-pizza",
     materials: [["sour-cream", "サワークリーム"]], cohortKey: "サワークリーム",
-    sauces: [{ chip: /サワークリーム/, mode: "ring" }],
+    sauces: [{ chip: /(?<![ぁ-んァ-ヶー一-龠])サワークリーム(?![ぁ-んァ-ヶー一-龠])/, mode: "ring" }],
     notYet: [], bake: { start: 50, end: 86 },
-    pre: [{ id: "beef", chip: /牛肉/, tab: "具材" }, { id: "onion", chip: /たまねぎ/, tab: "具材" }, { id: "paprika-powder", chip: /パプリカパウダー/, tab: "具材" }],
+    pre: [{ id: "beef", chip: /(?<![ぁ-んァ-ヶー一-龠])牛肉(?![ぁ-んァ-ヶー一-龠])/, tab: "具材" }, { id: "onion", chip: /(?<![ぁ-んァ-ヶー一-龠])たまねぎ(?![ぁ-んァ-ヶー一-龠])/, tab: "具材" }, { id: "paprika-powder", chip: /(?<![ぁ-んァ-ヶー一-龠])パプリカパウダー(?![ぁ-んァ-ヶー一-龠])/, tab: "具材" }],
     post: [],
   },
 ];

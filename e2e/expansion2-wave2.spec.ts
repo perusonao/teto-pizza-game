@@ -119,17 +119,17 @@ const PLANS: Plan[] = [
   {
     id: "vongole", name: "ヴォンゴレピザ", tag: "W2-vongole",
     materials: [["parsley", "パセリ"]], cohortKey: "パセリ",
-    sauces: [{ chip: /オリーブオイル/, mode: "ring" }],
+    sauces: [{ chip: /(?<![ぁ-んァ-ヶー一-龠])オリーブオイル(?![ぁ-んァ-ヶー一-龠])/, mode: "ring" }],
     notYet: ["pesto-vegetariana"], bake: { start: 54, end: 90 },
-    pre: [{ id: "clam", chip: /あさり/, tab: "具材" }, { id: "garlic", chip: /にんにく/, tab: "具材" }, { id: "parsley", chip: /パセリ/, tab: "具材" }],
+    pre: [{ id: "clam", chip: /(?<![ぁ-んァ-ヶー一-龠])あさり(?![ぁ-んァ-ヶー一-龠])/, tab: "具材" }, { id: "garlic", chip: /(?<![ぁ-んァ-ヶー一-龠])にんにく(?![ぁ-んァ-ヶー一-龠])/, tab: "具材" }, { id: "parsley", chip: /(?<![ぁ-んァ-ヶー一-龠])パセリ(?![ぁ-んァ-ヶー一-龠])/, tab: "具材" }],
     post: [],
   },
   {
     id: "pesto-vegetariana", name: "ペストベジタリアーナピザ", tag: "W2-pesto-vegetariana",
     materials: [["bell-pepper", "パプリカ"], ["zucchini", "ズッキーニ"]], cohortKey: "ズッキーニ",
-    sauces: [{ chip: /ジェノベーゼソース/, mode: "ring" }],
+    sauces: [{ chip: /(?<![ぁ-んァ-ヶー一-龠])ジェノベーゼソース(?![ぁ-んァ-ヶー一-龠])/, mode: "ring" }],
     notYet: [], bake: { start: 42, end: 78 },
-    pre: [{ id: "mozzarella", chip: /モッツァレラ/, tab: "チーズ" }, { id: "eggplant", chip: /ナス/, tab: "具材" }, { id: "zucchini", chip: /ズッキーニ/, tab: "具材" }, { id: "bell-pepper", chip: /パプリカ/, tab: "具材" }],
+    pre: [{ id: "mozzarella", chip: /(?<![ぁ-んァ-ヶー一-龠])モッツァレラ(?![ぁ-んァ-ヶー一-龠])/, tab: "チーズ" }, { id: "eggplant", chip: /(?<![ぁ-んァ-ヶー一-龠])ナス(?![ぁ-んァ-ヶー一-龠])/, tab: "具材" }, { id: "zucchini", chip: /(?<![ぁ-んァ-ヶー一-龠])ズッキーニ(?![ぁ-んァ-ヶー一-龠])/, tab: "具材" }, { id: "bell-pepper", chip: /(?<![ぁ-んァ-ヶー一-龠])パプリカ(?![ぁ-んァ-ヶー一-龠])/, tab: "具材" }],
     post: [],
   },
 ];

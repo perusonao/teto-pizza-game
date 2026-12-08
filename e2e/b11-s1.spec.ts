@@ -119,17 +119,17 @@ const PLANS: Plan[] = [
   {
     id: "boscaiola", name: "ボスカイオーラ", tag: "B11S1-boscaiola",
     materials: [["porcini", "ポルチーニ"]], cohortKey: "ポルチーニ",
-    sauces: [{ chip: /オリーブオイル/, mode: "ring" }],
+    sauces: [{ chip: /(?<![ぁ-んァ-ヶー一-龠])オリーブオイル(?![ぁ-んァ-ヶー一-龠])/, mode: "ring" }],
     notYet: ["pescatore"], bake: { start: 50, end: 86 },
-    pre: [{ id: "mozzarella", chip: /モッツァレラ/, tab: "チーズ" }, { id: "porcini", chip: /ポルチーニ/, tab: "具材" }, { id: "sausage", chip: /ソーセージ/, tab: "具材" }],
+    pre: [{ id: "mozzarella", chip: /(?<![ぁ-んァ-ヶー一-龠])モッツァレラ(?![ぁ-んァ-ヶー一-龠])/, tab: "チーズ" }, { id: "porcini", chip: /(?<![ぁ-んァ-ヶー一-龠])ポルチーニ(?![ぁ-んァ-ヶー一-龠])/, tab: "具材" }, { id: "sausage", chip: /(?<![ぁ-んァ-ヶー一-龠])ソーセージ(?![ぁ-んァ-ヶー一-龠])/, tab: "具材" }],
     post: [],
   },
   {
     id: "pescatore", name: "ペスカトーレ", tag: "B11S1-pescatore",
     materials: [["mussel", "ムール貝"]], cohortKey: "ムール貝",
-    sauces: [{ chip: /トマトソース/, mode: "ring" }],
+    sauces: [{ chip: /(?<![ぁ-んァ-ヶー一-龠])トマトソース(?![ぁ-んァ-ヶー一-龠])/, mode: "ring" }],
     notYet: [], bake: { start: 50, end: 86 },
-    pre: [{ id: "mozzarella", chip: /モッツァレラ/, tab: "チーズ" }, { id: "shrimp", chip: /エビ/, tab: "具材" }, { id: "clam", chip: /あさり/, tab: "具材" }, { id: "mussel", chip: /ムール貝/, tab: "具材" }, { id: "garlic", chip: /にんにく/, tab: "具材" }, { id: "parsley", chip: /パセリ/, tab: "具材" }],
+    pre: [{ id: "mozzarella", chip: /(?<![ぁ-んァ-ヶー一-龠])モッツァレラ(?![ぁ-んァ-ヶー一-龠])/, tab: "チーズ" }, { id: "shrimp", chip: /(?<![ぁ-んァ-ヶー一-龠])エビ(?![ぁ-んァ-ヶー一-龠])/, tab: "具材" }, { id: "clam", chip: /(?<![ぁ-んァ-ヶー一-龠])あさり(?![ぁ-んァ-ヶー一-龠])/, tab: "具材" }, { id: "mussel", chip: /(?<![ぁ-んァ-ヶー一-龠])ムール貝(?![ぁ-んァ-ヶー一-龠])/, tab: "具材" }, { id: "garlic", chip: /(?<![ぁ-んァ-ヶー一-龠])にんにく(?![ぁ-んァ-ヶー一-龠])/, tab: "具材" }, { id: "parsley", chip: /(?<![ぁ-んァ-ヶー一-龠])パセリ(?![ぁ-んァ-ヶー一-龠])/, tab: "具材" }],
     post: [],
   },
 ];

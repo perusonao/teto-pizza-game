@@ -113,7 +113,7 @@ test.describe("Shop shelf tabs (two tiers)", () => {
 
   test("D. scroll the row, pick a late shelf: it becomes active and stays inside the row; the page does not scroll", async ({ page }) => {
     await openShop(page, save(FINITE));
-    const body = page.locator(".dex-overlay__body");
+    const body = page.locator(".shop-overlay__body");
     const bodyTopBefore = await body.evaluate((el) => el.scrollTop);
     await tapIn(page, MAJOR, "具材");
     await row(page, FAMILY).evaluate((el) => { el.scrollLeft = el.scrollWidth; });

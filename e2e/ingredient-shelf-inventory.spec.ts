@@ -118,7 +118,7 @@ test.describe("Ingredients shelf tabs (two tiers)", () => {
     await load(page, save(FINITE, FINITE));
     await openIngredients(page);
     await tapIn(page, MAJOR, "具材");
-    const body = page.locator(".dex-overlay__body");
+    const body = page.locator(".inventory-overlay__body");
     const top = await body.evaluate((el) => el.scrollTop);
     await row(page, FAMILY).evaluate((el) => { el.scrollLeft = el.scrollWidth; });
     await tapIn(page, FAMILY, "スパイス・薬味系");

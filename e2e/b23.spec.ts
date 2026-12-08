@@ -121,7 +121,7 @@ const PLANS: Plan[] = [
     materials: [["apple", "りんご"]], cohortKey: "りんご",
     sauces: [],
     notYet: [], bake: { start: 50, end: 86 },
-    pre: [{ id: "cream-cheese", chip: /クリームチーズ/, tab: "チーズ" }, { id: "apple", chip: /りんご/, tab: "具材" }, { id: "cinnamon", chip: /シナモン/, tab: "具材" }, { id: "walnut", chip: /くるみ/, tab: "具材" }],
+    pre: [{ id: "cream-cheese", chip: /(?<![ぁ-んァ-ヶー一-龠])クリームチーズ(?![ぁ-んァ-ヶー一-龠])/, tab: "チーズ" }, { id: "apple", chip: /(?<![ぁ-んァ-ヶー一-龠])りんご(?![ぁ-んァ-ヶー一-龠])/, tab: "具材" }, { id: "cinnamon", chip: /(?<![ぁ-んァ-ヶー一-龠])シナモン(?![ぁ-んァ-ヶー一-龠])/, tab: "具材" }, { id: "walnut", chip: /(?<![ぁ-んァ-ヶー一-龠])くるみ(?![ぁ-んァ-ヶー一-龠])/, tab: "具材" }],
     post: [],
   },
 ];
