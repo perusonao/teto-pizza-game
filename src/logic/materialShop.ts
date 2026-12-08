@@ -2,7 +2,6 @@ import { DISCOVERY_LADDER, type DiscoveryLadder } from "../data/discoveryLadder"
 import type { Ingredient } from "../data/ingredients";
 import { RECIPES } from "../data/recipes";
 import type { InventoryState } from "../state/inventory";
-import { meetsStarGate, normalizeDiscoveredCount } from "./discoveryLadder";
 
 /**
  * Progression 2.0 W1 Integration I4b-1: the material Shop's economy as pure functions (REC-04
@@ -153,74 +152,6 @@ export function materialShopState(
   if (ownedIngredientIds.includes(ingredient.id)) return "OWNED";
   if (unlockedForShopIngredientIds.includes(ingredient.id)) return "NEW";
   return "LOCKED";
-}
-
-export interface NextMaterialHint {
-  /** New discoveries still needed before the next step unlocks (always >= 1). */
-  discoveriesNeeded: number;
-  step: number;
-}
-
-/**
- * The Shop progress hint ("あと1つ発見で新しい材料が入荷"): the first ladder step beyond
- * `discoveredCount` that still brings at least one material not already in
- * `unlockedForShopIngredientIds`, or `null` when no such step remains.
- *
- * A migrated EP4 save can already own (and so be entitled to) materials of later steps -- e.g.
- * mushroom (step 3) at two discoveries -- so a step whose materials are all entitled promises
- * nothing new and is skipped rather than counted.
- */
-export function nextMaterialHint(
-  discoveredCount: number,
-  unlockedForShopIngredientIds: readonly string[] = [],
-  ladder: DiscoveryLadder = DISCOVERY_LADDER,
-): NextMaterialHint | null {
-  const count = normalizeDiscoveredCount(discoveredCount);
-  const entitled = new Set(unlockedForShopIngredientIds);
-  const next = [...ladder.steps]
-    .sort((a, b) => a.step - b.step)
-    .find(
-      (s) =>
-        s.step > count &&
-        s.kind === "MATERIAL" &&
-        s.ingredientIds.some((id) => !entitled.has(id)),
-    );
-  if (!next) return null;
-  return { discoveriesNeeded: next.step - count, step: next.step };
-}
-
-export interface NextStarGateHint {
-  /** Stars still missing for the nearest star-gated material (always >= 1). */
-  starsNeeded: number;
-}
-
-/**
- * Batch 6 PR-3 (OD-B6-PR3-3/4): the Shop's aggregated "⭐あと○個" line. Applies only to a material whose
- * ladder step is already REACHED (`step <= discoveredCount`), that has a `starGates` entry the
- * accumulated stars do not meet yet, and that is not already entitled. Several such materials
- * -> only the smallest shortfall is reported. A step not reached yet is the discovery-count
- * hint's job (`nextMaterialHint`); this never reads one. Carries a number only: no id, name,
- * step or gate leaves this function, so no caller can render which material it is.
- */
-export function nextStarGateHint(
-  discoveredCount: number,
-  totalStars: number,
-  unlockedForShopIngredientIds: readonly string[] = [],
-  ladder: DiscoveryLadder = DISCOVERY_LADDER,
-): NextStarGateHint | null {
-  const count = normalizeDiscoveredCount(discoveredCount);
-  const entitled = new Set(unlockedForShopIngredientIds);
-  let best: number | null = null;
-  for (const step of ladder.steps) {
-    if (step.kind !== "MATERIAL" || step.step > count) continue;
-    for (const [id, gate] of Object.entries(step.starGates ?? {})) {
-      if (entitled.has(id) || meetsStarGate(totalStars, gate)) continue;
-      const stars = Number.isFinite(totalStars) && totalStars > 0 ? totalStars : 0;
-      const needed = gate - stars;
-      if (needed >= 1 && (best === null || needed < best)) best = needed;
-    }
-  }
-  return best === null ? null : { starsNeeded: best };
 }
 
 // ---------------------------------------------------------------------------------------------

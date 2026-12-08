@@ -204,7 +204,7 @@ describe("selected tab disappearing", () => {
   it("with no rows at all there is no tab row and the existing empty state stays", () => {
     render(<ShopOverlay {...props([])} />);
     expect(screen.queryByRole("group", { name: "材料の大分類" })).not.toBeInTheDocument();
-    expect(screen.getByText(/新しいピザを発見すると/)).toBeInTheDocument();
+    expect(screen.getByText("評判が上がると、材料が入荷します")).toBeInTheDocument();
   });
 });
 

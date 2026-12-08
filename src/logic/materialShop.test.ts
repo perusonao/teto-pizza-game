@@ -10,7 +10,6 @@ import {
   materialLadderStep,
   materialOffer,
   materialShopState,
-  nextMaterialHint,
   packQuantity,
   priceTierForStep,
   purchaseFirstPack,
@@ -356,61 +355,6 @@ describe("materialShopState", () => {
     [["egg"], ["egg"], "OWNED"],
   ])("owned %j, unlocked %j -> %s", (owned, unlocked, expected) => {
     expect(materialShopState(ing("egg"), owned, unlocked)).toBe(expected);
-  });
-});
-
-describe("nextMaterialHint", () => {
-  it("counts the discoveries needed for the next step", () => {
-    expect(nextMaterialHint(0)).toEqual({ discoveriesNeeded: 1, step: 1 });
-    expect(nextMaterialHint(1)).toEqual({ discoveriesNeeded: 1, step: 2 });
-    expect(nextMaterialHint(13)).toEqual({ discoveriesNeeded: 1, step: 14 });
-  });
-
-  it("points at the appended steps 25-74 (and the late steps) after the W1 24, and is null once the ladder is complete", () => {
-    expect(nextMaterialHint(24)).toEqual({ discoveriesNeeded: 1, step: 25 });
-    expect(nextMaterialHint(25)).toEqual({ discoveriesNeeded: 1, step: 26 });
-    expect(nextMaterialHint(26)).toEqual({ discoveriesNeeded: 1, step: 27 });
-    expect(nextMaterialHint(27)).toEqual({ discoveriesNeeded: 1, step: 28 });
-    expect(nextMaterialHint(28)).toEqual({ discoveriesNeeded: 1, step: 29 });
-    expect(nextMaterialHint(29)).toEqual({ discoveriesNeeded: 1, step: 30 });
-    expect(nextMaterialHint(30)).toEqual({ discoveriesNeeded: 1, step: 31 });
-    expect(nextMaterialHint(31)).toEqual({ discoveriesNeeded: 1, step: 32 });
-    const last = COMPOSED.ordinarySteps.length + (lateCatalogEnabled() ? COMPOSED.lateSteps.length : 0); // R-1 (#780): composed from the frozen baseline and the landed specs
-    for (let n = 32; n < last; n += 1) expect(nextMaterialHint(n)).toEqual({ discoveriesNeeded: 1, step: n + 1 });
-    expect(nextMaterialHint(last)).toBeNull();
-    expect(nextMaterialHint(last)).toBeNull();
-  });
-
-  it("treats invalid counts as 0", () => {
-    expect(nextMaterialHint(Number.NaN)).toEqual({ discoveriesNeeded: 1, step: 1 });
-    expect(nextMaterialHint(-3)).toEqual({ discoveriesNeeded: 1, step: 1 });
-  });
-
-  // PR #227 review: a migrated EP4 save can already be entitled to later-step materials.
-  it("skips steps whose materials are all already entitled (migrated EP4 save)", () => {
-    // Dex 2 (margherita, funghi) and mushroom (step 3) already owned -> next new step is 4.
-    expect(nextMaterialHint(2, ["egg", "bacon", "mushroom"])).toEqual({ discoveriesNeeded: 2, step: 4 });
-    // Several consecutive entitled steps are skipped together (steps 3-5: mushroom, eggplant, parmigiano).
-    expect(nextMaterialHint(2, ["egg", "bacon", "mushroom", "eggplant", "parmigiano"])).toEqual({
-      discoveriesNeeded: 4,
-      step: 6,
-    });
-  });
-
-  it("a multi-material step still counts while any of its materials is not entitled", () => {
-    // Step 11 = black-olive + oregano; only oregano entitled.
-    expect(nextMaterialHint(10, ["oregano"])).toEqual({ discoveriesNeeded: 1, step: 11 });
-    // Both entitled -> skip to step 12.
-    expect(nextMaterialHint(10, ["oregano", "black-olive"])).toEqual({ discoveriesNeeded: 2, step: 12 });
-  });
-
-  it("is null when every remaining step is already entitled, even before the last step", () => {
-    const all = materialIdsOfSteps(DISCOVERY_LADDER.steps);
-    expect(nextMaterialHint(3, all)).toBeNull();
-  });
-
-  it("entitlement of already-reached steps never changes the hint", () => {
-    expect(nextMaterialHint(1, ["egg"])).toEqual(nextMaterialHint(1));
   });
 });
 

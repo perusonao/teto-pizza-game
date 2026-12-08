@@ -238,9 +238,4 @@ describe("ShopOverlay under the shop model", () => {
     shop(status(400));
     expect(screen.queryByText(/新しい材料が入荷/)).toBeNull();
   });
-
-  it("legacy (no status): the discovery-count line is as before", () => {
-    shop(null);
-    expect(screen.getByText(/つ発見で新しい材料が入荷/)).toBeInTheDocument();
-  });
 });
