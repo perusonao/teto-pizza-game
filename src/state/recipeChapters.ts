@@ -30,10 +30,10 @@ export function recipeKeyStep(recipe: Recipe, ladder: DiscoveryLadder = DISCOVER
 }
 
 /**
- * The ladder-tier chapter rule (kept data, Owner K5; the name is historical): 1-based chapter number = 1 + index of the key
+ * The ladder-tier chapter rule (kept data, Owner K5): 1-based chapter number = 1 + index of the key
  * step's price tier (starter-only -> 1). The shop model uses it for a recipe the catalog does not adopt and for the interim catalog.
  */
-export function legacyRecipeChapter(recipe: Recipe, ladder: DiscoveryLadder = DISCOVERY_LADDER): number {
+export function ladderTierChapter(recipe: Recipe, ladder: DiscoveryLadder = DISCOVERY_LADDER): number {
   const tier = priceTierForStep(Math.max(1, recipeKeyStep(recipe, ladder)));
   const index = tier ? MATERIAL_PRICE_TIERS.indexOf(tier) : MATERIAL_PRICE_TIERS.length - 1;
   return index + 1;
@@ -44,7 +44,7 @@ export function legacyRecipeChapter(recipe: Recipe, ladder: DiscoveryLadder = DI
  * chapter, else the ladder-tier rule). An explicit ladder (catalog validators, tests) uses the ladder-tier rule on that ladder.
  */
 export function recipeChapter(recipe: Recipe, ladder?: DiscoveryLadder): number {
-  return ladder === undefined ? activeProgressionModel().chapterOf(recipe) : legacyRecipeChapter(recipe, ladder);
+  return ladder === undefined ? activeProgressionModel().chapterOf(recipe) : ladderTierChapter(recipe, ladder);
 }
 
 /**

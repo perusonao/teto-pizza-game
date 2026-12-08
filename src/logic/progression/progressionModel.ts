@@ -17,7 +17,7 @@ import { RECIPES, type Recipe, type RecipeId } from "../../data/recipes";
 import type { DexState } from "../../state/dex";
 import type { InventoryState } from "../../state/inventory";
 import type { ShopEntitlementResult } from "../../state/materialEntitlement";
-import { legacyRecipeChapter } from "../../state/recipeChapters";
+import { ladderTierChapter } from "../../state/recipeChapters";
 import { REPUTATION_TABLE, isReputationTableComplete, type CompleteReputationTable } from "./reputationTable";
 import { EMPTY_SHOP_PROGRESS, type ShopProgressState } from "./shopProgress";
 import {
@@ -85,7 +85,7 @@ export function shopProgressionFor(table: CompleteReputationTable): ProgressionM
   let adopted: readonly Recipe[] | null = null;
   return {
     resolveEntitlement: (inputs) => resolveShopModelEntitlement(inputs, table, activeShopCatalog()),
-    chapterOf: (recipe) => catalogChapterOf(recipe.id, activeShopCatalog()) ?? legacyRecipeChapter(recipe),
+    chapterOf: (recipe) => catalogChapterOf(recipe.id, activeShopCatalog()) ?? ladderTierChapter(recipe),
     isChapterOpen: (chapter, inputs) => chapter <= chapterForReputation(shopOf(inputs).reputation, table.chapterFloors),
     // Phase 3b: the menu waits for each recipe's stage (Owner 2026-11-27).
     menuRecipeIds: (inputs) =>
