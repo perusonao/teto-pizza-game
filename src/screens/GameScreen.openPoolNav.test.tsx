@@ -10,6 +10,7 @@ import { emptySauceMetrics } from "../logic/sauceField";
 import { getIngredient, INGREDIENTS, MAX_INGREDIENT_PALETTE_SLOTS, type Ingredient, type IngredientCategory } from "../data/ingredients";
 import type { DoughPoint } from "../logic/pizzaCoordinates";
 import { discoverableHintCandidates } from "../logic/discovery/hintTarget";
+import { researchPointBalanceOf } from "../logic/progression/shopProgress";
 import { shopCohortState, shopEverythingOwnedState, shopResearchCohorts } from "../state/testSupport/shopResearch";
 import { hintSheetView } from "../state/discoveryHint";
 import { OPEN_POOL_ACTIONS } from "../components/openPoolCopy";
@@ -186,14 +187,20 @@ describe("IP-1 anti-oracle: the OPEN_POOL action UI does not depend on the candi
     render(<Harness initial={toStep(dex12(), "SAUCE")} category="sauce" />);
     openHint();
     const sheet = hintDialog()!;
-    expect(sheet.textContent).not.toMatch(/\d/);
+    // The shop sheet shows the player's own research-point balance (`hint-research-points`, the one number on it): it is the
+    // player's currency, not pool information -- the same balance renders the same line whatever the pool (checked below).
+    const balance = within(sheet).getByTestId("hint-research-points");
+    expect(balance.textContent).toBe(`🔬 研究ポイント ${researchPointBalanceOf(w.shop)}ピザ図鑑やヒント画面で、ヒントと交換できます`);
+    const rest = sheet.cloneNode(true) as HTMLElement;
+    rest.querySelector("[data-testid='hint-research-points']")!.remove();
+    expect(rest.textContent).not.toMatch(/\d/);
     expect(sheet.textContent).not.toMatch(CANDIDATE_TEXT);
     cleanup();
     const everything = shopEverythingOwnedState();
+    expect(researchPointBalanceOf(everything.shop)).toBe(researchPointBalanceOf(w.shop));
     render(<Harness initial={toStep(gameReducer({ ...everything, pitzBalance: 0 }, { type: "START_FREE_COOK" }), "SAUCE")} category="sauce" />);
     openHint();
-    expect(hintDialog()!.textContent).not.toMatch(/\d/);
-    expect(hintDialog()!.textContent).not.toMatch(CANDIDATE_TEXT);
+    expect(within(hintDialog()!).getByTestId("hint-research-points").outerHTML).toBe(balance.outerHTML);
     const attrs = [...sheet.querySelectorAll("*")].flatMap((el) => [...el.attributes].map((a) => a.value)).join(" ");
     expect(attrs).not.toMatch(/portuguesa|calabresa|onion/i);
   });

@@ -1,3 +1,4 @@
+import { ResearchPointsHintBalance } from "./ResearchPointsNote";
 import { useEffect, useId, useRef, useState } from "react";
 import { ShopHintBoard } from "./ShopHintBoard";
 import type { ShopHintBoardView, ShopHintItemKind } from "../logic/progression/shopHints";
@@ -56,6 +57,7 @@ export function HintSheet({
   freeCookNote = null,
   shopHint,
   onBuyShopHint = () => {},
+  researchPointBalance = null,
   onClose,
 }: {
   view: HintSheetView;
@@ -78,6 +80,8 @@ export function HintSheet({
    *  `board: null`: the target has no research point hints (not an adopted recipe of an open stage) -- nothing is for sale. */
   shopHint: { board: ShopHintBoardView | null };
   onBuyShopHint?: (recipeId: string, kind: ShopHintItemKind, expectedPrice: number) => void;
+  /** The player's research point balance, shown on a sheet that has no target board (choosing a research target, empty kinds). */
+  researchPointBalance?: number | null;
   onClose: () => void;
 }) {
   const titleId = useId();
@@ -99,7 +103,7 @@ export function HintSheet({
     <div className="hint-sheet__backdrop" role="presentation" data-modal-kind="info" onClick={onClose}>
       {!notebookOpen && (
         <section
-          className="hint-sheet"
+          className={`hint-sheet${view.kind === "TARGET" ? " hint-sheet--u3" : ""}`}
           role="dialog"
           aria-modal="true"
           aria-labelledby={titleId}
@@ -142,6 +146,8 @@ export function HintSheet({
             <p className="hint-sheet__note-line">{freeCookNote.bodyJa}</p>
           </div>
         )}
+
+        {researchPointBalance !== null && view.kind !== "TARGET" && <ResearchPointsHintBalance balance={researchPointBalance} />}
 
         {view.kind === "TARGET" ? (
           shopHint.board ? (

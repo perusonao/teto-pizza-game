@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperti
 import { isSquareDough2Complete } from "../logic/dough2/doughModel";
 import { Dough2Gauge } from "../components/dough2/Dough2Gauge";
 import { useDough2StatusText } from "../components/dough2/useDough2StatusText";
+import { researchPointBalanceOf } from "../logic/progression/shopProgress";
 import type { ShopHintItemKind } from "../logic/progression/shopHints";
 import { shopHintBoardFor } from "../state/shopHintState";
 import { menuDevTargetView } from "../state/menuDevTargetView";
@@ -1373,6 +1374,7 @@ export function GameScreen({
               notebook={notebookRows}
               researchLabelJa={researchResult?.label ?? null}
               researchBoard={researchBoard}
+              researchPointBalance={state.freeCook ? researchPointBalanceOf(state.shop) : null}
               shopHint={{ board: shopHintBoardFor(state, state.hintSession?.targetId) }}
               onBuyShopHint={onBuyShopHint}
               freeCookNote={
