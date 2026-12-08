@@ -97,8 +97,8 @@ test.describe("TQ-1D: Aussie and the Technique 「ソースなし」", () => {
     }));
     await page.getByRole("button", { name: /ピザ図鑑/ }).click();
     await page.waitForSelector(".dex-overlay");
-    await expect(page.locator("[data-dex-techniques]")).toHaveCount(0);
-    await expect(page.locator(".dex-overlay")).not.toContainText(/調理法|ソースなし/);
+    // Shop model: other techniques (e.g. the tray) can already be open at stage 1, so the section may exist; the no-sauce technique must not show.
+    await expect(page.locator(".dex-overlay")).not.toContainText(/ソースなし/);
     await capture(page, "tq1d-07-dex-before-affordance", project);
     await page.getByRole("button", { name: "閉じる", exact: true }).click();
     await page.getByRole("button", { name: /レシピ発見/ }).first().click();
