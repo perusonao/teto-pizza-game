@@ -107,6 +107,8 @@ import { shopHintBoardFor } from "./state/shopHintState";
 import { techniqueDexViews } from "./logic/techniques/dexView";
 import { ingredientCollectionCount, newShopMaterialCount } from "./state/materialEntitlement";
 import { inspectSaveHealth, type SaveHealth } from "./state/saveHealth";
+import { checkSaveSession } from "./state/saveSession";
+import { SaveNoticeBanner } from "./components/SaveNoticeBanner";
 import { acknowledgeQuarantine, discardQuarantine } from "./state/saveQuarantine";
 import { ensureAnonymousUser, isFirebaseAvailable, submitLunchRushScore } from "./firebase";
 import {
@@ -473,6 +475,34 @@ function App() {
     const next = inspectSaveHealth(getDefaultStorage(), lastWriteBlockRef.current);
     setSaveHealth((current) => (JSON.stringify(current) === JSON.stringify(next) ? current : next));
   }, []);
+
+  // Issue #1091 (#1089 案A): another tab changed (or removed) the save. The write gate already refuses this page's next write
+  // (`checkSaveSession` -> `stale-save`), but the page would only find out at that write -- e.g. the bake commit, mid-round. The
+  // browser's `storage` event (fired for OTHER documents' writes only, never for this page's own) lets the existing stale-save
+  // notice show right away. The decision stays the gate's: only a change the session itself rejects is reported (the same text
+  // written back, or another key, is not). Nothing is written here.
+  const [saveChangedElsewhere, setSaveChangedElsewhere] = useState(false);
+  useEffect(() => {
+    const storage = getDefaultStorage();
+    if (!storage) return;
+    const onStorage = (event: StorageEvent) => {
+      if (event.storageArea !== storage) return;
+      // `key === null`: the whole storage was cleared.
+      if (event.key !== null && event.key !== SAVE_STORAGE_KEY) return;
+      let raw: string | null;
+      try {
+        raw = storage.getItem(SAVE_STORAGE_KEY);
+      } catch {
+        return;
+      }
+      if (checkSaveSession(storage, raw) !== "stale-save") return;
+      lastWriteBlockRef.current = "stale-save";
+      setSaveChangedElsewhere(true);
+      refreshSaveHealth();
+    };
+    window.addEventListener("storage", onStorage);
+    return () => window.removeEventListener("storage", onStorage);
+  }, [refreshSaveHealth]);
 
   // Fires whenever any of GameState's own persisted progression fields change (Dex BEST/
   // timesMade, Pitz balance, owned ingredients) -- the reducer itself stays pure, this is the
@@ -2013,7 +2043,17 @@ function App() {
           onPlaceTrail={handlePlaceTrail}
           onBakeTick={handleBakeTick}
           onConfirmBake={handleConfirmBake}
-          roundNotices={roundSaveFailure && <RoundSaveFailureNotice copy={roundSaveFailure} />}
+          roundNotices={
+            roundSaveFailure ? (
+              <RoundSaveFailureNotice copy={roundSaveFailure} />
+            ) : (
+              // Issue #1091: mid-round, the stale-save notice that HOME shows -- so the player learns before the bake commit.
+              saveChangedElsewhere &&
+              saveHealth.notice?.kind === "stale-save" && (
+                <SaveNoticeBanner notice={saveHealth.notice} onOpenSettings={() => navigateToTab("SETTINGS")} />
+              )
+            )
+          }
           onRetrySameRecipe={handleRetrySameRecipe}
           onNextOrder={SHOP_MODEL_ACTIVE ? handleTakeOrder : undefined}
           onBackToPizzaSelect={handleBackToPizzaSelectFromDiscovered}
