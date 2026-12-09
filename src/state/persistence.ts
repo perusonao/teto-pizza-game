@@ -42,7 +42,7 @@ import {
 import { classifyStoredSave } from "./saveRootClassification";
 import { MAX_QUARANTINE_RAW_LENGTH, quarantineRaw } from "./saveQuarantine";
 import { ABSENT_REPORT } from "./save/m2SaveCommon";
-import { noteM2ReadReports, noteWriteAttemptLength, type M2ReadReports } from "./saveDiagnostics";
+import { noteM2ReadReports, noteWriteAttemptLength, type M2DiagnosticsReports, type M2ReadReports } from "./saveDiagnostics";
 import {
   normalizeRegularsSave,
   readRegularsSave,
@@ -1334,11 +1334,14 @@ function noteM2ReportsOf(raw: string | null): M2ReadReports {
 }
 
 /** M2 §7.2 / §7.4: what this build's read makes of the three M2 items of a save root (pure; the import confirmation lists it). */
-export function m2ReadReportsOfRoot(root: Record<string, unknown>): M2ReadReports {
+export function m2ReadReportsOfRoot(root: Record<string, unknown>): M2DiagnosticsReports {
+  const shopGrowth = readShopGrowthSave(root[SHOP_GROWTH_SAVE_KEY]);
   return {
     regulars: readRegularsSave(root[REGULARS_SAVE_KEY]).report,
-    shopGrowth: readShopGrowthSave(root[SHOP_GROWTH_SAVE_KEY]).report,
+    shopGrowth: shopGrowth.report,
     shopSetup: readShopSetupSave(root[SHOP_SETUP_SAVE_KEY]).report,
+    // #1002 §8.6: the cutover mark, for the settings' save diagnostics (only when present).
+    ...(shopGrowth.state?.promotionCutover !== undefined ? { shopGrowthPromotionCutover: true as const } : {}),
   };
 }
 
