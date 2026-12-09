@@ -110,7 +110,8 @@ describe("an exact match before the stage opens: identified (判明), held off t
     const before = stocked(shopAt(10), ["margherita"], 100);
     const after = gameReducer(freeCookMatch(before, EARLY), { type: "REGISTER_TO_DEX" });
     expect(isDiscovered(after.dex, EARLY)).toBe(true);
-    expect(getDexEntry(after.dex, EARLY)?.bestStars).toBe(3);
+    // Scoring 3.0 O-12: menu development records the recipe unrated (★ / BEST come only from an order)
+    expect(getDexEntry(after.dex, EARLY)?.unrated).toBe(true);
     expect(after.justDiscovered).toBe(false);
     expect(after.justGotNewBest).toBe(false);
     expect(after.lastPitzCredit?.discoveryBonusPitz).toBe(0);

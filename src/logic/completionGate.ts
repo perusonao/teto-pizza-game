@@ -224,6 +224,9 @@ export interface CompletionEvaluationOptions {
    * wrong ingredient is caught. Menu development, Lunch Rush and Dinner never set it.
    */
   rejectUnexpectedIngredients?: boolean;
+  /** The recipe whose ingredients are "expected" for `rejectUnexpectedIngredients`, when the gate judges a reduced recipe (a
+   *  PROVISIONAL pass drops the late FINISH requirement, which is still the recipe's own ingredient). Defaults to the gate recipe. */
+  expectedIngredientsRecipe?: Recipe;
 }
 
 /** O-13: each ingredient type on the pizza that `recipe` does not list, in first-seen order (sauces first). */
@@ -291,7 +294,9 @@ export function evaluatePizzaCompletion(
     }
   }
 
-  if (options?.rejectUnexpectedIngredients) failures.push(...checkUnexpectedIngredients(recipe, safePizza));
+  if (options?.rejectUnexpectedIngredients) {
+    failures.push(...checkUnexpectedIngredients(options.expectedIngredientsRecipe ?? recipe, safePizza));
+  }
 
   const sauceFailure = checkSauceQuantity(recipe, pizza, safePizza.sauceIds);
   if (sauceFailure) failures.push(sauceFailure);

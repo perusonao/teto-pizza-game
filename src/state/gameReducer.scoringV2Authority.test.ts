@@ -159,7 +159,7 @@ function playToResultForRecipe(recipeId: RecipeId, pizza: PizzaState): GameState
 
 describe("A1 Authority Cutover: state.score is Scoring 2.0-derived (gameReducer integration)", () => {
   it.each(ALL_RECIPE_IDS)(
-    "%s: CONFIRM_BAKE produces an authoritative state.score exactly derived from Scoring 2.0's totalScore",
+    "%s: CONFIRM_BAKE produces an authoritative state.score exactly derived from Scoring 3.0's totalScore (S2; 2.0 still computed)",
     (recipeId) => {
       const state = playToResultForRecipe(recipeId, perfectPizzaForRecipe(recipeId));
       expect(state.phase).toBe("RESULT");
@@ -167,9 +167,10 @@ describe("A1 Authority Cutover: state.score is Scoring 2.0-derived (gameReducer 
       expect(state.scoringV2Result).not.toBeNull();
       expect(state.scoringV2Result?.available).toBe(true);
       expect(state.scoringV2Result?.totalScore).not.toBeNull();
-      // The authority boundary itself: state.score.total is *exactly* Scoring 2.0's own total,
-      // not independently (re)computed.
-      expect(state.score?.total).toBe(state.scoringV2Result?.totalScore);
+      // The authority boundary itself. Scoring 3.0 S2 (Issue #176): an order round's state.score.total is *exactly*
+      // Scoring 3.0's own (CUT-deducted) total, not independently (re)computed; Scoring 2.0 is still computed alongside.
+      expect(state.scoringV3Result?.available).toBe(true);
+      expect(state.score?.total).toBe(state.scoringV3Result?.totalScore);
       expect(Number.isFinite(state.score?.total)).toBe(true);
       expect(state.score?.stars).toBeGreaterThanOrEqual(1);
       expect(state.score?.stars).toBeLessThanOrEqual(5);
@@ -196,22 +197,24 @@ describe("A1 Authority Cutover: state.score is Scoring 2.0-derived (gameReducer 
     const result = gameReducer(state, { type: "CONFIRM_BAKE", value: 70 });
     expect(result.score).not.toBeNull();
     expect(Number.isFinite(result.score?.total)).toBe(true);
-    // Sauce/Pieces/Recipe are all 0 for a genuinely empty pizza -- only Bake (20/100 weight,
-    // needs no pizza content, just `bakeResult` vs. `recipe.bakeTarget`) contributes, since 70
-    // falls inside Margherita's own 60-80 perfect zone. Issue #215: every piece group is
-    // missing (shortage ratio 1), so the quantity factor is 1 - 0.5 = 0.5 -> 20 * 0.5 = 10.
-    // (The Completion Gate FAILs this pizza anyway; this only pins that scoring stays total.)
-    expect(result.score?.total).toBe(10);
+    // Scoring 3.0 S2 (Issue #176): sauce, count and layout are all 0 for a genuinely empty pizza -- only the bake axis
+    // (20, 70 is inside Margherita's own 60-80 window) and the dough axis (15 x the unstretched starting dough's own
+    // unit) contribute. (The Completion Gate FAILs this pizza anyway; this only pins that scoring stays total.)
+    const axes = result.scoringV3Result!.axisPoints!;
+    expect(axes.sauce + axes.count + axes.layout).toBe(0);
+    expect(axes.bake).toBe(20);
+    expect(result.score?.total).toBe(axes.dough + axes.bake);
+    expect(result.score?.total).toBeLessThan(40);
     expect(result.score?.stars).toBe(1);
   });
 
-  it("FREE: ResultPanel-facing state.score comes from Scoring 2.0 in a non-Mission round", () => {
+  it("FREE: ResultPanel-facing state.score comes from Scoring 3.0 in a non-Mission round (S2)", () => {
     const state = playToResultForRecipe("margherita", perfectPizzaForRecipe("margherita"));
     expect(state.isMissionRound).toBe(false);
-    expect(state.score?.total).toBe(state.scoringV2Result?.totalScore);
+    expect(state.score?.total).toBe(state.scoringV3Result?.totalScore);
   });
 
-  it("Lunch Rush: MissionServePanel-facing state.score comes from the same authoritative CONFIRM_BAKE path as FREE", () => {
+  it("Lunch Rush: MissionServePanel-facing state.score stays on Scoring 2.0 (O-15: Lunch Rush is not scored by 3.0)", () => {
     let state = createInitialGameState(MARGHERITA_DISCOVERED_DEX, ALL_INGREDIENT_IDS);
     state = gameReducer(state, { type: "MISSION_RESET_ORDER" });
     expect(state.isMissionRound).toBe(true);
@@ -224,6 +227,7 @@ describe("A1 Authority Cutover: state.score is Scoring 2.0-derived (gameReducer 
 
     expect(state.phase).toBe("RESULT");
     expect(state.score?.total).toBe(state.scoringV2Result?.totalScore);
+    expect(state.scoringV3Result).toBeNull();
     expect(Number.isFinite(state.score?.total)).toBe(true);
   });
 
@@ -288,10 +292,11 @@ describe("A1 Authority Cutover: state.score is Scoring 2.0-derived (gameReducer 
     expect(() => gameReducer(state, { type: "CONFIRM_BAKE", value: 70 })).not.toThrow();
     const result = gameReducer(state, { type: "CONFIRM_BAKE", value: 70 });
     expect(Number.isFinite(result.score?.total)).toBe(true);
-    // Same reasoning as the empty-pizza case above: malformed toppings/sauceDeposits are
-    // sanitized to empty by Scoring 2.0's own boundary (../logic/scoringV2/boundary.ts), so
-    // Sauce/Pieces/Recipe all read 0 -- only Bake (needs no pizza content) still contributes,
-    // halved by Issue #215's quantity factor (every group missing -> factor 0.5).
-    expect(result.score?.total).toBe(10);
+    // Same reasoning as the empty-pizza case above: malformed toppings/sauceDeposits are sanitized to empty (Scoring
+    // 2.0's own boundary, ../logic/scoringV2/boundary.ts, which Scoring 3.0 reads through), so sauce/count/layout all
+    // read 0 -- only the dough and bake axes (need no pizza content) still contribute (Scoring 3.0 S2).
+    const axes = result.scoringV3Result!.axisPoints!;
+    expect(axes.sauce + axes.count + axes.layout).toBe(0);
+    expect(result.score?.total).toBe(axes.dough + axes.bake);
   });
 });

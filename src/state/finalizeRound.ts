@@ -161,7 +161,9 @@ export function finalizeRound(input: FinalizeRoundInput): FinalizedRound {
   // `score` comes from Scoring 3.0 unless `usesScoringV3` keeps the round on Scoring 2.0 (Lunch Rush, the square pan).
   // The CUT deduction is applied when CUT is confirmed (`withCutDeductionV3`, gameReducer CONFIRM_MAKING_STEP).
   const scoringV2Result = computeScoringV2(recipe, judgedPizza);
-  const scoringV3Result = usesScoringV3(input.roundKind, recipe, judgedPizza) ? computeScoringV3(recipe, judgedPizza) : null;
+  // `isMissionRound` is Lunch Rush too (the same flag picks the "order" completion policy below).
+  const v3RoundKind: RoundKind = input.isMissionRound ? "LUNCH_RUSH" : input.roundKind;
+  const scoringV3Result = usesScoringV3(v3RoundKind, recipe, judgedPizza) ? computeScoringV3(recipe, judgedPizza) : null;
   const score = scoringV3Result
     ? toScoreBreakdownV3(scoringV3Result, bakeState)
     : toLegacyScoreBreakdown(scoringV2Result, bakeValue, judgedBakeTarget);
@@ -176,7 +178,10 @@ export function finalizeRound(input: FinalizeRoundInput): FinalizedRound {
     judgedPizza,
     input.isMissionRound ? "order" : completionPolicyForRound({ roundKind: input.roundKind }),
     searedLook || rejectUnexpectedIngredients
-      ? { ...(searedLook ? { searedLook } : {}), ...(rejectUnexpectedIngredients ? { rejectUnexpectedIngredients } : {}) }
+      ? {
+          ...(searedLook ? { searedLook } : {}),
+          ...(rejectUnexpectedIngredients ? { rejectUnexpectedIngredients, expectedIngredientsRecipe: recipe } : {}),
+        }
       : undefined,
   );
   // EP2: the sole inventory-consumption transaction, from this exact pizza -- ingredients used on a

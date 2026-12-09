@@ -6,10 +6,11 @@ import { classifyBake } from "../logic/bake";
 import { bakeCompletionFailure, evaluatePizzaCompletion } from "../logic/completionGate";
 import { withFreeCookBakeWindow } from "../logic/discovery/freeCook";
 import { computeScoringV2, toLegacyScoreBreakdown } from "../logic/scoringV2";
-import { finalizeRound, resolveMenuDevelopmentPizza, type FinalizeRoundInput } from "./finalizeRound";
+import { finalizeRound, resolveMenuDevelopmentPizza, usesScoringV3, type FinalizeRoundInput } from "./finalizeRound";
+import { computeScoringV3, toScoreBreakdownV3 } from "../logic/scoringV3";
 import { gameReducer, type GameState } from "./gameReducer";
 import { consumePizzaInventory } from "./inventory";
-import { completionPolicyForRound } from "./roundKind";
+import { completionPolicyForRound, isRecipeFirstRound } from "./roundKind";
 import {
   atBake,
   atBakeFreeWith,
@@ -40,7 +41,10 @@ import { roundRunsFinish } from "./finishEngine";
  * 672 cases, byte-identical) is recorded in docs/reports/TETO_COOKING-STEPS-2.0_CS-1B_Result.md.
  */
 
-/** The pre-extraction CONFIRM_BAKE finalization, verbatim (oracle) using the active shop menu-development filter (K14=(a)). */
+/** The pre-extraction CONFIRM_BAKE finalization, verbatim (oracle) using the active shop menu-development filter (K14=(a)),
+ *  plus the one Scoring 3.0 S2 change (Issue #176): `score` is Scoring 3.0's wherever `usesScoringV3` (every round but Lunch Rush
+ *  and the square pan; Scoring 2.0 is still computed alongside), and an order's Completion Gate rejects an ingredient the
+ *  recipe does not use (O-13). */
 function legacyFinalize(state: GameState, value: number) {
   const pizza = { ...state.pizza, bakeResult: value };
   const freeCook = state.freeCook ? resolveMenuDevelopmentPizza(pizza, state.dex) : null;
@@ -51,6 +55,7 @@ function legacyFinalize(state: GameState, value: number) {
       score: null,
       bakeState: classifyBake(value, state.recipe.bakeTarget),
       scoringV2Result: null,
+      scoringV3Result: null,
       completion: freeCook.kind === "FAILED" ? freeCook.completion : { status: "PASS" as const },
       inventory: consumePizzaInventory(pizza, state.inventory),
       recipe: state.recipe,
@@ -59,17 +64,23 @@ function legacyFinalize(state: GameState, value: number) {
   const recipe = freeCook ? freeCook.recipe : state.recipe;
   const judged = freeCook ? FREE_COOK_BAKE_TARGET : recipe.bakeTarget;
   const scoringV2Result = computeScoringV2(recipe, pizza);
+  const bakeState = classifyBake(value, judged);
+  const scoringV3Result = usesScoringV3(state.isMissionRound ? "LUNCH_RUSH" : state.roundKind, recipe, pizza)
+    ? computeScoringV3(recipe, pizza)
+    : null;
   return {
     matched: true as const,
     pizza,
     recipe,
-    bakeState: classifyBake(value, judged),
+    bakeState,
     scoringV2Result,
-    score: toLegacyScoreBreakdown(scoringV2Result, value, judged),
+    scoringV3Result,
+    score: scoringV3Result ? toScoreBreakdownV3(scoringV3Result, bakeState) : toLegacyScoreBreakdown(scoringV2Result, value, judged),
     completion: evaluatePizzaCompletion(
       freeCook ? withFreeCookBakeWindow(recipe) : recipe,
       pizza,
       state.isMissionRound ? "order" : completionPolicyForRound(state),
+      { rejectUnexpectedIngredients: !freeCook && isRecipeFirstRound(state) },
     ),
     inventory: consumePizzaInventory(pizza, state.inventory),
   };
@@ -137,6 +148,7 @@ describe("finalizeRound == the pre-extraction CONFIRM_BAKE, for every recipe x m
         if (finalized.kind === "SCORED") {
           expect(finalized.recipe, label).toBe(expected.recipe);
           expect(finalized.scoringV2Result, label).toEqual(expected.scoringV2Result);
+          expect(finalized.scoringV3Result, label).toEqual(expected.scoringV3Result);
           expect(finalized.score, label).toEqual(expected.score);
         }
 
