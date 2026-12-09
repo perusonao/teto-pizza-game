@@ -604,7 +604,7 @@ export type GameAction =
   // component unmount) never dispatches this at all -- see PizzaStage's DOUGH gesture branch.
   | { type: "COMMIT_DOUGH_STRETCH"; shape: DoughShape }
   // Square-Pan Dough B (Issue #535): the square pan's own DOUGH commit -- the whole thickness grid as it stands after a press / hold
-  // gesture (../logic/pan/pressGesture.ts), replacing `pizza.squareDough` atomically at a successful pointerup. A no-op outside
+  // gesture (../components/dough2/useDough2Shaping.ts), replacing `pizza.squareDough` atomically at a successful pointerup. A no-op outside
   // PREPARE/DOUGH, for an invalid grid, and in any round whose pan is not square (so it can never touch a round pizza).
   | { type: "COMMIT_SQUARE_DOUGH"; dough: SquareDough }
   // Square Dough F4-b (Issue #538): the DOUGH step's ○/□ choice (../state/panSelection.ts). Sets / clears `pizza.pan`, keeps both
