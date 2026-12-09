@@ -4,6 +4,11 @@
 - 調査基準は `main` の `f54d39f`（[#920](https://github.com/perusonao/teto-pizza-game/pull/920) マージ直後）。Phase 3f の [#921](https://github.com/perusonao/teto-pizza-game/pull/921) はこの基準に含めない。
 - 関連資料は [Phase 0–1 設計 §3.2・§4・§6](TETO_SHOP-GROWTH-RESTRUCTURE_PHASE0-1_DESIGN_2026-11-25.md)、[Phase 3e Result Report「論点」](../reports/TETO_B-PHASE-3E_DINNER-MENU_Result.md#論点)、[Epic #901](https://github.com/perusonao/teto-pizza-game/issues/901)。
 
+> **Phase 5 完了後の注記（2026-12-09）**：この文書は 4a 時点の設計記録で、本文は書き換えません。次の 2 点は現在の状態と異なります。
+> - §0-1「パラメータ指定による legacy 起動は Phase 5 まで維持する」、§1・§2 の `?progression=` の選択順、§0-6 の「元のモードのルールで精算する」は終了しました。実行時の切替は PR-2a（[#1029](https://github.com/perusonao/teto-pizza-game/pull/1029)）で、`LEGACY_PROGRESSION` と `?progression=` の読み取りは PR-2b（[#1065](https://github.com/perusonao/teto-pizza-game/pull/1065)）で撤去しました。legacy 起点の R8 ジャーナルは、Owner 決定 K4 = (b) により shop 規則で精算せず、保留（`held: "unresolvable"`）にして既存の破棄導線へ乗せます（§0-6 を本件に限り置き換え）。
+> - §6「ロールバック手順案」（既定定数を legacy に戻す revert）は使えません。戻すには撤去 PR 自体の revert が要り、現実的な復旧手段ではありません（Owner 確認は [#901](https://github.com/perusonao/teto-pizza-game/issues/901) の K11）。撤去前の最後の `main` は `bb2f77ba`（PR-2a の直前）です。
+> - 全体の記録は [Phase 5 完了報告](../reports/TETO_PHASE5_LEGACY-REMOVAL_Result.md) を参照。
+
 ## 0. Owner 決定
 
 1. 本番の無指定起動は shop に切り替える。パラメータ指定による legacy 起動は Phase 5 まで維持する。
