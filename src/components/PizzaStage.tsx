@@ -94,6 +94,7 @@ import { ONION_GLYPH_DIAMETER_RATIO, ONION_ROTATION_RANGE_DEGREES } from "./plac
 import { GARLIC_GLYPH_DIAMETER_RATIO, garlicPlacementRotation } from "./placedVisuals/garlicSlicesData";
 import { GORGONZOLA_GLYPH_DIAMETER_RATIO, gorgonzolaPlacementRotation } from "./placedVisuals/gorgonzolaChunksData";
 import { FONTINA_GLYPH_DIAMETER_RATIO, fontinaPlacementRotation } from "./placedVisuals/fontinaMeltsData";
+import { FRESH_TOMATO_GLYPH_DIAMETER_RATIO, freshTomatoPlacementRotation } from "./placedVisuals/freshTomatoSlicesData";
 import { HAM_GLYPH_DIAMETER_RATIO } from "./placedVisuals/hamSlicesData";
 import { MUSHROOM_GLYPH_DIAMETER_RATIO } from "./placedVisuals/mushroomSlicesData";
 import { OREGANO_GLYPH_DIAMETER_RATIO } from "./placedVisuals/oreganoScatterData";
@@ -118,6 +119,7 @@ const DOUGH_SCALED_GLYPHS: ReadonlyMap<string, number> = new Map([
   ["corn", CORN_GLYPH_DIAMETER_RATIO],
   ["anchovy", ANCHOVY_GLYPH_DIAMETER_RATIO],
   ["cherry-tomato", CHERRY_TOMATO_GLYPH_DIAMETER_RATIO],
+  ["fresh-tomato", FRESH_TOMATO_GLYPH_DIAMETER_RATIO],
   ["tuna", TUNA_GLYPH_DIAMETER_RATIO],
   ["black-olive", BLACK_OLIVE_GLYPH_DIAMETER_RATIO],
   ["gorgonzola", GORGONZOLA_GLYPH_DIAMETER_RATIO],
@@ -1598,6 +1600,9 @@ export function PizzaStage({
               ...(ingredient.id === "rosemary" ? {
                 "--rosemary-rotation": `${rosemaryPlacementRotation(t.x, t.y)}deg`,
               } : {}),
+              ...(ingredient.id === "fresh-tomato" ? {
+                "--fresh-tomato-rotation": `${freshTomatoPlacementRotation(t.x, t.y)}deg`,
+              } : {}),
               "--piece-rank-scale": rankScale,
               ...(phaseScale === 1 ? {} : { "--piece-phase-scale": phaseScale }),
             } as CSSProperties}
@@ -1628,6 +1633,7 @@ export function PizzaStage({
                     ingredient.id === "corn" ||
                     ingredient.id === "anchovy" ||
                     ingredient.id === "cherry-tomato" ||
+                    ingredient.id === "fresh-tomato" ||
                     ingredient.id === "tuna" ||
                     ingredient.id === "rosemary" ||
                     ingredient.id === "gorgonzola" ||
