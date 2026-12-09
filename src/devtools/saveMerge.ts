@@ -63,6 +63,8 @@ const HANDLED_TOP_LEVEL_KEYS: ReadonlySet<string> = new Set([
   "discoveryHintPurchases",
   "discoveryHintFacts",
   "discoveredTechniqueIds",
+  // Phase 5 PR-3 (K8 = A): the shop progression is an editable field now (replaced from the canonical save).
+  "shopProgress",
   "missionBest",
   "dinnerMissionRecords",
   "dinnerMissionRecordsState",

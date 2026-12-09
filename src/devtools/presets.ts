@@ -1,5 +1,6 @@
 import type { DexEntry } from "../state/dex";
 import { finiteIngredientIds, onboardingRecipeId, productionCatalog, type EditorCatalog } from "./editorCatalog";
+import { EMPTY_SHOP_PROGRESS } from "../logic/progression/shopProgress";
 import { freshEditableState, normalizeEditableState, type EditableState } from "./stateModel";
 
 /**
@@ -49,6 +50,11 @@ export const PRESETS: readonly PresetDefinition[] = [
   { id: "all-recipes", labelJa: "All Recipes", descriptionJa: "全ピザ発見済み" },
   { id: "everything-unlocked", labelJa: "Everything Unlocked", descriptionJa: "全材料 OWNED + 全ピザ発見済み + 全 Technique" },
 ];
+
+/** The shop state at which every given material is open in the Shop (the presets set it, so the derived ledger is the game's). */
+function shopOpening(catalog: EditorCatalog, materialIds: readonly string[]) {
+  return { ...EMPTY_SHOP_PROGRESS, reputation: catalog.reputationToOpen(materialIds) };
+}
 
 function dexEntry(recipeId: string): DexEntry {
   return { recipeId, discovered: true, bestScore: 70, bestStars: 3, timesMade: 1 };
@@ -110,6 +116,7 @@ export function buildPreset(id: AnyPresetId, catalog: EditorCatalog = production
         pitzBalance: PRESET_PITZ,
         ownedIngredientIds: [...starters, ...ctx.ownedBefore],
         inventory: stockOf(ctx.ownedBefore),
+        shop: shopOpening(catalog, [...ctx.ownedBefore, ...ctx.stepMaterials]),
       });
     }
     case "step12-abc-undiscovered": {
@@ -122,6 +129,7 @@ export function buildPreset(id: AnyPresetId, catalog: EditorCatalog = production
         pitzBalance: PRESET_PITZ,
         ownedIngredientIds: [...starters, ...owned],
         inventory: stockOf(owned),
+        shop: shopOpening(catalog, owned),
       });
     }
     case "step12-b-discovered": {
@@ -138,7 +146,7 @@ export function buildPreset(id: AnyPresetId, catalog: EditorCatalog = production
     }
     case "last-step-ready": {
       // The LAST ladder step is reached (every earlier key recipe discovered), its own materials are Shop-unlocked
-      // but not bought (entitlement is derived on normalize), and the only undiscovered recipes are the ones that
+      // but not bought (the reputation opens them; the entitlement is derived on normalize), and the only undiscovered recipes are the ones that
       // need those materials. Nothing here names a recipe or an ingredient: the next appended step changes it.
       const ctx = stepContext(catalog, catalog.ladder.steps.length);
       const lastMaterials = new Set(ctx.stepMaterials);
@@ -148,11 +156,12 @@ export function buildPreset(id: AnyPresetId, catalog: EditorCatalog = production
         pitzBalance: PRESET_PITZ,
         ownedIngredientIds: [...starters, ...ctx.ownedBefore],
         inventory: stockOf(ctx.ownedBefore),
+        shop: shopOpening(catalog, [...ctx.ownedBefore, ...lastMaterials]),
       });
     }
     case "all-ingredients": {
       const finite = allFiniteInLadderOrder(catalog);
-      return base({ pitzBalance: PRESET_PITZ, ownedIngredientIds: [...starters, ...finite], inventory: stockOf(finite) });
+      return base({ pitzBalance: PRESET_PITZ, ownedIngredientIds: [...starters, ...finite], inventory: stockOf(finite), shop: shopOpening(catalog, finite) });
     }
     case "all-recipes":
       return base({ pitzBalance: PRESET_PITZ, dex: catalog.recipes.map((r) => dexEntry(r.id)) });
@@ -163,6 +172,7 @@ export function buildPreset(id: AnyPresetId, catalog: EditorCatalog = production
         dex: catalog.recipes.map((r) => dexEntry(r.id)),
         ownedIngredientIds: [...starters, ...finite],
         inventory: stockOf(finite),
+        shop: shopOpening(catalog, finite),
         discoveredTechniqueIds: [...catalog.techniqueIds],
       });
     }

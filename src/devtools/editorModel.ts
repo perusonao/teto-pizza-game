@@ -51,6 +51,12 @@ export function moveOwned(state: EditableState, id: string, direction: "earlier"
   return { ...state, ownedIngredientIds: next };
 }
 
+/** Sets the shop reputation (what the Shop's chapters and materials open by). The ledger follows on normalize. */
+export function setReputation(state: EditableState, reputation: number): EditableState {
+  if (!Number.isInteger(reputation) || reputation < 0 || reputation === state.shop.reputation) return state;
+  return { ...state, shop: { ...state.shop, reputation } };
+}
+
 export function setPitz(state: EditableState, pitz: number): EditableState {
   if (!Number.isInteger(pitz) || pitz < 0 || pitz === state.pitzBalance) return state;
   return { ...state, pitzBalance: pitz };
@@ -136,6 +142,8 @@ export function diffEditable(base: EditableState, next: EditableState, catalog: 
   const add = (id: string, label: string, detail: string) => rows.push({ id, label, detail });
 
   if (base.pitzBalance !== next.pitzBalance) add("pitz", "Pitz", `${base.pitzBalance} → ${next.pitzBalance}`);
+  if (base.shop.reputation !== next.shop.reputation) add("reputation", "評判", `${base.shop.reputation} → ${next.shop.reputation}`);
+  if (!same(base.shop, next.shop) && base.shop.reputation === next.shop.reputation) add("shop", EDITABLE_FIELD_LABELS_JA.shop, "研究ポイント・メニュー付与などの変更");
 
   const baseOwned = new Set(base.ownedIngredientIds);
   const nextOwned = new Set(next.ownedIngredientIds);
@@ -179,7 +187,7 @@ export function diffEditable(base: EditableState, next: EditableState, catalog: 
   if (!same(base.discoveryHintPurchases, next.discoveryHintPurchases)) add("hint-purchases", EDITABLE_FIELD_LABELS_JA.discoveryHintPurchases, `${hintBefore.purchaseRecipes} レシピ → ${hintAfter.purchaseRecipes} レシピ`);
 
   // The remaining fields are plain id lists (ledgers): a generic added / removed row, labelled from the field list.
-  const handled = new Set<string>(["dex", "pitzBalance", "ownedIngredientIds", "inventory", "discoveryHintFacts", "discoveryHintPurchases"]);
+  const handled = new Set<string>(["dex", "shop", "pitzBalance", "ownedIngredientIds", "inventory", "discoveryHintFacts", "discoveryHintPurchases"]);
   for (const key of EDITABLE_STATE_KEYS) {
     if (handled.has(key)) continue;
     const before = base[key] as readonly string[];
