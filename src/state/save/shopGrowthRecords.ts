@@ -43,6 +43,22 @@ import {
  */
 export const SHOP_PROMOTION_ACTIVE = false;
 
+let promotionOverride: boolean | null = null;
+
+/**
+ * #1002 PR-B: whether the promotion is active for this page load -- `SHOP_PROMOTION_ACTIVE`, or the Preview / DEV switch
+ * (design §6.5, R-10; set by ../../preview/promotionPreview.ts, never in a production build). Every runtime reader (the startup,
+ * the stage readers, the expansion commit) asks this, so the switch moves them together.
+ */
+export function isShopPromotionActive(): boolean {
+  return promotionOverride ?? SHOP_PROMOTION_ACTIVE;
+}
+
+/** The Preview / DEV switch and the test seam (`null` = follow `SHOP_PROMOTION_ACTIVE`). */
+export function setShopPromotionOverride(active: boolean | null): void {
+  promotionOverride = active;
+}
+
 /** #1002 §5.2: the value of `promotionCutover` this build writes. */
 export const PROMOTION_CUTOVER_MARK = 1;
 
@@ -70,7 +86,7 @@ export function startupShopGrowth(
   stored: ShopGrowthSaveState | undefined,
   status: M2ItemReadReport["status"],
   reputation: number,
-  promotionActive: boolean = SHOP_PROMOTION_ACTIVE,
+  promotionActive: boolean = isShopPromotionActive(),
 ): ShopGrowthSaveState | undefined {
   if (status === "newer-version") return undefined;
   if (!stored) return promotionActive ? markPromotionCutover(seededShopGrowth(reputation)) : seededShopGrowth(reputation);

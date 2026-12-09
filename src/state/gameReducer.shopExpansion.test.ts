@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 // M2-3: under the shop model (where the reputation is earned). The flag is a per-page-load constant, so the module is replaced
 // before anything imports it (same as ./gameReducer.shopGrowth.test.ts).
 import { STARTER_INGREDIENT_IDS } from "../data/ingredients";
+import { activeProgressionModel } from "../logic/progression/progressionModel";
 import { EMPTY_SHOP_PROGRESS } from "../logic/progression/shopProgress";
 import type { DexEntry } from "./dex";
 import { createInitialGameState, gameReducer, type GameState } from "./gameReducer";
@@ -17,7 +18,11 @@ const GROWTH: ShopGrowthSaveState = { ...DEFAULT_SHOP_GROWTH_SAVE, rank: 2 };
 
 function fresh(growth: ShopGrowthSaveState | null = GROWTH, pitz = 1000, reputation = 45): GameState {
   const dex: DexEntry[] = [{ recipeId: "margherita", discovered: true, bestScore: 10, bestStars: 1, timesMade: 1 }];
-  return createInitialGameState(dex, STARTER_INGREDIENT_IDS, pitz, {}, [], [], {}, {}, undefined, [], {}, { ...EMPTY_SHOP_PROGRESS, reputation }, null, growth ?? undefined);
+  const shop = { ...EMPTY_SHOP_PROGRESS, reputation };
+  // The material ledger as the game keeps it (entitled for this reputation), so the expansion's own entitlement step (#1002 §8.1)
+  // has nothing to add when no stage opens.
+  const unlocked = activeProgressionModel().resolveEntitlement({ dex, ownedIngredientIds: STARTER_INGREDIENT_IDS, unlockedForShopIngredientIds: [], inventory: {}, shop }).unlockedForShopIngredientIds;
+  return createInitialGameState(dex, STARTER_INGREDIENT_IDS, pitz, {}, [], unlocked, {}, {}, undefined, [], {}, shop, null, growth ?? undefined);
 }
 
 const expand = (s: GameState, targetRank: number) => gameReducer(s, { type: "EXPAND_SHOP", targetRank });
@@ -53,11 +58,12 @@ describe("EXPAND_SHOP (§5.1-6)", () => {
     expect(expand(lunch, 3)).toBe(lunch);
   });
 
-  it("changes nothing but the Pitz and shopGrowth", () => {
+  it("with nothing waiting for a stage, changes nothing but the Pitz and shopGrowth (and the session-only notice, #1002 §8.1)", () => {
     const before = fresh();
-    const { pitzBalance: _p, shopGrowth: _g, ...rest } = expand(before, 3);
+    const { pitzBalance: _p, shopGrowth: _g, lastShopExpansion, ...rest } = expand(before, 3);
     const { pitzBalance: _p2, shopGrowth: _g2, ...restBefore } = before;
     expect(rest).toEqual(restBefore);
+    expect(lastShopExpansion).toMatchObject({ targetRank: 3, fee: 300, enteredRecipeIds: [], bonusPitz: 0 });
   });
 });
 

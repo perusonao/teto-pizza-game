@@ -102,6 +102,7 @@ import {
 } from "./state/persistence";
 import { activeProgressionModel } from "./logic/progression/progressionModel";
 import { shopReputationStatus } from "./logic/progression/shopStatus";
+import { stageShopOf } from "./state/shopStage";
 import { researchPointBalanceOf } from "./logic/progression/shopProgress";
 import { shopHintBoardFor } from "./state/shopHintState";
 import { techniqueDexViews } from "./logic/techniques/dexView";
@@ -275,7 +276,7 @@ function App() {
   const hasAnyDiscovery = activeProgressionModel().menuRecipeIds(state).length > 0;
   // Phase 4 UI P5 (Owner 2026-12-01): the Dex's practice link waits for the first developed menu (the HOME 「メニュー n/60」 count,
   // not the starting margherita guidance that `hasAnyDiscovery` already counts under the shop model).
-  const hasDevelopedMenu = dexDiscoveredCount(menuCountableDex(state.dex, state.shop)) > 0;
+  const hasDevelopedMenu = dexDiscoveredCount(menuCountableDex(state.dex, stageShopOf(state))) > 0;
   const dinnerInputs = {
     dex: state.dex,
     ownedIngredientIds: state.ownedIngredientIds,
@@ -1738,8 +1739,8 @@ function App() {
   // CTA can unlock mid-drag rather than only after the player releases.
   // Cooking Techniques TQ-1D: the Dex's 「調理法」 section, from the ledger + the Dex + the ladder only.
   const techniqueViews = useMemo(
-    () => techniqueDexViews(state.discoveredTechniqueIds, state.dex, undefined, state.shop),
-    [state.discoveredTechniqueIds, state.dex, state.shop],
+    () => techniqueDexViews(state.discoveredTechniqueIds, state.dex, undefined, stageShopOf(state)),
+    [state.discoveredTechniqueIds, state.dex, state.shop, state.shopGrowth],
   );
   // Dough Shaping 2.0 (Q3): the shop model's round dough completes at 0.90 of the ring (the shape it commits is derived so that its
   // mean radius is the dough's mean outline radius); legacy keeps DOUGH_COMPLETION_THRESHOLD.
@@ -1819,7 +1820,7 @@ function App() {
         <HomeScreen
           pitzBalance={state.pitzBalance}
           dex={state.dex}
-          shop={state.shop}
+          shop={stageShopOf(state)}
           onTakeOrder={handleTakeOrder}
           shopStatus={shopReputationStatus(state.shop)}
           researchPointBalance={researchPointBalanceOf(state.shop)}
@@ -1924,7 +1925,7 @@ function App() {
       {screen === "DINNER" && (
         <DinnerMissionScreen
           dex={state.dex}
-          shop={state.shop}
+          shop={stageShopOf(state)}
           isOnMenu={dinnerInputs.isOnMenu}
           ownedIngredientIds={state.ownedIngredientIds}
           inventory={state.inventory}
@@ -1942,7 +1943,7 @@ function App() {
           ownedIngredientIds={state.ownedIngredientIds}
           unlockedForShopIngredientIds={state.unlockedForShopIngredientIds}
           inventory={state.inventory}
-          shop={state.shop}
+          shop={stageShopOf(state)}
           onSelectRecipe={handleSelectRecipe}
           onBack={handleBackFromPizzaSelect}
           onGoFreeCook={handleStartDiscovery}
@@ -2068,7 +2069,7 @@ function App() {
       {isDexOpen && (
         <DexOverlay
           dex={state.dex}
-          shop={state.shop}
+          shop={stageShopOf(state)}
           newlyDiscoveredId={state.justDiscovered ? state.recipe.id : null}
           newBestRecipeId={!state.justDiscovered && state.justGotNewBest ? state.recipe.id : null}
           onClose={closeOverlay}

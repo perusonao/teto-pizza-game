@@ -21,6 +21,15 @@ export type StageReputation = number & { readonly __stageReputation: true };
 /** 駆け出し: title-only (no stage, no expansion). Mirrors `KAKEDASHI_RANK` of the save layer. */
 const TITLE_ONLY_RANK = 2;
 
+/**
+ * The shop state as the STAGE readers see it (design §3.3 note): the reputation replaced by the stage reputation. Read-only -- never
+ * written back. The SAME object when nothing is clipped (always, while the promotion is off).
+ */
+export function stageShopView<S extends { reputation: number }>(shop: S, growth: { rank: number } | undefined, promotionActive: boolean): S {
+  const reputation = stageReputationFor(shop.reputation, growth?.rank, promotionActive);
+  return reputation === shop.reputation ? shop : { ...shop, reputation };
+}
+
 export function stageReputationFor(reputation: number, savedRank: number | null | undefined, promotionActive: boolean): StageReputation {
   if (!promotionActive || savedRank === null || savedRank === undefined) return reputation as StageReputation;
   const capRank = SHOP_RANKS.find((r) => r.level === Math.max(savedRank, TITLE_ONLY_RANK) + 1);

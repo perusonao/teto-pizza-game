@@ -1,3 +1,4 @@
+import { stageShopOf } from "../state/shopStage";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type MutableRefObject, type ReactNode } from "react";
 import { isSquareDough2Complete } from "../logic/dough2/doughModel";
 import { Dough2Gauge } from "../components/dough2/Dough2Gauge";
@@ -482,7 +483,7 @@ export function GameScreen({
       freeCook: state.freeCook,
       recipe: state.recipe,
       dex: state.dex,
-      shop: state.shop,
+      shop: stageShopOf(state),
     });
   // Dough Kind P2 (#577): the dough-kind chips -- the dough technique's own affordance, independent of the ○/□ switch above.
   const showDoughSwitch =
@@ -495,7 +496,7 @@ export function GameScreen({
       freeCook: state.freeCook,
       recipe: state.recipe,
       dex: state.dex,
-      shop: state.shop,
+      shop: stageShopOf(state),
     });
   const squareDoughStart = useMemo(
     () => state.pizza.squareDough ?? (squareDoughLumpyStart ? createLumpySquareDough() : createInitialSquareDough()),

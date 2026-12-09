@@ -20,12 +20,16 @@ import type { ShopProgressState } from "../logic/progression/shopProgress";
 import { discoveredRecipeIds, type DexState } from "./dex";
 import { hintKeyToppingIdOf } from "./discoveryHint";
 import { deriveResearchEntries } from "../logic/discovery/researchEntry";
+import type { ShopGrowthSaveState } from "./save/shopGrowthSave";
+import { stageShopOf } from "./shopStage";
 
 export interface ShopHintStateInputs {
   dex: DexState;
   /** For the Research Entries' unlock facts (carried over as known). Optional: absent = none owned. */
   ownedIngredientIds?: readonly string[];
   shop: ShopProgressState;
+  /** #1002: the saved rank the hint targets' stages follow once the promotion is active. */
+  shopGrowth?: ShopGrowthSaveState;
   discoveryHintFacts: Readonly<Record<string, readonly string[]>>;
   discoveryHintPurchases: unknown;
 }
@@ -67,9 +71,10 @@ function inputsOf(state: ShopHintStateInputs): ShopHintInputs {
 }
 
 /** Whether `recipeId` is a hint target now (shop model only). */
-export function isShopHintTarget(state: Pick<ShopHintStateInputs, "shop">, recipeId: string): boolean {
+export function isShopHintTarget(state: Pick<ShopHintStateInputs, "shop" | "shopGrowth">, recipeId: string): boolean {
   if (!shopHintsActive()) return false;
-  return isShopHintTargetAt(recipeId, state.shop.reputation, completeReputationTable().chapterFloors, activeShopCatalog());
+  // #1002 (R-6): the stage follows the saved rank once the promotion is active.
+  return isShopHintTargetAt(recipeId, stageShopOf(state).reputation, completeReputationTable().chapterFloors, activeShopCatalog());
 }
 
 /** One purchase (the reducer's PURCHASE_SHOP_HINT). Legacy: always refused as not a target. */

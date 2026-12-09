@@ -1,3 +1,4 @@
+import type { ShopGrowthSaveState } from "./save/shopGrowthSave";
 import { getIngredient, type Ingredient } from "../data/ingredients";
 import { getRecipe, type Recipe, type RecipeId } from "../data/recipes";
 import { activeProgressionModel } from "../logic/progression/progressionModel";
@@ -33,6 +34,8 @@ export interface RecipeDiscoveryInputs {
   inventory: InventoryState;
   /** B案 Phase 2a: the shop model's state (its menu reads it). */
   shop?: ShopProgressState;
+  /** #1002: the saved rank the menu's stages follow once the promotion is active. */
+  shopGrowth?: ShopGrowthSaveState;
 }
 
 /** Stock one finite ingredient has; `Infinity` for an onboarding starter (never consumed). */
@@ -82,6 +85,8 @@ export interface GuidedRoundInputs {
   inventory: InventoryState;
   /** B案 Phase 2a: the shop model's state (its menu reads it). A `GameState` carries it. */
   shop?: ShopProgressState;
+  /** #1002: the saved rank the menu's stages follow once the promotion is active. A `GameState` carries it. */
+  shopGrowth?: ShopGrowthSaveState;
 }
 
 /**
