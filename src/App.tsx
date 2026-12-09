@@ -108,6 +108,7 @@ import { ingredientCollectionCount, newShopMaterialCount } from "./state/materia
 import { inspectSaveHealth, type SaveHealth } from "./state/saveHealth";
 import { checkSaveSession } from "./state/saveSession";
 import { SaveNoticeBanner } from "./components/SaveNoticeBanner";
+import { preloadBakeAssets } from "./logic/bakeAssetPreload";
 import { acknowledgeQuarantine, discardQuarantine } from "./state/saveQuarantine";
 import { ensureAnonymousUser, isFirebaseAvailable, submitLunchRushScore } from "./firebase";
 import {
@@ -583,6 +584,12 @@ function App() {
   useEffect(() => {
     if (!isFirebaseAvailable()) return;
     void ensureAnonymousUser();
+  }, []);
+
+  // Issue #1101: preload & decode BAKE screen image(s) (`teto.webp`) ahead of time so the first
+  // order in shop mode does not fetch/decode during the 3-second bake window.
+  useEffect(() => {
+    preloadBakeAssets();
   }, []);
 
   // Cooking Time CT2: closes CT1's own deliberately-deferred gap -- the app being backgrounded

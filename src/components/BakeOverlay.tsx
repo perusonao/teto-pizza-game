@@ -4,6 +4,7 @@ import {
   BAKE_DURATION_S,
   clampBakeFrameDt,
 } from "../logic/bakeProgress";
+import { BAKE_ASSET_WAIT_MAX_MS, shouldWaitForBakeImage } from "../logic/bakeAssetPreload";
 import { justBand } from "../logic/bake";
 import tetoImg from "../assets/characters/teto.webp";
 
@@ -38,6 +39,10 @@ const CAPTION = "緑のゾーンで焼き上げよう！";
  * Time only advances while the page is visible and focused, and one frame adds at most
  * `BAKE_MAX_FRAME_DT_S`, so returning from the background never jumps the needle. There is no
  * input lock. CONFIRM_BAKE still receives the raw 0..100 position; scoring is untouched.
+ *
+ * Issue #1101: `tetoImg` is preloaded before BAKE (`preloadBakeAssets`), and as defense-in-depth
+ * the clock also holds at 0% if the avatar `<img>` is still loading on mount (bounded by
+ * `BAKE_ASSET_WAIT_MAX_MS` so a stalled network never freezes the round).
  */
 
 export function BakeOverlay({ targetStart, targetEnd, showJustBand = false, paused = false, onConfirm, onTick }: BakeOverlayProps) {
@@ -48,6 +53,8 @@ export function BakeOverlay({ targetStart, targetEnd, showJustBand = false, paus
   const heldRef = useRef(false);
   const externalPausedRef = useRef(paused);
   const syncPauseRef = useRef<() => void>(() => {});
+  const avatarImgRef = useRef<HTMLImageElement | null>(null);
+  const markAssetsReadyRef = useRef<() => void>(() => {});
   const onTickRef = useRef(onTick);
   useEffect(() => {
     onTickRef.current = onTick;
@@ -64,15 +71,33 @@ export function BakeOverlay({ targetStart, targetEnd, showJustBand = false, paus
     // visible yet must stay paused), same as App.tsx's Cooking Time signals.
     let hidden = document.hidden;
     let blurred = false;
-    let isPaused = hidden || externalPausedRef.current;
+    // Issue #1101: if the avatar image is still downloading when BAKE mounts (e.g. very slow network
+    // where preloading has not finished yet), keep the clock paused at 0% until it settles or the
+    // safety timeout elapses. Already-preloaded / cached images start immediately with zero delay.
+    let waitingForAssets = shouldWaitForBakeImage(avatarImgRef.current, tetoImg);
+    let isPaused = hidden || externalPausedRef.current || waitingForAssets;
+    let assetWaitTimer: number | null = null;
 
     function sync() {
-      const nextPaused = hidden || blurred || externalPausedRef.current;
+      const nextPaused = hidden || blurred || externalPausedRef.current || waitingForAssets;
       // Coming back from any pause: the next frame measures from "now", so time away is never counted.
       if (isPaused && !nextPaused) last = performance.now();
       isPaused = nextPaused;
     }
     syncPauseRef.current = sync;
+    function markAssetsReady() {
+      if (!waitingForAssets) return;
+      waitingForAssets = false;
+      if (assetWaitTimer !== null) {
+        window.clearTimeout(assetWaitTimer);
+        assetWaitTimer = null;
+      }
+      sync();
+    }
+    markAssetsReadyRef.current = markAssetsReady;
+    if (waitingForAssets) {
+      assetWaitTimer = window.setTimeout(markAssetsReady, BAKE_ASSET_WAIT_MAX_MS);
+    }
     function handleVisibility() {
       hidden = document.hidden;
       sync();
@@ -104,6 +129,8 @@ export function BakeOverlay({ targetStart, targetEnd, showJustBand = false, paus
     raf = requestAnimationFrame(tick);
     return () => {
       syncPauseRef.current = () => {};
+      markAssetsReadyRef.current = () => {};
+      if (assetWaitTimer !== null) window.clearTimeout(assetWaitTimer);
       cancelAnimationFrame(raf);
       document.removeEventListener("visibilitychange", handleVisibility);
       window.removeEventListener("blur", handleBlur);
@@ -124,7 +151,17 @@ export function BakeOverlay({ targetStart, targetEnd, showJustBand = false, paus
         <div className="bake-oven">
           <span className="bake-oven__flame">{"\u{1F525}"}</span>
           <div className="bake-oven__caption-row">
-            <img className="bake-oven__caption-avatar" src={tetoImg} alt="てっちゃん" />
+            <img
+              ref={avatarImgRef}
+              className="bake-oven__caption-avatar"
+              src={tetoImg}
+              alt="てっちゃん"
+              width={22}
+              height={22}
+              decoding="async"
+              onLoad={() => markAssetsReadyRef.current()}
+              onError={() => markAssetsReadyRef.current()}
+            />
             <p className="bake-oven__caption">{CAPTION}</p>
           </div>
         </div>
