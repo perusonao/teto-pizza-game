@@ -99,7 +99,7 @@ export interface ResultBreakdownInput {
   stepTimingRows?: readonly StepTimingRow[];
   /** 「メニュー入りボーナス」 (shop promotions that add identified recipes to the menu). */
   menuEntryBonusPitz?: number;
-  /** Shop / legacy wording of the discovery bonus row. */
+  /** Wording of the discovery bonus row. Issue #1109 (K12): the default is the shop's 「メニュー開発ボーナス」 (every caller passes it). */
   discoveryBonusLabelJa?: string;
   /** Issue #956 §3.5: promotion stage-opening details shown in the modal's 「お店」 section. */
   stageOpening?: StageOpeningView | null;
@@ -229,7 +229,7 @@ function rewardSection(input: ResultBreakdownInput): BreakdownSection | null {
     { key: "multiplier", labelJa: "出来栄え倍率", valueJa: `×${pitzCredit.multiplier.toFixed(2)}` },
   ];
   if (pitzCredit.discoveryBonusPitz > 0)
-    rows.push({ key: "discovery", labelJa: input.discoveryBonusLabelJa ?? "初回発見ボーナス", valueJa: `+${pitzCredit.discoveryBonusPitz} Pitz` });
+    rows.push({ key: "discovery", labelJa: input.discoveryBonusLabelJa ?? "メニュー開発ボーナス", valueJa: `+${pitzCredit.discoveryBonusPitz} Pitz` });
   if (menuEntryBonusPitz > 0) rows.push({ key: "menu-entry", labelJa: "メニュー入りボーナス", valueJa: `+${menuEntryBonusPitz} Pitz` });
   if (orderCredit && orderCredit.stageBonusPitz > 0)
     rows.push({

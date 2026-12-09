@@ -11,6 +11,7 @@ import { materialIdsOfSteps } from "../logic/discoveryLadder";
 import type { InventoryState } from "../state/inventory";
 import type { QualityStars } from "../logic/scoring";
 import { shopAt } from "../logic/testSupport/shopReach";
+import { stageMenuHeading } from "../logic/progression/shopStageView";
 
 afterEach(() => {
   cleanup();
@@ -19,9 +20,10 @@ afterEach(() => {
 /** The adopted menu per stage (K14: a recipe outside it never appears on this screen). */
 const STAGES = [1, 2, 3, 4, 5].map((chapter) => MENU_CATALOG.filter((e) => e.chapter === chapter).map((e) => e.recipeId as string));
 const ADOPTED_IDS: ReadonlySet<string> = new Set(MENU_CATALOG.map((e) => e.recipeId));
-/** `第N章メニュー d/n` for every stage, `discovered` being the Dex ids that are on that stage's menu. */
+/** `<stage heading>d/n` for every stage (Issue #1109: the shop stage's heading, as the Dex), `discovered` being the Dex ids that are
+ *  on that stage's menu. */
 const stageHeadings = (discovered: readonly string[]) =>
-  STAGES.map((ids, i) => `第${i + 1}章メニュー ${ids.filter((id) => discovered.includes(id)).length}/${ids.length}`);
+  STAGES.map((ids, i) => `${stageMenuHeading(i + 1)}${ids.filter((id) => discovered.includes(id)).length}/${ids.length}`);
 
 /** Shop model: the menu reads the shop state. The top stage opens every stage of the adopted menu (the stage rule has its own tests). */
 const TOP_STAGE_REPUTATION = 340;
@@ -189,7 +191,7 @@ describe("Pizza Select A′: cards are DISCOVERED recipes only", () => {
     });
     expect(gridCards()).toHaveLength(MENU_CATALOG.length);
     expect(document.querySelector(".pizza-select-prompt")).toBeNull();
-    expect(sectionHeadings()).toEqual(STAGES.map((ids, i) => `第${i + 1}章メニュー ${ids.length}/${ids.length}`));
+    expect(sectionHeadings()).toEqual(STAGES.map((ids, i) => `${stageMenuHeading(i + 1)}${ids.length}/${ids.length}`));
   });
 });
 

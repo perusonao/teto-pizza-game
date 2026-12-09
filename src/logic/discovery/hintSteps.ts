@@ -45,7 +45,8 @@ export interface HintStepOptions {
 const ONBOARDING_RECIPE_ID = "margherita";
 const TOMATO_SAUCE_ID = "tomato-sauce";
 
-export const HINT_EXISTENCE_TEXT = "今の材料で、まだ見つけていないピザが作れそう！";
+/** Issue #1109 (K12): shop wording (メニュー開発), the same words as Pizza Select's DISCOVERABLE prompt. */
+export const HINT_EXISTENCE_TEXT = "今の材料で、まだ開発していないメニューが作れそう！";
 
 /** Names only: the glyph is IngredientGlyph's job (229-B renders it from `namedIngredientId`). */
 function label(ingredient: Ingredient): string {
