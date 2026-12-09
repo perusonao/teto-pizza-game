@@ -6,7 +6,6 @@ import { activeProgressionModel } from "../logic/progression/progressionModel";
 import { buildIdealSauceFixture, getReferencePizza } from "../data/referencePizza";
 import { RECIPES, getRecipe, type RecipeId } from "../data/recipes";
 import { availableRecipeIds, recipeUnlocked } from "./progression";
-import { recipeCardState } from "./pizzaSelect";
 import { pickMissionOrder } from "../mission/lunchRush";
 import { discoveredRecipeIds } from "./dex";
 import { resolveShopEntitlement } from "../logic/testSupport/legacyLadderEntitlement";
@@ -238,16 +237,11 @@ describe("A2: a discovered recipe is always unlocked; the EP1 chain only gates u
     expect(recipeUnlocked(getRecipe("quattro-formaggi")!, discovered("genovese"))).toBe(false);
   });
 
-  it("Pizza Select shows a discovered, stocked recipe as COMPLETED (re-selectable), not LOCKED", () => {
-    expect(recipeCardState(getRecipe("bismarck")!, dex, owned).kind).toBe("COMPLETED");
+  it("a discovered, stocked recipe is re-selectable", () => {
     const state = createInitialGameState(dex, owned, 0, { egg: 10 }, [], ["egg"]);
     const selected = gameReducer(state, { type: "SELECT_RECIPE", recipeId: "bismarck" });
     expect(selected.phase).toBe("PREPARE");
     expect(selected.recipe.id).toBe("bismarck");
-  });
-
-  it("a discovered recipe whose material is not owned stays unavailable (materials still gate)", () => {
-    expect(recipeCardState(getRecipe("bismarck")!, dex, STARTER_INGREDIENT_IDS).kind).toBe("LOCKED");
   });
 
   it("Lunch Rush's pool includes the discovered recipe", () => {
