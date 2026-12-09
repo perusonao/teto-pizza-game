@@ -60,9 +60,22 @@ describe("ResultPanel rank-up line", () => {
     expect(screen.queryByTestId("result-rank-up-line")).toBeNull();
   });
 
-  it("a promotion event (駆け出し, title only) keeps the slot; the rank-up line yields", () => {
-    order({ rankUpLine: READY, reputationGain: { gained: 4, before: 12, after: 16, chapterBefore: 1, chapterAfter: 1, nextFloor: 40 } });
-    expect(screen.getByTestId("result-rank-up")).toHaveTextContent("駆け出し");
+  it("by expansion: crossing 職人's floor announces no 「昇格！」; the rank-up line takes the slot", () => {
+    order({ rankUpByExpansion: true, rankUpLine: READY, reputationGain: { gained: 4, before: 108, after: 112, chapterBefore: 2, chapterAfter: 3, nextFloor: 210 } });
+    expect(screen.queryByTestId("result-rank-up")).toBeNull();
+    expect(screen.getByTestId("result-rank-up-line")).toHaveTextContent(READY.textJa);
+    cleanup();
+    // Off (N-5): the reputation's promotion is announced as before.
+    order({ reputationGain: { gained: 4, before: 108, after: 112, chapterBefore: 2, chapterAfter: 3, nextFloor: 210 } });
+    expect(screen.getByTestId("result-rank-up")).toHaveTextContent("職人（人気店）に昇格！");
+  });
+
+  it("by expansion: 駆け出し still comes by itself (and only 駆け出し, even past 一人前's floor); it keeps the slot", () => {
+    order({ rankUpByExpansion: true, rankUpLine: READY, reputationGain: { gained: 4, before: 12, after: 16, chapterBefore: 1, chapterAfter: 1, nextFloor: 40 } });
+    expect(screen.getByTestId("result-rank-up")).toHaveTextContent("駆け出し（屋台）に昇格！");
     expect(screen.queryByTestId("result-rank-up-line")).toBeNull();
+    cleanup();
+    order({ rankUpByExpansion: true, reputationGain: { gained: 35, before: 10, after: 45, chapterBefore: 1, chapterAfter: 1, nextFloor: 40 } });
+    expect(screen.getByTestId("result-rank-up")).toHaveTextContent("駆け出し（屋台）に昇格！");
   });
 });

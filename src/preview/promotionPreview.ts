@@ -27,7 +27,7 @@ export const PROMOTION_PREVIEW_MARK = "promotion-preview-v1";
 export const PROMOTION_PARAM = "promotion";
 export const PROMOTION_PRESET_PARAM = "promotionPreset";
 
-export type PromotionPresetId = "ichininmae-ready" | "shokunin-near" | "shokunin-ready-short" | "pre-cutover";
+export type PromotionPresetId = "ichininmae-ready" | "shokunin-near" | "shokunin-one-order" | "shokunin-ready-short" | "pre-cutover";
 
 export interface PromotionPreset {
   id: PromotionPresetId;
@@ -62,6 +62,16 @@ export const PROMOTION_PRESETS: readonly PromotionPreset[] = [
     pitz: 1000,
     growth: { ...DEFAULT_SHOP_GROWTH_SAVE, rank: 3, seededRank: 3, servedOrderRecipeIds: SERVED_STAGE_1_2.slice(0, 9), ...MARKED },
     developed: SERVED_STAGE_1_2,
+  },
+  {
+    // The RESULT line and the whole flow in one order: serving a margherita adds the 10th kind and the last reputation.
+    id: "shokunin-one-order",
+    labelJa: "一人前・あと 1 注文で職人の条件そろい（評判 108・特別注文 1・種類 9（マルゲリータ未提供）・Pitz 900）",
+    reputation: 108,
+    pitz: 900,
+    growth: { ...DEFAULT_SHOP_GROWTH_SAVE, rank: 3, seededRank: 3, servedOrderRecipeIds: SERVED_STAGE_1_2.slice(1), ...MARKED },
+    developed: SERVED_STAGE_1_2,
+    dinnerCleared: ["dm-a"],
   },
   {
     id: "shokunin-ready-short",

@@ -1527,6 +1527,7 @@ export function GameScreen({
                   state.lastMenuEntries?.recipeIds ?? [],
                 )
           }
+          rankUpByExpansion={promotionActive}
           rankUpLine={
             promotionActive && state.lastReputationGain
               ? resultRankUpLine(

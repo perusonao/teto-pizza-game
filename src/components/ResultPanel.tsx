@@ -25,7 +25,7 @@ import { useRevealOpenedResultDetail } from "./revealOpenedResultDetail";
 import type { ReputationGain } from "../logic/progression/shopProgression";
 import type { ResearchPointGain } from "../state/gameReducer";
 import { RESEARCH_POINTS_COPY, ResearchPointsResultLine } from "./ResearchPointsNote";
-import { nextRankAbove, rankForReputation, rankLabel } from "../logic/progression/shopRank";
+import { SHOP_RANKS, nextRankAbove, rankForReputation, rankLabel, type ShopRank } from "../logic/progression/shopRank";
 import { buildResultBreakdownSections, ingredientFeedbackScore, orderStageBonusLabelJa, resultTotalPitz } from "../logic/resultBreakdownSections";
 import { BakeBadge, ResultBadges, ResultStarsScore, ResultTetoLine, ScoreBreakdownButton } from "./ResultSummaryParts";
 import { ScoreBreakdownModal } from "./ScoreBreakdownModal";
@@ -150,6 +150,9 @@ interface ResultPanelProps {
    *  REPUTATION_REACHED take the event slot when no promotion / material event does; REMAINING adds no row (the order result shows
    *  no countdown). Absent: unchanged (N-5). */
   rankUpLine?: ResultRankUpLine | null;
+  /** #1002 PR-C (design §6.4): the promotion is active, so a rank above 駆け出し comes only by the home's expansion -- RESULT
+   *  announces no 「◯◯に昇格！」 for it (the reputation alone promotes only to 駆け出し). Absent / false: as before (N-5). */
+  rankUpByExpansion?: boolean;
   /** B案 Phase 2a (shop model only): 「次の注文へ」 -- the primary CTA on service order results when wired. */
   onNextOrder?: () => void;
   /** B案 Phase 2b (shop model only, design §6 Q7): this round was practice (Pizza Select / a retry) -- it earned no Pitz and no
@@ -219,6 +222,16 @@ function promotionSummaryParts(stageOpening: StageOpeningView | null): string[] 
   return parts;
 }
 
+/**
+ * The title this settlement's reputation promoted to, or null. #1002 PR-C (design §6.4): with `byExpansion` (the promotion is
+ * active) the reputation alone reaches 駆け出し at most -- every higher rank comes by the home's expansion.
+ */
+function promotedRankOf(before: number, after: number, byExpansion: boolean): ShopRank | null {
+  const ceiling = byExpansion ? (SHOP_RANKS.find((r) => r.level === 2) ?? SHOP_RANKS[0]) : null;
+  const to = rankForReputation(ceiling ? Math.min(after, ceiling.floor) : after);
+  return to.level > rankForReputation(before).level ? to : null;
+}
+
 /** #346 S4: the Research ORIGINAL lead. One string for every original kind; says only that no new recipe was found. */
 export const RESEARCH_ORIGINAL_LEAD_COPY = "まだ新しいレシピは見つかっていません";
 
@@ -276,6 +289,7 @@ export function ResultPanel({
   menuEntries = null,
   stageOpening = null,
   rankUpLine = null,
+  rankUpByExpansion = false,
   onNextOrder: onNextOrderProp,
   practice = false,
   dexRegistration = null,
@@ -741,9 +755,7 @@ export function ResultPanel({
     const serviceMenuEntryBonusPitz = menuEntries?.bonusPitz ?? 0;
     const reputationShown = !practice && reputationGain && reputationGain.gained > 0 ? reputationGain : null;
     const promotedRank =
-      reputationShown !== null && rankForReputation(reputationShown.after).level > rankForReputation(reputationShown.before).level
-        ? rankForReputation(reputationShown.after)
-        : null;
+      reputationShown !== null ? promotedRankOf(reputationShown.before, reputationShown.after, rankUpByExpansion) : null;
     const promotedRankLabelJa = promotedRank ? rankLabel(promotedRank) : null;
     const breakdownInput = {
       score,
@@ -1007,9 +1019,7 @@ export function ResultPanel({
   if (isDiscoveryResult) {
     const reputationShown = !practice && reputationGain && reputationGain.gained > 0 ? reputationGain : null;
     const promotedRank =
-      reputationShown !== null && rankForReputation(reputationShown.after).level > rankForReputation(reputationShown.before).level
-        ? rankForReputation(reputationShown.after)
-        : null;
+      reputationShown !== null ? promotedRankOf(reputationShown.before, reputationShown.after, rankUpByExpansion) : null;
     const promotedRankLabelJa = promotedRank ? rankLabel(promotedRank) : null;
 
     const breakdownInput = {
@@ -1264,9 +1274,7 @@ export function ResultPanel({
   if (identifiedAwaiting && awaitingCopy) {
     const reputationShown = !practice && reputationGain && reputationGain.gained > 0 ? reputationGain : null;
     const promotedRank =
-      reputationShown !== null && rankForReputation(reputationShown.after).level > rankForReputation(reputationShown.before).level
-        ? rankForReputation(reputationShown.after)
-        : null;
+      reputationShown !== null ? promotedRankOf(reputationShown.before, reputationShown.after, rankUpByExpansion) : null;
     const promotedRankLabelJa = promotedRank ? rankLabel(promotedRank) : null;
 
     const breakdownInput = {
@@ -1467,9 +1475,7 @@ export function ResultPanel({
   if (isKnownResult) {
     const reputationShown = !practice && reputationGain && reputationGain.gained > 0 ? reputationGain : null;
     const promotedRank =
-      reputationShown !== null && rankForReputation(reputationShown.after).level > rankForReputation(reputationShown.before).level
-        ? rankForReputation(reputationShown.after)
-        : null;
+      reputationShown !== null ? promotedRankOf(reputationShown.before, reputationShown.after, rankUpByExpansion) : null;
     const promotedRankLabelJa = promotedRank ? rankLabel(promotedRank) : null;
 
     const breakdownInput = {
@@ -1783,10 +1789,10 @@ export function ResultPanel({
           </p>
           {/* B案 Phase 2b (Owner 2026-11-26): the owner's title replaces 「第○章」 (../logic/progression/shopRank.ts). 駆け出し is
               a title-only promotion; the materials still open on the chapter floors (the notice below says when). */}
-          {rankForReputation(reputationGain.after).level > rankForReputation(reputationGain.before).level ? (
+          {promotedRankOf(reputationGain.before, reputationGain.after, rankUpByExpansion) ? (
             <>
               <p className="result-reputation__chapter-up" data-testid="result-rank-up">
-                {"\u{1F389}"} {rankLabel(rankForReputation(reputationGain.after))}に昇格しました！
+                {"\u{1F389}"} {rankLabel(promotedRankOf(reputationGain.before, reputationGain.after, rankUpByExpansion)!)}に昇格しました！
               </p>
               {/* B案 Phase 3b: a promotion that opens a stage lists what it opened (駆け出し opens nothing: one line only). */}
               {stageOpening && (
