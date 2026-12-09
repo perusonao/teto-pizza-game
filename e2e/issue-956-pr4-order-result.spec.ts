@@ -78,23 +78,41 @@ async function openShop(page: Page, save: object) {
   await page.waitForSelector(".app-frame");
 }
 
-async function cookMargherita(page: Page) {
+/**
+ * Scoring 3.0 S2 (Issue #176): the spread placement lands on ★4 under 3.0; the ★3 / ★4 condition pair clumps the toppings in one
+ * corner (並べ方 low) so the same pizza is ★3 -- ★3 met, ★4 missed, as before.
+ */
+async function cookMargherita(page: Page, opts: { clumped?: boolean } = {}) {
   await completeDoughStep(page);
   await page.getByRole("button", { name: /次へ/ }).click();
   await page.getByRole("button", { name: /トマトソース/ }).click();
   await paintSauceRing(page, 25, 16);
   await page.getByRole("button", { name: /次へ/ }).click();
   await page.getByRole("button", { name: /モッツァレラ/ }).click();
-  for (const [x, y] of [
-    [40, 50],
-    [60, 50],
-    [50, 30],
-  ] as const)
+  for (const [x, y] of opts.clumped
+    ? ([
+        [30, 30],
+        [34, 32],
+        [31, 36],
+      ] as const)
+    : ([
+        [40, 50],
+        [60, 50],
+        [50, 30],
+      ] as const))
     await tapDoughPercent(page, x, y);
   await page.getByRole("button", { name: /次へ/ }).click();
   await page.getByRole("button", { name: /バジル/ }).click();
-  await tapDoughPercent(page, 45, 60);
-  await tapDoughPercent(page, 58, 42);
+  for (const [x, y] of opts.clumped
+    ? ([
+        [36, 28],
+        [28, 34],
+      ] as const)
+    : ([
+        [45, 60],
+        [58, 42],
+      ] as const))
+    await tapDoughPercent(page, x, y);
   await hold(page, 600);
   await bakeToTarget(page, MARGHERITA_BAKE);
   if (await page.getByRole("button", { name: /切り終わる/ }).count()) {
@@ -105,13 +123,13 @@ async function cookMargherita(page: Page) {
   await page.waitForTimeout(250);
 }
 
-async function serveMargheritaOrder(page: Page, save: object) {
+async function serveMargheritaOrder(page: Page, save: object, opts: { clumped?: boolean } = {}) {
   await openShop(page, save);
   await page.getByRole("button", { name: /注文を受ける/ }).click();
   await hold(page, 800);
   await startBoardOrder(page, "margherita");
   await page.waitForSelector(".pizza-stage");
-  await cookMargherita(page);
+  await cookMargherita(page, opts);
 }
 
 /** §4.2 measurements on the order result (Chromium `getBoundingClientRect`). */
@@ -239,7 +257,7 @@ test.describe("Issue #956 PR-4: order result screen", () => {
     test(`order with a ★${minStars} condition (${met ? "met" : "missed"}): chip row stays 1 line, still 1 screen`, async ({ page }, testInfo) => {
       test.setTimeout(150_000);
       const vp = testInfo.project.name.replace("iphone-", "");
-      await serveMargheritaOrder(page, shopSave({ condition: { kind: "QUALITY", minStars } }));
+      await serveMargheritaOrder(page, shopSave({ condition: { kind: "QUALITY", minStars } }), { clumped: true });
       await hold(page, 2500);
       const m = await measureServiceLayout(page);
       console.log(`[order-condition-${met ? "met" : "missed"} ${vp}]`, JSON.stringify(m));
