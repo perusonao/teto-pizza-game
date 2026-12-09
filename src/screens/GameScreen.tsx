@@ -20,6 +20,7 @@ import { isThroughCut } from "../logic/cut/cutVisual";
 import { requiredCutCount } from "../logic/cut/evaluation";
 import { resolveRequestedSliceCount, type CutLine } from "../logic/cut/types";
 import { BakeOverlay } from "../components/BakeOverlay";
+import { preloadBakeAssets } from "../logic/bakeAssetPreload";
 import { ResultPanel } from "../components/ResultPanel";
 import { FREE_COOK_BAKE_TARGET } from "../data/freeCook";
 import { withFreeCookBakeWindow } from "../logic/discovery/freeCook";
@@ -416,6 +417,12 @@ export function GameScreen({
   // Research UX Phase 1: the same read-only sheet opened from the PREPARE research card (UI-only, never dispatched).
   const [prepareNotebookOpen, setPrepareNotebookOpen] = useState(false);
   const prepareNotebookEntryRef = useRef<HTMLButtonElement>(null);
+  // Issue #1101: ensure BAKE screen image(s) are preloaded (and retried if an earlier preload failed)
+  // before the player taps 「焼く！」.
+  useEffect(() => {
+    if (state.phase === "PREPARE") preloadBakeAssets();
+  }, [state.phase]);
+
   // Issue #967 + #900: voluntary target switcher modal opened via the Target Card's 「変更」 button.
   const [targetPickerOpen, setTargetPickerOpen] = useState(false);
   const hintButtonRef = useRef<HTMLButtonElement>(null);
