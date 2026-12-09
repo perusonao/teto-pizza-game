@@ -234,7 +234,7 @@ describe("privacy: the moment is never an answer", () => {
 });
 
 describe("AC-5 ring measurement (recorded; no threshold or limit is changed)", () => {
-  it("ikura's Reference is 8 non-sauce pieces (3 of them post-bake) on the 8-slot ring, in requiredIngredients order, pairwise distinct", async () => {
+  it("ikura's Reference is 8 non-sauce pieces (3 of them post-bake) on the 8-slot ring, interleaved per ingredient (Scoring 3.0 finding 1 (a)), pairwise distinct", async () => {
     const { getReferencePizza } = await import("./referencePizza");
     const { getReferenceSlots } = await import("../logic/pizzaReferenceLayout");
     const reference = getReferencePizza(IKURA as never)!;
@@ -244,7 +244,9 @@ describe("AC-5 ring measurement (recorded; no threshold or limit is changed)", (
     const lateIds = new Set(LATE_RECIPES[0].requiredIngredients.filter((q) => "applicationPhase" in q).map((q) => q.ingredientId as string));
     expect(pieces.filter((p) => lateIds.has(p.ingredientId))).toHaveLength(3);
     const ring = getReferenceSlots(8);
-    expect(pieces.map(({ x, y }) => ({ x, y }))).toEqual(ring.map(({ x, y }) => ({ x, y })));
+    const { interleavedReferenceOf, sortedSlots } = await import("../logic/testSupport/interleavedReference");
+    expect(sortedSlots(pieces)).toEqual(sortedSlots(ring));
+    expect(reference.pieceGroups.map((g) => g.positions)).toEqual(interleavedReferenceOf(reference.pieceGroups));
     const dists = pieces.flatMap((a, i) => pieces.slice(i + 1).map((b) => Math.hypot(a.x - b.x, a.y - b.y)));
     expect(Math.min(...dists)).toBeGreaterThan(0);
   });

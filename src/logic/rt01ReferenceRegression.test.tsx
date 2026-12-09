@@ -15,7 +15,8 @@ import {
  * RT-01 regression guard (Owner Decision RT-01-OD-1: "1-8 pieces keep the current layout
  * exactly", "scoring unchanged"): every shipped recipe's player reference, Pizza Select
  * thumbnail markup and Scoring 2.0 fixture must stay byte-identical to the frozen BEFORE
- * baseline in ./testSupport/rt01ReferenceBaseline.ts.
+ * baseline in ./testSupport/rt01ReferenceBaseline.ts. Since Scoring 3.0 finding 1 (a) (Issue #176) that baseline is the
+ * interleaved layout (regenerated once for that decision); the guard itself is unchanged.
  */
 afterEach(() => {
   cleanup();

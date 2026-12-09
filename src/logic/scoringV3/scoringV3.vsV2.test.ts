@@ -95,11 +95,13 @@ describe("Scoring 3.0 vs 2.0: what moves, per pizza variant", () => {
     }
   });
 
-  it("finding (design §10): the generated Reference layouts are not 'balanced' by the draft's measure -- layout < 1 for most recipes", () => {
+  it("finding 1 (design §10.4) resolved by (a): copying the Reference scores a balanced layout -- never below 0.6, mostly 0.8+", () => {
+    // Before (a) the generated Reference laid each ingredient on neighbouring ring slots, so copying it scored < 0.7 for most
+    // recipes (S1). (a) interleaves them (Owner 2026-12-06); the 14 hand-authored References were kept and already spread.
     const ideal = rows.filter((r) => r.variant === "ideal");
     const layout = ideal.map((r) => (r.v3.axes.layout.available ? r.v3.axes.layout.unit : 1));
-    expect(layout.filter((u) => u < 0.7).length).toBeGreaterThan(ideal.length / 2);
-    // The hand-authored margherita spreads every group and stays high.
+    expect(Math.min(...layout)).toBeGreaterThanOrEqual(0.6);
+    expect(layout.filter((u) => u >= 0.8).length).toBeGreaterThan(ideal.length * 0.8);
     const margherita = ideal.find((r) => r.recipe.id === "margherita");
     expect(margherita && margherita.v3.axes.layout.available && margherita.v3.axes.layout.unit).toBeGreaterThan(0.85);
   });
