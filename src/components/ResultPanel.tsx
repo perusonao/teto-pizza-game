@@ -31,6 +31,7 @@ import { BakeBadge, ResultBadges, ResultStarsScore, ResultTetoLine, ScoreBreakdo
 import { ScoreBreakdownModal } from "./ScoreBreakdownModal";
 import { ScoreBreakdownPanel } from "./ScoreBreakdownPanel";
 import { identifiedAwaitingCopy, type StageOpeningView } from "../logic/progression/shopStageView";
+import type { ResultRankUpLine } from "../state/rankUpView";
 import type { MenuEntryNotice } from "../state/gameReducer";
 import "./ResultDiscovery.css";
 import "./ResultService.css";
@@ -145,6 +146,10 @@ interface ResultPanelProps {
   menuEntries?: MenuEntryNotice | null;
   /** B案 Phase 3b (shop model only): what the stage this round opened brings (`stageOpeningView`), listed under the promotion line. */
   stageOpening?: StageOpeningView | null;
+  /** #1002 PR-C (design §6.4): only while the promotion is active -- the order result's rank-up line (`resultRankUpLine`). READY /
+   *  REPUTATION_REACHED take the event slot when no promotion / material event does; REMAINING adds no row (the order result shows
+   *  no countdown). Absent: unchanged (N-5). */
+  rankUpLine?: ResultRankUpLine | null;
   /** B案 Phase 2a (shop model only): 「次の注文へ」 -- the primary CTA on service order results when wired. */
   onNextOrder?: () => void;
   /** B案 Phase 2b (shop model only, design §6 Q7): this round was practice (Pizza Select / a retry) -- it earned no Pitz and no
@@ -270,6 +275,7 @@ export function ResultPanel({
   identifiedAwaiting = null,
   menuEntries = null,
   stageOpening = null,
+  rankUpLine = null,
   onNextOrder: onNextOrderProp,
   practice = false,
   dexRegistration = null,
@@ -772,6 +778,9 @@ export function ResultPanel({
     const promotionParts = promotedRank ? promotionSummaryParts(stageOpening) : [];
     const showPromotionEvent = promotedRankLabelJa !== null;
     const showMaterialEvent = !showPromotionEvent && materialUnlockNotice !== null;
+    // #1002 PR-C (§6.4): the rank-up line is the lowest-priority event (a promotion or a material arrival says more this round).
+    const showRankUpEvent =
+      !practice && !showPromotionEvent && !showMaterialEvent && rankUpLine !== null && rankUpLine.kind !== "REMAINING";
     const promotionMaterialShopCta =
       showPromotionEvent && !!onOpenShop && materialUnlockNotice !== null && (stageOpening?.materialNamesJa.length ?? 0) > 0;
 
@@ -779,7 +788,7 @@ export function ResultPanel({
       "result-panel",
       "result-panel--service",
       onNextOrder ? "" : "result-panel--service-no-next",
-      showPromotionEvent || showMaterialEvent ? "result-panel--service-has-event" : "",
+      showPromotionEvent || showMaterialEvent || showRankUpEvent ? "result-panel--service-has-event" : "",
     ]
       .filter(Boolean)
       .join(" ");
@@ -890,6 +899,19 @@ export function ResultPanel({
                 {"\u{1F6D2}"} お店へ
               </button>
             )}
+          </div>
+        )}
+
+        {showRankUpEvent && rankUpLine && (
+          <div className="result-event-row" data-testid="result-event-row">
+            <p
+              className={`result-event-slot result-event-slot--rank-up result-event-slot--rank-up-${rankUpLine.kind === "READY" ? "ready" : "reputation"}`}
+              data-testid="result-rank-up-line"
+              data-rank-up-line={rankUpLine.kind}
+              aria-live="polite"
+            >
+              <span className="result-event-slot__text">{rankUpLine.textJa}</span>
+            </p>
           </div>
         )}
 

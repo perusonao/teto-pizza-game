@@ -84,7 +84,7 @@ const FAILURE_REASON: Record<CommitFailure, string> = {
 /** Why the round could not be saved, and what the player may do (the game never goes on without the save holding the round). */
 export function describeRoundSaveFailure(
   cause: { kind: "blocked"; block: SaveWriteBlock } | { kind: "failed"; failure: CommitFailure },
-  step: "bake" | "post-bake" | "leave" | "dinner-clear",
+  step: "bake" | "post-bake" | "leave" | "dinner-clear" | "shop-expansion",
   held = false,
 ): RoundNoticeCopy {
   // A kept journal that this build cannot act on is not something HOME can confirm: say what is true.
@@ -98,6 +98,13 @@ export function describeRoundSaveFailure(
     return {
       title: "完了を保存できませんでした",
       lines: [reason, "保存データには焼成時点の記録が残っています。保存できる状態でもう一度お試しください（ページを再読み込みしても完了します）。"],
+    };
+  }
+  // #1002 PR-C (design §6.3): the expansion was not saved, so nothing changed (no Pitz paid, no promotion).
+  if (step === "shop-expansion") {
+    return {
+      title: "お店の拡張を保存できませんでした",
+      lines: [reason, "Pitz もランクも変わっていません。保存できる状態でもう一度お試しください。"],
     };
   }
   if (step === "dinner-clear") {

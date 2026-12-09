@@ -1,4 +1,7 @@
 import { stageShopOf } from "../state/shopStage";
+import { isShopPromotionActive } from "../state/save/shopGrowthRecords";
+import { rankUpStatusOf } from "../state/rankUpState";
+import { resultRankUpLine } from "../state/rankUpView";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type MutableRefObject, type ReactNode } from "react";
 import { isSquareDough2Complete } from "../logic/dough2/doughModel";
 import { Dough2Gauge } from "../components/dough2/Dough2Gauge";
@@ -376,6 +379,8 @@ export function GameScreen({
   resolvePhysicalDrop,
   onPhysicalDrop,
 }: GameScreenProps) {
+  // #1002 PR-C: the promotion (Preview / DEV switch until PR-D) moves the stage opening to HOME and gives RESULT its rank-up line.
+  const promotionActive = isShopPromotionActive();
   // RESET_PIZZA only clears `state.pizza`; it does not change the interaction props that would
   // otherwise abort local pointer state. This generation was introduced for IngredientTray's
   // physical-drag reset race in PR #26 and is now shared with PizzaStage so both topping drags
@@ -1510,12 +1515,28 @@ export function GameScreen({
               : null
           }
           menuEntries={state.lastMenuEntries}
-          stageOpening={stageOpeningView(
-            state.lastReputationGain,
-            state.dex,
-            state.lastMaterialUnlockNotice?.ingredientIds ?? [],
-            state.lastMenuEntries?.recipeIds ?? [],
-          )}
+          // #1002 PR-C (design §6.4): while the promotion is active the stage opening moved to HOME's promotion modal, and RESULT
+          // shows the rank-up line instead.
+          stageOpening={
+            promotionActive
+              ? null
+              : stageOpeningView(
+                  state.lastReputationGain,
+                  state.dex,
+                  state.lastMaterialUnlockNotice?.ingredientIds ?? [],
+                  state.lastMenuEntries?.recipeIds ?? [],
+                )
+          }
+          rankUpLine={
+            promotionActive && state.lastReputationGain
+              ? resultRankUpLine(
+                  rankUpStatusOf(state),
+                  state.lastRankUpReady ?? null,
+                  state.lastReputationGain.before,
+                  state.lastReputationGain.after,
+                )
+              : null
+          }
           onNextOrder={onNextOrder}
           practice={isPracticeRound(state)}
           dexRegistration={dexRegistration}
