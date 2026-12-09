@@ -1,4 +1,5 @@
 import { test, expect, type Page } from "@playwright/test";
+import { stageMenuHeading } from "../src/logic/progression/shopStageView";
 
 /**
  * B案 Phase 3a (Issue #901): the curated 60 (`MENU_CATALOG`, 5 stages x 12) are the shop model's catalog. Under
@@ -79,6 +80,7 @@ test.describe("B案 Phase 3a: the curated 60 are the shop's Dex (shop model)", (
     await expect(page.getByRole("heading", { name: "練習するピザを選ぼう！" })).toBeVisible();
     const headings = await page.locator(".pizza-select-section").allTextContents();
     expect(headings.length).toBe(5);
-    for (const h of headings) expect(h).toMatch(/メニュー \d+\/12/);
+    // Issue #1109 (K12): each section is headed by its shop stage (「見習いのメニュー」.., as the Dex), then 「x/12」.
+    headings.forEach((h, i) => expect(h).toMatch(new RegExp(`^${stageMenuHeading(i + 1)}\\d+/12`)));
   });
 });
