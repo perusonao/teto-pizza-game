@@ -497,10 +497,7 @@ function App() {
       const ctx = latestSaveContextRef.current;
       // Issue #1100: if another tab wrote the exact bytes this session's own deterministic migration
       // (e.g. M2-2 startupShopGrowth) would write from the same base, advance expectedRaw without warning.
-      const snapshot = {
-        ...progressionSnapshotOf(ctx.state, ctx.state.pendingRound ?? ctx.settledRound ?? undefined),
-        requireDinnerRecords: true,
-      };
+      const snapshot = progressionSnapshotOf(ctx.state, ctx.state.pendingRound ?? ctx.settledRound ?? undefined);
       if (reconcileIdenticalProgress(storage, snapshot, raw)) return;
       lastWriteBlockRef.current = "stale-save";
       setSaveChangedElsewhere(true);

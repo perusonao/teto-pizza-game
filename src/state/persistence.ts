@@ -1927,7 +1927,12 @@ export function reconcileIdenticalProgress(
     },
     removeItem: () => {},
   };
-  persistProgressImpl(snapshot, sandbox, false, true);
+  persistProgressImpl(
+    { ...snapshot, requireDinnerRecords: snapshot.requireDinnerRecords ?? true },
+    sandbox,
+    false,
+    true,
+  );
   if (simulated !== null && simulated === storedRaw) {
     noteSaveWritten(storage, storedRaw);
     return true;
