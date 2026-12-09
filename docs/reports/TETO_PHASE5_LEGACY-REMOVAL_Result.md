@@ -4,6 +4,7 @@
 - 位置付け：[撤去リスト](../design/TETO_SHOP-GROWTH_PHASE5_LEGACY-REMOVAL-LIST_2026-12-03.md)（正本）§8 の 5「ドキュメント」の成果物。Epic [#901](https://github.com/perusonao/teto-pizza-game/issues/901)
 - 変更範囲：文書のみ（コード・テスト・データ無変更）
 - 基準：`main` の `b388a7ca`（PR-4 #1105 マージ直後）
+- 追記：2026-12-09 PR-5（[#1108](https://github.com/perusonao/teto-pizza-game/pull/1108)、squash `8390b9c4`）マージ後に、Owner 判断 K11・K12 の決定（[K11](https://github.com/perusonao/teto-pizza-game/issues/901#issuecomment-7543175310)・[K12](https://github.com/perusonao/teto-pizza-game/issues/901#issuecomment-7543182560)）を反映
 
 ## 1. 結果
 
@@ -19,7 +20,7 @@ shop 進行モデルが唯一のモデルになりました。実行時の進行
 | PR-2b | [#1065](https://github.com/perusonao/teto-pizza-game/pull/1065) | 2026-12-08 `3a9e22dc` | `LEGACY_PROGRESSION`・モデル ID・`?progression=`・`shopCopy`・`DOUGH2_ACTIVE` などの畳み込みと削除。詳細は [PR-2b 下書き記録](TETO_PHASE5_PR-2b_DRAFT_Result.md) |
 | PR-3 | [#1097](https://github.com/perusonao/teto-pizza-game/pull/1097) | 2026-12-09 `4d13a0a7` | legacy 専用の状態・ロジックの撤去（3-1〜3-10）。DEV State Editor は shop の入荷判定へ全面移行（K8 の範囲決定 A）、★プリセット・発見数インスペクタ・経済シミュレーションなどを削除 |
 | PR-4 | [#1105](https://github.com/perusonao/teto-pizza-game/pull/1105) | 2026-12-09 `b388a7ca` | legacy 専用の画面・導線の撤去：旧 HOME（2-1〜2-3）、未使用の `recipeCardState`／`buildRecipeSections`（2-12）、旧生地 UI と放射ストレッチ（2-7）、`src/logic/pan/` の 4 モジュール、DOUGH ヒントの発生源（K6 = a） |
-| PR-5 | 本書の PR | — | ドキュメント（§5-5） |
+| PR-5 | [#1108](https://github.com/perusonao/teto-pizza-game/pull/1108) | 2026-12-09 `8390b9c4` | ドキュメント（§5-5）。本書の初版 |
 
 撤去リスト §2 の 2-4〜2-6・2-8〜2-11 と §5-1・§5-2（`shopCopy` の畳み込み）は、PR-2b・PR-3 の範囲で完了しています（`shopCopy`／`SHOP_COPY_ACTIVE`／`isShop` への参照はありません）。
 
@@ -38,8 +39,8 @@ shop 進行モデルが唯一のモデルになりました。実行時の進行
 | K9 | (a) データ（`ladderCredit`・`starGates`・`LATE_ENTITLEMENT_FLOORS`・`DISCOVERY_LADDER`）は残し、legacy の読み手だけ消す | PR-3 |
 | K10 | train-kit E2E テンプレートと e2e 起動ヘルパーを shop へ付け替え | PR-1 |
 | K14 | (a) 採用外レシピのデータは残し、テストは「shop では開発できない」検証へ | Q11 書き換え |
-| **K11** | ロールバック手段の消滅の受け入れ | **未決（[#901](https://github.com/perusonao/teto-pizza-game/issues/901#issuecomment-7539392559)）** |
-| **K12** | shop でも出る legacy 前提の文言（撤去リスト §5-3） | **未決（同上）**。この PR には含めない |
+| K11 | 受け入れる。Phase 4 の「既定定数を legacy に戻す revert」は消滅し、今後戻す場合は撤去 PR 自体の revert とする。撤去前の最後のコミットは `bb2f77ba`（[#901](https://github.com/perusonao/teto-pizza-game/issues/901#issuecomment-7543175310)、2026-12-09） | 本書 §6 |
+| K12 | shop でも出る legacy 前提の文言（撤去リスト §5-3 の 6 か所）は別 Issue で「発見→メニュー開発」「市場」「称号」の既定方針に統一する（[#901](https://github.com/perusonao/teto-pizza-game/issues/901#issuecomment-7543182560)、2026-12-09） | [#1109](https://github.com/perusonao/teto-pizza-game/issues/1109)（未着手、HV 対象）。PR-5 には含めない |
 
 ## 4. 現在の状態（開発者向け）
 
@@ -64,7 +65,9 @@ shop 進行モデルが唯一のモデルになりました。実行時の進行
 
 ## 6. ロールバック（K11）
 
-Phase 4 設計 §6 の「既定定数を legacy に戻す revert」は使えません。実行時に legacy へ戻す仕組みはなく、戻すには撤去 PR 群の revert が必要で、legacy は shop 側の保存項目（評判・研究ポイント・注文ボードなど）を読めません。不具合は前進修正で対処します。参考として、切替が実行時に生きていた最後の `main` は `bb2f77ba`（2026-12-06、PR-2a の直前）です。Owner の受け入れ確認は [#901](https://github.com/perusonao/teto-pizza-game/issues/901#issuecomment-7539392559) に投稿済みです。
+Phase 4 設計 §6 の「既定定数を legacy に戻す revert」は使えません。実行時に legacy へ戻す仕組みはなく、戻すには撤去 PR 群の revert が必要で、legacy は shop 側の保存項目（評判・研究ポイント・注文ボードなど）を読めません。不具合は前進修正で対処し、それでも戻す場合は撤去 PR 自体の revert とします。
+
+**Owner 決定（K11、2026-12-09、[#901](https://github.com/perusonao/teto-pizza-game/issues/901#issuecomment-7543175310)）：ロールバック手段の消滅を受け入れる。** 撤去前の最後のコミット（切替が実行時に生きていた最後の `main`）は `bb2f77ba`（`bb2f77baedbb60d658b473e640f5810121883865`、2026-12-06、PR-2a #1029 の直前。PR-2a のマージコミット `43ef24f2` の親）として記録します。
 
 ## 7. 残っているもの（Phase 5 の後続候補）
 
@@ -73,7 +76,7 @@ Owner 判断を待たずに「残した」ものと、その理由です。い�
 | 項目 | 内容 | 扱い |
 |---|---|---|
 | 未使用 CSS | `.app-header--shop-sign`、`.home-footer*`、`.home-hero__bubble`、`.home-hero__cast`、`.home-hero__oven-glow`、`.home-menu__card--shop`、`.home-select-link` など、旧 HOME 用のスタイル | **別 PR で整理**（Owner 判断 2026-12-09）。レイアウト契約への影響確認が必要 |
-| K12 の文言 | §5-3 の 6 か所 | Owner 判断待ち（#901） |
+| K12 の文言 | §5-3 の 6 か所（HintSheet の「ホームのお店」・図鑑コンプリート文言、hintSteps の発見表記、roundNoticeCopy の破棄文、resultBreakdownSections の既定ラベル「初回発見ボーナス」、pizzaSelect／recipeChapters の章名） | **別 Issue [#1109](https://github.com/perusonao/teto-pizza-game/issues/1109) で統一**（Owner 決定 2026-12-09）。表示が変わるため HV 対象 |
 | 旧ヒント系モジュール | `hint5Ladder`・`deduction*`・`hintPurchase`・`selectableHint` など `src/logic/discovery/` の純関数。K7 で「モジュール単位で残置／削除を確定」とされた分 | 参照が残る分は別途精査 |
 | `resolveHint5PreviewDecision` | `src/preview/hint5PreviewOptIn.ts` の未使用の判定 | 別途整理候補 |
 | 8 点シェイプ関数 | `applyStretchPoint` など `src/logic/doughShape.ts`（本番の読み手なし、テストが使用） | 別途整理候補 |
@@ -96,4 +99,4 @@ Owner 判断を待たずに「残した」ものと、その理由です。い�
 
 ## 9. Human Verification
 
-本書の変更は文書のみで、UI 差分はありません。Phase 5 全体で見た目が変わるのは K12（文言）を実施する場合のみで、その場合は別 PR で HV 対象になります。
+本書の変更は文書のみで、UI 差分はありません。Phase 5 の撤去 PR 群に見た目の変更はありません。見た目が変わるのは K12 の文言統一（[#1109](https://github.com/perusonao/teto-pizza-game/issues/1109)）で、その PR が HV 対象になります。
