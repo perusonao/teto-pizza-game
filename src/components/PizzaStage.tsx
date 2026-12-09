@@ -39,13 +39,11 @@ import {
   toppingVisualFrame,
 } from "../logic/bakeVisual";
 import { SauceDispenseController } from "../logic/sauceDispenseController";
-import { SquareDoughLayer } from "./SquareDoughLayer";
 import { useDough2Shaping } from "./dough2/useDough2Shaping";
 import { Dough2Layer } from "./dough2/Dough2Layer";
 import { dough2OutlineFor } from "../logic/dough2/dough2Session";
 import { outlinePath, outlinePolygonCss } from "../logic/dough2/doughModel";
 import type { SquareDough } from "../logic/pan/squareDough";
-import type { SquareDoughRamp } from "../logic/pan/squareDoughView";
 import { getPanGeometry } from "../logic/pan/panGeometry";
 import { effectivePanShape } from "../logic/pan/effectivePan";
 import type { PanShape } from "../logic/pan/panShape";
@@ -54,7 +52,7 @@ import { SquareTargetGuide } from "./square/SquareTargetGuide";
 import { squareCheesePoolClipPath } from "./square/squarePanStage";
 import "./square/squarePanStage.css";
 import { PointerTimestampNormalizer } from "../logic/pointerTimestampNormalizer";
-import { applyStretchPoint, smoothDoughShapeForDisplay, type DoughShape } from "../logic/doughShape";
+import { smoothDoughShapeForDisplay, type DoughShape } from "../logic/doughShape";
 import { SAUCE_TARGET_RADIUS } from "../logic/sauceField";
 import { OverflowMarkerCanvas } from "./OverflowMarkerCanvas";
 import { PieceReliefFilter } from "./PieceReliefFilter";
@@ -196,7 +194,7 @@ interface PizzaStageProps {
   onDoughElementChange?: (element: HTMLDivElement | null) => void;
   /** Square-Pan Dough B2 (#535): present only for a square-pan round. While it is DOUGH the square layer replaces the round
    *  stretch gesture (its pointer events stop in the layer); absent, nothing below changes. */
-  squareDough?: { dough: SquareDough; onCommit: (dough: SquareDough) => void; ramp?: SquareDoughRamp };
+  squareDough?: { dough: SquareDough; onCommit: (dough: SquareDough) => void };
   onTap: (xPercent: number, yPercent: number) => void;
   /** Expansion Batch 13 (#708, "案A"): fired once, at a successful pointerup, with the stroke (dough percent, already capped at 60% of the dough's
    *  diameter) of a squeezable topping (mayo) in the TOPPING step -- one stroke = one piece. A tap still goes to `onTap` (the single droplet). */
@@ -381,11 +379,6 @@ export function PizzaStage({
    *  visual per-frame update in this component. */
   const cutGuideGroupRef = useRef<SVGGElement>(null);
   const cutGuideRafRef = useRef<number | null>(null);
-  /** Issue #33 D1: the current in-progress (uncommitted) DOUGH gesture's shape -- null
-   *  whenever no DOUGH gesture is active. Mirrors `pendingDepositsRef`'s own
-   *  ephemeral/canonical split: only ever committed to canonical `pizza.doughShape` via
-   *  `onDoughStretchCommit` at a successful pointerup, discarded on every other end trigger. */
-  const doughGestureShapeRef = useRef<DoughShape | null>(null);
   const doughClipId = useId();
   const reliefFilterId = useId();
   const ingredientListId = useId();
@@ -400,7 +393,7 @@ export function PizzaStage({
   // independently rather than assuming that.
   const isDoughStep = makingStep === "DOUGH";
   // Dough Shaping 2.0 (docs/design/TETO_DOUGH-SHAPING-2.0_DESIGN.md): the shop model's DOUGH step is the press / spread / gather dough
-  // (./dough2/useDough2Shaping.ts), round and square alike (Q1). The legacy model keeps the radial stretch below and SquareDoughLayer.
+  // (./dough2/useDough2Shaping.ts), round and square alike (Q1). 
   const dough2Enabled = isDoughStep && showDoughShape && (!squarePan || squareDough !== undefined);
   const dough2 = useDough2Shaping({
     enabled: dough2Enabled,
@@ -525,16 +518,6 @@ export function PizzaStage({
     forceRender();
   }
 
-  /** Issue #33 D1: discards the in-progress DOUGH gesture (if any) without committing --
-   *  called from every abort trigger below, exactly mirroring `endDispenseSession(false)`'s
-   *  own "discard, never dispatch" contract for sauce. Safe to call with no active gesture. */
-  function discardDoughGesture() {
-    if (doughGestureShapeRef.current === null) return;
-    doughGestureShapeRef.current = null;
-    onDoughStretchProgress(null);
-    forceRender();
-  }
-
   /** Pizza Cutting 1.0 Phase 2: hides the in-progress CUT preview line/cutter icon -- called on
    *  every commit and every abort trigger, mirroring `clearTrail`'s own role for the sauce
    *  paint trail. Safe to call with no active CUT gesture (a no-op opacity write). */
@@ -572,7 +555,6 @@ export function PizzaStage({
   function abortActiveGesture() {
     const pointerId = gestureRef.current.pointerId;
     if (activeSessionRef.current) endDispenseSession(false);
-    discardDoughGesture();
     clearCutPreviewLine();
     if (pointerId !== null) {
       try {
@@ -706,10 +688,6 @@ export function PizzaStage({
       if (g.pointerId !== event.pointerId) return; // already handled by the element itself.
       if (activeSessionRef.current?.pointerId === event.pointerId) {
         endDispenseSession(event.type === "pointerup");
-      }
-      if (doughGestureShapeRef.current !== null) {
-        if (event.type === "pointerup") onDoughStretchCommit(doughGestureShapeRef.current);
-        discardDoughGesture();
       }
       clearCutPreviewLine();
       clearTrail();
@@ -872,17 +850,6 @@ export function PizzaStage({
       if (pan.contains(dough.x, dough.y)) {
         startDispenseSession(event.pointerId, activeIngredient.id, dough, startTimestamp);
       }
-    } else if (isDoughStep) {
-      // Issue #33 D1: position-driven, no RAF/tick -- applying the very first stretch point
-      // immediately at pointerdown (rather than waiting for the first pointermove) is what
-      // makes the gesture read as instantly responsive (task requirement: "Gesture feedback
-      // must feel immediate") and, just as importantly, structurally guarantees this gesture
-      // can never fall through to the generic tap/onTap path below at pointerup even for a
-      // press with no movement at all (Issue #32 Finding 1-B's lesson, pinned by a regression
-      // test).
-      doughGestureShapeRef.current = applyStretchPoint(pizza.doughShape, dough.x, dough.y);
-      onDoughStretchProgress(doughGestureShapeRef.current);
-      forceRender();
     }
   }
 
@@ -935,18 +902,6 @@ export function PizzaStage({
       const normalizedTimestamp =
         timestampNormalizerRef.current?.normalize(rawEventTimestamp) ?? performance.now();
       dispenseControllerRef.current?.move(dough, normalizedTimestamp);
-      return;
-    }
-
-    // Issue #33 D1: every move updates the shape live, with no drag-threshold gate (unlike
-    // the tap-vs-drag logic below) -- position-driven, no RAF/tick, a pure function of the
-    // current pointer position (D0 §4.2). `applyStretchPoint` clamps distance to DOUGH_RADIUS
-    // internally, so a point dragged outside the dough still projects correctly onto the rim
-    // without needing isInsideDough/clampToDough here.
-    if (isDoughStep && doughGestureShapeRef.current !== null && pointerId === g.pointerId) {
-      doughGestureShapeRef.current = applyStretchPoint(doughGestureShapeRef.current, dough.x, dough.y);
-      onDoughStretchProgress(doughGestureShapeRef.current);
-      forceRender();
       return;
     }
 
@@ -1028,20 +983,6 @@ export function PizzaStage({
       endDispenseSession(true);
       pathRef.current?.classList.add("pizza-paint-trail__stroke--fade");
       fadeTimeoutRef.current = window.setTimeout(clearTrail, TRAIL_FADE_MS);
-      gestureRef.current = createGestureState();
-      return;
-    }
-
-    // Issue #33 D1: the DOUGH gesture's own commit, ahead of the generic tap/topping-drag
-    // fallback below -- a DOUGH-step press always populates doughGestureShapeRef at
-    // pointerdown (even a tap with no movement), so this branch structurally intercepts
-    // every DOUGH-step release before it could ever reach onTap/PLACE_TOPPING/APPLY_SAUCE
-    // (regression-pinned, learning directly from Issue #32 Finding 1-B).
-    if (doughGestureShapeRef.current !== null) {
-      onDoughStretchCommit(doughGestureShapeRef.current);
-      doughGestureShapeRef.current = null;
-      onDoughStretchProgress(null);
-      forceRender();
       gestureRef.current = createGestureState();
       return;
     }
@@ -1135,7 +1076,6 @@ export function PizzaStage({
     if (g.pointerId !== event.pointerId) return;
     releaseCapture(event);
     if (activeSessionRef.current?.pointerId === event.pointerId) endDispenseSession(false);
-    discardDoughGesture();
     clearCutPreviewLine();
     clearTrail();
     gestureRef.current = createGestureState();
@@ -1150,7 +1090,6 @@ export function PizzaStage({
     const g = gestureRef.current;
     if (g.pointerId !== event.pointerId) return;
     if (activeSessionRef.current?.pointerId === event.pointerId) endDispenseSession(false);
-    discardDoughGesture();
     clearCutPreviewLine();
     clearTrail();
     gestureRef.current = createGestureState();
@@ -1264,17 +1203,9 @@ export function PizzaStage({
     return lines;
   }, [isCutStep, cutRequiredCount]);
 
-  // Issue #33 D1: the shape actually drawn -- the live in-progress gesture's shape while one
-  // is active, otherwise the canonical committed `pizza.doughShape` (carried through every
-  // later making step/BAKE/RESULT unchanged, since COMMIT_DOUGH_STRETCH only ever fires
-  // while makingStep is still "DOUGH" -- see gameReducer.ts). Mirrors `effectiveDeposits`'
-  // own ref-plus-pendingVersion pattern immediately below.
-  const displayDoughShape = useMemo<DoughShape>(() => {
-    return doughGestureShapeRef.current ?? pizza.doughShape;
-    // pendingVersion is the reactive proxy for doughGestureShapeRef.current -- see its own
-    // declaration above.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [pizza.doughShape, pendingVersion]);
+  // The shape drawn is always the canonical committed `pizza.doughShape`: the shop model's DOUGH step shapes the dough in its own
+  // layer (./dough2/useDough2Shaping.ts) and commits through `onDoughStretchCommit`.
+  const displayDoughShape: DoughShape = pizza.doughShape;
   // objectBoundingBox clipPath units (0-1 fractions) so the clip stays correct regardless of
   // .pizza-dough's own responsive rendered pixel size (min(78vw, 300px)) -- see the CSS's own
   // comment on .pizza-dough-shape for why clip-path targets the dedicated inner layer rather
@@ -1358,20 +1289,18 @@ export function PizzaStage({
       bake ? `pizza-sauce-heatmap--${bake}` : ""
     } pizza-sauce-heatmap--kind-${ingredientId}`;
 
-  // D2-a2: on a square pan the dough is the pan's sheet, never the round silhouette (which would show under the tray). While the square layer is
+  // D2-a2: on a square pan the dough is the pan's sheet, never the round silhouette (which would show under the tray). While the square dough layer is
   // up (DOUGH) it paints the sheet itself; after 「次へ」 this flat plate carries the same bake colour as the round `.pizza-dough-shape`.
   // Finding a: the square pan's plate follows the sheet the player spread in the DOUGH step (its outline), else the full pan as before.
   const squareOutline = squarePan ? dough2OutlineFor(squareDough?.dough ?? pizza.squareDough) : null;
   const renderShapeLayer = () =>
     dough2Enabled ? null : squarePan ? (
-      showSquareDough ? null : (
-        <div
-          className="pizza-dough-square"
-          aria-hidden="true"
-          data-dough2-outline={squareOutline ? "true" : undefined}
-          style={squareOutline ? { ...doughShapeStyle, clipPath: outlinePolygonCss(squareOutline) } : doughShapeStyle}
-        />
-      )
+      <div
+        className="pizza-dough-square"
+        aria-hidden="true"
+        data-dough2-outline={squareOutline ? "true" : undefined}
+        style={squareOutline ? { ...doughShapeStyle, clipPath: outlinePolygonCss(squareOutline) } : doughShapeStyle}
+      />
     ) : showDoughShape ? (
       <div
         className="pizza-dough-shape"
@@ -1883,7 +1812,6 @@ export function PizzaStage({
       </div>
     );
 
-  const showSquareDough = isDoughStep && squareDough !== undefined && !dough2Enabled;
   const stageClassName = `pizza-stage ${roomy ? "pizza-stage--roomy" : ""} ${compact ? "pizza-stage--compact" : ""} ${resultCompact ? "pizza-stage--result" : ""}${separatePostLayer ? " pizza-stage--post-layer" : ""}${showSauceGauge ? " pizza-stage--sauce-gauge" : ""}`;
 
   return (
@@ -1974,21 +1902,7 @@ export function PizzaStage({
             sauce-target-guide below, so a first-time player always has a visible target to
             pull the dough out toward even while it's still small. Shown only during the
             DOUGH step's own interaction, never once it's confirmed. */}
-        {showSquareDough && (
-          <SquareDoughLayer
-            dough={squareDough.dough}
-            interactive={interactive}
-            onCommit={squareDough.onCommit}
-            resetToken={makingStepToken + resetToken}
-            ramp={squareDough.ramp}
-          />
-        )}
         {dough2Enabled && <Dough2Layer canvasRef={dough2.canvasRef} marksRef={dough2.marksRef} square={squarePan} svgProps={ovalSvgProps} />}
-        {isDoughStep && interactive && !showSquareDough && !squarePan && !dough2Enabled && (
-          <svg className="dough-target-guide" viewBox="0 0 100 100" {...ovalSvgProps} aria-hidden="true">
-            <circle cx="50" cy="50" r={DOUGH_RADIUS} />
-          </svg>
-        )}
         {/* Human Feel Fix 2 (Target Area Guide): a very faint, dashed "paint up to here"
             ring at SAUCE_TARGET_RADIUS -- the exact same constant edgeAmount/edgeRatio
             (../logic/sauceField.ts) score against, so this can never show a different area

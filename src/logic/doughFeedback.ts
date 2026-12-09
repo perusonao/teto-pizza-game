@@ -11,13 +11,6 @@ import { doughSizeProgress, isDoughShapeComplete, type DoughShape } from "./doug
  *  LARGE: past the ideal size (still fine -- D3A lets the dough exceed it). */
 export type DoughSizeStatus = "SMALL" | "READY" | "LARGE";
 
-/** Plain-language copy, one line each. No numbers and no score wording (Owner Decision, #474). */
-export const DOUGH_SIZE_STATUS_TEXT: Record<DoughSizeStatus, string> = {
-  SMALL: "もう少し大きく伸ばそう",
-  READY: "いい大きさ！「次へ」で進めよう",
-  LARGE: "大きめでもOK。縮めて整えてもいいよ",
-};
-
 /** `threshold`: the completion size (Dough Shaping 2.0 passes its own, Q3); absent, the legacy DOUGH_COMPLETION_THRESHOLD. */
 export function doughSizeStatus(shape: DoughShape, threshold?: number): DoughSizeStatus {
   if (!isDoughShapeComplete(shape, threshold)) return "SMALL";

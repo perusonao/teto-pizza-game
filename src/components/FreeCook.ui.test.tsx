@@ -11,6 +11,7 @@ import { EMPTY_DEX } from "../state/dex";
 import { EMPTY_INVENTORY, type InventoryState } from "../state/inventory";
 import { createEmptyPizza } from "../state/pizzaState";
 import type { ScoreBreakdown } from "../logic/scoring";
+import { FRESH_HOME_SHOP_PROPS } from "../screens/homeScreenTestFixtures";
 
 /**
  * Progression 2.0 Phase 3-2 (Issue #194): the free-cook UI surfaces -- the all-OWNED tray, the
@@ -174,29 +175,23 @@ describe("HOME free-cook entry", () => {
   // 「メニュー開発」 (the legacy 「レシピ発見」).
   it("メニュー開発 starts free cooking without going through recipe selection or an order", () => {
     const onStartFreeCook = vi.fn();
-    const onStartFreePlay = vi.fn();
     const onTakeOrder = vi.fn();
     render(
       <HomeScreen
+        {...FRESH_HOME_SHOP_PROPS}
         pitzBalance={0}
         dex={EMPTY_DEX}
-        ownedIngredientCount={3}
-        totalIngredientCount={22}
-        onStartFreePlay={onStartFreePlay}
         onStartFreeCook={onStartFreeCook}
         onStartLunchRush={() => {}}
         onOpenDex={() => {}}
         onOpenShop={() => {}}
-        onOpenInventory={() => {}}
         onOpenSettings={() => {}}
-        onOpenRanking={() => {}}
         onTakeOrder={onTakeOrder}
       />,
     );
     expect(screen.queryByRole("button", { name: /レシピ発見/ })).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: /メニュー開発/ }));
     expect(onStartFreeCook).toHaveBeenCalledTimes(1);
-    expect(onStartFreePlay).not.toHaveBeenCalled();
     expect(onTakeOrder).not.toHaveBeenCalled();
     // PR #197 review: DOM (focus / reading) order equals the visual order. Phase 5 (Q11): the shop HOME's actions -- the order
     // entry first, then development, the market and Lunch Rush.

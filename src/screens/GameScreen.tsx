@@ -88,7 +88,7 @@ import { calculateMissionReward } from "../logic/economy";
 import type { PieceReferenceMetrics } from "../logic/referenceMatching";
 import type { DoughPoint } from "../logic/pizzaCoordinates";
 import { createInitialSquareDough, type SquareDough } from "../logic/pan/squareDough";
-import { DOUGH2_HINT, DOUGH2_HINT_EXPLICIT, DOUGH_HINT, DOUGH_HINT_EXPLICIT, buildHintLine } from "../data/hints";
+import { DOUGH2_HINT, DOUGH2_HINT_EXPLICIT, LEGACY_DOUGH_HINT, LEGACY_DOUGH_HINT_EXPLICIT, buildHintLine } from "../data/hints";
 import { createLumpySquareDough } from "../logic/pan/squareDoughFixtures";
 import { wantsLumpySquareStart } from "../preview/panShapePreview";
 import { doughOutlineOf } from "../logic/dough/doughOutline";
@@ -270,17 +270,18 @@ function usedIngredientIds(pizza: GameState["pizza"]): string[] {
 
 /** Square-Pan Dough B2: provisional one-line guide under the square pan (final wording is the Owner's). */
 /** The order card's line for a square-pan DOUGH step (the round pizza's "のばしたり縮めたり" does not describe it); only the default DOUGH line is replaced, never a hint the player asked for. */
-/** Dough Shaping 2.0: in a shop-model DOUGH step the dough hints read the new step's copy (the game state keeps the legacy lines). */
+/** Dough Shaping 2.0 (Phase 5, K6 = a): the reducer now records the new DOUGH lines itself; a save or pending-round journal written before
+ *  that can still hold the old lines in `state.hint`, which are shown as the new ones. */
 function dough2HintText(text: string | undefined): string | undefined {
-  if (text === DOUGH_HINT) return DOUGH2_HINT;
-  if (text === DOUGH_HINT_EXPLICIT) return DOUGH2_HINT_EXPLICIT;
+  if (text === LEGACY_DOUGH_HINT) return DOUGH2_HINT;
+  if (text === LEGACY_DOUGH_HINT_EXPLICIT) return DOUGH2_HINT_EXPLICIT;
   return undefined;
 }
 const SQUARE_DOUGH_ORDER_TEXT = "四すみまで生地を広げよう";
 
 /** The PREPARE order card's line for `hint` (the one place that maps the reducer's hint to the words on the card). */
 function orderCardHintText(state: GameState, hint: GameState["hint"], squareDoughRound: boolean): string {
-  if (state.makingStep === "DOUGH" && squareDoughRound && (hint === null || hint.textJa === DOUGH_HINT)) return SQUARE_DOUGH_ORDER_TEXT;
+  if (state.makingStep === "DOUGH" && squareDoughRound && (hint === null || hint.textJa === DOUGH2_HINT || hint.textJa === LEGACY_DOUGH_HINT)) return SQUARE_DOUGH_ORDER_TEXT;
   return dough2HintText(hint?.textJa) ?? hint?.textJa ?? state.recipe.description;
 }
 
@@ -1038,7 +1039,7 @@ export function GameScreen({
         onDoughStretchCommit={onDoughStretchCommit}
         squareDough={
           squareDoughRound && onSquareDoughCommit
-            ? { dough: squareDoughStart, onCommit: onSquareDoughCommit, ramp: squareDoughLumpyStart ? "lumpy" : "ball" }
+            ? { dough: squareDoughStart, onCommit: onSquareDoughCommit }
             : undefined
         }
         cutState={state.cutState}

@@ -8,6 +8,7 @@ import type { ShopProgressState } from "../logic/progression/shopProgress";
 import { HomeScreen } from "../screens/HomeScreen";
 import type { DexEntry, DexState } from "../state/dex";
 import { ResultPanel } from "./ResultPanel";
+import { FRESH_HOME_SHOP_PROPS } from "../screens/homeScreenTestFixtures";
 
 afterEach(cleanup);
 
@@ -39,50 +40,39 @@ function result(extra: Partial<Parameters<typeof ResultPanel>[0]> = {}) {
   );
 }
 
-function home(researchPointBalance: number | null | undefined) {
+function home(researchPointBalance: number) {
   return render(
     <HomeScreen
+      {...FRESH_HOME_SHOP_PROPS}
       pitzBalance={133}
       dex={dexOf("margherita")}
       shop={shopAt(48)}
-      ownedIngredientCount={0}
-      totalIngredientCount={0}
-      onStartFreePlay={vi.fn()}
       onStartFreeCook={vi.fn()}
       onStartLunchRush={vi.fn()}
       onOpenDinner={vi.fn()}
       onOpenDex={vi.fn()}
       onOpenShop={vi.fn()}
-      onOpenInventory={vi.fn()}
       onOpenSettings={vi.fn()}
-      onOpenRanking={vi.fn()}
-      {...(researchPointBalance === undefined ? {} : { researchPointBalance })}
+      onTakeOrder={vi.fn()}
+      researchPointBalance={researchPointBalance}
     />,
   );
 }
 
 
 
-describe("HOME: the balance beside Pitz", () => {
-  it("shows 🔬 N right after the Pitz pill, labelled with the name and the 'not yet' line", () => {
+describe("HOME: the research point pill in the status card", () => {
+  it("shows 🔬 研究 N in the rank panel, labelled with the name and the 'not yet' line", () => {
     home(2);
     const pill = screen.getByTestId("home-research-points");
-    expect(pill).toHaveTextContent("🔬 2");
+    expect(pill).toHaveTextContent("🔬 研究 2");
     expect(pill).toHaveAttribute("aria-label", `研究ポイント 2（${NOT_YET}）`);
-    expect(pill.previousElementSibling).toHaveClass("app-header__pitz");
+    expect(screen.getByTestId("home-rank-panel")).toContainElement(pill);
   });
 
   it("a balance of 0 still shows (a save without the key)", () => {
     home(0);
-    expect(screen.getByTestId("home-research-points")).toHaveTextContent("🔬 0");
-  });
-
-  it("null / absent: no pill", () => {
-    home(null);
-    expect(screen.queryByTestId("home-research-points")).toBeNull();
-    cleanup();
-    home(undefined);
-    expect(screen.queryByTestId("home-research-points")).toBeNull();
+    expect(screen.getByTestId("home-research-points")).toHaveTextContent("🔬 研究 0");
   });
 });
 

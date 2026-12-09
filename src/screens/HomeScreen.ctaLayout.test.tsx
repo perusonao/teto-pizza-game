@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, render, screen } from "@testing-library/react";
 import { HomeScreen } from "./HomeScreen";
 import { EMPTY_DEX } from "../state/dex";
+import { FRESH_HOME_SHOP_PROPS } from "./homeScreenTestFixtures";
 
 afterEach(cleanup);
 
@@ -14,20 +15,16 @@ afterEach(cleanup);
 function renderHome(lunchRushLocked: boolean) {
   render(
     <HomeScreen
+      {...FRESH_HOME_SHOP_PROPS}
       pitzBalance={0}
       dex={EMPTY_DEX}
-      ownedIngredientCount={3}
-      totalIngredientCount={29}
-      onStartFreePlay={vi.fn()}
       onTakeOrder={vi.fn()}
       onStartLunchRush={vi.fn()}
       onStartFreeCook={vi.fn()}
       lunchRushLocked={lunchRushLocked}
       onOpenDex={vi.fn()}
       onOpenShop={vi.fn()}
-      onOpenInventory={vi.fn()}
       onOpenSettings={vi.fn()}
-      onOpenRanking={vi.fn()}
     />,
   );
   return Array.from(document.querySelectorAll<HTMLButtonElement>(".home-cta-row .cta-button"));

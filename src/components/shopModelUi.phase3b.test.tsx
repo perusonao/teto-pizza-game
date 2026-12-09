@@ -12,6 +12,7 @@ import { HomeScreen } from "../screens/HomeScreen";
 import type { DexEntry, DexState } from "../state/dex";
 import { DexOverlay } from "./DexOverlay";
 import { ResultPanel } from "./ResultPanel";
+import { FRESH_HOME_SHOP_PROPS } from "../screens/homeScreenTestFixtures";
 
 afterEach(cleanup);
 
@@ -201,20 +202,16 @@ describe("the Dex and HOME: an identified recipe is 判明, not developed", () =
   it("HOME's pill counts the menu only", () => {
     render(
       <HomeScreen
+        {...FRESH_HOME_SHOP_PROPS}
         pitzBalance={0}
         dex={dexOf("margherita", "meat-lovers")}
         shop={shopAt(10)}
-        ownedIngredientCount={0}
-        totalIngredientCount={0}
-        onStartFreePlay={vi.fn()}
         onStartFreeCook={vi.fn()}
         onStartLunchRush={vi.fn()}
         onOpenDinner={vi.fn()}
         onOpenDex={vi.fn()}
         onOpenShop={vi.fn()}
-        onOpenInventory={vi.fn()}
         onOpenSettings={vi.fn()}
-        onOpenRanking={vi.fn()}
         onTakeOrder={vi.fn()}
       />,
     );

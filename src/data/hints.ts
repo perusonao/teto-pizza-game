@@ -43,18 +43,18 @@ const FREE_COOK_DISCOVERY_HINT_LEVELS: readonly string[] = [
   "トマトソースを塗って、モッツァレラをのせて、バジルをちらして焼いてみよう！",
 ];
 
-/** Issue #33 D1/D3A: DOUGH's own hint copy -- concise per the task's own "avoid long tutorial
- *  copy" guidance, distinct from every recipe's sauce copy so it never silently falls
- *  through to a misleading "塗ろう" (sauce) line before sauce is even reachable. D3A: updated
- *  to mention shrinking/correcting, not just stretching, now that the gesture is reversible. */
-export const DOUGH_HINT = "生地を伸ばしたり縮めたりして形を整えよう";
-export const DOUGH_HINT_EXPLICIT =
-  "指で外側へなぞると伸び、内側へ戻すと縮むよ。伸ばしすぎても、縮めてやり直せるよ！";
-/** Dough Shaping 2.0 (shop model): the press / spread / gather step's own copy (design §6.3). The game state keeps the two lines
- *  above (so the reducer and its goldens are unchanged); GameScreen shows these in their place in a shop-model DOUGH step. */
+/** Dough Shaping 2.0: the DOUGH step's own hint copy (press / spread / gather, design §6.3) -- concise, and distinct from every recipe's
+ *  sauce copy so it never silently falls through to a misleading "塗ろう" (sauce) line before sauce is even reachable. */
 export const DOUGH2_HINT = "押してつぶして、外へなでて広げよう";
 export const DOUGH2_HINT_EXPLICIT =
   "まんなかを押してつぶし、中心から外へなでて広げよう。うすくなった所は、外から内へなでると寄せられるよ！";
+
+/** The pre-Dough-2.0 DOUGH hint lines (radial stretch / shrink). Phase 5 (K6 = a): nothing writes them any more -- `buildHintLine`
+ *  returns the two lines above -- but a save or a pending-round journal written earlier can still carry one in `state.hint`, so
+ *  GameScreen keeps mapping these two texts to the lines above at display time. */
+export const LEGACY_DOUGH_HINT = "生地を伸ばしたり縮めたりして形を整えよう";
+export const LEGACY_DOUGH_HINT_EXPLICIT =
+  "指で外側へなぞると伸び、内側へ戻すと縮むよ。伸ばしすぎても、縮めてやり直せるよ！";
 
 /** Shared fallback / step-completion copy for guided rounds (Issue #954). */
 export const SAUCE_FALLBACK_HINT = "まずはソースを塗ってみて！ピザを指でなぞると塗れるよ。";
@@ -195,7 +195,7 @@ export function buildHintLine(
     return {
       speaker: "yui",
       id: `hint.dough.${recipe.id}`,
-      textJa: isExplicitHint ? DOUGH_HINT_EXPLICIT : DOUGH_HINT,
+      textJa: isExplicitHint ? DOUGH2_HINT_EXPLICIT : DOUGH2_HINT,
     };
   }
 

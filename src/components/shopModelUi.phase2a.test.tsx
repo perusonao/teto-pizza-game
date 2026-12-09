@@ -120,34 +120,29 @@ describe("ResultPanel under the shop model", () => {
   });
 });
 
-function home(extra: { onTakeOrder?: () => void; shopStatus?: ShopReputationStatus | null } = {}) {
-  const onStartFreePlay = vi.fn();
+function home(extra: { onTakeOrder?: () => void; shopStatus?: ShopReputationStatus } = {}) {
   const onOpenShop = vi.fn();
   render(
     <HomeScreen
       pitzBalance={0}
       dex={EMPTY_DEX}
-      ownedIngredientCount={0}
-      totalIngredientCount={0}
-      onStartFreePlay={onStartFreePlay}
       onStartLunchRush={vi.fn()}
       onOpenDex={vi.fn()}
       onOpenShop={onOpenShop}
-      onOpenInventory={vi.fn()}
       onOpenSettings={vi.fn()}
-      onOpenRanking={vi.fn()}
-      onTakeOrder={extra.onTakeOrder}
-      shopStatus={extra.shopStatus}
+      onTakeOrder={extra.onTakeOrder ?? vi.fn()}
+      shopStatus={extra.shopStatus ?? status(0)}
+      researchPointBalance={0}
     />,
   );
-  return { onStartFreePlay, onOpenShop };
+  return { onOpenShop };
 }
 
 describe("HomeScreen under the shop model", () => {
   // Phase 4 UI P5 (Owner 2026-12-01 案 3a): the practice link moved from HOME to the Dex (see homeTabBar.p5.test.tsx).
   it("shows the reputation line and takes orders from the primary CTA; the practice link is not on HOME (P5)", () => {
     const onTakeOrder = vi.fn();
-    const { onStartFreePlay } = home({ onTakeOrder, shopStatus: status(12) });
+    home({ onTakeOrder, shopStatus: status(12) });
     const line = screen.getByTestId("home-reputation");
     expect(line).toHaveTextContent("評判 12");
     expect(line).toHaveTextContent("見習い（屋台）");
@@ -155,7 +150,6 @@ describe("HomeScreen under the shop model", () => {
     fireEvent.click(screen.getByRole("button", { name: /注文を受ける/ }));
     expect(onTakeOrder).toHaveBeenCalledTimes(1);
     expect(screen.queryByRole("button", { name: /メニューから選んで練習する/ })).toBeNull();
-    expect(onStartFreePlay).not.toHaveBeenCalled();
     expect(screen.queryByRole("button", { name: /ピザを作る/ })).toBeNull();
   });
 
@@ -195,19 +189,6 @@ describe("HomeScreen under the shop model", () => {
     fireEvent.click(shopButtons[0]);
     fireEvent.click(shopButtons[1]);
     expect(onOpenShop).toHaveBeenCalledTimes(2);
-  });
-
-  it("P3: legacy HOME has no title sign (Q12)", () => {
-    home();
-    expect(screen.queryByTestId("home-sign")).toBeNull();
-  });
-
-  it("without the props (legacy) HOME is as before", () => {
-    home();
-    expect(screen.queryByTestId("home-reputation")).toBeNull();
-    expect(screen.queryByRole("button", { name: /注文を受ける/ })).toBeNull();
-    expect(screen.getByRole("button", { name: /ピザを作る/ })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: /お店/ })).toHaveClass("home-menu__card--shop");
   });
 });
 
