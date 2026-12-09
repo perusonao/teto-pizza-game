@@ -297,3 +297,7 @@ Saved under `docs/reports/screenshots/topping-visuals-2/cycle23-quattro-formaggi
    - Author: Shreya13jain
    - License: [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)
    - Stored resolution: 960×794 JPEG (Wikimedia thumbnail of original 2890×2389)
+
+## Cycle 24: ペストカプレーゼピザ (`pesto-caprese`)
+1. **`pesto-caprese-pizza.jpg`** — Subject: Top-down whole caprese-style pizza with a green pesto base, sliced fresh tomatoes, mozzarella rounds, and basil leaves. Used as the primary real-world proportion / balance / visual reference for `pesto-caprese`, mainly the fresh tomato slices. Source: To Taste — Caprese Pizza Recipe with Tomato, Pesto (https://totaste.com/recipe/caprese-pizza/) (image file: https://totaste.com/wp-content/uploads/2021/03/caprese-pizza.jpeg). License: internal verification reference only (not redistributed as a product asset). Stored resolution: 1080×720 JPEG
+
