@@ -485,33 +485,22 @@ Owner の前倒し希望（12-06 項目 4）と、Phase 5（legacy 撤去、PR-1
 
 ### 10.6 所見1 (a) の実装結果（2026-12-09）
 
-対象 116 レシピ（四角い天板 `grandma-pizza` は (a) の対象外）。見える見本が変わる **101 件**、2.0 の採点お手本が変わる **86 件**（生成分）、両方とも変わらない 14 件。
+**ゲーム内の見本は採点お手本（`referencePizza.ts`）を表示する**（`GameScreen.tsx`：`referencePizza ?? getPlayerReferencePizza(...)`。全レシピに採点お手本があるので `playerReference.ts` は表示されない）。このため実際に見本が変わるのは**生成分の採点お手本 87 件だけ**で、手書き 14 品の見本は変わらない（HV のマルゲリータの前後スクリーンショットが同一）。
 
-| 条件（生地は理想の円・ソース理想・焼き窓の中心・カットなし） | 平均 | 最低 | ★5 の件数 |
-|---|---|---|---|
-| 2.0：旧見本を写す（現状） | 98.3 | 64.3 | 114 / 115 |
-| 2.0：新見本を写す | 98.3 | 82.2 | 109 / 115 |
-| 2.0：旧見本の位置で置き続ける | 87.0 | 58.4 | 81 / 115 |
-| 3.0：旧見本を写す | 90.0 | 81.5 | 62 / 115 |
-| 3.0：新見本を写す | 97.3 | 91.7 | 115 / 115 |
+| | 件数 |
+|---|---|
+| 見本（＝採点お手本）が変わる | 87（生成分。`ikura-salmon-pizza` を含む） |
+| 見本が変わらない | 28（手書き 14 品、もともと散っていた／1 材料のみ等） |
+| 対象外 | 1（`grandma-pizza`、四角い天板） |
 
-**2.0 で「新しい見本どおりに置いても点が下がる」レシピ**（採点お手本が手書きで据え置きの 14 品のうち 9 品。★5→★4 は 6 品）：
+**2.0 への影響**（生地は理想の円・ソース理想・焼き窓の中心・カットなし）：
 
-| レシピ | 現状（旧見本） | 新見本 |
-|---|---|---|
-| `margherita` | 91.1 ★5 | 89.0 ★4 |
-| `marinara` | 91.5 ★5 | 89.0 ★4 |
-| `quattro-formaggi` | 93.0 ★5 | 92.1 ★5 |
-| `genovese` | 90.7 ★5 | 89.0 ★4 |
-| `funghi` | 93.4 ★5 | 90.2 ★5 |
-| `fugazza` | 91.1 ★5 | 89.6 ★4 |
-| `napoletana` | 91.8 ★5 | 89.8 ★4 |
-| `tonno-e-cipolla` | 92.0 ★5 | 90.2 ★5 |
-| `breakfast-pizza` | 91.5 ★5 | 90.8 ★5 |
+- **見本どおりに置くプレイヤー：2.0 の点は全レシピで変わらない。** 生成分は新しい見本＝新しい採点お手本なので満点どおり（99.5）、手書き 14 品は見本も採点お手本も据え置き。
+- **旧い見本の位置を覚えて置き続けるプレイヤー：2.0 では下がる。** 測定した 86 件で平均 −15.1 点、最大 −41.6 点、★が下がるのは **33 件**：`ratatouille-pizza` ★5→★4, `aussie` ★5→★3, `calabresa-argentina` ★5→★4, `bacalhau` ★5→★3, `full-english-pizza` ★5→★3, `palmito-pizza` ★5→★3, `polish-kielbasa` ★5→★3, `porchetta-pizza` ★5→★3, `salsiccia-e-friarielli` ★5→★3, `brazilian-catupiry-corn-pizza` ★5→★3, `jalapeno-popper-pizza` ★5→★3, `pizza-feta-eliniki` ★5→★4, `pizza-moscow` ★5→★3, `california-style-pizza` ★5→★3, `spinach-artichoke-pizza` ★5→★3, `new-zealand-lamb-pizza` ★5→★2, `chilean-napolitana` ★5→★3, `spanish-chorizo-pizza` ★5→★3, `frango-catupiry` ★5→★3, `shirasu-pizza` ★5→★3, `porcini-pizza` ★5→★3, `pescatore` ★5→★4, `jamaican-jerk-chicken-pizza` ★5→★3, `supreme-pizza` ★5→★4, `potato-mayo-pizza` ★5→★3, `nigerian-suya-pizza` ★5→★3, `pizza-alla-crudaiola` ★5→★4, `bbq-chicken-pizza` ★5→★4, `tarako-cream-pizza` ★5→★4, `pizza-radicchio-noci` ★5→★4, `black-truffle-pizza` ★5→★4, `nutella-dessert-pizza` ★5→★3, `smore-dessert-pizza` ★5→★3。
+- 3.0 はレイアウトを位置ではなく材料ごとのバランスで測るので、旧い位置で置いても下がらない。**これが本 PR を S2 と一緒に出す理由**（2.0 の期間中に単独で出すと、上の ★ 低下が起きる）。
+- `playerReference.ts`（表示されない予備データ）も同じ規則で変わる。これを写した場合の 2.0 の点は手書き 14 品のうち 9 品で下がる（6 品は ★5→★4）が、画面には出ないので実害はない。設計書 §10.4 の「13 品、うち 6 品で ★5→★4」は見本＝`playerReference` という前提での見積もりで、実際の表示経路では起きない。
 
-**旧見本の位置を覚えて置き続けるプレイヤー（2.0）**：採点お手本が変わる 86 件で平均 −15.1 点、最大 −41.6 点。★が下がるのは 33 件: `ratatouille-pizza` ★5→★4, `aussie` ★5→★3, `calabresa-argentina` ★5→★4, `bacalhau` ★5→★3, `full-english-pizza` ★5→★3, `palmito-pizza` ★5→★3, `polish-kielbasa` ★5→★3, `porchetta-pizza` ★5→★3, `salsiccia-e-friarielli` ★5→★3, `brazilian-catupiry-corn-pizza` ★5→★3, `jalapeno-popper-pizza` ★5→★3, `pizza-feta-eliniki` ★5→★4, `pizza-moscow` ★5→★3, `california-style-pizza` ★5→★3, `spinach-artichoke-pizza` ★5→★3, `new-zealand-lamb-pizza` ★5→★2, `chilean-napolitana` ★5→★3, `spanish-chorizo-pizza` ★5→★3, `frango-catupiry` ★5→★3, `shirasu-pizza` ★5→★3, `porcini-pizza` ★5→★3, `pescatore` ★5→★4, `jamaican-jerk-chicken-pizza` ★5→★3, `supreme-pizza` ★5→★4, `potato-mayo-pizza` ★5→★3, `nigerian-suya-pizza` ★5→★3, `pizza-alla-crudaiola` ★5→★4, `bbq-chicken-pizza` ★5→★4, `tarako-cream-pizza` ★5→★4, `pizza-radicchio-noci` ★5→★4, `black-truffle-pizza` ★5→★4, `nutella-dessert-pizza` ★5→★3, `smore-dessert-pizza` ★5→★3。
-
-**3.0 のレイアウト軸（見本コピー）**：平均 0.579 → 0.886、最低 0.40 → 0.65。3.0 の総合点が下がるのは `fugazza` 96.1→92.7 のみ（試作の測定どおり、★5 のまま）。
+**3.0 のレイアウト軸（表示される見本をそのまま写す）**：平均 0.615 → **0.886**、最低 0.40 → **0.66**（`veggie-supreme-pizza`）。下位：`veggie-supreme-pizza` 0.66, `tonno-e-cipolla` 0.68, `eggplant-tahini-pizza` 0.72, `porcini-pizza` 0.75, `pesto-burrata-pizza` 0.75, `pescatore` 0.78。手書き 14 品は据え置き（`tonno-e-cipolla` 0.68 が最低）。
 
 試作の測定（PR #1032 コメント 7453736626）との差：113/116 件が一致。`pescatore`・`supreme-pizza` は見本コピーのレイアウト 0.90 → 0.78、`veggie-supreme-pizza` は 0.88 → 0.66（構成 2+2+1+1+1+1 で、1 個ずつの材料が寄る）。いずれも 3.0 で ★5 のまま。S4 の実機調整で見る（Issue #176 の確認 Q6）。
 
