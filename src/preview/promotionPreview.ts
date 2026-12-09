@@ -17,7 +17,7 @@
 import { STARTER_INGREDIENT_IDS } from "../data/ingredients";
 import { emptyDinnerMissionRecord } from "../mission/dinner/dinnerSettlement";
 import type { DexEntry } from "../state/dex";
-import { loadSave, persistProgress, resetSave, type ProgressionSnapshot, type StorageLike } from "../state/persistence";
+import { SAVE_STORAGE_KEY, loadSave, persistProgress, resetSave, type ProgressionSnapshot, type StorageLike } from "../state/persistence";
 import { setShopPromotionOverride } from "../state/save/shopGrowthRecords";
 import { DEFAULT_SHOP_GROWTH_SAVE, type ShopGrowthSaveState } from "../state/save/shopGrowthSave";
 import { shouldApplyHvSeed } from "./hvSeeds";
@@ -117,9 +117,6 @@ export function buildPromotionPresetSnapshot(preset: PromotionPreset): Progressi
     bestStars: 4,
     timesMade: 2,
   }));
-  const cleared = Object.fromEntries(
-    (preset.dinnerCleared ?? []).map((id) => [id, { ...emptyDinnerMissionRecord(1), clears: 1, firstClearRewarded: true }]),
-  );
   return {
     dex,
     pitzBalance: preset.pitz,
@@ -132,8 +129,24 @@ export function buildPromotionPresetSnapshot(preset: PromotionPreset): Progressi
       ...(preset.awaiting ? { awaitingMenuRecipeIds: [...preset.awaiting] } : {}),
     },
     shopGrowth: preset.growth,
-    ...(Object.keys(cleared).length > 0 ? { dinnerMissionRecordUpdates: cleared } : {}),
   };
+}
+
+/**
+ * The special orders the preset has cleared, written into the stored save's `dinnerMissionRecords` key as a plain first clear
+ * (the shape of `DinnerMissionRecord`, ../mission/dinner/dinnerSettlement.ts). Written to the raw save like the E2E fixtures do,
+ * because only the reducer's settlement and persistence touch the records-save module (DM-4-3 boundary,
+ * ../state/persistence.dinnerMissionRecords.test.ts); the game reads them back through its ordinary load.
+ */
+function writeClearedDinnerRecords(storage: StorageLike, missionIds: readonly string[]): void {
+  const raw = storage.getItem(SAVE_STORAGE_KEY);
+  if (raw === null) return;
+  const save = JSON.parse(raw) as Record<string, unknown>;
+  const records = { ...((save.dinnerMissionRecords as Record<string, unknown> | undefined) ?? {}) };
+  for (const id of missionIds) {
+    records[id] = { ...emptyDinnerMissionRecord(1), clears: 1, bestClearMs: 120_000, bestTier: "SILVER", firstClearRewarded: true };
+  }
+  storage.setItem(SAVE_STORAGE_KEY, JSON.stringify({ ...save, dinnerMissionRecords: records }));
 }
 
 /** Replaces the save in `storage` with the preset's. Returns false when the stored result is not the preset. */
@@ -141,6 +154,7 @@ export function applyPromotionPreset(id: PromotionPresetId, storage: StorageLike
   const preset = PROMOTION_PRESETS.find((p) => p.id === id);
   if (!preset || !resetSave(storage)) return false;
   persistProgress(buildPromotionPresetSnapshot(preset), storage);
+  if (preset.dinnerCleared && preset.dinnerCleared.length > 0) writeClearedDinnerRecords(storage, preset.dinnerCleared);
   const stored = loadSave(storage);
   return stored.pitzBalance === preset.pitz && stored.shopGrowth?.rank === preset.growth.rank;
 }
