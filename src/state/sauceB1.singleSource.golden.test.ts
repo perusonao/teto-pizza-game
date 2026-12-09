@@ -25,7 +25,7 @@ import {
   run,
   sauceStepState,
 } from "./testSupport/sauceKindFixtures";
-import { buildHintLine, DOUGH_HINT, RECIPE_HINTS, SAUCE_FALLBACK_HINT } from "../data/hints";
+import { buildHintLine, LEGACY_DOUGH_HINT, RECIPE_HINTS, SAUCE_FALLBACK_HINT } from "../data/hints";
 import { getIngredient } from "../data/ingredients";
 import { countUsedIngredient } from "../logic/scoring";
 import type { PizzaState } from "./pizzaState";
@@ -42,7 +42,7 @@ import type { GameAction, MakingStep } from "./gameReducer";
 const LEGACY_PRE954_MARGHERITA_MOZZARELLA = "とろっとしたモッツァレラをドラッグしてたっぷりのせよう！";
 function legacyPre954Hint(recipe: (typeof RECIPES)[number], pizza: PizzaState, makingStep: MakingStep) {
   if (makingStep === "DOUGH") {
-    return { speaker: "mito" as const, id: `hint.dough.${recipe.id}`, textJa: DOUGH_HINT };
+    return { speaker: "mito" as const, id: `hint.dough.${recipe.id}`, textJa: LEGACY_DOUGH_HINT };
   }
   const hints = RECIPE_HINTS[recipe.id];
   const sauceReqs = recipe.requiredIngredients.filter((req) => getIngredient(req.ingredientId)?.category === "sauce");

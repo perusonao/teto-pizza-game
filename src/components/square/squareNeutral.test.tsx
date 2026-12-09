@@ -29,11 +29,10 @@ describe("shape-neutral recipe thumbnails (Anti-Oracle)", () => {
     }
   });
 
-  it("the square thumbnail base and the dough sheet are used by nothing but the square layer itself (no player-own or recipe-side surface draws a square thumbnail yet)", () => {
+  it("the square thumbnail base is used by nothing (no player-own or recipe-side surface draws a square thumbnail yet)", () => {
     const files = sourceFiles(`${process.cwd()}/src`);
     const users = (needle: string, definedIn: string) =>
       files.filter((f) => !f.endsWith(definedIn) && readFileSync(f, "utf8").includes(needle)).map((f) => f.replace(`${process.cwd()}/`, ""));
     expect(users("SquareThumbnailBase", "SquareThumbnailBase.tsx")).toEqual([]);
-    expect(users("rasterizeSquareDoughSheet", "squareDoughSheet.ts")).toEqual(["src/components/SquareDoughCanvas.tsx"]);
   });
 });

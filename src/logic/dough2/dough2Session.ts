@@ -6,7 +6,7 @@
  * the committed shape is not the one this session committed -- a new round, 「やり直す」 (RESET_PIZZA, Q2), a journal restore after an
  * interruption (Q10) -- the session starts again from a fresh ball. Identity, not value: the reducer stores the very object committed.
  *
- * The read-out is a tiny external store (the same pattern as ../pan/squareDoughGaugeStore.ts): the stage pushes what it shows, the
+ * The read-out is a tiny external store: the stage pushes what it shows, the
  * dock's gauge (a different part of the screen) redraws on its own.
  */
 import { createBall, type Dough2, type DoughWalls } from "./doughModel";

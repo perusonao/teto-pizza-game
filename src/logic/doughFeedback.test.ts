@@ -8,7 +8,7 @@ import {
   isDoughShapeComplete,
   type DoughShape,
 } from "./doughShape";
-import { DOUGH_SIZE_STATUS_TEXT, doughSizeStatus } from "./doughFeedback";
+import { doughSizeStatus } from "./doughFeedback";
 
 function uniform(radius: number): DoughShape {
   return { radii: new Array(DOUGH_SHAPE_POINTS).fill(radius) };
@@ -49,13 +49,5 @@ describe("doughSizeStatus (Issue #474 A-0)", () => {
     const copy = JSON.stringify(shape);
     expect(doughSizeStatus(shape)).toBe(doughSizeStatus(shape));
     expect(JSON.stringify(shape)).toBe(copy);
-  });
-
-  it("copy is one plain line each: no digits, no score wording", () => {
-    for (const text of Object.values(DOUGH_SIZE_STATUS_TEXT)) {
-      expect(text).not.toMatch(/[0-9０-９%％]/);
-      expect(text).not.toMatch(/点|スコア|Pitz|★/);
-      expect(text.length).toBeLessThanOrEqual(20);
-    }
   });
 });

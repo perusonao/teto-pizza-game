@@ -14,7 +14,11 @@ describe("Dough Shaping 2.0 read-out (Q5, Q7)", () => {
       ...[0, 4].map(cornersWord),
       ...[0.5, 0.9, 1].map(coverageWord),
     ];
-    for (const text of all) expect(text).not.toMatch(/[0-9０-９%％]/);
+    for (const text of all) {
+      expect(text).not.toMatch(/[0-9０-９%％]/);
+      // Carried over from the removed legacy copy test (Issue #474): no score wording either.
+      expect(text).not.toMatch(/点|スコア|Pitz|★/);
+    }
   });
 
   it("the status line: the off-dough hint first, then holes, then the stage of the dough", () => {

@@ -3,6 +3,8 @@ import {
   buildHintLine,
   CHEESE_DONE_HINT,
   DEFAULT_READY_HINT,
+  DOUGH2_HINT,
+  LEGACY_DOUGH_HINT,
   RECIPE_HINTS,
   SAUCE_DONE_HINT,
 } from "./hints";
@@ -62,7 +64,12 @@ describe("Issue #33 D1: DOUGH hint branch", () => {
     if (!recipe) throw new Error("margherita recipe fixture is missing");
     const line = buildHintLine(recipe, createEmptyPizza(), "DOUGH");
     expect(line.textJa).not.toMatch(/ソース/);
-    expect(line.textJa).toMatch(/生地/);
+    expect(line.textJa).toBe(DOUGH2_HINT);
+  });
+
+  it("Phase 5 (K6 = a): the recorded DOUGH hint is the Dough 2.0 line, never the pre-Dough-2.0 one", () => {
+    const recipe = getRecipe("margherita")!;
+    expect(buildHintLine(recipe, createEmptyPizza(), "DOUGH").textJa).not.toBe(LEGACY_DOUGH_HINT);
   });
 
   it("the explicit DOUGH hint differs from the default one", () => {
