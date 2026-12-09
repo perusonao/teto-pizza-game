@@ -21,6 +21,7 @@ import {
   recipeChapterSlot,
 } from "../state/recipeChapters";
 import { DexOverlay } from "./DexOverlay";
+import { FRESH_HOME_SHOP_PROPS } from "../screens/homeScreenTestFixtures";
 
 afterEach(cleanup);
 
@@ -34,19 +35,15 @@ const dexOf = (...ids: string[]): DexState =>
 function home(dex: DexState) {
   return render(
     <HomeScreen
+      {...FRESH_HOME_SHOP_PROPS}
       pitzBalance={0}
       dex={dex}
-      ownedIngredientCount={0}
-      totalIngredientCount={0}
-      onStartFreePlay={vi.fn()}
       onStartFreeCook={vi.fn()}
       onStartLunchRush={vi.fn()}
       onOpenDinner={vi.fn()}
       onOpenDex={vi.fn()}
       onOpenShop={vi.fn()}
-      onOpenInventory={vi.fn()}
       onOpenSettings={vi.fn()}
-      onOpenRanking={vi.fn()}
       onTakeOrder={vi.fn()}
     />,
   );

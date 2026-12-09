@@ -49,7 +49,7 @@ import { DOUGH_CHIP_OTHER_JA } from "./components/DoughKindSwitch";
 import type { CutLine } from "./logic/cut/types";
 import type { SauceDeposit } from "./state/pizzaState";
 import { liveSauceDeposits } from "./state/sauceLedger";
-import { getRecipe, RECIPES, type RecipeId } from "./data/recipes";
+import { getRecipe, type RecipeId } from "./data/recipes";
 import { getIngredient, STARTER_INGREDIENT_IDS, type Ingredient, type IngredientCategory } from "./data/ingredients";
 import { isDoughShapeComplete, type DoughShape } from "./logic/doughShape";
 import { doughSizeStatus } from "./logic/doughFeedback";
@@ -104,7 +104,6 @@ import { shopReputationStatus } from "./logic/progression/shopStatus";
 import { researchPointBalanceOf } from "./logic/progression/shopProgress";
 import { shopHintBoardFor } from "./state/shopHintState";
 import { techniqueDexViews } from "./logic/techniques/dexView";
-import { ingredientCollectionCount, newShopMaterialCount } from "./state/materialEntitlement";
 import { inspectSaveHealth, type SaveHealth } from "./state/saveHealth";
 import { checkSaveSession } from "./state/saveSession";
 import { SaveNoticeBanner } from "./components/SaveNoticeBanner";
@@ -122,7 +121,7 @@ import {
 } from "./mission/lunchRush";
 import { missionScore } from "./logic/missionScoring";
 import { calculateMissionReward } from "./logic/economy";
-import { canStartGuidedRound, countRecipeDiscoveryStates, isRecipeCookable } from "./state/recipeDiscoveryState";
+import { canStartGuidedRound, isRecipeCookable } from "./state/recipeDiscoveryState";
 import { useDinnerRuntime } from "./state/useDinnerRuntime";
 import { isDinnerRound } from "./state/roundKind";
 import { resolveDinnerDurationMs, resolveDinnerMinimumStars } from "./state/dinnerView";
@@ -1744,10 +1743,6 @@ function App() {
         : [],
     [referencePizza, state.pizza.toppings],
   );
-  // Progression 2.0 I5a-3: Home's "所持 N/M種" counts obtainable ingredients (the same SSOT as
-  // InventoryOverlay's summary), not every catalog row.
-  const ingredientCollection = ingredientCollectionCount(state.ownedIngredientIds);
-
   const shopBackLabel = shopBackLabelFor(shopReturnTarget);
   const renderTabBar = (activeTab: HomeTab) => (
     <HomeTabBar
@@ -1773,9 +1768,6 @@ function App() {
           pitzBalance={state.pitzBalance}
           dex={state.dex}
           shop={state.shop}
-          ownedIngredientCount={ingredientCollection.owned}
-          totalIngredientCount={ingredientCollection.total}
-          onStartFreePlay={handleStartFreePlay}
           onTakeOrder={handleTakeOrder}
           shopStatus={shopReputationStatus(state.shop)}
           researchPointBalance={researchPointBalanceOf(state.shop)}
@@ -1787,15 +1779,9 @@ function App() {
           lunchRushNoCookable={hasAnyDiscovery && !lunchRushCookable}
           onOpenDex={() => openOverlay("DEX")}
           onOpenShop={openShop}
-          onOpenInventory={() => {
-            openOverlay("INVENTORY");
-          }}
           onOpenSettings={() => navigateToTab("SETTINGS")}
           onOpenChangelog={() => navigateToTab("CHANGELOG")}
-          onOpenRanking={() => openOverlay("RANKING")}
-          newShopMaterialCount={newShopMaterialCount(state.ownedIngredientIds, state.unlockedForShopIngredientIds)}
           dexHasNew={state.justDiscovered}
-          discoverableCount={countRecipeDiscoveryStates(RECIPES, state).DISCOVERABLE}
           saveNotice={saveHealth.notice}
           onAcknowledgeSaveNotice={handleAcknowledgeSaveNotice}
           roundNotices={

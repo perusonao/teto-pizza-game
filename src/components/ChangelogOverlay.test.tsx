@@ -6,6 +6,7 @@ import { ChangelogOverlay } from "./ChangelogOverlay";
 import { CHANGELOG } from "../data/changelog";
 import { HomeScreen } from "../screens/HomeScreen";
 import { EMPTY_DEX } from "../state/dex";
+import { FRESH_HOME_SHOP_PROPS } from "../screens/homeScreenTestFixtures";
 
 afterEach(cleanup);
 
@@ -16,19 +17,15 @@ function renderHome(onOpenChangelog?: () => void) {
   const noop = vi.fn();
   render(
     <HomeScreen
+      {...FRESH_HOME_SHOP_PROPS}
       pitzBalance={0}
       dex={EMPTY_DEX}
-      ownedIngredientCount={0}
-      totalIngredientCount={0}
-      onStartFreePlay={noop}
       onStartFreeCook={noop}
       onStartLunchRush={noop}
       onOpenDex={noop}
       onOpenShop={noop}
-      onOpenInventory={noop}
       onOpenSettings={noop}
       onTakeOrder={noop}
-      onOpenRanking={noop}
       onOpenChangelog={onOpenChangelog}
     />,
   );

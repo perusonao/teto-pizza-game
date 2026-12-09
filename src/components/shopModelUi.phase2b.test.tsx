@@ -9,11 +9,11 @@ import { STARTER_INGREDIENT_IDS } from "../data/ingredients";
 import { HomeScreen } from "../screens/HomeScreen";
 import { PizzaSelectScreen } from "../screens/PizzaSelectScreen";
 import { EMPTY_DEX } from "../state/dex";
-import { homeBubbleJa } from "../state/homeBubble";
 import { describeSettledRound } from "../state/roundNoticeCopy";
 import { ANONYMOUS_LOCK_HINTS } from "./anonymousLockHints";
 import { ResultPanel } from "./ResultPanel";
 import { NOTEBOOK_COPY } from "./trialNotebookCopy";
+import { FRESH_HOME_SHOP_PROPS } from "../screens/homeScreenTestFixtures";
 
 afterEach(cleanup);
 
@@ -115,19 +115,15 @@ describe("「発見」 reads 「メニュー開発」 under the shop model", () 
   it("HOME: the Free Cooking CTA, the Dex count and the Dinner card", () => {
     render(
       <HomeScreen
+        {...FRESH_HOME_SHOP_PROPS}
         pitzBalance={0}
         dex={EMPTY_DEX}
-        ownedIngredientCount={0}
-        totalIngredientCount={0}
-        onStartFreePlay={vi.fn()}
         onStartFreeCook={vi.fn()}
         onStartLunchRush={vi.fn()}
         onOpenDinner={vi.fn()}
         onOpenDex={vi.fn()}
         onOpenShop={vi.fn()}
-        onOpenInventory={vi.fn()}
         onOpenSettings={vi.fn()}
-        onOpenRanking={vi.fn()}
         onTakeOrder={vi.fn()}
       />,
     );
@@ -149,9 +145,6 @@ describe("「発見」 reads 「メニュー開発」 under the shop model", () 
   });
 
   it("the copy modules", () => {
-    expect(homeBubbleJa({ lunchRushLocked: true, newShopMaterialCount: 0, discoverableCount: 0 })).toBe(
-      "まずはメニュー開発で最初の1枚を見つけよう！",
-    );
     expect(NOTEBOOK_COPY.emptyHint).toBe("メニュー開発で作ってみよう！");
     expect(ANONYMOUS_LOCK_HINTS.AGGREGATED).toBe("\u{1F3A8} まだ開発できるメニューがあるよ");
     const lines = describeSettledRound({
