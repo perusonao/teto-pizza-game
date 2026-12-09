@@ -87,7 +87,14 @@ import {
   shopSetupForWrite,
   type ShopSetupSaveState,
 } from "./save/shopSetupSave";
-import { beginSaveSession, checkSaveSession, noteSaveReset, noteSaveWritten } from "./saveSession";
+import {
+  beginSaveSession,
+  checkSaveSession,
+  getSaveSession,
+  noteSaveReset,
+  noteSaveWritten,
+  REPLACED_SAVE_SENTINEL,
+} from "./saveSession";
 import {
   emptyResearchExclusions,
   isEmptyResearchExclusions,
@@ -1074,6 +1081,8 @@ function writeSave(
     shopGrowth?: ShopGrowthSaveState;
     shopSetup?: ShopSetupSaveState;
     weeklyRewards?: WeeklyRewardsSaveState;
+    /** Issue #1100: speculative in-memory serialization; skips diagnostics length bookkeeping. */
+    dryRun?: boolean;
   } = {},
 ): {
   refusedDinnerMissionIds: string[];
@@ -1164,7 +1173,7 @@ function writeSave(
   };
   const finishWrite = (serialized: string, extra: { dexUnknownKeysDropped?: boolean } = {}) => {
     storage.setItem(SAVE_STORAGE_KEY, serialized);
-    noteWriteAttemptLength(serialized.length);
+    if (!options.dryRun) noteWriteAttemptLength(serialized.length);
     if (options.verify) {
       // Read-back: a storage that accepts `setItem` and then does not hold the text is a failed save, not a successful one.
       // #1035: a read-back that is wrong or throws once does not prove the text is missing. Read again; if the storage does hold
@@ -1720,6 +1729,7 @@ function persistProgressImpl(
   snapshot: ProgressionSnapshot,
   storage: StorageLike | null,
   strict: boolean,
+  dryRun = false,
 ): VerifiedProgressResult {
   // DM-4-2: Dinner record updates this call refused (blocked mission, broken container, invalid
   // record). Reported so DM-4-3 can assert it never paid for a record that could not be stored.
@@ -1825,6 +1835,17 @@ function persistProgressImpl(
       shopSetupUnchanged &&
       weeklyRewardsUnchanged
     ) {
+      if (!dryRun) {
+        let currentRaw: string | null = null;
+        try {
+          currentRaw = storage.getItem(SAVE_STORAGE_KEY);
+        } catch {
+          currentRaw = null;
+        }
+        if (checkSaveSession(storage, currentRaw) === "stale-save") {
+          reconcileIdenticalProgress(storage, snapshot, currentRaw);
+        }
+      }
       return { refusedDinnerMissionIds };
     }
 
@@ -1847,6 +1868,7 @@ function persistProgressImpl(
       requireDinnerRecords: snapshot.requireDinnerRecords,
       pendingRound: snapshot.pendingRound,
       verify: strict,
+      dryRun,
       orderBoard: boardToWrite,
       ...(regularsUnchanged ? {} : { regulars: nextRegulars }),
       ...(shopGrowthUnchanged ? {} : { shopGrowth: nextShopGrowth }),
@@ -1871,6 +1893,46 @@ function persistProgressImpl(
     ...(dexUnknownKeysDropped ? { dexUnknownKeysDropped: true } : {}),
     ...(failure ? { failure } : {}),
   };
+}
+
+/**
+ * Issue #1100: when two tabs open on the same save that needs a deterministic migration write
+ * (e.g. M2-2 `startupShopGrowth` raising rank to match reputation), Tab A writes `R1` and Tab B
+ * observes `R1 !== expectedRaw (R0)` via the `storage` event or mount `persistProgress`.
+ *
+ * Purely in memory (zero real storage I/O, zero quarantine side effects), computes the exact text
+ * THIS session would write by applying `snapshot` onto `session.expectedRaw`. ONLY when that text
+ * is byte-for-byte identical (`===`) to `storedRaw` does the session advance `expectedRaw` to
+ * `storedRaw`. Any 1-byte difference (another tab's Pitz/Dex/orderBoard/pendingRound, unknown key
+ * from a newer build, cleared storage, corrupt text, `load-failed`, or `REPLACED_SAVE_SENTINEL`)
+ * is NEVER reconciled and stays protected as `stale-save` / `load-failed`.
+ */
+export function reconcileIdenticalProgress(
+  storage: StorageLike | null,
+  snapshot: ProgressionSnapshot,
+  storedRaw: string | null,
+): boolean {
+  if (!storage || storedRaw === null) return false;
+  const session = getSaveSession(storage);
+  if (!session || session.kind !== "loaded") return false;
+  if (session.expectedRaw === REPLACED_SAVE_SENTINEL || session.expectedRaw === storedRaw) return false;
+  const baseKind = classifyStoredSave(session.expectedRaw).kind;
+  if (baseKind !== "empty" && baseKind !== "readable") return false;
+
+  let simulated: string | null = null;
+  const sandbox: StorageLike = {
+    getItem: (key) => (key === SAVE_STORAGE_KEY ? (simulated ?? session.expectedRaw) : null),
+    setItem: (key, value) => {
+      if (key === SAVE_STORAGE_KEY) simulated = value;
+    },
+    removeItem: () => {},
+  };
+  persistProgressImpl(snapshot, sandbox, false, true);
+  if (simulated !== null && simulated === storedRaw) {
+    noteSaveWritten(storage, storedRaw);
+    return true;
+  }
+  return false;
 }
 
 /** B案 Phase 1b: the shop state a write stores (`undefined` = none). The snapshot's (sanitized) state is merged into the

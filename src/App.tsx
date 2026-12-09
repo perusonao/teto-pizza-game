@@ -92,6 +92,7 @@ import {
   loadMissionBest,
   persistProgress,
   persistMissionBest,
+  reconcileIdenticalProgress,
   resetSaveResult,
   getDefaultStorage,
   SAVE_STORAGE_KEY,
@@ -107,6 +108,7 @@ import { techniqueDexViews } from "./logic/techniques/dexView";
 import { ingredientCollectionCount, newShopMaterialCount } from "./state/materialEntitlement";
 import { inspectSaveHealth, type SaveHealth } from "./state/saveHealth";
 import { checkSaveSession } from "./state/saveSession";
+import { beginSaveAttempt, recordSaveAttempt } from "./state/saveDiagnostics";
 import { SaveNoticeBanner } from "./components/SaveNoticeBanner";
 import { acknowledgeQuarantine, discardQuarantine } from "./state/saveQuarantine";
 import { ensureAnonymousUser, isFirebaseAvailable, submitLunchRushScore } from "./firebase";
@@ -474,6 +476,10 @@ function App() {
   // notice show right away. The decision stays the gate's: only a change the session itself rejects is reported (the same text
   // written back, or another key, is not). Nothing is written here.
   const [saveChangedElsewhere, setSaveChangedElsewhere] = useState(false);
+  const latestSaveContextRef = useRef({ state, settledRound });
+  useEffect(() => {
+    latestSaveContextRef.current = { state, settledRound };
+  });
   useEffect(() => {
     const storage = getDefaultStorage();
     if (!storage) return;
@@ -488,8 +494,23 @@ function App() {
         return;
       }
       if (checkSaveSession(storage, raw) !== "stale-save") return;
+      const ctx = latestSaveContextRef.current;
+      // Issue #1100: if another tab wrote the exact bytes this session's own deterministic migration
+      // (e.g. M2-2 startupShopGrowth) would write from the same base, advance expectedRaw without warning.
+      const snapshot = {
+        ...progressionSnapshotOf(ctx.state, ctx.state.pendingRound ?? ctx.settledRound ?? undefined),
+        requireDinnerRecords: true,
+      };
+      if (reconcileIdenticalProgress(storage, snapshot, raw)) return;
       lastWriteBlockRef.current = "stale-save";
       setSaveChangedElsewhere(true);
+      beginSaveAttempt();
+      recordSaveAttempt({
+        step: "storage-event",
+        result: { status: "blocked", block: "stale-save" },
+        roundId: ctx.state.pendingRound?.id ?? null,
+        phase: ctx.state.phase,
+      });
       refreshSaveHealth();
     };
     window.addEventListener("storage", onStorage);
@@ -512,7 +533,34 @@ function App() {
       ...progressionSnapshotOf(state, state.pendingRound ?? settledRound ?? undefined),
       requireDinnerRecords: true,
     });
-    lastWriteBlockRef.current = persisted.blocked ?? null;
+    if (persisted.blocked) {
+      lastWriteBlockRef.current = persisted.blocked;
+      beginSaveAttempt();
+      recordSaveAttempt({
+        step: "auto-save",
+        result: { status: "blocked", block: persisted.blocked },
+        roundId: state.pendingRound?.id ?? null,
+        phase: state.phase,
+      });
+    } else if (lastWriteBlockRef.current === "stale-save") {
+      // Issue #1100: a no-op persistProgress skip does not run guardStoredRoot; keep an active
+      // stale-save notice until storage actually matches this session again.
+      const storage = getDefaultStorage();
+      let stillStale = false;
+      if (storage) {
+        try {
+          stillStale = checkSaveSession(storage, storage.getItem(SAVE_STORAGE_KEY)) === "stale-save";
+        } catch {
+          stillStale = true;
+        }
+      }
+      if (!stillStale) {
+        lastWriteBlockRef.current = null;
+        setSaveChangedElsewhere(false);
+      }
+    } else {
+      lastWriteBlockRef.current = null;
+    }
     refreshSaveHealth();
     // Refused (nothing was written): reconcile memory with storage -- the missions become blocked,
     // an unsaved payout is reverted, and the next save (without those records) goes through.

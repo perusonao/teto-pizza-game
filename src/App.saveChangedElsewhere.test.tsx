@@ -3,7 +3,8 @@ import { act, cleanup, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import App from "./App";
 import { SAVE_STORAGE_KEY } from "./state/persistence";
-import { resetSaveSessionsForTests } from "./state/saveSession";
+import { getSaveAttempts, resetSaveDiagnosticsForTests } from "./state/saveDiagnostics";
+import { beginSaveSession, resetSaveSessionsForTests } from "./state/saveSession";
 
 /**
  * Issue #1091 (#1089 案A): when ANOTHER tab changes the save, this page shows the existing stale-save notice at once (the browser's
@@ -36,12 +37,14 @@ const notice = () => document.querySelector("[data-save-notice]");
 beforeEach(() => {
   window.localStorage.clear();
   resetSaveSessionsForTests();
+  resetSaveDiagnosticsForTests();
 });
 afterEach(() => {
   vi.restoreAllMocks();
   cleanup();
   window.localStorage.clear();
   resetSaveSessionsForTests();
+  resetSaveDiagnosticsForTests();
 });
 
 describe("Issue #1091: another tab changed the save", () => {
@@ -106,5 +109,41 @@ describe("Issue #1091: another tab changed the save", () => {
     const alert = screen.getByRole("alert");
     expect(alert).toHaveAttribute("data-save-notice", "stale-save");
     expect(within(alert).getByRole("button", { name: "再読み込み" })).toBeInTheDocument();
+  });
+});
+
+describe("Issue #1100: startup migration reconciliation and diagnostics", () => {
+  it("records storage-event in saveDiagnostics (metadata only, no save text) on a real external change", () => {
+    window.localStorage.setItem(SAVE_STORAGE_KEY, JSON.stringify(SAVED));
+    render(<App />);
+    const theirs = JSON.stringify({ ...SAVED, pitzBalance: 9999 });
+    otherTabWrites(SAVE_STORAGE_KEY, theirs);
+
+    expect(notice()).toHaveAttribute("data-save-notice", "stale-save");
+    const last = getSaveAttempts().at(-1);
+    expect(last).toMatchObject({ step: "storage-event", outcome: "blocked", reason: "stale-save", length: null });
+    expect(JSON.stringify(getSaveAttempts())).not.toContain("9999");
+    expect(JSON.stringify(getSaveAttempts())).not.toContain("pitzBalance");
+  });
+
+  it("ignores a storage event whose text equals this tab's exact deterministic startup migration (reputation 156 -> shopGrowth rank 4)", () => {
+    const preMigration = JSON.stringify({
+      schemaVersion: 2,
+      dex: [{ recipeId: "margherita", discovered: true, bestScore: 92, bestStars: 5, timesMade: 12 }],
+      pitzBalance: 2221,
+      missionBest: {},
+      shopProgress: { reputation: 156, grantedMenuRecipeIds: ["margherita"] },
+    });
+    window.localStorage.setItem(SAVE_STORAGE_KEY, preMigration);
+    render(<App />);
+    const migrated = window.localStorage.getItem(SAVE_STORAGE_KEY)!;
+    expect(migrated).not.toBe(preMigration);
+
+    // Simulate the concurrent race: this tab's session was still at `preMigration` when another tab wrote `migrated`.
+    beginSaveSession(window.localStorage, { ok: true, raw: preMigration });
+    otherTabWrites(SAVE_STORAGE_KEY, migrated);
+
+    expect(notice()).toBeNull();
+    expect(getSaveAttempts()).toHaveLength(0);
   });
 });
