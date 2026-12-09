@@ -139,10 +139,7 @@ src/logic/pan/panPlacement.test.ts
 src/logic/pan/panShape.test.ts
 src/logic/pan/squareDoughDrag.test.ts
 src/logic/pan/squareDoughProgress.test.ts
-src/logic/pan/squareDoughRaster.test.ts
-src/logic/pan/squareDoughSheet.test.ts
 src/logic/pan/squareDoughSpread.test.ts
-src/logic/pan/squareDoughView.test.ts
 src/logic/pan/squareReference.test.ts
 src/logic/pan/squareSauce.test.ts
 src/logic/pan/squareSauceDisplay.test.ts
