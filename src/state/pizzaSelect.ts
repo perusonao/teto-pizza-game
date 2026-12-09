@@ -18,6 +18,8 @@ export interface DiscoveredRecipeCard {
   recipe: Recipe;
   bestStars: QualityStars;
   bestScore: number;
+  /** Scoring 3.0 O-12: true while no order has rated the recipe (`bestStars` / `bestScore` are then not shown). */
+  unrated: boolean;
   /** `canStartGuidedRound` -- false when a finite material is out of stock (F-15). */
   cookable: boolean;
   /** Discovered this very round (transient `justDiscovered`, never persisted). */
@@ -72,6 +74,8 @@ export function buildPizzaSelectView(
           recipe,
           bestStars: entry.bestStars,
           bestScore: entry.bestScore,
+          // Scoring 3.0 O-12: no order has rated this recipe yet (its BEST fields are placeholders).
+          unrated: entry.unrated === true,
           cookable: canStartGuidedRound(recipe.id, inputs),
           isNew: recipe.id === newlyDiscoveredId,
         },

@@ -374,8 +374,15 @@ export function DexOverlay({
           })}
         </div>
         <div className="dex-card__mastery">
-          <span className="dex-card__best-stars">{starLabel(entry.bestStars)}</span>
-          <span className="dex-card__best-score">BEST {Math.round(entry.bestScore)}</span>
+          {entry.unrated ? (
+            // Scoring 3.0 O-12: made in menu development (or discovered by another pizza) but never served -- ★ come from orders.
+            <span className="dex-card__unrated">★ —（注文で評価）</span>
+          ) : (
+            <>
+              <span className="dex-card__best-stars">{starLabel(entry.bestStars)}</span>
+              <span className="dex-card__best-score">BEST {Math.round(entry.bestScore)}</span>
+            </>
+          )}
           <span className="dex-card__times-made">{entry.timesMade}回作成</span>
         </div>
         {hintFold}

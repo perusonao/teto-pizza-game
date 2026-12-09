@@ -363,6 +363,8 @@ function sanitizeDexEntry(
     bestScore: r.bestScore,
     bestStars: r.bestStars,
     timesMade: r.timesMade,
+    // Scoring 3.0 O-12: an unrated entry (made, never rated). Only the exact `true` is read; anything else means rated.
+    ...(r.unrated === true ? { unrated: true as const } : {}),
   };
 }
 
@@ -883,7 +885,7 @@ interface StoredDexEntry {
   valid: boolean;
 }
 
-const DEX_CORE_KEYS: ReadonlySet<string> = new Set(["recipeId", "discovered", "bestScore", "bestStars", "timesMade"]);
+const DEX_CORE_KEYS: ReadonlySet<string> = new Set(["recipeId", "discovered", "bestScore", "bestStars", "timesMade", "unrated"]);
 
 /** Unknown sub-field limits (#668 Owner design). Over a limit only the unknown keys are dropped, never the core five. */
 export const MAX_DEX_UNKNOWN_KEYS_PER_ENTRY = 16;
@@ -990,8 +992,8 @@ function mergeDexForWrite(
       keepsForeign = true;
       dex.push(s.raw);
     } else {
-      const { recipeId, discovered, bestScore, bestStars, timesMade } = s.raw as Record<string, unknown>;
-      dex.push({ ...unknownOf(s), recipeId, discovered, bestScore, bestStars, timesMade });
+      const { recipeId, discovered, bestScore, bestStars, timesMade, unrated } = s.raw as Record<string, unknown>;
+      dex.push({ ...unknownOf(s), recipeId, discovered, bestScore, bestStars, timesMade, ...(unrated === true ? { unrated } : {}) });
     }
   }
   if (!keepUnknownKeys) {
@@ -1465,7 +1467,8 @@ function dexEntriesEqual(a: DexEntry, b: DexEntry): boolean {
     a.discovered === b.discovered &&
     a.bestScore === b.bestScore &&
     a.bestStars === b.bestStars &&
-    a.timesMade === b.timesMade
+    a.timesMade === b.timesMade &&
+    (a.unrated === true) === (b.unrated === true)
   );
 }
 

@@ -6,15 +6,14 @@
  * The recipe-first flow is left exactly as it was: REGISTER_TO_DEX still registers the selected
  * recipe through `registerScoreToDex` first (BEST/★/timesMade unchanged). This function only adds
  * what the selected-recipe path cannot express -- a pizza whose signature is exactly a
- * *different*, not-yet-discovered recipe. That recipe is scored and gated as itself (its own
- * Scoring 2.0 score, bake window and Completion Gate; Phase-2 X-3 "scoring happens only after a
- * match"), and written through the same `registerScoreToDex`, so BEST only ever goes up.
+ * *different*, not-yet-discovered recipe. That recipe is gated as itself (its own Completion Gate, judged by the window the
+ * player saw). Scoring 3.0 O-12 (Issue #176): ★ / BEST come only from an order of that recipe, so the discovered recipe is
+ * recorded unrated (`registerUnratedToDex`) instead of being scored here.
  */
 import { getRecipe, type BakeTarget, type RecipeId } from "../data/recipes";
 import { evaluatePizzaCompletion } from "../logic/completionGate";
 import type { DiscoveryOutcome } from "../logic/discovery/matcher";
-import { computeScoringV2, toLegacyScoreBreakdown } from "../logic/scoringV2";
-import { registerScoreToDex, type DexState } from "./dex";
+import { registerUnratedToDex, type DexState } from "./dex";
 import type { PizzaState } from "./pizzaState";
 
 export interface DiscoveryRegistration {
@@ -59,6 +58,5 @@ export function registerDiscoveryToDex(
       outcome: { kind: "INCOMPLETE_MATCH", recipeId: outcome.recipeId, targetId: outcome.targetId },
     };
   }
-  const score = toLegacyScoreBreakdown(computeScoringV2(recipe, pizza), pizza.bakeResult, bakeWindow);
-  return { dex: registerScoreToDex(dex, recipe.id, score).dex, outcome };
+  return { dex: registerUnratedToDex(dex, recipe.id).dex, outcome };
 }

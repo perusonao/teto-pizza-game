@@ -4,12 +4,11 @@
  * Design: docs/design/TETO_SCORING-3.0_DESIGN-DRAFT_2026-12-06.md (decided by the Owner on 2026-12-06, Issue #176 O-1..O-17).
  * Count / layout formulas: docs/design/scoring-redesign-draft-2026-11-25.md (O-14: the canonical source for those two axes).
  *
- * S1 is unwired: nothing outside src/logic/scoringV3/ imports this module (pinned by unwired.test.ts). Values marked
- * PROVISIONAL are tuned on a real device in S4; changing one is a ruleset-version change.
+ * Wired in S2 (see ./index.ts). Values marked PROVISIONAL are tuned on a real device in S4; changing one is a ruleset-version change.
  */
 
 /** Never equal to Scoring 2.0's `SCORING_V2_RULESET_VERSION`, so a stored result can never be misread across rulesets. */
-export const SCORING_V3_RULESET_VERSION = "scoring-3.0-s1";
+export const SCORING_V3_RULESET_VERSION = "scoring-3.0";
 
 export type ScoringV3Axis = "dough" | "sauce" | "count" | "layout" | "bake";
 export const SCORING_V3_AXES: readonly ScoringV3Axis[] = Object.freeze(["dough", "sauce", "count", "layout", "bake"]);

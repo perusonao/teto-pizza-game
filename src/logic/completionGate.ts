@@ -45,6 +45,7 @@ export function completionMinimum(req: RecipeRequirement, policy: CompletionPoli
 export type CompletionFailureReason =
   | "MISSING_REQUIRED_INGREDIENT"
   | "INSUFFICIENT_REQUIRED_AMOUNT"
+  | "UNEXPECTED_INGREDIENT"
   | "INSUFFICIENT_SAUCE"
   | "UNDERSEARED"
   | "OVERSEARED"
@@ -88,6 +89,7 @@ export type PizzaCompletionResult = PizzaCompletionPass | PizzaCompletionFailed;
 const PRIORITY_ORDER: readonly CompletionFailureReason[] = [
   "MISSING_REQUIRED_INGREDIENT",
   "INSUFFICIENT_REQUIRED_AMOUNT",
+  "UNEXPECTED_INGREDIENT",
   "INSUFFICIENT_SAUCE",
   "UNDERSEARED",
   "OVERSEARED",
@@ -216,6 +218,25 @@ function checkBake(recipe: Recipe, pizza: PizzaState): CompletionFailureDetail |
 export interface CompletionEvaluationOptions {
   /** Issue #941: sear amounts by ingredient id (`GameState.searedLook`, 0..1). Falls back to `pizza.searedLook`. */
   searedLook?: Readonly<Record<string, number>>;
+  /**
+   * Scoring 3.0 O-13 (Issue #176): an order (a served or practice round of a known recipe) fails when the pizza carries an
+   * ingredient type -- a sauce or a piece -- the recipe does not use. Scoring 3.0 has no purity term, so this gate is where a
+   * wrong ingredient is caught. Menu development, Lunch Rush and Dinner never set it.
+   */
+  rejectUnexpectedIngredients?: boolean;
+}
+
+/** O-13: each ingredient type on the pizza that `recipe` does not list, in first-seen order (sauces first). */
+function checkUnexpectedIngredients(recipe: Recipe, safePizza: PizzaState): CompletionFailureDetail[] {
+  const allowed = new Set(recipe.requiredIngredients.map((req) => req.ingredientId));
+  const seen = new Set<string>();
+  const failures: CompletionFailureDetail[] = [];
+  for (const id of [...safePizza.sauceIds, ...safePizza.toppings.map((t) => t.ingredientId)]) {
+    if (allowed.has(id) || seen.has(id)) continue;
+    seen.add(id);
+    failures.push({ reason: "UNEXPECTED_INGREDIENT", ingredientId: id });
+  }
+  return failures;
 }
 
 /**
@@ -269,6 +290,8 @@ export function evaluatePizzaCompletion(
       failures.push({ reason: "INSUFFICIENT_REQUIRED_AMOUNT", ingredientId: req.ingredientId });
     }
   }
+
+  if (options?.rejectUnexpectedIngredients) failures.push(...checkUnexpectedIngredients(recipe, safePizza));
 
   const sauceFailure = checkSauceQuantity(recipe, pizza, safePizza.sauceIds);
   if (sauceFailure) failures.push(sauceFailure);

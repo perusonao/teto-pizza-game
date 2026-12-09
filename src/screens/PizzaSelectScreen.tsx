@@ -49,7 +49,7 @@ interface PizzaSelectScreenProps {
 }
 
 function cardAriaLabel(card: DiscoveredRecipeCard): string {
-  const status = `最高評価${card.bestStars}つ星、BEST ${Math.round(card.bestScore)}`;
+  const status = card.unrated ? "まだ注文で評価されていません" : `最高評価${card.bestStars}つ星、BEST ${Math.round(card.bestScore)}`;
   return `${card.recipe.nameJa}、${status}${card.cookable ? "" : "、材料が足りません"}`;
 }
 
@@ -58,8 +58,14 @@ function CardStatusContent({ card }: { card: DiscoveredRecipeCard }) {
   return (
     <>
       <div className="pizza-select-card__mastery">
-        <span className="pizza-select-card__stars">{starLabel(card.bestStars)}</span>
-        <span className="pizza-select-card__best">BEST {Math.round(card.bestScore)}</span>
+        {card.unrated ? (
+          <span className="pizza-select-card__unrated">★ —（注文で評価）</span>
+        ) : (
+          <>
+            <span className="pizza-select-card__stars">{starLabel(card.bestStars)}</span>
+            <span className="pizza-select-card__best">BEST {Math.round(card.bestScore)}</span>
+          </>
+        )}
       </div>
       {!card.cookable && <p className="pizza-select-card__unlock-hint">{"\u{1F3EA}"} 材料が足りません</p>}
     </>

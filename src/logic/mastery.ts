@@ -14,8 +14,9 @@ import type { DexState } from "../state/dex";
  * Sum of Dex BEST stars across every discovered recipe. An undiscovered recipe (no entry,
  * or an entry with `discovered: false`) contributes 0 -- it has no BEST yet. Repeat plays
  * that don't beat a recipe's existing BEST don't change this either: `timesMade` has no
- * effect on totalStars, only `bestStars` does.
+ * effect on totalStars, only `bestStars` does. Scoring 3.0 O-12: an unrated entry (`DexEntry.unrated`, made but never rated) has
+ * no BEST yet either and contributes 0.
  */
 export function totalStars(dex: DexState): number {
-  return dex.reduce((sum, entry) => sum + (entry.discovered ? entry.bestStars : 0), 0);
+  return dex.reduce((sum, entry) => sum + (entry.discovered && entry.unrated !== true ? entry.bestStars : 0), 0);
 }
