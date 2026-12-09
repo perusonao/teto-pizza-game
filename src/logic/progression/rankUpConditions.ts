@@ -12,7 +12,6 @@
  */
 import { MENU_CATALOG } from "../../data/menuCatalog";
 import { DINNER_MISSIONS } from "../../mission/dinner/dinnerMission";
-import type { DinnerMissionRecordsState } from "../../state/dinnerMissionRecordsSave";
 import { nextExpansionRank, reputationFloorOf, shopExpansionFee, type ShopExpansionConditions } from "../../state/save/shopExpansion";
 import type { ShopGrowthSaveState } from "../../state/save/shopGrowthSave";
 import { rankUpRequirementFor } from "./rankUpTuning";
@@ -51,6 +50,16 @@ export interface RankUpStatus {
   feeMet: boolean;
 }
 
+/**
+ * The part of `DinnerMissionRecordsState` (../../state/dinnerMissionRecordsSave.ts) this reads, declared structurally: that module is
+ * imported only by persistence and the reducer (DM-4-3 boundary, persistence.dinnerMissionRecords.test.ts).
+ */
+export interface DinnerClearRecordsView {
+  records: Readonly<Record<string, { clears: number }>>;
+  blockedMissionIds: readonly string[];
+  containerCorrupt: boolean;
+}
+
 const ADOPTED_RECIPE_IDS: ReadonlySet<string> = new Set(MENU_CATALOG.map((e) => e.recipeId as string));
 const KNOWN_DINNER_MISSION_IDS: ReadonlySet<string> = new Set(DINNER_MISSIONS.map((m) => m.missionId));
 
@@ -58,7 +67,7 @@ const KNOWN_DINNER_MISSION_IDS: ReadonlySet<string> = new Set(DINNER_MISSIONS.ma
  * R-5: the special orders cleared (`clears > 0`), known to this build only. A blocked record or a corrupt container counts nothing
  * (fail-closed, as the Dinner screens treat them).
  */
-export function clearedDinnerMissionIds(records: DinnerMissionRecordsState): string[] {
+export function clearedDinnerMissionIds(records: DinnerClearRecordsView): string[] {
   if (records.containerCorrupt) return [];
   const blocked = new Set(records.blockedMissionIds);
   return Object.keys(records.records).filter(
