@@ -110,15 +110,31 @@ describe("getReferenceSlots", () => {
 });
 
 describe("assignReferenceSlots", () => {
-  it("keeps the legacy consecutive rule for totals up to 8", () => {
+  it("interleaves groups for totals up to 8 too (Scoring 3.0 finding 1 (a)): same ring slots, no longer consecutive per ingredient", () => {
+    // Margherita-shaped composition. Ring order (clockwise from 12 o'clock): 0 (50,24), 1 (73,36), 2 (76,63), 3 (58,79), 4 (38,79).
+    // Turn 1: mozzarella 0, basil 1. Turn 2: mozzarella takes the free slot farthest from 0 -> 4; basil farthest from 1 -> 3.
+    // Turn 3: mozzarella takes the last slot, 2.
     const groups = assignReferenceSlots([
       { ingredientId: "mozzarella", count: 3 },
       { ingredientId: "basil", count: 2 },
     ]);
+    const ring = (i: number) => ({ ...PIECE_RING_POSITIONS[i] });
     expect(groups).toEqual([
-      { ingredientId: "mozzarella", positions: PIECE_RING_POSITIONS.slice(0, 3).map((s) => ({ ...s })) },
-      { ingredientId: "basil", positions: PIECE_RING_POSITIONS.slice(3, 5).map((s) => ({ ...s })) },
+      { ingredientId: "mozzarella", positions: [ring(0), ring(4), ring(2)] },
+      { ingredientId: "basil", positions: [ring(1), ring(3)] },
     ]);
+  });
+
+  it("uses exactly getReferenceSlots(total) for every total up to 8", () => {
+    for (let total = 1; total <= 8; total += 1) {
+      const groups = assignReferenceSlots([
+        { ingredientId: "a", count: Math.ceil(total / 2) },
+        { ingredientId: "b", count: Math.floor(total / 2) },
+      ]);
+      const all = groups.flatMap((g) => g.positions);
+      expect(new Set(all.map((p) => `${p.x},${p.y}`))).toEqual(new Set(getReferenceSlots(total).map((p) => `${p.x},${p.y}`)));
+      expect(distinctCount(all)).toBe(total);
+    }
   });
 
   it("interleaves groups for totals of 9+ so each ingredient spreads around the pizza", () => {

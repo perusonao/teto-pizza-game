@@ -10,6 +10,7 @@ import { getRecipeSauceProfile } from "./recipeSauceProfiles";
 import { RECIPE_HINT_ROLES } from "./recipeHintRoles";
 import { countsTowardLadder, getRecipe, participatesInLunchRush, RECIPES, type Recipe } from "./recipes";
 import { getReferenceSlots } from "../logic/pizzaReferenceLayout";
+import { interleavedReferenceOf, sortedSlots } from "../logic/testSupport/interleavedReference";
 import { buildHint5Ladder, isKeyFreeHintRoles } from "../logic/discovery/hint5Ladder";
 import { createDefaultSave } from "../state/persistence";
 import { activeRows } from "../logic/catalog/testSupport/lateIds";
@@ -91,7 +92,7 @@ describe("brazilian-calabresa authoring (PR-4b-B)", () => {
 describe("brazilian-calabresa Reference placement (Human Review candidate, getReferenceSlots(8))", () => {
   const reference = getReferencePizza(ID)!;
 
-  it("takes the 8-piece ring consecutively in requiredIngredients order, equal to the player's reference", () => {
+  it("takes the 8-piece ring, interleaved per ingredient (Scoring 3.0 finding 1 (a)), equal to the player's reference", () => {
     const slots = getReferenceSlots(8);
     const flat = reference.pieceGroups.flatMap((g) => g.positions);
     expect(reference.pieceGroups.map((g) => [g.ingredientId, g.positions.length])).toEqual([
@@ -100,7 +101,8 @@ describe("brazilian-calabresa Reference placement (Human Review candidate, getRe
       ["black-olive", 2],
       ["oregano", 1],
     ]);
-    expect(flat).toEqual(slots);
+    expect(sortedSlots(flat)).toEqual(sortedSlots(slots));
+    expect(reference.pieceGroups.map((g) => g.positions)).toEqual(interleavedReferenceOf(reference.pieceGroups));
     const player = getPlayerReferencePizza(recipe);
     expect(player.pieceGroups.map((g) => [g.ingredientId, g.positions])).toEqual(
       reference.pieceGroups.map((g) => [g.ingredientId, g.positions]),

@@ -12,6 +12,7 @@ import { signatureOfPizza } from "../logic/discovery/signature";
 import { materialOffer } from "../logic/materialShop";
 import { activeProgressionModel } from "../logic/progression/progressionModel";
 import { getReferenceSlots } from "../logic/pizzaReferenceLayout";
+import { interleavedReferenceOf, sortedSlots } from "../logic/testSupport/interleavedReference";
 import { ordinaryLadderSteps } from "../logic/catalog/testSupport/lateIds";
 import { BBQ_CHICKEN_BATCH } from "../logic/catalog/testSupport/recipeBatchManifest";
 import { productionCatalogView, validateBatchManifest } from "../logic/catalog/testSupport/recipeBatchValidator";
@@ -134,7 +135,7 @@ describe("the shipped data (late catalog ON, as in Production)", () => {
     expect(LATE_LADDER_STEPS.length).toBe(COMPOSED.lateSteps.length);
   });
 
-  it("tables: PAINT bbq-sauce, key-free hint, a Reference of 8 pieces on the RT-01 layout in requiredIngredients order (the 2 cilantro last, one on the dough centre), no shared slot, no piece-count limit asserted", () => {
+  it("tables: PAINT bbq-sauce, key-free hint, a Reference of 8 pieces on the RT-01 layout, interleaved per ingredient (groups in requiredIngredients order, Scoring 3.0 finding 1 (a)), the dough centre used last, no shared slot, no piece-count limit asserted", () => {
     expect(getRecipeSauceProfile(BBQ)).toEqual({ recipeId: BBQ, ingredientId: SAUCE, interaction: "PAINT" });
     expect(RECIPE_HINT_ROLES[BBQ]).toEqual({ keyFree: true });
     const reference = getReferencePizza(BBQ)!;
@@ -142,8 +143,9 @@ describe("the shipped data (late catalog ON, as in Production)", () => {
     expect(reference.pieceGroups.map((g) => [g.ingredientId, g.positions.length])).toEqual([["mozzarella", 2], ["onion", 1], ["chicken", 3], [CIL, 2]]);
     expect(reference.pieceGroups.find((g) => g.ingredientId === CIL)!.interaction.landingStyle).toBe("LIGHT_LEAF");
     const placed = reference.pieceGroups.flatMap((g) => g.positions);
-    expect(placed).toEqual(getReferenceSlots(8)); // consecutive slots 1-8
-    expect(placed.at(-1)).toEqual({ x: 50, y: 52 }); // the 8th slot is the dough centre
+    expect(sortedSlots(placed)).toEqual(sortedSlots(getReferenceSlots(8))); // the 8 ring slots
+    expect(reference.pieceGroups.map((g) => g.positions)).toEqual(interleavedReferenceOf(reference.pieceGroups)); // Scoring 3.0 finding 1 (a)
+    expect(placed).toContainEqual({ x: 50, y: 52 }); // the dough centre is one of them
     const slots = placed.map((p) => `${p.x},${p.y}`);
     expect(new Set(slots).size).toBe(slots.length);
   });
