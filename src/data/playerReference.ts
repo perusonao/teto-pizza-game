@@ -16,10 +16,10 @@
  *
  * RT-01b (docs/reports/TETO_RT01_REFERENCE-PIECE-CAPACITY_Fresh-Design.md, Owner Decision
  * RT-01-OD-1): slots now come from `getReferenceSlots`/`assignReferenceSlots`
- * (../logic/pizzaReferenceLayout.ts) instead of `PIECE_RING_POSITIONS[slot % 8]`. For 1-8 total
- * pieces that is byte-identical to before (same table, same consecutive assignment); 9+ pieces
- * get the approved multi-ring layout with ingredients interleaved, instead of wrapping onto
- * already-used slots.
+ * (../logic/pizzaReferenceLayout.ts) instead of `PIECE_RING_POSITIONS[slot % 8]`; 9+ pieces get
+ * the approved multi-ring layout instead of wrapping onto already-used slots. Scoring 3.0
+ * finding 1 (a) (Owner decision 2026-12-06, Issue #176): ingredients are interleaved for every
+ * total, so 1-8 pieces no longer take consecutive ring slots per ingredient.
  */
 import { getIngredient, type Ingredient } from "./ingredients";
 import type { Recipe, RecipeId } from "./recipes";
@@ -47,8 +47,8 @@ function assignSquareSlots(groups: readonly { ingredientId: string; count: numbe
 
 /**
  * Deterministic per-recipe layout: every non-sauce required ingredient contributes `minCount`
- * pieces, in `requiredIngredients` order, placed by `assignReferenceSlots` -- consecutive slots
- * for up to 8 total pieces (the original behaviour), interleaved multi-ring slots for 9+. A given
+ * pieces, in `requiredIngredients` order, placed by `assignReferenceSlots` -- the legacy ring for
+ * up to 8 total pieces, the multi-ring slots for 9+, ingredients interleaved in both. A given
  * recipe always produces the same groups in the same order, and no two pieces ever share a slot
  * regardless of the total.
  */

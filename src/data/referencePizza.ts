@@ -883,7 +883,7 @@ export const MEAT_LOVERS_REFERENCE: ReferencePizza = {
       ingredientId: "mozzarella",
       positions: [
         { x: 50, y: 24 },
-        { x: 73, y: 36 },
+        { x: 22, y: 63 },
       ],
       interaction: {
         family: "TAP_PLACE",
@@ -896,8 +896,8 @@ export const MEAT_LOVERS_REFERENCE: ReferencePizza = {
     {
       ingredientId: "bacon",
       positions: [
-        { x: 76, y: 63 },
-        { x: 58, y: 79 },
+        { x: 73, y: 36 },
+        { x: 25, y: 36 },
       ],
       interaction: {
         family: "TAP_PLACE",
@@ -909,7 +909,7 @@ export const MEAT_LOVERS_REFERENCE: ReferencePizza = {
     },
     {
       ingredientId: "ham",
-      positions: [{ x: 38, y: 79 }],
+      positions: [{ x: 76, y: 63 }],
       interaction: {
         family: "TAP_PLACE",
         primaryInput: "DRAG_FROM_TRAY",
@@ -920,7 +920,7 @@ export const MEAT_LOVERS_REFERENCE: ReferencePizza = {
     },
     {
       ingredientId: "pepperoni",
-      positions: [{ x: 22, y: 63 }],
+      positions: [{ x: 58, y: 79 }],
       interaction: {
         family: "TAP_PLACE",
         primaryInput: "DRAG_FROM_TRAY",
@@ -932,7 +932,7 @@ export const MEAT_LOVERS_REFERENCE: ReferencePizza = {
     {
       ingredientId: "sausage",
       positions: [
-        { x: 25, y: 36 },
+        { x: 38, y: 79 },
         { x: 50, y: 52 },
       ],
       interaction: {
@@ -952,7 +952,7 @@ export const MEAT_LOVERS_REFERENCE: ReferencePizza = {
  * and registered here unchanged.
  *
  * - positions are literals: the RT-01 reference layout for each recipe's own non-sauce
- *   `requiredIngredients` (in order, `minCount` each) -- the legacy ring filled consecutively for
+ *   `requiredIngredients` (in order, `minCount` each) -- the legacy ring filled interleaved per ingredient (Scoring 3.0 finding 1 (a)) for
  *   7 pieces (the `MEAT_LOVERS_REFERENCE` precedent), the approved Candidate B multi-ring,
  *   interleaved, for 9-10 (RT-01-OD-1). This file still never imports the layout code;
  *   referencePizza.w1.test.ts pins literal == generator output and == the player reference.
@@ -968,7 +968,7 @@ export const MELANZANE_PIZZA_REFERENCE: ReferencePizza = {
       ingredientId: "mozzarella",
       positions: [
         { x: 50, y: 24 },
-        { x: 73, y: 36 },
+        { x: 38, y: 79 },
       ],
       interaction: {
         family: "TAP_PLACE",
@@ -981,9 +981,9 @@ export const MELANZANE_PIZZA_REFERENCE: ReferencePizza = {
     {
       ingredientId: "eggplant",
       positions: [
-        { x: 76, y: 63 },
+        { x: 73, y: 36 },
+        { x: 22, y: 63 },
         { x: 58, y: 79 },
-        { x: 38, y: 79 },
       ],
       interaction: {
         family: "TAP_PLACE",
@@ -996,7 +996,7 @@ export const MELANZANE_PIZZA_REFERENCE: ReferencePizza = {
     {
       ingredientId: "basil",
       positions: [
-        { x: 22, y: 63 },
+        { x: 76, y: 63 },
         { x: 25, y: 36 },
       ],
       interaction: {
@@ -1086,7 +1086,7 @@ export const BAMBINO_REFERENCE: ReferencePizza = {
       ingredientId: "mozzarella",
       positions: [
         { x: 50, y: 24 },
-        { x: 73, y: 36 },
+        { x: 38, y: 79 },
       ],
       interaction: {
         family: "TAP_PLACE",
@@ -1099,8 +1099,8 @@ export const BAMBINO_REFERENCE: ReferencePizza = {
     {
       ingredientId: "ham",
       positions: [
-        { x: 76, y: 63 },
-        { x: 58, y: 79 },
+        { x: 73, y: 36 },
+        { x: 22, y: 63 },
       ],
       interaction: {
         family: "TAP_PLACE",
@@ -1113,9 +1113,9 @@ export const BAMBINO_REFERENCE: ReferencePizza = {
     {
       ingredientId: "corn",
       positions: [
-        { x: 38, y: 79 },
-        { x: 22, y: 63 },
+        { x: 76, y: 63 },
         { x: 25, y: 36 },
+        { x: 58, y: 79 },
       ],
       interaction: {
         family: "TAP_PLACE",
@@ -1136,7 +1136,7 @@ export const HAWAIIAN_REFERENCE: ReferencePizza = {
       ingredientId: "mozzarella",
       positions: [
         { x: 50, y: 24 },
-        { x: 73, y: 36 },
+        { x: 38, y: 79 },
       ],
       interaction: {
         family: "TAP_PLACE",
@@ -1149,8 +1149,8 @@ export const HAWAIIAN_REFERENCE: ReferencePizza = {
     {
       ingredientId: "ham",
       positions: [
-        { x: 76, y: 63 },
-        { x: 58, y: 79 },
+        { x: 73, y: 36 },
+        { x: 22, y: 63 },
       ],
       interaction: {
         family: "TAP_PLACE",
@@ -1163,9 +1163,9 @@ export const HAWAIIAN_REFERENCE: ReferencePizza = {
     {
       ingredientId: "pineapple",
       positions: [
-        { x: 38, y: 79 },
-        { x: 22, y: 63 },
+        { x: 76, y: 63 },
         { x: 25, y: 36 },
+        { x: 58, y: 79 },
       ],
       interaction: {
         family: "TAP_PLACE",
@@ -1266,8 +1266,8 @@ export const PESTO_TONNO_REFERENCE: ReferencePizza = {
       ingredientId: "tuna",
       positions: [
         { x: 50, y: 24 },
-        { x: 73, y: 36 },
-        { x: 76, y: 63 },
+        { x: 38, y: 79 },
+        { x: 58, y: 79 },
       ],
       interaction: {
         family: "TAP_PLACE",
@@ -1280,8 +1280,8 @@ export const PESTO_TONNO_REFERENCE: ReferencePizza = {
     {
       ingredientId: "black-olive",
       positions: [
-        { x: 58, y: 79 },
-        { x: 38, y: 79 },
+        { x: 73, y: 36 },
+        { x: 22, y: 63 },
       ],
       interaction: {
         family: "TAP_PLACE",
@@ -1294,7 +1294,7 @@ export const PESTO_TONNO_REFERENCE: ReferencePizza = {
     {
       ingredientId: "onion",
       positions: [
-        { x: 22, y: 63 },
+        { x: 76, y: 63 },
         { x: 25, y: 36 },
       ],
       interaction: {
@@ -1316,7 +1316,7 @@ export const NEW_HAVEN_APIZZA_REFERENCE: ReferencePizza = {
       ingredientId: "parmigiano",
       positions: [
         { x: 50, y: 24 },
-        { x: 73, y: 36 },
+        { x: 38, y: 79 },
       ],
       interaction: {
         family: "TAP_PLACE",
@@ -1329,9 +1329,9 @@ export const NEW_HAVEN_APIZZA_REFERENCE: ReferencePizza = {
     {
       ingredientId: "clam",
       positions: [
-        { x: 76, y: 63 },
+        { x: 73, y: 36 },
+        { x: 22, y: 63 },
         { x: 58, y: 79 },
-        { x: 38, y: 79 },
       ],
       interaction: {
         family: "TAP_PLACE",
@@ -1344,7 +1344,7 @@ export const NEW_HAVEN_APIZZA_REFERENCE: ReferencePizza = {
     {
       ingredientId: "garlic",
       positions: [
-        { x: 22, y: 63 },
+        { x: 76, y: 63 },
         { x: 25, y: 36 },
       ],
       interaction: {
@@ -1366,7 +1366,7 @@ export const PESTO_CAPRESE_REFERENCE: ReferencePizza = {
       ingredientId: "mozzarella",
       positions: [
         { x: 50, y: 24 },
-        { x: 73, y: 36 },
+        { x: 38, y: 79 },
       ],
       interaction: {
         family: "TAP_PLACE",
@@ -1379,9 +1379,9 @@ export const PESTO_CAPRESE_REFERENCE: ReferencePizza = {
     {
       ingredientId: "fresh-tomato",
       positions: [
-        { x: 76, y: 63 },
+        { x: 73, y: 36 },
+        { x: 22, y: 63 },
         { x: 58, y: 79 },
-        { x: 38, y: 79 },
       ],
       interaction: {
         family: "TAP_PLACE",
@@ -1394,7 +1394,7 @@ export const PESTO_CAPRESE_REFERENCE: ReferencePizza = {
     {
       ingredientId: "basil",
       positions: [
-        { x: 22, y: 63 },
+        { x: 76, y: 63 },
         { x: 25, y: 36 },
       ],
       interaction: {
@@ -1416,7 +1416,7 @@ export const PESTO_PATATE_REFERENCE: ReferencePizza = {
       ingredientId: "mozzarella",
       positions: [
         { x: 50, y: 24 },
-        { x: 73, y: 36 },
+        { x: 38, y: 79 },
       ],
       interaction: {
         family: "TAP_PLACE",
@@ -1429,9 +1429,9 @@ export const PESTO_PATATE_REFERENCE: ReferencePizza = {
     {
       ingredientId: "potato",
       positions: [
-        { x: 76, y: 63 },
+        { x: 73, y: 36 },
+        { x: 22, y: 63 },
         { x: 58, y: 79 },
-        { x: 38, y: 79 },
       ],
       interaction: {
         family: "TAP_PLACE",
@@ -1444,7 +1444,7 @@ export const PESTO_PATATE_REFERENCE: ReferencePizza = {
     {
       ingredientId: "bacon",
       positions: [
-        { x: 22, y: 63 },
+        { x: 76, y: 63 },
         { x: 25, y: 36 },
       ],
       interaction: {
@@ -1528,7 +1528,7 @@ export const PUTTANESCA_PIZZA_REFERENCE: ReferencePizza = {
 
 /**
  * Discovery 3.0 PR-4b-B: Reference Truth for `brazilian-calabresa`. Pieces (sausage 3, onion 2,
- * black-olive 2, oregano 1 = 8 non-sauce) take the RT-01 8-piece ring consecutively in
+ * black-olive 2, oregano 1 = 8 non-sauce) take the RT-01 8-piece ring interleaved per ingredient (Scoring 3.0 finding 1 (a)) in
  * `requiredIngredients` order (the `MEAT_LOVERS_REFERENCE` precedent); literal == generator output
  * == the player reference (pinned by recipes.brazilianCalabresa.test.ts). The slot assignment is
  * Owner-approved GAMEPLAY / REFERENCE CALIBRATION (PR-4b-B Human Review): it is NOT source authority
@@ -1542,8 +1542,8 @@ export const BRAZILIAN_CALABRESA_REFERENCE: ReferencePizza = {
       ingredientId: "sausage",
       positions: [
         { x: 50, y: 24 },
-        { x: 73, y: 36 },
-        { x: 76, y: 63 },
+        { x: 38, y: 79 },
+        { x: 50, y: 52 },
       ],
       interaction: {
         family: "TAP_PLACE",
@@ -1556,8 +1556,8 @@ export const BRAZILIAN_CALABRESA_REFERENCE: ReferencePizza = {
     {
       ingredientId: "onion",
       positions: [
-        { x: 58, y: 79 },
-        { x: 38, y: 79 },
+        { x: 73, y: 36 },
+        { x: 22, y: 63 },
       ],
       interaction: {
         family: "TAP_PLACE",
@@ -1570,7 +1570,7 @@ export const BRAZILIAN_CALABRESA_REFERENCE: ReferencePizza = {
     {
       ingredientId: "black-olive",
       positions: [
-        { x: 22, y: 63 },
+        { x: 76, y: 63 },
         { x: 25, y: 36 },
       ],
       interaction: {
@@ -1584,7 +1584,7 @@ export const BRAZILIAN_CALABRESA_REFERENCE: ReferencePizza = {
     {
       ingredientId: "oregano",
       positions: [
-        { x: 50, y: 52 },
+        { x: 58, y: 79 },
       ],
       interaction: {
         family: "TAP_PLACE",
@@ -1610,7 +1610,7 @@ function deepFreezeReference<T>(value: T): T {
 
 /**
  * Discovery 3.0 No.27: Reference Truth for `pesto-pollo`. Pieces (mozzarella 2, fresh-tomato 2,
- * chicken 3 = 7 non-sauce) take the RT-01 8-piece ring consecutively in `requiredIngredients` order
+ * chicken 3 = 7 non-sauce) take the RT-01 8-piece ring interleaved per ingredient (Scoring 3.0 finding 1 (a)) in `requiredIngredients` order
  * (the `PESTO_CAPRESE_REFERENCE` / `BRAZILIAN_CALABRESA_REFERENCE` precedent). Slot assignment is
  * GAMEPLAY / REFERENCE CALIBRATION, not source authority.
  */
@@ -1622,7 +1622,7 @@ export const PESTO_POLLO_REFERENCE: ReferencePizza = {
       ingredientId: "mozzarella",
       positions: [
         { x: 50, y: 24 },
-        { x: 73, y: 36 },
+        { x: 38, y: 79 },
       ],
       interaction: {
         family: "TAP_PLACE",
@@ -1635,8 +1635,8 @@ export const PESTO_POLLO_REFERENCE: ReferencePizza = {
     {
       ingredientId: "fresh-tomato",
       positions: [
-        { x: 76, y: 63 },
-        { x: 58, y: 79 },
+        { x: 73, y: 36 },
+        { x: 22, y: 63 },
       ],
       interaction: {
         family: "TAP_PLACE",
@@ -1649,9 +1649,9 @@ export const PESTO_POLLO_REFERENCE: ReferencePizza = {
     {
       ingredientId: "chicken",
       positions: [
-        { x: 38, y: 79 },
-        { x: 22, y: 63 },
+        { x: 76, y: 63 },
         { x: 25, y: 36 },
+        { x: 58, y: 79 },
       ],
       interaction: {
         family: "TAP_PLACE",
@@ -1666,7 +1666,7 @@ export const PESTO_POLLO_REFERENCE: ReferencePizza = {
 
 /**
  * Expansion Slice 1: Reference Truth for `pesto-gamberi`. Pieces (fresh-tomato 2, garlic 2,
- * shrimp 3 = 7 non-sauce) take the RT-01 8-piece ring consecutively in `requiredIngredients`
+ * shrimp 3 = 7 non-sauce) take the RT-01 8-piece ring interleaved per ingredient (Scoring 3.0 finding 1 (a)) in `requiredIngredients`
  * order (the `PESTO_POLLO_REFERENCE` precedent). Slot assignment is GAMEPLAY / REFERENCE
  * CALIBRATION, not source authority.
  */
@@ -1678,7 +1678,7 @@ export const PESTO_GAMBERI_REFERENCE: ReferencePizza = {
       ingredientId: "fresh-tomato",
       positions: [
         { x: 50, y: 24 },
-        { x: 73, y: 36 },
+        { x: 38, y: 79 },
       ],
       interaction: {
         family: "TAP_PLACE",
@@ -1691,8 +1691,8 @@ export const PESTO_GAMBERI_REFERENCE: ReferencePizza = {
     {
       ingredientId: "garlic",
       positions: [
-        { x: 76, y: 63 },
-        { x: 58, y: 79 },
+        { x: 73, y: 36 },
+        { x: 22, y: 63 },
       ],
       interaction: {
         family: "TAP_PLACE",
@@ -1705,9 +1705,9 @@ export const PESTO_GAMBERI_REFERENCE: ReferencePizza = {
     {
       ingredientId: "shrimp",
       positions: [
-        { x: 38, y: 79 },
-        { x: 22, y: 63 },
+        { x: 76, y: 63 },
         { x: 25, y: 36 },
+        { x: 58, y: 79 },
       ],
       interaction: {
         family: "TAP_PLACE",
@@ -1722,7 +1722,7 @@ export const PESTO_GAMBERI_REFERENCE: ReferencePizza = {
 
 /**
  * Expansion Wave 2: Reference Truth for `vongole`. Pieces (clam 3, garlic 2, parsley 2 = 7
- * non-sauce; the olive-oil sauce is not a piece) take the RT-01 8-piece ring consecutively in
+ * non-sauce; the olive-oil sauce is not a piece) take the RT-01 8-piece ring interleaved per ingredient (Scoring 3.0 finding 1 (a)) in
  * `requiredIngredients` order. Slot assignment is GAMEPLAY / REFERENCE CALIBRATION, not source authority.
  */
 export const VONGOLE_REFERENCE: ReferencePizza = {
@@ -1733,8 +1733,8 @@ export const VONGOLE_REFERENCE: ReferencePizza = {
       ingredientId: "clam",
       positions: [
         { x: 50, y: 24 },
-        { x: 73, y: 36 },
-        { x: 76, y: 63 },
+        { x: 38, y: 79 },
+        { x: 58, y: 79 },
       ],
       interaction: {
         family: "TAP_PLACE",
@@ -1747,8 +1747,8 @@ export const VONGOLE_REFERENCE: ReferencePizza = {
     {
       ingredientId: "garlic",
       positions: [
-        { x: 58, y: 79 },
-        { x: 38, y: 79 },
+        { x: 73, y: 36 },
+        { x: 22, y: 63 },
       ],
       interaction: {
         family: "TAP_PLACE",
@@ -1761,7 +1761,7 @@ export const VONGOLE_REFERENCE: ReferencePizza = {
     {
       ingredientId: "parsley",
       positions: [
-        { x: 22, y: 63 },
+        { x: 76, y: 63 },
         { x: 25, y: 36 },
       ],
       interaction: {
@@ -1777,7 +1777,7 @@ export const VONGOLE_REFERENCE: ReferencePizza = {
 
 /**
  * Expansion Wave 2: Reference Truth for `pesto-vegetariana`. Pieces (mozzarella 2, eggplant 2,
- * zucchini 2, bell-pepper 2 = 8 non-sauce) fill the RT-01 8-piece ring consecutively in
+ * zucchini 2, bell-pepper 2 = 8 non-sauce) fill the RT-01 8-piece ring interleaved per ingredient (Scoring 3.0 finding 1 (a)) in
  * `requiredIngredients` order. Slot assignment is GAMEPLAY / REFERENCE CALIBRATION.
  */
 export const PESTO_VEGETARIANA_REFERENCE: ReferencePizza = {
@@ -1788,7 +1788,7 @@ export const PESTO_VEGETARIANA_REFERENCE: ReferencePizza = {
       ingredientId: "mozzarella",
       positions: [
         { x: 50, y: 24 },
-        { x: 73, y: 36 },
+        { x: 38, y: 79 },
       ],
       interaction: {
         family: "TAP_PLACE",
@@ -1801,8 +1801,8 @@ export const PESTO_VEGETARIANA_REFERENCE: ReferencePizza = {
     {
       ingredientId: "eggplant",
       positions: [
-        { x: 76, y: 63 },
-        { x: 58, y: 79 },
+        { x: 73, y: 36 },
+        { x: 22, y: 63 },
       ],
       interaction: {
         family: "TAP_PLACE",
@@ -1815,8 +1815,8 @@ export const PESTO_VEGETARIANA_REFERENCE: ReferencePizza = {
     {
       ingredientId: "zucchini",
       positions: [
-        { x: 38, y: 79 },
-        { x: 22, y: 63 },
+        { x: 76, y: 63 },
+        { x: 25, y: 36 },
       ],
       interaction: {
         family: "TAP_PLACE",
@@ -1829,7 +1829,7 @@ export const PESTO_VEGETARIANA_REFERENCE: ReferencePizza = {
     {
       ingredientId: "bell-pepper",
       positions: [
-        { x: 25, y: 36 },
+        { x: 58, y: 79 },
         { x: 50, y: 52 },
       ],
       interaction: {
@@ -1845,7 +1845,7 @@ export const PESTO_VEGETARIANA_REFERENCE: ReferencePizza = {
 
 /**
  * Expansion Wave 2: Reference Truth for `ratatouille-pizza`. Pieces (eggplant 2, zucchini 2,
- * bell-pepper 2, oregano 1 = 7 non-sauce) take the RT-01 8-piece ring consecutively in
+ * bell-pepper 2, oregano 1 = 7 non-sauce) take the RT-01 8-piece ring interleaved per ingredient (Scoring 3.0 finding 1 (a)) in
  * `requiredIngredients` order. Slot assignment is GAMEPLAY / REFERENCE CALIBRATION.
  */
 export const RATATOUILLE_PIZZA_REFERENCE: ReferencePizza = {
@@ -1856,7 +1856,7 @@ export const RATATOUILLE_PIZZA_REFERENCE: ReferencePizza = {
       ingredientId: "eggplant",
       positions: [
         { x: 50, y: 24 },
-        { x: 73, y: 36 },
+        { x: 38, y: 79 },
       ],
       interaction: {
         family: "TAP_PLACE",
@@ -1869,8 +1869,8 @@ export const RATATOUILLE_PIZZA_REFERENCE: ReferencePizza = {
     {
       ingredientId: "zucchini",
       positions: [
-        { x: 76, y: 63 },
-        { x: 58, y: 79 },
+        { x: 73, y: 36 },
+        { x: 22, y: 63 },
       ],
       interaction: {
         family: "TAP_PLACE",
@@ -1883,8 +1883,8 @@ export const RATATOUILLE_PIZZA_REFERENCE: ReferencePizza = {
     {
       ingredientId: "bell-pepper",
       positions: [
-        { x: 38, y: 79 },
-        { x: 22, y: 63 },
+        { x: 76, y: 63 },
+        { x: 25, y: 36 },
       ],
       interaction: {
         family: "TAP_PLACE",
@@ -1897,7 +1897,7 @@ export const RATATOUILLE_PIZZA_REFERENCE: ReferencePizza = {
     {
       ingredientId: "oregano",
       positions: [
-        { x: 25, y: 36 },
+        { x: 58, y: 79 },
       ],
       interaction: {
         family: "TAP_PLACE",
@@ -1913,7 +1913,7 @@ export const RATATOUILLE_PIZZA_REFERENCE: ReferencePizza = {
 /**
  * TQ-1D: Reference Truth for `aussie`, the first recipe made without a sauce (`sauce: null`, so
  * Scoring 2.0 selects the NO_SAUCE weight profile). Pieces (mozzarella 2, bacon 2, egg 1, onion 2 =
- * 7) take the RT-01 8-piece ring consecutively in `requiredIngredients` order. Slot assignment is
+ * 7) take the RT-01 8-piece ring interleaved per ingredient (Scoring 3.0 finding 1 (a)) in `requiredIngredients` order. Slot assignment is
  * GAMEPLAY / REFERENCE CALIBRATION, not source authority. The single egg keeps the 14 / 30
  * tolerance every other single-egg group uses.
  */
@@ -1925,7 +1925,7 @@ export const AUSSIE_REFERENCE: ReferencePizza = {
       ingredientId: "mozzarella",
       positions: [
         { x: 50, y: 24 },
-        { x: 73, y: 36 },
+        { x: 38, y: 79 },
       ],
       interaction: {
         family: "TAP_PLACE",
@@ -1938,8 +1938,8 @@ export const AUSSIE_REFERENCE: ReferencePizza = {
     {
       ingredientId: "bacon",
       positions: [
-        { x: 76, y: 63 },
-        { x: 58, y: 79 },
+        { x: 73, y: 36 },
+        { x: 22, y: 63 },
       ],
       interaction: {
         family: "TAP_PLACE",
@@ -1951,7 +1951,7 @@ export const AUSSIE_REFERENCE: ReferencePizza = {
     },
     {
       ingredientId: "egg",
-      positions: [{ x: 38, y: 79 }],
+      positions: [{ x: 76, y: 63 }],
       interaction: {
         family: "TAP_PLACE",
         primaryInput: "DRAG_FROM_TRAY",
@@ -1963,7 +1963,7 @@ export const AUSSIE_REFERENCE: ReferencePizza = {
     {
       ingredientId: "onion",
       positions: [
-        { x: 22, y: 63 },
+        { x: 58, y: 79 },
         { x: 25, y: 36 },
       ],
       interaction: {
@@ -1979,7 +1979,7 @@ export const AUSSIE_REFERENCE: ReferencePizza = {
 
 /**
  * Expansion Slice 3: Reference Truth for `pesto-trapanese`. Pieces (fresh-tomato 2, garlic 2,
- * almond 3 = 7 non-sauce) take the RT-01 8-piece ring consecutively in `requiredIngredients`
+ * almond 3 = 7 non-sauce) take the RT-01 8-piece ring interleaved per ingredient (Scoring 3.0 finding 1 (a)) in `requiredIngredients`
  * order (the `PESTO_POLLO_REFERENCE` precedent). Slot assignment is GAMEPLAY / REFERENCE
  * CALIBRATION, not source authority.
  */
@@ -1991,7 +1991,7 @@ export const PESTO_TRAPANESE_REFERENCE: ReferencePizza = {
       ingredientId: "fresh-tomato",
       positions: [
         { x: 50, y: 24 },
-        { x: 73, y: 36 },
+        { x: 38, y: 79 },
       ],
       interaction: {
         family: "TAP_PLACE",
@@ -2004,8 +2004,8 @@ export const PESTO_TRAPANESE_REFERENCE: ReferencePizza = {
     {
       ingredientId: "garlic",
       positions: [
-        { x: 76, y: 63 },
-        { x: 58, y: 79 },
+        { x: 73, y: 36 },
+        { x: 22, y: 63 },
       ],
       interaction: {
         family: "TAP_PLACE",
@@ -2018,9 +2018,9 @@ export const PESTO_TRAPANESE_REFERENCE: ReferencePizza = {
     {
       ingredientId: "almond",
       positions: [
-        { x: 38, y: 79 },
-        { x: 22, y: 63 },
+        { x: 76, y: 63 },
         { x: 25, y: 36 },
+        { x: 58, y: 79 },
       ],
       interaction: {
         family: "TAP_PLACE",
@@ -2034,7 +2034,7 @@ export const PESTO_TRAPANESE_REFERENCE: ReferencePizza = {
 };
 
 /**
- * Expansion Batch 1: Reference Truth for `baba-ganoush-pizza`. Pieces take the RT-01 8-piece ring consecutively in
+ * Expansion Batch 1: Reference Truth for `baba-ganoush-pizza`. Pieces take the RT-01 8-piece ring interleaved per ingredient (Scoring 3.0 finding 1 (a)) in
  * `requiredIngredients` order (slot assignment is GAMEPLAY / REFERENCE CALIBRATION).
  */
 export const BABA_GANOUSH_PIZZA_REFERENCE: ReferencePizza = {
@@ -2045,7 +2045,7 @@ export const BABA_GANOUSH_PIZZA_REFERENCE: ReferencePizza = {
       ingredientId: "eggplant",
       positions: [
         { x: 50, y: 24 },
-        { x: 73, y: 36 },
+        { x: 38, y: 79 },
       ],
       interaction: {
         family: "TAP_PLACE",
@@ -2058,8 +2058,8 @@ export const BABA_GANOUSH_PIZZA_REFERENCE: ReferencePizza = {
     {
       ingredientId: "parsley",
       positions: [
-        { x: 76, y: 63 },
-        { x: 58, y: 79 },
+        { x: 73, y: 36 },
+        { x: 22, y: 63 },
       ],
       interaction: {
         family: "TAP_PLACE",
@@ -2072,9 +2072,9 @@ export const BABA_GANOUSH_PIZZA_REFERENCE: ReferencePizza = {
     {
       ingredientId: "pine-nuts",
       positions: [
-        { x: 38, y: 79 },
-        { x: 22, y: 63 },
+        { x: 76, y: 63 },
         { x: 25, y: 36 },
+        { x: 58, y: 79 },
       ],
       interaction: {
         family: "TAP_PLACE",
@@ -2088,7 +2088,7 @@ export const BABA_GANOUSH_PIZZA_REFERENCE: ReferencePizza = {
 };
 
 /**
- * Expansion Batch 1: Reference Truth for `prosciutto-funghi`. Pieces take the RT-01 8-piece ring consecutively in
+ * Expansion Batch 1: Reference Truth for `prosciutto-funghi`. Pieces take the RT-01 8-piece ring interleaved per ingredient (Scoring 3.0 finding 1 (a)) in
  * `requiredIngredients` order (slot assignment is GAMEPLAY / REFERENCE CALIBRATION).
  */
 export const PROSCIUTTO_FUNGHI_REFERENCE: ReferencePizza = {
@@ -2099,7 +2099,7 @@ export const PROSCIUTTO_FUNGHI_REFERENCE: ReferencePizza = {
       ingredientId: "mozzarella",
       positions: [
         { x: 50, y: 24 },
-        { x: 73, y: 36 },
+        { x: 38, y: 79 },
       ],
       interaction: {
         family: "TAP_PLACE",
@@ -2112,8 +2112,8 @@ export const PROSCIUTTO_FUNGHI_REFERENCE: ReferencePizza = {
     {
       ingredientId: "mushroom",
       positions: [
-        { x: 76, y: 63 },
-        { x: 58, y: 79 },
+        { x: 73, y: 36 },
+        { x: 22, y: 63 },
       ],
       interaction: {
         family: "TAP_PLACE",
@@ -2126,9 +2126,9 @@ export const PROSCIUTTO_FUNGHI_REFERENCE: ReferencePizza = {
     {
       ingredientId: "prosciutto-crudo",
       positions: [
-        { x: 38, y: 79 },
-        { x: 22, y: 63 },
+        { x: 76, y: 63 },
         { x: 25, y: 36 },
+        { x: 58, y: 79 },
       ],
       interaction: {
         family: "TAP_PLACE",
@@ -2142,7 +2142,7 @@ export const PROSCIUTTO_FUNGHI_REFERENCE: ReferencePizza = {
 };
 
 /**
- * Expansion Batch 1: Reference Truth for `veggie-supreme-pizza`. Pieces take the RT-01 8-piece ring consecutively in
+ * Expansion Batch 1: Reference Truth for `veggie-supreme-pizza`. Pieces take the RT-01 8-piece ring interleaved per ingredient (Scoring 3.0 finding 1 (a)) in
  * `requiredIngredients` order (slot assignment is GAMEPLAY / REFERENCE CALIBRATION).
  */
 export const VEGGIE_SUPREME_PIZZA_REFERENCE: ReferencePizza = {
@@ -2153,7 +2153,7 @@ export const VEGGIE_SUPREME_PIZZA_REFERENCE: ReferencePizza = {
       ingredientId: "mozzarella",
       positions: [
         { x: 50, y: 24 },
-        { x: 73, y: 36 },
+        { x: 50, y: 52 },
       ],
       interaction: {
         family: "TAP_PLACE",
@@ -2166,7 +2166,7 @@ export const VEGGIE_SUPREME_PIZZA_REFERENCE: ReferencePizza = {
     {
       ingredientId: "black-olive",
       positions: [
-        { x: 76, y: 63 },
+        { x: 73, y: 36 },
       ],
       interaction: {
         family: "TAP_PLACE",
@@ -2179,7 +2179,7 @@ export const VEGGIE_SUPREME_PIZZA_REFERENCE: ReferencePizza = {
     {
       ingredientId: "fresh-tomato",
       positions: [
-        { x: 58, y: 79 },
+        { x: 76, y: 63 },
       ],
       interaction: {
         family: "TAP_PLACE",
@@ -2192,7 +2192,7 @@ export const VEGGIE_SUPREME_PIZZA_REFERENCE: ReferencePizza = {
     {
       ingredientId: "mushroom",
       positions: [
-        { x: 38, y: 79 },
+        { x: 58, y: 79 },
       ],
       interaction: {
         family: "TAP_PLACE",
@@ -2205,7 +2205,7 @@ export const VEGGIE_SUPREME_PIZZA_REFERENCE: ReferencePizza = {
     {
       ingredientId: "onion",
       positions: [
-        { x: 22, y: 63 },
+        { x: 38, y: 79 },
       ],
       interaction: {
         family: "TAP_PLACE",
@@ -2218,8 +2218,8 @@ export const VEGGIE_SUPREME_PIZZA_REFERENCE: ReferencePizza = {
     {
       ingredientId: "green-pepper",
       positions: [
+        { x: 22, y: 63 },
         { x: 25, y: 36 },
-        { x: 50, y: 52 },
       ],
       interaction: {
         family: "TAP_PLACE",
@@ -2233,7 +2233,7 @@ export const VEGGIE_SUPREME_PIZZA_REFERENCE: ReferencePizza = {
 };
 
 /**
- * Expansion Batch 2: Reference Truth for `vegan-cashew-cheese-pizza`. Pieces take the RT-01 8-piece ring consecutively in
+ * Expansion Batch 2: Reference Truth for `vegan-cashew-cheese-pizza`. Pieces take the RT-01 8-piece ring interleaved per ingredient (Scoring 3.0 finding 1 (a)) in
  * `requiredIngredients` order (slot assignment is GAMEPLAY / REFERENCE CALIBRATION).
  */
 export const VEGAN_CASHEW_CHEESE_PIZZA_REFERENCE: ReferencePizza = {
@@ -2244,7 +2244,7 @@ export const VEGAN_CASHEW_CHEESE_PIZZA_REFERENCE: ReferencePizza = {
       ingredientId: "cashew-cheese",
       positions: [
         { x: 50, y: 24 },
-        { x: 73, y: 36 },
+        { x: 38, y: 79 },
       ],
       interaction: {
         family: "TAP_PLACE",
@@ -2257,8 +2257,8 @@ export const VEGAN_CASHEW_CHEESE_PIZZA_REFERENCE: ReferencePizza = {
     {
       ingredientId: "bell-pepper",
       positions: [
-        { x: 76, y: 63 },
-        { x: 58, y: 79 },
+        { x: 73, y: 36 },
+        { x: 22, y: 63 },
       ],
       interaction: {
         family: "TAP_PLACE",
@@ -2271,8 +2271,8 @@ export const VEGAN_CASHEW_CHEESE_PIZZA_REFERENCE: ReferencePizza = {
     {
       ingredientId: "zucchini",
       positions: [
-        { x: 38, y: 79 },
-        { x: 22, y: 63 },
+        { x: 76, y: 63 },
+        { x: 58, y: 79 },
       ],
       interaction: {
         family: "TAP_PLACE",
@@ -2286,7 +2286,7 @@ export const VEGAN_CASHEW_CHEESE_PIZZA_REFERENCE: ReferencePizza = {
 };
 
 /**
- * Expansion Batch 2: Reference Truth for `calabresa-argentina`. Pieces take the RT-01 8-piece ring consecutively in
+ * Expansion Batch 2: Reference Truth for `calabresa-argentina`. Pieces take the RT-01 8-piece ring interleaved per ingredient (Scoring 3.0 finding 1 (a)) in
  * `requiredIngredients` order (slot assignment is GAMEPLAY / REFERENCE CALIBRATION).
  */
 export const CALABRESA_ARGENTINA_REFERENCE: ReferencePizza = {
@@ -2297,7 +2297,7 @@ export const CALABRESA_ARGENTINA_REFERENCE: ReferencePizza = {
       ingredientId: "mozzarella",
       positions: [
         { x: 50, y: 24 },
-        { x: 73, y: 36 },
+        { x: 38, y: 79 },
       ],
       interaction: {
         family: "TAP_PLACE",
@@ -2310,9 +2310,9 @@ export const CALABRESA_ARGENTINA_REFERENCE: ReferencePizza = {
     {
       ingredientId: "salami",
       positions: [
-        { x: 76, y: 63 },
-        { x: 58, y: 79 },
-        { x: 38, y: 79 },
+        { x: 73, y: 36 },
+        { x: 22, y: 63 },
+        { x: 25, y: 36 },
       ],
       interaction: {
         family: "TAP_PLACE",
@@ -2325,7 +2325,7 @@ export const CALABRESA_ARGENTINA_REFERENCE: ReferencePizza = {
     {
       ingredientId: "black-olive",
       positions: [
-        { x: 22, y: 63 },
+        { x: 76, y: 63 },
       ],
       interaction: {
         family: "TAP_PLACE",
@@ -2338,7 +2338,7 @@ export const CALABRESA_ARGENTINA_REFERENCE: ReferencePizza = {
     {
       ingredientId: "oregano",
       positions: [
-        { x: 25, y: 36 },
+        { x: 58, y: 79 },
       ],
       interaction: {
         family: "TAP_PLACE",
@@ -2352,7 +2352,7 @@ export const CALABRESA_ARGENTINA_REFERENCE: ReferencePizza = {
 };
 
 /**
- * Expansion Batch 2: Reference Truth for `jamon-serrano-pizza`. Pieces take the RT-01 8-piece ring consecutively in
+ * Expansion Batch 2: Reference Truth for `jamon-serrano-pizza`. Pieces take the RT-01 8-piece ring interleaved per ingredient (Scoring 3.0 finding 1 (a)) in
  * `requiredIngredients` order (slot assignment is GAMEPLAY / REFERENCE CALIBRATION).
  */
 export const JAMON_SERRANO_PIZZA_REFERENCE: ReferencePizza = {
@@ -2363,7 +2363,7 @@ export const JAMON_SERRANO_PIZZA_REFERENCE: ReferencePizza = {
       ingredientId: "mozzarella",
       positions: [
         { x: 50, y: 24 },
-        { x: 73, y: 36 },
+        { x: 38, y: 79 },
       ],
       interaction: {
         family: "TAP_PLACE",
@@ -2376,9 +2376,9 @@ export const JAMON_SERRANO_PIZZA_REFERENCE: ReferencePizza = {
     {
       ingredientId: "prosciutto-crudo",
       positions: [
-        { x: 76, y: 63 },
+        { x: 73, y: 36 },
+        { x: 22, y: 63 },
         { x: 58, y: 79 },
-        { x: 38, y: 79 },
       ],
       interaction: {
         family: "TAP_PLACE",
@@ -2391,7 +2391,7 @@ export const JAMON_SERRANO_PIZZA_REFERENCE: ReferencePizza = {
     {
       ingredientId: "arugula",
       positions: [
-        { x: 22, y: 63 },
+        { x: 76, y: 63 },
         { x: 25, y: 36 },
       ],
       interaction: {
@@ -2406,7 +2406,7 @@ export const JAMON_SERRANO_PIZZA_REFERENCE: ReferencePizza = {
 };
 
 /**
- * Pinsa Romana (#577 P3-b-1): Reference Truth. Same 7 non-sauce pieces as `jamon-serrano-pizza` (mozzarella 2 / prosciutto-crudo 3 / arugula 2), consecutively on the RT-01
+ * Pinsa Romana (#577 P3-b-1): Reference Truth. Same 7 non-sauce pieces as `jamon-serrano-pizza` (mozzarella 2 / prosciutto-crudo 3 / arugula 2), interleaved per ingredient (Scoring 3.0 finding 1 (a)) on the RT-01
  * 8-piece ring in `requiredIngredients` order. The arugula is the POST_BAKE group (placed in FINISH); its slots are GAMEPLAY / REFERENCE CALIBRATION (R4: tuned in the
  * real-device Human Verification before publishing), not source authority.
  */
@@ -2418,7 +2418,7 @@ export const PINSA_ROMANA_REFERENCE: ReferencePizza = {
       ingredientId: "mozzarella",
       positions: [
         { x: 50, y: 24 },
-        { x: 73, y: 36 },
+        { x: 38, y: 79 },
       ],
       interaction: {
         family: "TAP_PLACE",
@@ -2431,9 +2431,9 @@ export const PINSA_ROMANA_REFERENCE: ReferencePizza = {
     {
       ingredientId: "prosciutto-crudo",
       positions: [
-        { x: 76, y: 63 },
+        { x: 73, y: 36 },
+        { x: 22, y: 63 },
         { x: 58, y: 79 },
-        { x: 38, y: 79 },
       ],
       interaction: {
         family: "TAP_PLACE",
@@ -2446,7 +2446,7 @@ export const PINSA_ROMANA_REFERENCE: ReferencePizza = {
     {
       ingredientId: "arugula",
       positions: [
-        { x: 22, y: 63 },
+        { x: 76, y: 63 },
         { x: 25, y: 36 },
       ],
       interaction: {
@@ -2462,7 +2462,7 @@ export const PINSA_ROMANA_REFERENCE: ReferencePizza = {
 
 
 /**
- * Expansion Batch 2: Reference Truth for `rucola-e-grana`. Pieces take the RT-01 8-piece ring consecutively in
+ * Expansion Batch 2: Reference Truth for `rucola-e-grana`. Pieces take the RT-01 8-piece ring interleaved per ingredient (Scoring 3.0 finding 1 (a)) in
  * `requiredIngredients` order (slot assignment is GAMEPLAY / REFERENCE CALIBRATION).
  */
 export const RUCOLA_E_GRANA_REFERENCE: ReferencePizza = {
@@ -2473,8 +2473,8 @@ export const RUCOLA_E_GRANA_REFERENCE: ReferencePizza = {
       ingredientId: "prosciutto-crudo",
       positions: [
         { x: 50, y: 24 },
-        { x: 73, y: 36 },
-        { x: 76, y: 63 },
+        { x: 38, y: 79 },
+        { x: 58, y: 79 },
       ],
       interaction: {
         family: "TAP_PLACE",
@@ -2487,8 +2487,8 @@ export const RUCOLA_E_GRANA_REFERENCE: ReferencePizza = {
     {
       ingredientId: "arugula",
       positions: [
-        { x: 58, y: 79 },
-        { x: 38, y: 79 },
+        { x: 73, y: 36 },
+        { x: 22, y: 63 },
       ],
       interaction: {
         family: "TAP_PLACE",
@@ -2501,7 +2501,7 @@ export const RUCOLA_E_GRANA_REFERENCE: ReferencePizza = {
     {
       ingredientId: "grana-padano",
       positions: [
-        { x: 22, y: 63 },
+        { x: 76, y: 63 },
         { x: 25, y: 36 },
       ],
       interaction: {
@@ -2516,7 +2516,7 @@ export const RUCOLA_E_GRANA_REFERENCE: ReferencePizza = {
 };
 
 /**
- * Expansion Batch 2: Reference Truth for `pesto-salmone`. Pieces take the RT-01 8-piece ring consecutively in
+ * Expansion Batch 2: Reference Truth for `pesto-salmone`. Pieces take the RT-01 8-piece ring interleaved per ingredient (Scoring 3.0 finding 1 (a)) in
  * `requiredIngredients` order (slot assignment is GAMEPLAY / REFERENCE CALIBRATION).
  */
 export const PESTO_SALMONE_REFERENCE: ReferencePizza = {
@@ -2527,8 +2527,8 @@ export const PESTO_SALMONE_REFERENCE: ReferencePizza = {
       ingredientId: "salmon",
       positions: [
         { x: 50, y: 24 },
-        { x: 73, y: 36 },
-        { x: 76, y: 63 },
+        { x: 38, y: 79 },
+        { x: 58, y: 79 },
       ],
       interaction: {
         family: "TAP_PLACE",
@@ -2541,8 +2541,8 @@ export const PESTO_SALMONE_REFERENCE: ReferencePizza = {
     {
       ingredientId: "cream-cheese",
       positions: [
-        { x: 58, y: 79 },
-        { x: 38, y: 79 },
+        { x: 73, y: 36 },
+        { x: 22, y: 63 },
       ],
       interaction: {
         family: "TAP_PLACE",
@@ -2555,7 +2555,7 @@ export const PESTO_SALMONE_REFERENCE: ReferencePizza = {
     {
       ingredientId: "lemon",
       positions: [
-        { x: 22, y: 63 },
+        { x: 76, y: 63 },
         { x: 25, y: 36 },
       ],
       interaction: {
@@ -2571,7 +2571,7 @@ export const PESTO_SALMONE_REFERENCE: ReferencePizza = {
 
 /**
  * Expansion Batch 3: Reference Truth for `bacalhau` (NO_SAUCE: `sauce: null`, the `aussie` shape). Pieces (mozzarella 2 onion 2 black-olive 1 salt-cod 2 = 7) take
- * the RT-01 8-piece ring consecutively in `requiredIngredients` order. Slot assignment is GAMEPLAY / REFERENCE CALIBRATION,
+ * the RT-01 8-piece ring interleaved per ingredient (Scoring 3.0 finding 1 (a)) in `requiredIngredients` order. Slot assignment is GAMEPLAY / REFERENCE CALIBRATION,
  * not source authority.
  */
 export const BACALHAU_REFERENCE: ReferencePizza = {
@@ -2582,7 +2582,7 @@ export const BACALHAU_REFERENCE: ReferencePizza = {
       ingredientId: "mozzarella",
       positions: [
         { x: 50, y: 24 },
-        { x: 73, y: 36 },
+        { x: 38, y: 79 },
       ],
       interaction: {
         family: "TAP_PLACE",
@@ -2595,8 +2595,8 @@ export const BACALHAU_REFERENCE: ReferencePizza = {
     {
       ingredientId: "onion",
       positions: [
-        { x: 76, y: 63 },
-        { x: 58, y: 79 },
+        { x: 73, y: 36 },
+        { x: 22, y: 63 },
       ],
       interaction: {
         family: "TAP_PLACE",
@@ -2608,7 +2608,7 @@ export const BACALHAU_REFERENCE: ReferencePizza = {
     },
     {
       ingredientId: "black-olive",
-      positions: [{ x: 38, y: 79 }],
+      positions: [{ x: 76, y: 63 }],
       interaction: {
         family: "TAP_PLACE",
         primaryInput: "DRAG_FROM_TRAY",
@@ -2620,7 +2620,7 @@ export const BACALHAU_REFERENCE: ReferencePizza = {
     {
       ingredientId: "salt-cod",
       positions: [
-        { x: 22, y: 63 },
+        { x: 58, y: 79 },
         { x: 25, y: 36 },
       ],
       interaction: {
@@ -2636,7 +2636,7 @@ export const BACALHAU_REFERENCE: ReferencePizza = {
 
 /**
  * Expansion Batch 3: Reference Truth for `full-english-pizza` (NO_SAUCE: `sauce: null`, the `aussie` shape). Pieces (mozzarella 2 bacon 1 egg 1 sausage 2 baked-beans 2 = 8) take
- * the RT-01 8-piece ring consecutively in `requiredIngredients` order. Slot assignment is GAMEPLAY / REFERENCE CALIBRATION,
+ * the RT-01 8-piece ring interleaved per ingredient (Scoring 3.0 finding 1 (a)) in `requiredIngredients` order. Slot assignment is GAMEPLAY / REFERENCE CALIBRATION,
  * not source authority.
  */
 export const FULL_ENGLISH_PIZZA_REFERENCE: ReferencePizza = {
@@ -2647,7 +2647,7 @@ export const FULL_ENGLISH_PIZZA_REFERENCE: ReferencePizza = {
       ingredientId: "mozzarella",
       positions: [
         { x: 50, y: 24 },
-        { x: 73, y: 36 },
+        { x: 22, y: 63 },
       ],
       interaction: {
         family: "TAP_PLACE",
@@ -2659,7 +2659,7 @@ export const FULL_ENGLISH_PIZZA_REFERENCE: ReferencePizza = {
     },
     {
       ingredientId: "bacon",
-      positions: [{ x: 76, y: 63 }],
+      positions: [{ x: 73, y: 36 }],
       interaction: {
         family: "TAP_PLACE",
         primaryInput: "DRAG_FROM_TRAY",
@@ -2670,7 +2670,7 @@ export const FULL_ENGLISH_PIZZA_REFERENCE: ReferencePizza = {
     },
     {
       ingredientId: "egg",
-      positions: [{ x: 58, y: 79 }],
+      positions: [{ x: 76, y: 63 }],
       interaction: {
         family: "TAP_PLACE",
         primaryInput: "DRAG_FROM_TRAY",
@@ -2682,8 +2682,8 @@ export const FULL_ENGLISH_PIZZA_REFERENCE: ReferencePizza = {
     {
       ingredientId: "sausage",
       positions: [
-        { x: 38, y: 79 },
-        { x: 22, y: 63 },
+        { x: 58, y: 79 },
+        { x: 25, y: 36 },
       ],
       interaction: {
         family: "TAP_PLACE",
@@ -2696,7 +2696,7 @@ export const FULL_ENGLISH_PIZZA_REFERENCE: ReferencePizza = {
     {
       ingredientId: "baked-beans",
       positions: [
-        { x: 25, y: 36 },
+        { x: 38, y: 79 },
         { x: 50, y: 52 },
       ],
       interaction: {
@@ -2712,7 +2712,7 @@ export const FULL_ENGLISH_PIZZA_REFERENCE: ReferencePizza = {
 
 /**
  * Expansion Batch 3: Reference Truth for `palmito-pizza` (NO_SAUCE: `sauce: null`, the `aussie` shape). Pieces (mozzarella 2 black-olive 2 palm-heart 3 = 7) take
- * the RT-01 8-piece ring consecutively in `requiredIngredients` order. Slot assignment is GAMEPLAY / REFERENCE CALIBRATION,
+ * the RT-01 8-piece ring interleaved per ingredient (Scoring 3.0 finding 1 (a)) in `requiredIngredients` order. Slot assignment is GAMEPLAY / REFERENCE CALIBRATION,
  * not source authority.
  */
 export const PALMITO_PIZZA_REFERENCE: ReferencePizza = {
@@ -2723,7 +2723,7 @@ export const PALMITO_PIZZA_REFERENCE: ReferencePizza = {
       ingredientId: "mozzarella",
       positions: [
         { x: 50, y: 24 },
-        { x: 73, y: 36 },
+        { x: 38, y: 79 },
       ],
       interaction: {
         family: "TAP_PLACE",
@@ -2736,8 +2736,8 @@ export const PALMITO_PIZZA_REFERENCE: ReferencePizza = {
     {
       ingredientId: "black-olive",
       positions: [
-        { x: 76, y: 63 },
-        { x: 58, y: 79 },
+        { x: 73, y: 36 },
+        { x: 22, y: 63 },
       ],
       interaction: {
         family: "TAP_PLACE",
@@ -2750,9 +2750,9 @@ export const PALMITO_PIZZA_REFERENCE: ReferencePizza = {
     {
       ingredientId: "palm-heart",
       positions: [
-        { x: 38, y: 79 },
-        { x: 22, y: 63 },
+        { x: 76, y: 63 },
         { x: 25, y: 36 },
+        { x: 58, y: 79 },
       ],
       interaction: {
         family: "TAP_PLACE",
@@ -2767,7 +2767,7 @@ export const PALMITO_PIZZA_REFERENCE: ReferencePizza = {
 
 /**
  * Expansion Batch 3: Reference Truth for `polish-kielbasa` (NO_SAUCE: `sauce: null`, the `aussie` shape). Pieces (mozzarella 2 sausage 2 onion 1 sauerkraut 2 = 7) take
- * the RT-01 8-piece ring consecutively in `requiredIngredients` order. Slot assignment is GAMEPLAY / REFERENCE CALIBRATION,
+ * the RT-01 8-piece ring interleaved per ingredient (Scoring 3.0 finding 1 (a)) in `requiredIngredients` order. Slot assignment is GAMEPLAY / REFERENCE CALIBRATION,
  * not source authority.
  */
 export const POLISH_KIELBASA_REFERENCE: ReferencePizza = {
@@ -2778,7 +2778,7 @@ export const POLISH_KIELBASA_REFERENCE: ReferencePizza = {
       ingredientId: "mozzarella",
       positions: [
         { x: 50, y: 24 },
-        { x: 73, y: 36 },
+        { x: 38, y: 79 },
       ],
       interaction: {
         family: "TAP_PLACE",
@@ -2791,8 +2791,8 @@ export const POLISH_KIELBASA_REFERENCE: ReferencePizza = {
     {
       ingredientId: "sausage",
       positions: [
-        { x: 76, y: 63 },
-        { x: 58, y: 79 },
+        { x: 73, y: 36 },
+        { x: 22, y: 63 },
       ],
       interaction: {
         family: "TAP_PLACE",
@@ -2804,7 +2804,7 @@ export const POLISH_KIELBASA_REFERENCE: ReferencePizza = {
     },
     {
       ingredientId: "onion",
-      positions: [{ x: 38, y: 79 }],
+      positions: [{ x: 76, y: 63 }],
       interaction: {
         family: "TAP_PLACE",
         primaryInput: "DRAG_FROM_TRAY",
@@ -2816,7 +2816,7 @@ export const POLISH_KIELBASA_REFERENCE: ReferencePizza = {
     {
       ingredientId: "sauerkraut",
       positions: [
-        { x: 22, y: 63 },
+        { x: 58, y: 79 },
         { x: 25, y: 36 },
       ],
       interaction: {
@@ -2832,7 +2832,7 @@ export const POLISH_KIELBASA_REFERENCE: ReferencePizza = {
 
 /**
  * Expansion Batch 3: Reference Truth for `porchetta-pizza` (NO_SAUCE: `sauce: null`, the `aussie` shape). Pieces (mozzarella 2 pork 3 rosemary 2 = 7) take
- * the RT-01 8-piece ring consecutively in `requiredIngredients` order. Slot assignment is GAMEPLAY / REFERENCE CALIBRATION,
+ * the RT-01 8-piece ring interleaved per ingredient (Scoring 3.0 finding 1 (a)) in `requiredIngredients` order. Slot assignment is GAMEPLAY / REFERENCE CALIBRATION,
  * not source authority.
  */
 export const PORCHETTA_PIZZA_REFERENCE: ReferencePizza = {
@@ -2843,7 +2843,7 @@ export const PORCHETTA_PIZZA_REFERENCE: ReferencePizza = {
       ingredientId: "mozzarella",
       positions: [
         { x: 50, y: 24 },
-        { x: 73, y: 36 },
+        { x: 38, y: 79 },
       ],
       interaction: {
         family: "TAP_PLACE",
@@ -2856,9 +2856,9 @@ export const PORCHETTA_PIZZA_REFERENCE: ReferencePizza = {
     {
       ingredientId: "pork",
       positions: [
-        { x: 76, y: 63 },
+        { x: 73, y: 36 },
+        { x: 22, y: 63 },
         { x: 58, y: 79 },
-        { x: 38, y: 79 },
       ],
       interaction: {
         family: "TAP_PLACE",
@@ -2871,7 +2871,7 @@ export const PORCHETTA_PIZZA_REFERENCE: ReferencePizza = {
     {
       ingredientId: "rosemary",
       positions: [
-        { x: 22, y: 63 },
+        { x: 76, y: 63 },
         { x: 25, y: 36 },
       ],
       interaction: {
@@ -2887,7 +2887,7 @@ export const PORCHETTA_PIZZA_REFERENCE: ReferencePizza = {
 
 /**
  * Expansion Batch 3: Reference Truth for `salsiccia-e-friarielli` (NO_SAUCE: `sauce: null`, the `aussie` shape). Pieces (mozzarella 2 sausage 3 friarielli 2 = 7) take
- * the RT-01 8-piece ring consecutively in `requiredIngredients` order. Slot assignment is GAMEPLAY / REFERENCE CALIBRATION,
+ * the RT-01 8-piece ring interleaved per ingredient (Scoring 3.0 finding 1 (a)) in `requiredIngredients` order. Slot assignment is GAMEPLAY / REFERENCE CALIBRATION,
  * not source authority.
  */
 export const SALSICCIA_E_FRIARIELLI_REFERENCE: ReferencePizza = {
@@ -2898,7 +2898,7 @@ export const SALSICCIA_E_FRIARIELLI_REFERENCE: ReferencePizza = {
       ingredientId: "mozzarella",
       positions: [
         { x: 50, y: 24 },
-        { x: 73, y: 36 },
+        { x: 38, y: 79 },
       ],
       interaction: {
         family: "TAP_PLACE",
@@ -2911,9 +2911,9 @@ export const SALSICCIA_E_FRIARIELLI_REFERENCE: ReferencePizza = {
     {
       ingredientId: "sausage",
       positions: [
-        { x: 76, y: 63 },
+        { x: 73, y: 36 },
+        { x: 22, y: 63 },
         { x: 58, y: 79 },
-        { x: 38, y: 79 },
       ],
       interaction: {
         family: "TAP_PLACE",
@@ -2926,7 +2926,7 @@ export const SALSICCIA_E_FRIARIELLI_REFERENCE: ReferencePizza = {
     {
       ingredientId: "friarielli",
       positions: [
-        { x: 22, y: 63 },
+        { x: 76, y: 63 },
         { x: 25, y: 36 },
       ],
       interaction: {
@@ -2942,7 +2942,7 @@ export const SALSICCIA_E_FRIARIELLI_REFERENCE: ReferencePizza = {
 
 /**
  * Expansion Batch 4: Reference Truth for `brazilian-catupiry-corn-pizza` (NO_SAUCE: `sauce: null`, the `aussie` shape). Pieces (mozzarella 2 / catupiry 3 / corn 2 = 7) take
- * the RT-01 8-piece ring consecutively in `requiredIngredients` order. Slot assignment is GAMEPLAY / REFERENCE CALIBRATION,
+ * the RT-01 8-piece ring interleaved per ingredient (Scoring 3.0 finding 1 (a)) in `requiredIngredients` order. Slot assignment is GAMEPLAY / REFERENCE CALIBRATION,
  * not source authority.
  */
 export const BRAZILIAN_CATUPIRY_CORN_PIZZA_REFERENCE: ReferencePizza = {
@@ -2953,7 +2953,7 @@ export const BRAZILIAN_CATUPIRY_CORN_PIZZA_REFERENCE: ReferencePizza = {
       ingredientId: "mozzarella",
       positions: [
         { x: 50, y: 24 },
-        { x: 73, y: 36 },
+        { x: 38, y: 79 },
       ],
       interaction: {
         family: "TAP_PLACE",
@@ -2966,9 +2966,9 @@ export const BRAZILIAN_CATUPIRY_CORN_PIZZA_REFERENCE: ReferencePizza = {
     {
       ingredientId: "catupiry",
       positions: [
-        { x: 76, y: 63 },
+        { x: 73, y: 36 },
+        { x: 22, y: 63 },
         { x: 58, y: 79 },
-        { x: 38, y: 79 },
       ],
       interaction: {
         family: "TAP_PLACE",
@@ -2981,7 +2981,7 @@ export const BRAZILIAN_CATUPIRY_CORN_PIZZA_REFERENCE: ReferencePizza = {
     {
       ingredientId: "corn",
       positions: [
-        { x: 22, y: 63 },
+        { x: 76, y: 63 },
         { x: 25, y: 36 },
       ],
       interaction: {
@@ -2997,7 +2997,7 @@ export const BRAZILIAN_CATUPIRY_CORN_PIZZA_REFERENCE: ReferencePizza = {
 
 /**
  * Expansion Batch 4: Reference Truth for `jalapeno-popper-pizza` (NO_SAUCE: `sauce: null`, the `aussie` shape). Pieces (mozzarella 2 / cream-cheese 1 / bacon 2 / jalapeno 2 = 7) take
- * the RT-01 8-piece ring consecutively in `requiredIngredients` order. Slot assignment is GAMEPLAY / REFERENCE CALIBRATION,
+ * the RT-01 8-piece ring interleaved per ingredient (Scoring 3.0 finding 1 (a)) in `requiredIngredients` order. Slot assignment is GAMEPLAY / REFERENCE CALIBRATION,
  * not source authority.
  */
 export const JALAPENO_POPPER_PIZZA_REFERENCE: ReferencePizza = {
@@ -3008,7 +3008,7 @@ export const JALAPENO_POPPER_PIZZA_REFERENCE: ReferencePizza = {
       ingredientId: "mozzarella",
       positions: [
         { x: 50, y: 24 },
-        { x: 73, y: 36 },
+        { x: 38, y: 79 },
       ],
       interaction: {
         family: "TAP_PLACE",
@@ -3020,7 +3020,7 @@ export const JALAPENO_POPPER_PIZZA_REFERENCE: ReferencePizza = {
     },
     {
       ingredientId: "cream-cheese",
-      positions: [{ x: 76, y: 63 }],
+      positions: [{ x: 73, y: 36 }],
       interaction: {
         family: "TAP_PLACE",
         primaryInput: "DRAG_FROM_TRAY",
@@ -3032,8 +3032,8 @@ export const JALAPENO_POPPER_PIZZA_REFERENCE: ReferencePizza = {
     {
       ingredientId: "bacon",
       positions: [
-        { x: 58, y: 79 },
-        { x: 38, y: 79 },
+        { x: 76, y: 63 },
+        { x: 25, y: 36 },
       ],
       interaction: {
         family: "TAP_PLACE",
@@ -3046,8 +3046,8 @@ export const JALAPENO_POPPER_PIZZA_REFERENCE: ReferencePizza = {
     {
       ingredientId: "jalapeno",
       positions: [
+        { x: 58, y: 79 },
         { x: 22, y: 63 },
-        { x: 25, y: 36 },
       ],
       interaction: {
         family: "TAP_PLACE",
@@ -3062,7 +3062,7 @@ export const JALAPENO_POPPER_PIZZA_REFERENCE: ReferencePizza = {
 
 /**
  * Expansion Batch 4: Reference Truth for `pizza-feta-eliniki` (olive-oil PAINT_TEMPORARY sauce (the olive-oil sauce is not a piece)). Pieces (feta 3 / black-olive 1 / fresh-tomato 2 / oregano 1 = 7) take
- * the RT-01 8-piece ring consecutively in `requiredIngredients` order. Slot assignment is GAMEPLAY / REFERENCE CALIBRATION,
+ * the RT-01 8-piece ring interleaved per ingredient (Scoring 3.0 finding 1 (a)) in `requiredIngredients` order. Slot assignment is GAMEPLAY / REFERENCE CALIBRATION,
  * not source authority.
  */
 export const PIZZA_FETA_ELINIKI_REFERENCE: ReferencePizza = {
@@ -3073,31 +3073,6 @@ export const PIZZA_FETA_ELINIKI_REFERENCE: ReferencePizza = {
       ingredientId: "feta",
       positions: [
         { x: 50, y: 24 },
-        { x: 73, y: 36 },
-        { x: 76, y: 63 },
-      ],
-      interaction: {
-        family: "TAP_PLACE",
-        primaryInput: "DRAG_FROM_TRAY",
-        fallbackInput: "TAP_ON_PIZZA",
-        landingStyle: "HEAVY_SQUASH",
-      },
-      matching: { fullCreditRadius: 8, zeroCreditRadius: 22 },
-    },
-    {
-      ingredientId: "black-olive",
-      positions: [{ x: 58, y: 79 }],
-      interaction: {
-        family: "TAP_PLACE",
-        primaryInput: "DRAG_FROM_TRAY",
-        fallbackInput: "TAP_ON_PIZZA",
-        landingStyle: "HEAVY_SQUASH",
-      },
-      matching: { fullCreditRadius: 8, zeroCreditRadius: 22 },
-    },
-    {
-      ingredientId: "fresh-tomato",
-      positions: [
         { x: 38, y: 79 },
         { x: 22, y: 63 },
       ],
@@ -3110,8 +3085,33 @@ export const PIZZA_FETA_ELINIKI_REFERENCE: ReferencePizza = {
       matching: { fullCreditRadius: 8, zeroCreditRadius: 22 },
     },
     {
+      ingredientId: "black-olive",
+      positions: [{ x: 73, y: 36 }],
+      interaction: {
+        family: "TAP_PLACE",
+        primaryInput: "DRAG_FROM_TRAY",
+        fallbackInput: "TAP_ON_PIZZA",
+        landingStyle: "HEAVY_SQUASH",
+      },
+      matching: { fullCreditRadius: 8, zeroCreditRadius: 22 },
+    },
+    {
+      ingredientId: "fresh-tomato",
+      positions: [
+        { x: 76, y: 63 },
+        { x: 25, y: 36 },
+      ],
+      interaction: {
+        family: "TAP_PLACE",
+        primaryInput: "DRAG_FROM_TRAY",
+        fallbackInput: "TAP_ON_PIZZA",
+        landingStyle: "HEAVY_SQUASH",
+      },
+      matching: { fullCreditRadius: 8, zeroCreditRadius: 22 },
+    },
+    {
       ingredientId: "oregano",
-      positions: [{ x: 25, y: 36 }],
+      positions: [{ x: 58, y: 79 }],
       interaction: {
         family: "TAP_PLACE",
         primaryInput: "DRAG_FROM_TRAY",
@@ -3125,7 +3125,7 @@ export const PIZZA_FETA_ELINIKI_REFERENCE: ReferencePizza = {
 
 /**
  * Expansion Batch 5: Reference Truth for `pizza-bianca-ricotta` (olive-oil PAINT_TEMPORARY sauce (the olive-oil sauce is not a piece)). Pieces (mozzarella 2 / ricotta 3 / rosemary 2 = 7) take
- * the RT-01 8-piece ring consecutively in `requiredIngredients` order. Slot assignment is GAMEPLAY / REFERENCE CALIBRATION,
+ * the RT-01 8-piece ring interleaved per ingredient (Scoring 3.0 finding 1 (a)) in `requiredIngredients` order. Slot assignment is GAMEPLAY / REFERENCE CALIBRATION,
  * not source authority.
  */
 export const PIZZA_BIANCA_RICOTTA_REFERENCE: ReferencePizza = {
@@ -3136,7 +3136,7 @@ export const PIZZA_BIANCA_RICOTTA_REFERENCE: ReferencePizza = {
       ingredientId: "mozzarella",
       positions: [
         { x: 50, y: 24 },
-        { x: 73, y: 36 },
+        { x: 38, y: 79 },
       ],
       interaction: {
         family: "TAP_PLACE",
@@ -3149,9 +3149,9 @@ export const PIZZA_BIANCA_RICOTTA_REFERENCE: ReferencePizza = {
     {
       ingredientId: "ricotta",
       positions: [
-        { x: 76, y: 63 },
+        { x: 73, y: 36 },
+        { x: 22, y: 63 },
         { x: 58, y: 79 },
-        { x: 38, y: 79 },
       ],
       interaction: {
         family: "TAP_PLACE",
@@ -3164,7 +3164,7 @@ export const PIZZA_BIANCA_RICOTTA_REFERENCE: ReferencePizza = {
     {
       ingredientId: "rosemary",
       positions: [
-        { x: 22, y: 63 },
+        { x: 76, y: 63 },
         { x: 25, y: 36 },
       ],
       interaction: {
@@ -3180,7 +3180,7 @@ export const PIZZA_BIANCA_RICOTTA_REFERENCE: ReferencePizza = {
 
 /**
  * Expansion Batch 5: Reference Truth for `pizza-overload` (tomato-sauce PAINT sauce). Pieces (mozzarella 2 / pineapple 2 / ham 1 / bacon 1 / hot-dog 2 = 8) take
- * the RT-01 8-piece ring consecutively in `requiredIngredients` order. Slot assignment is GAMEPLAY / REFERENCE CALIBRATION,
+ * the RT-01 8-piece ring interleaved per ingredient (Scoring 3.0 finding 1 (a)) in `requiredIngredients` order. Slot assignment is GAMEPLAY / REFERENCE CALIBRATION,
  * not source authority.
  */
 export const PIZZA_OVERLOAD_REFERENCE: ReferencePizza = {
@@ -3191,7 +3191,7 @@ export const PIZZA_OVERLOAD_REFERENCE: ReferencePizza = {
       ingredientId: "mozzarella",
       positions: [
         { x: 50, y: 24 },
-        { x: 73, y: 36 },
+        { x: 22, y: 63 },
       ],
       interaction: {
         family: "TAP_PLACE",
@@ -3204,8 +3204,8 @@ export const PIZZA_OVERLOAD_REFERENCE: ReferencePizza = {
     {
       ingredientId: "pineapple",
       positions: [
-        { x: 76, y: 63 },
-        { x: 58, y: 79 },
+        { x: 73, y: 36 },
+        { x: 25, y: 36 },
       ],
       interaction: {
         family: "TAP_PLACE",
@@ -3217,7 +3217,7 @@ export const PIZZA_OVERLOAD_REFERENCE: ReferencePizza = {
     },
     {
       ingredientId: "ham",
-      positions: [{ x: 38, y: 79 }],
+      positions: [{ x: 76, y: 63 }],
       interaction: {
         family: "TAP_PLACE",
         primaryInput: "DRAG_FROM_TRAY",
@@ -3228,7 +3228,7 @@ export const PIZZA_OVERLOAD_REFERENCE: ReferencePizza = {
     },
     {
       ingredientId: "bacon",
-      positions: [{ x: 22, y: 63 }],
+      positions: [{ x: 58, y: 79 }],
       interaction: {
         family: "TAP_PLACE",
         primaryInput: "DRAG_FROM_TRAY",
@@ -3240,7 +3240,7 @@ export const PIZZA_OVERLOAD_REFERENCE: ReferencePizza = {
     {
       ingredientId: "hot-dog",
       positions: [
-        { x: 25, y: 36 },
+        { x: 38, y: 79 },
         { x: 50, y: 52 },
       ],
       interaction: {
@@ -3256,7 +3256,7 @@ export const PIZZA_OVERLOAD_REFERENCE: ReferencePizza = {
 
 /**
  * Expansion Batch 4: Reference Truth for `pizza-moscow` (NO_SAUCE: `sauce: null`, the `aussie` shape). Pieces (mozzarella 2 / onion 1 / salmon 1 / sardine 2 / tuna 2 = 8) take
- * the RT-01 8-piece ring consecutively in `requiredIngredients` order. Slot assignment is GAMEPLAY / REFERENCE CALIBRATION,
+ * the RT-01 8-piece ring interleaved per ingredient (Scoring 3.0 finding 1 (a)) in `requiredIngredients` order. Slot assignment is GAMEPLAY / REFERENCE CALIBRATION,
  * not source authority.
  */
 export const PIZZA_MOSCOW_REFERENCE: ReferencePizza = {
@@ -3267,7 +3267,7 @@ export const PIZZA_MOSCOW_REFERENCE: ReferencePizza = {
       ingredientId: "mozzarella",
       positions: [
         { x: 50, y: 24 },
-        { x: 73, y: 36 },
+        { x: 22, y: 63 },
       ],
       interaction: {
         family: "TAP_PLACE",
@@ -3279,7 +3279,7 @@ export const PIZZA_MOSCOW_REFERENCE: ReferencePizza = {
     },
     {
       ingredientId: "onion",
-      positions: [{ x: 76, y: 63 }],
+      positions: [{ x: 73, y: 36 }],
       interaction: {
         family: "TAP_PLACE",
         primaryInput: "DRAG_FROM_TRAY",
@@ -3290,7 +3290,7 @@ export const PIZZA_MOSCOW_REFERENCE: ReferencePizza = {
     },
     {
       ingredientId: "salmon",
-      positions: [{ x: 58, y: 79 }],
+      positions: [{ x: 76, y: 63 }],
       interaction: {
         family: "TAP_PLACE",
         primaryInput: "DRAG_FROM_TRAY",
@@ -3302,8 +3302,8 @@ export const PIZZA_MOSCOW_REFERENCE: ReferencePizza = {
     {
       ingredientId: "sardine",
       positions: [
-        { x: 38, y: 79 },
-        { x: 22, y: 63 },
+        { x: 58, y: 79 },
+        { x: 25, y: 36 },
       ],
       interaction: {
         family: "TAP_PLACE",
@@ -3316,7 +3316,7 @@ export const PIZZA_MOSCOW_REFERENCE: ReferencePizza = {
     {
       ingredientId: "tuna",
       positions: [
-        { x: 25, y: 36 },
+        { x: 38, y: 79 },
         { x: 50, y: 52 },
       ],
       interaction: {
@@ -3332,7 +3332,7 @@ export const PIZZA_MOSCOW_REFERENCE: ReferencePizza = {
 
 /**
  * Batch 6 PR-2: Reference Truth for `california-style-pizza` (NO_SAUCE: `sauce: null`, the `aussie` shape). Pieces (goat-cheese 2 / fresh-tomato 2 / arugula 2 / avocado 2 = 8) take
- * the RT-01 8-piece ring consecutively in `requiredIngredients` order. Slot assignment is GAMEPLAY / REFERENCE CALIBRATION,
+ * the RT-01 8-piece ring interleaved per ingredient (Scoring 3.0 finding 1 (a)) in `requiredIngredients` order. Slot assignment is GAMEPLAY / REFERENCE CALIBRATION,
  * not source authority.
  */
 export const CALIFORNIA_STYLE_PIZZA_REFERENCE: ReferencePizza = {
@@ -3343,7 +3343,7 @@ export const CALIFORNIA_STYLE_PIZZA_REFERENCE: ReferencePizza = {
       ingredientId: "goat-cheese",
       positions: [
         { x: 50, y: 24 },
-        { x: 73, y: 36 },
+        { x: 38, y: 79 },
       ],
       interaction: {
         family: "TAP_PLACE",
@@ -3356,8 +3356,8 @@ export const CALIFORNIA_STYLE_PIZZA_REFERENCE: ReferencePizza = {
     {
       ingredientId: "fresh-tomato",
       positions: [
-        { x: 76, y: 63 },
-        { x: 58, y: 79 },
+        { x: 73, y: 36 },
+        { x: 22, y: 63 },
       ],
       interaction: {
         family: "TAP_PLACE",
@@ -3370,8 +3370,8 @@ export const CALIFORNIA_STYLE_PIZZA_REFERENCE: ReferencePizza = {
     {
       ingredientId: "arugula",
       positions: [
-        { x: 38, y: 79 },
-        { x: 22, y: 63 },
+        { x: 76, y: 63 },
+        { x: 25, y: 36 },
       ],
       interaction: {
         family: "TAP_PLACE",
@@ -3384,7 +3384,7 @@ export const CALIFORNIA_STYLE_PIZZA_REFERENCE: ReferencePizza = {
     {
       ingredientId: "avocado",
       positions: [
-        { x: 25, y: 36 },
+        { x: 58, y: 79 },
         { x: 50, y: 52 },
       ],
       interaction: {
@@ -3400,7 +3400,7 @@ export const CALIFORNIA_STYLE_PIZZA_REFERENCE: ReferencePizza = {
 
 /**
  * Batch 6 PR-2: Reference Truth for `spinach-artichoke-pizza` (NO_SAUCE: `sauce: null`, the `aussie` shape). Pieces (mozzarella 2 / cream-cheese 1 / parmigiano 1 / spinach 2 / artichoke 2 = 8) take
- * the RT-01 8-piece ring consecutively in `requiredIngredients` order. Slot assignment is GAMEPLAY / REFERENCE CALIBRATION,
+ * the RT-01 8-piece ring interleaved per ingredient (Scoring 3.0 finding 1 (a)) in `requiredIngredients` order. Slot assignment is GAMEPLAY / REFERENCE CALIBRATION,
  * not source authority.
  */
 export const SPINACH_ARTICHOKE_PIZZA_REFERENCE: ReferencePizza = {
@@ -3411,7 +3411,7 @@ export const SPINACH_ARTICHOKE_PIZZA_REFERENCE: ReferencePizza = {
       ingredientId: "mozzarella",
       positions: [
         { x: 50, y: 24 },
-        { x: 73, y: 36 },
+        { x: 22, y: 63 },
       ],
       interaction: {
         family: "TAP_PLACE",
@@ -3424,7 +3424,7 @@ export const SPINACH_ARTICHOKE_PIZZA_REFERENCE: ReferencePizza = {
     {
       ingredientId: "cream-cheese",
       positions: [
-        { x: 76, y: 63 },
+        { x: 73, y: 36 },
       ],
       interaction: {
         family: "TAP_PLACE",
@@ -3437,7 +3437,7 @@ export const SPINACH_ARTICHOKE_PIZZA_REFERENCE: ReferencePizza = {
     {
       ingredientId: "parmigiano",
       positions: [
-        { x: 58, y: 79 },
+        { x: 76, y: 63 },
       ],
       interaction: {
         family: "TAP_PLACE",
@@ -3450,8 +3450,8 @@ export const SPINACH_ARTICHOKE_PIZZA_REFERENCE: ReferencePizza = {
     {
       ingredientId: "spinach",
       positions: [
-        { x: 38, y: 79 },
-        { x: 22, y: 63 },
+        { x: 58, y: 79 },
+        { x: 25, y: 36 },
       ],
       interaction: {
         family: "TAP_PLACE",
@@ -3464,7 +3464,7 @@ export const SPINACH_ARTICHOKE_PIZZA_REFERENCE: ReferencePizza = {
     {
       ingredientId: "artichoke",
       positions: [
-        { x: 25, y: 36 },
+        { x: 38, y: 79 },
         { x: 50, y: 52 },
       ],
       interaction: {
@@ -3480,7 +3480,7 @@ export const SPINACH_ARTICHOKE_PIZZA_REFERENCE: ReferencePizza = {
 
 /**
  * Batch 7a: Reference Truth for `eggplant-ricotta-pizza` (olive-oil PAINT_TEMPORARY sauce; the olive-oil sauce is not a piece). Pieces (ricotta 3 / eggplant 3 / mint 2 = 8) take
- * the RT-01 8-piece ring consecutively in `requiredIngredients` order (mint is a leafy herb: LIGHT_LEAF, like every `bakeRoastResistant` material). Slot assignment is GAMEPLAY / REFERENCE CALIBRATION,
+ * the RT-01 8-piece ring interleaved per ingredient (Scoring 3.0 finding 1 (a)) in `requiredIngredients` order (mint is a leafy herb: LIGHT_LEAF, like every `bakeRoastResistant` material). Slot assignment is GAMEPLAY / REFERENCE CALIBRATION,
  * not source authority.
  */
 export const EGGPLANT_RICOTTA_PIZZA_REFERENCE: ReferencePizza = {
@@ -3491,8 +3491,8 @@ export const EGGPLANT_RICOTTA_PIZZA_REFERENCE: ReferencePizza = {
       ingredientId: "ricotta",
       positions: [
         { x: 50, y: 24 },
-        { x: 73, y: 36 },
-        { x: 76, y: 63 },
+        { x: 38, y: 79 },
+        { x: 50, y: 52 },
       ],
       interaction: {
         family: "TAP_PLACE",
@@ -3505,9 +3505,9 @@ export const EGGPLANT_RICOTTA_PIZZA_REFERENCE: ReferencePizza = {
     {
       ingredientId: "eggplant",
       positions: [
-        { x: 58, y: 79 },
-        { x: 38, y: 79 },
+        { x: 73, y: 36 },
         { x: 22, y: 63 },
+        { x: 58, y: 79 },
       ],
       interaction: {
         family: "TAP_PLACE",
@@ -3520,8 +3520,8 @@ export const EGGPLANT_RICOTTA_PIZZA_REFERENCE: ReferencePizza = {
     {
       ingredientId: "mint",
       positions: [
+        { x: 76, y: 63 },
         { x: 25, y: 36 },
-        { x: 50, y: 52 },
       ],
       interaction: {
         family: "TAP_PLACE",
@@ -3535,7 +3535,7 @@ export const EGGPLANT_RICOTTA_PIZZA_REFERENCE: ReferencePizza = {
 };
 
 /**
- * Batch 8a: Reference Truth for `chilean-napolitana` (NO_SAUCE: `sauce: null`, the `aussie` shape). Pieces (mozzarella 2 / fresh-tomato 3 / oregano 1 = 6) take the RT-01 8-piece ring consecutively in `requiredIngredients` order (oregano: LIGHT_LEAF). Slot assignment is GAMEPLAY / REFERENCE CALIBRATION, not source authority.
+ * Batch 8a: Reference Truth for `chilean-napolitana` (NO_SAUCE: `sauce: null`, the `aussie` shape). Pieces (mozzarella 2 / fresh-tomato 3 / oregano 1 = 6) take the RT-01 8-piece ring interleaved per ingredient (Scoring 3.0 finding 1 (a)) in `requiredIngredients` order (oregano: LIGHT_LEAF). Slot assignment is GAMEPLAY / REFERENCE CALIBRATION, not source authority.
  */
 export const CHILEAN_NAPOLITANA_REFERENCE: ReferencePizza = {
   recipeId: "chilean-napolitana",
@@ -3545,7 +3545,7 @@ export const CHILEAN_NAPOLITANA_REFERENCE: ReferencePizza = {
       ingredientId: "mozzarella",
       positions: [
         { x: 50, y: 24 },
-        { x: 73, y: 36 },
+        { x: 38, y: 79 },
       ],
       interaction: {
         family: "TAP_PLACE",
@@ -3558,9 +3558,9 @@ export const CHILEAN_NAPOLITANA_REFERENCE: ReferencePizza = {
     {
       ingredientId: "fresh-tomato",
       positions: [
-        { x: 76, y: 63 },
+        { x: 73, y: 36 },
+        { x: 22, y: 63 },
         { x: 58, y: 79 },
-        { x: 38, y: 79 },
       ],
       interaction: {
         family: "TAP_PLACE",
@@ -3573,7 +3573,7 @@ export const CHILEAN_NAPOLITANA_REFERENCE: ReferencePizza = {
     {
       ingredientId: "oregano",
       positions: [
-        { x: 22, y: 63 },
+        { x: 76, y: 63 },
       ],
       interaction: {
         family: "TAP_PLACE",
@@ -3587,7 +3587,7 @@ export const CHILEAN_NAPOLITANA_REFERENCE: ReferencePizza = {
 };
 
 /**
- * Batch 8a: Reference Truth for `spanish-chorizo-pizza` (NO_SAUCE). Pieces (mozzarella 2 / sausage 3 / bell-pepper 2 / onion 1 = 8) take the RT-01 8-piece ring consecutively in `requiredIngredients` order. Slot assignment is GAMEPLAY / REFERENCE CALIBRATION, not source authority.
+ * Batch 8a: Reference Truth for `spanish-chorizo-pizza` (NO_SAUCE). Pieces (mozzarella 2 / sausage 3 / bell-pepper 2 / onion 1 = 8) take the RT-01 8-piece ring interleaved per ingredient (Scoring 3.0 finding 1 (a)) in `requiredIngredients` order. Slot assignment is GAMEPLAY / REFERENCE CALIBRATION, not source authority.
  */
 export const SPANISH_CHORIZO_PIZZA_REFERENCE: ReferencePizza = {
   recipeId: "spanish-chorizo-pizza",
@@ -3597,7 +3597,7 @@ export const SPANISH_CHORIZO_PIZZA_REFERENCE: ReferencePizza = {
       ingredientId: "mozzarella",
       positions: [
         { x: 50, y: 24 },
-        { x: 73, y: 36 },
+        { x: 38, y: 79 },
       ],
       interaction: {
         family: "TAP_PLACE",
@@ -3610,9 +3610,9 @@ export const SPANISH_CHORIZO_PIZZA_REFERENCE: ReferencePizza = {
     {
       ingredientId: "sausage",
       positions: [
-        { x: 76, y: 63 },
-        { x: 58, y: 79 },
-        { x: 38, y: 79 },
+        { x: 73, y: 36 },
+        { x: 22, y: 63 },
+        { x: 50, y: 52 },
       ],
       interaction: {
         family: "TAP_PLACE",
@@ -3625,7 +3625,7 @@ export const SPANISH_CHORIZO_PIZZA_REFERENCE: ReferencePizza = {
     {
       ingredientId: "bell-pepper",
       positions: [
-        { x: 22, y: 63 },
+        { x: 76, y: 63 },
         { x: 25, y: 36 },
       ],
       interaction: {
@@ -3639,7 +3639,7 @@ export const SPANISH_CHORIZO_PIZZA_REFERENCE: ReferencePizza = {
     {
       ingredientId: "onion",
       positions: [
-        { x: 50, y: 52 },
+        { x: 58, y: 79 },
       ],
       interaction: {
         family: "TAP_PLACE",
@@ -3653,7 +3653,7 @@ export const SPANISH_CHORIZO_PIZZA_REFERENCE: ReferencePizza = {
 };
 
 /**
- * Batch 8a: Reference Truth for `frango-catupiry` (NO_SAUCE). Pieces (mozzarella 2 / chicken 3 / catupiry 2 / oregano 1 = 8) take the RT-01 8-piece ring consecutively in `requiredIngredients` order (oregano: LIGHT_LEAF). Slot assignment is GAMEPLAY / REFERENCE CALIBRATION, not source authority.
+ * Batch 8a: Reference Truth for `frango-catupiry` (NO_SAUCE). Pieces (mozzarella 2 / chicken 3 / catupiry 2 / oregano 1 = 8) take the RT-01 8-piece ring interleaved per ingredient (Scoring 3.0 finding 1 (a)) in `requiredIngredients` order (oregano: LIGHT_LEAF). Slot assignment is GAMEPLAY / REFERENCE CALIBRATION, not source authority.
  */
 export const FRANGO_CATUPIRY_REFERENCE: ReferencePizza = {
   recipeId: "frango-catupiry",
@@ -3663,7 +3663,7 @@ export const FRANGO_CATUPIRY_REFERENCE: ReferencePizza = {
       ingredientId: "mozzarella",
       positions: [
         { x: 50, y: 24 },
-        { x: 73, y: 36 },
+        { x: 38, y: 79 },
       ],
       interaction: {
         family: "TAP_PLACE",
@@ -3676,9 +3676,9 @@ export const FRANGO_CATUPIRY_REFERENCE: ReferencePizza = {
     {
       ingredientId: "chicken",
       positions: [
-        { x: 76, y: 63 },
-        { x: 58, y: 79 },
-        { x: 38, y: 79 },
+        { x: 73, y: 36 },
+        { x: 22, y: 63 },
+        { x: 50, y: 52 },
       ],
       interaction: {
         family: "TAP_PLACE",
@@ -3691,7 +3691,7 @@ export const FRANGO_CATUPIRY_REFERENCE: ReferencePizza = {
     {
       ingredientId: "catupiry",
       positions: [
-        { x: 22, y: 63 },
+        { x: 76, y: 63 },
         { x: 25, y: 36 },
       ],
       interaction: {
@@ -3705,7 +3705,7 @@ export const FRANGO_CATUPIRY_REFERENCE: ReferencePizza = {
     {
       ingredientId: "oregano",
       positions: [
-        { x: 50, y: 52 },
+        { x: 58, y: 79 },
       ],
       interaction: {
         family: "TAP_PLACE",
@@ -3720,7 +3720,7 @@ export const FRANGO_CATUPIRY_REFERENCE: ReferencePizza = {
 
 /**
  * Batch 8b: Reference Truth for `shirasu-pizza` (NO_SAUCE: `sauce: null`, the `aussie` shape). Pieces (mozzarella 2 / lemon 2 / shiso 1 / whitebait 3 = 8) take
- * the RT-01 8-piece ring consecutively in `requiredIngredients` order (shiso is a leafy herb: LIGHT_LEAF, like every `bakeRoastResistant` material). Slot assignment is GAMEPLAY / REFERENCE CALIBRATION,
+ * the RT-01 8-piece ring interleaved per ingredient (Scoring 3.0 finding 1 (a)) in `requiredIngredients` order (shiso is a leafy herb: LIGHT_LEAF, like every `bakeRoastResistant` material). Slot assignment is GAMEPLAY / REFERENCE CALIBRATION,
  * not source authority.
  */
 export const SHIRASU_PIZZA_REFERENCE: ReferencePizza = {
@@ -3731,7 +3731,7 @@ export const SHIRASU_PIZZA_REFERENCE: ReferencePizza = {
       ingredientId: "mozzarella",
       positions: [
         { x: 50, y: 24 },
-        { x: 73, y: 36 },
+        { x: 38, y: 79 },
       ],
       interaction: {
         family: "TAP_PLACE",
@@ -3744,8 +3744,8 @@ export const SHIRASU_PIZZA_REFERENCE: ReferencePizza = {
     {
       ingredientId: "lemon",
       positions: [
-        { x: 76, y: 63 },
-        { x: 58, y: 79 },
+        { x: 73, y: 36 },
+        { x: 22, y: 63 },
       ],
       interaction: {
         family: "TAP_PLACE",
@@ -3758,7 +3758,7 @@ export const SHIRASU_PIZZA_REFERENCE: ReferencePizza = {
     {
       ingredientId: "shiso",
       positions: [
-        { x: 38, y: 79 },
+        { x: 76, y: 63 },
       ],
       interaction: {
         family: "TAP_PLACE",
@@ -3771,7 +3771,7 @@ export const SHIRASU_PIZZA_REFERENCE: ReferencePizza = {
     {
       ingredientId: "whitebait",
       positions: [
-        { x: 22, y: 63 },
+        { x: 58, y: 79 },
         { x: 25, y: 36 },
         { x: 50, y: 52 },
       ],
@@ -3787,7 +3787,7 @@ export const SHIRASU_PIZZA_REFERENCE: ReferencePizza = {
 };
 
 /**
- * New Sauces Phase A (#578): Reference Truth for `flammkuchen` (fromage-blanc-sauce PAINT sauce; the sauce is not a piece). Pieces (onion 3 / bacon 3 = 6) take the RT-01 8-piece ring consecutively in `requiredIngredients` order
+ * New Sauces Phase A (#578): Reference Truth for `flammkuchen` (fromage-blanc-sauce PAINT sauce; the sauce is not a piece). Pieces (onion 3 / bacon 3 = 6) take the RT-01 8-piece ring interleaved per ingredient (Scoring 3.0 finding 1 (a)) in `requiredIngredients` order
  * (the first 6 of the 8 slots). Slot assignment and the sauce quantity / coverage (the shared mechanical derivation) are GAMEPLAY / REFERENCE CALIBRATION, not source authority.
  */
 export const FLAMMKUCHEN_REFERENCE: ReferencePizza = {
@@ -3798,7 +3798,7 @@ export const FLAMMKUCHEN_REFERENCE: ReferencePizza = {
       ingredientId: "onion",
       positions: [
         { x: 50, y: 24 },
-        { x: 73, y: 36 },
+        { x: 38, y: 79 },
         { x: 76, y: 63 },
       ],
       interaction: {
@@ -3812,9 +3812,9 @@ export const FLAMMKUCHEN_REFERENCE: ReferencePizza = {
     {
       ingredientId: "bacon",
       positions: [
-        { x: 58, y: 79 },
-        { x: 38, y: 79 },
+        { x: 73, y: 36 },
         { x: 22, y: 63 },
+        { x: 58, y: 79 },
       ],
       interaction: {
         family: "TAP_PLACE",
@@ -3829,7 +3829,7 @@ export const FLAMMKUCHEN_REFERENCE: ReferencePizza = {
 
 /**
  * New Sauces Phase B-1 (#578): Reference Truth for `sichuan-eggplant-pizza` (doubanjiang PAINT sauce; the sauce is not a piece). Pieces (mozzarella 2 / eggplant 3 / garlic 1 / green-onion 2 = 8) take the RT-01 8-piece ring
- * consecutively in `requiredIngredients` order (the whole ring; green onion is a light garnish: LIGHT_LEAF, like every `bakeRoastResistant` material). Slot assignment and the sauce quantity / coverage (the shared mechanical
+ * interleaved per ingredient (Scoring 3.0 finding 1 (a)) in `requiredIngredients` order (the whole ring; green onion is a light garnish: LIGHT_LEAF, like every `bakeRoastResistant` material). Slot assignment and the sauce quantity / coverage (the shared mechanical
  * derivation) are GAMEPLAY / REFERENCE CALIBRATION, not source authority.
  */
 export const SICHUAN_EGGPLANT_PIZZA_REFERENCE: ReferencePizza = {
@@ -3840,7 +3840,7 @@ export const SICHUAN_EGGPLANT_PIZZA_REFERENCE: ReferencePizza = {
       ingredientId: "mozzarella",
       positions: [
         { x: 50, y: 24 },
-        { x: 73, y: 36 },
+        { x: 38, y: 79 },
       ],
       interaction: {
         family: "TAP_PLACE",
@@ -3853,9 +3853,9 @@ export const SICHUAN_EGGPLANT_PIZZA_REFERENCE: ReferencePizza = {
     {
       ingredientId: "eggplant",
       positions: [
-        { x: 76, y: 63 },
-        { x: 58, y: 79 },
-        { x: 38, y: 79 },
+        { x: 73, y: 36 },
+        { x: 22, y: 63 },
+        { x: 50, y: 52 },
       ],
       interaction: {
         family: "TAP_PLACE",
@@ -3867,7 +3867,7 @@ export const SICHUAN_EGGPLANT_PIZZA_REFERENCE: ReferencePizza = {
     },
     {
       ingredientId: "garlic",
-      positions: [{ x: 22, y: 63 }],
+      positions: [{ x: 76, y: 63 }],
       interaction: {
         family: "TAP_PLACE",
         primaryInput: "DRAG_FROM_TRAY",
@@ -3879,8 +3879,8 @@ export const SICHUAN_EGGPLANT_PIZZA_REFERENCE: ReferencePizza = {
     {
       ingredientId: "green-onion",
       positions: [
+        { x: 58, y: 79 },
         { x: 25, y: 36 },
-        { x: 50, y: 52 },
       ],
       interaction: {
         family: "TAP_PLACE",
@@ -3894,7 +3894,7 @@ export const SICHUAN_EGGPLANT_PIZZA_REFERENCE: ReferencePizza = {
 };
 
 /**
- * Expansion Batch 10 PR-1: Reference Truth for `curry-pizza-japan` (curry-ketchup PAINT sauce; the sauce is not a piece). Pieces take the RT-01 8-piece ring consecutively in `requiredIngredients` order. Slot assignment and the sauce quantity / coverage (the shared mechanical derivation) are GAMEPLAY / REFERENCE CALIBRATION, not source authority.
+ * Expansion Batch 10 PR-1: Reference Truth for `curry-pizza-japan` (curry-ketchup PAINT sauce; the sauce is not a piece). Pieces take the RT-01 8-piece ring interleaved per ingredient (Scoring 3.0 finding 1 (a)) in `requiredIngredients` order. Slot assignment and the sauce quantity / coverage (the shared mechanical derivation) are GAMEPLAY / REFERENCE CALIBRATION, not source authority.
  */
 export const CURRY_PIZZA_JAPAN_REFERENCE: ReferencePizza = {
   recipeId: "curry-pizza-japan",
@@ -3904,7 +3904,7 @@ export const CURRY_PIZZA_JAPAN_REFERENCE: ReferencePizza = {
       ingredientId: "mozzarella",
       positions: [
         { x: 50, y: 24 },
-        { x: 73, y: 36 },
+        { x: 38, y: 79 },
       ],
       interaction: {
         family: "TAP_PLACE",
@@ -3917,9 +3917,9 @@ export const CURRY_PIZZA_JAPAN_REFERENCE: ReferencePizza = {
     {
       ingredientId: "chicken",
       positions: [
-        { x: 76, y: 63 },
+        { x: 73, y: 36 },
+        { x: 22, y: 63 },
         { x: 58, y: 79 },
-        { x: 38, y: 79 },
       ],
       interaction: {
         family: "TAP_PLACE",
@@ -3932,7 +3932,7 @@ export const CURRY_PIZZA_JAPAN_REFERENCE: ReferencePizza = {
     {
       ingredientId: "onion",
       positions: [
-        { x: 22, y: 63 },
+        { x: 76, y: 63 },
         { x: 25, y: 36 },
         { x: 50, y: 52 },
       ],
@@ -3948,7 +3948,7 @@ export const CURRY_PIZZA_JAPAN_REFERENCE: ReferencePizza = {
 };
 
 /**
- * Expansion Batch 10 PR-1: Reference Truth for `rendang-pizza` (curry-ketchup PAINT sauce; the sauce is not a piece). Pieces take the RT-01 8-piece ring consecutively in `requiredIngredients` order. Slot assignment and the sauce quantity / coverage (the shared mechanical derivation) are GAMEPLAY / REFERENCE CALIBRATION, not source authority.
+ * Expansion Batch 10 PR-1: Reference Truth for `rendang-pizza` (curry-ketchup PAINT sauce; the sauce is not a piece). Pieces take the RT-01 8-piece ring interleaved per ingredient (Scoring 3.0 finding 1 (a)) in `requiredIngredients` order. Slot assignment and the sauce quantity / coverage (the shared mechanical derivation) are GAMEPLAY / REFERENCE CALIBRATION, not source authority.
  */
 export const RENDANG_PIZZA_REFERENCE: ReferencePizza = {
   recipeId: "rendang-pizza",
@@ -3958,7 +3958,7 @@ export const RENDANG_PIZZA_REFERENCE: ReferencePizza = {
       ingredientId: "mozzarella",
       positions: [
         { x: 50, y: 24 },
-        { x: 73, y: 36 },
+        { x: 38, y: 79 },
       ],
       interaction: {
         family: "TAP_PLACE",
@@ -3971,9 +3971,9 @@ export const RENDANG_PIZZA_REFERENCE: ReferencePizza = {
     {
       ingredientId: "beef",
       positions: [
-        { x: 76, y: 63 },
+        { x: 73, y: 36 },
+        { x: 22, y: 63 },
         { x: 58, y: 79 },
-        { x: 38, y: 79 },
       ],
       interaction: {
         family: "TAP_PLACE",
@@ -3986,7 +3986,7 @@ export const RENDANG_PIZZA_REFERENCE: ReferencePizza = {
     {
       ingredientId: "onion",
       positions: [
-        { x: 22, y: 63 },
+        { x: 76, y: 63 },
         { x: 25, y: 36 },
         { x: 50, y: 52 },
       ],
@@ -4002,7 +4002,7 @@ export const RENDANG_PIZZA_REFERENCE: ReferencePizza = {
 };
 
 /**
- * Expansion Batch 10 PR-1: Reference Truth for `currywurst` (curry-ketchup PAINT sauce; the sauce is not a piece). Pieces take the RT-01 8-piece ring consecutively in `requiredIngredients` order. Slot assignment and the sauce quantity / coverage (the shared mechanical derivation) are GAMEPLAY / REFERENCE CALIBRATION, not source authority.
+ * Expansion Batch 10 PR-1: Reference Truth for `currywurst` (curry-ketchup PAINT sauce; the sauce is not a piece). Pieces take the RT-01 8-piece ring interleaved per ingredient (Scoring 3.0 finding 1 (a)) in `requiredIngredients` order. Slot assignment and the sauce quantity / coverage (the shared mechanical derivation) are GAMEPLAY / REFERENCE CALIBRATION, not source authority.
  */
 export const CURRYWURST_REFERENCE: ReferencePizza = {
   recipeId: "currywurst",
@@ -4012,7 +4012,7 @@ export const CURRYWURST_REFERENCE: ReferencePizza = {
       ingredientId: "mozzarella",
       positions: [
         { x: 50, y: 24 },
-        { x: 73, y: 36 },
+        { x: 38, y: 79 },
       ],
       interaction: {
         family: "TAP_PLACE",
@@ -4025,10 +4025,10 @@ export const CURRYWURST_REFERENCE: ReferencePizza = {
     {
       ingredientId: "wurstel",
       positions: [
-        { x: 76, y: 63 },
-        { x: 58, y: 79 },
-        { x: 38, y: 79 },
+        { x: 73, y: 36 },
         { x: 22, y: 63 },
+        { x: 58, y: 79 },
+        { x: 50, y: 52 },
       ],
       interaction: {
         family: "TAP_PLACE",
@@ -4041,8 +4041,8 @@ export const CURRYWURST_REFERENCE: ReferencePizza = {
     {
       ingredientId: "paprika-powder",
       positions: [
+        { x: 76, y: 63 },
         { x: 25, y: 36 },
-        { x: 50, y: 52 },
       ],
       interaction: {
         family: "TAP_PLACE",
@@ -4056,7 +4056,7 @@ export const CURRYWURST_REFERENCE: ReferencePizza = {
 };
 
 /**
- * Expansion Batch 10 PR-1: Reference Truth for `tandoori-paneer-pizza` (curry-ketchup PAINT sauce; the sauce is not a piece). Pieces take the RT-01 8-piece ring consecutively in `requiredIngredients` order. Slot assignment and the sauce quantity / coverage (the shared mechanical derivation) are GAMEPLAY / REFERENCE CALIBRATION, not source authority.
+ * Expansion Batch 10 PR-1: Reference Truth for `tandoori-paneer-pizza` (curry-ketchup PAINT sauce; the sauce is not a piece). Pieces take the RT-01 8-piece ring interleaved per ingredient (Scoring 3.0 finding 1 (a)) in `requiredIngredients` order. Slot assignment and the sauce quantity / coverage (the shared mechanical derivation) are GAMEPLAY / REFERENCE CALIBRATION, not source authority.
  */
 export const TANDOORI_PANEER_PIZZA_REFERENCE: ReferencePizza = {
   recipeId: "tandoori-paneer-pizza",
@@ -4066,7 +4066,7 @@ export const TANDOORI_PANEER_PIZZA_REFERENCE: ReferencePizza = {
       ingredientId: "mozzarella",
       positions: [
         { x: 50, y: 24 },
-        { x: 73, y: 36 },
+        { x: 38, y: 79 },
       ],
       interaction: {
         family: "TAP_PLACE",
@@ -4079,8 +4079,8 @@ export const TANDOORI_PANEER_PIZZA_REFERENCE: ReferencePizza = {
     {
       ingredientId: "paneer",
       positions: [
-        { x: 76, y: 63 },
-        { x: 58, y: 79 },
+        { x: 73, y: 36 },
+        { x: 22, y: 63 },
       ],
       interaction: {
         family: "TAP_PLACE",
@@ -4093,8 +4093,8 @@ export const TANDOORI_PANEER_PIZZA_REFERENCE: ReferencePizza = {
     {
       ingredientId: "green-pepper",
       positions: [
-        { x: 38, y: 79 },
-        { x: 22, y: 63 },
+        { x: 76, y: 63 },
+        { x: 25, y: 36 },
       ],
       interaction: {
         family: "TAP_PLACE",
@@ -4107,7 +4107,7 @@ export const TANDOORI_PANEER_PIZZA_REFERENCE: ReferencePizza = {
     {
       ingredientId: "onion",
       positions: [
-        { x: 25, y: 36 },
+        { x: 58, y: 79 },
         { x: 50, y: 52 },
       ],
       interaction: {
@@ -4122,7 +4122,7 @@ export const TANDOORI_PANEER_PIZZA_REFERENCE: ReferencePizza = {
 };
 
 /**
- * Expansion Batch 10 PR-1: Reference Truth for `cuban-pizza` (mustard PAINT sauce; the sauce is not a piece). Pieces take the RT-01 8-piece ring consecutively in `requiredIngredients` order. Slot assignment and the sauce quantity / coverage (the shared mechanical derivation) are GAMEPLAY / REFERENCE CALIBRATION, not source authority.
+ * Expansion Batch 10 PR-1: Reference Truth for `cuban-pizza` (mustard PAINT sauce; the sauce is not a piece). Pieces take the RT-01 8-piece ring interleaved per ingredient (Scoring 3.0 finding 1 (a)) in `requiredIngredients` order. Slot assignment and the sauce quantity / coverage (the shared mechanical derivation) are GAMEPLAY / REFERENCE CALIBRATION, not source authority.
  */
 export const CUBAN_PIZZA_REFERENCE: ReferencePizza = {
   recipeId: "cuban-pizza",
@@ -4132,7 +4132,7 @@ export const CUBAN_PIZZA_REFERENCE: ReferencePizza = {
       ingredientId: "swiss-cheese",
       positions: [
         { x: 50, y: 24 },
-        { x: 73, y: 36 },
+        { x: 38, y: 79 },
       ],
       interaction: {
         family: "TAP_PLACE",
@@ -4145,9 +4145,9 @@ export const CUBAN_PIZZA_REFERENCE: ReferencePizza = {
     {
       ingredientId: "pork",
       positions: [
-        { x: 76, y: 63 },
-        { x: 58, y: 79 },
-        { x: 38, y: 79 },
+        { x: 73, y: 36 },
+        { x: 22, y: 63 },
+        { x: 50, y: 52 },
       ],
       interaction: {
         family: "TAP_PLACE",
@@ -4160,7 +4160,7 @@ export const CUBAN_PIZZA_REFERENCE: ReferencePizza = {
     {
       ingredientId: "ham",
       positions: [
-        { x: 22, y: 63 },
+        { x: 76, y: 63 },
         { x: 25, y: 36 },
       ],
       interaction: {
@@ -4174,7 +4174,7 @@ export const CUBAN_PIZZA_REFERENCE: ReferencePizza = {
     {
       ingredientId: "pickles",
       positions: [
-        { x: 50, y: 52 },
+        { x: 58, y: 79 },
       ],
       interaction: {
         family: "TAP_PLACE",
@@ -4189,7 +4189,7 @@ export const CUBAN_PIZZA_REFERENCE: ReferencePizza = {
 
 /**
  * Batch 8c: Reference Truth for `ikura-salmon-pizza` (NO_SAUCE: `sauce: null`). Pieces (cream-cheese 2 / salmon 3 / shiso 1 / salmon-roe 2 = 8) take
- * the RT-01 8-piece ring consecutively in `requiredIngredients` order (shiso is a leafy herb: LIGHT_LEAF). Slot assignment is GAMEPLAY / REFERENCE CALIBRATION,
+ * the RT-01 8-piece ring interleaved per ingredient (Scoring 3.0 finding 1 (a)) in `requiredIngredients` order (shiso is a leafy herb: LIGHT_LEAF). Slot assignment is GAMEPLAY / REFERENCE CALIBRATION,
  * not source authority.
  */
 export const IKURA_SALMON_PIZZA_REFERENCE: ReferencePizza = {
@@ -4200,7 +4200,7 @@ export const IKURA_SALMON_PIZZA_REFERENCE: ReferencePizza = {
       ingredientId: "cream-cheese",
       positions: [
         { x: 50, y: 24 },
-        { x: 73, y: 36 },
+        { x: 38, y: 79 },
       ],
       interaction: {
         family: "TAP_PLACE",
@@ -4213,9 +4213,9 @@ export const IKURA_SALMON_PIZZA_REFERENCE: ReferencePizza = {
     {
       ingredientId: "salmon",
       positions: [
-        { x: 76, y: 63 },
-        { x: 58, y: 79 },
-        { x: 38, y: 79 },
+        { x: 73, y: 36 },
+        { x: 22, y: 63 },
+        { x: 50, y: 52 },
       ],
       interaction: {
         family: "TAP_PLACE",
@@ -4228,7 +4228,7 @@ export const IKURA_SALMON_PIZZA_REFERENCE: ReferencePizza = {
     {
       ingredientId: "shiso",
       positions: [
-        { x: 22, y: 63 },
+        { x: 76, y: 63 },
       ],
       interaction: {
         family: "TAP_PLACE",
@@ -4241,8 +4241,8 @@ export const IKURA_SALMON_PIZZA_REFERENCE: ReferencePizza = {
     {
       ingredientId: "salmon-roe",
       positions: [
+        { x: 58, y: 79 },
         { x: 25, y: 36 },
-        { x: 50, y: 52 },
       ],
       interaction: {
         family: "TAP_PLACE",
@@ -4257,7 +4257,7 @@ export const IKURA_SALMON_PIZZA_REFERENCE: ReferencePizza = {
 
 /**
  * New Sauces Phase B U1 (Issue #578, late catalog): Reference Truth for `yuzu-shrimp-pizza` (the yuzu-kosho PAINT sauce is not a piece). Pieces (mozzarella 2 / shrimp 3 / shiso 1 = 6) take the
- * RT-01 8-piece ring consecutively in `requiredIngredients` order. The shiso is the POST_BAKE group (placed in FINISH; a leafy herb: LIGHT_LEAF). Slot assignment is GAMEPLAY / REFERENCE
+ * RT-01 8-piece ring interleaved per ingredient (Scoring 3.0 finding 1 (a)) in `requiredIngredients` order. The shiso is the POST_BAKE group (placed in FINISH; a leafy herb: LIGHT_LEAF). Slot assignment is GAMEPLAY / REFERENCE
  * CALIBRATION (tuned in the real-device Human Verification), not source authority.
  */
 export const YUZU_SHRIMP_PIZZA_REFERENCE: ReferencePizza = {
@@ -4268,7 +4268,7 @@ export const YUZU_SHRIMP_PIZZA_REFERENCE: ReferencePizza = {
       ingredientId: "mozzarella",
       positions: [
         { x: 50, y: 24 },
-        { x: 73, y: 36 },
+        { x: 38, y: 79 },
       ],
       interaction: {
         family: "TAP_PLACE",
@@ -4281,9 +4281,9 @@ export const YUZU_SHRIMP_PIZZA_REFERENCE: ReferencePizza = {
     {
       ingredientId: "shrimp",
       positions: [
-        { x: 76, y: 63 },
+        { x: 73, y: 36 },
+        { x: 22, y: 63 },
         { x: 58, y: 79 },
-        { x: 38, y: 79 },
       ],
       interaction: {
         family: "TAP_PLACE",
@@ -4296,7 +4296,7 @@ export const YUZU_SHRIMP_PIZZA_REFERENCE: ReferencePizza = {
     {
       ingredientId: "shiso",
       positions: [
-        { x: 22, y: 63 },
+        { x: 76, y: 63 },
       ],
       interaction: {
         family: "TAP_PLACE",
@@ -4311,7 +4311,7 @@ export const YUZU_SHRIMP_PIZZA_REFERENCE: ReferencePizza = {
 
 /**
  * New Sauces Phase B U1 (Issue #578, late catalog): Reference Truth for `eggplant-dengaku-pizza` (the miso-sauce PAINT sauce is not a piece). Pieces (mozzarella 2 / eggplant 3 / white-sesame 1 = 6) take the
- * RT-01 8-piece ring consecutively in `requiredIngredients` order. The white-sesame is the POST_BAKE group (placed in FINISH; a fine grain, not a leaf: HEAVY_SQUASH like the other non-leafy pieces). Slot assignment is GAMEPLAY / REFERENCE
+ * RT-01 8-piece ring interleaved per ingredient (Scoring 3.0 finding 1 (a)) in `requiredIngredients` order. The white-sesame is the POST_BAKE group (placed in FINISH; a fine grain, not a leaf: HEAVY_SQUASH like the other non-leafy pieces). Slot assignment is GAMEPLAY / REFERENCE
  * CALIBRATION (tuned in the real-device Human Verification), not source authority.
  */
 export const EGGPLANT_DENGAKU_PIZZA_REFERENCE: ReferencePizza = {
@@ -4322,7 +4322,7 @@ export const EGGPLANT_DENGAKU_PIZZA_REFERENCE: ReferencePizza = {
       ingredientId: "mozzarella",
       positions: [
         { x: 50, y: 24 },
-        { x: 73, y: 36 },
+        { x: 38, y: 79 },
       ],
       interaction: {
         family: "TAP_PLACE",
@@ -4335,9 +4335,9 @@ export const EGGPLANT_DENGAKU_PIZZA_REFERENCE: ReferencePizza = {
     {
       ingredientId: "eggplant",
       positions: [
-        { x: 76, y: 63 },
+        { x: 73, y: 36 },
+        { x: 22, y: 63 },
         { x: 58, y: 79 },
-        { x: 38, y: 79 },
       ],
       interaction: {
         family: "TAP_PLACE",
@@ -4350,7 +4350,7 @@ export const EGGPLANT_DENGAKU_PIZZA_REFERENCE: ReferencePizza = {
     {
       ingredientId: "white-sesame",
       positions: [
-        { x: 22, y: 63 },
+        { x: 76, y: 63 },
       ],
       interaction: {
         family: "TAP_PLACE",
@@ -4367,116 +4367,116 @@ export const EGGPLANT_TAHINI_PIZZA_REFERENCE: ReferencePizza = {
   recipeId: "eggplant-tahini-pizza",
   sauce: computeMechanicalSauceReference("eggplant-tahini-pizza"),
   pieceGroups: [
-    { ingredientId: "eggplant", positions: [{ x: 50, y: 24 }, { x: 73, y: 36 }, { x: 76, y: 63 }], interaction: { family: "TAP_PLACE", primaryInput: "DRAG_FROM_TRAY", fallbackInput: "TAP_ON_PIZZA", landingStyle: "HEAVY_SQUASH" }, matching: { fullCreditRadius: 8, zeroCreditRadius: 22 } },
-    { ingredientId: "parsley", positions: [{ x: 58, y: 79 }], interaction: { family: "TAP_PLACE", primaryInput: "DRAG_FROM_TRAY", fallbackInput: "TAP_ON_PIZZA", landingStyle: "LIGHT_LEAF" }, matching: { fullCreditRadius: 8, zeroCreditRadius: 22 } },
-    { ingredientId: "pomegranate", positions: [{ x: 38, y: 79 }, { x: 22, y: 63 }], interaction: { family: "TAP_PLACE", primaryInput: "DRAG_FROM_TRAY", fallbackInput: "TAP_ON_PIZZA", landingStyle: "HEAVY_SQUASH" }, matching: { fullCreditRadius: 8, zeroCreditRadius: 22 } },
+    { ingredientId: "eggplant", positions: [{ x: 50, y: 24 }, { x: 38, y: 79 }, { x: 58, y: 79 }], interaction: { family: "TAP_PLACE", primaryInput: "DRAG_FROM_TRAY", fallbackInput: "TAP_ON_PIZZA", landingStyle: "HEAVY_SQUASH" }, matching: { fullCreditRadius: 8, zeroCreditRadius: 22 } },
+    { ingredientId: "parsley", positions: [{ x: 73, y: 36 }], interaction: { family: "TAP_PLACE", primaryInput: "DRAG_FROM_TRAY", fallbackInput: "TAP_ON_PIZZA", landingStyle: "LIGHT_LEAF" }, matching: { fullCreditRadius: 8, zeroCreditRadius: 22 } },
+    { ingredientId: "pomegranate", positions: [{ x: 76, y: 63 }, { x: 22, y: 63 }], interaction: { family: "TAP_PLACE", primaryInput: "DRAG_FROM_TRAY", fallbackInput: "TAP_ON_PIZZA", landingStyle: "HEAVY_SQUASH" }, matching: { fullCreditRadius: 8, zeroCreditRadius: 22 } },
   ],
 };
 
 /**
  * Expansion Batch 16 (Issue #736; PROVISIONAL SPEC, ORIGINAL NOT CONFIRMED): Reference Truth for `ume-shiso-pizza` (the umeboshi-paste PAINT sauce is not a piece). Pieces (mozzarella 2 / whitebait 4 / shiso 2 = 8 non-sauce, ALL before the bake) take the RT-01
- * 8-piece ring consecutively in `requiredIngredients` order. Slot assignment is GAMEPLAY / REFERENCE CALIBRATION, not source; the shiso leaves use the leafy-herb `LIGHT_LEAF` landing like every other bakeRoastResistant herb.
+ * 8-piece ring interleaved per ingredient (Scoring 3.0 finding 1 (a)) in `requiredIngredients` order. Slot assignment is GAMEPLAY / REFERENCE CALIBRATION, not source; the shiso leaves use the leafy-herb `LIGHT_LEAF` landing like every other bakeRoastResistant herb.
  */
 export const UME_SHISO_PIZZA_REFERENCE: ReferencePizza = {
   recipeId: "ume-shiso-pizza",
   sauce: computeMechanicalSauceReference("ume-shiso-pizza"),
   pieceGroups: [
-    { ingredientId: "mozzarella", positions: [{ x: 50, y: 24 }, { x: 73, y: 36 }], interaction: { family: "TAP_PLACE", primaryInput: "DRAG_FROM_TRAY", fallbackInput: "TAP_ON_PIZZA", landingStyle: "HEAVY_SQUASH" }, matching: { fullCreditRadius: 8, zeroCreditRadius: 22 } },
-    { ingredientId: "whitebait", positions: [{ x: 76, y: 63 }, { x: 58, y: 79 }, { x: 38, y: 79 }, { x: 22, y: 63 }], interaction: { family: "TAP_PLACE", primaryInput: "DRAG_FROM_TRAY", fallbackInput: "TAP_ON_PIZZA", landingStyle: "HEAVY_SQUASH" }, matching: { fullCreditRadius: 8, zeroCreditRadius: 22 } },
-    { ingredientId: "shiso", positions: [{ x: 25, y: 36 }, { x: 50, y: 52 }], interaction: { family: "TAP_PLACE", primaryInput: "DRAG_FROM_TRAY", fallbackInput: "TAP_ON_PIZZA", landingStyle: "LIGHT_LEAF" }, matching: { fullCreditRadius: 8, zeroCreditRadius: 22 } },
+    { ingredientId: "mozzarella", positions: [{ x: 50, y: 24 }, { x: 38, y: 79 }], interaction: { family: "TAP_PLACE", primaryInput: "DRAG_FROM_TRAY", fallbackInput: "TAP_ON_PIZZA", landingStyle: "HEAVY_SQUASH" }, matching: { fullCreditRadius: 8, zeroCreditRadius: 22 } },
+    { ingredientId: "whitebait", positions: [{ x: 73, y: 36 }, { x: 22, y: 63 }, { x: 58, y: 79 }, { x: 50, y: 52 }], interaction: { family: "TAP_PLACE", primaryInput: "DRAG_FROM_TRAY", fallbackInput: "TAP_ON_PIZZA", landingStyle: "HEAVY_SQUASH" }, matching: { fullCreditRadius: 8, zeroCreditRadius: 22 } },
+    { ingredientId: "shiso", positions: [{ x: 76, y: 63 }, { x: 25, y: 36 }], interaction: { family: "TAP_PLACE", primaryInput: "DRAG_FROM_TRAY", fallbackInput: "TAP_ON_PIZZA", landingStyle: "LIGHT_LEAF" }, matching: { fullCreditRadius: 8, zeroCreditRadius: 22 } },
   ],
 };
 
 /**
  * Expansion Batch 17 (Issue #741; PROVISIONAL SPEC, ORIGINAL NOT CONFIRMED): Reference Truth for `goulash-pizza` (the sour-cream PAINT sauce is not a piece). Pieces (beef 3 / onion 3 / paprika-powder 2 = 8 non-sauce, ALL before the bake) take the RT-01
- * 8-piece ring consecutively in `requiredIngredients` order. Slot assignment is GAMEPLAY / REFERENCE CALIBRATION, not source.
+ * 8-piece ring interleaved per ingredient (Scoring 3.0 finding 1 (a)) in `requiredIngredients` order. Slot assignment is GAMEPLAY / REFERENCE CALIBRATION, not source.
  */
 export const GOULASH_PIZZA_REFERENCE: ReferencePizza = {
   recipeId: "goulash-pizza",
   sauce: computeMechanicalSauceReference("goulash-pizza"),
   pieceGroups: [
-    { ingredientId: "beef", positions: [{ x: 50, y: 24 }, { x: 73, y: 36 }, { x: 76, y: 63 }], interaction: { family: "TAP_PLACE", primaryInput: "DRAG_FROM_TRAY", fallbackInput: "TAP_ON_PIZZA", landingStyle: "HEAVY_SQUASH" }, matching: { fullCreditRadius: 8, zeroCreditRadius: 22 } },
-    { ingredientId: "onion", positions: [{ x: 58, y: 79 }, { x: 38, y: 79 }, { x: 22, y: 63 }], interaction: { family: "TAP_PLACE", primaryInput: "DRAG_FROM_TRAY", fallbackInput: "TAP_ON_PIZZA", landingStyle: "HEAVY_SQUASH" }, matching: { fullCreditRadius: 8, zeroCreditRadius: 22 } },
-    { ingredientId: "paprika-powder", positions: [{ x: 25, y: 36 }, { x: 50, y: 52 }], interaction: { family: "TAP_PLACE", primaryInput: "DRAG_FROM_TRAY", fallbackInput: "TAP_ON_PIZZA", landingStyle: "HEAVY_SQUASH" }, matching: { fullCreditRadius: 8, zeroCreditRadius: 22 } },
+    { ingredientId: "beef", positions: [{ x: 50, y: 24 }, { x: 38, y: 79 }, { x: 50, y: 52 }], interaction: { family: "TAP_PLACE", primaryInput: "DRAG_FROM_TRAY", fallbackInput: "TAP_ON_PIZZA", landingStyle: "HEAVY_SQUASH" }, matching: { fullCreditRadius: 8, zeroCreditRadius: 22 } },
+    { ingredientId: "onion", positions: [{ x: 73, y: 36 }, { x: 22, y: 63 }, { x: 58, y: 79 }], interaction: { family: "TAP_PLACE", primaryInput: "DRAG_FROM_TRAY", fallbackInput: "TAP_ON_PIZZA", landingStyle: "HEAVY_SQUASH" }, matching: { fullCreditRadius: 8, zeroCreditRadius: 22 } },
+    { ingredientId: "paprika-powder", positions: [{ x: 76, y: 63 }, { x: 25, y: 36 }], interaction: { family: "TAP_PLACE", primaryInput: "DRAG_FROM_TRAY", fallbackInput: "TAP_ON_PIZZA", landingStyle: "HEAVY_SQUASH" }, matching: { fullCreditRadius: 8, zeroCreditRadius: 22 } },
   ],
 };
 
 /**
  * Expansion Batch 18 (Issue #748; PROVISIONAL SPEC, ORIGINAL NOT CONFIRMED): Reference Truth for `baingan-bharta-pizza` (the curry-ketchup PAINT sauce is not a piece). Pieces (mozzarella 2 / eggplant 2 / fresh-tomato 1 / onion 1 / cilantro 2 = 8 non-sauce, ALL before the bake) take the RT-01
- * 8-piece ring consecutively in `requiredIngredients` order. Slot assignment is GAMEPLAY / REFERENCE CALIBRATION, not source.
+ * 8-piece ring interleaved per ingredient (Scoring 3.0 finding 1 (a)) in `requiredIngredients` order. Slot assignment is GAMEPLAY / REFERENCE CALIBRATION, not source.
  */
 export const BAINGAN_BHARTA_PIZZA_REFERENCE: ReferencePizza = {
   recipeId: "baingan-bharta-pizza",
   sauce: computeMechanicalSauceReference("baingan-bharta-pizza"),
   pieceGroups: [
-    { ingredientId: "mozzarella", positions: [{ x: 50, y: 24 }, { x: 73, y: 36 }], interaction: { family: "TAP_PLACE", primaryInput: "DRAG_FROM_TRAY", fallbackInput: "TAP_ON_PIZZA", landingStyle: "HEAVY_SQUASH" }, matching: { fullCreditRadius: 8, zeroCreditRadius: 22 } },
-    { ingredientId: "eggplant", positions: [{ x: 76, y: 63 }, { x: 58, y: 79 }], interaction: { family: "TAP_PLACE", primaryInput: "DRAG_FROM_TRAY", fallbackInput: "TAP_ON_PIZZA", landingStyle: "HEAVY_SQUASH" }, matching: { fullCreditRadius: 8, zeroCreditRadius: 22 } },
-    { ingredientId: "fresh-tomato", positions: [{ x: 38, y: 79 }], interaction: { family: "TAP_PLACE", primaryInput: "DRAG_FROM_TRAY", fallbackInput: "TAP_ON_PIZZA", landingStyle: "HEAVY_SQUASH" }, matching: { fullCreditRadius: 8, zeroCreditRadius: 22 } },
-    { ingredientId: "onion", positions: [{ x: 22, y: 63 }], interaction: { family: "TAP_PLACE", primaryInput: "DRAG_FROM_TRAY", fallbackInput: "TAP_ON_PIZZA", landingStyle: "HEAVY_SQUASH" }, matching: { fullCreditRadius: 8, zeroCreditRadius: 22 } },
-    { ingredientId: "cilantro", positions: [{ x: 25, y: 36 }, { x: 50, y: 52 }], interaction: { family: "TAP_PLACE", primaryInput: "DRAG_FROM_TRAY", fallbackInput: "TAP_ON_PIZZA", landingStyle: "LIGHT_LEAF" }, matching: { fullCreditRadius: 8, zeroCreditRadius: 22 } },
+    { ingredientId: "mozzarella", positions: [{ x: 50, y: 24 }, { x: 22, y: 63 }], interaction: { family: "TAP_PLACE", primaryInput: "DRAG_FROM_TRAY", fallbackInput: "TAP_ON_PIZZA", landingStyle: "HEAVY_SQUASH" }, matching: { fullCreditRadius: 8, zeroCreditRadius: 22 } },
+    { ingredientId: "eggplant", positions: [{ x: 73, y: 36 }, { x: 25, y: 36 }], interaction: { family: "TAP_PLACE", primaryInput: "DRAG_FROM_TRAY", fallbackInput: "TAP_ON_PIZZA", landingStyle: "HEAVY_SQUASH" }, matching: { fullCreditRadius: 8, zeroCreditRadius: 22 } },
+    { ingredientId: "fresh-tomato", positions: [{ x: 76, y: 63 }], interaction: { family: "TAP_PLACE", primaryInput: "DRAG_FROM_TRAY", fallbackInput: "TAP_ON_PIZZA", landingStyle: "HEAVY_SQUASH" }, matching: { fullCreditRadius: 8, zeroCreditRadius: 22 } },
+    { ingredientId: "onion", positions: [{ x: 58, y: 79 }], interaction: { family: "TAP_PLACE", primaryInput: "DRAG_FROM_TRAY", fallbackInput: "TAP_ON_PIZZA", landingStyle: "HEAVY_SQUASH" }, matching: { fullCreditRadius: 8, zeroCreditRadius: 22 } },
+    { ingredientId: "cilantro", positions: [{ x: 38, y: 79 }, { x: 50, y: 52 }], interaction: { family: "TAP_PLACE", primaryInput: "DRAG_FROM_TRAY", fallbackInput: "TAP_ON_PIZZA", landingStyle: "LIGHT_LEAF" }, matching: { fullCreditRadius: 8, zeroCreditRadius: 22 } },
   ],
 };
 
 /**
  * Expansion Batch 18 (Issue #748; PROVISIONAL SPEC, ORIGINAL NOT CONFIRMED): Reference Truth for `reina-pepiada-pizza` (the fromage-blanc-sauce PAINT sauce is not a piece). Pieces (mozzarella 2 / chicken 2 / avocado 1 / mayo 1 / cilantro 2 = 8 non-sauce, ALL before the bake) take the RT-01
- * 8-piece ring consecutively in `requiredIngredients` order. Slot assignment is GAMEPLAY / REFERENCE CALIBRATION, not source.
+ * 8-piece ring interleaved per ingredient (Scoring 3.0 finding 1 (a)) in `requiredIngredients` order. Slot assignment is GAMEPLAY / REFERENCE CALIBRATION, not source.
  */
 export const REINA_PEPIADA_PIZZA_REFERENCE: ReferencePizza = {
   recipeId: "reina-pepiada-pizza",
   sauce: computeMechanicalSauceReference("reina-pepiada-pizza"),
   pieceGroups: [
-    { ingredientId: "mozzarella", positions: [{ x: 50, y: 24 }, { x: 73, y: 36 }], interaction: { family: "TAP_PLACE", primaryInput: "DRAG_FROM_TRAY", fallbackInput: "TAP_ON_PIZZA", landingStyle: "HEAVY_SQUASH" }, matching: { fullCreditRadius: 8, zeroCreditRadius: 22 } },
-    { ingredientId: "chicken", positions: [{ x: 76, y: 63 }, { x: 58, y: 79 }], interaction: { family: "TAP_PLACE", primaryInput: "DRAG_FROM_TRAY", fallbackInput: "TAP_ON_PIZZA", landingStyle: "HEAVY_SQUASH" }, matching: { fullCreditRadius: 8, zeroCreditRadius: 22 } },
-    { ingredientId: "avocado", positions: [{ x: 38, y: 79 }], interaction: { family: "TAP_PLACE", primaryInput: "DRAG_FROM_TRAY", fallbackInput: "TAP_ON_PIZZA", landingStyle: "HEAVY_SQUASH" }, matching: { fullCreditRadius: 8, zeroCreditRadius: 22 } },
-    { ingredientId: "mayo", positions: [{ x: 22, y: 63 }], interaction: { family: "TAP_PLACE", primaryInput: "DRAG_FROM_TRAY", fallbackInput: "TAP_ON_PIZZA", landingStyle: "HEAVY_SQUASH" }, matching: { fullCreditRadius: 8, zeroCreditRadius: 22 } },
-    { ingredientId: "cilantro", positions: [{ x: 25, y: 36 }, { x: 50, y: 52 }], interaction: { family: "TAP_PLACE", primaryInput: "DRAG_FROM_TRAY", fallbackInput: "TAP_ON_PIZZA", landingStyle: "LIGHT_LEAF" }, matching: { fullCreditRadius: 8, zeroCreditRadius: 22 } },
+    { ingredientId: "mozzarella", positions: [{ x: 50, y: 24 }, { x: 22, y: 63 }], interaction: { family: "TAP_PLACE", primaryInput: "DRAG_FROM_TRAY", fallbackInput: "TAP_ON_PIZZA", landingStyle: "HEAVY_SQUASH" }, matching: { fullCreditRadius: 8, zeroCreditRadius: 22 } },
+    { ingredientId: "chicken", positions: [{ x: 73, y: 36 }, { x: 25, y: 36 }], interaction: { family: "TAP_PLACE", primaryInput: "DRAG_FROM_TRAY", fallbackInput: "TAP_ON_PIZZA", landingStyle: "HEAVY_SQUASH" }, matching: { fullCreditRadius: 8, zeroCreditRadius: 22 } },
+    { ingredientId: "avocado", positions: [{ x: 76, y: 63 }], interaction: { family: "TAP_PLACE", primaryInput: "DRAG_FROM_TRAY", fallbackInput: "TAP_ON_PIZZA", landingStyle: "HEAVY_SQUASH" }, matching: { fullCreditRadius: 8, zeroCreditRadius: 22 } },
+    { ingredientId: "mayo", positions: [{ x: 58, y: 79 }], interaction: { family: "TAP_PLACE", primaryInput: "DRAG_FROM_TRAY", fallbackInput: "TAP_ON_PIZZA", landingStyle: "HEAVY_SQUASH" }, matching: { fullCreditRadius: 8, zeroCreditRadius: 22 } },
+    { ingredientId: "cilantro", positions: [{ x: 38, y: 79 }, { x: 50, y: 52 }], interaction: { family: "TAP_PLACE", primaryInput: "DRAG_FROM_TRAY", fallbackInput: "TAP_ON_PIZZA", landingStyle: "LIGHT_LEAF" }, matching: { fullCreditRadius: 8, zeroCreditRadius: 22 } },
   ],
 };
 
 /**
  * Expansion Batch 19 (Issue #774; PROVISIONAL SPEC, ORIGINAL NOT CONFIRMED): Reference Truth for `pesto-burrata-pizza` (the pesto PAINT sauce is the Reference target; the second sauce, olive-oil, is scored by presence and is not a piece). Pieces (burrata 2 / fresh-tomato 2 = 4 non-sauce = 8 non-sauce... ALL before the bake) take the first slots of the RT-01
- * 8-piece ring consecutively in `requiredIngredients` order. Slot assignment is GAMEPLAY / REFERENCE CALIBRATION, not source.
+ * 8-piece ring interleaved per ingredient (Scoring 3.0 finding 1 (a)) in `requiredIngredients` order. Slot assignment is GAMEPLAY / REFERENCE CALIBRATION, not source.
  */
 export const PESTO_BURRATA_PIZZA_REFERENCE: ReferencePizza = {
   recipeId: "pesto-burrata-pizza",
   sauce: computeMechanicalSauceReference("pesto-burrata-pizza"),
   pieceGroups: [
-    { ingredientId: "burrata", positions: [{ x: 50, y: 24 }, { x: 73, y: 36 }], interaction: { family: "TAP_PLACE", primaryInput: "DRAG_FROM_TRAY", fallbackInput: "TAP_ON_PIZZA", landingStyle: "HEAVY_SQUASH" }, matching: { fullCreditRadius: 8, zeroCreditRadius: 22 } },
-    { ingredientId: "fresh-tomato", positions: [{ x: 76, y: 63 }, { x: 58, y: 79 }], interaction: { family: "TAP_PLACE", primaryInput: "DRAG_FROM_TRAY", fallbackInput: "TAP_ON_PIZZA", landingStyle: "HEAVY_SQUASH" }, matching: { fullCreditRadius: 8, zeroCreditRadius: 22 } },
+    { ingredientId: "burrata", positions: [{ x: 50, y: 24 }, { x: 58, y: 79 }], interaction: { family: "TAP_PLACE", primaryInput: "DRAG_FROM_TRAY", fallbackInput: "TAP_ON_PIZZA", landingStyle: "HEAVY_SQUASH" }, matching: { fullCreditRadius: 8, zeroCreditRadius: 22 } },
+    { ingredientId: "fresh-tomato", positions: [{ x: 73, y: 36 }, { x: 76, y: 63 }], interaction: { family: "TAP_PLACE", primaryInput: "DRAG_FROM_TRAY", fallbackInput: "TAP_ON_PIZZA", landingStyle: "HEAVY_SQUASH" }, matching: { fullCreditRadius: 8, zeroCreditRadius: 22 } },
   ],
 };
 
 /**
  * Expansion Batch 19 (Issue #774; PROVISIONAL SPEC, ORIGINAL NOT CONFIRMED): Reference Truth for `pizza-alla-crudaiola` (the tomato-sauce PAINT sauce is the Reference target; the second sauce, olive-oil, is scored by presence and is not a piece). Pieces (mozzarella 2 / burrata 2 / fresh-tomato 2 / arugula 2 = 8 non-sauce = 8 non-sauce, ALL before the bake) take the RT-01
- * 8-piece ring consecutively in `requiredIngredients` order. Slot assignment is GAMEPLAY / REFERENCE CALIBRATION, not source.
+ * 8-piece ring interleaved per ingredient (Scoring 3.0 finding 1 (a)) in `requiredIngredients` order. Slot assignment is GAMEPLAY / REFERENCE CALIBRATION, not source.
  */
 export const PIZZA_ALLA_CRUDAIOLA_REFERENCE: ReferencePizza = {
   recipeId: "pizza-alla-crudaiola",
   sauce: computeMechanicalSauceReference("pizza-alla-crudaiola"),
   pieceGroups: [
-    { ingredientId: "mozzarella", positions: [{ x: 50, y: 24 }, { x: 73, y: 36 }], interaction: { family: "TAP_PLACE", primaryInput: "DRAG_FROM_TRAY", fallbackInput: "TAP_ON_PIZZA", landingStyle: "HEAVY_SQUASH" }, matching: { fullCreditRadius: 8, zeroCreditRadius: 22 } },
-    { ingredientId: "burrata", positions: [{ x: 76, y: 63 }, { x: 58, y: 79 }], interaction: { family: "TAP_PLACE", primaryInput: "DRAG_FROM_TRAY", fallbackInput: "TAP_ON_PIZZA", landingStyle: "HEAVY_SQUASH" }, matching: { fullCreditRadius: 8, zeroCreditRadius: 22 } },
-    { ingredientId: "fresh-tomato", positions: [{ x: 38, y: 79 }, { x: 22, y: 63 }], interaction: { family: "TAP_PLACE", primaryInput: "DRAG_FROM_TRAY", fallbackInput: "TAP_ON_PIZZA", landingStyle: "HEAVY_SQUASH" }, matching: { fullCreditRadius: 8, zeroCreditRadius: 22 } },
-    { ingredientId: "arugula", positions: [{ x: 25, y: 36 }, { x: 50, y: 52 }], interaction: { family: "TAP_PLACE", primaryInput: "DRAG_FROM_TRAY", fallbackInput: "TAP_ON_PIZZA", landingStyle: "HEAVY_SQUASH" }, matching: { fullCreditRadius: 8, zeroCreditRadius: 22 } },
+    { ingredientId: "mozzarella", positions: [{ x: 50, y: 24 }, { x: 38, y: 79 }], interaction: { family: "TAP_PLACE", primaryInput: "DRAG_FROM_TRAY", fallbackInput: "TAP_ON_PIZZA", landingStyle: "HEAVY_SQUASH" }, matching: { fullCreditRadius: 8, zeroCreditRadius: 22 } },
+    { ingredientId: "burrata", positions: [{ x: 73, y: 36 }, { x: 22, y: 63 }], interaction: { family: "TAP_PLACE", primaryInput: "DRAG_FROM_TRAY", fallbackInput: "TAP_ON_PIZZA", landingStyle: "HEAVY_SQUASH" }, matching: { fullCreditRadius: 8, zeroCreditRadius: 22 } },
+    { ingredientId: "fresh-tomato", positions: [{ x: 76, y: 63 }, { x: 25, y: 36 }], interaction: { family: "TAP_PLACE", primaryInput: "DRAG_FROM_TRAY", fallbackInput: "TAP_ON_PIZZA", landingStyle: "HEAVY_SQUASH" }, matching: { fullCreditRadius: 8, zeroCreditRadius: 22 } },
+    { ingredientId: "arugula", positions: [{ x: 58, y: 79 }, { x: 50, y: 52 }], interaction: { family: "TAP_PLACE", primaryInput: "DRAG_FROM_TRAY", fallbackInput: "TAP_ON_PIZZA", landingStyle: "HEAVY_SQUASH" }, matching: { fullCreditRadius: 8, zeroCreditRadius: 22 } },
   ],
 };
 
 /**
  * Expansion Batch 20-A (Issue #790; PROVISIONAL SPEC, ORIGINAL NOT CONFIRMED): Reference Truth for `pesto-noci-pizza` (the pesto PAINT sauce is the Reference target; the second sauce, honey, is scored by presence and is not a piece). Pieces (gorgonzola 2 / walnut 3 = 5 non-sauce, ALL before the bake)
- * take the first slots of the RT-01 8-piece ring consecutively in `requiredIngredients` order. Slot assignment is GAMEPLAY / REFERENCE CALIBRATION, not source.
+ * take the first slots of the RT-01 8-piece ring interleaved per ingredient (Scoring 3.0 finding 1 (a)) in `requiredIngredients` order. Slot assignment is GAMEPLAY / REFERENCE CALIBRATION, not source.
  */
 export const PESTO_NOCI_PIZZA_REFERENCE: ReferencePizza = {
   recipeId: "pesto-noci-pizza",
   sauce: computeMechanicalSauceReference("pesto-noci-pizza"),
   pieceGroups: [
-    { ingredientId: "gorgonzola", positions: [{ x: 50, y: 24 }, { x: 73, y: 36 }], interaction: { family: "TAP_PLACE", primaryInput: "DRAG_FROM_TRAY", fallbackInput: "TAP_ON_PIZZA", landingStyle: "HEAVY_SQUASH" }, matching: { fullCreditRadius: 8, zeroCreditRadius: 22 } },
-    { ingredientId: "walnut", positions: [{ x: 76, y: 63 }, { x: 58, y: 79 }, { x: 38, y: 79 }], interaction: { family: "TAP_PLACE", primaryInput: "DRAG_FROM_TRAY", fallbackInput: "TAP_ON_PIZZA", landingStyle: "HEAVY_SQUASH" }, matching: { fullCreditRadius: 8, zeroCreditRadius: 22 } },
+    { ingredientId: "gorgonzola", positions: [{ x: 50, y: 24 }, { x: 38, y: 79 }], interaction: { family: "TAP_PLACE", primaryInput: "DRAG_FROM_TRAY", fallbackInput: "TAP_ON_PIZZA", landingStyle: "HEAVY_SQUASH" }, matching: { fullCreditRadius: 8, zeroCreditRadius: 22 } },
+    { ingredientId: "walnut", positions: [{ x: 73, y: 36 }, { x: 58, y: 79 }, { x: 76, y: 63 }], interaction: { family: "TAP_PLACE", primaryInput: "DRAG_FROM_TRAY", fallbackInput: "TAP_ON_PIZZA", landingStyle: "HEAVY_SQUASH" }, matching: { fullCreditRadius: 8, zeroCreditRadius: 22 } },
   ],
 };
 
 /**
  * BBQ Chicken (Issue #611, late catalog): Reference Truth for `bbq-chicken-pizza` (the bbq-sauce PAINT sauce is not a piece). Pieces (mozzarella 2 / onion 1 / chicken 3 / cilantro 2 = 8 non-sauce, the last 2 POST_BAKE) take the
- * RT-01 reference layout consecutively in `requiredIngredients` order (post-bake pieces use the same slots, like `ikura-salmon-pizza`): slots 1-8 of `getReferenceSlots(8)`, the last being the dough centre. Slot assignment is
+ * RT-01 reference layout interleaved per ingredient (Scoring 3.0 finding 1 (a)) in `requiredIngredients` order (post-bake pieces use the same slots, like `ikura-salmon-pizza`): slots 1-8 of `getReferenceSlots(8)`, the last being the dough centre. Slot assignment is
  * GAMEPLAY / REFERENCE CALIBRATION, not source authority; no piece-count limit is defined by this recipe (RT-01 generates a multi-ring layout above 8).
  */
 export const BBQ_CHICKEN_PIZZA_REFERENCE: ReferencePizza = {
@@ -4487,7 +4487,7 @@ export const BBQ_CHICKEN_PIZZA_REFERENCE: ReferencePizza = {
       ingredientId: "mozzarella",
       positions: [
         { x: 50, y: 24 },
-        { x: 73, y: 36 },
+        { x: 38, y: 79 },
       ],
       interaction: {
         family: "TAP_PLACE",
@@ -4500,7 +4500,7 @@ export const BBQ_CHICKEN_PIZZA_REFERENCE: ReferencePizza = {
     {
       ingredientId: "onion",
       positions: [
-        { x: 76, y: 63 },
+        { x: 73, y: 36 },
       ],
       interaction: {
         family: "TAP_PLACE",
@@ -4513,9 +4513,9 @@ export const BBQ_CHICKEN_PIZZA_REFERENCE: ReferencePizza = {
     {
       ingredientId: "chicken",
       positions: [
-        { x: 58, y: 79 },
-        { x: 38, y: 79 },
-        { x: 22, y: 63 },
+        { x: 76, y: 63 },
+        { x: 25, y: 36 },
+        { x: 50, y: 52 },
       ],
       interaction: {
         family: "TAP_PLACE",
@@ -4528,8 +4528,8 @@ export const BBQ_CHICKEN_PIZZA_REFERENCE: ReferencePizza = {
     {
       ingredientId: "cilantro",
       positions: [
-        { x: 25, y: 36 },
-        { x: 50, y: 52 },
+        { x: 58, y: 79 },
+        { x: 22, y: 63 },
       ],
       interaction: {
         family: "TAP_PLACE",
@@ -4543,7 +4543,7 @@ export const BBQ_CHICKEN_PIZZA_REFERENCE: ReferencePizza = {
 };
 
 /**
- * PR-2 late4 (Issue #578 / #611, late catalog): Reference Truth for `wasabi-beef-pizza` (mozzarella 2 / onion 1 / beef 3 / wasabi 1 = 7 non-sauce, the last POST_BAKE; the PAINT sauce is not a piece). Pieces take the RT-01 reference layout consecutively in `requiredIngredients` order
+ * PR-2 late4 (Issue #578 / #611, late catalog): Reference Truth for `wasabi-beef-pizza` (mozzarella 2 / onion 1 / beef 3 / wasabi 1 = 7 non-sauce, the last POST_BAKE; the PAINT sauce is not a piece). Pieces take the RT-01 reference layout interleaved per ingredient (Scoring 3.0 finding 1 (a)) in `requiredIngredients` order
  * (post-bake pieces use the same slots, like `ikura-salmon-pizza`): slots 1-7 of `getReferenceSlots(8)`. Slot assignment is GAMEPLAY / REFERENCE CALIBRATION, not source authority.
  */
 export const WASABI_BEEF_PIZZA_REFERENCE: ReferencePizza = {
@@ -4554,7 +4554,7 @@ export const WASABI_BEEF_PIZZA_REFERENCE: ReferencePizza = {
       ingredientId: "mozzarella",
       positions: [
         { x: 50, y: 24 },
-        { x: 73, y: 36 },
+        { x: 38, y: 79 },
       ],
       interaction: {
         family: "TAP_PLACE",
@@ -4567,7 +4567,7 @@ export const WASABI_BEEF_PIZZA_REFERENCE: ReferencePizza = {
     {
       ingredientId: "onion",
       positions: [
-        { x: 76, y: 63 },
+        { x: 73, y: 36 },
       ],
       interaction: {
         family: "TAP_PLACE",
@@ -4580,8 +4580,8 @@ export const WASABI_BEEF_PIZZA_REFERENCE: ReferencePizza = {
     {
       ingredientId: "beef",
       positions: [
-        { x: 58, y: 79 },
-        { x: 38, y: 79 },
+        { x: 76, y: 63 },
+        { x: 25, y: 36 },
         { x: 22, y: 63 },
       ],
       interaction: {
@@ -4595,7 +4595,7 @@ export const WASABI_BEEF_PIZZA_REFERENCE: ReferencePizza = {
     {
       ingredientId: "wasabi",
       positions: [
-        { x: 25, y: 36 },
+        { x: 58, y: 79 },
       ],
       interaction: {
         family: "TAP_PLACE",
@@ -4609,7 +4609,7 @@ export const WASABI_BEEF_PIZZA_REFERENCE: ReferencePizza = {
 };
 
 /**
- * PR-2 late4 (Issue #578 / #611, late catalog): Reference Truth for `tarako-cream-pizza` (mozzarella 2 / cod-roe 2 / nori 1 / shiso 1 = 6 non-sauce, the last 4 POST_BAKE; the PAINT sauce is not a piece). Pieces take the RT-01 reference layout consecutively in `requiredIngredients` order
+ * PR-2 late4 (Issue #578 / #611, late catalog): Reference Truth for `tarako-cream-pizza` (mozzarella 2 / cod-roe 2 / nori 1 / shiso 1 = 6 non-sauce, the last 4 POST_BAKE; the PAINT sauce is not a piece). Pieces take the RT-01 reference layout interleaved per ingredient (Scoring 3.0 finding 1 (a)) in `requiredIngredients` order
  * (post-bake pieces use the same slots, like `ikura-salmon-pizza`): slots 1-6 of `getReferenceSlots(8)`. Slot assignment is GAMEPLAY / REFERENCE CALIBRATION, not source authority.
  */
 export const TARAKO_CREAM_PIZZA_REFERENCE: ReferencePizza = {
@@ -4620,7 +4620,7 @@ export const TARAKO_CREAM_PIZZA_REFERENCE: ReferencePizza = {
       ingredientId: "mozzarella",
       positions: [
         { x: 50, y: 24 },
-        { x: 73, y: 36 },
+        { x: 38, y: 79 },
       ],
       interaction: {
         family: "TAP_PLACE",
@@ -4633,8 +4633,8 @@ export const TARAKO_CREAM_PIZZA_REFERENCE: ReferencePizza = {
     {
       ingredientId: "cod-roe",
       positions: [
-        { x: 76, y: 63 },
-        { x: 58, y: 79 },
+        { x: 73, y: 36 },
+        { x: 22, y: 63 },
       ],
       interaction: {
         family: "TAP_PLACE",
@@ -4647,7 +4647,7 @@ export const TARAKO_CREAM_PIZZA_REFERENCE: ReferencePizza = {
     {
       ingredientId: "nori",
       positions: [
-        { x: 38, y: 79 },
+        { x: 76, y: 63 },
       ],
       interaction: {
         family: "TAP_PLACE",
@@ -4660,7 +4660,7 @@ export const TARAKO_CREAM_PIZZA_REFERENCE: ReferencePizza = {
     {
       ingredientId: "shiso",
       positions: [
-        { x: 22, y: 63 },
+        { x: 58, y: 79 },
       ],
       interaction: {
         family: "TAP_PLACE",
@@ -4867,28 +4867,28 @@ export const PIZZA_CAVOLO_CAROTE_REFERENCE: ReferencePizza = {
 };
 
 /**
- * Expansion Batch 22 (#780, PROVISIONAL, ORIGINAL NOT CONFIRMED; Owner 2026-11-09): Reference Truth for `pizza-radicchio-noci` (mozzarella 3 / walnut 2 / radicchio 2 = 7 non-sauce pieces; the PAINT sauce is not a piece). 7 pieces take the first 7 slots of the RT-01 8-piece ring consecutively in `requiredIngredients` order. Slot assignment is GAMEPLAY / REFERENCE CALIBRATION, not source authority.
+ * Expansion Batch 22 (#780, PROVISIONAL, ORIGINAL NOT CONFIRMED; Owner 2026-11-09): Reference Truth for `pizza-radicchio-noci` (mozzarella 3 / walnut 2 / radicchio 2 = 7 non-sauce pieces; the PAINT sauce is not a piece). 7 pieces take the first 7 slots of the RT-01 8-piece ring interleaved per ingredient (Scoring 3.0 finding 1 (a)) in `requiredIngredients` order. Slot assignment is GAMEPLAY / REFERENCE CALIBRATION, not source authority.
  */
 export const PIZZA_RADICCHIO_NOCI_REFERENCE: ReferencePizza = {
   recipeId: "pizza-radicchio-noci",
   sauce: computeMechanicalSauceReference("pizza-radicchio-noci"),
   pieceGroups: [
-    { ingredientId: "mozzarella", positions: [{ x: 50, y: 24 }, { x: 73, y: 36 }, { x: 76, y: 63 }], interaction: { family: "TAP_PLACE", primaryInput: "DRAG_FROM_TRAY", fallbackInput: "TAP_ON_PIZZA", landingStyle: "HEAVY_SQUASH" }, matching: { fullCreditRadius: 8, zeroCreditRadius: 22 } },
-    { ingredientId: "walnut", positions: [{ x: 58, y: 79 }, { x: 38, y: 79 }], interaction: { family: "TAP_PLACE", primaryInput: "DRAG_FROM_TRAY", fallbackInput: "TAP_ON_PIZZA", landingStyle: "HEAVY_SQUASH" }, matching: { fullCreditRadius: 8, zeroCreditRadius: 22 } },
-    { ingredientId: "radicchio", positions: [{ x: 22, y: 63 }, { x: 25, y: 36 }], interaction: { family: "TAP_PLACE", primaryInput: "DRAG_FROM_TRAY", fallbackInput: "TAP_ON_PIZZA", landingStyle: "HEAVY_SQUASH" }, matching: { fullCreditRadius: 8, zeroCreditRadius: 22 } },
+    { ingredientId: "mozzarella", positions: [{ x: 50, y: 24 }, { x: 38, y: 79 }, { x: 58, y: 79 }], interaction: { family: "TAP_PLACE", primaryInput: "DRAG_FROM_TRAY", fallbackInput: "TAP_ON_PIZZA", landingStyle: "HEAVY_SQUASH" }, matching: { fullCreditRadius: 8, zeroCreditRadius: 22 } },
+    { ingredientId: "walnut", positions: [{ x: 73, y: 36 }, { x: 22, y: 63 }], interaction: { family: "TAP_PLACE", primaryInput: "DRAG_FROM_TRAY", fallbackInput: "TAP_ON_PIZZA", landingStyle: "HEAVY_SQUASH" }, matching: { fullCreditRadius: 8, zeroCreditRadius: 22 } },
+    { ingredientId: "radicchio", positions: [{ x: 76, y: 63 }, { x: 25, y: 36 }], interaction: { family: "TAP_PLACE", primaryInput: "DRAG_FROM_TRAY", fallbackInput: "TAP_ON_PIZZA", landingStyle: "HEAVY_SQUASH" }, matching: { fullCreditRadius: 8, zeroCreditRadius: 22 } },
   ],
 };
 
 /**
- * Expansion Batch 22 (#780, PROVISIONAL, ORIGINAL NOT CONFIRMED; Owner 2026-11-09): Reference Truth for `black-truffle-pizza` (mozzarella 3 / parmigiano 3 / truffle 2 = 8 non-sauce pieces; NO_SAUCE: the mechanical sauce reference of a `null` profile, like new-zealand-lamb-pizza). 8 pieces take the first 8 slots of the RT-01 8-piece ring consecutively in `requiredIngredients` order. Slot assignment is GAMEPLAY / REFERENCE CALIBRATION, not source authority.
+ * Expansion Batch 22 (#780, PROVISIONAL, ORIGINAL NOT CONFIRMED; Owner 2026-11-09): Reference Truth for `black-truffle-pizza` (mozzarella 3 / parmigiano 3 / truffle 2 = 8 non-sauce pieces; NO_SAUCE: the mechanical sauce reference of a `null` profile, like new-zealand-lamb-pizza). 8 pieces take the first 8 slots of the RT-01 8-piece ring interleaved per ingredient (Scoring 3.0 finding 1 (a)) in `requiredIngredients` order. Slot assignment is GAMEPLAY / REFERENCE CALIBRATION, not source authority.
  */
 export const BLACK_TRUFFLE_PIZZA_REFERENCE: ReferencePizza = {
   recipeId: "black-truffle-pizza",
   sauce: computeMechanicalSauceReference("black-truffle-pizza"),
   pieceGroups: [
-    { ingredientId: "mozzarella", positions: [{ x: 50, y: 24 }, { x: 73, y: 36 }, { x: 76, y: 63 }], interaction: { family: "TAP_PLACE", primaryInput: "DRAG_FROM_TRAY", fallbackInput: "TAP_ON_PIZZA", landingStyle: "HEAVY_SQUASH" }, matching: { fullCreditRadius: 8, zeroCreditRadius: 22 } },
-    { ingredientId: "parmigiano", positions: [{ x: 58, y: 79 }, { x: 38, y: 79 }, { x: 22, y: 63 }], interaction: { family: "TAP_PLACE", primaryInput: "DRAG_FROM_TRAY", fallbackInput: "TAP_ON_PIZZA", landingStyle: "HEAVY_SQUASH" }, matching: { fullCreditRadius: 8, zeroCreditRadius: 22 } },
-    { ingredientId: "truffle", positions: [{ x: 25, y: 36 }, { x: 50, y: 52 }], interaction: { family: "TAP_PLACE", primaryInput: "DRAG_FROM_TRAY", fallbackInput: "TAP_ON_PIZZA", landingStyle: "HEAVY_SQUASH" }, matching: { fullCreditRadius: 8, zeroCreditRadius: 22 } },
+    { ingredientId: "mozzarella", positions: [{ x: 50, y: 24 }, { x: 38, y: 79 }, { x: 50, y: 52 }], interaction: { family: "TAP_PLACE", primaryInput: "DRAG_FROM_TRAY", fallbackInput: "TAP_ON_PIZZA", landingStyle: "HEAVY_SQUASH" }, matching: { fullCreditRadius: 8, zeroCreditRadius: 22 } },
+    { ingredientId: "parmigiano", positions: [{ x: 73, y: 36 }, { x: 22, y: 63 }, { x: 58, y: 79 }], interaction: { family: "TAP_PLACE", primaryInput: "DRAG_FROM_TRAY", fallbackInput: "TAP_ON_PIZZA", landingStyle: "HEAVY_SQUASH" }, matching: { fullCreditRadius: 8, zeroCreditRadius: 22 } },
+    { ingredientId: "truffle", positions: [{ x: 76, y: 63 }, { x: 25, y: 36 }], interaction: { family: "TAP_PLACE", primaryInput: "DRAG_FROM_TRAY", fallbackInput: "TAP_ON_PIZZA", landingStyle: "HEAVY_SQUASH" }, matching: { fullCreditRadius: 8, zeroCreditRadius: 22 } },
   ],
 };
 
@@ -4907,15 +4907,15 @@ export const SPECK_E_BRIE_REFERENCE: ReferencePizza = {
 };
 
 /**
- * Expansion Batch 22 (#780, PROVISIONAL, ORIGINAL NOT CONFIRMED; Owner 2026-11-09): Reference Truth for `buffalo-chicken` (mozzarella 3 / gorgonzola 3 / chicken 2 = 8 non-sauce pieces; the PAINT sauce is not a piece). 8 pieces take the first 8 slots of the RT-01 8-piece ring consecutively in `requiredIngredients` order. Slot assignment is GAMEPLAY / REFERENCE CALIBRATION, not source authority.
+ * Expansion Batch 22 (#780, PROVISIONAL, ORIGINAL NOT CONFIRMED; Owner 2026-11-09): Reference Truth for `buffalo-chicken` (mozzarella 3 / gorgonzola 3 / chicken 2 = 8 non-sauce pieces; the PAINT sauce is not a piece). 8 pieces take the first 8 slots of the RT-01 8-piece ring interleaved per ingredient (Scoring 3.0 finding 1 (a)) in `requiredIngredients` order. Slot assignment is GAMEPLAY / REFERENCE CALIBRATION, not source authority.
  */
 export const BUFFALO_CHICKEN_REFERENCE: ReferencePizza = {
   recipeId: "buffalo-chicken",
   sauce: computeMechanicalSauceReference("buffalo-chicken"),
   pieceGroups: [
-    { ingredientId: "mozzarella", positions: [{ x: 50, y: 24 }, { x: 73, y: 36 }, { x: 76, y: 63 }], interaction: { family: "TAP_PLACE", primaryInput: "DRAG_FROM_TRAY", fallbackInput: "TAP_ON_PIZZA", landingStyle: "HEAVY_SQUASH" }, matching: { fullCreditRadius: 8, zeroCreditRadius: 22 } },
-    { ingredientId: "gorgonzola", positions: [{ x: 58, y: 79 }, { x: 38, y: 79 }, { x: 22, y: 63 }], interaction: { family: "TAP_PLACE", primaryInput: "DRAG_FROM_TRAY", fallbackInput: "TAP_ON_PIZZA", landingStyle: "HEAVY_SQUASH" }, matching: { fullCreditRadius: 8, zeroCreditRadius: 22 } },
-    { ingredientId: "chicken", positions: [{ x: 25, y: 36 }, { x: 50, y: 52 }], interaction: { family: "TAP_PLACE", primaryInput: "DRAG_FROM_TRAY", fallbackInput: "TAP_ON_PIZZA", landingStyle: "HEAVY_SQUASH" }, matching: { fullCreditRadius: 8, zeroCreditRadius: 22 } },
+    { ingredientId: "mozzarella", positions: [{ x: 50, y: 24 }, { x: 38, y: 79 }, { x: 50, y: 52 }], interaction: { family: "TAP_PLACE", primaryInput: "DRAG_FROM_TRAY", fallbackInput: "TAP_ON_PIZZA", landingStyle: "HEAVY_SQUASH" }, matching: { fullCreditRadius: 8, zeroCreditRadius: 22 } },
+    { ingredientId: "gorgonzola", positions: [{ x: 73, y: 36 }, { x: 22, y: 63 }, { x: 58, y: 79 }], interaction: { family: "TAP_PLACE", primaryInput: "DRAG_FROM_TRAY", fallbackInput: "TAP_ON_PIZZA", landingStyle: "HEAVY_SQUASH" }, matching: { fullCreditRadius: 8, zeroCreditRadius: 22 } },
+    { ingredientId: "chicken", positions: [{ x: 76, y: 63 }, { x: 25, y: 36 }], interaction: { family: "TAP_PLACE", primaryInput: "DRAG_FROM_TRAY", fallbackInput: "TAP_ON_PIZZA", landingStyle: "HEAVY_SQUASH" }, matching: { fullCreditRadius: 8, zeroCreditRadius: 22 } },
   ],
 };
 
@@ -4934,36 +4934,36 @@ export const APPLE_CINNAMON_DESSERT_REFERENCE: ReferencePizza = {
 };
 
 /**
- * Expansion Batch 23-b (#780, PROVISIONAL, ORIGINAL NOT CONFIRMED; Owner 2026-11-10): Reference Truth for `nutella-dessert-pizza` (cream-cheese 2 / banana 2 / chocolate 2 / powdered-sugar 2 = 8 non-sauce pieces; NO_SAUCE: the mechanical sauce reference of a `null` profile; chocolate is a scattered topping, Owner Q-2; the cream-cheese is the B23-b cheese base). 8 pieces take the RT-01 8-piece ring consecutively in `requiredIngredients` order. Slot assignment is GAMEPLAY / REFERENCE CALIBRATION, not source authority.
+ * Expansion Batch 23-b (#780, PROVISIONAL, ORIGINAL NOT CONFIRMED; Owner 2026-11-10): Reference Truth for `nutella-dessert-pizza` (cream-cheese 2 / banana 2 / chocolate 2 / powdered-sugar 2 = 8 non-sauce pieces; NO_SAUCE: the mechanical sauce reference of a `null` profile; chocolate is a scattered topping, Owner Q-2; the cream-cheese is the B23-b cheese base). 8 pieces take the RT-01 8-piece ring interleaved per ingredient (Scoring 3.0 finding 1 (a)) in `requiredIngredients` order. Slot assignment is GAMEPLAY / REFERENCE CALIBRATION, not source authority.
  */
 export const NUTELLA_DESSERT_PIZZA_REFERENCE: ReferencePizza = {
   recipeId: "nutella-dessert-pizza",
   sauce: computeMechanicalSauceReference("nutella-dessert-pizza"),
   pieceGroups: [
-    { ingredientId: "cream-cheese", positions: [{ x: 50, y: 24 }, { x: 73, y: 36 }], interaction: { family: "TAP_PLACE", primaryInput: "DRAG_FROM_TRAY", fallbackInput: "TAP_ON_PIZZA", landingStyle: "HEAVY_SQUASH" }, matching: { fullCreditRadius: 8, zeroCreditRadius: 22 } },
-    { ingredientId: "banana", positions: [{ x: 76, y: 63 }, { x: 58, y: 79 }], interaction: { family: "TAP_PLACE", primaryInput: "DRAG_FROM_TRAY", fallbackInput: "TAP_ON_PIZZA", landingStyle: "HEAVY_SQUASH" }, matching: { fullCreditRadius: 8, zeroCreditRadius: 22 } },
-    { ingredientId: "chocolate", positions: [{ x: 38, y: 79 }, { x: 22, y: 63 }], interaction: { family: "TAP_PLACE", primaryInput: "DRAG_FROM_TRAY", fallbackInput: "TAP_ON_PIZZA", landingStyle: "HEAVY_SQUASH" }, matching: { fullCreditRadius: 8, zeroCreditRadius: 22 } },
-    { ingredientId: "powdered-sugar", positions: [{ x: 25, y: 36 }, { x: 50, y: 52 }], interaction: { family: "TAP_PLACE", primaryInput: "DRAG_FROM_TRAY", fallbackInput: "TAP_ON_PIZZA", landingStyle: "HEAVY_SQUASH" }, matching: { fullCreditRadius: 8, zeroCreditRadius: 22 } },
+    { ingredientId: "cream-cheese", positions: [{ x: 50, y: 24 }, { x: 38, y: 79 }], interaction: { family: "TAP_PLACE", primaryInput: "DRAG_FROM_TRAY", fallbackInput: "TAP_ON_PIZZA", landingStyle: "HEAVY_SQUASH" }, matching: { fullCreditRadius: 8, zeroCreditRadius: 22 } },
+    { ingredientId: "banana", positions: [{ x: 73, y: 36 }, { x: 22, y: 63 }], interaction: { family: "TAP_PLACE", primaryInput: "DRAG_FROM_TRAY", fallbackInput: "TAP_ON_PIZZA", landingStyle: "HEAVY_SQUASH" }, matching: { fullCreditRadius: 8, zeroCreditRadius: 22 } },
+    { ingredientId: "chocolate", positions: [{ x: 76, y: 63 }, { x: 25, y: 36 }], interaction: { family: "TAP_PLACE", primaryInput: "DRAG_FROM_TRAY", fallbackInput: "TAP_ON_PIZZA", landingStyle: "HEAVY_SQUASH" }, matching: { fullCreditRadius: 8, zeroCreditRadius: 22 } },
+    { ingredientId: "powdered-sugar", positions: [{ x: 58, y: 79 }, { x: 50, y: 52 }], interaction: { family: "TAP_PLACE", primaryInput: "DRAG_FROM_TRAY", fallbackInput: "TAP_ON_PIZZA", landingStyle: "HEAVY_SQUASH" }, matching: { fullCreditRadius: 8, zeroCreditRadius: 22 } },
   ],
 };
 
 /**
- * Expansion Batch 23-b (#780, PROVISIONAL, ORIGINAL NOT CONFIRMED; Owner 2026-11-10): Reference Truth for `smore-dessert-pizza` (cream-cheese 2 / chocolate 2 / graham-cracker 2 / marshmallow 2 = 8 non-sauce pieces; NO_SAUCE (Owner Q-1: an explicit GAMEPLAY decision, not a fact about the original): the mechanical sauce reference of a `null` profile; the cream-cheese is the B23-b cheese base). 8 pieces take the RT-01 8-piece ring consecutively in `requiredIngredients` order. Slot assignment is GAMEPLAY / REFERENCE CALIBRATION, not source authority.
+ * Expansion Batch 23-b (#780, PROVISIONAL, ORIGINAL NOT CONFIRMED; Owner 2026-11-10): Reference Truth for `smore-dessert-pizza` (cream-cheese 2 / chocolate 2 / graham-cracker 2 / marshmallow 2 = 8 non-sauce pieces; NO_SAUCE (Owner Q-1: an explicit GAMEPLAY decision, not a fact about the original): the mechanical sauce reference of a `null` profile; the cream-cheese is the B23-b cheese base). 8 pieces take the RT-01 8-piece ring interleaved per ingredient (Scoring 3.0 finding 1 (a)) in `requiredIngredients` order. Slot assignment is GAMEPLAY / REFERENCE CALIBRATION, not source authority.
  */
 export const SMORE_DESSERT_PIZZA_REFERENCE: ReferencePizza = {
   recipeId: "smore-dessert-pizza",
   sauce: computeMechanicalSauceReference("smore-dessert-pizza"),
   pieceGroups: [
-    { ingredientId: "cream-cheese", positions: [{ x: 50, y: 24 }, { x: 73, y: 36 }], interaction: { family: "TAP_PLACE", primaryInput: "DRAG_FROM_TRAY", fallbackInput: "TAP_ON_PIZZA", landingStyle: "HEAVY_SQUASH" }, matching: { fullCreditRadius: 8, zeroCreditRadius: 22 } },
-    { ingredientId: "chocolate", positions: [{ x: 76, y: 63 }, { x: 58, y: 79 }], interaction: { family: "TAP_PLACE", primaryInput: "DRAG_FROM_TRAY", fallbackInput: "TAP_ON_PIZZA", landingStyle: "HEAVY_SQUASH" }, matching: { fullCreditRadius: 8, zeroCreditRadius: 22 } },
-    { ingredientId: "graham-cracker", positions: [{ x: 38, y: 79 }, { x: 22, y: 63 }], interaction: { family: "TAP_PLACE", primaryInput: "DRAG_FROM_TRAY", fallbackInput: "TAP_ON_PIZZA", landingStyle: "HEAVY_SQUASH" }, matching: { fullCreditRadius: 8, zeroCreditRadius: 22 } },
-    { ingredientId: "marshmallow", positions: [{ x: 25, y: 36 }, { x: 50, y: 52 }], interaction: { family: "TAP_PLACE", primaryInput: "DRAG_FROM_TRAY", fallbackInput: "TAP_ON_PIZZA", landingStyle: "HEAVY_SQUASH" }, matching: { fullCreditRadius: 8, zeroCreditRadius: 22 } },
+    { ingredientId: "cream-cheese", positions: [{ x: 50, y: 24 }, { x: 38, y: 79 }], interaction: { family: "TAP_PLACE", primaryInput: "DRAG_FROM_TRAY", fallbackInput: "TAP_ON_PIZZA", landingStyle: "HEAVY_SQUASH" }, matching: { fullCreditRadius: 8, zeroCreditRadius: 22 } },
+    { ingredientId: "chocolate", positions: [{ x: 73, y: 36 }, { x: 22, y: 63 }], interaction: { family: "TAP_PLACE", primaryInput: "DRAG_FROM_TRAY", fallbackInput: "TAP_ON_PIZZA", landingStyle: "HEAVY_SQUASH" }, matching: { fullCreditRadius: 8, zeroCreditRadius: 22 } },
+    { ingredientId: "graham-cracker", positions: [{ x: 76, y: 63 }, { x: 25, y: 36 }], interaction: { family: "TAP_PLACE", primaryInput: "DRAG_FROM_TRAY", fallbackInput: "TAP_ON_PIZZA", landingStyle: "HEAVY_SQUASH" }, matching: { fullCreditRadius: 8, zeroCreditRadius: 22 } },
+    { ingredientId: "marshmallow", positions: [{ x: 58, y: 79 }, { x: 50, y: 52 }], interaction: { family: "TAP_PLACE", primaryInput: "DRAG_FROM_TRAY", fallbackInput: "TAP_ON_PIZZA", landingStyle: "HEAVY_SQUASH" }, matching: { fullCreditRadius: 8, zeroCreditRadius: 22 } },
   ],
 };
 
 /**
  * Batch 7a: Reference Truth for `new-zealand-lamb-pizza` (NO_SAUCE: `sauce: null`, the `aussie` shape). Pieces (mozzarella 2 / rosemary 1 / lamb 3 / sweet-potato 2 = 8) take
- * the RT-01 8-piece ring consecutively in `requiredIngredients` order. Slot assignment is GAMEPLAY / REFERENCE CALIBRATION,
+ * the RT-01 8-piece ring interleaved per ingredient (Scoring 3.0 finding 1 (a)) in `requiredIngredients` order. Slot assignment is GAMEPLAY / REFERENCE CALIBRATION,
  * not source authority.
  */
 export const NEW_ZEALAND_LAMB_PIZZA_REFERENCE: ReferencePizza = {
@@ -4974,7 +4974,7 @@ export const NEW_ZEALAND_LAMB_PIZZA_REFERENCE: ReferencePizza = {
       ingredientId: "mozzarella",
       positions: [
         { x: 50, y: 24 },
-        { x: 73, y: 36 },
+        { x: 38, y: 79 },
       ],
       interaction: {
         family: "TAP_PLACE",
@@ -4987,7 +4987,7 @@ export const NEW_ZEALAND_LAMB_PIZZA_REFERENCE: ReferencePizza = {
     {
       ingredientId: "rosemary",
       positions: [
-        { x: 76, y: 63 },
+        { x: 73, y: 36 },
       ],
       interaction: {
         family: "TAP_PLACE",
@@ -5000,9 +5000,9 @@ export const NEW_ZEALAND_LAMB_PIZZA_REFERENCE: ReferencePizza = {
     {
       ingredientId: "lamb",
       positions: [
-        { x: 58, y: 79 },
-        { x: 38, y: 79 },
-        { x: 22, y: 63 },
+        { x: 76, y: 63 },
+        { x: 25, y: 36 },
+        { x: 50, y: 52 },
       ],
       interaction: {
         family: "TAP_PLACE",
@@ -5015,8 +5015,8 @@ export const NEW_ZEALAND_LAMB_PIZZA_REFERENCE: ReferencePizza = {
     {
       ingredientId: "sweet-potato",
       positions: [
-        { x: 25, y: 36 },
-        { x: 50, y: 52 },
+        { x: 58, y: 79 },
+        { x: 22, y: 63 },
       ],
       interaction: {
         family: "TAP_PLACE",
@@ -5030,7 +5030,7 @@ export const NEW_ZEALAND_LAMB_PIZZA_REFERENCE: ReferencePizza = {
 };
 
 /**
- * B11 S1 (olive-oil PAINT_TEMPORARY sauce; PROVISIONAL SPEC, ORIGINAL NOT CONFIRMED): Reference Truth for `boscaiola`. Pieces take the RT-01 8-piece ring consecutively in `requiredIngredients` order. Slot assignment and the sauce quantity / coverage (the shared mechanical derivation) are GAMEPLAY / REFERENCE CALIBRATION, not source authority.
+ * B11 S1 (olive-oil PAINT_TEMPORARY sauce; PROVISIONAL SPEC, ORIGINAL NOT CONFIRMED): Reference Truth for `boscaiola`. Pieces take the RT-01 8-piece ring interleaved per ingredient (Scoring 3.0 finding 1 (a)) in `requiredIngredients` order. Slot assignment and the sauce quantity / coverage (the shared mechanical derivation) are GAMEPLAY / REFERENCE CALIBRATION, not source authority.
  */
 export const BOSCAIOLA_REFERENCE: ReferencePizza = {
   recipeId: "boscaiola",
@@ -5040,7 +5040,7 @@ export const BOSCAIOLA_REFERENCE: ReferencePizza = {
       ingredientId: "mozzarella",
       positions: [
         { x: 50, y: 24 },
-        { x: 73, y: 36 },
+        { x: 38, y: 79 },
       ],
       interaction: {
         family: "TAP_PLACE",
@@ -5053,9 +5053,9 @@ export const BOSCAIOLA_REFERENCE: ReferencePizza = {
     {
       ingredientId: "porcini",
       positions: [
-        { x: 76, y: 63 },
+        { x: 73, y: 36 },
+        { x: 22, y: 63 },
         { x: 58, y: 79 },
-        { x: 38, y: 79 },
       ],
       interaction: {
         family: "TAP_PLACE",
@@ -5068,7 +5068,7 @@ export const BOSCAIOLA_REFERENCE: ReferencePizza = {
     {
       ingredientId: "sausage",
       positions: [
-        { x: 22, y: 63 },
+        { x: 76, y: 63 },
         { x: 25, y: 36 },
         { x: 50, y: 52 },
       ],
@@ -5084,7 +5084,7 @@ export const BOSCAIOLA_REFERENCE: ReferencePizza = {
 };
 
 /**
- * B11 S1 (NO_SAUCE; PROVISIONAL SPEC, ORIGINAL NOT CONFIRMED): Reference Truth for `porcini-pizza`. Pieces take the RT-01 8-piece ring consecutively in `requiredIngredients` order. Slot assignment and the sauce quantity / coverage (the shared mechanical derivation) are GAMEPLAY / REFERENCE CALIBRATION, not source authority.
+ * B11 S1 (NO_SAUCE; PROVISIONAL SPEC, ORIGINAL NOT CONFIRMED): Reference Truth for `porcini-pizza`. Pieces take the RT-01 8-piece ring interleaved per ingredient (Scoring 3.0 finding 1 (a)) in `requiredIngredients` order. Slot assignment and the sauce quantity / coverage (the shared mechanical derivation) are GAMEPLAY / REFERENCE CALIBRATION, not source authority.
  */
 export const PORCINI_PIZZA_REFERENCE: ReferencePizza = {
   recipeId: "porcini-pizza",
@@ -5094,8 +5094,8 @@ export const PORCINI_PIZZA_REFERENCE: ReferencePizza = {
       ingredientId: "mozzarella",
       positions: [
         { x: 50, y: 24 },
-        { x: 73, y: 36 },
-        { x: 76, y: 63 },
+        { x: 38, y: 79 },
+        { x: 50, y: 52 },
       ],
       interaction: {
         family: "TAP_PLACE",
@@ -5108,9 +5108,9 @@ export const PORCINI_PIZZA_REFERENCE: ReferencePizza = {
     {
       ingredientId: "porcini",
       positions: [
-        { x: 58, y: 79 },
-        { x: 38, y: 79 },
+        { x: 73, y: 36 },
         { x: 22, y: 63 },
+        { x: 25, y: 36 },
       ],
       interaction: {
         family: "TAP_PLACE",
@@ -5123,7 +5123,7 @@ export const PORCINI_PIZZA_REFERENCE: ReferencePizza = {
     {
       ingredientId: "garlic",
       positions: [
-        { x: 25, y: 36 },
+        { x: 76, y: 63 },
       ],
       interaction: {
         family: "TAP_PLACE",
@@ -5136,7 +5136,7 @@ export const PORCINI_PIZZA_REFERENCE: ReferencePizza = {
     {
       ingredientId: "parsley",
       positions: [
-        { x: 50, y: 52 },
+        { x: 58, y: 79 },
       ],
       interaction: {
         family: "TAP_PLACE",
@@ -5150,7 +5150,7 @@ export const PORCINI_PIZZA_REFERENCE: ReferencePizza = {
 };
 
 /**
- * B11 S1 (tomato-sauce PAINT; PROVISIONAL SPEC, ORIGINAL NOT CONFIRMED): Reference Truth for `pescatore`. Pieces take the RT-01 8-piece ring consecutively in `requiredIngredients` order. Slot assignment and the sauce quantity / coverage (the shared mechanical derivation) are GAMEPLAY / REFERENCE CALIBRATION, not source authority.
+ * B11 S1 (tomato-sauce PAINT; PROVISIONAL SPEC, ORIGINAL NOT CONFIRMED): Reference Truth for `pescatore`. Pieces take the RT-01 8-piece ring interleaved per ingredient (Scoring 3.0 finding 1 (a)) in `requiredIngredients` order. Slot assignment and the sauce quantity / coverage (the shared mechanical derivation) are GAMEPLAY / REFERENCE CALIBRATION, not source authority.
  */
 export const PESCATORE_REFERENCE: ReferencePizza = {
   recipeId: "pescatore",
@@ -5160,7 +5160,7 @@ export const PESCATORE_REFERENCE: ReferencePizza = {
       ingredientId: "mozzarella",
       positions: [
         { x: 50, y: 24 },
-        { x: 73, y: 36 },
+        { x: 50, y: 52 },
       ],
       interaction: {
         family: "TAP_PLACE",
@@ -5173,8 +5173,8 @@ export const PESCATORE_REFERENCE: ReferencePizza = {
     {
       ingredientId: "shrimp",
       positions: [
-        { x: 76, y: 63 },
-        { x: 58, y: 79 },
+        { x: 73, y: 36 },
+        { x: 25, y: 36 },
       ],
       interaction: {
         family: "TAP_PLACE",
@@ -5187,7 +5187,7 @@ export const PESCATORE_REFERENCE: ReferencePizza = {
     {
       ingredientId: "clam",
       positions: [
-        { x: 38, y: 79 },
+        { x: 76, y: 63 },
       ],
       interaction: {
         family: "TAP_PLACE",
@@ -5200,7 +5200,7 @@ export const PESCATORE_REFERENCE: ReferencePizza = {
     {
       ingredientId: "mussel",
       positions: [
-        { x: 22, y: 63 },
+        { x: 58, y: 79 },
       ],
       interaction: {
         family: "TAP_PLACE",
@@ -5213,7 +5213,7 @@ export const PESCATORE_REFERENCE: ReferencePizza = {
     {
       ingredientId: "garlic",
       positions: [
-        { x: 25, y: 36 },
+        { x: 38, y: 79 },
       ],
       interaction: {
         family: "TAP_PLACE",
@@ -5226,7 +5226,7 @@ export const PESCATORE_REFERENCE: ReferencePizza = {
     {
       ingredientId: "parsley",
       positions: [
-        { x: 50, y: 52 },
+        { x: 22, y: 63 },
       ],
       interaction: {
         family: "TAP_PLACE",
@@ -5240,7 +5240,7 @@ export const PESCATORE_REFERENCE: ReferencePizza = {
 };
 
 /**
- * Expansion Batch 12 (tomato-sauce PAINT; PROVISIONAL SPEC, ORIGINAL NOT CONFIRMED): Reference Truth for `supreme-pizza`. Pieces take the RT-01 8-piece ring consecutively in `requiredIngredients` order. Slot assignment and the sauce quantity / coverage (the shared mechanical derivation) are GAMEPLAY / REFERENCE CALIBRATION, not source authority.
+ * Expansion Batch 12 (tomato-sauce PAINT; PROVISIONAL SPEC, ORIGINAL NOT CONFIRMED): Reference Truth for `supreme-pizza`. Pieces take the RT-01 8-piece ring interleaved per ingredient (Scoring 3.0 finding 1 (a)) in `requiredIngredients` order. Slot assignment and the sauce quantity / coverage (the shared mechanical derivation) are GAMEPLAY / REFERENCE CALIBRATION, not source authority.
  */
 export const SUPREME_PIZZA_REFERENCE: ReferencePizza = {
   recipeId: "supreme-pizza",
@@ -5250,7 +5250,7 @@ export const SUPREME_PIZZA_REFERENCE: ReferencePizza = {
       ingredientId: "pepperoni",
       positions: [
         { x: 50, y: 24 },
-        { x: 73, y: 36 },
+        { x: 50, y: 52 },
       ],
       interaction: {
         family: "TAP_PLACE",
@@ -5263,8 +5263,8 @@ export const SUPREME_PIZZA_REFERENCE: ReferencePizza = {
     {
       ingredientId: "sausage",
       positions: [
-        { x: 76, y: 63 },
-        { x: 58, y: 79 },
+        { x: 73, y: 36 },
+        { x: 25, y: 36 },
       ],
       interaction: {
         family: "TAP_PLACE",
@@ -5277,7 +5277,7 @@ export const SUPREME_PIZZA_REFERENCE: ReferencePizza = {
     {
       ingredientId: "mushroom",
       positions: [
-        { x: 38, y: 79 },
+        { x: 76, y: 63 },
       ],
       interaction: {
         family: "TAP_PLACE",
@@ -5290,7 +5290,7 @@ export const SUPREME_PIZZA_REFERENCE: ReferencePizza = {
     {
       ingredientId: "onion",
       positions: [
-        { x: 22, y: 63 },
+        { x: 58, y: 79 },
       ],
       interaction: {
         family: "TAP_PLACE",
@@ -5303,7 +5303,7 @@ export const SUPREME_PIZZA_REFERENCE: ReferencePizza = {
     {
       ingredientId: "bell-pepper",
       positions: [
-        { x: 25, y: 36 },
+        { x: 38, y: 79 },
       ],
       interaction: {
         family: "TAP_PLACE",
@@ -5316,7 +5316,7 @@ export const SUPREME_PIZZA_REFERENCE: ReferencePizza = {
     {
       ingredientId: "black-olive",
       positions: [
-        { x: 50, y: 52 },
+        { x: 22, y: 63 },
       ],
       interaction: {
         family: "TAP_PLACE",
@@ -5330,7 +5330,7 @@ export const SUPREME_PIZZA_REFERENCE: ReferencePizza = {
 };
 
 /**
- * Expansion Batch 12 (tomato-sauce PAINT; PROVISIONAL SPEC, ORIGINAL NOT CONFIRMED): Reference Truth for `pizza-alla-norma`. Pieces take the RT-01 8-piece ring consecutively in `requiredIngredients` order. Slot assignment and the sauce quantity / coverage (the shared mechanical derivation) are GAMEPLAY / REFERENCE CALIBRATION, not source authority.
+ * Expansion Batch 12 (tomato-sauce PAINT; PROVISIONAL SPEC, ORIGINAL NOT CONFIRMED): Reference Truth for `pizza-alla-norma`. Pieces take the RT-01 8-piece ring interleaved per ingredient (Scoring 3.0 finding 1 (a)) in `requiredIngredients` order. Slot assignment and the sauce quantity / coverage (the shared mechanical derivation) are GAMEPLAY / REFERENCE CALIBRATION, not source authority.
  */
 export const PIZZA_ALLA_NORMA_REFERENCE: ReferencePizza = {
   recipeId: "pizza-alla-norma",
@@ -5340,8 +5340,8 @@ export const PIZZA_ALLA_NORMA_REFERENCE: ReferencePizza = {
       ingredientId: "eggplant",
       positions: [
         { x: 50, y: 24 },
-        { x: 73, y: 36 },
-        { x: 76, y: 63 },
+        { x: 38, y: 79 },
+        { x: 50, y: 52 },
       ],
       interaction: {
         family: "TAP_PLACE",
@@ -5354,9 +5354,9 @@ export const PIZZA_ALLA_NORMA_REFERENCE: ReferencePizza = {
     {
       ingredientId: "ricotta-salata",
       positions: [
-        { x: 58, y: 79 },
-        { x: 38, y: 79 },
+        { x: 73, y: 36 },
         { x: 22, y: 63 },
+        { x: 58, y: 79 },
       ],
       interaction: {
         family: "TAP_PLACE",
@@ -5369,8 +5369,8 @@ export const PIZZA_ALLA_NORMA_REFERENCE: ReferencePizza = {
     {
       ingredientId: "basil",
       positions: [
+        { x: 76, y: 63 },
         { x: 25, y: 36 },
-        { x: 50, y: 52 },
       ],
       interaction: {
         family: "TAP_PLACE",
@@ -5426,7 +5426,7 @@ export const GRANDMA_PIZZA_REFERENCE: ReferencePizza = {
 };
 
 /**
- * Expansion Batch 13 (Issue #708; NO_SAUCE; PROVISIONAL SPEC, ORIGINAL NOT CONFIRMED): Reference Truth for `potato-mayo-pizza`. Pieces take the RT-01 8-piece ring consecutively in `requiredIngredients` order. Slot assignment and the sauce quantity / coverage (the shared mechanical derivation) are GAMEPLAY / REFERENCE CALIBRATION, not source authority.
+ * Expansion Batch 13 (Issue #708; NO_SAUCE; PROVISIONAL SPEC, ORIGINAL NOT CONFIRMED): Reference Truth for `potato-mayo-pizza`. Pieces take the RT-01 8-piece ring interleaved per ingredient (Scoring 3.0 finding 1 (a)) in `requiredIngredients` order. Slot assignment and the sauce quantity / coverage (the shared mechanical derivation) are GAMEPLAY / REFERENCE CALIBRATION, not source authority.
  */
 export const POTATO_MAYO_PIZZA_REFERENCE: ReferencePizza = {
   recipeId: "potato-mayo-pizza",
@@ -5436,7 +5436,7 @@ export const POTATO_MAYO_PIZZA_REFERENCE: ReferencePizza = {
       ingredientId: "mozzarella",
       positions: [
         { x: 50, y: 24 },
-        { x: 73, y: 36 },
+        { x: 22, y: 63 },
       ],
       interaction: {
         family: "TAP_PLACE",
@@ -5449,8 +5449,8 @@ export const POTATO_MAYO_PIZZA_REFERENCE: ReferencePizza = {
     {
       ingredientId: "potato",
       positions: [
-        { x: 76, y: 63 },
-        { x: 58, y: 79 },
+        { x: 73, y: 36 },
+        { x: 25, y: 36 },
       ],
       interaction: {
         family: "TAP_PLACE",
@@ -5463,7 +5463,7 @@ export const POTATO_MAYO_PIZZA_REFERENCE: ReferencePizza = {
     {
       ingredientId: "bacon",
       positions: [
-        { x: 38, y: 79 },
+        { x: 76, y: 63 },
       ],
       interaction: {
         family: "TAP_PLACE",
@@ -5476,7 +5476,7 @@ export const POTATO_MAYO_PIZZA_REFERENCE: ReferencePizza = {
     {
       ingredientId: "corn",
       positions: [
-        { x: 22, y: 63 },
+        { x: 58, y: 79 },
       ],
       interaction: {
         family: "TAP_PLACE",
@@ -5489,7 +5489,7 @@ export const POTATO_MAYO_PIZZA_REFERENCE: ReferencePizza = {
     {
       ingredientId: "mayo",
       positions: [
-        { x: 25, y: 36 },
+        { x: 38, y: 79 },
         { x: 50, y: 52 },
       ],
       interaction: {
@@ -5504,7 +5504,7 @@ export const POTATO_MAYO_PIZZA_REFERENCE: ReferencePizza = {
 };
 
 /**
- * Expansion Batch 14 (PAINT fromage-blanc-sauce; PROVISIONAL SPEC, ORIGINAL NOT CONFIRMED): Reference Truth for `moussaka-style-pizza`. Pieces (feta 2 / eggplant 2 / lamb 2 / cinnamon 2 = 8; the sauce is not a piece) take the RT-01 8-piece ring consecutively in `requiredIngredients` order. Slot assignment and the sauce quantity / coverage (the shared mechanical derivation) are GAMEPLAY / REFERENCE CALIBRATION, not source authority.
+ * Expansion Batch 14 (PAINT fromage-blanc-sauce; PROVISIONAL SPEC, ORIGINAL NOT CONFIRMED): Reference Truth for `moussaka-style-pizza`. Pieces (feta 2 / eggplant 2 / lamb 2 / cinnamon 2 = 8; the sauce is not a piece) take the RT-01 8-piece ring interleaved per ingredient (Scoring 3.0 finding 1 (a)) in `requiredIngredients` order. Slot assignment and the sauce quantity / coverage (the shared mechanical derivation) are GAMEPLAY / REFERENCE CALIBRATION, not source authority.
  */
 export const MOUSSAKA_STYLE_PIZZA_REFERENCE: ReferencePizza = {
   recipeId: "moussaka-style-pizza",
@@ -5514,7 +5514,7 @@ export const MOUSSAKA_STYLE_PIZZA_REFERENCE: ReferencePizza = {
       ingredientId: "feta",
       positions: [
         { x: 50, y: 24 },
-        { x: 73, y: 36 },
+        { x: 38, y: 79 },
       ],
       interaction: {
         family: "TAP_PLACE",
@@ -5527,8 +5527,8 @@ export const MOUSSAKA_STYLE_PIZZA_REFERENCE: ReferencePizza = {
     {
       ingredientId: "eggplant",
       positions: [
-        { x: 76, y: 63 },
-        { x: 58, y: 79 },
+        { x: 73, y: 36 },
+        { x: 22, y: 63 },
       ],
       interaction: {
         family: "TAP_PLACE",
@@ -5541,8 +5541,8 @@ export const MOUSSAKA_STYLE_PIZZA_REFERENCE: ReferencePizza = {
     {
       ingredientId: "lamb",
       positions: [
-        { x: 38, y: 79 },
-        { x: 22, y: 63 },
+        { x: 76, y: 63 },
+        { x: 25, y: 36 },
       ],
       interaction: {
         family: "TAP_PLACE",
@@ -5555,7 +5555,7 @@ export const MOUSSAKA_STYLE_PIZZA_REFERENCE: ReferencePizza = {
     {
       ingredientId: "cinnamon",
       positions: [
-        { x: 25, y: 36 },
+        { x: 58, y: 79 },
         { x: 50, y: 52 },
       ],
       interaction: {
@@ -5570,7 +5570,7 @@ export const MOUSSAKA_STYLE_PIZZA_REFERENCE: ReferencePizza = {
 };
 
 /**
- * B12 (Issue #706; NO_SAUCE; PROVISIONAL SPEC, ORIGINAL NOT CONFIRMED): Reference Truth for `jamaican-jerk-chicken-pizza`. Pieces take the RT-01 8-piece ring consecutively in `requiredIngredients` order. Slot assignment and the sauce quantity / coverage (the shared mechanical derivation) are GAMEPLAY / REFERENCE CALIBRATION, not source authority.
+ * B12 (Issue #706; NO_SAUCE; PROVISIONAL SPEC, ORIGINAL NOT CONFIRMED): Reference Truth for `jamaican-jerk-chicken-pizza`. Pieces take the RT-01 8-piece ring interleaved per ingredient (Scoring 3.0 finding 1 (a)) in `requiredIngredients` order. Slot assignment and the sauce quantity / coverage (the shared mechanical derivation) are GAMEPLAY / REFERENCE CALIBRATION, not source authority.
  */
 export const JAMAICAN_JERK_CHICKEN_PIZZA_REFERENCE: ReferencePizza = {
   recipeId: "jamaican-jerk-chicken-pizza",
@@ -5580,7 +5580,7 @@ export const JAMAICAN_JERK_CHICKEN_PIZZA_REFERENCE: ReferencePizza = {
       ingredientId: "mozzarella",
       positions: [
         { x: 50, y: 24 },
-        { x: 73, y: 36 },
+        { x: 38, y: 79 },
       ],
       interaction: {
         family: "TAP_PLACE",
@@ -5593,9 +5593,9 @@ export const JAMAICAN_JERK_CHICKEN_PIZZA_REFERENCE: ReferencePizza = {
     {
       ingredientId: "chicken",
       positions: [
-        { x: 76, y: 63 },
-        { x: 58, y: 79 },
-        { x: 38, y: 79 },
+        { x: 73, y: 36 },
+        { x: 22, y: 63 },
+        { x: 50, y: 52 },
       ],
       interaction: {
         family: "TAP_PLACE",
@@ -5608,7 +5608,7 @@ export const JAMAICAN_JERK_CHICKEN_PIZZA_REFERENCE: ReferencePizza = {
     {
       ingredientId: "green-pepper",
       positions: [
-        { x: 22, y: 63 },
+        { x: 76, y: 63 },
       ],
       interaction: {
         family: "TAP_PLACE",
@@ -5621,8 +5621,8 @@ export const JAMAICAN_JERK_CHICKEN_PIZZA_REFERENCE: ReferencePizza = {
     {
       ingredientId: "pineapple",
       positions: [
+        { x: 58, y: 79 },
         { x: 25, y: 36 },
-        { x: 50, y: 52 },
       ],
       interaction: {
         family: "TAP_PLACE",
@@ -5636,7 +5636,7 @@ export const JAMAICAN_JERK_CHICKEN_PIZZA_REFERENCE: ReferencePizza = {
 };
 
 /**
- * Expansion Batch 15 (Issue #728; NO_SAUCE = a suya-only Owner exception; PROVISIONAL SPEC, ORIGINAL (pizzadb.jp) NOT CONFIRMED): Reference Truth for `nigerian-suya-pizza`. Pieces (mozzarella 2 / beef 3 / green-pepper 1 / onion 2 = 8) take the RT-01 8-piece ring consecutively in `requiredIngredients` order, the same slot geometry as `jamaican-jerk-chicken-pizza` (same counts). Slot assignment and the sauce quantity / coverage are GAMEPLAY ASSUMPTIONS, not source.
+ * Expansion Batch 15 (Issue #728; NO_SAUCE = a suya-only Owner exception; PROVISIONAL SPEC, ORIGINAL (pizzadb.jp) NOT CONFIRMED): Reference Truth for `nigerian-suya-pizza`. Pieces (mozzarella 2 / beef 3 / green-pepper 1 / onion 2 = 8) take the RT-01 8-piece ring interleaved per ingredient (Scoring 3.0 finding 1 (a)) in `requiredIngredients` order, the same slot geometry as `jamaican-jerk-chicken-pizza` (same counts). Slot assignment and the sauce quantity / coverage are GAMEPLAY ASSUMPTIONS, not source.
  */
 export const NIGERIAN_SUYA_PIZZA_REFERENCE: ReferencePizza = {
   recipeId: "nigerian-suya-pizza",
@@ -5646,7 +5646,7 @@ export const NIGERIAN_SUYA_PIZZA_REFERENCE: ReferencePizza = {
       ingredientId: "mozzarella",
       positions: [
         { x: 50, y: 24 },
-        { x: 73, y: 36 },
+        { x: 38, y: 79 },
       ],
       interaction: {
         family: "TAP_PLACE",
@@ -5659,9 +5659,9 @@ export const NIGERIAN_SUYA_PIZZA_REFERENCE: ReferencePizza = {
     {
       ingredientId: "beef",
       positions: [
-        { x: 76, y: 63 },
-        { x: 58, y: 79 },
-        { x: 38, y: 79 },
+        { x: 73, y: 36 },
+        { x: 22, y: 63 },
+        { x: 50, y: 52 },
       ],
       interaction: {
         family: "TAP_PLACE",
@@ -5674,7 +5674,7 @@ export const NIGERIAN_SUYA_PIZZA_REFERENCE: ReferencePizza = {
     {
       ingredientId: "green-pepper",
       positions: [
-        { x: 22, y: 63 },
+        { x: 76, y: 63 },
       ],
       interaction: {
         family: "TAP_PLACE",
@@ -5687,8 +5687,8 @@ export const NIGERIAN_SUYA_PIZZA_REFERENCE: ReferencePizza = {
     {
       ingredientId: "onion",
       positions: [
+        { x: 58, y: 79 },
         { x: 25, y: 36 },
-        { x: 50, y: 52 },
       ],
       interaction: {
         family: "TAP_PLACE",
@@ -5706,8 +5706,8 @@ export const DIAVOLA_PIZZA_REFERENCE: ReferencePizza = {
   recipeId: "diavola-pizza",
   sauce: computeMechanicalSauceReference("diavola-pizza"),
   pieceGroups: [
-    { ingredientId: "mozzarella", positions: [{ x: 50, y: 24 }, { x: 73, y: 36 }, { x: 76, y: 63 }], interaction: { family: "TAP_PLACE", primaryInput: "DRAG_FROM_TRAY", fallbackInput: "TAP_ON_PIZZA", landingStyle: "HEAVY_SQUASH" }, matching: { fullCreditRadius: 8, zeroCreditRadius: 22 } },
-    { ingredientId: "spicy-salami", positions: [{ x: 58, y: 79 }, { x: 38, y: 79 }], interaction: { family: "TAP_PLACE", primaryInput: "DRAG_FROM_TRAY", fallbackInput: "TAP_ON_PIZZA", landingStyle: "HEAVY_SQUASH" }, matching: { fullCreditRadius: 8, zeroCreditRadius: 22 } },
+    { ingredientId: "mozzarella", positions: [{ x: 50, y: 24 }, { x: 38, y: 79 }, { x: 76, y: 63 }], interaction: { family: "TAP_PLACE", primaryInput: "DRAG_FROM_TRAY", fallbackInput: "TAP_ON_PIZZA", landingStyle: "HEAVY_SQUASH" }, matching: { fullCreditRadius: 8, zeroCreditRadius: 22 } },
+    { ingredientId: "spicy-salami", positions: [{ x: 73, y: 36 }, { x: 58, y: 79 }], interaction: { family: "TAP_PLACE", primaryInput: "DRAG_FROM_TRAY", fallbackInput: "TAP_ON_PIZZA", landingStyle: "HEAVY_SQUASH" }, matching: { fullCreditRadius: 8, zeroCreditRadius: 22 } },
   ],
 };
 
@@ -5716,10 +5716,10 @@ export const FRUTTI_DI_MARE_REFERENCE: ReferencePizza = {
   recipeId: "frutti-di-mare",
   sauce: computeMechanicalSauceReference("frutti-di-mare"),
   pieceGroups: [
-    { ingredientId: "clam", positions: [{ x: 50, y: 24 }, { x: 73, y: 36 }], interaction: { family: "TAP_PLACE", primaryInput: "DRAG_FROM_TRAY", fallbackInput: "TAP_ON_PIZZA", landingStyle: "HEAVY_SQUASH" }, matching: { fullCreditRadius: 8, zeroCreditRadius: 22 } },
-    { ingredientId: "mussel", positions: [{ x: 76, y: 63 }, { x: 58, y: 79 }], interaction: { family: "TAP_PLACE", primaryInput: "DRAG_FROM_TRAY", fallbackInput: "TAP_ON_PIZZA", landingStyle: "HEAVY_SQUASH" }, matching: { fullCreditRadius: 8, zeroCreditRadius: 22 } },
-    { ingredientId: "shrimp", positions: [{ x: 38, y: 79 }, { x: 22, y: 63 }], interaction: { family: "TAP_PLACE", primaryInput: "DRAG_FROM_TRAY", fallbackInput: "TAP_ON_PIZZA", landingStyle: "HEAVY_SQUASH" }, matching: { fullCreditRadius: 8, zeroCreditRadius: 22 } },
-    { ingredientId: "squid", positions: [{ x: 25, y: 36 }, { x: 50, y: 52 }], interaction: { family: "TAP_PLACE", primaryInput: "DRAG_FROM_TRAY", fallbackInput: "TAP_ON_PIZZA", landingStyle: "HEAVY_SQUASH" }, matching: { fullCreditRadius: 8, zeroCreditRadius: 22 } },
+    { ingredientId: "clam", positions: [{ x: 50, y: 24 }, { x: 38, y: 79 }], interaction: { family: "TAP_PLACE", primaryInput: "DRAG_FROM_TRAY", fallbackInput: "TAP_ON_PIZZA", landingStyle: "HEAVY_SQUASH" }, matching: { fullCreditRadius: 8, zeroCreditRadius: 22 } },
+    { ingredientId: "mussel", positions: [{ x: 73, y: 36 }, { x: 22, y: 63 }], interaction: { family: "TAP_PLACE", primaryInput: "DRAG_FROM_TRAY", fallbackInput: "TAP_ON_PIZZA", landingStyle: "HEAVY_SQUASH" }, matching: { fullCreditRadius: 8, zeroCreditRadius: 22 } },
+    { ingredientId: "shrimp", positions: [{ x: 76, y: 63 }, { x: 25, y: 36 }], interaction: { family: "TAP_PLACE", primaryInput: "DRAG_FROM_TRAY", fallbackInput: "TAP_ON_PIZZA", landingStyle: "HEAVY_SQUASH" }, matching: { fullCreditRadius: 8, zeroCreditRadius: 22 } },
+    { ingredientId: "squid", positions: [{ x: 58, y: 79 }, { x: 50, y: 52 }], interaction: { family: "TAP_PLACE", primaryInput: "DRAG_FROM_TRAY", fallbackInput: "TAP_ON_PIZZA", landingStyle: "HEAVY_SQUASH" }, matching: { fullCreditRadius: 8, zeroCreditRadius: 22 } },
   ],
 };
 
@@ -5728,9 +5728,9 @@ export const PERUVIAN_AJI_AMARILLO_REFERENCE: ReferencePizza = {
   recipeId: "peruvian-aji-amarillo",
   sauce: computeMechanicalSauceReference("peruvian-aji-amarillo"),
   pieceGroups: [
-    { ingredientId: "mozzarella", positions: [{ x: 50, y: 24 }, { x: 73, y: 36 }, { x: 76, y: 63 }], interaction: { family: "TAP_PLACE", primaryInput: "DRAG_FROM_TRAY", fallbackInput: "TAP_ON_PIZZA", landingStyle: "HEAVY_SQUASH" }, matching: { fullCreditRadius: 8, zeroCreditRadius: 22 } },
-    { ingredientId: "black-olive", positions: [{ x: 58, y: 79 }, { x: 38, y: 79 }], interaction: { family: "TAP_PLACE", primaryInput: "DRAG_FROM_TRAY", fallbackInput: "TAP_ON_PIZZA", landingStyle: "HEAVY_SQUASH" }, matching: { fullCreditRadius: 8, zeroCreditRadius: 22 } },
-    { ingredientId: "chicken", positions: [{ x: 22, y: 63 }, { x: 25, y: 36 }], interaction: { family: "TAP_PLACE", primaryInput: "DRAG_FROM_TRAY", fallbackInput: "TAP_ON_PIZZA", landingStyle: "HEAVY_SQUASH" }, matching: { fullCreditRadius: 8, zeroCreditRadius: 22 } },
+    { ingredientId: "mozzarella", positions: [{ x: 50, y: 24 }, { x: 38, y: 79 }, { x: 58, y: 79 }], interaction: { family: "TAP_PLACE", primaryInput: "DRAG_FROM_TRAY", fallbackInput: "TAP_ON_PIZZA", landingStyle: "HEAVY_SQUASH" }, matching: { fullCreditRadius: 8, zeroCreditRadius: 22 } },
+    { ingredientId: "black-olive", positions: [{ x: 73, y: 36 }, { x: 22, y: 63 }], interaction: { family: "TAP_PLACE", primaryInput: "DRAG_FROM_TRAY", fallbackInput: "TAP_ON_PIZZA", landingStyle: "HEAVY_SQUASH" }, matching: { fullCreditRadius: 8, zeroCreditRadius: 22 } },
+    { ingredientId: "chicken", positions: [{ x: 76, y: 63 }, { x: 25, y: 36 }], interaction: { family: "TAP_PLACE", primaryInput: "DRAG_FROM_TRAY", fallbackInput: "TAP_ON_PIZZA", landingStyle: "HEAVY_SQUASH" }, matching: { fullCreditRadius: 8, zeroCreditRadius: 22 } },
   ],
 };
 
@@ -5739,9 +5739,9 @@ export const SOUTH_AFRICAN_BOEREWORS_REFERENCE: ReferencePizza = {
   recipeId: "south-african-boerewors",
   sauce: computeMechanicalSauceReference("south-african-boerewors"),
   pieceGroups: [
-    { ingredientId: "mozzarella", positions: [{ x: 50, y: 24 }, { x: 73, y: 36 }, { x: 76, y: 63 }], interaction: { family: "TAP_PLACE", primaryInput: "DRAG_FROM_TRAY", fallbackInput: "TAP_ON_PIZZA", landingStyle: "HEAVY_SQUASH" }, matching: { fullCreditRadius: 8, zeroCreditRadius: 22 } },
-    { ingredientId: "onion", positions: [{ x: 58, y: 79 }, { x: 38, y: 79 }], interaction: { family: "TAP_PLACE", primaryInput: "DRAG_FROM_TRAY", fallbackInput: "TAP_ON_PIZZA", landingStyle: "HEAVY_SQUASH" }, matching: { fullCreditRadius: 8, zeroCreditRadius: 22 } },
-    { ingredientId: "sausage", positions: [{ x: 22, y: 63 }, { x: 25, y: 36 }], interaction: { family: "TAP_PLACE", primaryInput: "DRAG_FROM_TRAY", fallbackInput: "TAP_ON_PIZZA", landingStyle: "HEAVY_SQUASH" }, matching: { fullCreditRadius: 8, zeroCreditRadius: 22 } },
+    { ingredientId: "mozzarella", positions: [{ x: 50, y: 24 }, { x: 38, y: 79 }, { x: 58, y: 79 }], interaction: { family: "TAP_PLACE", primaryInput: "DRAG_FROM_TRAY", fallbackInput: "TAP_ON_PIZZA", landingStyle: "HEAVY_SQUASH" }, matching: { fullCreditRadius: 8, zeroCreditRadius: 22 } },
+    { ingredientId: "onion", positions: [{ x: 73, y: 36 }, { x: 22, y: 63 }], interaction: { family: "TAP_PLACE", primaryInput: "DRAG_FROM_TRAY", fallbackInput: "TAP_ON_PIZZA", landingStyle: "HEAVY_SQUASH" }, matching: { fullCreditRadius: 8, zeroCreditRadius: 22 } },
+    { ingredientId: "sausage", positions: [{ x: 76, y: 63 }, { x: 25, y: 36 }], interaction: { family: "TAP_PLACE", primaryInput: "DRAG_FROM_TRAY", fallbackInput: "TAP_ON_PIZZA", landingStyle: "HEAVY_SQUASH" }, matching: { fullCreditRadius: 8, zeroCreditRadius: 22 } },
   ],
 };
 
@@ -5750,9 +5750,9 @@ export const THAI_CHICKEN_PIZZA_REFERENCE: ReferencePizza = {
   recipeId: "thai-chicken-pizza",
   sauce: computeMechanicalSauceReference("thai-chicken-pizza"),
   pieceGroups: [
-    { ingredientId: "mozzarella", positions: [{ x: 50, y: 24 }, { x: 73, y: 36 }, { x: 76, y: 63 }], interaction: { family: "TAP_PLACE", primaryInput: "DRAG_FROM_TRAY", fallbackInput: "TAP_ON_PIZZA", landingStyle: "HEAVY_SQUASH" }, matching: { fullCreditRadius: 8, zeroCreditRadius: 22 } },
-    { ingredientId: "chicken", positions: [{ x: 58, y: 79 }, { x: 38, y: 79 }], interaction: { family: "TAP_PLACE", primaryInput: "DRAG_FROM_TRAY", fallbackInput: "TAP_ON_PIZZA", landingStyle: "HEAVY_SQUASH" }, matching: { fullCreditRadius: 8, zeroCreditRadius: 22 } },
-    { ingredientId: "cilantro", positions: [{ x: 22, y: 63 }, { x: 25, y: 36 }], interaction: { family: "TAP_PLACE", primaryInput: "DRAG_FROM_TRAY", fallbackInput: "TAP_ON_PIZZA", landingStyle: "LIGHT_LEAF" }, matching: { fullCreditRadius: 8, zeroCreditRadius: 22 } },
+    { ingredientId: "mozzarella", positions: [{ x: 50, y: 24 }, { x: 38, y: 79 }, { x: 58, y: 79 }], interaction: { family: "TAP_PLACE", primaryInput: "DRAG_FROM_TRAY", fallbackInput: "TAP_ON_PIZZA", landingStyle: "HEAVY_SQUASH" }, matching: { fullCreditRadius: 8, zeroCreditRadius: 22 } },
+    { ingredientId: "chicken", positions: [{ x: 73, y: 36 }, { x: 22, y: 63 }], interaction: { family: "TAP_PLACE", primaryInput: "DRAG_FROM_TRAY", fallbackInput: "TAP_ON_PIZZA", landingStyle: "HEAVY_SQUASH" }, matching: { fullCreditRadius: 8, zeroCreditRadius: 22 } },
+    { ingredientId: "cilantro", positions: [{ x: 76, y: 63 }, { x: 25, y: 36 }], interaction: { family: "TAP_PLACE", primaryInput: "DRAG_FROM_TRAY", fallbackInput: "TAP_ON_PIZZA", landingStyle: "LIGHT_LEAF" }, matching: { fullCreditRadius: 8, zeroCreditRadius: 22 } },
   ],
 };
 
@@ -5772,9 +5772,9 @@ export const BUFFALO_CAULIFLOWER_PIZZA_REFERENCE: ReferencePizza = {
   recipeId: "buffalo-cauliflower-pizza",
   sauce: computeMechanicalSauceReference("buffalo-cauliflower-pizza"),
   pieceGroups: [
-    { ingredientId: "mozzarella", positions: [{ x: 50, y: 24 }, { x: 73, y: 36 }, { x: 76, y: 63 }], interaction: { family: "TAP_PLACE", primaryInput: "DRAG_FROM_TRAY", fallbackInput: "TAP_ON_PIZZA", landingStyle: "HEAVY_SQUASH" }, matching: { fullCreditRadius: 8, zeroCreditRadius: 22 } },
-    { ingredientId: "gorgonzola", positions: [{ x: 58, y: 79 }, { x: 38, y: 79 }, { x: 22, y: 63 }], interaction: { family: "TAP_PLACE", primaryInput: "DRAG_FROM_TRAY", fallbackInput: "TAP_ON_PIZZA", landingStyle: "HEAVY_SQUASH" }, matching: { fullCreditRadius: 8, zeroCreditRadius: 22 } },
-    { ingredientId: "cauliflower", positions: [{ x: 25, y: 36 }, { x: 50, y: 52 }], interaction: { family: "TAP_PLACE", primaryInput: "DRAG_FROM_TRAY", fallbackInput: "TAP_ON_PIZZA", landingStyle: "HEAVY_SQUASH" }, matching: { fullCreditRadius: 8, zeroCreditRadius: 22 } },
+    { ingredientId: "mozzarella", positions: [{ x: 50, y: 24 }, { x: 38, y: 79 }, { x: 50, y: 52 }], interaction: { family: "TAP_PLACE", primaryInput: "DRAG_FROM_TRAY", fallbackInput: "TAP_ON_PIZZA", landingStyle: "HEAVY_SQUASH" }, matching: { fullCreditRadius: 8, zeroCreditRadius: 22 } },
+    { ingredientId: "gorgonzola", positions: [{ x: 73, y: 36 }, { x: 22, y: 63 }, { x: 58, y: 79 }], interaction: { family: "TAP_PLACE", primaryInput: "DRAG_FROM_TRAY", fallbackInput: "TAP_ON_PIZZA", landingStyle: "HEAVY_SQUASH" }, matching: { fullCreditRadius: 8, zeroCreditRadius: 22 } },
+    { ingredientId: "cauliflower", positions: [{ x: 76, y: 63 }, { x: 25, y: 36 }], interaction: { family: "TAP_PLACE", primaryInput: "DRAG_FROM_TRAY", fallbackInput: "TAP_ON_PIZZA", landingStyle: "HEAVY_SQUASH" }, matching: { fullCreditRadius: 8, zeroCreditRadius: 22 } },
   ],
 };
 
@@ -5783,8 +5783,8 @@ export const SWEDISH_KEBAB_PIZZA_REFERENCE: ReferencePizza = {
   recipeId: "swedish-kebab-pizza",
   sauce: computeMechanicalSauceReference("swedish-kebab-pizza"),
   pieceGroups: [
-    { ingredientId: "mozzarella", positions: [{ x: 50, y: 24 }, { x: 73, y: 36 }, { x: 76, y: 63 }], interaction: { family: "TAP_PLACE", primaryInput: "DRAG_FROM_TRAY", fallbackInput: "TAP_ON_PIZZA", landingStyle: "HEAVY_SQUASH" }, matching: { fullCreditRadius: 8, zeroCreditRadius: 22 } },
-    { ingredientId: "lettuce", positions: [{ x: 58, y: 79 }, { x: 38, y: 79 }], interaction: { family: "TAP_PLACE", primaryInput: "DRAG_FROM_TRAY", fallbackInput: "TAP_ON_PIZZA", landingStyle: "HEAVY_SQUASH" }, matching: { fullCreditRadius: 8, zeroCreditRadius: 22 } },
+    { ingredientId: "mozzarella", positions: [{ x: 50, y: 24 }, { x: 38, y: 79 }, { x: 76, y: 63 }], interaction: { family: "TAP_PLACE", primaryInput: "DRAG_FROM_TRAY", fallbackInput: "TAP_ON_PIZZA", landingStyle: "HEAVY_SQUASH" }, matching: { fullCreditRadius: 8, zeroCreditRadius: 22 } },
+    { ingredientId: "lettuce", positions: [{ x: 73, y: 36 }, { x: 58, y: 79 }], interaction: { family: "TAP_PLACE", primaryInput: "DRAG_FROM_TRAY", fallbackInput: "TAP_ON_PIZZA", landingStyle: "HEAVY_SQUASH" }, matching: { fullCreditRadius: 8, zeroCreditRadius: 22 } },
   ],
 };
 
