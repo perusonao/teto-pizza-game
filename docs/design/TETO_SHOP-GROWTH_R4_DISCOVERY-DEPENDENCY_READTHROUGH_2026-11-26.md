@@ -5,6 +5,8 @@
 - 位置付け: `TETO_SHOP-GROWTH-RESTRUCTURE_PHASE0-1_DESIGN_2026-11-25.md` §6 R4 の成果物
 - 変更範囲: 文書のみ。コード、テスト、データ、Production 既定値は変更しない
 
+> **Phase 5 完了後の注記（2026-12-09）**：表中の「**legacy 限定**」の項目（旧モデルの読み手）は、Phase 5 で撤去済みです（PR-2b #1065、PR-3 #1097、PR-4 #1105）。データ項目 `ladderCredit`・`starGates`・`LATE_ENTITLEMENT_FLOORS` と `DISCOVERY_LADDER` は、Owner 決定 K9 = (a) により**データは残し、legacy の読み手だけを消しました**（shop の入荷順と、コンテンツ列車 `tools/train-kit` の入力に使うため）。本文は当時の記録として書き換えません。詳細は [Phase 5 完了報告](../reports/TETO_PHASE5_LEGACY-REMOVAL_Result.md)。
+
 ## 1. 目的と前提
 
 Phase 3 で厳選メニュー、材料の段階、Lunch Rush / Dinner、ヒント対象を shop モデルへ接続する前に、過去の仕様・Owner 決定・現行コードのうち、Dex の `discovered` 状態またはそこから数えた発見数を進行・解放・判定に使うものを読み替える。

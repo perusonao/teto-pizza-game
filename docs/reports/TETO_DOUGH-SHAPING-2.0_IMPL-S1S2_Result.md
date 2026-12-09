@@ -48,6 +48,12 @@
 - Phase 5 で legacy を消すときに一緒に消せるもの：`PizzaStage.tsx` の DOUGH の放射ストレッチ分岐（`applyStretchPoint`）、`SquareDoughLayer` とその周辺（`SquareDoughSteps`・`SquareDoughGauge`・`SquareDoughNext`）、`DOUGH_SIZE_STATUS_TEXT` と legacy の完了閾値、`DOUGH_HINT`／`DOUGH_HINT_EXPLICIT`（ゲーム状態に入る文。shop は表示時に新しい文へ差し替えている）、legacy に固定した 3 本のテスト
 - 共有コードの変更は「shop のときだけ新しい処理、legacy は従来どおり」の分岐で、legacy の結果は変わらない
 
+### Phase 5 での実施結果（追記 2026-12-09、撤去リスト 2-7・K6）
+- 旧生地 UI は Phase 5 PR-4（[#1105](https://github.com/perusonao/teto-pizza-game/pull/1105)）で撤去した。削除：`SquareDoughLayer`・`SquareDoughCanvas`・`SquareDoughGuide`（`SquareDoughSteps`／`SquareDoughNext`）・`SquareDoughGauge`・`useSquareProgress`、診断用の `squareDoughDiag` と `SquareDoughDiagPanel`、`squareDoughGaugeStore`・`squareDoughSheet`・`squareDoughRaster`・`squareDoughView`、`DOUGH_SIZE_STATUS_TEXT`、`PizzaStage.tsx` の放射ストレッチ分岐（ジェスチャ開始・移動・終了・ウィンドウ側の後始末）と旧目標リング。Owner 決定により、本番から参照されなくなった `src/logic/pan/` の `pressGesture`・`squareDoughDrag`・`squareDoughProgress`・`squareDoughSpread` も削除した。
+- K6 = (a)：`buildHintLine` の DOUGH は最初から Dough 2.0 の文（`DOUGH2_HINT`／`DOUGH2_HINT_EXPLICIT`）を状態に記録する。旧文は `LEGACY_DOUGH_HINT`／`LEGACY_DOUGH_HINT_EXPLICIT` として残し、古いセーブ・R8 ジャーナルに残る旧文は、表示時に新しい文へ差し替える互換の仕組み（`GameScreen.tsx` の `dough2HintText`）を維持している。
+- 旧文言の検査（数字・得点語を含まない）は `dough2Readout.test.ts` へ移した（得点語の検査を追加）。legacy 固定の生地テストは、前段の Q11 バッチで削除または Dough 2.0 へ書き換え済み。
+- 残したもの：`applyStretchPoint`・`DOUGH_COMPLETION_THRESHOLD` など `src/logic/doughShape.ts` の 8 点シェイプ関数。本番の読み手はなくなったが、`DoughShape` 型を `COMMIT_DOUGH_STRETCH` が使い、`applyStretchPoint` 自体は `onewayFlow.test.ts`・`doughShape.test.ts` が使うため、別途の整理候補として [Phase 5 完了報告](TETO_PHASE5_LEGACY-REMOVAL_Result.md) に記録した。
+
 ## 3. 変更した既存テスト
 - `src/components/PizzaStage.doughStretch.test.tsx`・`src/components/PizzaStage.squarePan.test.tsx`・`src/screens/GameScreen.doughStatus.test.tsx`：legacy の生地（放射ストレッチ・四角の STEP 1/2・SMALL/READY/LARGE の文言）を検証するテストなので、リポジトリの慣例どおり `../test/legacyProgression` で legacy に固定した。**中身の期待値は変えていない。削除・skip・緩和なし**。shop モードの同等の検証は新規の `PizzaStage.dough2.test.tsx` に書いた
 - `e2e/pinsa-oval-dough.spec.ts`（CI の WebKit shard 2/3 で検出）：shop モードの DOUGH 工程では、生地の縁をタップして広げる legacy の操作 `stretchOval` が効かず、また目安リングを旧クラス `.dough-target-guide` で探していた。新しい目標リングにも `dough-target-guide` クラスを付け（これが DOUGH の目安リングそのもの）、`stretchOval` は新しい生地のときだけ共通ヘルパー `completeDough2Step` を使うようにした。legacy の経路と期待値（楕円で `preserveAspectRatio="none"`、丸では属性なし）は不変

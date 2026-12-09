@@ -1,6 +1,6 @@
 # B案 Phase 5 — legacy 撤去リスト（コードレベル）
 
-- 状態：**初版完了・Owner 確認待ち**（§6 の要確認 K1〜K14 は未決）。調査とリスト作成のみ。コードの削除・変更は行っていない。
+- 状態：**撤去 PR-1〜PR-4 マージ済み、PR-5（ドキュメント）作業中**（2026-12-09）。§6 の要確認は K11・K12 を除き決定済み。下の「実施状況」を参照。以降の本文は、初版（2026-12-03）の調査記録として書き換えない。
 - 調査基準：`main` の `f88d8eb`（2026-12-03）。行番号・シンボルはこのコミットに固定。
 - 関連：[Epic #901](https://github.com/perusonao/teto-pizza-game/issues/901)、[Phase 0–1 設計 §6 Q11](TETO_SHOP-GROWTH-RESTRUCTURE_PHASE0-1_DESIGN_2026-11-25.md)、[Phase 4 切替設計](TETO_SHOP-GROWTH_PHASE4_SWITCH_DESIGN_2026-11-28.md)、[R4 読み替え表](TETO_SHOP-GROWTH_R4_DISCOVERY-DEPENDENCY_READTHROUGH_2026-11-26.md)
 - 撤去カテゴリ（Owner 承認済み）：①進行モデル切替の仕組み ②legacy 専用の画面・導線 ③legacy 専用の状態・進行ロジック ④legacy 専用のテスト・フィクスチャ ⑤legacy 前提の文言・ドキュメント
@@ -24,6 +24,20 @@
 | §5 ⑤ 文言・ドキュメント | 完了 |
 | §6 要確認 | 完了（K1〜K14） |
 | §7 共通のデグレ確認（セーブ互換を含む） | 完了 |
+
+## 実施状況（2026-12-09）
+
+| PR | 内容 | 状態 |
+|---|---|---|
+| PR-1 [#1010](https://github.com/perusonao/teto-pizza-game/pull/1010) | テスト基盤の付け替え（4-1c、K10） | マージ済み |
+| PR-2a [#1029](https://github.com/perusonao/teto-pizza-game/pull/1029) | 実行時の切替の撤去（K1〜K4） | マージ済み |
+| Q11 書き換え（#1048・#1054・#1064・#1068・#1076・#1082） | legacy 固定テストの書き換え・削除 | マージ済み |
+| PR-2b [#1065](https://github.com/perusonao/teto-pizza-game/pull/1065) | LEGACY 定数の畳み込みと削除（§1） | マージ済み |
+| PR-3 [#1097](https://github.com/perusonao/teto-pizza-game/pull/1097) | 状態・ロジックの撤去（§3） | マージ済み |
+| PR-4 [#1105](https://github.com/perusonao/teto-pizza-game/pull/1105) | 画面・導線の撤去（§2） | マージ済み。未使用 CSS の整理は別 PR（Owner 判断） |
+| PR-5 | ドキュメント（§5-5） | 作業中。記録は [Phase 5 完了報告](../reports/TETO_PHASE5_LEGACY-REMOVAL_Result.md) |
+
+要確認の状態：K1〜K10・K14 は決定・反映済み。**K11（ロールバック手段の消滅）・K12（shop でも出る legacy 前提の文言）は未決**で、[Issue #901 のコメント](https://github.com/perusonao/teto-pizza-game/issues/901#issuecomment-7539392559)に質問を投稿済み。
 
 ## 読み方
 
