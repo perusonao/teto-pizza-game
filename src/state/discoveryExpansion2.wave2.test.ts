@@ -18,7 +18,7 @@ import { signatureOfPizza } from "../logic/discovery/signature";
 import { materialOffer } from "../logic/materialShop";
 import { discoverAll, pizzaOf, poolOf, remainingOf, walkState, W1_ORDER } from "../logic/testSupport/branchingFixture";
 import { missionOrderRecipeIds } from "../mission/lunchRush";
-import { resolveShopEntitlement } from "./materialEntitlement";
+import { resolveShopEntitlement } from "../logic/testSupport/legacyLadderEntitlement";
 import { recipeChapter, recipeChapterSlot, recipeKeyStep } from "./recipeChapters";
 import { recipeDiscoveryState, type RecipeDiscoveryInputs } from "./recipeDiscoveryState";
 import { createDefaultSave } from "./persistence";

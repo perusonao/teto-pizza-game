@@ -10,7 +10,7 @@ import type { CompletionPolicy } from "../logic/completionGate";
  * - `DINNER`:     a Dinner Mission target, or the Dinner target-selection round between targets.
  * - `PRACTICE`:   B案 Phase 2b (Issue #901, design §6 Q7; shop model only): a recipe-first round the player picked themself
  *                 (Pizza Select, or a retry) -- cooked exactly like `GUIDED`, registered to the Dex like `GUIDED`, but it earns no
- *                 Pitz and no reputation. Under the legacy model (Production) a round is never `PRACTICE`: these rounds stay `GUIDED`.
+ *                 Pitz and no reputation.
  *
  * The older booleans stay for the Lunch Rush / Free Cooking code that already reads them, and are
  * pinned to agree with this field (`isMissionRound` <=> LUNCH_RUSH, `freeCook` <=> FREE_COOK). New

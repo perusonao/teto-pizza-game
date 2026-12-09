@@ -1,6 +1,6 @@
 import type { DexEntry } from "../state/dex";
 import { finiteIngredientIds, onboardingRecipeId, productionCatalog, type EditorCatalog } from "./editorCatalog";
-import { buildableStarTargets, buildStarState, type StarTarget } from "./starStates";
+import { EMPTY_SHOP_PROGRESS } from "../logic/progression/shopProgress";
 import { freshEditableState, normalizeEditableState, type EditableState } from "./stateModel";
 
 /**
@@ -31,9 +31,7 @@ export type PresetId =
   | "all-recipes"
   | "everything-unlocked";
 
-/** Issue #441: a star-state preset, `stars-<accumulated stars>`. Which ones exist is derived from the ladder's `starGates`. */
-export type StarPresetId = `stars-${number}`;
-export type AnyPresetId = PresetId | StarPresetId;
+export type AnyPresetId = PresetId;
 
 export interface PresetDefinition<Id extends AnyPresetId = PresetId> {
   id: Id;
@@ -53,43 +51,9 @@ export const PRESETS: readonly PresetDefinition[] = [
   { id: "everything-unlocked", labelJa: "Everything Unlocked", descriptionJa: "全材料 OWNED + 全ピザ発見済み + 全 Technique" },
 ];
 
-/**
- * The description of a star target, said about the FINAL state the preset builds: the gates it kept, each by its
- * threshold. A kept `at` gate is unlocked and a kept `below` gate is locked in that state (the game's own rule: its step
- * is reached, the stars alone decide), so those are the only claims made, scoped to their threshold (another threshold's
- * material may be unlocked as well, and is not talked about). One count can stand for both roles (`g` is the "at" of one
- * gate and the "below" of the gate at `g + 1`), and then both are said.
- */
-export function starTargetDescription(t: StarTarget): string {
-  const hasAt = t.gates.some((g) => g.side === "at");
-  const below = t.gates.find((g) => g.side === "below");
-  const head = `累計⭐${t.stars}（`;
-  const reached = `ladder step ${t.step} 到達済み`;
-  if (!below) return `${head}${t.stars}⭐ちょうど。${reached}、${t.stars}⭐条件の⭐条件付き材料が Shop に解放される・未購入）`;
-  const next = below.gate.gate;
-  if (!hasAt) return `${head}${next}⭐の1つ手前。${reached}、${next}⭐条件の⭐条件付き材料はまだ解放されない）`;
-  // Both roles: the count meets one threshold and is one star short of the next.
-  return `${head}${t.stars}⭐条件の⭐条件付き材料は Shop に解放される・未購入、${next}⭐条件の材料はまだ解放されない。${reached}）`;
-}
-
-/**
- * Issue #441: the star-state presets of a catalog's ladder: for each `starGates` threshold, "just below" and "at" it
- * (production: 119 / 120 / 129 / 130). They are a separate list from PRESETS because which ones exist depends on the
- * ladder: a catalog with no star gate has none (PRESETS stays the same fixed, catalog-independent list).
- */
-export function starPresetsOf(catalog: EditorCatalog = productionCatalog()): PresetDefinition<StarPresetId>[] {
-  // Only the targets the ladder's own Dex can build: a listed preset never throws when it is picked.
-  return buildableStarTargets(catalog).map((t) => ({
-    id: `stars-${t.stars}` as StarPresetId,
-    labelJa: `⭐${t.stars}`,
-    descriptionJa: starTargetDescription(t),
-  }));
-}
-
-export const STAR_PRESETS: readonly PresetDefinition<StarPresetId>[] = starPresetsOf();
-
-function isStarPresetId(id: string): id is StarPresetId {
-  return /^stars-\d+$/.test(id);
+/** The shop state at which every given material is open in the Shop (the presets set it, so the derived ledger is the game's). */
+function shopOpening(catalog: EditorCatalog, materialIds: readonly string[]) {
+  return { ...EMPTY_SHOP_PROGRESS, reputation: catalog.reputationToOpen(materialIds) };
 }
 
 function dexEntry(recipeId: string): DexEntry {
@@ -134,7 +98,6 @@ function stepContext(catalog: EditorCatalog, step: number): StepContext {
 }
 
 export function buildPreset(id: AnyPresetId, catalog: EditorCatalog = productionCatalog()): EditableState {
-  if (isStarPresetId(id)) return buildStarState(catalog, Number(id.slice("stars-".length)));
   // The authority's default save, with the catalog's own starters (for the production catalog they are the same).
   const starters = [...catalog.starterIds];
   const fresh: EditableState = { ...freshEditableState(), ownedIngredientIds: starters };
@@ -153,6 +116,7 @@ export function buildPreset(id: AnyPresetId, catalog: EditorCatalog = production
         pitzBalance: PRESET_PITZ,
         ownedIngredientIds: [...starters, ...ctx.ownedBefore],
         inventory: stockOf(ctx.ownedBefore),
+        shop: shopOpening(catalog, [...ctx.ownedBefore, ...ctx.stepMaterials]),
       });
     }
     case "step12-abc-undiscovered": {
@@ -165,6 +129,7 @@ export function buildPreset(id: AnyPresetId, catalog: EditorCatalog = production
         pitzBalance: PRESET_PITZ,
         ownedIngredientIds: [...starters, ...owned],
         inventory: stockOf(owned),
+        shop: shopOpening(catalog, owned),
       });
     }
     case "step12-b-discovered": {
@@ -181,7 +146,7 @@ export function buildPreset(id: AnyPresetId, catalog: EditorCatalog = production
     }
     case "last-step-ready": {
       // The LAST ladder step is reached (every earlier key recipe discovered), its own materials are Shop-unlocked
-      // but not bought (entitlement is derived on normalize), and the only undiscovered recipes are the ones that
+      // but not bought (the reputation opens them; the entitlement is derived on normalize), and the only undiscovered recipes are the ones that
       // need those materials. Nothing here names a recipe or an ingredient: the next appended step changes it.
       const ctx = stepContext(catalog, catalog.ladder.steps.length);
       const lastMaterials = new Set(ctx.stepMaterials);
@@ -191,11 +156,12 @@ export function buildPreset(id: AnyPresetId, catalog: EditorCatalog = production
         pitzBalance: PRESET_PITZ,
         ownedIngredientIds: [...starters, ...ctx.ownedBefore],
         inventory: stockOf(ctx.ownedBefore),
+        shop: shopOpening(catalog, [...ctx.ownedBefore, ...lastMaterials]),
       });
     }
     case "all-ingredients": {
       const finite = allFiniteInLadderOrder(catalog);
-      return base({ pitzBalance: PRESET_PITZ, ownedIngredientIds: [...starters, ...finite], inventory: stockOf(finite) });
+      return base({ pitzBalance: PRESET_PITZ, ownedIngredientIds: [...starters, ...finite], inventory: stockOf(finite), shop: shopOpening(catalog, finite) });
     }
     case "all-recipes":
       return base({ pitzBalance: PRESET_PITZ, dex: catalog.recipes.map((r) => dexEntry(r.id)) });
@@ -206,16 +172,16 @@ export function buildPreset(id: AnyPresetId, catalog: EditorCatalog = production
         dex: catalog.recipes.map((r) => dexEntry(r.id)),
         ownedIngredientIds: [...starters, ...finite],
         inventory: stockOf(finite),
+        shop: shopOpening(catalog, finite),
         discoveredTechniqueIds: [...catalog.techniqueIds],
       });
     }
   }
 }
 
-/** `buildPreset` for an id that comes from outside (a URL, a list): an unknown id throws. A star-state id is looked up
- *  in the SUPPLIED catalog's own star presets (`starPresetsOf(catalog)`), never in the production list. */
+/** `buildPreset` for an id that comes from outside (a URL, a list): an unknown id throws. */
 export function buildPresetById(id: string, catalog: EditorCatalog = productionCatalog()): EditableState {
-  const def = PRESETS.find((p) => p.id === id) ?? starPresetsOf(catalog).find((p) => p.id === id);
+  const def = PRESETS.find((p) => p.id === id);
   if (!def) throw new Error(`unknown preset ${id}`);
   return buildPreset(def.id, catalog);
 }

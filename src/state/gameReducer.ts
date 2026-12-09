@@ -34,7 +34,7 @@ import {
 } from "../logic/progression/shopProgress";
 import { researchPointsForStage, researchTrialStage } from "../logic/progression/researchPoints";
 import type { ShopHintItemKind } from "../logic/progression/shopHints";
-import { purchaseShopHintFor, shopHintsActive } from "./shopHintState";
+import { purchaseShopHintFor } from "./shopHintState";
 import { buildHintLine } from "../data/hints";
 import { undoablePlacementIndex } from "./undoPlacement";
 import { exceedsSauceCaps, planSauceCommit, sauceUsedByKind } from "./sauceLedger";
@@ -104,7 +104,7 @@ import {
   EMPTY_INVENTORY,
   type InventoryState, addInventory, consumedInventory } from "./inventory";
 import { cookableMissionRecipeIds, missionOrderRecipeIds, pickMissionOrder } from "../mission/lunchRush";
-import { getDinnerMission, shopDinnerMission } from "../mission/dinner/dinnerMission";
+import { getDinnerMission } from "../mission/dinner/dinnerMission";
 import { SHOP_DINNER_FIRST_CLEAR_REPUTATION } from "../mission/dinner/dinnerShopBalance";
 import { dinnerMenuMembership } from "./dinnerProgression";
 import { dinnerRunReducer, startDinnerRun, type DinnerRunState } from "../mission/dinner/dinnerRun";
@@ -145,7 +145,6 @@ import { panSwitchOffered, pizzaWithPan, type PanChoice } from "./panSelection";
 import { doughSwitchOffered, pizzaWithDough, startingPizzaFor } from "./doughSelection";
 import type { DoughKind } from "../logic/dough/doughKind";
 import { findOpenSpotOnPan } from "../logic/pan/panPlacement";
-import { HINT5_LADDER_ENABLED } from "../logic/discovery/hint5Flag";
 import { canPrepIngredient } from "../data/prepIngredients";
 import { canSearIngredient } from "../data/searIngredients";
 import { searExperienceEnabled } from "../data/searExperienceGate";
@@ -153,20 +152,12 @@ import { canSteamIngredient } from "../data/steamIngredients";
 import { steamExperienceEnabled } from "../data/steamExperienceGate";
 import { prepExperienceEnabled } from "../data/prepExperienceGate";
 import {
-  isOnboardingHintSession,
-  purchaseSelectableHintFact,
-  requestDeductionHintFact,
-  requestHint5RungFact,
   resolveHintSession,
   researchAttemptContext,
   isValidResearchTarget,
   needsResearchTargetChoice,
-  unlockNextHint,
-  type DeductionFamily,
-  type HintOutcome,
   type HintSession,
 } from "./discoveryHint";
-import type { HintCategory } from "../logic/discovery/selectableHint";
 import type { DiscoveryHintPurchases } from "../logic/discovery/hintPurchase";
 import {
   findOpenSpot,
@@ -316,7 +307,7 @@ export interface GameState {
    *  never re-grant a recipe that was already claimed. */
   starterGrantClaimedRecipeIds: readonly string[];
   /** Progression 2.0 W1 Integration I4b-3 (REC-04 OD-REC04-1): every material the Discovery
-   *  Ladder has unlocked for the Shop (./materialEntitlement.ts's `resolveShopEntitlement`). A
+   *  Ladder has unlocked for the Shop (`resolveShopModelEntitlement`). A
    *  ledger -- only ever grows. Unlocking grants no stock; `purchaseFirstPack` is what makes a
    *  material OWNED. Resolved at the same places EP4 used to grant (REGISTER_TO_DEX,
    *  MISSION_NEXT_ORDER, App.tsx's load path); carried through every other action unchanged. */
@@ -347,13 +338,10 @@ export interface GameState {
    *  through every "fresh round" path via `ProgressionCarry`, like `pitzBalance`. */
   discoveryHintPurchases: DiscoveryHintPurchases;
   /** Discovery Hint 3.0 (Issue #238, H3-3): `recipeId -> purchased Selectable Hint fact ids`, the
-   *  persisted Hint 3.0 ledger (H3-2, ./persistence.ts). Only a successful PURCHASE_SELECTABLE_HINT
-   *  adds to it; nothing removes an entry. Unknown / future ids loaded from the save are kept as is.
+   *  persisted Hint 3.0 ledger (H3-2, ./persistence.ts). Pitz no longer buys a hint (Phase 5 PR-3, K7), so nothing
+   *  adds to it any more; nothing removes an entry. Unknown / future ids loaded from the save are kept as is.
    *  Carried through every "fresh round" path via `ProgressionCarry`. */
   discoveryHintFacts: Readonly<Record<string, readonly string[]>>;
-  /** H3-3: the last Selectable request's non-purchase outcome (GUIDANCE_ONLY), shown in the open
-   *  sheet. Transient: never persisted, reset by SHOW_HINT / CLOSE_HINT / a fresh round. */
-  hintOutcome: HintOutcome | null;
   /** 229-B: the hint sheet is open. Only SHOW_HINT during a Free Cooking PREPARE sets it; every
    *  fresh round (`buildOrderState`) closes it. Transient, never persisted. */
   hintSheetOpen: boolean;
@@ -471,10 +459,10 @@ export interface GameState {
    *  `null` for every fresh round exactly like `lastPitzCredit`. */
   lastEfficiencyCredit: CookingEfficiencyCredit | null;
   /** B案 Phase 2a (Issue #901): what this round added to the reputation (shop model only; RESULT shows it once). `null` for
-   *  the legacy model, a Lunch Rush / Dinner round, and every fresh round. Never saved: the reputation itself is `shop`. */
+   *  a Lunch Rush / Dinner round, and every fresh round. Never saved: the reputation itself is `shop`. */
   lastReputationGain: ReputationGain | null;
   /** 注文ボード（shop モードのみ、./orderBoard.ts）: 並んでいる注文。セッション内だけ（保存しない。再読込で引き直す）。
-   *  `ProgressionCarry` で全ラウンドをまたいで残る。legacy モードと、最初の注文を提供する前は `null`。 */
+   *  `ProgressionCarry` で全ラウンドをまたいで残る。最初の注文を提供する前は `null`。 */
   orderBoard: OrderBoard | null;
   /** M2 セーブ形式（docs/design/TETO_SAVE-FORMAT_M2_DESIGN_2026-12-07.md §4）: the three M2 save items, once the game holds
    *  them. When set, `progressionSnapshotOf` passes them to the save, which merges them; when unset, every write leaves the
@@ -490,7 +478,7 @@ export interface GameState {
   /** Issue #1080 P2: the weekly ranking rewards already paid for (./save/weeklyRewardsSave.ts). Set at startup when the stored value
    *  reads and carried through every round; CREDIT_WEEKLY_REWARD adds a week's Pitz and its marker. */
   weeklyRewards?: WeeklyRewardsSaveState;
-  /** 進行中のラウンドがボードから選んだ注文なら、その id と条件。それ以外（legacy・最初の誘導注文・練習・メニュー開発・
+  /** 進行中のラウンドがボードから選んだ注文なら、その id と条件。それ以外（最初の誘導注文・練習・メニュー開発・
    *  ランチラッシュ・特別注文・R8 ジャーナルからの完了）は `null`。新しいラウンドごとにリセット。 */
   activeBoardOrder: ActiveBoardOrder | null;
   /** shop の注文（GUIDED・練習以外）1 件の段階係数と条件の精算結果。RESULT が表示する。それ以外は `null`。保存しない。 */
@@ -504,7 +492,7 @@ export interface GameState {
   lastMenuEntries: MenuEntryNotice | null;
   /** B案 Phase 3c (shop model only): the research points this Free Cooking trial earned, once, when its result came out (RESULT
    *  shows "+N" and the balance). Also the per-round guard: while it is set, no further REGISTER_TO_DEX of this round pays again.
-   *  `null` for the legacy model, every guided / practice / Lunch Rush / Dinner round and every fresh round; never saved (the
+   *  `null` for every guided / practice / Lunch Rush / Dinner round and every fresh round; never saved (the
    *  points themselves are `shop.researchPointsEarned`). */
   lastResearchPointGain: ResearchPointGain | null;
   /** Progression 2.0 Phase 3-1 (Issue #192): what REGISTER_TO_DEX's signature match
@@ -525,7 +513,7 @@ export interface GameState {
   researchExclusions: ResearchExclusions;
   /** B案 Phase 1b (Issue #901): the shop model's progression state (../logic/progression/shopProgress.ts), saved under
    *  `shopProgress` only once it differs from the default. Carried through every round transition; nothing in the reducer
-   *  changes it in Phase 1b (the legacy model never reads it). A save without one starts from the default. */
+   *  changes it in Phase 1b. A save without one starts from the default. */
   shop: ShopProgressState;
   /** P3-3a: the display-only result of the Trial Notebook record committed by this round's REGISTER_TO_DEX
    *  (`NEW` / `DUPLICATE` with the stable `#n`), or `null` (not recorded, or no ORIGINAL committed yet). Reset for
@@ -569,7 +557,7 @@ export interface GameState {
 }
 
 export type GameAction =
-  /** 注文ボード（shop のみ）: ボードを用意する（空き枠の補充と詰み防止）。legacy・最初の注文の前は何もしない。 */
+  /** 注文ボード（shop のみ）: ボードを用意する（空き枠の補充と詰み防止）。最初の注文の前は何もしない。 */
   | { type: "OPEN_ORDER_BOARD" }
   /** 注文ボード（shop のみ）: 並んでいる注文を 1 件選んで調理を始める（いま作れるときだけ。PREPARE へ直行）。 */
   | { type: "TAKE_BOARD_ORDER"; orderId: string; now?: number }
@@ -695,30 +683,8 @@ export type GameAction =
   // 229-D: `pinnedRecipeId` -- the Dex card whose 「💡 ヒントを見る」 started this round. Never read
   // from the DOM; a stale or unknown id falls back to the automatic target.
   | { type: "SHOW_HINT"; pinnedRecipeId?: string }
-  // Discovery Hint Economy 1.0 (Issue #232, HE-2): unlocks hint `level` for the open sheet's target
-  // -- free at Dex 0 (onboarding), otherwise a one-time Pitz purchase recorded in
-  // `discoveryHintPurchases`. `level` is the level the CTA offered; the reducer re-checks it is
-  // exactly the next one, so a double tap or a stale event never charges twice. Replaces #229's
-  // free REVEAL_NEXT_HINT.
-  // H3-3: since Hint 3.0 this only serves the free Dex-0 Margherita onboarding; any other target
-  // is rejected (Economy 1.0 levels are no longer sold, so `discoveryHintPurchases` never advances).
-  | { type: "PURCHASE_DISCOVERY_HINT"; level: number }
-  // Discovery Hint 3.0 (Issue #238, H3-3): buys one Selectable Hint fact for the open sheet's target,
-  // `preference` first (fallback sauce -> cheese -> topping, OD-H3-14). `expectedPaidCount` is the
-  // paid count the sheet showed; a double tap or stale sheet no longer matches and changes nothing.
-  | {
-      type: "PURCHASE_SELECTABLE_HINT";
-      preference: HintCategory;
-      expectedPaidCount: number;
-      /** DH4-2B: the hint family; omitted = 材料 (today's request). 構成 / 特徴 need the E3 flag. */
-      family?: "material" | DeductionFamily;
-    }
-  // Discovery Hint 5.0 (Issue #292, H5-2): buys the next ladder rung for the open sheet's target,
-  // behind HINT5_LADDER_ENABLED (off in every build: a no-op). `expectedRungIndex` is the rung the
-  // sheet offered; a double tap or a stale sheet no longer matches and changes nothing.
-  | { type: "PURCHASE_HINT5_RUNG"; expectedRungIndex: number }
   // B案 Phase 3d (shop model only): buys one research point hint item for `recipeId` (../logic/progression/shopHints.ts).
-  // `expectedPrice` is the price the board showed (a double tap or a stale board is refused). Legacy: a no-op.
+  // `expectedPrice` is the price the board showed (a double tap or a stale board is refused).
   | { type: "PURCHASE_SHOP_HINT"; recipeId: string; kind: ShopHintItemKind; expectedPrice: number }
   | { type: "CLOSE_HINT" }
   // Phase 3C-4 (Lunch Rush): both below reuse this same round machinery (an ORDER phase with
@@ -936,7 +902,6 @@ function buildOrderState(
     justGotNewBest: false,
     hint: null,
     hintSheetOpen: false,
-    hintOutcome: null,
     placement: null,
     lastPitzCredit: null,
     lastMaterialUnlockNotice: null,
@@ -973,7 +938,7 @@ function nextOrderState(
 }
 
 /** Recipe ids a guided round may start for right now (the menu ∩ cookable), in RECIPES order. B案 Phase 2a: the menu comes
- *  from the progression model (legacy: DISCOVERED, the same list as before; shop: the shop menu -- the FREE service orders
+ *  from the progression model (the shop menu -- the FREE service orders
  *  are the shop model's service orders). */
 function guidedRecipeIds(carry: Pick<ProgressionCarry, "dex" | "ownedIngredientIds" | "inventory" | "shop">): RecipeId[] {
   return activeProgressionModel()
@@ -981,7 +946,7 @@ function guidedRecipeIds(carry: Pick<ProgressionCarry, "dex" | "ownedIngredientI
     .filter((id) => canStartGuidedRound(id, carry)) as RecipeId[];
 }
 
-/** 注文ボードの文脈（shop model only; `null` for the legacy model or an incomplete table). */
+/** 注文ボードの文脈（`null` until the first order is served). */
 function orderBoardContextOf(
   inputs: Pick<
     GameState,
@@ -1019,7 +984,7 @@ function nextMissionOrderState(
   const pool = cookableOnly ? cookable : missionOrderRecipeIds(state, missionSoldOutRecipeIds);
   // Discovery 2.0 (OD-DISC-5): both pools are discovered-only already, so the discovered filter
   // inside `pickMissionOrder` is the unchanged Issue #200 backstop.
-  // B案 Phase 2a: the backstop reads the menu (legacy: the discovered list, as before).
+  // B案 Phase 2a: the backstop reads the menu.
   const order = pickMissionOrder(pool, [...activeProgressionModel().menuRecipeIds(state)], state.recipe.id);
   if (!order) return null;
   return buildOrderState(
@@ -1943,7 +1908,7 @@ function baseGameReducer(state: GameState, action: GameAction, registrationModel
       // a guided round only ever re-registers an already-discovered recipe. A guided round whose
       // recipe is undiscovered (unreachable behind SELECT_RECIPE/BEGIN_PREPARE/RETRY, kept as the
       // last backstop) writes nothing for that id -- only the matcher below may discover it.
-      // B案 Phase 2a: "already discovered" is "on the menu" (legacy: the same `isDiscovered`). The shop model's first menu
+      // B案 Phase 2a: "already discovered" is "on the menu". The shop model's first menu
       // (margherita, Q2) is on the menu before the Dex has it, so its first served order registers it.
       const guidedIdOnly = !state.freeCook && !progression.isOnMenu(state.recipe.id, state);
       const selectedRegistration = guidedIdOnly
@@ -1990,7 +1955,7 @@ function baseGameReducer(state: GameState, action: GameAction, registrationModel
       // applied. EP4 is retired: nothing is granted, `ownedIngredientIds`/`inventory`/
       // `starterGrantClaimedRecipeIds` are carried through untouched, and a newly unlocked
       // material starts at stock 0 (OD-REC04-2) until its first pack is bought.
-      // B案 Phase 1a (#901): via the progression port (legacy = `resolveShopEntitlement`, same output).
+      // B案 Phase 1a (#901): via the progression port (the shop model's entitlement).
       // B案 Phase 2a: the rewards read the evaluation only through the adapter (Scoring 3.0 / #176 changes only the adapter).
       const quality = serviceQualityOf(state.score, state.cutState.evaluation);
       // B案 Phase 2a (shop model only): a served order earns reputation by its stars, a menu development (first discovery) the
@@ -2112,7 +2077,7 @@ function baseGameReducer(state: GameState, action: GameAction, registrationModel
           ? replaceServedOrder(state.orderBoard, servedBoardOrderId, boardCtx)
           : state.orderBoard;
       // M2-2 (M2 design §4.3, M-9): a normal order served -- a board order, the first guided order, or one the R8 journal completed
-      // (it runs this same case) -- records its recipe. Practice, Lunch Rush, menu development and the legacy model are not
+      // (it runs this same case) -- records its recipe. Practice, Lunch Rush, menu development are not
       // `serviceOrder`; a FAILED pizza never gets here; the unreachable off-menu backstop (`guidedIdOnly`, no reputation) is left
       // out too. Never read from the Dex `timesMade` (I-5).
       const shopGrowth =
@@ -2213,8 +2178,7 @@ function baseGameReducer(state: GameState, action: GameAction, registrationModel
         researchTargetValidAtStart: true,
         hintSession: state.hintSession?.targetId === action.recipeId ? state.hintSession : null,
         hintSheetOpen: false,
-        hintOutcome: null,
-      };
+          };
     }
 
     // Progression 2.0 Phase 3-2: after a free-cook round (matched or not) "もう一度つくる" means
@@ -2252,7 +2216,7 @@ function baseGameReducer(state: GameState, action: GameAction, registrationModel
       // itself (REGISTER_TO_DEX above) is untouched scope, not an oversight.
       // Discovery 2.0: Lunch Rush never discovers -- only an already-discovered recipe is
       // re-registered (its pool is discovered-only; this is the reducer backstop).
-      // B案 Phase 2a: "on the menu" (legacy: the same `isDiscovered`).
+      // B案 Phase 2a: "on the menu".
       const dex = activeProgressionModel().isOnMenu(state.recipe.id, state)
         ? registerScoreToDex(state.dex, state.recipe.id, state.score).dex
         : state.dex;
@@ -2324,7 +2288,7 @@ function baseGameReducer(state: GameState, action: GameAction, registrationModel
       // explicit operational line below.
       if (state.freeCook) {
         if (state.phase !== "PREPARE") return state;
-        return { ...state, hintSession: resolveHintSession(state, action.pinnedRecipeId), hintSheetOpen: true, hintOutcome: null };
+        return { ...state, hintSession: resolveHintSession(state, action.pinnedRecipeId), hintSheetOpen: true };
       }
       return {
         ...state,
@@ -2337,55 +2301,6 @@ function baseGameReducer(state: GameState, action: GameAction, registrationModel
         ),
       };
 
-    // HE-2: the only place a hint level is unlocked. `unlockNextHint` (./discoveryHint.ts ->
-    // ../logic/discovery/hintPurchase.ts) re-validates the session target, the next level, the
-    // price, the balance and the Dex-0 exemption; a rejection returns `state` unchanged. A
-    // purchase debits `pitzBalance` and raises the ledger in this one step (never one without the
-    // other), exactly like PURCHASE_INGREDIENT.
-    case "PURCHASE_DISCOVERY_HINT": {
-      // B案 Phase 3d (Owner 2026-11-27): Pitz never buys a hint in the shop model (research points only, PURCHASE_SHOP_HINT).
-      if (shopHintsActive()) return state;
-      if (!state.hintSheetOpen || state.phase !== "PREPARE" || !state.freeCook) return state;
-      // H3-3: only the free Dex-0 Margherita onboarding still reveals Hint 2.0 levels.
-      if (!isOnboardingHintSession(state)) return state;
-      const patch = unlockNextHint(state, action.level);
-      return patch ? { ...state, ...patch } : state;
-    }
-
-    // H3-3: the only place a Selectable Hint fact is bought. `purchaseSelectableHintFact`
-    // (./discoveryHint.ts -> ../logic/discovery/selectableHint.ts) re-validates the target, the
-    // preference, the paid count, the price (legacy rung included) and the balance. A purchase
-    // debits `pitzBalance` and extends `discoveryHintFacts` in this one step; GUIDANCE_ONLY only
-    // sets the transient `hintOutcome`; any rejection returns `state` unchanged.
-    case "PURCHASE_SELECTABLE_HINT": {
-      if (shopHintsActive()) return state;
-      if (!state.hintSheetOpen || state.phase !== "PREPARE" || !state.freeCook) return state;
-      // Hint 5.0 (H5-2): with the ladder flag on, the ladder replaces 材料 / 構成 / 特徴, so a
-      // sub-topping name is never sold (OD-H5-C3). With the flag off (every build) this line is inert.
-      if (HINT5_LADDER_ENABLED) return state;
-      // DH4-2B: 構成 / 特徴 go to the DH4-2A request authority (flag only, E3), which also refuses any
-      // family it does not know (INVALID_FAMILY -> no change).
-      const family = action.family ?? "material";
-      const patch =
-        family === "material"
-          ? purchaseSelectableHintFact(state, action.preference, action.expectedPaidCount)
-          : requestDeductionHintFact(state, family, action.expectedPaidCount);
-      if (!patch) return state;
-      if (patch.hintOutcome && patch.hintOutcome === state.hintOutcome && Object.keys(patch).length === 1) return state;
-      return { ...state, ...patch };
-    }
-
-    // Hint 5.0 (H5-2): the only place a ladder rung is bought. `requestHint5RungFact`
-    // (./discoveryHint.ts -> ../logic/discovery/hint5Ladder.ts) re-validates the flag, the target,
-    // the rung index, the P-C price and the balance. A purchase debits `pitzBalance` and extends
-    // `discoveryHintFacts` in this one step; anything else returns `state` unchanged.
-    case "PURCHASE_HINT5_RUNG": {
-      if (shopHintsActive()) return state;
-      if (!state.hintSheetOpen || state.phase !== "PREPARE" || !state.freeCook) return state;
-      const patch = requestHint5RungFact(state, action.expectedRungIndex);
-      return patch ? { ...state, ...patch } : state;
-    }
-
     // B案 Phase 3d: the only place a research point hint is bought (shop model only). The pure authority re-checks the target
     // (adopted, stage open), the item, that it is not revealed yet, the price the board showed and the balance; a success adds the
     // item to `shop.hintRevealsByRecipe` and the price to `shop.researchPointsSpent` in this one step. Anything else: unchanged.
@@ -2395,7 +2310,7 @@ function baseGameReducer(state: GameState, action: GameAction, registrationModel
     }
 
     case "CLOSE_HINT":
-      return state.hintSheetOpen ? { ...state, hintSheetOpen: false, hintOutcome: null } : state;
+      return state.hintSheetOpen ? { ...state, hintSheetOpen: false } : state;
 
     // I4b-3 (REC-04 OD-REC04-2/3): the first-pack purchase of a NEW (ladder-unlocked, not yet
     // owned) material -- ../logic/materialShop.ts's `purchaseFirstPack`, the only place the
@@ -2711,7 +2626,7 @@ function dinnerActionReducer(state: GameState, action: DinnerAction): GameState 
     const definition = getDinnerMission(action.missionId);
     if (!definition) return state;
     const isOnMenu = dinnerMenuMembership(state);
-    const mission = shopDinnerMission(definition);
+    const mission = definition;
     const minimumStars = mission.quality.minimumStars ?? action.minimumStars;
     if (!isValidMinimumStars(minimumStars)) return state;
     const started = startDinnerRun(
@@ -2798,9 +2713,6 @@ const DINNER_BLOCKED_ACTIONS: ReadonlySet<GameAction["type"]> = new Set<GameActi
   "PURCHASE_INGREDIENT",
   "RESTOCK_INGREDIENT",
   "SHOW_HINT",
-  "PURCHASE_DISCOVERY_HINT",
-  "PURCHASE_SELECTABLE_HINT",
-  "PURCHASE_HINT5_RUNG",
   "CLAIM_MISSION_REWARD",
 ]);
 

@@ -195,7 +195,7 @@ export interface PizzaSelectView {
 
 export function buildPizzaSelectView(
   inputs: RecipeDiscoveryInputs,
-  // B案 Phase 3a: the Dex's recipes (legacy: `RECIPES` itself; shop: the curated 60).
+  // B案 Phase 3a: the Dex's recipes (the curated 60).
   recipes: readonly Recipe[] = dexRecipes(),
   newlyDiscoveredId: string | null = null,
 ): PizzaSelectView {

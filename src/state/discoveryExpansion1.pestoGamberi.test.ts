@@ -16,7 +16,7 @@ import { materialK, materialOffer, packQuantity } from "../logic/materialShop";
 import { discoverAll, W1_ORDER } from "../logic/testSupport/branchingFixture";
 import { missionOrderRecipeIds } from "../mission/lunchRush";
 import { recipeChapter, recipeChapterSlot, recipeKeyStep } from "./recipeChapters";
-import { resolveShopEntitlement } from "./materialEntitlement";
+import { resolveShopEntitlement } from "../logic/testSupport/legacyLadderEntitlement";
 import { recipeDiscoveryState, type RecipeDiscoveryInputs } from "./recipeDiscoveryState";
 import { createDefaultSave } from "./persistence";
 import { isAdoptedRecipe, shopResearchState } from "./testSupport/shopResearch";

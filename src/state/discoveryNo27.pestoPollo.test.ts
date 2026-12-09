@@ -19,7 +19,7 @@ import { missionOrderRecipeIds } from "../mission/lunchRush";
 import { createDefaultSave } from "./persistence";
 import { discoveredRecipeIds } from "./dex";
 import { hintSheetView, type DiscoveryHintState } from "./discoveryHint";
-import { resolveShopEntitlement } from "./materialEntitlement";
+import { resolveShopEntitlement } from "../logic/testSupport/legacyLadderEntitlement";
 import { recipeDiscoveryState, type RecipeDiscoveryInputs } from "./recipeDiscoveryState";
 import { createInitialGameState, gameReducer, type GameState } from "./gameReducer";
 import { shopEverythingOwnedState, shopResearchState } from "./testSupport/shopResearch";

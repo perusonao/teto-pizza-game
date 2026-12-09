@@ -111,7 +111,7 @@ export interface MissionPoolInputs {
   dex: DexState;
   ownedIngredientIds: readonly string[];
   inventory: InventoryState;
-  /** B案 Phase 2a: the shop model's state (its menu reads it); the legacy model does not. */
+  /** B案 Phase 2a: the shop model's state (its menu reads it). */
   shop?: ShopProgressState;
 }
 
@@ -125,7 +125,7 @@ export function missionOrderRecipeIds(
   soldOutRecipeIds: readonly string[] = [],
   recipes: readonly Pick<Recipe, "id" | "lunchRush">[] = RECIPES,
 ): RecipeId[] {
-  // B案 Phase 2a (Q8): the candidates are the menu (legacy: the discovered recipes, the same set as before).
+  // B案 Phase 2a (Q8): the candidates are the menu.
   const discovered = new Set<string>(activeProgressionModel().menuRecipeIds(inputs));
   const soldOut = new Set(soldOutRecipeIds);
   // The one merge point every Lunch Rush pool derives from: a recipe with `lunchRush: false`

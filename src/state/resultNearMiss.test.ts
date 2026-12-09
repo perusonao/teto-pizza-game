@@ -10,7 +10,7 @@ import { signatureOfPizza } from "../logic/discovery/signature";
 import { discoveredRecipeIds, EMPTY_DEX, registerScoreToDex, type DexState } from "./dex";
 import { createInitialGameState, gameReducer } from "./gameReducer";
 import { hintSheetView } from "./discoveryHint";
-import { resolveShopEntitlement } from "./materialEntitlement";
+import { resolveShopEntitlement } from "../logic/testSupport/legacyLadderEntitlement";
 import { createEmptyPizza, type PizzaState } from "./pizzaState";
 import { NEAR_MISS_COPY, legacyResultNearMiss as resultNearMiss, type ResultNearMissInput } from "./resultNearMiss";
 
@@ -168,7 +168,6 @@ describe("the RESULT 「💡 ヒントを見る」 path (App: RETRY_SAME_RECIPE 
     expect(s.freeCook).toBe(true);
     expect(s.hintSheetOpen).toBe(true);
     expect(s.hintSession).toEqual({ targetId: "breakfast-pizza", revealedIndex: 0 });
-    // H3-3: from Dex 1 the sheet is the Selectable one, opened at H0 with nothing bought yet.
-    expect(hintSheetView(s)).toMatchObject({ kind: "SELECTABLE", presentation: { paidCount: 0 }, outcome: null });
+    expect(hintSheetView(s)).toEqual({ kind: "TARGET" });
   });
 });

@@ -131,7 +131,6 @@ import {
   DINNER_MISSIONS,
   getDinnerMission,
   isDinnerMissionUnlocked,
-  shopDinnerMission,
   type DinnerMissionDefinition,
 } from "./mission/dinner/dinnerMission";
 import { dinnerStartBlock } from "./mission/dinner/dinnerRun";
@@ -178,7 +177,7 @@ const DINNER_PREVIEW_ALLOWED = Boolean(import.meta.env.DEV || import.meta.env.VI
  */
 function dinnerDurationFor(mission: DinnerMissionDefinition): number | null {
   return resolveDinnerDurationMs(
-    shopDinnerMission(mission),
+    mission,
     DINNER_PREVIEW_ALLOWED ? window.location.search : "",
   );
 }
@@ -190,7 +189,7 @@ function dinnerDurationFor(mission: DinnerMissionDefinition): number | null {
  */
 function dinnerMinimumStarsFor(mission: DinnerMissionDefinition): QualityStars | null {
   return resolveDinnerMinimumStars(
-    shopDinnerMission(mission),
+    mission,
     DINNER_PREVIEW_ALLOWED ? window.location.search : "",
     DINNER_PREVIEW_ALLOWED,
   );
@@ -1485,7 +1484,7 @@ function App() {
   // Full Game Reset (Issue #89): the reload itself is the reset mechanism (Fresh Audit §13
   // Option B), not a new fresh-state construction here -- clearing the one save key means the
   // very next mount's `useReducer` lazy initializer above (`loadSave()` -> `createDefaultSave()`
-  // -> `resolveShopEntitlement` -> `createInitialGameState`) runs exactly as it does for a genuine
+  // -> `resolveEntitlement` -> `createInitialGameState`) runs exactly as it does for a genuine
   // first launch, and the reload also discards every one of this component's other ~13
   // useState/useReducer hooks (screen, overlay flags, mission state, ...) for free, with no
   // per-field enumeration to keep in sync. `resetSave` (persistence.ts) verifies the key is
@@ -1977,11 +1976,6 @@ function App() {
           onConfirmMakingStep={handleConfirmMakingStep}
           onStartBake={() => dispatch({ type: "START_BAKE", now: Date.now() })}
           onShowHint={() => dispatch({ type: "SHOW_HINT" })}
-          onUnlockHint={(level) => dispatch({ type: "PURCHASE_DISCOVERY_HINT", level })}
-          onBuySelectableHint={(preference, expectedPaidCount, family) =>
-            dispatch({ type: "PURCHASE_SELECTABLE_HINT", preference, expectedPaidCount, ...(family && family !== "material" ? { family } : {}) })
-          }
-          onBuyHint5Rung={(expectedRungIndex) => dispatch({ type: "PURCHASE_HINT5_RUNG", expectedRungIndex })}
           onBuyShopHint={(recipeId, kind, expectedPrice) => dispatch({ type: "PURCHASE_SHOP_HINT", recipeId, kind, expectedPrice })}
           onCloseHint={() => dispatch({ type: "CLOSE_HINT" })}
           onRetryWithHint={handleRetryWithHint}

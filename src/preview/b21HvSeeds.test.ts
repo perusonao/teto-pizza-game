@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { getIngredient } from "../data/ingredients";
 import { RECIPES } from "../data/recipes";
-import { resolveShopEntitlement } from "../state/materialEntitlement";
+import { resolveShopEntitlement } from "../logic/testSupport/legacyLadderEntitlement";
 import { loadSave, type StorageLike } from "../state/persistence";
 import {
   B21_HV_SCENARIOS,

@@ -5,7 +5,7 @@ import { createEmptyPizza, type PizzaState } from "./pizzaState";
 import { createInitialGameState, gameReducer, type GameAction, type GameState } from "./gameReducer";
 import { shopResearchState } from "./testSupport/shopResearch";
 import { loadSave, persistProgress, SAVE_STORAGE_KEY, type StorageLike } from "./persistence";
-import { hint5SheetView } from "./discoveryHint";
+import { hintSheetView } from "./discoveryHint";
 
 /**
  * Research 2.0 Phase 2 S3 (INV-B1 / B2 / B5 / B9): the ledger writer through the real reducer. Production data: ladder
@@ -116,17 +116,12 @@ describe("INV-B5 / B9: Hint and the Hint ledger do not know the ledger", () => {
     expect(JSON.stringify(done.discoveryHintFacts)).not.toContain("egg");
     expect(done.discoveryHintFacts[T]).toEqual(["ing:pesto", "ing:fresh-tomato"]);
   });
-  it("the Hint sheet's next rung (kind, price, ownership) is identical with and without exclusions", () => {
+  it("the Hint sheet view is identical with and without exclusions", () => {
     const plain = act(start(single()), { type: "SHOW_HINT" });
     const withEx = act({ ...start(single()), researchExclusions: { [T]: ["egg", "onion"] } }, { type: "SHOW_HINT" });
-    expect(hint5SheetView(withEx)).toEqual(hint5SheetView(plain));
+    expect(hintSheetView(withEx)).toEqual(hintSheetView(plain));
   });
-  it("a Hint purchase does not change the ledger", () => {
-    const sheet = act({ ...start(single()), researchExclusions: { [T]: ["egg"] } }, { type: "SHOW_HINT" });
-    const next = hint5SheetView(sheet)!.next!;
-    const bought = act(sheet, { type: "PURCHASE_HINT5_RUNG", expectedRungIndex: next.rungIndex });
-    expect(bought.researchExclusions).toEqual({ [T]: ["egg"] });
-  });
+
 });
 
 describe("the ledger survives round transitions and is saved additively by persistProgress", () => {

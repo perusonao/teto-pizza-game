@@ -6,8 +6,8 @@ import { discoverableHintCandidates, selectHintTarget } from "../logic/discovery
 import { evaluateDiscovery } from "../logic/discovery/matcher";
 import { signatureOfPizza } from "../logic/discovery/signature";
 import { EMPTY_DEX, registerScoreToDex, type DexState } from "./dex";
-import { hintSheetView, resolveHintSession, unlockNextHint, type DiscoveryHintState } from "./discoveryHint";
-import { resolveShopEntitlement } from "./materialEntitlement";
+import { hintSheetView, resolveHintSession, type DiscoveryHintState } from "./discoveryHint";
+import { resolveShopEntitlement } from "../logic/testSupport/legacyLadderEntitlement";
 import { createDefaultSave } from "./persistence";
 import { createEmptyPizza } from "./pizzaState";
 import { openStageRecipeIds, reachedFiniteMaterialIds, shopAt } from "../logic/testSupport/shopReach";
@@ -98,7 +98,7 @@ describe("anti-leak: the pool size never reaches the target or the sheet", () =>
     expect(new Set(sizes).size).toBeGreaterThan(1);
     for (const s of states) {
       expect(selectHintTarget(s)).toEqual({ kind: "OPEN_POOL" });
-      expect(hintSheetView(s, false)).toEqual({ kind: "CHOOSE_RESEARCH" });
+      expect(hintSheetView(s)).toEqual({ kind: "CHOOSE_RESEARCH" });
       expect(resolveHintSession(s)).toBeNull();
     }
   });
@@ -124,8 +124,7 @@ describe("OD-4b-A-3: Dex-0 migration save with pool > 1 (recorded spec, no Margh
     expect(selectHintTarget(dex0)).toEqual({ kind: "OPEN_POOL" });
     expect(resolveHintSession(dex0)).toBeNull();
     // #353: these are 2+ registered Research Entries with no target, so the sheet only offers to choose one.
-    expect(hintSheetView(dex0, false)).toEqual({ kind: "CHOOSE_RESEARCH" });
-    expect(unlockNextHint({ ...dex0, hintSession: { targetId: "margherita", revealedIndex: 0 } }, 1)).toBeNull();
+    expect(hintSheetView(dex0)).toEqual({ kind: "CHOOSE_RESEARCH" });
   });
 
   it("not a softlock: Margherita is still discovered by Free Cooking (starter materials only), whatever is owned", () => {

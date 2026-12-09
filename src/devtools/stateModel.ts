@@ -1,5 +1,5 @@
 import type { DexEntry, DexState } from "../state/dex";
-import { resolveShopEntitlement } from "../state/materialEntitlement";
+import { EMPTY_SHOP_PROGRESS, type ShopProgressState } from "../logic/progression/shopProgress";
 import {
   createDefaultSave,
   loadSave,
@@ -31,6 +31,8 @@ export interface EditableState {
   discoveryHintPurchases: Record<string, number>;
   discoveryHintFacts: Record<string, string[]>;
   discoveredTechniqueIds: string[];
+  /** The shop model's state (reputation, research points, menu grants): what the Shop entitlement is derived from. */
+  shop: ShopProgressState;
 }
 
 export const EDITABLE_STATE_KEYS = [
@@ -43,6 +45,7 @@ export const EDITABLE_STATE_KEYS = [
   "discoveryHintPurchases",
   "discoveryHintFacts",
   "discoveredTechniqueIds",
+  "shop",
 ] as const satisfies readonly (keyof EditableState)[];
 
 /** Japanese labels of the editable fields, for the apply review (kept here with the field list itself). */
@@ -56,6 +59,7 @@ export const EDITABLE_FIELD_LABELS_JA: Record<keyof EditableState, string> = {
   discoveryHintPurchases: "Hint 購入履歴",
   discoveryHintFacts: "Hint facts",
   discoveredTechniqueIds: "発見済み Technique",
+  shop: "Shop 進行（評判・研究ポイント）",
 };
 
 export function editableFromSave(save: PersistentSaveV2): EditableState {
@@ -69,6 +73,7 @@ export function editableFromSave(save: PersistentSaveV2): EditableState {
     discoveryHintPurchases: { ...save.discoveryHintPurchases },
     discoveryHintFacts: Object.fromEntries(Object.entries(save.discoveryHintFacts).map(([id, facts]) => [id, [...facts]])),
     discoveredTechniqueIds: [...save.discoveredTechniqueIds],
+    shop: save.shopProgress ?? EMPTY_SHOP_PROGRESS,
   };
 }
 
@@ -88,6 +93,8 @@ export function toSnapshot(state: EditableState): ProgressionSnapshot {
     discoveryHintPurchases: state.discoveryHintPurchases,
     discoveryHintFacts: state.discoveryHintFacts,
     discoveredTechniqueIds: state.discoveredTechniqueIds,
+    // A default shop state is never written (the game never creates the key for it), so a fresh state stays "no save".
+    ...(JSON.stringify(state.shop) === JSON.stringify(EMPTY_SHOP_PROGRESS) ? {} : { shopProgress: state.shop }),
   };
 }
 
@@ -106,13 +113,18 @@ export function canonicalSaveObject(state: EditableState): Record<string, unknow
 /**
  * Brings the DERIVED parts of `state` in line with what the game derives on load, so an edit never produces
  * a state the game would silently rewrite:
- * - the Shop entitlement ledger (`resolveShopEntitlement`: the Dex-reached ladder materials + every owned
- *   finite material + the ledger itself, never shrinking),
+ * - the Shop entitlement ledger (`catalog.entitlementFor`, the shop model: the materials whose chapter the reputation has
+ *   opened + every owned finite material + the ledger itself, never shrinking),
  * - the technique ledger (a discovered recipe's technique is known: INV-TQ-1).
  */
 export function normalizeEditableState(state: EditableState, catalog: EditorCatalog): EditableState {
   const dex: DexState = state.dex;
-  const entitlement = resolveShopEntitlement(dex, state.ownedIngredientIds, state.unlockedForShopIngredientIds, catalog.ladder, catalog.countsTowardLadder);
+  // A default shop state is a brand-new save: the game derives its first chapter at startup and writes nothing for it, so the
+  // editor leaves the ledger as it is there (Fresh Start must stay "no save"); every other shop state derives the ledger.
+  const isDefaultShop = JSON.stringify(state.shop) === JSON.stringify(EMPTY_SHOP_PROGRESS);
+  const entitlement = isDefaultShop
+    ? { unlockedForShopIngredientIds: state.unlockedForShopIngredientIds }
+    : catalog.entitlementFor({ ownedIngredientIds: state.ownedIngredientIds, unlockedForShopIngredientIds: state.unlockedForShopIngredientIds, shop: state.shop });
   return {
     ...state,
     unlockedForShopIngredientIds: [...entitlement.unlockedForShopIngredientIds],
@@ -178,6 +190,10 @@ export function validateEditableState(state: EditableState, catalog: EditorCatal
 
   if (!(typeof state.pitzBalance === "number" && Number.isFinite(state.pitzBalance) && state.pitzBalance >= 0)) {
     add("error", "pitz-invalid", "pitzBalance", "pitzBalance must be a finite non-negative number");
+  }
+
+  if (!(typeof state.shop.reputation === "number" && Number.isFinite(state.shop.reputation) && state.shop.reputation >= 0)) {
+    add("error", "reputation-invalid", "shop", "the reputation must be a finite non-negative number");
   }
 
   for (const id of state.ownedIngredientIds) if (!ingredientIds.has(id)) add("error", "owned-unknown", "ownedIngredientIds", `unknown ingredient id: ${id}`);

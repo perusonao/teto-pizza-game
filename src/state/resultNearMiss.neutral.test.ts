@@ -8,7 +8,7 @@ import { signatureOfPizza } from "../logic/discovery/signature";
 import { notebookView } from "../logic/discovery/trialNotebook";
 import { discoveredRecipeIds, EMPTY_DEX, registerScoreToDex, type DexState } from "./dex";
 import { executionAdviceJa, SAUCE_THIN_ADVICE_JA } from "./executionAdvice";
-import { resolveShopEntitlement } from "./materialEntitlement";
+import { resolveShopEntitlement } from "../logic/testSupport/legacyLadderEntitlement";
 import { createEmptyPizza, type PizzaState } from "./pizzaState";
 import { NEAR_MISS_COPY, NEAR_MISS_FAR_GENERIC_COPY, resultNearMiss, type ResultNearMissInput } from "./resultNearMiss";
 import { freeRound, ORDINARY, playFreeRound } from "./testSupport/trialNotebookFlow";

@@ -435,6 +435,8 @@ describe("runtime wiring boundary (I4b-3/4)", () => {
       "./testSupport/branchingFixture.ts",
       // Batch 6 PR-2: the walk harnesses replay for the star gates of ladder steps 50 / 51 (test-only; nothing in production imports it).
       "./testSupport/starGateReplay.ts",
+      // Phase 5 PR-3 S3: the discovered-count ladder entitlement kept as a test fixture builder (test-only; nothing in production imports it).
+      "./testSupport/legacyLadderEntitlement.ts",
       // Recipe Expansion speed-up Phase 1: catalog-derived test seeds and the Recipe Batch Validator read the ladder
       // (test-only; nothing in production imports them).
       "./catalog/testSupport/catalogDerived.ts",
@@ -451,10 +453,6 @@ describe("runtime wiring boundary (I4b-3/4)", () => {
     ]);
     const bridges = [
       "../components/ShopOverlay.tsx",
-      // Discovery Progression Inspector: the DEV / Preview-only, read-only model walks the ladder through the
-      // production entitlement authority. ../main.tsx reaches it only behind the DEV / Preview env check
-      // (dynamic import), and ../preview/previewIsolation.gate.test.ts proves a production bundle has none of it.
-      "../dev/discoveryProgressionModel.ts",
       // DEV State Editor (Issue #403): the DEV / Preview-only editor derives its presets from the ladder (the
       // step order, no ids or counts of its own) and reads it only through ./editorCatalog.ts. ../main.tsx
       // reaches the editor only behind the DEV / Preview env check (dynamic import), and
@@ -510,9 +508,7 @@ describe("runtime wiring boundary (I4b-3/4)", () => {
   });
 
   it("the retired EP4 Starter Grant is no longer called by any production module", () => {
-    // ./economySimulation.ts is the legacy EP-era economy analysis model: only its own test
-    // imports it (asserted below), so it is not part of the runtime bundle.
-    const analysisOnly = ["../state/starterStock.ts", "./economySimulation.ts"];
+    const analysisOnly = ["../state/starterStock.ts"];
     expect(
       Object.entries(sources)
         .filter(([, text]) => /from\s+["'][^"']*economySimulation["']/.test(text))

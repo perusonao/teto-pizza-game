@@ -50,9 +50,9 @@ import { ReferenceThumbnail } from "../components/ReferenceThumbnail";
 import { SauceMetricsPanel } from "../components/SauceMetricsPanel";
 import { ScoringV2DebugPanel } from "../components/ScoringV2DebugPanel";
 import { CutDebugPanel } from "../components/CutDebugPanel";
-import { HintSheet, type HintFamily } from "../components/HintSheet";
+import { HintSheet } from "../components/HintSheet";
 import { notebookView } from "../logic/discovery/trialNotebook";
-import { hint5LadderActive, hint5SheetView, hintSheetView, isHintSheetVisible, researchableEntryIds, researchResultView } from "../state/discoveryHint";
+import { hintSheetView, isHintSheetVisible, researchableEntryIds, researchResultView } from "../state/discoveryHint";
 import { postDiscoveryPrimary } from "../logic/discovery/postDiscoveryPrimary";
 import { buildMaterialUnlockNotice, newShopMaterialCount } from "../state/materialEntitlement";
 import { executionAdviceJa } from "../state/executionAdvice";
@@ -100,7 +100,6 @@ import { DoughKindSwitch, DOUGH_CHIP_OTHER_JA } from "../components/DoughKindSwi
 import { resolveDoughKind, type DoughKind } from "../logic/dough/doughKind";
 import { doughSwitchOffered } from "../state/doughSelection";
 import { buildRecipeChapters, chapterProgress, recipeChapter, recipeChapterSlot } from "../state/recipeChapters";
-import type { HintCategory } from "../logic/discovery/selectableHint";
 import { canUndoPlacement } from "../state/undoPlacement";
 import { canPlaceIngredient, canPlacePostBakeIngredient } from "../state/inventory";
 import { isLunchRushRound, isPracticeRound, isRecipeFirstRound } from "../state/roundKind";
@@ -190,13 +189,6 @@ interface GameScreenProps {
   onConfirmMakingStep: () => void;
   onStartBake: () => void;
   onShowHint: () => void;
-  /** Discovery Hint 2.0 (229-B): the Free Cooking hint sheet's next-step / close actions. */
-  /** HE-2: unlock hint `level` (PURCHASE_DISCOVERY_HINT). */
-  onUnlockHint?: (level: number) => void;
-  /** H3-3: buy one Selectable Hint fact (PURCHASE_SELECTABLE_HINT). */
-  onBuySelectableHint?: (preference: HintCategory, expectedPaidCount: number, family?: HintFamily) => void;
-  /** Hint 5.0 H5-3: request the offered ladder rung (PURCHASE_HINT5_RUNG; a no-op with the flag OFF). */
-  onBuyHint5Rung?: (expectedRungIndex: number) => void;
   /** B案 Phase 3d (shop model only): buy one research point hint item (PURCHASE_SHOP_HINT). */
   onBuyShopHint?: (recipeId: string, kind: ShopHintItemKind, expectedPrice: number) => void;
   onCloseHint?: () => void;
@@ -342,9 +334,6 @@ export function GameScreen({
   onConfirmMakingStep,
   onStartBake,
   onShowHint,
-  onUnlockHint = () => {},
-  onBuySelectableHint = () => {},
-  onBuyHint5Rung = () => {},
   onBuyShopHint = () => {},
   onCloseHint = () => {},
   onRetryWithHint,
@@ -1382,11 +1371,6 @@ export function GameScreen({
           {hintSheetOpen && (
             <HintSheet
               view={hintSheetView(state)}
-              hint5={hint5SheetView(state)}
-              hint5Active={hint5LadderActive(state)}
-              onUnlock={onUnlockHint}
-              onBuySelectable={onBuySelectableHint}
-              onBuyHint5={onBuyHint5Rung}
               notebook={notebookRows}
               researchLabelJa={researchResult?.label ?? null}
               researchBoard={researchBoard}

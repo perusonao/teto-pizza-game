@@ -103,7 +103,7 @@ describe("TrialNotebookSheet", () => {
 
 describe("Hint sheet entry", () => {
   const base = (props: Partial<Parameters<typeof HintSheet>[0]> = {}) => (
-    <HintSheet view={openPool} onUnlock={() => {}} onClose={props.onClose ?? (() => {})} {...props} />
+    <HintSheet view={openPool} shopHint={{ board: null }} onClose={props.onClose ?? (() => {})} {...props} />
   );
 
   it("offers 「試作ノートを見る」 even with nothing to buy (pool > 1) and replaces the Hint with the notebook", () => {

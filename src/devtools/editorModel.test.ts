@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { productionCatalog, type EditorCatalog } from "./editorCatalog";
-import { clearHints, diffEditable, hintCounts, ingredientName, ingredientRows, lastAcquiredFinite, moveOwned, setPitz, setStock, toggleOwned } from "./editorModel";
+import { clearHints, diffEditable, hintCounts, ingredientName, ingredientRows, lastAcquiredFinite, moveOwned, setPitz, setReputation, setStock, toggleOwned } from "./editorModel";
 import { buildPreset, PRESET_FINITE_STOCK } from "./presets";
-import { freshEditableState, hasErrors, roundTripIssues, validateEditableState } from "./stateModel";
+import { freshEditableState, hasErrors, loadCanonical, normalizeEditableState, roundTripIssues, validateEditableState } from "./stateModel";
 
 const catalog = productionCatalog();
 const finite = catalog.ingredients.filter((i) => i.unlockCondition !== undefined).map((i) => i.id);
@@ -151,7 +151,8 @@ describe("the editor model scales to a synthetic 172-recipe / 62-ingredient cata
       starterIds: ingredients.slice(0, 3).map((i) => i.id),
       ladder: { populationId: "x", steps: finiteIds.map((id, i) => ({ step: i + 1, kind: "MATERIAL" as const, ingredientIds: [id], keyRecipeId: `r-${i + 1}` })) },
       techniqueIds: [],
-      countsTowardLadder: () => true,
+      entitlementFor: ({ ownedIngredientIds, unlockedForShopIngredientIds }) => ({ unlockedForShopIngredientIds: [...new Set([...unlockedForShopIngredientIds, ...ownedIngredientIds.filter((id) => id.startsWith("f-"))])], newlyUnlockedMaterialIds: [] }),
+      reputationToOpen: () => 0,
       techniqueLedgerFor: () => [],
       researchEntries: () => [],
       researchLetter: (i) => String.fromCharCode(65 + i),
@@ -170,5 +171,29 @@ describe("the editor model scales to a synthetic 172-recipe / 62-ingredient cata
     expect(rows.map((r) => r.id)).toEqual(expect.arrayContaining(["order", "stock"]));
     expect(diffEditable(buildPreset("fresh-start", big), buildPreset("everything-unlocked", big), big).some((r) => r.id === "dex")).toBe(true);
     expect(performance.now() - t0).toBeLessThan(1000);
+  });
+});
+
+describe("the shop reputation (Phase 5 PR-3, K8 = A)", () => {
+  const catalog = productionCatalog();
+
+  it("setReputation validates, and normalizing re-derives the Shop ledger from the reputation", () => {
+    const fresh = freshEditableState();
+    expect(setReputation(fresh, -1)).toBe(fresh);
+    expect(setReputation(fresh, 1.5)).toBe(fresh);
+    expect(setReputation(fresh, 0)).toBe(fresh);
+    const raised = normalizeEditableState(setReputation(fresh, 400), catalog);
+    expect(raised.shop.reputation).toBe(400);
+    expect(raised.unlockedForShopIngredientIds.length).toBeGreaterThan(fresh.unlockedForShopIngredientIds.length);
+    // the ledger never shrinks when the reputation is lowered again
+    const lowered = normalizeEditableState(setReputation(raised, 0), catalog);
+    expect(lowered.unlockedForShopIngredientIds).toEqual(raised.unlockedForShopIngredientIds);
+  });
+
+  it("a raised reputation survives the real save path and shows in the diff", () => {
+    const state = normalizeEditableState(setReputation(freshEditableState(), 120), catalog);
+    expect(roundTripIssues(state)).toEqual([]);
+    expect(loadCanonical(state).shop.reputation).toBe(120);
+    expect(diffEditable(freshEditableState(), state, catalog).map((r) => r.id)).toContain("reputation");
   });
 });

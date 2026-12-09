@@ -7,9 +7,6 @@ import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import type { ShopProgressState } from "../logic/progression/shopProgress";
 import { HomeScreen } from "../screens/HomeScreen";
 import type { DexEntry, DexState } from "../state/dex";
-import type { HintSheetView } from "../state/discoveryHint";
-import { HintSheet } from "./HintSheet";
-import { RESEARCH_POINTS_COPY } from "./ResearchPointsNote";
 import { ResultPanel } from "./ResultPanel";
 
 afterEach(cleanup);
@@ -64,7 +61,6 @@ function home(researchPointBalance: number | null | undefined) {
   );
 }
 
-const FREE_NOTE_VIEW: HintSheetView = { kind: "TARGET", steps: [], canRevealMore: false, next: null, pitzBalance: 30 };
 
 
 describe("HOME: the balance beside Pitz", () => {
@@ -132,21 +128,3 @@ describe("RESULT: this trial's +N and the balance, on every Free Cooking card", 
   });
 });
 
-describe("the hint sheet: the balance and that it cannot buy a hint yet", () => {
-  it("shows both; the hint prices stay in Pitz", () => {
-    render(<HintSheet view={FREE_NOTE_VIEW} onUnlock={vi.fn()} onClose={vi.fn()} researchPointBalance={4} />);
-    const box = screen.getByTestId("hint-research-points");
-    expect(box).toHaveTextContent(`${RESEARCH_POINTS_COPY.icon} 研究ポイント 4`);
-    expect(box).toHaveTextContent(NOT_YET);
-    expect(box).not.toHaveTextContent("Pitz");
-    expect(box.querySelector("button")).toBeNull();
-  });
-
-  it("null / absent: nothing", () => {
-    render(<HintSheet view={FREE_NOTE_VIEW} onUnlock={vi.fn()} onClose={vi.fn()} researchPointBalance={null} />);
-    expect(screen.queryByTestId("hint-research-points")).toBeNull();
-    cleanup();
-    render(<HintSheet view={FREE_NOTE_VIEW} onUnlock={vi.fn()} onClose={vi.fn()} />);
-    expect(screen.queryByTestId("hint-research-points")).toBeNull();
-  });
-});

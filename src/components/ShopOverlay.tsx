@@ -11,15 +11,10 @@ import {
 } from "../data/ingredientShelf";
 import type { DexState } from "../state/dex";
 import { remainingStock, type InventoryState } from "../state/inventory";
-import { countsTowardLadder } from "../data/recipes";
-import { discoveredRecipeCount } from "../logic/discoveryLadder";
-import { totalStars } from "../logic/mastery";
 import {
   MATERIAL_PACK_PIZZAS,
   materialOffer,
   materialShopState,
-  nextMaterialHint,
-  nextStarGateHint,
   type MaterialOffer,
 } from "../logic/materialShop";
 import { IngredientGlyph } from "./IngredientGlyph";
@@ -135,7 +130,6 @@ interface ShopFeedback {
 }
 
 export function ShopOverlay({
-  dex,
   ownedIngredientIds,
   unlockedForShopIngredientIds,
   pitzBalance,
@@ -166,15 +160,6 @@ export function ShopOverlay({
         ];
   const highlightedNames = rows.filter((r) => highlighted.has(r.ingredient.id)).map((r) => r.ingredient.nameJa);
   const lockedCount = lockedMaterialCount(ownedIngredientIds, unlockedForShopIngredientIds);
-  const progress = nextMaterialHint(
-    discoveredRecipeCount(dex, countsTowardLadder),
-    unlockedForShopIngredientIds,
-  );
-  const starProgress = nextStarGateHint(
-    discoveredRecipeCount(dex, countsTowardLadder),
-    totalStars(dex),
-    unlockedForShopIngredientIds,
-  );
   const [feedback, setFeedback] = useState<ShopFeedback | null>(null);
   // Ingredient Pantry / Category Tabs: a display-only two-tier shelf filter (./ingredientShelf.ts is the authority
   // for ids, order, labels and membership). The tabs are derived from the rows this Shop already lists (NEW /
@@ -251,31 +236,16 @@ export function ShopOverlay({
             </p>
           )}
 
-          {shopStatus
-            ? shopStatus.nextFloor !== null &&
-              shopStatus.nextMaterialRank !== null && (
-                // B案 Phase 2b: named by the title the next materials open with (駆け出し opens none, so it is skipped).
-                <p className="shop-overlay__progress" data-shop-reputation-progress="true">
-                  {"\u{1F51C}"} 評判があと{shopStatus.nextFloor - shopStatus.reputation}で{shopStatus.nextMaterialRank.title}：新しい材料が入荷
-                </p>
-              )
-            : progress && (
-                <p className="shop-overlay__progress">
-                  {"\u{1F51C}"} あと{progress.discoveriesNeeded}つ発見で新しい材料が入荷
-                </p>
-              )}
-
-          {/* Batch 6 PR-3 (OD-B6-PR3-3): one aggregated line, outside the LOCKED slots. A number only -- no
-              material, step or gate is nameable from here. */}
-          {!shopStatus && starProgress && (
-            <p className="shop-overlay__progress" data-shop-star-progress="true">
-              {"\u2B50"} あと{starProgress.starsNeeded}個で新しい材料が入荷
+          {shopStatus && shopStatus.nextFloor !== null && shopStatus.nextMaterialRank !== null && (
+            // B案 Phase 2b: named by the title the next materials open with (駆け出し opens none, so it is skipped).
+            <p className="shop-overlay__progress" data-shop-reputation-progress="true">
+              {"\u{1F51C}"} 評判があと{shopStatus.nextFloor - shopStatus.reputation}で{shopStatus.nextMaterialRank.title}：新しい材料が入荷
             </p>
           )}
 
           {rows.length === 0 && (
             <p className="shop-overlay__empty">
-              {shopStatus ? "評判が上がると、材料が入荷します" : "新しいピザを発見すると、材料が入荷します"}
+              評判が上がると、材料が入荷します
             </p>
           )}
 

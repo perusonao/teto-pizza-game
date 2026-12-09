@@ -5,11 +5,11 @@ import { inspectStoredSave, type SaveInspection } from "./apply";
 import { BACKUP_SLOTS, readBackup, type BackupRead, type BackupSlot } from "./backup";
 import { BackupPanel } from "./BackupPanel";
 import { productionCatalog, type EditorCatalog } from "./editorCatalog";
-import { clearHints, diffEditable, hintCounts, ingredientName, lastAcquiredFinite, moveOwned, recipeName, setPitz, setStock, toggleOwned } from "./editorModel";
+import { clearHints, diffEditable, hintCounts, ingredientName, lastAcquiredFinite, moveOwned, recipeName, setPitz, setReputation, setStock, toggleOwned } from "./editorModel";
 import { IngredientsPanel } from "./IngredientsPanel";
 import { DEV_STATE_EDITOR_MARK, DEV_STATE_EDITOR_TITLE } from "./marks";
 import { NumberField } from "./NumberField";
-import { type AnyPresetId, buildPreset, PRESETS, starPresetsOf } from "./presets";
+import { type AnyPresetId, buildPreset, PRESETS } from "./presets";
 import { ReviewPanel } from "./ReviewPanel";
 import { freshEditableState, normalizeEditableState, type EditableState } from "./stateModel";
 import "./stateEditorShell.css";
@@ -82,9 +82,6 @@ export function StateEditor({ storage, catalog: catalogProp, now }: StateEditorP
   const [tab, setTab] = useState<TabId>("status");
   const [notice, setNotice] = useState<string>("");
   const mode = import.meta.env.DEV ? "DEV" : "PREVIEW";
-
-  // The star-state presets belong to the catalog's own ladder (`starGates`), so the list follows the supplied catalog.
-  const starPresets = useMemo(() => starPresetsOf(catalog), [catalog]);
 
   const effective = useMemo(() => normalizeEditableState(draft, catalog), [draft, catalog]);
   const diff = useMemo(() => diffEditable(base, effective, catalog), [base, effective, catalog]);
@@ -170,6 +167,7 @@ export function StateEditor({ storage, catalog: catalogProp, now }: StateEditorP
               </li>
               <li>最後に取得した材料: {lastFinite ? ingredientName(catalog, lastFinite) : "なし"}</li>
               <li>Pitz: {effective.pitzBalance}</li>
+              <li>評判: {effective.shop.reputation}</li>
               <li>
                 Hint: {hints.factRecipes} レシピ（{hints.factIds} facts）／ 購入履歴 {hints.purchaseRecipes} レシピ
               </li>
@@ -188,7 +186,7 @@ export function StateEditor({ storage, catalog: catalogProp, now }: StateEditorP
             <h2 className="dse__h2">プリセット</h2>
             <p className="dse-note">選ぶと下書きが置き換わります（保存はされません）。</p>
             <ul className="dse-list">
-              {[...PRESETS, ...starPresets].map((p) => (
+              {PRESETS.map((p) => (
                 <li key={p.id}>
                   <button type="button" className="dse-btn dse-preset" data-preset-id={p.id} onClick={() => loadPreset(p.id, p.labelJa)}>
                     <b>{p.labelJa}</b>
@@ -215,6 +213,9 @@ export function StateEditor({ storage, catalog: catalogProp, now }: StateEditorP
             <h2 className="dse__h2">Pitz</h2>
             <p className="dse-field">Pitz 残高（0 以上の整数）</p>
             <NumberField label="Pitz 残高" value={draft.pitzBalance} onCommit={(n) => edit((s) => setPitz(s, n))} className="dse-input--wide" />
+            <h2 className="dse__h2">評判（Shop の章・材料の入荷）</h2>
+            <p className="dse-field">評判（0 以上の整数。Shop 解放台帳は評判に合わせて再導出される）</p>
+            <NumberField label="評判" value={draft.shop.reputation} onCommit={(n) => edit((s) => setReputation(s, n))} className="dse-input--wide" />
             <h2 className="dse__h2">Research Hint</h2>
             <p className="dse-note">
               いま: facts {hintCounts(draft).factRecipes} レシピ（{hintCounts(draft).factIds} facts）／ 購入履歴 {hintCounts(draft).purchaseRecipes} レシピ

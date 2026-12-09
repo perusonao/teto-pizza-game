@@ -20,13 +20,13 @@ const dexOf = (...ids: string[]): DexState =>
 function inputs(shop: Partial<ShopProgressState>, dex: DexState = dexOf("margherita")): ShopHintStateInputs {
   return { dex, shop: { ...EMPTY_SHOP_PROGRESS, ...shop }, discoveryHintFacts: {}, discoveryHintPurchases: {} };
 }
-const TARGET_VIEW: HintSheetView = { kind: "TARGET", steps: [], canRevealMore: false, next: null, pitzBalance: 300 };
+const TARGET_VIEW: HintSheetView = { kind: "TARGET" };
 
 describe("the hint sheet under the shop model: research points only", () => {
   it("shows the board instead of any Pitz body, and a purchase echoes the recipe, the item and the price", () => {
     const board = shopHintBoardFor(inputs({ reputation: 0, researchPointsEarned: 5 }), "funghi")!;
     const onBuy = vi.fn();
-    render(<HintSheet view={TARGET_VIEW} onUnlock={vi.fn()} onClose={vi.fn()} researchPointBalance={5} shopHint={{ board }} onBuyShopHint={onBuy} />);
+    render(<HintSheet view={TARGET_VIEW} onClose={vi.fn()} shopHint={{ board }} onBuyShopHint={onBuy} />);
     const sheet = screen.getByRole("dialog");
     expect(sheet).toHaveAttribute("data-hint-ladder", "shop");
     expect(sheet).not.toHaveTextContent("Pitz");
@@ -46,7 +46,7 @@ describe("the hint sheet under the shop model: research points only", () => {
   });
 
   it("a target without research point hints offers nothing (and never Pitz)", () => {
-    render(<HintSheet view={TARGET_VIEW} onUnlock={vi.fn()} onClose={vi.fn()} shopHint={{ board: null }} />);
+    render(<HintSheet view={TARGET_VIEW} onClose={vi.fn()} shopHint={{ board: null }} />);
     const sheet = screen.getByRole("dialog");
     expect(sheet).not.toHaveTextContent("Pitz");
     expect(within(sheet).queryByRole("button", { name: /ヒント/ })).toBeNull();

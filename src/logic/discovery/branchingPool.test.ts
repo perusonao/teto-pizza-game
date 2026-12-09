@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { RECIPE_DISCOVERY_CATALOG } from "../../data/discoveryCatalog";
 import { DISCOVERY_LADDER } from "../../data/discoveryLadder";
 import type { Recipe } from "../../data/recipes";
-import { resolveShopEntitlement } from "../../state/materialEntitlement";
+import { resolveShopEntitlement } from "../testSupport/legacyLadderEntitlement";
 import { shopCohortState, shopResearchCohorts } from "../../state/testSupport/shopResearch";
 import { recordTrialAttempt } from "../../state/trialRecord";
 import { cook, freeRound, ORDINARY } from "../../state/testSupport/trialNotebookFlow";

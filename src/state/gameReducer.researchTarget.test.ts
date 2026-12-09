@@ -3,7 +3,7 @@ import { getIngredient } from "../data/ingredients";
 import { RECIPES } from "../data/recipes";
 import { selectHintTarget } from "../logic/discovery/hintTarget";
 import { gameReducer, type GameAction, type GameState } from "./gameReducer";
-import { hint5SheetView, isValidResearchTarget, researchEntryViews, researchTargetView } from "./discoveryHint";
+import { hintSheetView, isValidResearchTarget, researchEntryViews, researchTargetView } from "./discoveryHint";
 import { createEmptyPizza } from "./pizzaState";
 import { shopCohortState, shopResearchCohorts, shopResearchState } from "./testSupport/shopResearch";
 
@@ -32,7 +32,7 @@ describe("A. single entry: Research Target -> cooking -> Hint target", () => {
     expect(started.researchTargetId).toBe("pesto-pollo");
     const opened = act(started, { type: "SHOW_HINT" });
     expect(opened.hintSession?.targetId).toBe("pesto-pollo");
-    expect(hint5SheetView(opened)).not.toBeNull();
+    expect(hintSheetView(opened)).toEqual({ kind: "TARGET" });
   });
 
   it("selectHintTarget reports the explicit source `research`", () => {

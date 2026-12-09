@@ -3,7 +3,7 @@ import type { DiscoveryLadder } from "../data/discoveryLadder";
 import { DISCOVERY_LADDER } from "../data/discoveryLadder";
 import { appendLadderSteps, ladderUnlockedMaterialIds, validateAppendOnlyExtension, validateDiscoveryLadder } from "../logic/discoveryLadder";
 import type { DexEntry, DexState } from "./dex";
-import { resolveShopEntitlement } from "./materialEntitlement";
+import { resolveShopEntitlement } from "../logic/testSupport/legacyLadderEntitlement";
 
 /**
  * Batch 6 PR-1 (#420, OD-420-1): per-ingredient accumulated-star gate on a ladder step. Uses a

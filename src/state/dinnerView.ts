@@ -123,9 +123,9 @@ export function dinnerLockedCardProgress(
  * already privacy-safe locked cards -- carries no target recipe id, name or description.
  */
 export interface DinnerLockedProgressView {
-  /** Stage / chapter label (shop: e.g. "見習い", legacy: e.g. "第1章"). */
+  /** Stage / chapter label (e.g. "見習い"). */
   stageTitleJa: string;
-  /** Developed (shop) or discovered (legacy) recipes in that stage. */
+  /** Developed recipes in that stage. */
   developedCount: number;
   /** Total recipes in that stage (shop: 12). */
   stageTotal: number;

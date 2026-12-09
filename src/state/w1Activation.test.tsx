@@ -15,7 +15,7 @@ import { FREE_COOK_RECIPE } from "../data/freeCook";
 import { evaluateDiscovery } from "../logic/discovery/matcher";
 import { signatureOfPizza } from "../logic/discovery/signature";
 import { materialOffer } from "../logic/materialShop";
-import { resolveShopEntitlement } from "./materialEntitlement";
+import { resolveShopEntitlement } from "../logic/testSupport/legacyLadderEntitlement";
 import { availableRecipeIds } from "./progression";
 import { createInitialGameState, gameReducer, type GameState } from "./gameReducer";
 import { SAVE_STORAGE_KEY, createDefaultSave, loadSave, persistProgress, resetSave, type StorageLike } from "./persistence";

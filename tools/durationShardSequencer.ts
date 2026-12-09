@@ -16,7 +16,6 @@ import { BaseSequencer, type TestSpecification, type Vitest } from "vitest/node"
  */
 export const DURATION_WEIGHTS_MS: Readonly<Record<string, number>> = Object.freeze({
   "src/logic/discovery/deductionGuard.gate.test.ts": 200_000,
-  "src/logic/discovery/deductionProduction.gate.test.ts": 103_000,
   "src/data/staged/stagedWhatIf.research.test.ts": 45_000,
   "src/components/DexOverlay.discovery.test.tsx": 28_000,
   "src/screens/PizzaSelectScreen.test.tsx": 32_000,
@@ -30,8 +29,6 @@ export const DURATION_WEIGHTS_MS: Readonly<Record<string, number>> = Object.free
   "src/logic/cheesePool.test.ts": 9_000,
   "src/components/DexOverlay.hint.test.tsx": 6_000,
   "src/App.cookingTimingBackground.test.tsx": 8_000,
-  "src/dev/DiscoveryProgressionInspector.test.tsx": 6_000,
-  "src/components/HintSheet.hint5.test.tsx": 6_000,
   "src/App.hintSheet.test.tsx": 5_000,
   "src/components/DexOverlay.silhouette.test.tsx": 3_000,
   "src/state/finalizeRound.test.ts": 3_000,
@@ -47,15 +44,15 @@ export const DURATION_WEIGHTS_MS: Readonly<Record<string, number>> = Object.free
 export const DEFAULT_SPEC_WEIGHT_MS = 1_000;
 
 /**
- * The two default-timeout (5-second) contention-sensitive suites are kept on
- * separate shards in CI's three-shard topology. (The five legacy research
+ * The default-timeout (5-second) contention-sensitive suites are kept on
+ * separate shards in CI's three-shard topology (one remains after Phase 5 PR-3
+ * retired the Hint 5.0 sheet suite). (The five legacy research
  * simulations and three 60-second Pitz-hint suites were retired in Phase 5 Q11
  * under Owner K7 / K8.) All remaining specs are placed by LPT. It applies only
  * to CI's three-shard topology; other shard counts use unpinned LPT.
  */
 export const DURATION_SHARD_3_AFFINITY: Readonly<Record<string, 1 | 2 | 3>> = Object.freeze({
   "src/state/gameReducer.dinner.test.ts": 1,
-  "src/components/HintSheet.hint5.test.tsx": 2,
 });
 
 export interface DurationShardItem<T> {

@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest";
 import { DISCOVERY_LADDER, type DiscoveryLadder } from "../data/discoveryLadder";
-import { DINNER_REWARD_TABLES } from "../mission/dinner/dinnerReward";
 import { estimateEconomy } from "./catalog/testSupport/ladderEconomyEstimate";
 import {
   analyzeLadderReachability,
@@ -179,10 +178,6 @@ describe("ladder reachability -- the detector itself (synthetic populations)", (
 });
 
 describe("economy estimate -- consistency (numbers are quoted in docs/reports/TETO_ECONOMY-PROGRESSION_PHASE1_Result.md)", () => {
-  it("Dinner pays nothing in Production (untuned table), so the 'with Dinner' case equals 'without'", () => {
-    expect(DINNER_REWARD_TABLES.every((t) => t.pitz === null)).toBe(true);
-  });
-
   it("a lower star quality never needs fewer replays; refills only add to the packs-only figure", () => {
     const e1 = estimateEconomy(1);
     const e2 = estimateEconomy(2);

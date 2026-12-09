@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { INGREDIENTS, STARTER_INGREDIENT_IDS } from "../data/ingredients";
 import { RECIPES } from "../data/recipes";
+import { completeReputationTable } from "../logic/progression/progressionModel";
+import { activeShopCatalog, materialOpenReputationOf } from "../logic/progression/shopProgression";
 import { deriveResearchEntries, researchEntryLabel } from "../logic/discovery/researchEntry";
 import { finiteIngredientIds, onboardingRecipeId, productionCatalog, type EditorCatalog } from "./editorCatalog";
 import {
@@ -200,7 +202,18 @@ function syntheticCatalog(recipeCount: number, starterCount: number, ingredientC
     starterIds: starters,
     ladder: { populationId: "synthetic", steps: finite.map((id, i) => ({ step: i + 1, kind: "MATERIAL" as const, ingredientIds: [id], keyRecipeId: `r-${i + 1}` })) },
     techniqueIds: [],
-    countsTowardLadder: () => true,
+    // A synthetic shop rule: material f-<i> opens at reputation <i>; owned finite materials are always entitled.
+    entitlementFor: ({ ownedIngredientIds, unlockedForShopIngredientIds, shop }) => ({
+      unlockedForShopIngredientIds: [
+        ...new Set([
+          ...unlockedForShopIngredientIds,
+          ...ownedIngredientIds.filter((id) => id.startsWith("f-")),
+          ...Array.from({ length: Math.max(0, Math.min(shop.reputation, ingredientCount - 1)) }, (_, i) => `f-${i + 1}`).filter((id) => ingredients.some((x) => x.id === id)),
+        ]),
+      ],
+      newlyUnlockedMaterialIds: [],
+    }),
+    reputationToOpen: (ids) => ids.reduce((max, id) => Math.max(max, Number(id.slice(2)) || 0), 0),
     techniqueLedgerFor: () => [],
     ...syntheticResearch(recipes, ingredients),
   };
@@ -240,7 +253,8 @@ describe("last-step-ready (Expansion Slice 3 Owner HV)", () => {
     expect(undiscovered).toEqual([last.keyRecipeId]);
     for (const m of last.ingredientIds) {
       expect(state.ownedIngredientIds).not.toContain(m);
-      expect(state.unlockedForShopIngredientIds).toContain(m);
+      // Phase 5 PR-3 (K8 = A): the shop model opens a material by the reputation; one the shop never sells is not entitled.
+      if (materialOpenReputationOf(m, completeReputationTable(), activeShopCatalog()) !== null) expect(state.unlockedForShopIngredientIds).toContain(m);
     }
     expect(state.pitzBalance).toBeGreaterThanOrEqual(100);
   });

@@ -75,7 +75,6 @@ function Harness({ initial, category = "topping" }: { initial: GameState; catego
         onConfirmMakingStep={() => dispatch({ type: "CONFIRM_MAKING_STEP" })}
         onStartBake={() => {}}
         onShowHint={() => dispatch({ type: "SHOW_HINT" })}
-        onUnlockHint={() => {}}
         onCloseHint={() => dispatch({ type: "CLOSE_HINT" })}
         onChangeCategory={setActiveCategory}
         onSelectIngredient={(ingredient: Ingredient) => setSelectedIngredientId(ingredient.id)}

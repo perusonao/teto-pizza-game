@@ -11,14 +11,13 @@
  * - `SHOP_PROGRESSION` (Phase 2a) is the shop model: chapters from the reputation, materials from the chapters, the menu
  *   from the first menu / grants / Dex (./shopProgression.ts). Phase 5 PR-2a: bound to the production table with no fallback.
  *
- * Phase 1b (Issue #901) adds `ProgressionInputs.shop` (./shopProgress.ts). The legacy model never reads it, so every legacy
- * output is unchanged; the reducer passes it automatically (`{ ...state, dex }`), startup passes `save.shopProgress`.
+ * Phase 1b (Issue #901) adds `ProgressionInputs.shop` (./shopProgress.ts).  the reducer passes it automatically (`{ ...state, dex }`), startup passes `save.shopProgress`.
  */
 import { RECIPES, type Recipe, type RecipeId } from "../../data/recipes";
 import type { DexState } from "../../state/dex";
 import type { InventoryState } from "../../state/inventory";
 import type { ShopEntitlementResult } from "../../state/materialEntitlement";
-import { legacyRecipeChapter } from "../../state/recipeChapters";
+import { ladderTierChapter } from "../../state/recipeChapters";
 import { REPUTATION_TABLE, isReputationTableComplete, type CompleteReputationTable } from "./reputationTable";
 import { EMPTY_SHOP_PROGRESS, type ShopProgressState } from "./shopProgress";
 import {
@@ -38,13 +37,12 @@ export interface ProgressionInputs {
   ownedIngredientIds: readonly string[];
   unlockedForShopIngredientIds: readonly string[];
   inventory: InventoryState;
-  /** Phase 1b: the shop model's state (reputation, granted menu recipes, seed). The legacy model does not read it. */
+  /** Phase 1b: the shop model's state (reputation, granted menu recipes, seed). */
   shop: ShopProgressState;
 }
 
 /**
- * What the technique affordance can supply: the Dex, plus (Phase 2a) the shop state. The legacy rule reads the Dex only; the
- * shop rule reads the reputation (a material is reached once its chapter is open). `shop` is optional so a caller that holds
+ * What the technique affordance can supply: the Dex, plus (Phase 2a) the shop state. The shop rule reads the reputation (a material is reached once its chapter is open). `shop` is optional so a caller that holds
  * only the Dex keeps compiling; without it the shop rule reads the default state (reputation 0).
  */
 export interface MaterialReachInputs {
@@ -59,11 +57,11 @@ export interface MenuInputs {
 }
 
 export interface ProgressionModel {
-  /** The material Shop entitlement (a union: never re-locks). Replaces direct `resolveShopEntitlement` calls. */
+  /** The material Shop entitlement (a union: never re-locks). */
   resolveEntitlement(inputs: ProgressionInputs): ShopEntitlementResult;
   /** A recipe's chapter number (1-based). */
   chapterOf(recipe: Recipe): number;
-  /** Whether a chapter is open (legacy: always; chapters are only a display partition there). */
+  /** Whether a chapter is open. */
   isChapterOpen(chapter: number, inputs: ProgressionInputs): boolean;
   /** The recipes orders / guided rounds / Lunch Rush may use (the "menu"), in `RECIPES` order. */
   menuRecipeIds(inputs: MenuInputs): readonly RecipeId[];
@@ -72,13 +70,11 @@ export interface ProgressionModel {
   /** For the technique affordance: whether this material has been reached. */
   isMaterialReached(ingredientId: string, inputs: MaterialReachInputs): boolean;
   /**
-   * Phase 3a: the recipes the Dex, HOME's Dex pill and Pizza Select list and count, in `RECIPES` order. Legacy: `RECIPES`
-   * itself (the same array). Shop: the adopted recipes (`MENU_CATALOG`).
+   * Phase 3a: the recipes the Dex, HOME's Dex pill and Pizza Select list and count, in `RECIPES` order. The adopted recipes (`MENU_CATALOG`).
    */
   catalogRecipes(): readonly Recipe[];
   /**
-   * Phase 3b: whether a recipe's stage is open (menu development, research and hint candidates read this). Legacy: always.
-   * Shop: an adopted recipe's stage has opened by the reputation; a recipe the catalog does not adopt reads as open.
+   * Phase 3b: whether a recipe's stage is open (menu development, research and hint candidates read this). An adopted recipe's stage has opened by the reputation; a recipe the catalog does not adopt reads as open.
    */
   isRecipeStageOpen(recipeId: string, inputs: MenuInputs): boolean;
 }
@@ -89,7 +85,7 @@ export function shopProgressionFor(table: CompleteReputationTable): ProgressionM
   let adopted: readonly Recipe[] | null = null;
   return {
     resolveEntitlement: (inputs) => resolveShopModelEntitlement(inputs, table, activeShopCatalog()),
-    chapterOf: (recipe) => catalogChapterOf(recipe.id, activeShopCatalog()) ?? legacyRecipeChapter(recipe),
+    chapterOf: (recipe) => catalogChapterOf(recipe.id, activeShopCatalog()) ?? ladderTierChapter(recipe),
     isChapterOpen: (chapter, inputs) => chapter <= chapterForReputation(shopOf(inputs).reputation, table.chapterFloors),
     // Phase 3b: the menu waits for each recipe's stage (Owner 2026-11-27).
     menuRecipeIds: (inputs) =>

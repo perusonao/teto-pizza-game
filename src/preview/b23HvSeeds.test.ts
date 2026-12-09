@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { getIngredient } from "../data/ingredients";
 import { RECIPES } from "../data/recipes";
-import { resolveShopEntitlement } from "../state/materialEntitlement";
+import { resolveShopEntitlement } from "../logic/testSupport/legacyLadderEntitlement";
 import { loadSave, type StorageLike } from "../state/persistence";
 import { B23_HV_SCENARIOS, B23_RECIPE_IDS, applyB23HvSeed, b23OwnedMaterials, b23TargetMaterials, buildB23HvSnapshot, findB23HvScenario, parseB23HvParam } from "./b23HvSeeds";
 import { applyPreviewHvSeed } from "./hvSeeds";

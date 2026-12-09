@@ -1,6 +1,6 @@
 import "@testing-library/jest-dom/vitest";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { cleanup, render, screen, within } from "@testing-library/react";
+import { cleanup, render, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { ShopOverlay } from "./ShopOverlay";
 import { INGREDIENTS, STARTER_INGREDIENT_IDS, getIngredient } from "../data/ingredients";
@@ -149,50 +149,6 @@ describe("dispatch", () => {
     expect(onPurchase).toHaveBeenCalledWith("egg");
     await userEvent.click(within(row("mushroom")!).getByRole("button", { name: "補充する" }));
     expect(onRestock).toHaveBeenCalledWith("mushroom");
-  });
-});
-
-describe("progress hint", () => {
-  it("names how many discoveries bring the next material, without naming the material", () => {
-    renderShop({ dex: discovered(1), unlocked: ["egg"] });
-    const hint = document.querySelector(".shop-overlay__progress")!;
-    expect(hint.textContent).toMatch(/あと1つ発見で新しい材料が入荷/);
-    // Step 2 is bacon: never spoiled.
-    expect(hint.textContent).not.toContain(getIngredient("bacon")!.nameJa);
-    expect(document.body.textContent).not.toContain(getIngredient("bacon")!.nameJa);
-  });
-
-  it("is shown on a fresh save too (Dex 0 -> step 1)", () => {
-    renderShop({ dex: [], unlocked: [] });
-    expect(screen.getByText(/あと1つ発見で新しい材料が入荷/)).toBeInTheDocument();
-    expect(screen.getByText("新しいピザを発見すると、材料が入荷します")).toBeInTheDocument();
-  });
-
-  it("is gone once the final ladder step is reached", () => {
-    const all = materialIdsOfSteps(DISCOVERY_LADDER.steps);
-    renderShop({ dex: discovered(DISCOVERY_LADDER.steps.length), unlocked: all });
-    expect(document.querySelector(".shop-overlay__progress")).toBeNull();
-    cleanup();
-    renderShop({ dex: discovered(15), unlocked: all });
-    expect(document.querySelector(".shop-overlay__progress")).toBeNull();
-  });
-
-  it("a migrated save entitled to the next step's material counts to the next *new* step (PR #227 review)", () => {
-    // Dex 2 with mushroom (step 3) already owned from EP4: the next new material is step 4.
-    renderShop({ dex: discovered(2), owned: [...STARTER_INGREDIENT_IDS, "mushroom"], unlocked: ["egg", "bacon", "mushroom"] });
-    expect(screen.getByText(/あと2つ発見で新しい材料が入荷/)).toBeInTheDocument();
-    expect(screen.queryByText(/あと1つ発見/)).not.toBeInTheDocument();
-  });
-
-  it("no hint when every remaining step's materials are already entitled", () => {
-    const all = materialIdsOfSteps(DISCOVERY_LADDER.steps);
-    renderShop({ dex: discovered(3), owned: all, unlocked: all });
-    expect(document.querySelector(".shop-overlay__progress")).toBeNull();
-  });
-
-  it("with the step before the last reached, the hint still shows", () => {
-    renderShop({ dex: discovered(DISCOVERY_LADDER.steps.length - 1) });
-    expect(screen.getByText(/あと1つ発見で新しい材料が入荷/)).toBeInTheDocument();
   });
 });
 

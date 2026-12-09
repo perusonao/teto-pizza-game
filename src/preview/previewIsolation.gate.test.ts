@@ -3,7 +3,7 @@ import path from "node:path";
 import { build } from "vite";
 import { afterAll, describe, expect, it } from "vitest";
 import { DEV_SETTINGS_LINK_LABEL, DEV_SETTINGS_SECTION_TITLE, DEV_STATE_EDITOR_QUERY, DEV_BACKUP_KEY_SUFFIX, DEV_EDITOR_BACKUP_TITLE, DEV_EDITOR_REVIEW_TITLE, DEV_STATE_EDITOR_MARK, DEV_STATE_EDITOR_TITLE } from "../devtools/marks";
-import { PRESETS, STAR_PRESETS } from "../devtools/presets";
+import { PRESETS } from "../devtools/presets";
 import { HV_SCENARIOS } from "./hvSeeds";
 import { B18_HV_SCENARIOS } from "./b18HvSeeds";
 import { B21_HV_SCENARIOS } from "./b21HvSeeds";
@@ -79,7 +79,6 @@ const PREVIEW_ONLY_STRINGS = [
   "teto-pizza-preview-save-v1", // the Preview save namespace (already compiled out before H5-5)
   "teto.dev.hint5Ladder", // the DEV opt-in key (already compiled out before H5-5)
   "post-layer-bench-v1", // POST_LAYER_BENCH_MARK: the DEV / Preview-only post-bake layer bench (src/dev/PostLayerBench.tsx, FINISH D2-2a)
-  "discovery-progression-inspector-v1", // INSPECTOR_MARK: the DEV / Preview-only Discovery Progression Inspector (src/dev)
   // Issue #403: the DEV / Preview-only State Editor (src/devtools): its mark, title, backup-key suffix and preset labels / ids.
   DEV_STATE_EDITOR_MARK,
   DEV_STATE_EDITOR_TITLE,
@@ -90,9 +89,6 @@ const PREVIEW_ONLY_STRINGS = [
   DEV_SETTINGS_LINK_LABEL,
   DEV_STATE_EDITOR_QUERY,
   ...PRESETS.map((p) => p.labelJa),
-  // Issue #441: a fixed phrase of the star-state presets' description (their ids / labels are derived at run time, so
-  // they are never bundle literals: the production-only check below covers them).
-  "⭐条件付き材料",
   "research-step12-ready",
   "step12-abc-undiscovered",
 ];
@@ -110,16 +106,14 @@ describe("Preview Hint 5.0 helper isolation (real vite builds)", () => {
     production = await bundleText(false);
     expect(production.length).toBeGreaterThan(100_000); // a real app bundle, not an empty result
     for (const needle of PREVIEW_ONLY_STRINGS) expect(production.includes(needle), `production bundle contains ${needle}`).toBe(false);
-    // Issue #441: the derived star-state preset ids / labels (stars-119, ⭐119 ...) are in no production bundle either.
-    for (const p of STAR_PRESETS) {
-      expect(production.includes(p.id), `production bundle contains ${p.id}`).toBe(false);
-      expect(production.includes(p.labelJa), `production bundle contains ${p.labelJa}`).toBe(false);
-    }
   }, 180_000);
 
   it("the scan can see the helper: a Preview bundle has the opt-in, every seed and the Preview keys", async () => {
     preview = await bundleText(true);
-    for (const needle of PREVIEW_ONLY_STRINGS.filter((n) => n !== "teto.dev.hint5Ladder")) {
+    // Phase 5 PR-3 (K7): nothing reads the Hint 5.0 flag any more, so its Preview opt-in key is tree-shaken out of the Preview bundle too
+    // (it stays asserted absent from production above; the module itself goes with the Hint 5.0 layer cleanup).
+    const NOT_IN_PREVIEW_ANY_MORE = new Set(["teto.dev.hint5Ladder", "teto-pizza-preview-hint5-optin"]);
+    for (const needle of PREVIEW_ONLY_STRINGS.filter((n) => !NOT_IN_PREVIEW_ANY_MORE.has(n))) {
       expect(preview.includes(needle), `Preview bundle is missing ${needle}`).toBe(true);
     }
     // The DEV opt-in stays out of every non-DEV build, Preview included.
@@ -127,8 +121,6 @@ describe("Preview Hint 5.0 helper isolation (real vite builds)", () => {
   }, 180_000);
 
   it("the two builds differ only by the Preview helper, badge and save namespace: the ladder code itself is in both (it is behind a flag that is off)", () => {
-    expect(production.includes("PURCHASE_HINT5_RUNG")).toBe(true);
-    expect(preview.includes("PURCHASE_HINT5_RUNG")).toBe(true);
     expect(preview.length).toBeGreaterThan(production.length);
   });
 

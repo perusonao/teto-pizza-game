@@ -364,7 +364,6 @@ describe("DH4-1 wiring boundary", () => {
       "../../data/familyDisplay.ts",
       "../../data/hintClassDisplay.ts",
       "../../data/ingredientShelf.ts",
-      "../../state/discoveryHint.ts",
       "./deductionGuard.ts",
       "./deductionHint.ts",
       "./deductionRequest.ts",

@@ -174,7 +174,7 @@ export interface ShopEntitlementInputs {
 /**
  * The shop model's material entitlement (see the header): the ledger ∪ the finite materials owned ∪ every ladder material
  * whose chapter is open. Same result shape and the same "a no-op returns the input ledger by reference" rule as
- * `resolveShopEntitlement`; `newlyUnlockedMaterialIds` is in ladder order.
+ * the removed discovered-count entitlement; `newlyUnlockedMaterialIds` is in ladder order.
  */
 export function resolveShopModelEntitlement(
   inputs: ShopEntitlementInputs,

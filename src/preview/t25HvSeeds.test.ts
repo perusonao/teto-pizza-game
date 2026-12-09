@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { getIngredient } from "../data/ingredients";
 import { RECIPES } from "../data/recipes";
-import { resolveShopEntitlement } from "../state/materialEntitlement";
+import { resolveShopEntitlement } from "../logic/testSupport/legacyLadderEntitlement";
 import { loadSave, type StorageLike } from "../state/persistence";
 import { T25_HV_SCENARIOS, T25_RECIPE_IDS, applyT25HvSeed, t25OwnedMaterials, t25TargetMaterials, buildT25HvSnapshot, findT25HvScenario, parseT25HvParam } from "./t25HvSeeds";
 import { applyPreviewHvSeed } from "./hvSeeds";

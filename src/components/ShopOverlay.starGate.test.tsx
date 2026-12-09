@@ -9,7 +9,7 @@ import { getIngredient } from "../data/ingredients";
 import { buildMaterialUnlockNotice } from "../state/materialEntitlement";
 import type { DexEntry, DexState } from "../state/dex";
 
-/** Batch 6 PR-3 (OD-B6-PR3-3/5): one aggregated line, outside the LOCKED slots; nothing names a material. */
+/** Batch 6 PR-3 (OD-B6-PR3-3/5): nothing names a locked material. (Phase 5 PR-3: the legacy "⭐あと○個" / "あと○つ発見" lines are gone.) */
 afterEach(cleanup);
 
 const CREDITED = RECIPES.filter((r) => countsTowardLadder(r.id)).map((r) => r.id);
@@ -38,28 +38,7 @@ function shop(dex: DexState, unlocked: string[] = []) {
     />,
   );
 }
-const line = () => document.querySelector<HTMLElement>("[data-shop-star-progress]");
-
-describe("Shop ⭐ shortfall line", () => {
-  it("step 50 reached with 119 stars: 「⭐あと1個」, outside the LOCKED section", () => {
-    shop(dexOf(50, 119), ["avocado"]);
-    expect(line()).toHaveTextContent("あと1個で新しい材料が入荷");
-    expect(line()!.closest(".shop-locked")).toBeNull();
-    expect(document.querySelector(".shop-locked")!.textContent).not.toMatch(/⭐|あと/);
-  });
-  it("120 stars with the material entitled: the line is gone", () => {
-    shop(dexOf(50, 120), ["avocado", "goat-cheese"]);
-    expect(line()).toBeNull();
-  });
-  it("step not reached: the discovery-count hint is used and no ⭐ line is shown", () => {
-    shop(dexOf(48, 200));
-    expect(line()).toBeNull();
-    expect(document.querySelector(".shop-overlay__progress")?.textContent).toContain("あと1つ発見");
-  });
-  it("129 stars at step 51: only the smallest shortfall (1)", () => {
-    shop(dexOf(51, 129), ["avocado", "goat-cheese", "artichoke"]);
-    expect(line()).toHaveTextContent("あと1個");
-  });
+describe("Shop never names a locked material", () => {
   it("never names a locked material or exposes an id/gate", () => {
     shop(dexOf(51, 100), ["avocado", "artichoke"]);
     const html = document.body.innerHTML;

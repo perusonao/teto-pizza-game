@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { DISCOVERY_LADDER } from "../data/discoveryLadder";
 import { RECIPES, countsTowardLadder, type Recipe } from "../data/recipes";
-import { resolveShopEntitlement } from "../state/materialEntitlement";
+import { resolveShopEntitlement } from "./testSupport/legacyLadderEntitlement";
 import { EMPTY_DEX, type DexEntry, type DexState } from "../state/dex";
 import { discoveredRecipeCount, reachedStepNumber } from "./discoveryLadder";
 import { W1_ORDER } from "./testSupport/branchingFixture";

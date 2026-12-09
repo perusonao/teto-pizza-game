@@ -10,7 +10,7 @@ import { progressionSnapshotOf } from "./roundCommit";
 import { buildStartup } from "./startup";
 import { memoryStorage } from "./testSupport/memoryStorage";
 import { shopHintBoardFor } from "./shopHintState";
-import { hint5SheetView } from "./discoveryHint";
+import { hintSheetView } from "./discoveryHint";
 
 /**
  * B案 Phase 3d (Issue #901, Owner 2026-11-27): hints are bought with research points in the shop model, through
@@ -93,23 +93,16 @@ describe("Pitz never buys a hint in the shop model", () => {
     return gameReducer(cooking, { type: "SHOW_HINT", pinnedRecipeId: "funghi" });
   }
 
-  it("the Hint 2.0 / 3.0 / 5.0 purchases are refused (the same state, Pitz unchanged)", () => {
+  it("opening the sheet on a target shows the research point board only, and charges nothing", () => {
     const sheet = openSheet(stateWith(shopAt(400), { pitz: 999 }));
     expect(sheet.hintSheetOpen).toBe(true);
-    // The ladder would sell a rung here (the same sheet the legacy model charges Pitz for).
-    expect(hint5SheetView(sheet)?.next).not.toBeNull();
-    for (const action of [
-      { type: "PURCHASE_HINT5_RUNG", expectedRungIndex: 1 },
-      { type: "PURCHASE_SELECTABLE_HINT", preference: "sauce", expectedPaidCount: 0 },
-      { type: "PURCHASE_DISCOVERY_HINT", level: 1 },
-    ] as const) {
-      expect(gameReducer(sheet, action as never), action.type).toBe(sheet);
-    }
+    expect(hintSheetView(sheet)).toEqual({ kind: "TARGET" });
+    expect(sheet.pitzBalance).toBe(999);
   });
+
 
   it("the free Margherita onboarding (nothing developed yet) is a research point hint at 0 points, not the Pitz reveal", () => {
     const fresh = openSheet(stateWith(shopAt(0), { dex: [], pitz: 0 }));
-    expect(gameReducer(fresh, { type: "PURCHASE_DISCOVERY_HINT", level: 1 })).toBe(fresh);
     const board = boardOf(fresh, "margherita");
     expect(board).toMatchObject({ free: true, price: 0, affordable: true });
     const after = buy(fresh, "margherita", "INGREDIENT");

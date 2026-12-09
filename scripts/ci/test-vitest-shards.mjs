@@ -53,12 +53,11 @@ if (assigned.length !== specs.length) fail(`union cardinality ${assigned.length}
 
 const defaultTimeoutSensitive = [
   "src/state/gameReducer.dinner.test.ts",
-  "src/components/HintSheet.hint5.test.tsx",
 ];
 const contentionSensitive = [...defaultTimeoutSensitive];
 const placement = new Map(contentionSensitive.map((path) => [path, assigned.find((item) => item.path === path)?.shard]));
 for (const [path, shard] of placement) if (!shard) fail(`contention-sensitive file was not collected: ${path}`);
-if (new Set(defaultTimeoutSensitive.map((path) => placement.get(path))).size !== 2) fail("the two 5-second suites share a shard");
+if (new Set(defaultTimeoutSensitive.map((path) => placement.get(path))).size !== defaultTimeoutSensitive.length) fail("two 5-second suites share a shard");
 
 for (const [path, expectedShard] of Object.entries(DURATION_SHARD_3_AFFINITY)) {
   const actualShard = assigned.find((item) => item.path === path)?.shard;

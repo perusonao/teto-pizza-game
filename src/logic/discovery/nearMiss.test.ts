@@ -4,7 +4,7 @@ import { W1_25_DISCOVERY_LADDER } from "../../data/discoveryLadder";
 import { getIngredient, INGREDIENTS, STARTER_INGREDIENT_IDS } from "../../data/ingredients";
 import { RECIPES, type Recipe, type RecipeId } from "../../data/recipes";
 import { discoveredRecipeIds, EMPTY_DEX, registerScoreToDex, type DexState } from "../../state/dex";
-import { resolveShopEntitlement } from "../../state/materialEntitlement";
+import { resolveShopEntitlement } from "../testSupport/legacyLadderEntitlement";
 import { createEmptyPizza, type PizzaState } from "../../state/pizzaState";
 import type { RecipeDiscoveryInputs } from "../../state/recipeDiscoveryState";
 import { shopResearchState } from "../../state/testSupport/shopResearch";

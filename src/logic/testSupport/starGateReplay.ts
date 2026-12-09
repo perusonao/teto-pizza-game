@@ -6,7 +6,7 @@
  * only once the star-gated step is reached, so every earlier stage of every walk is unchanged.
  */
 import { DISCOVERY_LADDER } from "../../data/discoveryLadder";
-import { resolveShopEntitlement } from "../../state/materialEntitlement";
+import { resolveShopEntitlement } from "./legacyLadderEntitlement";
 import type { DexState } from "../../state/dex";
 import { totalStars } from "../mastery";
 

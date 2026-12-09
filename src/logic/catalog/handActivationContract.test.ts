@@ -48,7 +48,6 @@ describe("H-5 precondition (1): no PREPARE action changes ownership or stock", (
         { type: "APPLY_SAUCE", ingredientId: "tomato-sauce", x: 50, y: 50 },
         { type: "COMMIT_SAUCE_DISPENSE", ingredientId: "tomato-sauce", deposits: buildIdealSauceFixture() },
         { type: "SHOW_HINT" },
-        { type: "PURCHASE_DISCOVERY_HINT", level: 1 },
         { type: "CLOSE_HINT" },
       ],
       CHEESE: [{ type: "PLACE_TOPPING", ingredientId: "mozzarella", x: 40, y: 50 }],

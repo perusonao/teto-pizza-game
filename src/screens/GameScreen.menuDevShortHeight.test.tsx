@@ -48,7 +48,6 @@ function renderMenuDev(state: GameState) {
       onConfirmMakingStep={() => {}}
       onStartBake={() => {}}
       onShowHint={() => {}}
-      onUnlockHint={() => {}}
       onChangeCategory={() => {}}
       onSelectIngredient={() => {}}
       onTapPizza={() => {}}

@@ -20,7 +20,8 @@
 import { RECIPE_DISCOVERY_CATALOG } from "../../data/discoveryCatalog";
 import { TECHNIQUES, type TechniqueId } from "../../data/techniques";
 import { isDiscovered, type DexState } from "../../state/dex";
-import { creditedDiscoveredCount, ingredientUnlockStep } from "../../state/materialEntitlement";
+import { ingredientUnlockStep } from "../../state/materialEntitlement";
+import { countsTowardLadder as recipeCountsTowardLadder } from "../../data/recipes";
 import { activeProgressionModel, type ProgressionModel } from "../progression/progressionModel";
 import type { ShopProgressState } from "../progression/shopProgress";
 import type { RuntimeSignature } from "../discovery/signature";
@@ -47,7 +48,7 @@ export interface TechniqueRuntimeContext {
    * OD-TQ1D-2: whether discovering this recipe advances the ladder -- the same authority the ladder
    * itself reads (`countsTowardLadder`). The affordance counts only those, so a `ladderCredit: false`
    * recipe never opens a technique earlier than the ladder step it is derived from. Defaults to the
-   * production rule (`creditedDiscoveredCount`'s default; an id it does not know counts, as for the ladder).
+   * production rule (`countsTowardLadder` of the recipe data; an id it does not know counts, as for the ladder).
    */
   countsTowardLadder?: (recipeId: string) => boolean;
 }
@@ -86,7 +87,7 @@ export function isTechniqueAffordanceOpenFor(
   }
   return isTechniqueAffordanceOpen(
     techniqueAffordanceStep(id, context.catalog, context.materialStep),
-    creditedDiscoveredCount(dex, context.countsTowardLadder),
+    new Set(dex.filter((e) => e.discovered && (context.countsTowardLadder ?? recipeCountsTowardLadder)(e.recipeId)).map((e) => e.recipeId)).size,
   );
 }
 

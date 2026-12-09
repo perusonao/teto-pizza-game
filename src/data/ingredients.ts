@@ -1483,8 +1483,8 @@ export const CATEGORY_LABEL: Record<IngredientCategory, string> = {
 };
 
 // Progression 2.0 I4b-4: `EARLY_GAME_HINT_THRESHOLD` (the Shop's old "レシピを解放すると…" hint
-// cutoff) was removed -- the Shop now shows the Discovery Ladder progress line instead
-// (../logic/materialShop.ts's `nextMaterialHint`).
+// cutoff) was removed. (Phase 5 PR-3: the Discovery Ladder progress line that replaced it is gone too; the Shop shows the
+// reputation line, ../components/ShopOverlay.tsx.)
 
 export function getIngredient(id: string): Ingredient | undefined {
   return INGREDIENTS.find((i) => i.id === id);
