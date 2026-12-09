@@ -480,9 +480,40 @@ Owner の前倒し希望（12-06 項目 4）と、Phase 5（legacy 撤去、PR-1
 - 配線（`CONFIRM_BAKE`・`serviceQualityOf`・図鑑・メニュー開発の無点数化、O-11〜O-13・O-15）
 - §9 の関連文書の書き換え
 - 結果画面の表示（S3、#956 PR-5）
-- §10.4 所見1 (a)：お手本の生成配置の散らし。**S2 と同時に実施**（単独では出さない）。実装はまだ始めない。手書き 14 品の採点お手本の扱いは (i) 現状維持で決定（Issue #176 コメント 7453927424）
+- §10.4 所見1 (a)：お手本の生成配置の散らし。**S2 と同時に実施**（単独では出さない）。**2026-12-09 実装（独立した Draft PR、S2 の PR と一緒に merge する）**：`assignReferenceSlots` は 8 個以下でもリングの順に材料ごと交互に割り当て、後のピースは同じ材料の既置ピースから最も遠い空きスロットを取る。生成分の採点お手本 87 件と見本を作り直した（手書き 14 品は (i) 現状維持）。結果は §10.6。手書き 14 品の採点お手本の扱いは (i) 現状維持で決定（Issue #176 コメント 7453927424）
 - 実機調整（S4：O-3 の境目、PROVISIONAL の数値、§10.4 の 2）
 
+### 10.6 所見1 (a) の実装結果（2026-12-09）
+
+対象 116 レシピ（四角い天板 `grandma-pizza` は (a) の対象外）。見える見本が変わる **101 件**、2.0 の採点お手本が変わる **86 件**（生成分）、両方とも変わらない 14 件。
+
+| 条件（生地は理想の円・ソース理想・焼き窓の中心・カットなし） | 平均 | 最低 | ★5 の件数 |
+|---|---|---|---|
+| 2.0：旧見本を写す（現状） | 98.3 | 64.3 | 114 / 115 |
+| 2.0：新見本を写す | 98.3 | 82.2 | 109 / 115 |
+| 2.0：旧見本の位置で置き続ける | 87.0 | 58.4 | 81 / 115 |
+| 3.0：旧見本を写す | 90.0 | 81.5 | 62 / 115 |
+| 3.0：新見本を写す | 97.3 | 91.7 | 115 / 115 |
+
+**2.0 で「新しい見本どおりに置いても点が下がる」レシピ**（採点お手本が手書きで据え置きの 14 品のうち 9 品。★5→★4 は 6 品）：
+
+| レシピ | 現状（旧見本） | 新見本 |
+|---|---|---|
+| `margherita` | 91.1 ★5 | 89.0 ★4 |
+| `marinara` | 91.5 ★5 | 89.0 ★4 |
+| `quattro-formaggi` | 93.0 ★5 | 92.1 ★5 |
+| `genovese` | 90.7 ★5 | 89.0 ★4 |
+| `funghi` | 93.4 ★5 | 90.2 ★5 |
+| `fugazza` | 91.1 ★5 | 89.6 ★4 |
+| `napoletana` | 91.8 ★5 | 89.8 ★4 |
+| `tonno-e-cipolla` | 92.0 ★5 | 90.2 ★5 |
+| `breakfast-pizza` | 91.5 ★5 | 90.8 ★5 |
+
+**旧見本の位置を覚えて置き続けるプレイヤー（2.0）**：採点お手本が変わる 86 件で平均 −15.1 点、最大 −41.6 点。★が下がるのは 33 件: `ratatouille-pizza` ★5→★4, `aussie` ★5→★3, `calabresa-argentina` ★5→★4, `bacalhau` ★5→★3, `full-english-pizza` ★5→★3, `palmito-pizza` ★5→★3, `polish-kielbasa` ★5→★3, `porchetta-pizza` ★5→★3, `salsiccia-e-friarielli` ★5→★3, `brazilian-catupiry-corn-pizza` ★5→★3, `jalapeno-popper-pizza` ★5→★3, `pizza-feta-eliniki` ★5→★4, `pizza-moscow` ★5→★3, `california-style-pizza` ★5→★3, `spinach-artichoke-pizza` ★5→★3, `new-zealand-lamb-pizza` ★5→★2, `chilean-napolitana` ★5→★3, `spanish-chorizo-pizza` ★5→★3, `frango-catupiry` ★5→★3, `shirasu-pizza` ★5→★3, `porcini-pizza` ★5→★3, `pescatore` ★5→★4, `jamaican-jerk-chicken-pizza` ★5→★3, `supreme-pizza` ★5→★4, `potato-mayo-pizza` ★5→★3, `nigerian-suya-pizza` ★5→★3, `pizza-alla-crudaiola` ★5→★4, `bbq-chicken-pizza` ★5→★4, `tarako-cream-pizza` ★5→★4, `pizza-radicchio-noci` ★5→★4, `black-truffle-pizza` ★5→★4, `nutella-dessert-pizza` ★5→★3, `smore-dessert-pizza` ★5→★3。
+
+**3.0 のレイアウト軸（見本コピー）**：平均 0.579 → 0.886、最低 0.40 → 0.65。3.0 の総合点が下がるのは `fugazza` 96.1→92.7 のみ（試作の測定どおり、★5 のまま）。
+
+試作の測定（PR #1032 コメント 7453736626）との差：113/116 件が一致。`pescatore`・`supreme-pizza` は見本コピーのレイアウト 0.90 → 0.78、`veggie-supreme-pizza` は 0.88 → 0.66（構成 2+2+1+1+1+1 で、1 個ずつの材料が寄る）。いずれも 3.0 で ★5 のまま。S4 の実機調整で見る（Issue #176 の確認 Q6）。
 
 ## 11. S2 実装結果（2026-12-09、配線）
 

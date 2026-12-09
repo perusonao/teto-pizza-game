@@ -13,6 +13,7 @@ import {
   getReferenceSlots,
   minimumSlotGap,
 } from "../logic/pizzaReferenceLayout";
+import { sortedSlots } from "../logic/testSupport/interleavedReference";
 import { computeScoringV2 } from "../logic/scoringV2";
 import { createEmptyPizza, type PizzaState } from "../state/pizzaState";
 import { PizzaThumbnail } from "../components/PizzaThumbnail";
@@ -181,7 +182,8 @@ describe("RT-01c: literal Reference Truth == the RT-01 generator == what the pla
       const positions = allPositions(reference(id));
       if (positions.length > 8) continue;
       expect(new Set(positions.map((p) => `${p.x},${p.y}`)).size).toBe(positions.length);
-      expect(positions).toEqual(getReferenceSlots(positions.length));
+      // Scoring 3.0 finding 1 (a): the same slot set, interleaved per ingredient (the literal == generator pin above covers which slot).
+      expect(sortedSlots(positions)).toEqual(sortedSlots(getReferenceSlots(positions.length)));
       expect(minimumSlotGap(positions)).toBeGreaterThanOrEqual(REFERENCE_SLOT_MIN_GAP);
       expect(Math.max(...positions.map(radius))).toBeLessThanOrEqual(REFERENCE_SLOT_MAX_RADIUS);
     }

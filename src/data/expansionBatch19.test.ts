@@ -19,6 +19,7 @@ import { ordinaryCatalogView, validateBatchManifest } from "../logic/catalog/tes
 import { researchLetterChangesAcrossOrders } from "../logic/catalog/testSupport/researchLabelAudit";
 import { MULTI_SAUCE_RECIPE_IDS } from "../logic/testSupport/requiredSauces";
 import { getReferenceSlots } from "../logic/pizzaReferenceLayout";
+import { interleavedReferenceOf, sortedSlots } from "../logic/testSupport/interleavedReference";
 import { evaluatePizzaCompletion } from "../logic/completionGate";
 import { evaluateDiscovery, matchDiscovery } from "../logic/discovery/matcher";
 import { signatureOfPizza } from "../logic/discovery/signature";
@@ -96,14 +97,15 @@ describe.each([
   });
 });
 
-describe("References (scoring): the first slots of the RT-01 ring in requiredIngredients order", () => {
+describe("References (scoring): the first slots of the RT-01 ring, interleaved per ingredient (groups in requiredIngredients order)", () => {
   for (const [id, recipe] of [[PB, pb], [CR, cr]] as const) {
     it(`${id}: slots, order, counts`, () => {
       const ref = getReferencePizza(id)!;
       const pieces = recipe.requiredIngredients.filter((q) => getIngredient(q.ingredientId)?.category !== "sauce");
       const total = pieces.reduce((n, q) => n + q.minCount, 0);
       expect(ref.sauce).not.toBeNull();
-      expect(ref.pieceGroups.flatMap((g) => g.positions)).toEqual(getReferenceSlots(total).map(({ x, y }) => ({ x, y })));
+      expect(sortedSlots(ref.pieceGroups.flatMap((g) => g.positions))).toEqual(sortedSlots(getReferenceSlots(total)));
+      expect(ref.pieceGroups.map((g) => g.positions)).toEqual(interleavedReferenceOf(ref.pieceGroups)); // Scoring 3.0 finding 1 (a)
       expect(ref.pieceGroups.map((g) => g.ingredientId)).toEqual(pieces.map((q) => q.ingredientId));
       for (const [i, g] of ref.pieceGroups.entries()) expect(g.positions.length).toBe(pieces[i].minCount);
     });

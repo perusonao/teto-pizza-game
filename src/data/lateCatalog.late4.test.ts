@@ -9,6 +9,7 @@ import { researchCohortLetters } from "../logic/discovery/researchEntry";
 import { signatureOfPizza } from "../logic/discovery/signature";
 import { materialOffer } from "../logic/materialShop";
 import { getReferenceSlots } from "../logic/pizzaReferenceLayout";
+import { interleavedReferenceOf, sortedSlots } from "../logic/testSupport/interleavedReference";
 import { ordinaryLadderSteps } from "../logic/catalog/testSupport/lateIds";
 import { LATE4_BATCH } from "../logic/catalog/testSupport/recipeBatchManifest";
 import { productionCatalogView, validateBatchManifest } from "../logic/catalog/testSupport/recipeBatchValidator";
@@ -137,7 +138,7 @@ describe("the shipped data (late catalog ON, as in Production)", () => {
     }
   });
 
-  it("References: pieces on the RT-01 layout in requiredIngredients order, no shared slot", () => {
+  it("References: pieces on the RT-01 layout, interleaved per ingredient (groups in requiredIngredients order, Scoring 3.0 finding 1 (a)), no shared slot", () => {
     const expected: Record<string, [string, number][]> = {
       [WASABI_BEEF]: [["mozzarella", 2], ["onion", 1], ["beef", 3], ["wasabi", 1]],
       [TARAKO]: [["mozzarella", 2], ["cod-roe", 2], ["nori", 1], ["shiso", 1]],
@@ -147,7 +148,8 @@ describe("the shipped data (late catalog ON, as in Production)", () => {
       expect(reference.sauce).not.toBeNull();
       expect(reference.pieceGroups.map((g) => [g.ingredientId, g.positions.length])).toEqual(expected[id]);
       const placed = reference.pieceGroups.flatMap((g) => g.positions);
-      expect(placed).toEqual(getReferenceSlots(8).slice(0, placed.length));
+      expect(sortedSlots(placed)).toEqual(sortedSlots(getReferenceSlots(8).slice(0, placed.length)));
+      expect(reference.pieceGroups.map((g) => g.positions)).toEqual(interleavedReferenceOf(reference.pieceGroups));
     }
   });
 
