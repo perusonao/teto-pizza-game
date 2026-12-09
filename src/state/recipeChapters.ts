@@ -73,6 +73,8 @@ export function menuCountableDex(dex: DexState, shop?: ShopProgressState): DexSt
   return kept.length === dex.length ? dex : kept;
 }
 
+/** The ladder-tier chapter's own label (kept data, Owner K5). Issue #1109 (K12): no screen shows it -- the Dex, RESULT and Pizza
+ *  Select show the shop stage's heading (`stageMenuHeading`, ../logic/progression/shopStageView.ts) instead. */
 export function chapterTitleJa(chapter: number): string {
   return `第${chapter}章`;
 }

@@ -4,11 +4,12 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 // B案 Phase 3a: the Dex, HOME's Dex pill and Pizza Select under the shop model (what `?progression=shop` selects on
 // Preview) read the curated 60 (`MENU_CATALOG`). The flag is a per-page-load constant, so the module is replaced before
 // anything imports it. The legacy side is ./shopModelUi.phase3a.legacy.test.tsx.
-import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { STARTER_INGREDIENT_IDS } from "../data/ingredients";
 import { MENU_CATALOG } from "../data/menuCatalog";
 import { RECIPES, getRecipe, type RecipeId } from "../data/recipes";
 import { SHOP_PROGRESSION, activeProgressionModel } from "../logic/progression/progressionModel";
+import { stageMenuHeading } from "../logic/progression/shopStageView";
 import { HomeScreen } from "../screens/HomeScreen";
 import { PizzaSelectScreen } from "../screens/PizzaSelectScreen";
 import type { DexEntry, DexState } from "../state/dex";
@@ -131,7 +132,8 @@ describe("screens", () => {
     render(<PizzaSelectScreen dex={dex} ownedIngredientIds={STARTER_INGREDIENT_IDS} shop={shop} onSelectRecipe={vi.fn()} onBack={vi.fn()} onGoFreeCook={vi.fn()} />);
     const sections = document.querySelectorAll(".pizza-select-section");
     expect(sections).toHaveLength(5);
-    expect(within(sections[0] as HTMLElement).getByText(/メニュー 1\/12/)).toBeInTheDocument();
-    expect(within(sections[1] as HTMLElement).getByText(/メニュー 1\/12/)).toBeInTheDocument();
+    // Issue #1109 (K12): the heading is the shop stage's (as the Dex), and the count is 「x/12」.
+    expect(sections[0].querySelector(".pizza-select-section__title")).toHaveTextContent(`${stageMenuHeading(1)}1/12`);
+    expect(sections[1].querySelector(".pizza-select-section__title")).toHaveTextContent(`${stageMenuHeading(2)}1/12`);
   });
 });

@@ -25,22 +25,24 @@ import { ResearchContextLine } from "./ResearchLabel";
  * input is paused by the caller through the existing `isGlobalOverlayOpen` gate. Closes like the existing overlays (閉じる
  * button, backdrop tap) plus Escape from inside the dialog.
  */
+// Issue #1109 (K12): shop wording -- materials are bought at the 市場 (HOME's 市場 action / tab, never 「ホームのお店」: the お店 is
+// the player's own pizza shop), and the complete line matches MenuDevTargetCard's 「メニュー開発コンプリート！」.
 const EMPTY_COPY: Record<HintEmptyKind, { title: string; body: string }> = {
   SHOP_NEW: {
-    title: "\u{1F3EA} お店に入荷した材料で、新しいピザが作れそう！",
-    body: "ホームのお店で、新しい材料をチェックしてみよう。",
+    title: "\u{1F6D2} 市場に入荷した材料で、新しいピザが作れそう！",
+    body: "市場で、新しい材料をチェックしてみよう。",
   },
   REFILL: {
     title: "\u{1F4E6} 材料が足りないみたい。",
-    body: "ホームのお店で、持っている材料を補充しよう。",
+    body: "市場で、持っている材料を補充しよう。",
   },
   OPEN_POOL: {
     title: "\u{1F3A8} まだ開発できるメニューがあるよ！",
     body: "いろいろな材料の組み合わせで、メニュー開発を試してみよう。",
   },
   COMPLETE: {
-    title: "\u{1F3C6} ピザ図鑑コンプリート！",
-    body: "ぜんぶのピザを見つけたよ。好きなピザを作ろう！",
+    title: "\u{1F3C6} メニュー開発コンプリート！",
+    body: "ぜんぶのメニューを開発したよ。好きなピザを作ろう！",
   },
 };
 

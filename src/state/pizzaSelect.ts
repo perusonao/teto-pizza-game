@@ -2,6 +2,7 @@ import type { Recipe } from "../data/recipes";
 import type { QualityStars } from "../logic/scoring";
 import { getDexEntry } from "./dex";
 import { activeProgressionModel } from "../logic/progression/progressionModel";
+import { stageMenuHeading } from "../logic/progression/shopStageView";
 import { buildRecipeChapters, dexRecipes } from "./recipeChapters";
 import { canStartGuidedRound, countRecipeDiscoveryStates, type RecipeDiscoveryInputs } from "./recipeDiscoveryState";
 
@@ -25,6 +26,7 @@ export interface DiscoveredRecipeCard {
 
 export interface PizzaSelectChapter {
   chapter: number;
+  /** Issue #1109 (K12): the shop stage's heading (「見習いのメニュー」..), the same words as the Dex -- never 「第N章」. */
   titleJa: string;
   discovered: number;
   total: number;
@@ -75,7 +77,7 @@ export function buildPizzaSelectView(
         },
       ];
     });
-    return { chapter: c.chapter, titleJa: c.titleJa, discovered: cards.length, total: c.recipes.length, cards };
+    return { chapter: c.chapter, titleJa: stageMenuHeading(c.chapter), discovered: cards.length, total: c.recipes.length, cards };
   });
   return { prompt, chapters };
 }
