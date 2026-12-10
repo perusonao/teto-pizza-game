@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperti
 import { isSquareDough2Complete } from "../logic/dough2/doughModel";
 import { Dough2Gauge } from "../components/dough2/Dough2Gauge";
 import { useDough2StatusText } from "../components/dough2/useDough2StatusText";
+import { useFreshPress } from "../components/useFreshPress";
 import { researchPointBalanceOf } from "../logic/progression/shopProgress";
 import type { ShopHintItemKind } from "../logic/progression/shopHints";
 import { shopHintBoardFor } from "../state/shopHintState";
@@ -390,6 +391,9 @@ export function GameScreen({
     [state.freeCook, state.recipe],
   );
   const [pizzaResetToken, setPizzaResetToken] = useState(0);
+  // Issue #1114: the CUT 「切り終わる」 / FINISH 「完成」 buttons take a click only if it started on them (see useFreshPress).
+  const cutConfirmPress = useFreshPress();
+  const finishCompletePress = useFreshPress();
   // Issue #1102: a press on 「ヒント」 while the explicit line would add nothing is answered on screen instead of silently ignored.
   // The note is tied to the step and pizza it was shown for, so any placement / step change drops it without an effect.
   const [hintNoNewFor, setHintNoNewFor] = useState<{ step: GameState["makingStep"]; pizza: GameState["pizza"] } | null>(null);
@@ -1149,7 +1153,9 @@ export function GameScreen({
             <button
               type="button"
               className="cta-button cta-button--bake"
-              onClick={onConfirmMakingStep}
+              onPointerDown={cutConfirmPress.onPointerDown}
+              onPointerCancel={cutConfirmPress.onPointerCancel}
+              onClick={cutConfirmPress.guardClick(onConfirmMakingStep)}
               disabled={!cutConfirmReady}
             >
               切り終わる {"→"}
@@ -1210,7 +1216,7 @@ export function GameScreen({
           >
             <span aria-hidden="true">{"\u21A9"}</span>
           </button>
-          <button type="button" className="cta-button cta-button--bake" data-testid="finish-complete" onClick={handleCompleteFinish}>
+          <button type="button" className="cta-button cta-button--bake" data-testid="finish-complete" onPointerDown={finishCompletePress.onPointerDown} onPointerCancel={finishCompletePress.onPointerCancel} onClick={finishCompletePress.guardClick(handleCompleteFinish)}>
             完成
           </button>
           <button type="button" className="secondary-button" data-testid="hint-button" onClick={handleHintPress} aria-disabled={!hintActive || undefined}>
