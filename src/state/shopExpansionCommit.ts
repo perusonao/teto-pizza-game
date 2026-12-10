@@ -12,14 +12,17 @@
  *   7. any refusal (stale-save, quota, storage, mismatch) dispatches nothing: no fee taken, no promotion.
  *   8. (app build, M-13) `confirmSaveDurable` -- the native store's `flush()` -- before the promotion is shown.
  *
- * Nothing calls this yet: #1002's implementation adds the button (and turns `SHOP_PROMOTION_ACTIVE` on). Until then it is
- * `ignored`, so no build can charge an expansion while the rank still follows the reputation on every load.
+ * #1002 PR-B: step 2 checks #1002's conditions (`rankUpConditionsOf(state)`, the same `rankUpStatus` the home screen shows), and
+ * the reducer opens the new rank's stages in the same transition (design §8.1). While the promotion is off
+ * (`isShopPromotionActive()`: `SHOP_PROMOTION_ACTIVE`, or the Preview / DEV switch) it is `ignored`, so no production build can
+ * charge an expansion while the rank still follows the reputation on every load. The home button is PR-C.
  */
 import { getDefaultStorage, loadSave, type StorageLike } from "./persistence";
 import { gameReducer, type GameAction, type GameState } from "./gameReducer";
 import { commitStep, type CommittedStep, type IgnoredStep, type RefusedStep } from "./roundCommit";
-import { checkShopExpansion, hasExpandedTo, reputationFloorReached, type ShopExpansionCheck, type ShopExpansionConditions } from "./save/shopExpansion";
-import { SHOP_PROMOTION_ACTIVE } from "./save/shopGrowthRecords";
+import { rankUpConditionsOf } from "./rankUpState";
+import { checkShopExpansion, hasExpandedTo, type ShopExpansionCheck, type ShopExpansionConditions } from "./save/shopExpansion";
+import { isShopPromotionActive } from "./save/shopGrowthRecords";
 
 export type ShopExpansionStep =
   | (CommittedStep & { targetRank: number; fee: number })
@@ -31,20 +34,23 @@ export type ShopExpansionStep =
   | { status: "not-eligible"; check: Extract<ShopExpansionCheck, { ok: false }> };
 
 export interface ShopExpansionOptions {
-  /** #1002's conditions; default the reputation floor of the target rank. */
+  /** #1002's conditions; default `rankUpConditionsOf(state)` -- the same check the home screen shows (PR-B). */
   conditionsMet?: ShopExpansionConditions;
-  /** Defaults to `SHOP_PROMOTION_ACTIVE` (false until #1002): while off, the expansion is `ignored`. */
+  /** Defaults to `isShopPromotionActive()` (false until #1002, or the Preview / DEV switch): while off, the expansion is `ignored`. */
   promotionActive?: boolean;
 }
 
 export function runShopExpansion(
   state: GameState,
   storage: StorageLike | null = getDefaultStorage(),
-  { conditionsMet = reputationFloorReached, promotionActive = SHOP_PROMOTION_ACTIVE }: ShopExpansionOptions = {},
+  { conditionsMet, promotionActive = isShopPromotionActive() }: ShopExpansionOptions = {},
 ): ShopExpansionStep {
   // No growth: a newer build's value (the game holds none and records nothing). Dinner / Lunch Rush: not from inside a round.
   if (!promotionActive || !state.shopGrowth || state.dinner !== null || state.isMissionRound) return { status: "ignored" };
-  const check = checkShopExpansion({ growth: state.shopGrowth, reputation: state.shop.reputation, pitzBalance: state.pitzBalance }, conditionsMet);
+  const check = checkShopExpansion(
+    { growth: state.shopGrowth, reputation: state.shop.reputation, pitzBalance: state.pitzBalance },
+    conditionsMet ?? rankUpConditionsOf(state),
+  );
   if (!check.ok) return { status: "not-eligible", check };
 
   const saved = loadSave(storage).shopGrowth;

@@ -94,7 +94,8 @@ describe("P4 / #959 HOME hero (shop model): the shop picture follows the stage w
     const rankPanel = screen.getByTestId("home-rank-panel");
     expect(rankPanel).toContainElement(screen.getByTestId("home-rank-badge"));
     expect(rankPanel).toContainElement(screen.getByTestId("home-rank-next"));
-    expect(screen.getByTestId("home-rank-next")).toHaveTextContent("次のランクまで あと 15（駆け出し）");
+    // #1002 PR-D (design §6.1): the countdown is the rank-up card's reputation line (until PR-D: 「次のランクまで あと 15（駆け出し）」).
+    expect(screen.getByTestId("home-rank-next")).toHaveTextContent("駆け出しの評判まで あと 15");
     const rpPill = screen.getByTestId("home-research-points");
     expect(rankPanel).toContainElement(rpPill);
     expect(rpPill).toHaveTextContent("🔬 研究 0");

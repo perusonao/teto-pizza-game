@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
 import { INGREDIENTS } from "../data/ingredients";
 import { MENU_CATALOG } from "../data/menuCatalog";
 import { buildIdealSauceFixture, getReferencePizza } from "../data/referencePizza";
@@ -19,6 +19,7 @@ import { createInitialGameState, gameReducer, type GameState } from "./gameReduc
 import { createEmptyPizza } from "./pizzaState";
 import { loadSave, persistProgress, SAVE_STORAGE_KEY } from "./persistence";
 import { progressionSnapshotOf, runDinnerClear, runHomeMenuSettlement } from "./roundCommit";
+import { setShopPromotionOverride } from "./save/shopGrowthRecords";
 import { buildStartup } from "./startup";
 import { faultyStorage } from "./testSupport/faultyStorage";
 import { memoryStorage } from "./testSupport/memoryStorage";
@@ -178,6 +179,8 @@ function finalDinnerCut(initial: GameState): GameState {
 const clearAction = { type: "CONFIRM_MAKING_STEP", now: now + 1_000 } as const;
 
 describe("Phase 4b Dinner and HOME save boundary", () => {
+  afterEach(() => setShopPromotionOverride(null));
+
   it("keeps the unpaid legacy right through startup and uses the repeat schedule after reload", () => {
     const storage = memoryStorage({ [SAVE_STORAGE_KEY]: JSON.stringify(savedDinner()) });
     const initial = buildStartup(storage).state;
@@ -254,7 +257,12 @@ describe("Phase 4b Dinner and HOME save boundary", () => {
     expect(storage.getItem(SAVE_STORAGE_KEY)).toBe(broken);
   });
 
-  it.each(["quota", "dropped"] as const)("recovers from a %s write at either boundary", (failure) => {
+  // #1002 PR-D (design §3.3, R-6): with the promotion active a reputation crossing opens no stage -- the stage follows the saved
+  // rank and opens by the home's expansion, whose commit settles the waiting menu entries itself (`EXPAND_SHOP`). The Dinner -> HOME
+  // boundary below (a crossing that opens the stage, then HOME's menu settlement) is therefore the rollback build's path (the
+  // promotion off), and these two cases pin it so. The active path is the case after them.
+  it.each(["quota", "dropped"] as const)("recovers from a %s write at either boundary (the promotion off)", (failure) => {
+    setShopPromotionOverride(false);
     const seed = JSON.stringify(savedDinner(39));
     const storage = faultyStorage(memoryStorage({ [SAVE_STORAGE_KEY]: seed }));
     const cut = finalDinnerCut(buildStartup(storage).state);
@@ -287,7 +295,22 @@ describe("Phase 4b Dinner and HOME save boundary", () => {
     expect(runHomeMenuSettlement(buildStartup(restarted).state, undefined, restarted).status).toBe("ignored");
   });
 
-  it("settles multiple entries through a stage cascade and commits the final menu and stock entitlements", () => {
+  it("with the promotion active, a Dinner clear crossing a stage floor opens nothing: HOME settles no entry (it waits for the expansion)", () => {
+    const storage = memoryStorage({ [SAVE_STORAGE_KEY]: JSON.stringify(savedDinner(39)) });
+    const clear = runDinnerClear(finalDinnerCut(buildStartup(storage).state), clearAction, storage);
+    expect(clear.status).toBe("committed");
+    if (clear.status !== "committed") return;
+    expect(clear.next.shop.reputation).toBe(44);
+    const home = gameReducer(clear.next, { type: "DINNER_EXIT" });
+    expect(runHomeMenuSettlement(home, undefined, storage).status).toBe("ignored");
+    expect(activeProgressionModel().isOnMenu(awaitingRecipe, home)).toBe(false);
+    expect(loadSave(storage).shopProgress).toMatchObject({ reputation: 44, awaitingMenuRecipeIds: [awaitingRecipe] });
+  });
+
+  // #1002 PR-D: the cascade (an entry's reputation opening the next stage) is the promotion-off path; with it active the entries
+  // stop at the saved rank's stage (the case after this one).
+  it("settles multiple entries through a stage cascade and commits the final menu and stock entitlements (the promotion off)", () => {
+    setShopPromotionOverride(false);
     const recipes = [awaitingRecipe, "genovese", "spinach-artichoke-pizza"];
     const seed = savedDinner(109, { ...clearRecord, firstClearRewarded: true });
     seed.dex = [...seed.dex, ...stateWith(recipes.slice(1)).dex];
@@ -307,6 +330,25 @@ describe("Phase 4b Dinner and HOME save boundary", () => {
     expect(newStock.length).toBeGreaterThan(0);
     expect(loadSave(storage).unlockedForShopIngredientIds).toEqual(expect.arrayContaining(newStock));
     expect(loadSave(storage)).toMatchObject({ pitzBalance: 650, shopProgress: { reputation: 118, menuEntryPaidRecipeIds: recipes } });
+  });
+
+  it("with the promotion active, the same entries stop at the saved rank's stage: no cascade past it", () => {
+    const recipes = [awaitingRecipe, "genovese", "spinach-artichoke-pizza"];
+    const seed = savedDinner(109, { ...clearRecord, firstClearRewarded: true });
+    seed.dex = [...seed.dex, ...stateWith(recipes.slice(1)).dex];
+    seed.ownedIngredientIds = [];
+    seed.shopProgress!.awaitingMenuRecipeIds = recipes;
+    const storage = memoryStorage({ [SAVE_STORAGE_KEY]: JSON.stringify(seed) });
+    // The load is the cutover: reputation 109 -> 一人前 (rank 3, stage 2), marked.
+    const before = buildStartup(storage).state;
+    expect(before.shopGrowth).toMatchObject({ rank: 3, promotionCutover: 1 });
+    const step = runHomeMenuSettlement(before, undefined, storage);
+    expect(step.status).toBe("committed");
+    if (step.status !== "committed") return;
+    expect(step.notice).toEqual({ recipeIds: recipes.slice(0, 2), reputation: 6, bonusPitz: 100 });
+    expect(step.next.shop.reputation).toBe(115);
+    expect(activeProgressionModel().isOnMenu("spinach-artichoke-pizza", step.next)).toBe(false);
+    expect(loadSave(storage)).toMatchObject({ pitzBalance: 600, shopProgress: { reputation: 115, menuEntryPaidRecipeIds: recipes.slice(0, 2) } });
   });
 
   it("refuses a competing legacy-mode balance write between HOME load and settlement", () => {

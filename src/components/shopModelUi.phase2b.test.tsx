@@ -63,14 +63,21 @@ describe("RESULT of a practice round (Q7)", () => {
 });
 
 describe("the rank ladder replaces the chapter on RESULT", () => {
-  it.each([
-    [{ gained: 3, before: 13, after: 16, chapterBefore: 1, chapterAfter: 1, nextFloor: 40 }, "駆け出し（屋台）に昇格！"],
-    [{ gained: 8, before: 105, after: 113, chapterBefore: 2, chapterAfter: 3, nextFloor: 210 }, "職人（人気店）に昇格！"],
-    [{ gained: 8, before: 335, after: 343, chapterBefore: 4, chapterAfter: 5, nextFloor: null }, "匠（伝説の店）に昇格！"],
-  ])("a promotion is announced by title (%#)", (gain, text) => {
-    result({ reputationGain: gain, onNextOrder: vi.fn() });
-    expect(screen.getByTestId("result-rank-up")).toHaveTextContent(text);
+  it("a promotion is announced by title", () => {
+    result({ reputationGain: { gained: 3, before: 13, after: 16, chapterBefore: 1, chapterAfter: 1, nextFloor: 40 }, onNextOrder: vi.fn() });
+    expect(screen.getByTestId("result-rank-up")).toHaveTextContent("駆け出し（屋台）に昇格！");
     expect(screen.getByTestId("result-reputation")).not.toHaveTextContent("章");
+  });
+
+  // #1002 PR-D (design §6.4): the ranks above 駆け出し come by the home's expansion; RESULT announces none of them (until PR-D
+  // these crossings announced 「職人（人気店）に昇格！」 and 「匠（伝説の店）に昇格！」).
+  it.each([
+    { gained: 8, before: 105, after: 113, chapterBefore: 2, chapterAfter: 3, nextFloor: 210 },
+    { gained: 8, before: 335, after: 343, chapterBefore: 4, chapterAfter: 5, nextFloor: null },
+  ])("a crossing above 駆け出し is no promotion on RESULT (%#)", (gain) => {
+    result({ reputationGain: gain, onNextOrder: vi.fn() });
+    expect(screen.queryByTestId("result-rank-up")).toBeNull();
+    expect(screen.queryByText(/に昇格/)).toBeNull();
   });
 
   // P10 (Owner): the distance to the next title is HOME's information card only; the result never shows it.

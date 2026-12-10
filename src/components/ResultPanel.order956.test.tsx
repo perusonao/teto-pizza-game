@@ -7,7 +7,6 @@ import { buildMaterialUnlockNotice } from "../state/materialEntitlement";
 import type { ScoreBreakdown } from "../logic/scoring";
 import type { PitzCredit } from "../logic/pitzReward";
 import type { CutEvaluation } from "../logic/cut/types";
-import type { StageOpeningView } from "../logic/progression/shopStageView";
 
 /**
  * Issue #956 PR-4: the order (注文) / practice result, aligned with the menu-development screens of PR-1..3 (shop model, the
@@ -30,14 +29,10 @@ const CUT: CutEvaluation = {
   uniformity: 1,
   cutScore: 100,
 };
-const PROMOTION = { gained: 5, before: 38, after: 43, chapterBefore: 1, chapterAfter: 2, nextFloor: 110 };
-const OPENING: StageOpeningView = {
-  newRecipeCount: 11,
-  waitingRecipeCount: 0,
-  waitingArrivalReputations: [],
-  materialNamesJa: ["アンチョビ", "ツナ"],
-  enteredRecipeNamesJa: [],
-};
+// #1002 PR-D (design §6.4, R-8): the reputation alone promotes only to 駆け出し (15); every higher rank comes by the home's
+// expansion, whose modal lists what the stage opened. The promotion case here is therefore the 駆け出し crossing.
+const PROMOTION = { gained: 5, before: 12, after: 17, chapterBefore: 1, chapterAfter: 1, nextFloor: 40 };
+const CROSSING_ICHININMAE = { gained: 5, before: 38, after: 43, chapterBefore: 1, chapterAfter: 2, nextFloor: 110 };
 
 function order(overrides: Partial<Parameters<typeof ResultPanel>[0]> = {}) {
   const callbacks = { onNextOrder: vi.fn(), onRetrySameRecipe: vi.fn(), onBackToPizzaSelect: vi.fn() };
@@ -165,42 +160,19 @@ describe("O-2 (§7.1 case X): the practice buttons", () => {
 });
 
 describe("§3.5: a promotion on the order result is one event-slot line", () => {
-  it("one line with what opened; tapping it opens the modal's お店 section; focus returns to the line", async () => {
-    const onOpenShop = vi.fn();
-    order({
-      reputationGain: PROMOTION,
-      stageOpening: OPENING,
-      materialUnlockNotice: buildMaterialUnlockNotice(["anchovy", "tuna"]),
-      onOpenShop,
-    });
-    expect(screen.getByTestId("result-rank-up")).toHaveTextContent("一人前（小さな店）に昇格！ 新メニュー 11品・入荷 2品");
-    // The detail list is not on the main screen any more (it is in the modal, once).
+  it("the 駆け出し promotion is one line (it opens no stage, so nothing is listed and there is no お店へ)", () => {
+    order({ reputationGain: PROMOTION, onOpenShop: vi.fn() });
+    expect(screen.getByTestId("result-rank-up")).toHaveTextContent("駆け出し（屋台）に昇格！");
+    expect(screen.getByTestId("result-event-slot").tagName).toBe("P");
     expect(screen.queryByTestId("result-stage-opening")).toBeNull();
-    expect(screen.queryByText(/アンチョビ/)).toBeNull();
-    // The Shop shortcut stays beside the line.
-    fireEvent.click(within(screen.getByTestId("result-event-row")).getByRole("button", { name: /お店へ/ }));
-    expect(onOpenShop).toHaveBeenCalledTimes(1);
-
-    const slot = screen.getByTestId("result-event-slot");
-    expect(slot.tagName).toBe("BUTTON");
-    fireEvent.click(slot);
-    const dialog = screen.getByRole("dialog", { name: "点数の内訳" });
-    const shop = dialog.querySelector('[data-breakdown-section="shop"]') as HTMLElement;
-    expect(shop).toHaveTextContent("一人前（小さな店）に昇格");
-    expect(shop).toHaveTextContent("新しいメニューを開発できるようになった：11品");
-    expect(shop).toHaveTextContent("新しい材料が入荷：アンチョビ・ツナ");
-    expect(dialog.querySelector('[data-breakdown-section="total"]')).toBeNull();
-    fireEvent.click(within(dialog).getByRole("button", { name: "閉じる" }));
-    await Promise.resolve();
-    expect(slot).toHaveFocus();
+    expect(within(screen.getByTestId("result-event-row")).queryByRole("button", { name: /お店へ/ })).toBeNull();
   });
 
-  it("no お店へ beside the line when nothing arrived or there is no Shop to open", () => {
-    const { unmount } = order({ reputationGain: PROMOTION, stageOpening: { ...OPENING, materialNamesJa: [] }, onOpenShop: vi.fn() });
-    expect(within(screen.getByTestId("result-event-row")).queryByRole("button", { name: /お店へ/ })).toBeNull();
-    unmount();
-    order({ reputationGain: PROMOTION, stageOpening: OPENING, materialUnlockNotice: buildMaterialUnlockNotice(["anchovy"]) });
-    expect(within(screen.getByTestId("result-event-row")).queryByRole("button", { name: /お店へ/ })).toBeNull();
+  it("#1002 PR-D: a reputation crossing above 駆け出し announces no promotion (the material notice keeps the slot)", () => {
+    order({ reputationGain: CROSSING_ICHININMAE, materialUnlockNotice: buildMaterialUnlockNotice(["anchovy", "tuna"]) });
+    expect(screen.queryByTestId("result-rank-up")).toBeNull();
+    expect(screen.queryByText(/に昇格/)).toBeNull();
+    expect(screen.getByText(/アンチョビ/)).toBeInTheDocument();
   });
 
   it("no promotion: no event line", () => {
@@ -210,7 +182,7 @@ describe("§3.5: a promotion on the order result is one event-slot line", () => 
   });
 
   it("a practice round never shows a promotion (it earns no reputation)", () => {
-    order({ practice: true, pitzCredit: null, efficiencyCredit: null, reputationGain: PROMOTION, stageOpening: OPENING });
+    order({ practice: true, pitzCredit: null, efficiencyCredit: null, reputationGain: PROMOTION });
     expect(screen.queryByTestId("result-event-slot")).toBeNull();
   });
 });

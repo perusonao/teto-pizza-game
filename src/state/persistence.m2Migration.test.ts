@@ -44,9 +44,17 @@ describe("M2-2 migration: an existing save is seeded from its reputation", () =>
     [120, 4],
     [400, 6],
   ])("reputation %i -> rank %i (rank = seededRank, ledgers empty), written by the first save", (reputation, rank) => {
+    // #1002 PR-D (design §5.4): with the promotion active the first load is also the cutover, so the value carries its mark.
     const storage = storageWith(existingSave(reputation));
     const state = startAndSave(storage);
-    expect(state.shopGrowth).toEqual({ rank, seededRank: rank, expansionsPaid: {}, servedOrderRecipeIds: [], lunchRushBestServed: 0 });
+    expect(state.shopGrowth).toEqual({
+      rank,
+      seededRank: rank,
+      expansionsPaid: {},
+      servedOrderRecipeIds: [],
+      lunchRushBestServed: 0,
+      promotionCutover: 1,
+    });
     expect(stored(storage).shopGrowth).toEqual({
       v: 1,
       rank,
@@ -54,14 +62,25 @@ describe("M2-2 migration: an existing save is seeded from its reputation", () =>
       expansionsPaid: {},
       servedOrderRecipeIds: [],
       lunchRushBestServed: 0,
+      promotionCutover: 1,
     });
   });
 
-  it("a save at reputation 0 (or a brand new one) is the default: nothing is written", () => {
+  // #1002 PR-D (design §5.4 / §10.3 「新規セーブは印つき」): until PR-D a save at reputation 0 kept the default and nothing was
+  // written. With the promotion active the value carries the cutover mark, which is not the default, so the first save writes it
+  // (rank 1, nothing raised) -- a later rollback build with the guard then never raises this save.
+  it("a save at reputation 0 (or a brand new one) stays at rank 1 and is written with the cutover mark only", () => {
     for (const storage of [storageWith(existingSave(0)), memoryStorage()]) {
       const state = startAndSave(storage);
-      expect(state.shopGrowth).toEqual({ rank: 1, expansionsPaid: {}, servedOrderRecipeIds: [], lunchRushBestServed: 0 });
-      expect(storage.getItem(SAVE_STORAGE_KEY) === null || !("shopGrowth" in stored(storage))).toBe(true);
+      expect(state.shopGrowth).toEqual({ rank: 1, expansionsPaid: {}, servedOrderRecipeIds: [], lunchRushBestServed: 0, promotionCutover: 1 });
+      expect(stored(storage).shopGrowth).toEqual({
+        v: 1,
+        rank: 1,
+        expansionsPaid: {},
+        servedOrderRecipeIds: [],
+        lunchRushBestServed: 0,
+        promotionCutover: 1,
+      });
     }
   });
 
@@ -71,7 +90,10 @@ describe("M2-2 migration: an existing save is seeded from its reputation", () =>
     expect(state.shopGrowth?.lunchRushBestServed).toBe(0);
   });
 
-  it("until #1002's promotion is active, every later load raises the written rank to the reputation's (Owner 2026-12-07)", () => {
+  // #1002 PR-D (design §5.4, K5): until PR-D (Owner 2026-12-07) every later load raised the written rank to the reputation's
+  // (here 2 -> 4). With the promotion active the first load marked the value, so a later load keeps the saved rank: the rank above
+  // 駆け出し now comes only by the home's expansion, and it never goes down.
+  it("with #1002's promotion active, a later load keeps the marked rank (no raise to the reputation's)", () => {
     const storage = storageWith(existingSave(25));
     startAndSave(storage);
     expect(stored(storage).shopGrowth).toMatchObject({ rank: 2, seededRank: 2 });
@@ -87,8 +109,15 @@ describe("M2-2 migration: an existing save is seeded from its reputation", () =>
     );
     resetSaveSessionsForTests();
     const state = startAndSave(storage);
-    expect(state.shopGrowth).toEqual({ rank: 4, seededRank: 4, expansionsPaid: {}, servedOrderRecipeIds: ["margherita"], lunchRushBestServed: 7 });
-    expect(stored(storage).shopGrowth).toMatchObject({ rank: 4, seededRank: 4, servedOrderRecipeIds: ["margherita"], lunchRushBestServed: 7 });
+    expect(state.shopGrowth).toEqual({
+      rank: 2,
+      seededRank: 2,
+      expansionsPaid: {},
+      servedOrderRecipeIds: ["margherita"],
+      lunchRushBestServed: 7,
+      promotionCutover: 1,
+    });
+    expect(stored(storage).shopGrowth).toMatchObject({ rank: 2, seededRank: 2, servedOrderRecipeIds: ["margherita"], lunchRushBestServed: 7, promotionCutover: 1 });
   });
 
   it("the raise is idempotent: loading the up-to-date save again changes and writes nothing", () => {

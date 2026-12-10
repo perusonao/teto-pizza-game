@@ -106,21 +106,24 @@ test.describe("P4 / #959 HOME hero: the shop picture follows the stage without d
     });
   }
 
-  test("a round that crosses 40 returns to a HOME already showing the 小さな店", async ({ page }) => {
+  // #1002 PR-D (design §6.1 / §6.4): the rank above 駆け出し comes by the home's expansion, so a round crossing 40 keeps the 屋台.
+  // Until PR-D this case returned to a HOME already showing the 小さな店 after RESULT's 「一人前（小さな店）に昇格！」.
+  test("a round that crosses 40 keeps the 屋台: RESULT says the reputation reached 一人前's mark, HOME shows what is left", async ({ page }) => {
     test.setTimeout(120_000);
     await open(page, saveAt(39));
     await expect(page.getByTestId("home-hero-shop")).toHaveAttribute("data-shop-hero", "stall");
     await page.getByRole("button", { name: /注文を受ける/ }).click();
     await startBoardOrder(page);
     await cookMargherita(page);
-    // Issue #956 PR-4 (§3.5): the order result's promotion is the event-slot line.
-    await expect(page.getByTestId("result-rank-up")).toContainText("一人前（小さな店）に昇格！");
+    await expect(page.getByTestId("result-rank-up-line")).toContainText("評判が一人前の目安に届きました");
+    await expect(page.getByTestId("result-rank-up")).toHaveCount(0);
     await page.getByRole("button", { name: /次の注文へ/ }).click();
     await expect(page.getByTestId("order-board")).toBeVisible();
     await page.getByRole("button", { name: /ホーム/ }).first().click();
-    await expect(page.getByTestId("home-reputation")).toContainText("一人前（小さな店）");
-    await expect(page.getByTestId("home-rank-badge")).toContainText("一人前（小さな店）");
-    await expect(page.getByTestId("home-hero-shop")).toHaveAttribute("data-shop-hero", "small");
+    await expect(page.getByTestId("home-rank-badge")).toContainText("駆け出し（屋台）");
+    await expect(page.getByTestId("home-hero-shop")).toHaveAttribute("data-shop-hero", "stall");
+    await expect(page.getByTestId("home-rank-up")).toHaveAttribute("data-target-rank", "3");
+    await expect(page.getByTestId("home-rank-up-rows")).toContainText("キーピザ");
     await expect(page.locator('img[alt="ミト"]')).toHaveCount(0);
     await expect(page.locator('img[alt="ブルー"]')).toHaveCount(0);
   });
@@ -130,7 +133,8 @@ test.describe("P4 / #959 HOME hero: the shop picture follows the stage without d
     const rankPanel = page.getByTestId("home-rank-panel");
     await expect(rankPanel).toBeVisible();
     await expect(rankPanel.getByTestId("home-rank-badge")).toContainText("見習い（屋台）");
-    await expect(rankPanel.getByTestId("home-rank-next")).toContainText("次のランクまで あと 15（駆け出し）");
+    // #1002 PR-D (design §6.1): 駆け出し is automatic, so its line is the reputation countdown (until PR-D 「次のランクまで あと 15（駆け出し）」).
+    await expect(rankPanel.getByTestId("home-rank-next")).toContainText("駆け出しの評判まで あと 15");
     await expect(rankPanel.getByTestId("home-research-points")).toHaveText("🔬 研究 0");
 
     const metrics = await page.evaluate(() => {

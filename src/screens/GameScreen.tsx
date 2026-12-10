@@ -1,3 +1,6 @@
+import { stageShopOf } from "../state/shopStage";
+import { rankUpStatusOf } from "../state/rankUpState";
+import { resultRankUpLine } from "../state/rankUpView";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type MutableRefObject, type ReactNode } from "react";
 import { isSquareDough2Complete } from "../logic/dough2/doughModel";
 import { Dough2Gauge } from "../components/dough2/Dough2Gauge";
@@ -45,7 +48,7 @@ import {
 import { getDinnerMission } from "../mission/dinner/dinnerMission";
 import { getReferencePizza } from "../data/referencePizza";
 import { getRecipe, type RecipeId } from "../data/recipes";
-import { stageMenuHeading, stageOpeningView } from "../logic/progression/shopStageView";
+import { stageMenuHeading } from "../logic/progression/shopStageView";
 import { ReferencePreview } from "../components/ReferencePreview";
 import { PlayerReferencePreview } from "../components/PlayerReferencePreview";
 import { ReferenceThumbnail } from "../components/ReferenceThumbnail";
@@ -492,7 +495,7 @@ export function GameScreen({
       freeCook: state.freeCook,
       recipe: state.recipe,
       dex: state.dex,
-      shop: state.shop,
+      shop: stageShopOf(state),
     });
   // Dough Kind P2 (#577): the dough-kind chips -- the dough technique's own affordance, independent of the ○/□ switch above.
   const showDoughSwitch =
@@ -505,7 +508,7 @@ export function GameScreen({
       freeCook: state.freeCook,
       recipe: state.recipe,
       dex: state.dex,
-      shop: state.shop,
+      shop: stageShopOf(state),
     });
   const squareDoughStart = useMemo(
     () => state.pizza.squareDough ?? (squareDoughLumpyStart ? createLumpySquareDough() : createInitialSquareDough()),
@@ -1541,12 +1544,17 @@ export function GameScreen({
               : null
           }
           menuEntries={state.lastMenuEntries}
-          stageOpening={stageOpeningView(
-            state.lastReputationGain,
-            state.dex,
-            state.lastMaterialUnlockNotice?.ingredientIds ?? [],
-            state.lastMenuEntries?.recipeIds ?? [],
-          )}
+          // #1002 (design §6.4): the stage opening is HOME's promotion modal; RESULT shows the rank-up line.
+          rankUpLine={
+            state.lastReputationGain
+              ? resultRankUpLine(
+                  rankUpStatusOf(state),
+                  state.lastRankUpReady ?? null,
+                  state.lastReputationGain.before,
+                  state.lastReputationGain.after,
+                )
+              : null
+          }
           onNextOrder={onNextOrder}
           practice={isPracticeRound(state)}
           dexRegistration={dexRegistration}

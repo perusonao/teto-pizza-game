@@ -294,41 +294,30 @@ test.describe("Issue #956 PR-4: order result screen", () => {
     expect(m.actionButtonRows).toBe(2);
   });
 
-  test("promotion: one event-slot line opens the modal's お店 section; still 1 screen", async ({ page }, testInfo) => {
+  // #1002 PR-D (design §6.4, R-8): a reputation crossing 40 no longer promotes on RESULT; the event slot carries the rank-up line
+  // (「⭐ 評判が一人前の目安に届きました…」) and the promotion itself is at HOME. Until PR-D this case showed 「一人前（小さな店）に昇格！」
+  // with 「お店へ」 beside it and the modal's お店 section.
+  test("rank-up line: crossing 40 shows one event-slot line (no 昇格, no お店 section); still 1 screen", async ({ page }, testInfo) => {
     test.setTimeout(150_000);
     const vp = testInfo.project.name.replace("iphone-", "");
     await serveMargheritaOrder(page, shopSave({ reputation: 39, awaiting: ["tonno-e-cipolla"] }));
     await hold(page, 2000);
     const m = await measureServiceLayout(page);
-    console.log(`[promotion ${vp}]`, JSON.stringify(m));
-    await capture(page, `04-order-promotion-${vp}`);
+    console.log(`[rank-up line ${vp}]`, JSON.stringify(m));
+    await capture(page, `04-order-rank-up-line-${vp}`);
     if (!STRICT) return;
 
-    expectFits(m, `promotion ${vp}`);
-    await expectBreakdownPanel(page, m, `promotion ${vp}`);
+    expectFits(m, `rank-up line ${vp}`);
+    await expectBreakdownPanel(page, m, `rank-up line ${vp}`);
     await expectOrderScreenOnly(page);
-    const slot = page.getByTestId("result-event-slot");
-    await expect(slot).toBeVisible();
-    await expect(page.getByTestId("result-rank-up")).toContainText("一人前（小さな店）に昇格！");
-    const slotBox = await slot.boundingBox();
-    expect(slotBox!.height, "event slot <= 48px (2 lines)").toBeLessThanOrEqual(48);
-    // The promotion brought materials: the existing 「お店へ」 shortcut stays, on the same row as the event line.
-    const shop = page.getByTestId("result-event-row").getByRole("button", { name: /お店へ/ });
-    await expect(shop).toBeVisible();
-    const shopBox = await shop.boundingBox();
-    expect(Math.abs(shopBox!.y + shopBox!.height / 2 - (slotBox!.y + slotBox!.height / 2)), "same row").toBeLessThanOrEqual(2);
-    expect(shopBox!.height, "touch target").toBeGreaterThanOrEqual(38);
-    // The three detail lines moved to the modal (shown exactly once there, not on the main screen).
-    await expect(page.locator(".result-panel--service > .result-reputation--promotion")).toHaveCount(0);
-    await slot.click();
-    const dialog = page.getByRole("dialog", { name: "点数の内訳" });
-    await expect(dialog).toBeVisible();
-    await expect(dialog.locator('[data-breakdown-section="shop"]')).toBeVisible();
-    await expect(dialog.locator('[data-breakdown-section="total"]')).toHaveCount(0);
-    await hold(page, 1800);
-    await capture(page, `04-order-promotion-modal-${vp}`);
-    await dialog.getByRole("button", { name: "閉じる" }).click();
-    await expect(dialog).toHaveCount(0);
-    await expect(slot).toBeFocused();
+    const line = page.getByTestId("result-rank-up-line");
+    await expect(line).toBeVisible();
+    await expect(line).toHaveAttribute("data-rank-up-line", "REPUTATION_REACHED");
+    await expect(line).toContainText("評判が一人前の目安に届きました");
+    await expect(page.getByTestId("result-rank-up")).toHaveCount(0);
+    const lineBox = await line.boundingBox();
+    expect(lineBox!.height, "event slot <= 48px (2 lines)").toBeLessThanOrEqual(48);
+    await expect(page.getByTestId("result-event-row").getByRole("button", { name: /お店へ/ })).toHaveCount(0);
+    await expect(page.locator('[data-breakdown-section="shop"]')).toHaveCount(0);
   });
 });

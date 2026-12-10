@@ -46,17 +46,21 @@ export interface M2ReadReports {
   shopSetup: M2ItemReadReport;
 }
 
-let m2Reports: M2ReadReports | null = null;
+/** The startup report as the diagnostics keep it. #1002 §8.6: `shopGrowthPromotionCutover` is present (true) only when the read
+ *  `shopGrowth` carries the cutover mark (`promotionCutover`). */
+export type M2DiagnosticsReports = M2ReadReports & { shopGrowthPromotionCutover?: true };
+
+let m2Reports: M2DiagnosticsReports | null = null;
 
 /** Called by the startup read (persistence.ts). Replaces the previous report; listeners are told only when it changed. */
-export function noteM2ReadReports(reports: M2ReadReports): void {
+export function noteM2ReadReports(reports: M2DiagnosticsReports): void {
   if (m2Reports !== null && JSON.stringify(m2Reports) === JSON.stringify(reports)) return;
   m2Reports = reports;
   for (const listener of listeners) listener();
 }
 
 /** The last startup read's M2 report, or null before any. Replaced (never mutated), so it is safe as a store snapshot. */
-export function getM2ReadReports(): M2ReadReports | null {
+export function getM2ReadReports(): M2DiagnosticsReports | null {
   return m2Reports;
 }
 

@@ -212,36 +212,10 @@ describe("Issue #956 PR-2: researchPointGain row and promotion お店 section", 
     expect(withoutPitz.rows!.map((r) => r.key)).toEqual(["research-points"]);
   });
 
-  it("adds the お店 section when stageOpening has items and omits it when empty/null", () => {
-    const sections = buildResultBreakdownSections({
-      score: SCORE,
-      sauceScore: 38,
-      pitzCredit: PITZ,
-      promotedRankLabelJa: "一人前（小さな店）",
-      stageOpening: {
-        newRecipeCount: 8,
-        waitingRecipeCount: 4,
-        waitingArrivalReputations: [275],
-        materialNamesJa: ["アンチョビ", "ツナ"],
-        enteredRecipeNamesJa: ["ミートラヴァーズ"],
-      },
-      menuEntries: { bonusPitz: 50, reputation: 3 },
-    });
-    expect(sections.map((s) => s.id)).toEqual(["total", "shop", "reward"]);
-    const shop = sections.find((s) => s.id === "shop")!;
-    expect(shop.titleJa).toBe("お店");
-    expect(shop.headlineJa).toBe("一人前（小さな店）に昇格");
-    expect(shop.notesJa).toEqual([
-      "🍕 新しいメニューを開発できるようになった：8品／あと4品は材料の入荷待ち（評判275で入荷）",
-      "🧺 新しい材料が入荷：アンチョビ・ツナ",
-      "📋 お店が大きくなって、メニューに追加：ミートラヴァーズ（メニュー開発ボーナス +50 Pitz・評判 +3）",
-    ]);
-
-    const none = buildResultBreakdownSections({
-      score: SCORE,
-      sauceScore: null,
-      stageOpening: { newRecipeCount: 0, waitingRecipeCount: 0, waitingArrivalReputations: [], materialNamesJa: [], enteredRecipeNamesJa: [] },
-    });
-    expect(none.find((s) => s.id === "shop")).toBeUndefined();
+  // #1002 PR-D (design §6.4, R-8): the 「お店」 section (what a promotion's stage opened) is gone from RESULT; the home's promotion
+  // modal lists it (`StageOpeningList`, tested in components/shopModelUi.phase3b.test.tsx).
+  it("has no お店 section any more", () => {
+    const sections = buildResultBreakdownSections({ score: SCORE, sauceScore: 38, pitzCredit: PITZ });
+    expect(sections.map((s) => s.id)).toEqual(["total", "reward"]);
   });
 });

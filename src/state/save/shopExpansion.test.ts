@@ -94,10 +94,10 @@ describe("M-12: 駆け出し is saved as rank 2", () => {
     expect(recordKakedashi(at1, 400).rank).toBe(2);
   });
 
-  it("with the promotion active, the startup applies it to a stored rank 1 (and nothing more)", () => {
-    expect(startupShopGrowth(growth({ rank: 1 }), "read", 120, true)).toMatchObject({ rank: 2 });
-    expect(startupShopGrowth(growth({ rank: 1 }), "read", 120, true)).not.toHaveProperty("seededRank");
-    const at3 = growth({ rank: 3, expansionsPaid: { "3": 300 } });
+  it("with the promotion active, a marked save (#1002 §5.4) gets it at a stored rank 1 (and nothing more)", () => {
+    expect(startupShopGrowth(growth({ rank: 1, promotionCutover: 1 }), "read", 120, true)).toMatchObject({ rank: 2 });
+    expect(startupShopGrowth(growth({ rank: 1, promotionCutover: 1 }), "read", 120, true)).not.toHaveProperty("seededRank");
+    const at3 = growth({ rank: 3, expansionsPaid: { "3": 300 }, promotionCutover: 1 });
     expect(startupShopGrowth(at3, "read", 400, true)).toBe(at3);
   });
 });

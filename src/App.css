@@ -11989,3 +11989,161 @@ p.hint-sheet__step {
   width: 100%;
   min-height: 44px;
 }
+
+/* #1002 PR-C (docs/design/TETO_RANK-UP-CONDITIONS_1.0_DESIGN_2026-12-09.md §6.1 / §6.2 / §6.3): the rank-up card (promotion active
+   only). At most the bar + 3 rows (or the button); the hero shrinks to fit (#982). */
+.home-rank-up {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  color: #6b3d16;
+}
+
+.home-rank-up__bar-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12.5px;
+  font-weight: 800;
+  line-height: 1.25;
+}
+
+.home-rank-up__target {
+  flex: 0 0 auto;
+  white-space: nowrap;
+}
+
+.home-rank-up__track {
+  flex: 1 1 auto;
+  min-width: 40px;
+  height: 9px;
+  border-radius: 999px;
+  background: rgba(196, 150, 92, 0.25);
+  overflow: hidden;
+  box-shadow: inset 0 1px 2px rgba(107, 66, 38, 0.18);
+}
+
+.home-rank-up__fill {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #ff6c37 0%, #ff9d47 100%);
+}
+
+.home-rank-up__track--met .home-rank-up__fill {
+  background: linear-gradient(90deg, #45a352 0%, #6cc06f 100%);
+}
+
+.home-rank-up__rep {
+  flex: 0 0 auto;
+  white-space: nowrap;
+  font-weight: 900;
+}
+
+.home-rank-up__check {
+  color: #2f8a3c;
+}
+
+.home-rank-up__rows {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.home-rank-up__row {
+  display: flex;
+  align-items: baseline;
+  gap: 5px;
+  font-size: 12.5px;
+  font-weight: 700;
+  line-height: 1.3;
+}
+
+.home-rank-up__box {
+  flex: 0 0 auto;
+  color: #a7774a;
+}
+
+.home-rank-up__label {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.home-rank-up__count {
+  flex: 0 0 auto;
+  white-space: nowrap;
+  font-weight: 900;
+  color: #b8460b;
+}
+
+.home-rank-up__action {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 2px;
+}
+
+.home-rank-up__button.cta-button {
+  min-height: 40px;
+  padding: 6px 10px;
+  font-size: 14px;
+}
+
+.home-rank-up__short {
+  margin: 0;
+  text-align: center;
+  font-size: 12px;
+  font-weight: 800;
+  color: #8a5a2b;
+}
+
+.home-rank-up__newer {
+  font-size: 12.5px;
+  font-weight: 800;
+  color: #6b3d16;
+}
+
+.order-board__rank-up-text.order-board__rank-remaining-value {
+  font-size: 11.5px;
+  white-space: normal;
+  max-width: 168px;
+}
+
+/*
+ * Issue #1002 PR-D: the rank-up text ("一人前の評判まで あと 15") is longer than the old countdown, and at 360px wide the
+ * left text + track (min 48px) + "⭐ 駆け出し → 一人前" came to ~364px, so WebKit scrolled the board by 1px. In the rank-up bar
+ * the track may get narrower and the left side may shrink (its text wraps) instead of pushing the bar past the screen.
+ */
+.order-board__rank-bar[data-rank-up="true"] .order-board__rank-track {
+  min-width: 24px;
+}
+
+.order-board__rank-bar[data-rank-up="true"] .order-board__rank-left,
+.order-board__rank-bar[data-rank-up="true"] .order-board__rank-remaining {
+  flex-shrink: 1;
+  min-width: 0;
+}
+
+.shop-promotion__title {
+  font-size: 18px;
+}
+
+.shop-promotion .result-stage-opening {
+  margin: 8px 0 12px;
+  padding: 0;
+  list-style: none;
+  text-align: left;
+}
+
+.shop-promotion .result-stage-opening__item {
+  margin: 4px 0;
+  font-size: 13.5px;
+  line-height: 1.45;
+}
+
+.shop-promotion__ok.cta-button {
+  width: 100%;
+}

@@ -205,6 +205,17 @@ describe("M2-1: diagnostics and reset", () => {
     ]);
   });
 
+  it("#1002 §8.6: a shopGrowth with the cutover mark adds the promotion line; an unmarked one does not", () => {
+    loadSaveForSession(
+      memoryStorage({ [SAVE_STORAGE_KEY]: JSON.stringify(base({ shopGrowth: { ...serializeShopGrowthSave({ ...DEFAULT_SHOP_GROWTH_SAVE, rank: 3 }), promotionCutover: 1 } })) }),
+    );
+    expect(describeM2ReadReports(getM2ReadReports())).toEqual(["店の成長：読み込み済み", "昇格の仕組み：新（拡張で昇格）"]);
+    loadSaveForSession(
+      memoryStorage({ [SAVE_STORAGE_KEY]: JSON.stringify(base({ shopGrowth: serializeShopGrowthSave({ ...DEFAULT_SHOP_GROWTH_SAVE, rank: 3 }) })) }),
+    );
+    expect(describeM2ReadReports(getM2ReadReports())).toEqual(["店の成長：読み込み済み"]);
+  });
+
   it("a full reset removes the three items with the save", () => {
     const s = memoryStorage();
     persistProgress(snapshot({ regulars: REGULARS, shopGrowth: GROWTH, shopSetup: SETUP }), s);

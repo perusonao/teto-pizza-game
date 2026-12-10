@@ -12,14 +12,21 @@
  *   from the first menu / grants / Dex (./shopProgression.ts). Phase 5 PR-2a: bound to the production table with no fallback.
  *
  * Phase 1b (Issue #901) adds `ProgressionInputs.shop` (./shopProgress.ts).  the reducer passes it automatically (`{ ...state, dex }`), startup passes `save.shopProgress`.
+ *
+ * #1002 PR-B (docs/design/TETO_RANK-UP-CONDITIONS_1.0_DESIGN_2026-12-09.md §3.3 / §8.1, R-6): every input may also carry the saved
+ * `shopGrowth`. Once the promotion is active, the model reads the shop through `stageShopView` -- the stages follow the SAVED rank
+ * (the reputation clipped below the next rank's floor). While it is off, or without a `shopGrowth`, the view is the shop itself (N-5).
  */
 import { RECIPES, type Recipe, type RecipeId } from "../../data/recipes";
 import type { DexState } from "../../state/dex";
 import type { InventoryState } from "../../state/inventory";
+import { isShopPromotionActive } from "../../state/save/shopGrowthRecords";
+import type { ShopGrowthSaveState } from "../../state/save/shopGrowthSave";
 import type { ShopEntitlementResult } from "../../state/materialEntitlement";
 import { ladderTierChapter } from "../../state/recipeChapters";
 import { REPUTATION_TABLE, isReputationTableComplete, type CompleteReputationTable } from "./reputationTable";
 import { EMPTY_SHOP_PROGRESS, type ShopProgressState } from "./shopProgress";
+import { stageShopView } from "./stageReputation";
 import {
   activeShopCatalog,
   catalogChapterOf,
@@ -39,6 +46,8 @@ export interface ProgressionInputs {
   inventory: InventoryState;
   /** Phase 1b: the shop model's state (reputation, granted menu recipes, seed). */
   shop: ShopProgressState;
+  /** #1002: the saved rank the stages follow once the promotion is active (absent: the reputation, as before). */
+  shopGrowth?: ShopGrowthSaveState;
 }
 
 /**
@@ -48,12 +57,14 @@ export interface ProgressionInputs {
 export interface MaterialReachInputs {
   dex: DexState;
   shop?: ShopProgressState;
+  shopGrowth?: ShopGrowthSaveState;
 }
 
 /** What the menu is derived from (a `GameState` satisfies it). `shop` is optional like in `MaterialReachInputs`. */
 export interface MenuInputs {
   dex: DexState;
   shop?: ShopProgressState;
+  shopGrowth?: ShopGrowthSaveState;
 }
 
 export interface ProgressionModel {
@@ -81,10 +92,12 @@ export interface ProgressionModel {
 
 /** The shop model bound to a complete table and the active catalog (./shopProgression.ts). */
 export function shopProgressionFor(table: CompleteReputationTable): ProgressionModel {
-  const shopOf = (inputs: { shop?: ShopProgressState }) => inputs.shop ?? EMPTY_SHOP_PROGRESS;
+  // #1002: the stage view (the shop itself while the promotion is off).
+  const shopOf = (inputs: { shop?: ShopProgressState; shopGrowth?: ShopGrowthSaveState }) =>
+    stageShopView(inputs.shop ?? EMPTY_SHOP_PROGRESS, inputs.shopGrowth, isShopPromotionActive());
   let adopted: readonly Recipe[] | null = null;
   return {
-    resolveEntitlement: (inputs) => resolveShopModelEntitlement(inputs, table, activeShopCatalog()),
+    resolveEntitlement: (inputs) => resolveShopModelEntitlement({ ...inputs, shop: shopOf(inputs) }, table, activeShopCatalog()),
     chapterOf: (recipe) => catalogChapterOf(recipe.id, activeShopCatalog()) ?? ladderTierChapter(recipe),
     isChapterOpen: (chapter, inputs) => chapter <= chapterForReputation(shopOf(inputs).reputation, table.chapterFloors),
     // Phase 3b: the menu waits for each recipe's stage (Owner 2026-11-27).

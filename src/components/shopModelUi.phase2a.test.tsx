@@ -67,11 +67,17 @@ describe("ResultPanel under the shop model", () => {
     expect(screen.getByTestId("pitz-row-reputation")).toHaveTextContent("評判+3（20 → 23）");
   });
 
-  it("announces a rank reached (the chapter floor 40 is 一人前)", () => {
-    result({ reputationGain: { gained: 5, before: 38, after: 43, chapterBefore: 1, chapterAfter: 2, nextFloor: 110 } });
+  // #1002 PR-D (design §6.4): the reputation alone reaches 駆け出し at most; 一人前 (the chapter floor 40) comes by the home's
+  // expansion, so crossing 40 announces nothing here (until PR-D: 「一人前（小さな店）に昇格！」).
+  it("announces 駆け出し reached by the reputation; crossing 40 (一人前) is no promotion on RESULT", () => {
+    result({ reputationGain: { gained: 5, before: 12, after: 17, chapterBefore: 1, chapterAfter: 1, nextFloor: 40 } });
     expect(screen.getByTestId("result-reputation")).toHaveTextContent("評判 +5");
     // Issue #956 PR-4 (design §3.5): the promotion is the event slot's one line, worded as on the menu-development screens.
-    expect(screen.getByTestId("result-rank-up")).toHaveTextContent("一人前（小さな店）に昇格！");
+    expect(screen.getByTestId("result-rank-up")).toHaveTextContent("駆け出し（屋台）に昇格！");
+    cleanup();
+    result({ reputationGain: { gained: 5, before: 38, after: 43, chapterBefore: 1, chapterAfter: 2, nextFloor: 110 } });
+    expect(screen.getByTestId("result-reputation")).toHaveTextContent("評判 +5");
+    expect(screen.queryByTestId("result-rank-up")).toBeNull();
   });
 
   it("「次の注文へ」 is the primary CTA when wired; the retry stays, as secondary", () => {

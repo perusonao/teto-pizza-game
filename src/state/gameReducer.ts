@@ -1,6 +1,8 @@
 import type { RegularsSaveState } from "./save/regularsSave";
 import type { ShopGrowthSaveState } from "./save/shopGrowthSave";
-import { recordLunchRushServed, recordServedOrderRecipe } from "./save/shopGrowthRecords";
+import { isShopPromotionActive, recordLunchRushServed, recordServedOrderRecipe } from "./save/shopGrowthRecords";
+import { rankUpReadyAfter, type RankUpReadyNotice } from "./rankUpState";
+import { stageCapOf, stageShopOf } from "./shopStage";
 import { expandShopGrowth, recordKakedashi } from "./save/shopExpansion";
 import type { ShopSetupSaveState } from "./save/shopSetupSave";
 import type { WeeklyRewardsSaveState } from "./save/weeklyRewardsSave";
@@ -24,6 +26,7 @@ import {
   chapterForReputation,
   markAwaitingMenu,
   settleAwaitingMenu,
+  cappedReputationGain,
   type ReputationGain,
 } from "../logic/progression/shopProgression";
 import {
@@ -234,6 +237,20 @@ export interface MenuEntryNotice {
   bonusPitz: number;
   /** Reputation paid for them, already in `shop.reputation`. */
   reputation: number;
+}
+
+/** #1002 PR-B: what one expansion did (`GameState.lastShopExpansion`). Session-only. */
+export interface ShopExpansionNotice {
+  targetRank: number;
+  fee: number;
+  /** The stages before / after, as the stage readers see them (for `stageOpeningView`, the same list RESULT used to show). */
+  stageGain: ReputationGain;
+  /** Identified recipes that joined the menu now, with their bonus. */
+  enteredRecipeIds: readonly RecipeId[];
+  bonusPitz: number;
+  reputationGained: number;
+  /** Materials that arrived with the opened stages. */
+  newMaterialIds: readonly string[];
 }
 
 export interface GameState {
@@ -495,6 +512,13 @@ export interface GameState {
   /** B案 Phase 3b (shop model only): the identified recipes that joined the menu in this round because their stage opened, with
    *  the bonus they paid (Pitz +50 and reputation +3 each, once). `null` when none did and for every fresh round; never saved. */
   lastMenuEntries: MenuEntryNotice | null;
+  /** #1002 PR-B (design §6.3 / §8.1): what the last expansion did -- the promotion and the stages it opened (the identified recipes
+   *  that joined the menu with their bonus, the materials that arrived). HOME's promotion modal shows it once and dismisses it
+   *  (`DISMISS_SHOP_EXPANSION`). Session-only, never saved; absent / `null` when there is nothing to show. */
+  lastShopExpansion?: ShopExpansionNotice | null;
+  /** #1002 PR-B (design §5.1 / §6.4): set by the transition in which every condition of the next rank became met (RESULT's "you can
+   *  be promoted" line). Session-only, never saved; absent while the promotion is off (./rankUpState.ts). */
+  lastRankUpReady?: RankUpReadyNotice | null;
   /** B案 Phase 3c (shop model only): the research points this Free Cooking trial earned, once, when its result came out (RESULT
    *  shows "+N" and the balance). Also the per-round guard: while it is set, no further REGISTER_TO_DEX of this round pays again.
    *  `null` for every guided / practice / Lunch Rush / Dinner round and every fresh round; never saved (the
@@ -712,6 +736,8 @@ export type GameAction =
    *  wrote it in one verified save. Pays the fee from the table and promotes; idempotent on `targetRank` (a growth already at it
    *  or above, or with it in the ledger, is left as it is), and refused without enough Pitz, during Dinner or Lunch Rush. */
   | { type: "EXPAND_SHOP"; targetRank: number }
+  /** #1002: HOME's promotion modal closed. */
+  | { type: "DISMISS_SHOP_EXPANSION" }
   /** Issue #1080 P2: credits the weekly ranking rewards the server answered with (`runWeeklyRewardClaim`, ../weeklyRewardCommit.ts,
    *  dispatches it only after the save took it in one write). Pays only the weeks with no marker yet, so it is idempotent; during
    *  Dinner or Lunch Rush it does nothing. */
@@ -946,7 +972,7 @@ function nextOrderState(
 /** Recipe ids a guided round may start for right now (the menu ∩ cookable), in RECIPES order. B案 Phase 2a: the menu comes
  *  from the progression model (the shop menu -- the FREE service orders
  *  are the shop model's service orders). */
-function guidedRecipeIds(carry: Pick<ProgressionCarry, "dex" | "ownedIngredientIds" | "inventory" | "shop">): RecipeId[] {
+function guidedRecipeIds(carry: Pick<ProgressionCarry, "dex" | "ownedIngredientIds" | "inventory" | "shop" | "shopGrowth">): RecipeId[] {
   return activeProgressionModel()
     .menuRecipeIds(carry)
     .filter((id) => canStartGuidedRound(id, carry)) as RecipeId[];
@@ -956,7 +982,7 @@ function guidedRecipeIds(carry: Pick<ProgressionCarry, "dex" | "ownedIngredientI
 function orderBoardContextOf(
   inputs: Pick<
     GameState,
-    "dex" | "shop" | "ownedIngredientIds" | "unlockedForShopIngredientIds" | "inventory" | "pitzBalance"
+    "dex" | "shop" | "shopGrowth" | "ownedIngredientIds" | "unlockedForShopIngredientIds" | "inventory" | "pitzBalance"
   >,
   lastServedRecipeId: string | null,
 ): OrderBoardContext {
@@ -964,7 +990,8 @@ function orderBoardContextOf(
   return {
     menuRecipeIds: activeProgressionModel().menuRecipeIds(inputs),
     inputs,
-    playerStage: chapterForReputation(inputs.shop.reputation, table.chapterFloors),
+    // #1002 (R-6): the board's stage follows the saved rank once the promotion is active (the reputation itself while off).
+    playerStage: chapterForReputation(stageShopOf(inputs).reputation, table.chapterFloors),
     lastServedRecipeId,
   };
 }
@@ -2013,19 +2040,22 @@ function baseGameReducer(state: GameState, action: GameAction, registrationModel
       // Phase 3b: the identified recipe waits; then every waiting recipe whose stage is open (this round's reputation may just have
       // opened it) joins the menu and pays its bonus, exactly once (the paid ledger is written in the same step).
       const waitingShop = identifiedAwaiting?.firstTime ? markAwaitingMenu(raisedShop, identifiedAwaiting.recipeId) : raisedShop;
-      const settlement = reputationTable ? settleAwaitingMenu(waitingShop, reputationTable, activeShopCatalog()) : null;
+      // #1002 (R-6): the stages follow the saved rank once the promotion is active (no cap while it is off).
+      const stageCap = stageCapOf(state);
+      const settlement = reputationTable ? settleAwaitingMenu(waitingShop, reputationTable, activeShopCatalog(), stageCap) : null;
       const shop = settlement ? settlement.shop : waitingShop;
       const menuEntryBonusPitz = (settlement?.enteredRecipeIds.length ?? 0) * PITZ_FIRST_DISCOVERY_BONUS;
       const lastMenuEntries: MenuEntryNotice | null =
         settlement && settlement.enteredRecipeIds.length > 0
           ? { recipeIds: settlement.enteredRecipeIds, bonusPitz: menuEntryBonusPitz, reputation: settlement.reputationGained }
           : null;
-      const reputationGain: ReputationGain | null =
+      const uncappedGain: ReputationGain | null =
         reputation && settlement && reputationTable && settlement.reputationGained > 0
           ? addReputation(state.shop, shop.reputation - state.shop.reputation, reputationTable).gain
           : reputation
             ? reputation.gain
             : null;
+      const reputationGain = uncappedGain && reputationTable ? cappedReputationGain(uncappedGain, stageCap, reputationTable) : uncappedGain;
       const entitlement = progression.resolveEntitlement({ ...state, dex, shop });
       // FREE only: Lunch Rush keeps its existing, unchanged per-run reward
       // (calculateMissionReward via CLAIM_MISSION_REWARD/MISSION_NEXT_ORDER) -- this per-pizza
@@ -2085,6 +2115,7 @@ function baseGameReducer(state: GameState, action: GameAction, registrationModel
               {
                 dex,
                 shop,
+                ...(state.shopGrowth ? { shopGrowth: state.shopGrowth } : {}),
                 ownedIngredientIds: state.ownedIngredientIds,
                 unlockedForShopIngredientIds: entitlement.unlockedForShopIngredientIds,
                 inventory: state.inventory,
@@ -2423,7 +2454,43 @@ function baseGameReducer(state: GameState, action: GameAction, registrationModel
       if (!state.shopGrowth || state.dinner !== null || state.isMissionRound) return state;
       const expanded = expandShopGrowth(state.shopGrowth, action.targetRank);
       if (!expanded || state.pitzBalance < expanded.fee) return state;
-      return { ...state, pitzBalance: state.pitzBalance - expanded.fee, shopGrowth: expanded.growth };
+      // #1002 PR-B (design §6.3 / §8.1): the stages the new rank opens, in this same transition (so the same single write as the fee
+      // and the promotion): the identified recipes waiting for them join the menu and pay their bonus once (Pitz +50, reputation
+      // +3 each; the paid ledger makes a repeat a no-op), and the materials of the open stages arrive.
+      const table = completeReputationTable();
+      const capBefore = stageCapOf(state);
+      const capAfter = stageCapOf({ shopGrowth: expanded.growth });
+      const settlement = settleAwaitingMenu(state.shop, table, activeShopCatalog(), capAfter);
+      const bonusPitz = settlement.enteredRecipeIds.length * PITZ_FIRST_DISCOVERY_BONUS;
+      const promoted: GameState = { ...state, shop: settlement.shop, shopGrowth: expanded.growth };
+      const entitlement = activeProgressionModel().resolveEntitlement(promoted);
+      const stageBefore = Math.min(state.shop.reputation, capBefore);
+      const stageAfter = Math.min(settlement.shop.reputation, capAfter);
+      return {
+        ...promoted,
+        pitzBalance: state.pitzBalance - expanded.fee + bonusPitz,
+        unlockedForShopIngredientIds: entitlement.unlockedForShopIngredientIds,
+        lastShopExpansion: {
+          targetRank: action.targetRank,
+          fee: expanded.fee,
+          stageGain: {
+            gained: settlement.reputationGained,
+            before: stageBefore,
+            after: stageAfter,
+            chapterBefore: chapterForReputation(stageBefore, table.chapterFloors),
+            chapterAfter: chapterForReputation(stageAfter, table.chapterFloors),
+            nextFloor: null,
+          },
+          enteredRecipeIds: settlement.enteredRecipeIds,
+          bonusPitz,
+          reputationGained: settlement.reputationGained,
+          newMaterialIds: entitlement.newlyUnlockedMaterialIds,
+        },
+      };
+    }
+
+    case "DISMISS_SHOP_EXPANSION": {
+      return state.lastShopExpansion ? { ...state, lastShopExpansion: null } : state;
     }
 
     // Cooking Time CT1 minimal pause boundary (see the GameAction doc comment above): a no-op
@@ -2993,7 +3060,15 @@ function withKakedashi(state: GameState): GameState {
 }
 
 export function gameReducer(state: GameState, action: GameAction): GameState {
-  return withKakedashi(reduceGame(state, action));
+  return withRankUpReady(state, withKakedashi(reduceGame(state, action)));
+}
+
+/** #1002 PR-B: `lastRankUpReady` (./rankUpState.ts). Nothing while the promotion is off (N-5), or when the state did not change. */
+function withRankUpReady(before: GameState, after: GameState): GameState {
+  if (after === before || !isShopPromotionActive()) return after;
+  const ready = rankUpReadyAfter(before, after);
+  if (ready === (after.lastRankUpReady ?? null)) return after;
+  return { ...after, lastRankUpReady: ready };
 }
 
 function reduceGame(state: GameState, action: GameAction): GameState {

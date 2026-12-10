@@ -32,6 +32,17 @@ if ((import.meta.env.DEV || import.meta.env.VITE_PREVIEW_MODE) && !devStateReque
     // A failing entry must never stop the game from starting.
   }
 }
+// #1002 R-10: `?promotion=on` / `?promotionPreset=<id>` -- the rank-up promotion for this page load (DEV / Preview only, same static
+// gate, so a production build drops ./preview/promotionPreview.ts). A preset replaces the Preview save (Preview build only).
+if ((import.meta.env.DEV || import.meta.env.VITE_PREVIEW_MODE) && !devStateRequested && !postLayerBenchRequested) {
+  try {
+    const { activatePromotionPreview } = await import('./preview/promotionPreview')
+    const navigation = performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming | undefined
+    activatePromotionPreview(window.location.search, window.localStorage, Boolean(import.meta.env.VITE_PREVIEW_MODE), navigation?.type)
+  } catch {
+    // A failing switch must never stop the game from starting.
+  }
+}
 if (import.meta.env.VITE_PREVIEW_MODE && !devStateRequested && !postLayerBenchRequested) {
   try {
     applyPreviewHvSeed(window.location.search, window.localStorage)

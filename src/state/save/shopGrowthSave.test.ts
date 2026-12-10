@@ -93,3 +93,38 @@ describe("shopGrowth: write", () => {
     expect(out).toMatchObject({ keep: 1, rank: 6, expansionsPaid: { "4": 700 } });
   });
 });
+
+describe("shopGrowth: #1002 promotionCutover (design §5.2)", () => {
+  const marked: ShopGrowthSaveState = { ...SAMPLE, promotionCutover: 1 };
+
+  it("round-trips; a broken value reads as absent and counts as one dropped entry", () => {
+    expect(readShopGrowthSave(serializeShopGrowthSave(marked)).state).toEqual(marked);
+    for (const bad of [0, -1, 1.5, "1", null, true]) {
+      const read = readShopGrowthSave({ ...serializeShopGrowthSave(SAMPLE), promotionCutover: bad });
+      expect(read.state).not.toHaveProperty("promotionCutover");
+      expect(read.report).toEqual({ status: "read", droppedEntries: 1 });
+    }
+  });
+
+  it("an unmarked state serializes exactly as before (no key)", () => {
+    expect(serializeShopGrowthSave(SAMPLE)).not.toHaveProperty("promotionCutover");
+  });
+
+  it("merge is max and keeps the mark from either side", () => {
+    expect(mergeShopGrowthSave(SAMPLE, marked).promotionCutover).toBe(1);
+    expect(mergeShopGrowthSave(marked, SAMPLE).promotionCutover).toBe(1);
+    expect(mergeShopGrowthSave({ ...SAMPLE, promotionCutover: 2 }, marked).promotionCutover).toBe(2);
+    expect(mergeShopGrowthSave(SAMPLE, SAMPLE)).not.toHaveProperty("promotionCutover");
+    expect(sameShopGrowthSave(SAMPLE, marked)).toBe(false);
+  });
+
+  it("a marked state is never the default: rank 1 with the mark is written", () => {
+    const rank1Marked: ShopGrowthSaveState = { ...DEFAULT_SHOP_GROWTH_SAVE, promotionCutover: 1 };
+    expect(isDefaultShopGrowthSave(rank1Marked)).toBe(false);
+    expect(shopGrowthForWrite(rank1Marked, undefined)).toMatchObject({ v: 1, rank: 1, promotionCutover: 1 });
+  });
+
+  it("a write of an unmarked state over a marked stored value keeps the mark (the merge)", () => {
+    expect(shopGrowthForWrite(SAMPLE, serializeShopGrowthSave(marked))).toMatchObject({ promotionCutover: 1 });
+  });
+});

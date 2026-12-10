@@ -1,4 +1,4 @@
-import type { M2ReadReports, SaveAttemptRecord, SaveAttemptStep } from "./saveDiagnostics";
+import type { M2DiagnosticsReports, M2ReadReports, SaveAttemptRecord, SaveAttemptStep } from "./saveDiagnostics";
 
 const STEP: Record<SaveAttemptStep, string> = {
   bake: "焼成",
@@ -49,7 +49,7 @@ const M2_ITEM: Record<keyof M2ReadReports, string> = {
  * M2 §7.4: one line per M2 item that is in the save (an absent item, every save today, gives no line). Only the outcome and the
  * number of entries left out: never save text.
  */
-export function describeM2ReadReports(reports: M2ReadReports | null): string[] {
+export function describeM2ReadReports(reports: M2DiagnosticsReports | null): string[] {
   if (!reports) return [];
   const lines: string[] = [];
   for (const key of Object.keys(M2_ITEM) as (keyof M2ReadReports)[]) {
@@ -65,5 +65,7 @@ export function describeM2ReadReports(reports: M2ReadReports | null): string[] {
           : "読めない形式（無いものとして扱う）";
     lines.push(`${M2_ITEM[key]}：${result}`);
   }
+  // #1002 §8.6: only a save that has entered the promotion (the cutover mark) gets the line, so nothing changes before then (N-5).
+  if (reports.shopGrowthPromotionCutover) lines.push("昇格の仕組み：新（拡張で昇格）");
   return lines;
 }

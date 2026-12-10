@@ -204,8 +204,11 @@ test.describe("Issue #956 PR-2: NEW MENU (S1) result screen", () => {
     void testInfo;
   });
 
-  test("S1 with promotion event slot: 1-screen fit + tap opens modal with お店 section", async ({ page }) => {
-    await openShopHome(page, 38);
+  // #1002 PR-D (design §6.4): RESULT announces only 駆け出し (reputation 15; it opens no stage), so the promotion event here is the
+  // 駆け出し line from 13 (+3 for the menu development). Until PR-D it was 「一人前（小さな店）に昇格！」 from 38, a button opening
+  // the modal's お店 section; that section moved to the home's promotion modal.
+  test("S1 with promotion event slot: 1-screen fit; the 駆け出し line opens nothing", async ({ page }) => {
+    await openShopHome(page, 13);
     await cookBismarckFreely(page);
     await page.waitForTimeout(200);
 
@@ -232,16 +235,9 @@ test.describe("Issue #956 PR-2: NEW MENU (S1) result screen", () => {
       expect(m.totalUsedHeight, `${vpTag} promotion total <= 762`).toBeLessThanOrEqual(762);
     }
 
-    // Event slot opens modal with 「お店」 section
     const eventSlot = page.getByTestId("result-event-slot");
-    await expect(eventSlot).toContainText("一人前（小さな店）に昇格！");
-    await eventSlot.click();
-    const dialog = page.getByRole("dialog", { name: "点数の内訳" });
-    await expect(dialog).toBeVisible();
-    await expect(dialog.locator('[data-breakdown-section="shop"]')).toBeVisible();
-    await capture(page, `s1-promotion-modal-${vpTag}`);
-    await hold(page, 1800);
-    await dialog.getByRole("button", { name: "閉じる" }).click();
-    await expect(dialog).toHaveCount(0);
+    await expect(eventSlot).toContainText("駆け出し（屋台）に昇格！");
+    expect(await eventSlot.evaluate((el) => el.tagName)).toBe("P");
+    await expect(page.locator('[data-breakdown-section="shop"]')).toHaveCount(0);
   });
 });
