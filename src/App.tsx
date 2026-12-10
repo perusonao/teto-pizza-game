@@ -2268,6 +2268,7 @@ function App() {
         <InventoryOverlay
           ownedIngredientIds={state.ownedIngredientIds}
           inventory={state.inventory}
+          starterStock={orderStarterStock}
           onClose={closeInventory}
         />
       )}

@@ -11,6 +11,7 @@ import {
 import { IngredientPieceVisual } from "./IngredientPieceVisual";
 import { remainingStock, type InventoryState } from "../state/inventory";
 import { ingredientCollectionCount } from "../state/materialEntitlement";
+import type { StarterStockMap } from "../state/starterPantry";
 import { IngredientGlyph } from "./IngredientGlyph";
 import { FamilyTag } from "./FamilyTag";
 import { isBackdropTap, useModalEscape } from "./modalDismiss";
@@ -40,10 +41,12 @@ import { ShelfTabs } from "./ShelfTabs";
 interface InventoryOverlayProps {
   ownedIngredientIds: readonly string[];
   inventory: InventoryState;
+  /** P1-b: finite starter stock when `shopScaleEnabled` is ON; omitted (= `undefined`) when OFF so starters stay `∞`. */
+  starterStock?: StarterStockMap;
   onClose: () => void;
 }
 
-export function InventoryOverlay({ ownedIngredientIds, inventory, onClose }: InventoryOverlayProps) {
+export function InventoryOverlay({ ownedIngredientIds, inventory, starterStock, onClose }: InventoryOverlayProps) {
   useModalEscape(onClose);
   const [selection, setSelection] = useState<ShelfSelection>(SELECTION_ALL);
 
@@ -91,7 +94,7 @@ export function InventoryOverlay({ ownedIngredientIds, inventory, onClose }: Inv
             {visible.length > 0 && (
               <div className="inventory-grid">
                 {visible.map((ingredient) => {
-                  const stock = remainingStock(ingredient, inventory);
+                  const stock = remainingStock(ingredient, inventory, starterStock);
                   return (
                     <div key={ingredient.id} className="inventory-card">
                       {ingredient.category === "cheese" && !ingredient.iconVisual && !ingredient.pieceVisual ? (
