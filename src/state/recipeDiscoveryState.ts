@@ -4,6 +4,7 @@ import { activeProgressionModel } from "../logic/progression/progressionModel";
 import type { ShopProgressState } from "../logic/progression/shopProgress";
 import { isDiscovered, type DexState } from "./dex";
 import type { InventoryState } from "./inventory";
+import type { StarterStockMap } from "./starterPantry";
 
 /**
  * Progression 2.0 W1 Discovery 2.0 (W1-a1): the per-recipe discovery state, derived only from
@@ -82,13 +83,16 @@ export interface GuidedRoundInputs {
   inventory: InventoryState;
   /** B案 Phase 2a: the shop model's state (its menu reads it). A `GameState` carries it. */
   shop?: ShopProgressState;
+  /** P1-b: when provided, starters are checked as finite against this snapshot (GUIDED orders & Dinner when `SHOP_SCALE_ENABLED`). Omitted = unlimited. */
+  starterStock?: StarterStockMap;
 }
 
 /**
  * F-15: whether `recipe` can be cooked as a full guided round right now -- every required
  * ingredient owned (onboarding starters always are) and every finite one with enough stock for
  * the recipe's own minimum (scatter: `minCount` pieces; a sauce is one unit per pizza). Ownership
- * or a Shop unlock alone is not enough: stock 0 is not cookable. Starters stay unlimited.
+ * or a Shop unlock alone is not enough: stock 0 is not cookable. Starters stay unlimited unless
+ * `inputs.starterStock` is provided (P1-b).
  */
 export function isRecipeCookable(recipe: Recipe, inputs: Omit<GuidedRoundInputs, "dex">): boolean {
   return recipeStockShortage(recipe, inputs).length === 0;
@@ -116,9 +120,10 @@ export interface IngredientShortage {
  * that keeps `recipe` from being cooked right now, in `requiredIngredients` order (empty exactly
  * when the recipe is cookable). The need is the same minimum as `isRecipeCookable` (scatter:
  * `max(1, minCount)` pieces, i.e. Lunch Rush's "order" completion minimum; a sauce/spread: one
- * unit). Starters are never short. An unowned finite material has 0 usable and an unknown id is
- * short by one, so both keep the recipe uncookable exactly as before. Mode-agnostic and pure:
- * Lunch Rush's order screen reads it, and any other mode can reuse it without a UI dependency.
+ * unit). Starters are skipped unless `inputs.starterStock` is provided (P1-b). An unowned finite
+ * material has 0 usable and an unknown id is short by one, so both keep the recipe uncookable
+ * exactly as before. Mode-agnostic and pure: Lunch Rush's order screen reads it, and any other
+ * mode can reuse it without a UI dependency.
  */
 export function recipeStockShortage(
   recipe: Recipe,
@@ -132,7 +137,14 @@ export function recipeStockShortage(
       shortages.push({ ingredientId, need: 1, have: 0 });
       continue;
     }
-    if (!ingredient.unlockCondition) continue;
+    if (!ingredient.unlockCondition) {
+      if (inputs.starterStock === undefined) continue;
+      const need = finiteRequirementNeed(ingredient, minCount);
+      const rawHave = inputs.starterStock[ingredientId];
+      const have = typeof rawHave === "number" && Number.isFinite(rawHave) && rawHave > 0 ? Math.floor(rawHave) : 0;
+      if (have < need) shortages.push({ ingredientId, need, have });
+      continue;
+    }
     const need = finiteRequirementNeed(ingredient, minCount);
     const have = owned.has(ingredientId) ? stockOf(ingredientId, inputs.inventory) : 0;
     if (have < need) shortages.push({ ingredientId, need, have });

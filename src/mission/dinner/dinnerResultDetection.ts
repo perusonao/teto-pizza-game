@@ -19,6 +19,7 @@ import { consumePizzaInventory, type InventoryState } from "../../state/inventor
 import type { PizzaState } from "../../state/pizzaState";
 import type { SetIngredientShortage } from "../../state/recipeSetFeasibility";
 import { completionPolicyForRound } from "../../state/roundKind";
+import { consumeStarterStockMap, type StarterStockMap } from "../../state/starterPantry";
 import type { CutConfig } from "../../logic/cut/types";
 import type { DinnerMenuMembership } from "./dinnerMission";
 import {
@@ -180,6 +181,8 @@ export interface DinnerAttemptInput {
    * already reduced) consumes the pizza twice. Pinned against the real CONFIRM_BAKE in the tests.
    */
   preConsumptionInventory: InventoryState;
+  /** P1-b: starter stock before this pizza's consumption (only when `SHOP_SCALE_ENABLED`). Omitted = unlimited. */
+  preConsumptionStarterStock?: StarterStockMap;
   ownedIngredientIds: readonly string[];
   /** Read only for what may be shown (OD-R4). Never written. */
   dex: DexState;
@@ -332,13 +335,17 @@ export function dinnerAttemptRecord(
 function settleRun(
   run: DinnerRunState,
   attempt: DinnerAttempt,
-  stock: { ownedIngredientIds: readonly string[]; inventory: InventoryState },
+  stock: { ownedIngredientIds: readonly string[]; inventory: InventoryState; starterStock?: StarterStockMap },
   now: number,
 ): { run: DinnerRunState; remainingShortages: SetIngredientShortage[] } {
   const next = dinnerRunReducer(run, {
     type: "RESOLVE_ATTEMPT",
     attempt,
-    stock: { ownedIngredientIds: [...stock.ownedIngredientIds], inventory: stock.inventory },
+    stock: {
+      ownedIngredientIds: [...stock.ownedIngredientIds],
+      inventory: stock.inventory,
+      ...(stock.starterStock !== undefined ? { starterStock: stock.starterStock } : {}),
+    },
     now,
   });
   const remainingShortages = next.outcome?.kind === "FAILED" && next.outcome.reason === "INFEASIBLE" ? next.outcome.shortages : [];
@@ -384,14 +391,34 @@ export function resolveDinnerAttempt(input: DinnerAttemptInput): DinnerAttemptRe
   const completedTargetId = classification.category === "TARGET_PASS" ? classification.recipeId : null;
   // Every category consumed what the pizza used (CONFIRM_BAKE's one consumption authority).
   const postConsumptionInventory = consumePizzaInventory(pizza, input.preConsumptionInventory);
+  const postConsumptionStarterStock =
+    input.preConsumptionStarterStock !== undefined
+      ? consumeStarterStockMap(pizza, input.preConsumptionStarterStock)
+      : undefined;
+  const consumed =
+    input.preConsumptionStarterStock !== undefined && postConsumptionStarterStock !== undefined
+      ? {
+          ...consumedBetween(input.preConsumptionInventory, postConsumptionInventory),
+          ...consumedBetween(input.preConsumptionStarterStock, postConsumptionStarterStock),
+        }
+      : consumedBetween(input.preConsumptionInventory, postConsumptionInventory);
   const attempt = dinnerAttemptRecord(
     plan,
     classification,
-    consumedBetween(input.preConsumptionInventory, postConsumptionInventory),
+    consumed,
     input.dex,
     input.isOnMenu,
   );
-  const settled = settleRun(run, attempt, { ownedIngredientIds: input.ownedIngredientIds, inventory: postConsumptionInventory }, now);
+  const settled = settleRun(
+    run,
+    attempt,
+    {
+      ownedIngredientIds: input.ownedIngredientIds,
+      inventory: postConsumptionInventory,
+      ...(postConsumptionStarterStock !== undefined ? { starterStock: postConsumptionStarterStock } : {}),
+    },
+    now,
+  );
   return {
     status: "RESOLVED",
     plan,

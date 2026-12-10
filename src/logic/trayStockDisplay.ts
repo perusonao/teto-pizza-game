@@ -14,13 +14,15 @@
 import type { Ingredient } from "../data/ingredients";
 import { remainingStock, type InventoryState } from "../state/inventory";
 import type { PizzaState } from "../state/pizzaState";
+import type { StarterStockMap } from "../state/starterPantry";
 
 export function trayStockDisplay(
   ingredient: Ingredient,
   inventory: InventoryState,
   pizza: Pick<PizzaState, "toppings">,
+  starterStock?: StarterStockMap,
 ): number | "UNLIMITED" {
-  const stock = remainingStock(ingredient, inventory);
+  const stock = remainingStock(ingredient, inventory, starterStock);
   if (stock === "UNLIMITED" || ingredient.placement !== "scatter") return stock;
   // The same count `canPlaceIngredient` gates on (every piece of this ingredient on the pizza): the display reaches 0 exactly when the gate refuses.
   const placed = pizza.toppings.filter((piece) => piece.ingredientId === ingredient.id).length;

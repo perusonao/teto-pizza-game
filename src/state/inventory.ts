@@ -1,6 +1,7 @@
 import { getIngredient, type Ingredient } from "../data/ingredients";
 import { sanitizeStringArray, sanitizeToppings } from "../logic/scoringV2/boundary";
 import { isPostBakePiece, type PizzaState } from "./pizzaState";
+import type { StarterStockMap } from "./starterPantry";
 
 /**
  * Save v2 / Inventory E1: consumable stock, keyed by ingredient id. Deliberately separate
@@ -18,30 +19,38 @@ export const EMPTY_INVENTORY: InventoryState = {};
 
 /**
  * Whether at least one more unit of `ingredient` can still be used this round. A Starter
- * ingredient (no `unlockCondition`) is unconditionally, structurally unlimited -- it never
- * reads `inventory` at all. A finite ingredient's remaining stock is its persisted count
- * minus whatever has already been used so far this round (a quantity E2's caller, not this
- * function, is responsible for tracking).
+ * ingredient (no `unlockCondition`) is unlimited unless `starterStock` is provided (P1-b: finite
+ * starter stock in GUIDED / DINNER rounds when `SHOP_SCALE_ENABLED` is ON; omitted when OFF or in
+ * PRACTICE / FREE_COOK / LUNCH_RUSH). A finite ingredient's remaining stock is its persisted count
+ * minus whatever has already been used so far this round.
  */
 export function hasStock(
   ingredient: Ingredient,
   inventory: InventoryState,
   alreadyUsedThisRound: number,
+  starterStock?: StarterStockMap,
 ): boolean {
-  if (!ingredient.unlockCondition) return true;
-  return (inventory[ingredient.id] ?? 0) - alreadyUsedThisRound > 0;
+  const stock = remainingStock(ingredient, inventory, starterStock);
+  if (stock === "UNLIMITED") return true;
+  return stock - alreadyUsedThisRound > 0;
 }
 
 /**
- * The persisted stock for `ingredient`, or `"UNLIMITED"` for a Starter ingredient (which has
- * no finite count to report). Absent keys read as `0`, mirroring `ownedIngredientIds`'s own
- * "absent = not owned" convention.
+ * The persisted stock for `ingredient`, or `"UNLIMITED"` for a Starter ingredient when `starterStock`
+ * is not provided. Absent keys read as `0`, mirroring `ownedIngredientIds`'s own "absent = not owned"
+ * convention.
  */
 export function remainingStock(
   ingredient: Ingredient,
   inventory: InventoryState,
+  starterStock?: StarterStockMap,
 ): number | "UNLIMITED" {
-  return ingredient.unlockCondition ? (inventory[ingredient.id] ?? 0) : "UNLIMITED";
+  if (!ingredient.unlockCondition) {
+    if (starterStock === undefined) return "UNLIMITED";
+    const value = starterStock[ingredient.id];
+    return typeof value === "number" && Number.isFinite(value) && value > 0 ? Math.floor(value) : 0;
+  }
+  return inventory[ingredient.id] ?? 0;
 }
 
 /**
@@ -49,41 +58,22 @@ export function remainingStock(
  * "reservation/limit check" only, never a consumption. Answers "would placing one more of
  * `ingredient` right now, given what this exact `pizza` already carries, exceed its remaining
  * stock?" `CONFIRM_BAKE`'s `consumePizzaInventory` (below) remains the *only* place inventory
- * is actually decremented; this function never mutates or reads anything but the two inputs it
+ * is actually decremented; this function never mutates or reads anything but the inputs it
  * is given, and reads the same `hasStock` unlimited/finite distinction that function already
- * established in E1/E2 -- an unconditionally unlimited (Starter) ingredient is unaffected here
- * exactly as it is there.
- *
- * - **scatter**: `alreadyUsedThisRound` is the exact count of `PlacedTopping`s already on this
- *   pizza for `ingredient.id` -- the same "actual placed count, never `Recipe.minCount`" read
- *   EP2's `consumePizzaInventory` uses, so a gate computed here and a consumption computed at
- *   CONFIRM_BAKE can never disagree about how many pieces of a finite ingredient a given pizza
- *   is carrying. Recomputed fresh from `pizza.toppings` on every call (no separate counter to
- *   drift out of sync), so it stays correct as more pieces are placed one at a time.
- * - **spread/sauce**: `pizza.sauceIds` is always length <=1 and fully replaced by
- *   `APPLY_SAUCE`/`COMMIT_SAUCE_DISPENSE` (never incrementally appended). If `ingredient.id` is
- *   *already* the pizza's current sauce, continuing to dispense/re-apply it always passes --
- *   that single unit was already reserved by its first application, so this is never re-checked
- *   against `hasStock` a second time (unlike the scatter branch, there is no growing placed
- *   count to re-validate against). Only a *fresh* application (including switching away from a
- *   different sauce) is gated on `hasStock(ingredient, inventory, 0)` -- that is what actually
- *   needs a free unit.
- *
- * No shipped spread/sauce ingredient has `unlockCondition` today (only `onion`, scatter/topping)
- * -- this branch is exercised by unit tests via synthetic fixtures, not yet by any real
- * in-game item, exactly like `consumePizzaInventory`'s own EP2 test-data note.
+ * established in E1/E2.
  */
 export function canPlaceIngredient(
   ingredient: Ingredient,
   inventory: InventoryState,
   pizza: PizzaState,
+  starterStock?: StarterStockMap,
 ): boolean {
   if (ingredient.placement === "scatter") {
     const alreadyPlaced = pizza.toppings.filter((t) => t.ingredientId === ingredient.id).length;
-    return hasStock(ingredient, inventory, alreadyPlaced);
+    return hasStock(ingredient, inventory, alreadyPlaced, starterStock);
   }
   if (pizza.sauceIds.includes(ingredient.id)) return true;
-  return hasStock(ingredient, inventory, 0);
+  return hasStock(ingredient, inventory, 0, starterStock);
 }
 
 /**
@@ -166,10 +156,11 @@ export function canPlacePostBakeIngredient(
   ingredient: Ingredient,
   inventory: InventoryState,
   pizza: Pick<PizzaState, "toppings">,
+  starterStock?: StarterStockMap,
 ): boolean {
   if (ingredient.placement !== "scatter") return false;
   const alreadyPlaced = pizza.toppings.filter((t) => isPostBakePiece(t) && t.ingredientId === ingredient.id).length;
-  return hasStock(ingredient, inventory, alreadyPlaced);
+  return hasStock(ingredient, inventory, alreadyPlaced, starterStock);
 }
 
 /**
