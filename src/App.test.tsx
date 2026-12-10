@@ -437,6 +437,22 @@ describe("HOME/GAME separation (Issue #24)", () => {
     expect(screen.queryByRole("button", { name: /フリープレイ/ })).not.toBeInTheDocument();
   });
 
+  // Issue #1124: the HUD's first frame after スタート read the clock against a `missionNow` as old as the page (49:59 for a 180s run).
+  it("Lunch Rush: the HUD's first frame is the full duration even when the page has been open a long time", async () => {
+    seedLunchRushUnlockedOnly();
+    const user = userEvent.setup();
+    render(<App />);
+    await user.click(screen.getByRole("button", { name: /ランチラッシュ/ }));
+    const realNow = Date.now.bind(Date);
+    const spy = vi.spyOn(Date, "now").mockImplementation(() => realNow() + 47 * 60 * 1000);
+    try {
+      await user.click(screen.getByRole("button", { name: "スタート" }));
+      expect(document.querySelector(".mission-hud__timer")?.textContent).toContain("3:00");
+    } finally {
+      spy.mockRestore();
+    }
+  });
+
   // RESULT 2.0 Slice 1 regression: `handleConfirmBake`'s new auto-REGISTER_TO_DEX dispatch is
   // guarded on `!state.isMissionRound` -- this pins that a Lunch Rush round's own CONFIRM_BAKE
   // still lands on MissionServePanel (score + immediate 次の注文へ), never the FREE-only merged

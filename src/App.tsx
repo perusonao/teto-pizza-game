@@ -874,6 +874,9 @@ function App() {
       // Ignore restricted history contexts.
     }
     const now = Date.now();
+    // #1124 / #1115: `missionNow` only ticks while PLAYING, so it is as old as the page (or the last run) when a run starts; the HUD's
+    // first frame read `endsAt - staleNow` (e.g. 49:59 for a 180s run). Sync it to the start instant in the same batch as START.
+    setMissionNow(now);
     setMissionBestAtStartOfRun(loadMissionBest(LUNCH_RUSH_MISSION_ID));
     missionDispatch({ type: "START", now, config: resolveMissionConfig() });
     dispatch({ type: "MISSION_RESET_ORDER" });
