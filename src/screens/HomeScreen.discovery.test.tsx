@@ -12,7 +12,7 @@ afterEach(cleanup);
 /**
  * Phase 5 (Q11 V2, K8): shop HOME badges, the stage hero (no bubble), 2x2 CTA DOM order, and `newShopMaterialCount`.
  */
-function renderHome(p: { dexHasNew?: boolean; locked?: boolean }) {
+function renderHome(p: { dexHasNew?: boolean; locked?: boolean; withDinnerAndChangelog?: boolean }) {
   render(
     <HomeScreen
       {...FRESH_HOME_SHOP_PROPS}
@@ -26,6 +26,8 @@ function renderHome(p: { dexHasNew?: boolean; locked?: boolean }) {
       onOpenShop={vi.fn()}
       onOpenSettings={vi.fn()}
       dexHasNew={p.dexHasNew}
+      onOpenDinner={p.withDinnerAndChangelog ? vi.fn() : undefined}
+      onOpenChangelog={p.withDinnerAndChangelog ? vi.fn() : undefined}
     />,
   );
 }
@@ -47,13 +49,40 @@ describe("HOME badges and bubble (shop model)", () => {
 
   it("the 2x2 CTA DOM order is unchanged by the badges", () => {
     renderHome({ dexHasNew: true, locked: true });
-    const ctas = Array.from(document.querySelectorAll(".home-cta-row .cta-button")).map((b) => b.textContent);
-    expect(ctas).toEqual(["🧾 注文を受ける", "🎨 メニュー開発", "🛒 市場", "⏱️ ランチラッシュ"]);
+    const ctas = Array.from(document.querySelectorAll(".home-cta-row .cta-button"));
+    expect(ctas.map((b) => b.textContent?.trim())).toEqual(["注文を受ける", "メニュー開発", "市場", "ランチラッシュ"]);
+    // #1134: each CTA leads with its dedicated SVG icon (no emoji).
+    expect(ctas.map((b) => b.querySelector("[data-ui-icon]")?.getAttribute("data-ui-icon"))).toEqual([
+      "receipt",
+      "palette",
+      "cart",
+      "stopwatch",
+    ]);
   });
 
   it("newShopMaterialCount counts unlocked-but-not-bought finite materials only", () => {
     expect(newShopMaterialCount([...STARTER_INGREDIENT_IDS], ["egg", "bacon"])).toBe(2);
     expect(newShopMaterialCount([...STARTER_INGREDIENT_IDS, "egg"], ["egg", "bacon"])).toBe(1);
     expect(newShopMaterialCount([...STARTER_INGREDIENT_IDS], [...STARTER_INGREDIENT_IDS])).toBe(0);
+  });
+});
+
+describe("HOME dedicated icons (#1134 pilot)", () => {
+  it("none of the replaced emoji remain on HOME; every icon is decorative and the buttons keep text names", () => {
+    renderHome({ withDinnerAndChangelog: true });
+    const home = document.querySelector(".home-screen")!;
+    for (const emoji of ["🍕", "⭐", "🪙", "📋", "🚩", "🔬", "🧾", "🎨", "🛒", "⏱", "🌙", "🏠", "🔔", "🛍", "⚙"]) {
+      expect(home.textContent, emoji).not.toContain(emoji);
+    }
+    const icons = Array.from(home.querySelectorAll("[data-ui-icon]"));
+    expect(icons.map((i) => i.getAttribute("data-ui-icon"))).toEqual([
+      "pizza", "star", "coin", "menu", "flag", "microscope", "receipt", "palette", "cart", "stopwatch", "moon", "home", "bell", "bag", "gear",
+    ]);
+    for (const icon of icons) expect(icon).toHaveAttribute("aria-hidden", "true");
+    // The accessible names come from text, never from an icon glyph.
+    expect(screen.getByRole("button", { name: "注文を受ける" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "メニュー開発" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "ランチラッシュ" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /特別注文/ })).toBeInTheDocument();
   });
 });

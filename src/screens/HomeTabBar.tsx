@@ -1,3 +1,4 @@
+import { UiIcon } from "../components/UiIcon";
 import type { HomeTab } from "../state/appNavigation";
 
 /**
@@ -29,7 +30,7 @@ export function HomeTabBar({
         onClick={onHome}
       >
         <span className="home-tab-bar__icon" aria-hidden="true">
-          {"\u{1F3E0}"}
+          <UiIcon name="home" size="button" />
         </span>
         <span className="home-tab-bar__label">ホーム</span>
       </button>
@@ -42,7 +43,7 @@ export function HomeTabBar({
           onClick={onOpenChangelog}
         >
           <span className="home-tab-bar__icon" aria-hidden="true">
-            {"\u{1F514}"}
+            <UiIcon name="bell" size="button" />
           </span>
           <span className="home-tab-bar__label" aria-hidden="true">
             通知
@@ -57,7 +58,7 @@ export function HomeTabBar({
         onClick={onOpenShop}
       >
         <span className="home-tab-bar__icon" aria-hidden="true">
-          {"\u{1F6CD}\u{FE0F}"}
+          <UiIcon name="bag" size="button" />
         </span>
         <span className="home-tab-bar__label" aria-hidden="true">
           市場
@@ -71,7 +72,7 @@ export function HomeTabBar({
         onClick={onOpenSettings}
       >
         <span className="home-tab-bar__icon" aria-hidden="true">
-          {"\u{2699}\u{FE0F}"}
+          <UiIcon name="gear" size="button" />
         </span>
         <span className="home-tab-bar__label" aria-hidden="true">
           設定
