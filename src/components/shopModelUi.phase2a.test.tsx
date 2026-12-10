@@ -171,7 +171,9 @@ describe("HomeScreen under the shop model", () => {
     expect(screen.getByTestId("home-sign")).toHaveClass("home-sign--cream");
     expect(screen.getByRole("heading", { level: 1, name: "てっちゃんのピザ屋さん" })).toBeInTheDocument();
     const card = screen.getByTestId("home-reputation");
-    expect(card).toHaveTextContent("⭐");
+    // #1134: the star is the dedicated SVG icon (decorative), not an emoji.
+    expect(card.querySelector("[data-ui-icon=star]")).not.toBeNull();
+    expect(card).not.toHaveTextContent("⭐");
     expect(card).toHaveTextContent("評判 12");
     expect(card).toHaveTextContent("次のランクまで あと 3（駆け出し）");
     expect(screen.getByTestId("home-rank-badge")).toHaveTextContent("見習い（屋台）");
@@ -184,8 +186,14 @@ describe("HomeScreen under the shop model", () => {
   it("P3/P5: the 2x2 actions are 注文を受ける / 市場 / ランチラッシュ in their colour slots, and 市場 opens the shop", () => {
     const { onOpenShop } = home({ onTakeOrder: vi.fn(), shopStatus: status(12) });
     const grid = screen.getByTestId("home-actions");
-    const labels = Array.from(grid.querySelectorAll(".cta-button")).map((b) => b.textContent);
-    expect(labels).toEqual(["\u{1F9FE} 注文を受ける", "\u{1F6D2} 市場", "\u{23F1}\u{FE0F} ランチラッシュ"]);
+    const buttons = Array.from(grid.querySelectorAll(".cta-button"));
+    expect(buttons.map((b) => b.textContent?.trim())).toEqual(["注文を受ける", "市場", "ランチラッシュ"]);
+    // #1134: each leads with its dedicated SVG icon (no emoji).
+    expect(buttons.map((b) => b.querySelector("[data-ui-icon]")?.getAttribute("data-ui-icon"))).toEqual([
+      "receipt",
+      "cart",
+      "stopwatch",
+    ]);
     expect(grid.querySelector(".home-action--order")).not.toBeNull();
     expect(grid.querySelector(".home-action--shop")).not.toBeNull();
     expect(grid.querySelector(".home-action--lunch")).not.toBeNull();

@@ -195,8 +195,9 @@ describe("HOME free-cook entry", () => {
     expect(onTakeOrder).not.toHaveBeenCalled();
     // PR #197 review: DOM (focus / reading) order equals the visual order. Phase 5 (Q11): the shop HOME's actions -- the order
     // entry first, then development, the market and Lunch Rush.
+    // #1134: the leading glyph is a dedicated SVG icon now (no text), so the label is the trimmed text.
     const ctaLabels = Array.from(document.querySelectorAll("button[class*='home-action--']")).map((b) =>
-      b.textContent?.replace(/^\S+\s*/, ""),
+      b.textContent?.trim(),
     );
     expect(ctaLabels).toEqual(["注文を受ける", "メニュー開発", "市場", "ランチラッシュ"]);
   });
