@@ -1,0 +1,241 @@
+import "@testing-library/jest-dom/vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { cleanup, render } from "@testing-library/react";
+import { ResultPanel } from "../components/ResultPanel";
+import { RECIPE_DISCOVERY_CATALOG } from "../data/discoveryCatalog";
+import { getIngredient } from "../data/ingredients";
+import { MENU_CATALOG } from "../data/menuCatalog";
+import { RECIPES, type Recipe } from "../data/recipes";
+import { resolveFreeCookPizza } from "../logic/discovery/freeCook";
+import { RESEARCH_TOPPING_CAP } from "../logic/discovery/researchResultRows";
+import { DEFAULT_IDENTITY_DIMENSIONS } from "../logic/discovery/signature";
+import { notebookView } from "../logic/discovery/trialNotebook";
+import { SAUSAGE_SEAR_WINDOW } from "../logic/sear/searWindow";
+import { researchResultView } from "./discoveryHint";
+import { executionAdviceJa } from "./executionAdvice";
+import { gameReducer, type GameAction, type GameState } from "./gameReducer";
+import { panShapeNoticeJa } from "./panShapeNotice";
+import type { PizzaState } from "./pizzaState";
+import { NEAR_MISS_FAR_GENERIC_COPY, resultNearMiss } from "./resultNearMiss";
+import { SEAR_UNSEARED_NOTICE_JA, searNoticeJa } from "./searNotice";
+import { shopResearchState } from "./testSupport/shopResearch";
+
+/**
+ * Issue #944 Phase 1a (docs/design/TETO_ISSUE-944_TRIAL-FEEDBACK-EXPANSION_DESIGN_2026-12-10.md §6): a CHARACTERIZATION of
+ * today's trial feedback when the ingredients are exactly the research target's but its way of cooking (an identity axis other
+ * than the ingredient set and the sauce) is not. It changes no behaviour: it records the wall the design calls H-1 / H-2, so a
+ * later phase (L1 / L2, pending Owner decisions F-1..F-10) shows up as a deliberate diff here, not as a silent change.
+ *
+ * Pinned, through the real reducer (shop model, the target is the only research entry, flag ON):
+ *  - the result is an ordinary ORIGINAL and the Completion Gate passes;
+ *  - every judged row is ○ (nothing ×, not over the topping cap) and exactly those ○ persist as `ing:` facts;
+ *  - no near/far line reaches the card (#346 S4: a valid research target renders none) and nothing says "the ingredients are
+ *    right" or names a way of cooking; the only cooking-method text is the existing player-only sear notice (salsiccia);
+ *  - the Trial Notebook records the same all-○ rows, and a retry is a duplicate of #1 with the same card (no escalation);
+ *  - research points are the stage-1 fallback, like any trial with no adopted exact match.
+ * Control: the same ingredients with the right way of cooking resolve to the recipe (so the way of cooking is the only gap).
+ * Data canaries: exactly these four adopted recipes carry a non-default way-of-cooking axis, and none has a same-ingredient twin.
+ */
+afterEach(cleanup);
+
+const act = (s: GameState, ...actions: GameAction[]) => actions.reduce(gameReducer, s);
+const isSauce = (id: string) => getIngredient(id)?.category === "sauce";
+const recipeOf = (id: string): Recipe => RECIPES.find((r) => r.id === id)!;
+const spot = (i: number) => ({ x: 30 + (i % 8) * 5, y: 40 + Math.floor(i / 8) * 8 });
+const midBake = (r: Recipe) => (r.bakeTarget.start + r.bakeTarget.end) / 2;
+
+/** The way-of-cooking axes of the design (§1.1): everything the matcher compares besides the ingredient set and the sauce. */
+const HOW_AXES = ["dough", "pan", "late", "prep"] as const;
+
+/** Adopted recipe -> its non-default way-of-cooking axes (design §1.1 table). */
+const HOW_AXIS_RECIPES: Readonly<Record<string, readonly (typeof HOW_AXES)[number][]>> = {
+  "ikura-salmon-pizza": ["late"],
+  "yuzu-shrimp-pizza": ["late"],
+  "grandma-pizza": ["pan"],
+  salsiccia: ["prep"],
+};
+
+/**
+ * The recipe's ingredients (every sauce, `minCount` pieces of the rest), every piece placed BEFORE the bake, on the round pan and
+ * nothing seared: the ingredients are right, the way of cooking is the default one.
+ */
+function rightIngredientsDefaultHow(r: Recipe, base: PizzaState): PizzaState {
+  const sauceIds = r.requiredIngredients.filter((q) => isSauce(q.ingredientId)).map((q) => q.ingredientId);
+  const pieces = r.requiredIngredients
+    .filter((q) => !isSauce(q.ingredientId))
+    .flatMap((q) => Array.from({ length: Math.max(1, q.minCount) }, () => q.ingredientId));
+  return { ...base, sauceIds, toppings: pieces.map((ingredientId, i) => ({ id: `t${i}`, ingredientId, ...spot(i) })) };
+}
+
+/** The same ingredients cooked the recipe's way: tray / late pieces in FINISH / the sear inside its window. */
+function rightIngredientsRightHow(r: Recipe, base: PizzaState): { pizza: PizzaState; searedLook?: Record<string, number> } {
+  const pizza = rightIngredientsDefaultHow(r, base);
+  const late = new Set(r.requiredIngredients.filter((q) => q.applicationPhase === "POST_BAKE").map((q) => q.ingredientId));
+  const seared = r.requiredIngredients.filter((q) => q.searTarget !== undefined).map((q) => q.ingredientId);
+  return {
+    pizza: {
+      ...pizza,
+      ...((r as { panShape?: string }).panShape === "square" ? { pan: "tray" as const } : {}),
+      toppings: pizza.toppings.map((t) => (late.has(t.ingredientId) ? { ...t, stage: "post" as const } : t)),
+    },
+    ...(seared.length > 0
+      ? { searedLook: Object.fromEntries(seared.map((id) => [id, (SAUSAGE_SEAR_WINDOW.min + SAUSAGE_SEAR_WINDOW.max) / 2])) }
+      : {}),
+  };
+}
+
+/** One menu-development trial with `id` as the research target, from START_FREE_COOK to the registered RESULT. */
+function trial(id: string, from?: GameState): GameState {
+  const r = recipeOf(id);
+  let s = from ? act(from, { type: "RETRY_SAME_RECIPE" }) : act(shopResearchState(id), { type: "START_FREE_COOK", researchTargetId: id });
+  const v = midBake(r);
+  s = { ...s, pizza: { ...rightIngredientsDefaultHow(r, s.pizza), bakeResult: v } };
+  s = act(s, { type: "START_BAKE" }, { type: "CONFIRM_BAKE", value: v });
+  for (let i = 0; i < 6 && s.phase !== "RESULT"; i += 1) s = act(s, { type: "CONFIRM_MAKING_STEP" });
+  return act(s, { type: "REGISTER_TO_DEX" });
+}
+
+/** The ResultPanel exactly as GameScreen wires it for a Free Cooking RESULT (the feedback-related props). */
+function card(state: GameState): HTMLElement {
+  cleanup();
+  const research = researchResultView(state);
+  const { container } = render(
+    <ResultPanel
+      completion={state.completion}
+      score={state.score}
+      bakeState={state.bakeState}
+      sauceScore={null}
+      headingJa="x"
+      recipeNameJa="ROUND-SENTINEL"
+      justDiscovered={false}
+      justGotNewBest={false}
+      pitzCredit={null}
+      freeCook
+      discovery={state.lastDiscovery}
+      usedIngredientIds={[]}
+      onRetrySameRecipe={vi.fn()}
+      onBackToPizzaSelect={vi.fn()}
+      onShowHint={vi.fn()}
+      nearMiss={resultNearMiss(state)}
+      researchLabelJa={research?.label ?? null}
+      researchRows={state.lastResearchRows}
+      executionAdviceJa={executionAdviceJa(state.pizza)}
+      panShapeNoticeJa={panShapeNoticeJa(state.pizza)}
+      searNoticeJa={searNoticeJa(state.pizza, state.searedLook)}
+      trialNoticeNumber={state.lastTrialAttempt?.kind === "DUPLICATE" ? state.lastTrialAttempt.number : null}
+    />,
+  );
+  return container;
+}
+
+const IDS = Object.keys(HOW_AXIS_RECIPES);
+const adopted = new Set(MENU_CATALOG.map((e) => e.recipeId as string));
+const targetOf = (id: string) => RECIPE_DISCOVERY_CATALOG.find((t) => t.recipeId === id)!;
+const sameJson = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
+
+describe("data canaries (design §1.1 / §3.2)", () => {
+  it("exactly four adopted recipes carry a non-default way-of-cooking axis, and these are their axes", () => {
+    const found: Record<string, string[]> = {};
+    for (const t of RECIPE_DISCOVERY_CATALOG) {
+      if (!adopted.has(t.recipeId)) continue;
+      const axes = HOW_AXES.filter((k) => !sameJson(t.identityDimensions[k], DEFAULT_IDENTITY_DIMENSIONS[k]));
+      if (axes.length > 0) found[t.recipeId] = [...axes];
+    }
+    // A new adopted recipe with a way of cooking (or a changed axis) fails here: update the design's §1.1 table and this pin together.
+    expect(found).toEqual(HOW_AXIS_RECIPES);
+  });
+
+  it("none of the four has a same-ingredient twin (same ingredient set and sauce, another way of cooking) in the whole catalog", () => {
+    const key = (t: (typeof RECIPE_DISCOVERY_CATALOG)[number]) => JSON.stringify([[...t.items].sort(), [...(t.sauceBase ?? [])].sort()]);
+    for (const id of IDS) {
+      const twins = RECIPE_DISCOVERY_CATALOG.filter((t) => t.recipeId !== id && key(t) === key(targetOf(id))).map((t) => t.recipeId);
+      expect(twins, id).toEqual([]);
+    }
+  });
+});
+
+describe.each(IDS)("%s: right ingredients, default way of cooking, as the research target (today's behaviour)", (id) => {
+  const r = recipeOf(id);
+
+  it("control: the same ingredients cooked the recipe's way are discovered (the way of cooking is the only gap)", () => {
+    const s = act(shopResearchState(id), { type: "START_FREE_COOK", researchTargetId: id });
+    const { pizza, searedLook } = rightIngredientsRightHow(r, s.pizza);
+    const resolved = resolveFreeCookPizza({ ...pizza, bakeResult: midBake(r) }, s.dex, undefined, searedLook);
+    expect(resolved.kind).toBe("MATCHED");
+    expect(resolved.kind === "MATCHED" && resolved.outcome).toMatchObject({ kind: "NEW_DISCOVERY", recipeId: id });
+  });
+
+  it("is an ordinary ORIGINAL that passes the Completion Gate", () => {
+    const done = trial(id);
+    expect(done.lastDiscovery).toEqual({ kind: "ORIGINAL", blockedTargetIds: [] });
+    expect(done.completion?.status).toBe("PASS");
+  });
+
+  it("every judged row is ○, nothing is ×, the topping cap is not hit, and exactly the ○ persist", () => {
+    const done = trial(id);
+    const result = done.lastResearchRows!;
+    const known = new Set(result.knownIngredientIds ?? []);
+    const expected = [...new Set(r.requiredIngredients.map((q) => q.ingredientId))].filter((x) => !known.has(x));
+    expect(result.toppingOverCap).toBe(false);
+    expect(result.rows.filter((row) => row.category === "topping").length).toBeLessThanOrEqual(RESEARCH_TOPPING_CAP);
+    expect(result.rows.map((row) => row.verdict)).toEqual(result.rows.map(() => "POSITIVE"));
+    expect(result.rows.map((row) => row.ingredientId).sort()).toEqual([...expected].sort());
+    expect([...(done.discoveryHintFacts[id] ?? [])].sort()).toEqual(expected.map((x) => `ing:${x}`).sort());
+  });
+
+  it("no near/far line reaches the card and nothing says the ingredients are right or names a way of cooking", () => {
+    const done = trial(id);
+    // The line is still derived (the neutral copy, from the outcome kind only) but a valid research target renders none (#346 S4).
+    expect(resultNearMiss(done)).toEqual({ kind: "NEUTRAL", textJa: NEAR_MISS_FAR_GENERIC_COPY });
+    const el = card(done);
+    expect(el.querySelector(".result-near-miss__text")).toBeNull();
+    expect(el.textContent).not.toContain(NEAR_MISS_FAR_GENERIC_COPY);
+    expect(el.textContent).not.toMatch(/そろって|合って|作り方|おしい|あと少し|仕上げ|焼いた後|天板/);
+  });
+
+  it("the only cooking-method text is the existing player-only notice (sear for salsiccia, nothing for the others)", () => {
+    const done = trial(id);
+    expect(executionAdviceJa(done.pizza)).toBeNull();
+    expect(panShapeNoticeJa(done.pizza)).toBeNull(); // cooked round: the tray notice speaks only when the tray was used
+    const sear = searNoticeJa(done.pizza, done.searedLook);
+    expect(sear).toBe(id === "salsiccia" ? SEAR_UNSEARED_NOTICE_JA : null);
+    const advice = [...card(done).querySelectorAll(".original-pizza__advice")].map((p) => p.textContent);
+    expect(advice).toEqual(sear === null ? [] : [sear]);
+  });
+
+  it("the Trial Notebook records the same all-○ rows", () => {
+    const first = trial(id);
+    const rows = notebookView(first.trialNotebook);
+    expect(rows).toHaveLength(1);
+    expect(rows[0].feedback?.kind).toBe("RESEARCH_ROWS");
+    expect(rows[0].feedback?.textJa.startsWith(first.lastResearchRows!.labelJa)).toBe(true);
+    expect(rows[0].feedback?.textJa).not.toContain("×");
+    expect(first.lastTrialAttempt).toEqual({ kind: "NEW", number: 1 });
+  });
+
+  it("a retry of the same combination is a duplicate of #1 and judges NOTHING (every ingredient is known now): the wall grows", () => {
+    const first = trial(id);
+    const second = trial(id, first);
+    expect(second.lastDiscovery).toEqual({ kind: "ORIGINAL", blockedTargetIds: [] });
+    expect(second.lastTrialAttempt).toEqual({ kind: "DUPLICATE", number: 1 });
+    // The ○ of the first try are known facts now, so no row is judged and nothing new persists.
+    expect(second.lastResearchRows!.rows).toEqual([]);
+    expect([...(second.lastResearchRows!.knownIngredientIds ?? [])].sort()).toEqual(
+      [...new Set(r.requiredIngredients.map((q) => q.ingredientId))].sort(),
+    );
+    expect(second.discoveryHintFacts[id]).toEqual(first.discoveryHintFacts[id]);
+    // The retry replaces the Notebook row's feedback with what this RESULT disclosed: no judgment, so no feedback.
+    const rows = notebookView(second.trialNotebook);
+    expect(rows).toHaveLength(1);
+    expect(rows[0].feedback).toBeNull();
+    // Still no line about the ingredients or the way of cooking; only the duplicate notice is added.
+    const el = card(second);
+    expect(el.querySelector(".result-near-miss__text")).toBeNull();
+    expect(el.querySelector(".original-pizza__trial-notice")).toHaveTextContent("試作#1");
+    expect(el.textContent).not.toMatch(/そろって|合って|作り方|おしい|あと少し|仕上げ|焼いた後|天板/);
+  });
+
+  it("earns the stage-1 fallback research points, like any trial with no adopted exact match", () => {
+    expect(trial(id).lastResearchPointGain).toMatchObject({ earned: 1, stage: 1 });
+  });
+});
