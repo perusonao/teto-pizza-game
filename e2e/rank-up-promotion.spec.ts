@@ -3,10 +3,11 @@ import { playFullMargheritaRound } from "./gestures";
 import { startBoardOrder } from "./support/orderBoard";
 
 /**
- * #1002 PR-C (docs/design/TETO_RANK-UP-CONDITIONS_1.0_DESIGN_2026-12-09.md §6, §10.3 E2E): the rank-up promotion through the real
- * UI, with the Preview / DEV switch (`?promotion=on`; production keeps it off until PR-D). HOME's card (bar + unmet rows) -> the
- * order board's wording -> one margherita order completes the conditions -> RESULT's one line -> HOME's button -> confirm ->
- * the promotion modal -> a reload keeps the saved rank, the Pitz and the opened stage.
+ * #1002 PR-C / PR-D (docs/design/TETO_RANK-UP-CONDITIONS_1.0_DESIGN_2026-12-09.md §6, §5.4, §10.3 E2E): the rank-up promotion
+ * through the real UI. HOME's card (bar + unmet rows) -> the order board's wording -> one margherita order completes the
+ * conditions -> RESULT's one line -> HOME's button -> confirm -> the promotion modal -> a reload keeps the saved rank, the Pitz
+ * and the opened stage. PR-D turned the promotion on in every build, so no page uses the Preview switch (`?promotion=on`) any
+ * more; the switchover cases load saves written before PR-D (§5.4: raised once to the reputation's rank, marked, never lowered).
  *
  * The save is the `shokunin-one-order` preset, written by the app's own preset code (the dev server serves the module), plus a
  * board holding margherita. `RANK_UP_HV=1` holds each state for the Human Verification video (1-3 s per state).
@@ -46,11 +47,11 @@ async function saved(page: Page): Promise<{ rank: number; pitz: number; reputati
   }, SAVE_KEY);
 }
 
-test.describe("#1002 rank-up promotion (Preview / DEV switch)", () => {
+test.describe("#1002 rank-up promotion", () => {
   test("職人: rows -> one order -> RESULT line -> expand -> modal -> reload keeps it", async ({ page }) => {
     test.setTimeout(180_000);
     await seedPreset(page, "shokunin-one-order");
-    await page.goto("./?promotion=on");
+    await page.goto("./");
     await page.waitForSelector('[data-testid="home-rank-up"]');
 
     // HOME (§6.1): the saved rank's badge, the bar toward 110, the unmet row only (the special order is cleared).
@@ -121,36 +122,63 @@ test.describe("#1002 rank-up promotion (Preview / DEV switch)", () => {
 
   test("Pitz short: the button is disabled and says how much is missing", async ({ page }) => {
     await seedPreset(page, "shokunin-ready-short");
-    await page.goto("./?promotion=on");
+    await page.goto("./");
     const button = page.getByTestId("home-rank-up-button");
     await expect(button).toBeDisabled();
     await expect(page.getByTestId("home-rank-up-short")).toHaveText("拡張費 800 Pitz（あと 300 Pitz）");
     await shot(page, "after-09-home-pitz-short");
   });
 
-  test("a save from before the switch is raised to its reputation's rank once, never lowered", async ({ page }) => {
+  // #1002 PR-D (design §5.4, K5): the switchover on a save written before PR-D. Until PR-D the last case here was the promotion off
+  // (production), showing HOME's 「次のランクまで」, the board's countdown and RESULT's 「職人（人気店）に昇格！」 -- the before state.
+  test("switchover: a save written before PR-D is raised once to its reputation's rank and marked; later loads never raise it", async ({ page }) => {
+    // The M2-2 save (shopGrowth seeded at 一人前, no mark) at reputation 120 (職人).
     await seedPreset(page, "pre-cutover");
-    await page.goto("./?promotion=on");
+    await page.goto("./");
     await expect(page.getByTestId("home-rank-badge")).toContainText("職人（人気店）");
-    expect((await saved(page)).rank).toBe(4);
+    await expect(page.getByTestId("home-rank-up")).toContainText("次は 達人（有名店）");
+    const cut = await page.evaluate((key) => JSON.parse(localStorage.getItem(key) ?? "{}").shopGrowth, SAVE_KEY);
+    expect(cut).toMatchObject({ rank: 4, seededRank: 4, promotionCutover: 1 });
+    await shot(page, "after-10-switchover-home");
+    await hold(page, 2500);
+
+    // The reputation then passes 達人's floor (an older build, or play): the marked save keeps 職人 -- 達人 comes by the expansion.
+    await page.evaluate((key) => {
+      const save = JSON.parse(localStorage.getItem(key) ?? "{}");
+      save.shopProgress.reputation = 215;
+      localStorage.setItem(key, JSON.stringify(save));
+    }, SAVE_KEY);
+    await page.reload();
+    await page.waitForSelector('[data-testid="home-rank-up"]');
+    await expect(page.getByTestId("home-rank-badge")).toContainText("職人（人気店）");
+    await expect(page.getByTestId("home-rank-up-reputation")).toContainText("215/210");
+    expect(await saved(page)).toMatchObject({ rank: 4, reputation: 215 });
+    await hold(page, 2500);
   });
 
-  test("off (production): HOME, the board and RESULT stay the reputation's (N-5)", async ({ page }) => {
-    test.setTimeout(180_000);
-    await seedPreset(page, "shokunin-one-order");
+  test("switchover: a save older than shopGrowth (reputation only) gets its reputation's rank and the mark", async ({ page }) => {
     await page.goto("./");
-    await expect(page.getByTestId("home-rank-next")).toContainText("次のランクまで");
-    await expect(page.getByTestId("home-rank-up")).toHaveCount(0);
-    await shot(page, "before-01-home");
-    await page.getByRole("button", { name: /注文を受ける/ }).click();
-    await expect(page.getByTestId("order-board-rank-bar")).toContainText("次のランクまで");
-    await expect(page.getByTestId("order-board-rank-up-text")).toHaveCount(0);
-    await shot(page, "before-02-board");
-    await startBoardOrder(page, "margherita");
-    await playFullMargheritaRound(page);
-    // The reputation crosses 職人's floor: promoted by the reputation, as today.
-    await expect(page.getByTestId("result-rank-up")).toContainText("職人（人気店）に昇格！");
-    await expect(page.getByTestId("result-rank-up-line")).toHaveCount(0);
-    await shot(page, "before-03-result-promoted");
+    await page.waitForSelector(".app-frame");
+    await page.evaluate((key) => {
+      localStorage.clear();
+      localStorage.setItem(
+        key,
+        JSON.stringify({
+          schemaVersion: 2,
+          dex: [{ recipeId: "margherita", discovered: true, bestScore: 60, bestStars: 1, timesMade: 1 }],
+          pitzBalance: 0,
+          ownedIngredientIds: ["tomato-sauce", "mozzarella", "basil"],
+          missionBest: {},
+          shopProgress: { reputation: 45, grantedMenuRecipeIds: [] },
+        }),
+      );
+    }, SAVE_KEY);
+    await page.goto("./");
+    await expect(page.getByTestId("home-rank-badge")).toContainText("一人前（小さな店）");
+    await expect(page.getByTestId("home-hero-shop")).toHaveAttribute("data-shop-hero", "small");
+    expect(await page.evaluate((key) => JSON.parse(localStorage.getItem(key) ?? "{}").shopGrowth, SAVE_KEY)).toMatchObject({
+      rank: 3,
+      promotionCutover: 1,
+    });
   });
 });
