@@ -691,6 +691,12 @@ instruction). Two things follow from that, one architectural (already handled) a
 
 ## 14. Scoring 2.0 integration
 
+> **2026-12-09 — superseded by Scoring 3.0 S2 (Issue #176 O-10).** CUT is no longer standalone and is not a bonus: it is a
+> **deduction inside `total`** (5/2/2/1 per signal, capped at −10), applied when CUT is confirmed
+> (`withCutDeductionV3`, `src/logic/scoringV3/adapter.ts`). Dex BEST, ★, and the order reward read the deducted total; Lunch
+> Rush stays on Scoring 2.0 (O-15). The analysis below is kept as the record of the Phase 1 decision. SSOT:
+> `docs/design/TETO_SCORING-3.0_DESIGN-DRAFT_2026-12-06.md` §4 and §11.
+
 The Cooking Steps SSOT has already designed the *general* mechanism any new step's score
 contribution should use (§10 of that document): core score (unchanged 52/16/12/20) + an additive,
 clamped-to-100 per-step bonus. That mechanism is available to CUT the moment it's wired on — but

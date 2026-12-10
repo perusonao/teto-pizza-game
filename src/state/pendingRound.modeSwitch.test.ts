@@ -8,6 +8,7 @@ import { PENDING_ROUND_VERSION } from "./pendingRound";
 import { SAVE_STORAGE_KEY, commitProgress, loadSave, persistProgress, readStoredJournal } from "./persistence";
 import { resetSaveSessionsForTests } from "./saveSession";
 import { progressionSnapshotOf } from "./roundCommit";
+import { createIdealDoughShape } from "../logic/doughShape";
 import { referencePizzaFor } from "./testSupport/confirmBakeMatrix";
 import { memoryStorage } from "./testSupport/memoryStorage";
 import { Tab, type StorageLike } from "./testSupport/r8Harness";
@@ -51,7 +52,7 @@ function rawSave(storage: StorageLike): string {
 function bakeMargherita(tab: Tab) {
   expect(tab.state.recipe.id).toBe("margherita");
   tab.apply({ type: "BEGIN_PREPARE" });
-  tab.setRound(gameReducer({ ...tab.state, pizza: referencePizzaFor("margherita") }, { type: "START_BAKE" }));
+  tab.setRound(gameReducer({ ...tab.state, pizza: { ...referencePizzaFor("margherita"), doughShape: createIdealDoughShape() } }, { type: "START_BAKE" }));
   expect(tab.bake().status).toBe("committed");
   expect(tab.state.phase).toBe("POST_BAKE");
 }

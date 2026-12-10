@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { toScoreBreakdownV3, withCutDeductionV3 } from "../logic/scoringV3";
 import { RECIPES } from "../data/recipes";
 import type { CookingProfile } from "../data/cookingProfiles";
 import { signatureOfPizza } from "../logic/discovery/signature";
@@ -163,7 +164,10 @@ describe("FINISH confirmation (FINAL)", () => {
     expect(atCut.inventory).toEqual(expected.inventory);
     const result = walkPostBakeToResult(atCut, T + 2);
     expect(result.phase).toBe("RESULT");
-    expect(result.score).toBe(atCut.score);
+    // Scoring 3.0 S2 (O-10): confirming CUT applies the CUT deduction to the FINAL result -- it re-combines the axes already
+    // measured (the same `axes` object) and never finalizes the round again.
+    expect(result.scoringV3Result!.axes).toBe(atCut.scoringV3Result!.axes);
+    expect(result.score).toEqual(toScoreBreakdownV3(withCutDeductionV3(atCut.scoringV3Result!, result.cutState.evaluation), result.bakeState));
     expect(result.scoringV2Result).toBe(atCut.scoringV2Result);
     expect(result.completion).toBe(atCut.completion);
     expect(result.inventory).toBe(atCut.inventory);

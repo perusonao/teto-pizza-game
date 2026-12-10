@@ -212,10 +212,11 @@ describe("Completion Gate Phase 1: FAILED semantics", () => {
 });
 
 describe("Completion Gate Phase 1: PASS regression (existing Scoring 2.0 / reward / Dex unaffected)", () => {
-  it("24. PASS -> state.score is still the real Scoring 2.0-derived ScoreBreakdown", () => {
+  it("24. PASS -> state.score is the real Scoring 3.0-derived ScoreBreakdown (Scoring 3.0 S2; 2.0 still computed)", () => {
     const passed = playToResultForRecipe("margherita", idealPizzaFor("margherita", 70));
     expect(passed.completion?.status).toBe("PASS");
-    expect(passed.score?.total).toBe(passed.scoringV2Result?.totalScore);
+    expect(passed.scoringV2Result?.available).toBe(true);
+    expect(passed.score?.total).toBe(passed.scoringV3Result?.totalScore);
     expect(passed.score?.stars).toBeGreaterThanOrEqual(1);
   });
 

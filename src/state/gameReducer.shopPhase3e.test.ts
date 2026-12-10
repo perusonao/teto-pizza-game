@@ -88,7 +88,9 @@ describe("Phase 3e shop Dinner", () => {
     const reference = referencePizza("funghi", "tomato-sauce");
     const pizza = {
       ...reference,
-      bakeResult: 68,
+      // Scoring 3.0 S2: special orders are rated by Scoring 3.0, whose complete, in-window pizza sits higher (count + bake +
+      // dough); a bake near the window's start (55 of funghi's 48-88) keeps the same ★2 / ★3 rows.
+      bakeResult: 55,
       sauceDeposits: reference.sauceDeposits.slice(0, Math.round(reference.sauceDeposits.length * fraction)),
       toppings: reference.toppings.map((piece) => ({ ...piece, x: 16, y: 17 })),
     };

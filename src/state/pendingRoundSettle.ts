@@ -55,6 +55,7 @@ export function settlePendingRound(base: GameState, round: PendingRound): Settle
     dinner: null,
     score: null,
     scoringV2Result: null,
+    scoringV3Result: null,
     completion: null,
     bakeValue: null,
     pendingRound: null,
@@ -95,6 +96,7 @@ export function settlePendingRound(base: GameState, round: PendingRound): Settle
       score: finalized.score,
       bakeState: finalized.bakeState,
       scoringV2Result: finalized.scoringV2Result,
+      scoringV3Result: finalized.scoringV3Result,
       completion: finalized.completion,
     };
   }

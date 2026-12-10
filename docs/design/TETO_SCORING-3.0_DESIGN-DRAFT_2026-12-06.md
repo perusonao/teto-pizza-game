@@ -503,3 +503,28 @@ Owner の前倒し希望（12-06 項目 4）と、Phase 5（legacy 撤去、PR-1
 **3.0 のレイアウト軸（表示される見本をそのまま写す）**：平均 0.615 → **0.886**、最低 0.40 → **0.66**（`veggie-supreme-pizza`）。下位：`veggie-supreme-pizza` 0.66, `tonno-e-cipolla` 0.68, `eggplant-tahini-pizza` 0.72, `porcini-pizza` 0.75, `pesto-burrata-pizza` 0.75, `pescatore` 0.78。手書き 14 品は据え置き（`tonno-e-cipolla` 0.68 が最低）。
 
 試作の測定（PR #1032 コメント 7453736626）との差：113/116 件が一致。`pescatore`・`supreme-pizza` は見本コピーのレイアウト 0.90 → 0.78、`veggie-supreme-pizza` は 0.88 → 0.66（構成 2+2+1+1+1+1 で、1 個ずつの材料が寄る）。いずれも 3.0 で ★5 のまま。S4 の実機調整で見る（Issue #176 の確認 Q6）。
+
+## 11. S2 実装結果（2026-12-09、配線）
+
+前提：Phase 5 PR-3（#1097）merge 済み。§10.4 所見1 (a)（お手本の生成配置の散らし）は別の Draft PR に分け、本 PR はその上に積む。**(a) の PR は本 PR と一緒に merge する（単独では出さない、§10.4）**。
+
+### 11.1 配線したもの
+
+| 箇所 | 中身 |
+|---|---|
+| `src/state/finalizeRound.ts` | `usesScoringV3(roundKind, recipe, pizza)`：ランチラッシュ以外（注文ボード＝GUIDED・練習＝PRACTICE・特別注文＝DINNER・メニュー開発の一致）で、四角い天板でない回を 3.0 で採点する。`state.score` は `toScoreBreakdownV3` で作る（`.total`・`.stars` を読む図鑑・報酬・結果画面はそのまま）。ランチラッシュと四角い天板は 2.0 のまま（O-15・O-6） |
+| `src/logic/scoringV3/adapter.ts`（新規） | `toScoreBreakdownV3`（3.0 → 旧 `ScoreBreakdown`、★は 2.0 と同じ焼きの上限をかける）、`withCutDeductionV3`（カット確定時に軸の点を測り直さずに減点だけ足して合成し直す） |
+| `src/state/gameReducer.ts` | `GameState.scoringV3Result`。CONFIRM_BAKE で計算、CUT 確定時に減点を反映して `score` を作り直す（O-10）。REGISTER_TO_DEX：メニュー開発は `registerUnratedToDex`、報酬は `menuDevelopmentServiceQuality()`（倍率 1.0・手際は 75〜89 帯、O-11 M-1）。特別注文はカット評価を `scoreDinnerPizza` に渡す |
+| `src/logic/completionGate.ts` | `UNEXPECTED_INGREDIENT`：レシピに無い種類のソース・具材は注文（GUIDED・PRACTICE）でゲート失敗（O-13）。文言「〇〇はこのレシピには使いません」。特別注文は従来どおり一致判定（identity）で外れる。メニュー開発は対象外 |
+| `src/state/dex.ts`・`persistence.ts`・`mastery.ts` | `DexEntry.unrated`（保存する）。未評価の項目は ★・BEST を持たない（仮の値 0 点・★1、熟練度の ★ に数えない）。最初の注文で付いた点が BEST になる。既存の BEST は残す（O-12） |
+| `src/state/discoveryRegistration.ts` | 別レシピの発見（メニュー開発の副産物）も未評価で登録 |
+| 図鑑・レシピ選択 | 未評価は「★ —（注文で評価）」の最小表示（本格的な表示は S3） |
+| `serviceQuality.ts` のコメント | Q9 の決着（カットは総合点の中の減点） |
+| ルールセット版 | `scoring-3.0` |
+
+### 11.2 範囲外（S3 以降）
+
+- 結果画面の 5 軸バー・「カット −N」行（#956 PR-5）。S2 の結果画面は 3.0 の総合点を出すが、内訳は旧 4 行（個数・並べ方・焼きは 3.0 の軸の値、ソースは 2.0 の部品）のまま。
+- メニュー開発の結果画面から点数を消すこと（S2 は報酬・図鑑の配線まで。画面には 3.0 の点がまだ出る）。
+- 四角い天板の生地軸（O-6）。
+- §10.4 所見2（不足の代償が軽い）は変えない（S4）。

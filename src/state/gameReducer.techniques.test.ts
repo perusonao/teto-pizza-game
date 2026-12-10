@@ -264,14 +264,28 @@ describe("T8 / T10: round kinds", () => {
     expect(next.lastTechniqueDiscovery ?? []).toEqual([]);
   });
 
-  it("T10: a guided FREE round that discovers another recipe records that recipe's technique (recipe path)", () => {
+  it("T10: Scoring 3.0 O-13 -- another recipe's pizza inside an order fails the gate, so nothing (recipe or technique) is recorded", () => {
     technique.context = context({ requiring: ["breakfast-pizza"], extra: [SYN_NO_SAUCE] });
     const pizza = idealPizzaFor("bismarck");
     const breakfastOnBismarck = {
       ...pizza,
       toppings: [...pizza.toppings, ...[0, 1, 2].map((i) => ({ id: `b${i}`, ingredientId: "bacon", x: 40 + i * 5, y: 62 }))],
     };
-    const after = register(guidedToResult("bismarck", breakfastOnBismarck, dexOf(["bismarck"])));
+    const result = guidedToResult("bismarck", breakfastOnBismarck, dexOf(["bismarck"]));
+    expect(result.completion).toMatchObject({ status: "FAILED", reason: "UNEXPECTED_INGREDIENT", ingredientId: "bacon" });
+    const after = register(result);
+    expect(after.lastDiscovery).toBeNull();
+    expect(after.discoveredTechniqueIds).toEqual([]);
+  });
+
+  it("T10: the same composition in menu development discovers breakfast-pizza and records its technique (recipe path)", () => {
+    technique.context = context({ requiring: ["breakfast-pizza"], extra: [SYN_NO_SAUCE] });
+    const pizza = idealPizzaFor("bismarck");
+    const breakfast = {
+      ...pizza,
+      toppings: [...pizza.toppings, ...[0, 1, 2].map((i) => ({ id: `b${i}`, ingredientId: "bacon", x: 40 + i * 5, y: 62 }))],
+    };
+    const after = register(freeCookToResult(breakfast, createInitialGameState(dexOf(["bismarck"]), OWNED, 0, {}, [])));
     expect(after.lastDiscovery).toMatchObject({ kind: "NEW_DISCOVERY", recipeId: "breakfast-pizza" });
     expect(after.discoveredTechniqueIds).toEqual(["no-sauce"]);
     expect(discoveryRevealOrder(after)).toEqual(["TECHNIQUE", "RECIPE"]);

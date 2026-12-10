@@ -16,7 +16,7 @@ import {
 } from "../data/cookingProfiles";
 import { buildMaterialUnlockNotice, type MaterialUnlockNotice } from "./materialEntitlement";
 import { activeProgressionModel, completeReputationTable, type ProgressionModel } from "../logic/progression/progressionModel";
-import { orderReputationGain, serviceQualityOf } from "../logic/progression/serviceQuality";
+import { menuDevelopmentServiceQuality, orderReputationGain, serviceQualityOf } from "../logic/progression/serviceQuality";
 import {
   activeShopCatalog,
   addReputation,
@@ -64,6 +64,7 @@ import {
 } from "../logic/completionGate";
 import { purchaseFirstPack, refillPack } from "../logic/materialShop";
 import { applyPitzCredit, PITZ_FIRST_DISCOVERY_BONUS, type PitzCredit } from "../logic/pitzReward";
+import { toScoreBreakdownV3, withCutDeductionV3, type ScoringV3Result } from "../logic/scoringV3";
 import { evaluateCookingEfficiency, type CookingEfficiencyCredit } from "../logic/efficiency";
 import {
   ensureOrderBoard,
@@ -76,7 +77,7 @@ import {
   type OrderBoardContext,
   type OrderCredit,
 } from "./orderBoard";
-import { discoveredRecipeIds, isDiscovered, registerScoreToDex, EMPTY_DEX, type DexState } from "./dex";
+import { discoveredRecipeIds, isDiscovered, registerScoreToDex, registerUnratedToDex, EMPTY_DEX, type DexState } from "./dex";
 import { RECIPE_DISCOVERY_CATALOG } from "../data/discoveryCatalog";
 import { evaluateDiscovery, type DiscoveryOutcome } from "../logic/discovery/matcher";
 import { signatureOfPizza } from "../logic/discovery/signature";
@@ -271,6 +272,10 @@ export interface GameState {
    *  null for every fresh round (`buildOrderState` below) so a stale previous round's result
    *  can never leak into a new one's PREPARE/BAKE phases. */
   scoringV2Result: ScoringV2Result | null;
+  /** Scoring 3.0 S2 (Issue #176): the Scoring 3.0 result `score` is derived from (CUT deduction included once CUT is confirmed),
+   *  or null when the round is scored by Scoring 2.0 (Lunch Rush, the square pan -- `usesScoringV3`, ./finalizeRound.ts). Same
+   *  lifecycle as `scoringV2Result`: set at CONFIRM_BAKE / FINISH, never persisted, reset for every fresh round. */
+  scoringV3Result: ScoringV3Result | null;
   /** Completion Gate Phase 1 (../logic/completionGate.ts): PASS/FAILED for the exact pizza
    *  `scoringV2Result` was just computed from, at the same CONFIRM_BAKE step. FAILED gates
    *  REGISTER_TO_DEX's own Dex/BEST/Starter-Grant/Pitz side effects (see that case below) --
@@ -886,6 +891,7 @@ function buildOrderState(
     score: null,
     bakeState: null,
     scoringV2Result: null,
+    scoringV3Result: null,
     completion: null,
     cookingTiming: null,
     bakeValue: null,
@@ -1599,6 +1605,7 @@ function baseGameReducer(state: GameState, action: GameAction, registrationModel
             score: finalized.score,
             bakeState: finalized.bakeState,
             scoringV2Result: finalized.scoringV2Result,
+            scoringV3Result: finalized.scoringV3Result,
             completion: finalized.completion,
             inventory: finalized.inventory,
             bakeValue: null,
@@ -1618,6 +1625,14 @@ function baseGameReducer(state: GameState, action: GameAction, registrationModel
         if (state.cutState.lines.length < required) return state;
       }
       const cutState = isConfirmingCut ? evaluateCutState(state.cutState, state.pizza.doughShape) : state.cutState;
+      // Scoring 3.0 O-10: the CUT deduction lands in the total (and so in ★, Pitz, reputation and the Dex) the moment CUT is
+      // confirmed -- the axes computed at CONFIRM_BAKE / FINISH are re-combined with it, nothing is re-measured.
+      const roundV3 = finalPatch.scoringV3Result !== undefined ? finalPatch.scoringV3Result : state.scoringV3Result;
+      const roundBakeState = finalPatch.bakeState !== undefined ? finalPatch.bakeState : state.bakeState;
+      if (isConfirmingCut && roundV3) {
+        const deducted = withCutDeductionV3(roundV3, cutState.evaluation);
+        finalPatch = { ...finalPatch, scoringV3Result: deducted, score: toScoreBreakdownV3(deducted, roundBakeState) };
+      }
       if (state.phase === "POST_BAKE" && currentIndex === steps.length - 1) {
         return {
           ...state,
@@ -1772,7 +1787,7 @@ function baseGameReducer(state: GameState, action: GameAction, registrationModel
       if (finalized.kind === "UNMATCHED_FREE_COOK") {
         return { ...state, ...unmatchedFreeCookPatch(state, finalized), phase: "RESULT" };
       }
-      const { recipe, pizza, score, bakeState, scoringV2Result, completion, inventory } = finalized;
+      const { recipe, pizza, score, bakeState, scoringV2Result, scoringV3Result, completion, inventory } = finalized;
       // Recipe Cooking Steps 1.0 Phase 1A (docs/design/TETO_RECIPE-COOKING-STEPS_1.0.md §8):
       // `postBake` is empty for every one of the 15 shipped recipes (`DEFAULT_COOKING_PROFILE`
       // has no post-BAKE steps), so `phase` below is always "RESULT" and `makingStep` is left
@@ -1810,6 +1825,7 @@ function baseGameReducer(state: GameState, action: GameAction, registrationModel
         score,
         bakeState,
         scoringV2Result,
+        scoringV3Result,
         completion,
         inventory,
         cookingTiming,
@@ -1911,9 +1927,12 @@ function baseGameReducer(state: GameState, action: GameAction, registrationModel
       // B案 Phase 2a: "already discovered" is "on the menu". The shop model's first menu
       // (margherita, Q2) is on the menu before the Dex has it, so its first served order registers it.
       const guidedIdOnly = !state.freeCook && !progression.isOnMenu(state.recipe.id, state);
+      // Scoring 3.0 O-12: ★ / BEST come only from a rated order; a menu-development round (no score) records the recipe unrated.
       const selectedRegistration = guidedIdOnly
         ? { dex: state.dex, wasNewDiscovery: false, isNewBest: false }
-        : registerScoreToDex(state.dex, state.recipe.id, state.score);
+        : state.freeCook
+          ? registerUnratedToDex(state.dex, state.recipe.id)
+          : registerScoreToDex(state.dex, state.recipe.id, state.score);
       const { isNewBest } = selectedRegistration;
       // A first discovery is menu development, so it comes from Free Cooking only: serving a first-menu recipe
       // registers it in the Dex, but it is an order, not a discovery (no discovery bonus, no NEW_DISCOVERY banner).
@@ -1957,7 +1976,9 @@ function baseGameReducer(state: GameState, action: GameAction, registrationModel
       // material starts at stock 0 (OD-REC04-2) until its first pack is bought.
       // B案 Phase 1a (#901): via the progression port (the shop model's entitlement).
       // B案 Phase 2a: the rewards read the evaluation only through the adapter (Scoring 3.0 / #176 changes only the adapter).
-      const quality = serviceQualityOf(state.score, state.cutState.evaluation);
+      // Scoring 3.0 S2: an order's quality is its Scoring 3.0 total (CUT deduction included); menu development has no score and
+      // is paid by the fixed M-1 quality (O-11).
+      const quality = state.freeCook ? menuDevelopmentServiceQuality() : serviceQualityOf(state.score, state.cutState.evaluation);
       // B案 Phase 2a (shop model only): a served order earns reputation by its stars, a menu development (first discovery) the
       // bonus. Lunch Rush keeps its own run reward and earns none (R7). The entitlement below reads the raised reputation, so
       // a chapter reached by this order opens its materials in this same transition (and RESULT announces them).
@@ -2491,6 +2512,7 @@ export function unmatchedFreeCookPatch(
     score: null,
     bakeState: finalized.bakeState,
     scoringV2Result: null,
+    scoringV3Result: null,
     completion: finalized.completion,
     inventory: finalized.inventory,
     preDiscoveryFreeCookAttempts,
@@ -2785,6 +2807,7 @@ function dinnerResolve(
     run: session.run,
     pizza: next.pizza,
     cutCompleted: cut.completed,
+    cutEvaluation: cut.completed ? next.cutState.evaluation : null,
     cutWaivedFor: cut.waivedFor,
     preConsumptionInventory,
     ownedIngredientIds: next.ownedIngredientIds,
@@ -2932,7 +2955,7 @@ function dinnerGuardedReducer(state: GameState, action: GameAction, session: Din
     // window Stage B judges. When it made the base reducer skip CUT, it is forwarded as the CUT
     // waiver; Stage B only accepts it if its own classification agrees (fail closed otherwise).
     const cutWaivedFor = bakeCompletionFailure(baked.completion);
-    const next: GameState = { ...baked, score: null, scoringV2Result: null, completion: null };
+    const next: GameState = { ...baked, score: null, scoringV2Result: null, scoringV3Result: null, completion: null };
     if (next.phase === "RESULT") {
       return dinnerResolve(state, next, session, preConsumptionInventory, { completed: false, waivedFor: cutWaivedFor }, action.now);
     }

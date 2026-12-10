@@ -57,10 +57,15 @@ const CUT_A = CUT_RECIPES.find((r) => r.id === "fugazza") ?? CUT_RECIPES[0]!;
 const CUT_B = CUT_RECIPES.find((r) => r.id !== CUT_A.id)!;
 const FREE_RECIPE = RECIPES.find((r) => usesStock(r.id) && !hasCut(r.id))!;
 
-function placeParsley(state: GameState, n: number): GameState {
+/** The FINISH garnish: one of CUT_A's own finite ingredients (Scoring 3.0 O-13: an order fails on an ingredient its recipe does not
+ *  use, and a Guided tray only offers the recipe's own ingredients). The extra pieces are an excess, which the "recipe" policy passes. */
+const GARNISH = "onion";
+const preBakeGarnish = (state: GameState) => state.pizza.toppings.filter((t) => t.ingredientId === GARNISH).length;
+
+function placeGarnish(state: GameState, n: number): GameState {
   let next = state;
   for (let i = 0; i < n; i += 1) {
-    next = gameReducer(next, { type: "PLACE_TOPPING", ingredientId: "parsley", x: DOUGH_CENTER - 30 + i * 18, y: DOUGH_CENTER - 10 + (i % 2) * 30 });
+    next = gameReducer(next, { type: "PLACE_TOPPING", ingredientId: GARNISH, x: DOUGH_CENTER - 30 + i * 18, y: DOUGH_CENTER - 10 + (i % 2) * 30 });
   }
   return next;
 }
@@ -86,14 +91,14 @@ const SCENARIOS: Scenario[] = [
     name: "Guided + FINISH",
     start: () => guidedFinish(false),
     bakeValue: (s) => bakeValueFor("guided", s, "good"),
-    act: (s) => placeParsley(s, 2),
+    act: (s) => placeGarnish(s, 2),
     registeredId: CUT_A.id,
   },
   {
     name: "Guided + FINISH + CUT",
     start: () => guidedFinish(true),
     bakeValue: (s) => bakeValueFor("guided", s, "good"),
-    act: (s) => placeParsley(s, 2),
+    act: (s) => placeGarnish(s, 2),
     registeredId: CUT_A.id,
   },
   { name: `Free + FINISH (opt-in, ${FREE_RECIPE.id})`, start: () => atBake("free", FREE_RECIPE.id), bakeValue: (s) => bakeValueFor("free", s, "good"), registeredId: FREE_RECIPE.id },
@@ -202,18 +207,18 @@ describe("Guided FINISH -> CUT: the journal follows the round", () => {
 
   it("until FINISH is confirmed the journal is the pizza as baked: a reload registers it without the garnish, and the garnish stock is untouched", () => {
     const { storage, tab, round } = atFinish();
-    tab.state = placeParsley(tab.state, 2);
+    tab.state = placeGarnish(tab.state, 2);
     const journal = tab.stored().pendingRound as { finished?: boolean; pizza: { toppings: { ingredientId: string }[] } };
     expect(journal.finished).toBeUndefined();
-    expect(journal.pizza.toppings.some((t) => t.ingredientId === "parsley")).toBe(false);
+    expect(journal.pizza.toppings.filter((t) => t.ingredientId === GARNISH)).toHaveLength(preBakeGarnish(round));
     const reloaded = new Tab(copyOf(storage));
-    expect(reloaded.state.inventory.parsley ?? 0).toBe(round.inventory.parsley ?? 0);
+    expect(reloaded.state.inventory[GARNISH] ?? 0).toBe((round.inventory[GARNISH] ?? 0) - preBakeGarnish(round));
     expect((reloaded.state.dex.find((e) => e.recipeId === CUT_A.id)?.timesMade ?? 0)).toBe(1);
   });
 
   it("confirming FINISH consumes the garnish and rewrites the journal in ONE write; a reload in CUT registers the finished pizza", () => {
     const { storage, tab, round } = atFinish();
-    tab.state = placeParsley(tab.state, 2);
+    tab.state = placeGarnish(tab.state, 2);
     const writes: Record<string, unknown>[] = [];
     const original = storage.setItem.bind(storage);
     storage.setItem = (key, value) => {
@@ -225,15 +230,16 @@ describe("Guided FINISH -> CUT: the journal follows the round", () => {
     expect(writes).toHaveLength(1);
     const saved = writes[0] as { inventory: Record<string, number>; pendingRound: { finished?: boolean; pizza: { toppings: { ingredientId: string; stage?: string }[] } } };
     expect(saved.pendingRound.finished).toBe(true);
-    expect(saved.pendingRound.pizza.toppings.filter((t) => t.ingredientId === "parsley" && t.stage === "post")).toHaveLength(2);
-    expect(saved.inventory.parsley).toBe((round.inventory.parsley ?? 0) - 2);
+    expect(saved.pendingRound.pizza.toppings.filter((t) => t.ingredientId === GARNISH && t.stage === "post")).toHaveLength(2);
+    expect(saved.inventory[GARNISH]).toBe((round.inventory[GARNISH] ?? 0) - preBakeGarnish(round) - 2);
 
     // finishing by hand from the same moment gives the same registration as completing it from the save
     const byHand = gameReducer(walk(tab.state), { type: "REGISTER_TO_DEX" });
     const reloaded = new Tab(copyOf(storage));
     expect(reloaded.state.dex).toEqual(byHand.dex);
     expect(reloaded.state.pitzBalance).toBe(byHand.pitzBalance);
-    expect(reloaded.state.inventory.parsley).toBe(byHand.inventory.parsley);
+    expect(reloaded.state.inventory[GARNISH]).toBe(byHand.inventory[GARNISH]);
+    expect(byHand.completion?.status).toBe("PASS");
   });
 
   const walk = (state: GameState): GameState => walkPostBakeToResult(state, 50_000);

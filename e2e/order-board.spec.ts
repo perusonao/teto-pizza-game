@@ -31,23 +31,44 @@ async function open(page: Page, query: string, save: object | null) {
   await page.waitForSelector(".app-frame");
 }
 
-async function cookMargherita(page: Page) {
+/**
+ * Scoring 3.0 S2 (Issue #176): the spread placement lands on ★4 under 3.0, so the ★3 / ★4 condition pair cooks the same
+ * margherita with its toppings clumped in one corner (並べ方 low) -- ★3 under 3.0, so ★3 is met and ★4 is missed.
+ */
+const CLUMPED_CHEESE = [
+  [30, 30],
+  [34, 32],
+  [31, 36],
+] as const;
+const CLUMPED_BASIL = [
+  [36, 28],
+  [28, 34],
+] as const;
+
+async function cookMargherita(page: Page, opts: { clumped?: boolean } = {}) {
   await completeDoughStep(page);
   await page.getByRole("button", { name: /次へ/ }).click();
   await page.getByRole("button", { name: /トマトソース/ }).click();
   await paintSauceRing(page, 25, 16);
   await page.getByRole("button", { name: /次へ/ }).click();
   await page.getByRole("button", { name: /モッツァレラ/ }).click();
-  for (const [x, y] of [
-    [40, 50],
-    [60, 50],
-    [50, 30],
-  ] as const)
+  for (const [x, y] of opts.clumped
+    ? CLUMPED_CHEESE
+    : ([
+        [40, 50],
+        [60, 50],
+        [50, 30],
+      ] as const))
     await tapDoughPercent(page, x, y);
   await page.getByRole("button", { name: /次へ/ }).click();
   await page.getByRole("button", { name: /バジル/ }).click();
-  await tapDoughPercent(page, 45, 60);
-  await tapDoughPercent(page, 58, 42);
+  for (const [x, y] of opts.clumped
+    ? CLUMPED_BASIL
+    : ([
+        [45, 60],
+        [58, 42],
+      ] as const))
+    await tapDoughPercent(page, x, y);
   await bakeToTarget(page, MARGHERITA_BAKE);
   if (await page.getByRole("button", { name: /切り終わる/ }).count()) {
     await cutThreeLines(page);
@@ -332,7 +353,7 @@ test.describe("注文ボード (shop model)", () => {
   });
 
   // Owner 2026-11-30 (P10 follow-up): a condition order says met / missed on the main RESULT screen as a small chip, and the
-  // stage bonus row reads by title. The cooked margherita lands on ★3 (shared helper), so ★3 is met and ★4 is missed.
+  // stage bonus row reads by title. The cooked (clumped) margherita lands on ★3, so ★3 is met and ★4 is missed.
   for (const [minStars, met] of [
     [3, true],
     [4, false],
@@ -351,7 +372,7 @@ test.describe("注文ボード (shop model)", () => {
       await open(page, "", { ...SAVE, orderBoard: board });
       await page.getByRole("button", { name: /注文を受ける/ }).click();
       await card(page, "margherita").getByRole("button", { name: /この注文を作る/ }).click();
-      await cookMargherita(page);
+      await cookMargherita(page, { clumped: true });
 
       const stars = (await page.locator(".result-panel__stars").textContent())!.split("★").length - 1;
       expect(stars, "the helper's margherita is ★3").toBe(3);

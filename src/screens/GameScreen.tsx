@@ -725,7 +725,7 @@ export function GameScreen({
   const isDinnerResult = dinnerSession !== null && state.phase === "RESULT";
   // P10: the ★ / total / 内訳 of a rated Dinner pizza, from the classifier's own scoring call (display only).
   const dinnerRated =
-    isDinnerResult && dinnerSession?.lastResult ? dinnerRatedScore(dinnerSession.lastResult, state.pizza) : null;
+    isDinnerResult && dinnerSession?.lastResult ? dinnerRatedScore(dinnerSession.lastResult, state.pizza, state.cutState.evaluation) : null;
   const dinnerReferenceRecipe = dinnerReferenceId ? (getRecipe(dinnerReferenceId as RecipeId) ?? null) : null;
   const dinnerReferencePizza = dinnerReferenceId ? getReferencePizza(dinnerReferenceId) : null;
 

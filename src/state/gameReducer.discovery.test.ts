@@ -1,7 +1,7 @@
 import { FREE_COOK_BAKE_TARGET } from "../data/freeCook";
 import { describe, expect, it } from "vitest";
 import { createInitialGameState, gameReducer, type GameState } from "./gameReducer";
-import { EMPTY_DEX, getDexEntry, registerScoreToDex, type DexState } from "./dex";
+import { EMPTY_DEX, getDexEntry, registerScoreToDex, registerUnratedToDex, type DexState } from "./dex";
 import { getRecipe, RECIPES, type RecipeId } from "../data/recipes";
 import { findOrderForRecipe } from "../data/orders";
 import { STARTER_INGREDIENT_IDS } from "../data/ingredients";
@@ -10,9 +10,7 @@ import { idealSauceDepositsFor, panFieldsFor, requiredSauceIds } from "../logic/
 import { createEmptyPizza, type PizzaState, type PlacedTopping } from "./pizzaState";
 import { getCookingProfile } from "../data/cookingProfiles";
 import { createCutState } from "../logic/cut/state";
-import { computeScoringV2, toLegacyScoreBreakdown } from "../logic/scoringV2";
 import { totalStars } from "../logic/mastery";
-import { applyPitzCredit } from "../logic/pitzReward";
 import { loadSave, persistProgress, SAVE_STORAGE_KEY, type StorageLike } from "./persistence";
 import { walkPostBakeToResult } from "./testSupport/postBakeFlow";
 import { discoveredDex } from "./testSupport/guidedRound";
@@ -22,7 +20,6 @@ import { evaluatePizzaCompletion } from "../logic/completionGate";
 import { evaluateDiscovery } from "../logic/discovery/matcher";
 import { signatureOfPizza } from "../logic/discovery/signature";
 import { RECIPE_DISCOVERY_CATALOG } from "../data/discoveryCatalog";
-import { starsFromTotal } from "../logic/scoring";
 import { ordinaryRecipes } from "../logic/catalog/testSupport/lateIds";
 import { defaultSearLookForRecipe } from "../logic/sear/searWindow";
 
@@ -113,7 +110,7 @@ function withExtraPieces(pizza: PizzaState, ingredientId: string, count: number)
 }
 
 describe("REGISTER_TO_DEX discovery integration (P3-1)", () => {
-  it("first Margherita: NEW_DISCOVERY, and the Dex write is exactly the legacy write", () => {
+  it("first Margherita: NEW_DISCOVERY, written unrated (Scoring 3.0 O-12: ★ / BEST come only from an order)", () => {
     const result = freeCookToResult(idealPizzaFor("margherita", 70));
     expect(result.completion?.status).toBe("PASS");
     const after = register(result);
@@ -122,9 +119,9 @@ describe("REGISTER_TO_DEX discovery integration (P3-1)", () => {
       recipeId: "margherita",
       targetId: "shipped:margherita",
     });
-    expect(after.dex).toEqual(registerScoreToDex(EMPTY_DEX, "margherita", result.score!).dex);
+    expect(after.dex).toEqual(registerUnratedToDex(EMPTY_DEX, "margherita").dex);
     expect(after.justDiscovered).toBe(true);
-    expect(after.justGotNewBest).toBe(true);
+    expect(after.justGotNewBest).toBe(false);
   });
 
   it("9. already discovered: ALREADY_DISCOVERED, legacy BEST/timesMade rules unchanged", () => {
@@ -173,80 +170,47 @@ describe("REGISTER_TO_DEX discovery integration (P3-1)", () => {
     expect(gameReducer(after, { type: "RETRY_SAME_RECIPE" }).lastDiscovery).toBeNull();
   });
 
-  it("7. original pizza (PASS for the selected recipe, no target): ORIGINAL, legacy registration only", () => {
+  it("7. an order with an ingredient the recipe does not use FAILS at the Completion Gate (Scoring 3.0 O-13); nothing registers", () => {
     const result = playToResult("bismarck", withExtraPieces(idealPizzaFor("bismarck"), "mushroom", 3), BISMARCK_DEX);
-    expect(result.completion?.status).toBe("PASS");
+    expect(result.completion).toMatchObject({ status: "FAILED", reason: "UNEXPECTED_INGREDIENT", ingredientId: "mushroom" });
     const after = register(result);
-    expect(after.lastDiscovery).toEqual({ kind: "ORIGINAL", blockedTargetIds: [] });
-    expect(after.dex).toEqual(registerScoreToDex(BISMARCK_DEX, "bismarck", result.score!).dex);
+    expect(after.lastDiscovery).toBeNull();
+    expect(after.dex).toEqual(BISMARCK_DEX);
   });
 
   describe("an exact match to a different recipe", () => {
-    // Bismarck {tomato-sauce, mozzarella, egg} + 3 bacon = exactly Breakfast Pizza's signature.
+    // Bismarck {tomato-sauce, mozzarella, egg} + 3 bacon = exactly Breakfast Pizza's signature. Scoring 3.0 O-13: bacon is not
+    // Bismarck's, so the order FAILS at the Completion Gate -- the cross-recipe discovery can no longer happen inside an order.
+    // The same composition is discovered in menu development (Free Cooking) instead, unrated (O-12).
     const breakfastOnBismarck = () => withExtraPieces(idealPizzaFor("bismarck"), "bacon", 3);
+    const breakfastBake = Math.round((Math.max(46, FREE_COOK_BAKE_TARGET.start) + Math.min(86, FREE_COOK_BAKE_TARGET.end)) / 2);
 
-    it("is written to the Dex as that recipe, scored as that recipe", () => {
+    it("inside an order: FAILED UNEXPECTED_INGREDIENT, nothing discovered, nothing registered, no Pitz", () => {
       const result = playToResult("bismarck", breakfastOnBismarck(), BISMARCK_DEX);
-      expect(result.completion?.status).toBe("PASS");
+      expect(result.completion).toMatchObject({ status: "FAILED", reason: "UNEXPECTED_INGREDIENT", ingredientId: "bacon" });
       const after = register(result);
-      expect(after.lastDiscovery).toEqual({
-        kind: "NEW_DISCOVERY",
-        recipeId: "breakfast-pizza",
-        targetId: "shipped:breakfast-pizza",
-      });
-      const breakfast = getRecipe("breakfast-pizza")!;
-      const breakfastScore = toLegacyScoreBreakdown(
-        computeScoringV2(breakfast, result.pizza),
-        result.pizza.bakeResult,
-        breakfast.bakeTarget,
-      );
-      const legacy = registerScoreToDex(BISMARCK_DEX, "bismarck", result.score!).dex;
-      expect(after.dex).toEqual(registerScoreToDex(legacy, "breakfast-pizza", breakfastScore).dex);
-      // The selected recipe's own legacy flags and Pitz are unchanged. Discovery 2.0: the guided
-      // bismarck was already discovered, so its credit has no first-discovery bonus --
-      // breakfast-pizza's own separate (matcher) discovery is Dex-only, never a second Pitz credit.
-      expect(after.justDiscovered).toBe(false);
-      expect(after.lastPitzCredit).toEqual(
-        applyPitzCredit(getRecipe("bismarck")!.baseRewardPitz, result.score!.total, 0, false),
-      );
+      expect(after.lastDiscovery).toBeNull();
+      expect(getDexEntry(after.dex, "breakfast-pizza")).toBeUndefined();
+      expect(after.pitzBalance).toBe(result.pitzBalance);
     });
 
-    it("is idempotent: making it again never re-writes that recipe", () => {
-      const first = register(playToResult("bismarck", breakfastOnBismarck(), BISMARCK_DEX));
-      const second = register(playToResult("bismarck", breakfastOnBismarck(), first.dex));
-      expect(second.lastDiscovery).toEqual({
-        kind: "ALREADY_DISCOVERED",
-        recipeId: "breakfast-pizza",
-        targetId: "shipped:breakfast-pizza",
-      });
-      expect(getDexEntry(second.dex, "breakfast-pizza")).toEqual(getDexEntry(first.dex, "breakfast-pizza"));
-    });
-
-    it("Issue #215 OD-5: is written even with an under-ideal quantity of that recipe's ingredient", () => {
-      // 1 bacon: the signature is Breakfast Pizza's; Breakfast's ideal is 3 bacon, but the
-      // "recipe" Completion Gate policy only needs one, so it is discovered -- scored (with the
-      // quantity factor) as Breakfast Pizza.
+    it("Issue #215 OD-5's under-ideal case fails the order the same way (1 bacon)", () => {
       const result = playToResult("bismarck", withExtraPieces(idealPizzaFor("bismarck"), "bacon", 1), BISMARCK_DEX);
-      expect(result.completion?.status).toBe("PASS");
-      const after = register(result);
-      expect(after.lastDiscovery).toEqual({
-        kind: "NEW_DISCOVERY",
-        recipeId: "breakfast-pizza",
-        targetId: "shipped:breakfast-pizza",
-      });
-      const breakfast = getRecipe("breakfast-pizza")!;
-      const breakfastResult = computeScoringV2(breakfast, result.pizza);
-      expect(breakfastResult.components.quantity).toMatchObject({
-        available: true,
-        shortage: { ingredientId: "bacon", playerCount: 1, targetCount: 3 },
-      });
-      const breakfastScore = toLegacyScoreBreakdown(breakfastResult, result.pizza.bakeResult, breakfast.bakeTarget);
-      const legacy = registerScoreToDex(BISMARCK_DEX, "bismarck", result.score!).dex;
-      expect(after.dex).toEqual(registerScoreToDex(legacy, "breakfast-pizza", breakfastScore).dex);
+      expect(result.completion).toMatchObject({ status: "FAILED", reason: "UNEXPECTED_INGREDIENT", ingredientId: "bacon" });
+    });
+
+    it("in menu development the same composition discovers breakfast-pizza, unrated, and again only counts the make", () => {
+      const pizza = { ...breakfastOnBismarck(), bakeResult: breakfastBake };
+      const first = register(freeCookToResult(pizza, BISMARCK_DEX));
+      expect(first.lastDiscovery).toMatchObject({ kind: "NEW_DISCOVERY", recipeId: "breakfast-pizza" });
+      expect(getDexEntry(first.dex, "breakfast-pizza")).toMatchObject({ discovered: true, unrated: true, timesMade: 1 });
+      const second = register(freeCookToResult(pizza, first.dex));
+      expect(second.lastDiscovery).toMatchObject({ kind: "ALREADY_DISCOVERED", recipeId: "breakfast-pizza" });
+      expect(getDexEntry(second.dex, "breakfast-pizza")).toEqual({ ...getDexEntry(first.dex, "breakfast-pizza")!, timesMade: 2 });
     });
   });
 
-  it("12. every shipped recipe's reference pizza: Free Cooking discovers adopted recipes (Dex/★ equal registerScoreToDex) and leaves K14=(a) unadopted recipes ORIGINAL", () => {
+  it("12. every shipped recipe's reference pizza: Free Cooking discovers adopted recipes (unrated, O-12) and leaves K14=(a) unadopted recipes ORIGINAL", () => {
     // E5: the late recipe's pizza is finished in FINISH (post-bake pieces), covered end to end in lateCatalog.ikura.test.ts.
     let adoptedCount = 0;
     let unadoptedCount = 0;
@@ -262,9 +226,8 @@ describe("REGISTER_TO_DEX discovery integration (P3-1)", () => {
       if (isAdoptedRecipe(recipe.id)) {
         adoptedCount += 1;
         expect(after.lastDiscovery, recipe.id).toMatchObject({ kind: "NEW_DISCOVERY", recipeId: recipe.id });
-        const legacyDex = registerScoreToDex(EMPTY_DEX, recipe.id, result.score!).dex;
-        expect(after.dex, recipe.id).toEqual(legacyDex);
-        expect(totalStars(after.dex)).toBe(totalStars(legacyDex));
+        expect(after.dex, recipe.id).toEqual(registerUnratedToDex(EMPTY_DEX, recipe.id).dex);
+        expect(totalStars(after.dex)).toBe(0);
       } else {
         unadoptedCount += 1;
         expect(result.score, recipe.id).toBeNull();
@@ -314,9 +277,9 @@ describe("11. existing save compatibility (no schema change)", () => {
 
   it("a save written after a discovery keeps the v2 shape and reloads identically", () => {
     const storage = fakeStorage({ [SAVE_STORAGE_KEY]: JSON.stringify(V2_SAVE) });
-    const first = register(
-      playToResult("bismarck", withExtraPieces(idealPizzaFor("bismarck"), "bacon", 3), discoveredDex(["bismarck"], loadSave(storage).dex)),
-    );
+    // Scoring 3.0 O-13: the cross-recipe discovery happens in menu development (Free Cooking) now; it is written unrated (O-12).
+    const breakfast = { ...withExtraPieces(idealPizzaFor("bismarck"), "bacon", 3), bakeResult: 66 };
+    const first = register(freeCookToResult(breakfast, discoveredDex(["bismarck"], loadSave(storage).dex)));
     persistProgress(
       {
         dex: first.dex,
@@ -347,6 +310,8 @@ describe("11. existing save compatibility (no schema change)", () => {
     expect(raw.missionBest).toEqual(V2_SAVE.missionBest);
     expect(loadSave(storage).dex).toEqual(first.dex);
     expect(first.dex.map((e) => e.recipeId)).toEqual(["margherita", "bismarck", "breakfast-pizza"]);
+    // the unrated marker survives the save round trip
+    expect(getDexEntry(loadSave(storage).dex, "breakfast-pizza")?.unrated).toBe(true);
   });
 });
 
@@ -383,18 +348,11 @@ describe("Guided cross-recipe discovery is judged by the selected recipe's windo
     expect(registered.dex).toBe(dexOfMargherita);
   });
 
-  it("the discovered recipe's own window stays Scoring 2.0's: the recorded score is marinara's real score at 80 (5 points past its window)", () => {
+  it("the discovered recipe is recorded unrated (Scoring 3.0 O-12): no score is read from the window at all", () => {
     const pizza = marinaraPizza(80);
     const outcome = { kind: "NEW_DISCOVERY" as const, recipeId: "marinara" as RecipeId, targetId: "shipped:marinara" };
     const registered = registerDiscoveryToDex(dexOfMargherita, outcome, "margherita", pizza, MARGHERITA_WINDOW);
-    const v2 = computeScoringV2(MARINARA, pizza);
-    const bake = v2.components.bake;
-    expect(bake.available && bake.distanceFromIdeal).toBe(5);
-    expect(bake.available && bake.score).toBeLessThan(100);
-    const expected = toLegacyScoreBreakdown(v2, pizza.bakeResult, MARGHERITA_WINDOW);
-    expect(registered.dex).toEqual(registerScoreToDex(dexOfMargherita, "marinara", expected).dex);
-    // not capped by marinara's own window (80 is "burnt" for it): the stars are exactly the total's
-    expect(expected.stars).toBe(starsFromTotal(expected.total));
+    expect(registered.dex).toEqual(registerUnratedToDex(dexOfMargherita, "marinara").dex);
   });
 
   it("without a judged window the registration still gates by the discovered recipe's own window (pre-#482 default)", () => {
@@ -406,16 +364,12 @@ describe("Guided cross-recipe discovery is judged by the selected recipe's windo
     const dex = discoveredDex(["funghi"]);
     const veggie = getRecipe("veggie-supreme-pizza")!;
 
-    it("bake 84 (inside funghi's window, outside veggie's): CONFIRM_BAKE passes and REGISTER_TO_DEX discovers veggie-supreme-pizza", () => {
+    it("bake 84 (inside funghi's window): Scoring 3.0 O-13 -- veggie's extra ingredients fail the funghi order, nothing discovered", () => {
       expect(84).toBeGreaterThan(veggie.bakeTarget.end);
       const result = playToResult("funghi", idealPizzaFor("veggie-supreme-pizza", 84), dex);
-      expect(result.completion?.status).toBe("PASS");
+      expect(result.completion).toMatchObject({ status: "FAILED", reason: "UNEXPECTED_INGREDIENT" });
       const after = register(result);
-      expect(after.lastDiscovery).toMatchObject({ kind: "NEW_DISCOVERY", recipeId: "veggie-supreme-pizza" });
-      expect(getDexEntry(after.dex, "veggie-supreme-pizza")?.discovered).toBe(true);
-      // Scoring 2.0 reads veggie's own window: 84 is 4 points past it
-      const bake = computeScoringV2(veggie, after.pizza).components.bake;
-      expect(bake.available && bake.distanceFromIdeal).toBe(4);
+      expect(getDexEntry(after.dex, "veggie-supreme-pizza")?.discovered ?? false).toBe(false);
     });
 
     it("bake 89 (outside funghi's window): the round itself FAILS, so nothing is discovered", () => {

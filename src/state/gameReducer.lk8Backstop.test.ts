@@ -207,11 +207,12 @@ describe("matcher-only NEW discovery", () => {
     // Bismarck + mushroom is not any recipe's exact set: the matcher says ORIGINAL.
     const state = staleOrder(createInitialGameState(discoveredDex(["margherita"]), [...STARTER_INGREDIENT_IDS, "egg", "mushroom"], 0, { egg: 9, mushroom: 9 }), "bismarck");
     const result = bake(state, idealPizzaFor("bismarck", ["mushroom", "mushroom"]));
-    expect(result.completion?.status).toBe("PASS");
+    // Scoring 3.0 O-13: mushroom is not Bismarck's, so the order now FAILS at the Completion Gate -- an even earlier stop.
+    expect(result.completion).toMatchObject({ status: "FAILED", reason: "UNEXPECTED_INGREDIENT", ingredientId: "mushroom" });
     const after = gameReducer(result, { type: "REGISTER_TO_DEX" });
     expect(getDexEntry(after.dex, "bismarck")).toBeUndefined();
     expect(after.justDiscovered).toBe(false);
-    expect(after.lastDiscovery).toEqual({ kind: "ORIGINAL", blockedTargetIds: [] });
+    expect(after.lastDiscovery).toBeNull();
   });
 
   it("Lunch Rush (MISSION_NEXT_ORDER) never discovers either", () => {
