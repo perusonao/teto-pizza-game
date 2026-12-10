@@ -1,5 +1,5 @@
 import type { CSSProperties } from "react";
-import { sauceRemainingFraction } from "../logic/sauceRemaining";
+import { sauceGaugeTargetZone, sauceRemainingFraction } from "../logic/sauceRemaining";
 
 interface SauceRemainingGaugeProps {
   /** Sum of deposits from finished strokes (PizzaStage `committedTotalRef`). */
@@ -22,12 +22,18 @@ interface SauceRemainingGaugeProps {
  * none`). Owner Decision on PR #494: it shows the selected sauce's colour and tells a drained
  * sauce from the pizza-wide limit; the track, ticks, and fill outline keep a pale sauce (olive
  * oil) visible.
+ * #1104: a marked band near the bottom is the 適量ゾーン (use the sauce down to it for a full amount score).
  */
 export function SauceRemainingGauge({ committedTotal, pendingTotal, color, capBlocked = 0 }: SauceRemainingGaugeProps) {
   const fraction = sauceRemainingFraction(committedTotal, pendingTotal);
   const now = Math.round(fraction * 100);
   const blocked = Math.round(Math.min(1, Math.max(0, capBlocked)) * 100);
   const capped = blocked > 0;
+  // #1104: the 適量ゾーン (remaining-sauce band where the amount scores in full) and whether the fill is inside it.
+  const zone = sauceGaugeTargetZone();
+  const zoneFrom = Math.round(zone.fromRemaining * 100);
+  const zoneTo = Math.round(zone.toRemaining * 100);
+  const inZone = fraction >= zone.fromRemaining - 1e-9 && fraction <= zone.toRemaining + 1e-9;
   return (
     <div className="sauce-remaining-gauge-group">
       <span className="sauce-remaining-gauge__label" aria-hidden="true">
@@ -41,13 +47,21 @@ export function SauceRemainingGauge({ committedTotal, pendingTotal, color, capBl
         aria-valuemax={100}
         aria-valuenow={now}
         aria-valuetext={capped ? (now === 0 ? "ピザ全体の上限に達しました" : `${now}%（ピザ全体の上限あり）`) : undefined}
+        data-in-zone={inZone ? "true" : undefined}
         data-empty={fraction === 0 ? "true" : undefined}
         data-limit={capped ? "total" : undefined}
         style={color ? ({ "--sauce-gauge-color": color } as CSSProperties) : undefined}
       >
         <div className="sauce-remaining-gauge__fill" style={{ height: `${now}%` }} />
         {capped && <div className="sauce-remaining-gauge__cap" style={{ height: `${blocked}%` }} />}
+        <div
+          className="sauce-remaining-gauge__zone"
+          data-testid="sauce-gauge-zone"
+          aria-hidden="true"
+          style={{ bottom: `${zoneFrom}%`, height: `${Math.max(0, zoneTo - zoneFrom)}%` }}
+        />
       </div>
+
     </div>
   );
 }

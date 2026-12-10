@@ -8131,6 +8131,33 @@ p.hint-sheet__step {
   background: repeating-linear-gradient(135deg, rgba(40, 25, 10, 0.5) 0 2px, transparent 2px 5px);
 }
 
+/* Issue #1104: the 適量ゾーン -- a dashed green band over the track (above the fill) marking where the amount scores in full. */
+.sauce-remaining-gauge__zone {
+  position: absolute;
+  left: 0;
+  right: 0;
+  z-index: 4;
+  min-height: 4px;
+  box-sizing: border-box;
+  border-top: 2px dashed #1f6b34;
+  border-bottom: 2px dashed #1f6b34;
+  background: rgba(47, 122, 59, 0.22);
+  pointer-events: none;
+}
+
+.sauce-remaining-gauge[data-in-zone="true"] .sauce-remaining-gauge__zone {
+  background: rgba(47, 122, 59, 0.45);
+}
+
+/* The 「目安」 caption is drawn by CSS (not text), so the gauge stays label-only for assistive tech and tests. */
+.sauce-remaining-gauge-group::after {
+  content: "目安";
+  color: #1f6b34;
+  font-size: 10px;
+  font-weight: 800;
+  line-height: 1;
+}
+
 .sauce-remaining-gauge[data-empty="true"]:not([data-limit="total"]) {
   opacity: 0.6;
 }
