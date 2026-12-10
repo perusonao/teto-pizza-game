@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { INGREDIENTS, getIngredient, type IngredientCategory } from "../../data/ingredients";
-import { RESEARCH_ROWS_KIND, RESEARCH_ROWS_MAX_TEXT, researchRowsFeedback } from "./researchResultFeedback";
+import { HOW_LAYER_NOTE_JA, RESEARCH_ROWS_KIND, RESEARCH_ROWS_MAX_TEXT, researchRowsFeedback } from "./researchResultFeedback";
 import { researchResultRows, type ResearchResultRow } from "./researchResultRows";
 import { MAX_FEEDBACK_TEXT, createTrialNotebook, notebookView, recordAttempt } from "./trialNotebook";
 
@@ -196,5 +196,28 @@ describe("Batch 25 C-1: the line never exceeds the Notebook limit (catalog-scale
     const fb = fmt(worstRows("tomato-sauce"), LONG_LABEL)!;
     const tokens = fb.textJa.split(" ");
     for (const id of sauceIds.filter((s) => s !== "tomato-sauce")) expect(tokens.includes(`${name(id)}×`)).toBe(false);
+  });
+});
+
+describe("Issue #944 Phase 3 (F-10): the L1 note", () => {
+  const rows = [row("mozzarella", "cheese", "POSITIVE"), row("onion", "topping", "POSITIVE")];
+  it("is appended to the line only when L1 was shown", () => {
+    const plain = researchRowsFeedback({ labelJa: "？？？ピザ（チキン）", rows })!;
+    expect(researchRowsFeedback({ labelJa: "？？？ピザ（チキン）", rows, howLayer: false })).toEqual(plain);
+    expect(researchRowsFeedback({ labelJa: "？？？ピザ（チキン）", rows, howLayer: true })).toEqual({
+      kind: RESEARCH_ROWS_KIND,
+      textJa: `${plain.textJa}${HOW_LAYER_NOTE_JA}`,
+    });
+  });
+  it("with no row it is the label + the note (a retry that judged nothing), and still null without L1", () => {
+    expect(researchRowsFeedback({ labelJa: "？？？ピザ（チキン）", rows: [], howLayer: true })).toEqual({
+      kind: RESEARCH_ROWS_KIND,
+      textJa: `？？？ピザ（チキン）${HOW_LAYER_NOTE_JA}`,
+    });
+    expect(researchRowsFeedback({ labelJa: "？？？ピザ（チキン）", rows: [] })).toBeNull();
+    expect(researchRowsFeedback({ labelJa: "", rows: [], howLayer: true })).toBeNull();
+  });
+  it("names no axis, ingredient or count", () => {
+    expect(HOW_LAYER_NOTE_JA).not.toMatch(/\d|作り方|天板|焼いた|炙|生地/);
   });
 });

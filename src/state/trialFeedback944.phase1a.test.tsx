@@ -1,12 +1,13 @@
 import "@testing-library/jest-dom/vitest";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, render } from "@testing-library/react";
-import { ResultPanel } from "../components/ResultPanel";
+import { HOW_LAYER_LINE_JA, ResultPanel } from "../components/ResultPanel";
 import { RECIPE_DISCOVERY_CATALOG } from "../data/discoveryCatalog";
 import { getIngredient } from "../data/ingredients";
 import { MENU_CATALOG } from "../data/menuCatalog";
 import { RECIPES, type Recipe } from "../data/recipes";
 import { resolveFreeCookPizza } from "../logic/discovery/freeCook";
+import { HOW_LAYER_NOTE_JA } from "../logic/discovery/researchResultFeedback";
 import { RESEARCH_TOPPING_CAP } from "../logic/discovery/researchResultRows";
 import { DEFAULT_IDENTITY_DIMENSIONS } from "../logic/discovery/signature";
 import { notebookView } from "../logic/discovery/trialNotebook";
@@ -34,6 +35,12 @@ import { shopResearchState } from "./testSupport/shopResearch";
  *  - the Trial Notebook records the same all-○ rows, and a retry is a duplicate of #1 with the same card (no escalation);
  *  - research points are the stage-1 fallback, like any trial with no adopted exact match.
  * Control: the same ingredients with the right way of cooking resolve to the recipe (so the way of cooking is the only gap).
+ *
+ * Phase 3 (2026-12-10, Contract 2.2 §16, Owner F-1..F-10) changes this file ON PURPOSE, and only where L1 now speaks:
+ *  - the card shows the one fixed L1 line + the hint CTA (no near/far line, no axis, no ingredient name), the same DOM for all four;
+ *  - when L1 shows, the pan / sear notices step aside (one shortcut, design §3.5), so salsiccia's sear notice is not rendered;
+ *  - the Notebook line ends with the fixed note, and a retry that judges nothing records the label + the note instead of `null`.
+ * Everything else (outcome, ○ rows, stored facts, research points) is the Phase 1a pin unchanged: L1 changes none of it (N-INV-7).
  * Data canaries: exactly these four adopted recipes carry a non-default way-of-cooking axis, and none has a same-ingredient twin.
  */
 afterEach(cleanup);
@@ -154,7 +161,7 @@ describe("data canaries (design §1.1 / §3.2)", () => {
   });
 });
 
-describe.each(IDS)("%s: right ingredients, default way of cooking, as the research target (today's behaviour)", (id) => {
+describe.each(IDS)("%s: right ingredients, default way of cooking, as the research target", (id) => {
   const r = recipeOf(id);
 
   it("control: the same ingredients cooked the recipe's way are discovered (the way of cooking is the only gap)", () => {
@@ -183,24 +190,30 @@ describe.each(IDS)("%s: right ingredients, default way of cooking, as the resear
     expect([...(done.discoveryHintFacts[id] ?? [])].sort()).toEqual(expected.map((x) => `ing:${x}`).sort());
   });
 
-  it("no near/far line reaches the card and nothing says the ingredients are right or names a way of cooking", () => {
+  it("Phase 3: the card shows the L1 line (and the hint CTA), still no near/far line, no axis and no ingredient name", () => {
     const done = trial(id);
-    // The line is still derived (the neutral copy, from the outcome kind only) but a valid research target renders none (#346 S4).
+    expect(done.lastResearchRows!.howLayer).toBe(true);
+    // The neutral line is still derived from the outcome kind only, and a valid research target still renders it nowhere (#346 S4).
     expect(resultNearMiss(done)).toEqual({ kind: "NEUTRAL", textJa: NEAR_MISS_FAR_GENERIC_COPY });
     const el = card(done);
-    expect(el.querySelector(".result-near-miss__text")).toBeNull();
+    const line = el.querySelector("[data-testid=result-how-layer]");
+    expect(line).toHaveTextContent(HOW_LAYER_LINE_JA);
+    expect(el.querySelectorAll(".result-near-miss__text")).toHaveLength(1);
+    expect(line!.closest(".result-near-miss")!.querySelector(".result-near-miss__cta")).toHaveTextContent("ヒントを見る");
     expect(el.textContent).not.toContain(NEAR_MISS_FAR_GENERIC_COPY);
-    expect(el.textContent).not.toMatch(/そろって|合って|作り方|おしい|あと少し|仕上げ|焼いた後|天板/);
+    expect(el.textContent).not.toMatch(/おしい|あと少し|仕上げ|焼いた後|天板|炙/);
+    for (const q of r.requiredIngredients) expect(line!.textContent).not.toContain(getIngredient(q.ingredientId)!.nameJa);
   });
 
-  it("the only cooking-method text is the existing player-only notice (sear for salsiccia, nothing for the others)", () => {
+  it("the player-only notices are unchanged as functions (sear for salsiccia) but step aside on the card when L1 shows", () => {
     const done = trial(id);
     expect(executionAdviceJa(done.pizza)).toBeNull();
     expect(panShapeNoticeJa(done.pizza)).toBeNull(); // cooked round: the tray notice speaks only when the tray was used
     const sear = searNoticeJa(done.pizza, done.searedLook);
     expect(sear).toBe(id === "salsiccia" ? SEAR_UNSEARED_NOTICE_JA : null);
+    // Phase 3: with L1 the shortcut is L1 alone; the pan / sear notices step aside (only execution advice D would stay).
     const advice = [...card(done).querySelectorAll(".original-pizza__advice")].map((p) => p.textContent);
-    expect(advice).toEqual(sear === null ? [] : [sear]);
+    expect(advice).toEqual([]);
   });
 
   it("the Trial Notebook records the same all-○ rows", () => {
@@ -210,10 +223,11 @@ describe.each(IDS)("%s: right ingredients, default way of cooking, as the resear
     expect(rows[0].feedback?.kind).toBe("RESEARCH_ROWS");
     expect(rows[0].feedback?.textJa.startsWith(first.lastResearchRows!.labelJa)).toBe(true);
     expect(rows[0].feedback?.textJa).not.toContain("×");
+    expect(rows[0].feedback?.textJa.endsWith(HOW_LAYER_NOTE_JA)).toBe(true); // Phase 3 (F-10)
     expect(first.lastTrialAttempt).toEqual({ kind: "NEW", number: 1 });
   });
 
-  it("a retry of the same combination is a duplicate of #1 and judges NOTHING (every ingredient is known now): the wall grows", () => {
+  it("a retry of the same combination is a duplicate of #1 and judges NOTHING (every ingredient is known now), but L1 still speaks", () => {
     const first = trial(id);
     const second = trial(id, first);
     expect(second.lastDiscovery).toEqual({ kind: "ORIGINAL", blockedTargetIds: [] });
@@ -224,18 +238,31 @@ describe.each(IDS)("%s: right ingredients, default way of cooking, as the resear
       [...new Set(r.requiredIngredients.map((q) => q.ingredientId))].sort(),
     );
     expect(second.discoveryHintFacts[id]).toEqual(first.discoveryHintFacts[id]);
-    // The retry replaces the Notebook row's feedback with what this RESULT disclosed: no judgment, so no feedback.
+    // Phase 3 (F-10): the retry replaces the Notebook row's feedback with what this RESULT showed: no judgment, but L1, so
+    // the line is the label + the fixed note (it was `null` in Phase 1a).
     const rows = notebookView(second.trialNotebook);
     expect(rows).toHaveLength(1);
-    expect(rows[0].feedback).toBeNull();
-    // Still no line about the ingredients or the way of cooking; only the duplicate notice is added.
+    expect(rows[0].feedback).toEqual({ kind: "RESEARCH_ROWS", textJa: `${second.lastResearchRows!.labelJa}${HOW_LAYER_NOTE_JA}` });
+    // L1 still shows on the retry (it compares the ingredient set, known or not), next to the duplicate notice.
     const el = card(second);
-    expect(el.querySelector(".result-near-miss__text")).toBeNull();
+    expect(el.querySelector("[data-testid=result-how-layer]")).toHaveTextContent(HOW_LAYER_LINE_JA);
     expect(el.querySelector(".original-pizza__trial-notice")).toHaveTextContent("試作#1");
-    expect(el.textContent).not.toMatch(/そろって|合って|作り方|おしい|あと少し|仕上げ|焼いた後|天板/);
+    expect(el.textContent).not.toMatch(/おしい|あと少し|仕上げ|焼いた後|天板|炙/);
   });
 
   it("earns the stage-1 fallback research points, like any trial with no adopted exact match", () => {
     expect(trial(id).lastResearchPointGain).toMatchObject({ earned: 1, stage: 1 });
+  });
+});
+
+describe("Phase 3: L1 is one DOM for every target (N-INV-6) and needs the research target (F-7)", () => {
+  it("the L1 row is byte-identical for the four recipes (no axis, ingredient or recipe in text, aria or data attributes)", () => {
+    const html = IDS.map((id) => card(trial(id)).querySelector("[data-testid=result-how-layer]")!.closest(".result-near-miss")!.outerHTML);
+    expect(new Set(html).size).toBe(1);
+  });
+  it("without the research label the card renders no L1 even if the rows carry it", () => {
+    const done = trial("grandma-pizza");
+    const el = card({ ...done, researchTargetId: null } as GameState);
+    expect(el.querySelector("[data-testid=result-how-layer]")).toBeNull();
   });
 });

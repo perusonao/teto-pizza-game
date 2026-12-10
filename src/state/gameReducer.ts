@@ -101,6 +101,7 @@ import { RESEARCH_IDENTIFY_ENABLED } from "../logic/discovery/researchIdentifyFl
 import { addResearchExclusions, type ResearchExclusions } from "./researchExclusions";
 import { researchResultRows, type ResearchResultRow } from "../logic/discovery/researchResultRows";
 import { researchRowsFeedback } from "../logic/discovery/researchResultFeedback";
+import { howLayerNearMiss } from "../logic/discovery/howLayerNearMiss";
 import { canStartGuidedRound, isRecipeCookable } from "./recipeDiscoveryState";
 import {
   canPlaceIngredient,
@@ -233,6 +234,9 @@ export interface LastResearchRows {
   /** known(T) at evaluation time (before this attempt's positives were stored). Display-only: it lets the RESULT mark a
    *  used ingredient as "already known" (✓); it is never a judgment, never persisted, never in the Notebook. */
   knownIngredientIds: readonly string[];
+  /** Issue #944 Phase 3 (Contract 2.2 §16): the RESULT shows the L1 line ("the ingredients match, the way of cooking
+   *  differs"). One bit: it never names an axis. Absent / false -> no line. */
+  howLayer?: boolean;
 }
 
 /** B案 Phase 3b: an identified recipe waiting for its stage (RESULT copy). */
@@ -1980,7 +1984,7 @@ function baseGameReducer(state: GameState, action: GameAction, registrationModel
         // P3-3a (OD-P3-17): the exactly-once Trial Notebook commit. The RESULT guard above makes this transition
         // happen once per round; `recordTrialAttempt` records an ORIGINAL / AMBIGUOUS / INCOMPLETE_MATCH outcome
         // (OD-P3-16 as updated by OD-D3-23: an INCOMPLETE_MATCH must not stand out by being unrecorded).
-        const research = researchAttemptResult(state, progression);
+        const research = researchAttemptResult(state, progression, resolution.outcome.kind);
         const trial = recordTrialAttempt(state, resolution.outcome, research.feedback);
         return {
           ...state,
@@ -2694,7 +2698,7 @@ export function unmatchedFreeCookPatch(
   // An empty pizza (no sauce, no piece) discloses and writes nothing. Dex / Technique / Pitz are untouched: FAILED
   // never reaches the registration branches, and the inventory is consumed exactly as before.
   const failedResearch = freeCook.kind === "FAILED" && hasPlacedIngredient(pizza)
-    ? researchAttemptResult({ ...state, pizza }, progression)
+    ? researchAttemptResult({ ...state, pizza }, progression, "FAILED")
     : null;
   const failedTrial =
     failedResearch && failedResearch.lastResearchRows ? recordFailedResearchAttempt({ ...state, pizza }, failedResearch.feedback) : null;
@@ -2734,7 +2738,12 @@ export function unmatchedFreeCookPatch(
  *   topping is never stored.
  * - The Notebook line is built from the same disclosed rows (S2); no rows -> `null`.
  */
-function researchAttemptResult(state: GameState, progression?: ProgressionModel): {
+function researchAttemptResult(
+  state: GameState,
+  progression: ProgressionModel | undefined,
+  /** Only the permission for L1 (Contract 2.2 N-2); membership never reads it (INV-D6). */
+  outcomeKind: string,
+): {
   discoveryHintFacts: GameState["discoveryHintFacts"];
   researchExclusions: GameState["researchExclusions"];
   lastResearchRows: LastResearchRows | null;
@@ -2751,7 +2760,17 @@ function researchAttemptResult(state: GameState, progression?: ProgressionModel)
   const context = researchAttemptContext(state, progression);
   if (!context) return none;
   const result = researchResultRows({ targetRecipeId: targetId, pizza: state.pizza, knownIngredientIds: context.knownIngredientIds });
-  const feedback = researchRowsFeedback({ labelJa: context.labelJa, rows: result.rows });
+  // Issue #944 Phase 3 (Contract 2.2 §16): L1 reads the pizza, T and the panel's own over-cap flag only. It changes no
+  // row, no stored fact and no research point (N-INV-7); the Notebook line gets its fixed note (F-10).
+  const howLayer =
+    howLayerNearMiss({
+      targetRecipeId: targetId,
+      pizza: state.pizza,
+      searedLook: state.searedLook,
+      outcomeKind,
+      toppingOverCap: result.toppingOverCap,
+    }) !== null;
+  const feedback = researchRowsFeedback({ labelJa: context.labelJa, rows: result.rows, howLayer });
   // `knownIngredientIds` is the known(T) snapshot this evaluation used (taken before this attempt's own write), so the
   // RESULT can mark prior knowledge without re-reading the ledger (which already holds this attempt's new positives).
   const lastResearchRows: LastResearchRows = {
@@ -2759,6 +2778,7 @@ function researchAttemptResult(state: GameState, progression?: ProgressionModel)
     rows: result.rows,
     toppingOverCap: result.toppingOverCap,
     knownIngredientIds: [...context.knownIngredientIds],
+    ...(howLayer ? { howLayer: true } : {}),
   };
   // Phase 2 (INV-B1): the NEGATIVE rows this RESULT discloses, and only those, join the separate ledger -- never
   // `discoveryHintFacts` (INV-B9). Same rows as the RESULT panel and the Notebook line; same reference when nothing is new.
