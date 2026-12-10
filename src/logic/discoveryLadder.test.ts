@@ -489,6 +489,9 @@ describe("runtime wiring boundary (I4b-3/4)", () => {
       // charges by (read-only, no numbers of its own), so the card's total and the Shop's prices can never disagree.
       "../state/orderBoard.ts",
       "../state/recipeChapters.ts",
+      // 店の規模＋食材庫・在庫ライン P1-b (Q-2b / Q-16b): starter pack size (10 × k) reads the same `packQuantity`
+      // authority as `materialShop` (read-only, no duplicated numbers), so initial grant / auto-refill cap and Shop stay aligned.
+      "../state/starterPantry.ts",
     ];
     const importers = Object.entries(sources)
       .filter(([path]) => !pureLayer.has(path))
