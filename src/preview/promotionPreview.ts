@@ -1,7 +1,8 @@
 /**
  * #1002 PR-C (docs/design/TETO_RANK-UP-CONDITIONS_1.0_DESIGN_2026-12-09.md §6.5, Owner R-10): the Preview / DEV switch that turns
  * #1002's promotion on for one page load, so the new home panel, the expansion and RESULT's line can be verified before the
- * promotion is activated (PR-D, an Owner decision tied to the shop-scale numbers). PREVIEW / DEV ONLY.
+ * promotion is activated (PR-D, an Owner decision tied to the shop-scale numbers). PREVIEW / DEV ONLY. Since PR-D (Owner
+ * 2026-12-10) the promotion is on in every build, so `?promotion=on` only marks the page; the presets are what the HV still uses.
  *
  *   ?promotion=on                  the promotion is active for this page load (`setShopPromotionOverride(true)`)
  *   ?promotionPreset=<id>          also replaces the Preview save with a ready-made one (Preview build, fresh navigation only), and

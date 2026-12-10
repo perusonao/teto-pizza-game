@@ -29,6 +29,8 @@ describe("the switch", () => {
 
   it("activates the promotion for the page load; no seed without a Preview build or on a reload", () => {
     const storage = memoryStorage();
+    // #1002 PR-D: the promotion is on in production; pinned off here (a rollback build) to show the switch still turns it on.
+    setShopPromotionOverride(false);
     expect(isShopPromotionActive()).toBe(false);
     expect(activatePromotionPreview("?promotionPreset=shokunin-near", storage, false, "navigate")).toEqual({ active: true, preset: null });
     expect(isShopPromotionActive()).toBe(true);
@@ -37,7 +39,10 @@ describe("the switch", () => {
     expect(activatePromotionPreview("?promotionPreset=shokunin-near", storage, true, "navigate").preset).toBe("shokunin-near");
   });
 
-  it("off: nothing happens", () => {
+  it("off: nothing happens (the build's own value stays: on since #1002 PR-D)", () => {
+    expect(activatePromotionPreview("?x=1", memoryStorage(), true, "navigate")).toEqual({ active: false, preset: null });
+    expect(isShopPromotionActive()).toBe(true);
+    setShopPromotionOverride(false);
     expect(activatePromotionPreview("?x=1", memoryStorage(), true, "navigate")).toEqual({ active: false, preset: null });
     expect(isShopPromotionActive()).toBe(false);
   });

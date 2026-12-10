@@ -61,9 +61,14 @@ describe("raise to the reputation until #1002's promotion is active (Owner 2026-
     ...over,
   });
 
-  it("is what this build does: the promotion is not active yet, and a read value is raised on load", () => {
-    expect(SHOP_PROMOTION_ACTIVE).toBe(false);
-    expect(startupShopGrowth(stored(), "read", 120)).toMatchObject({ rank: 4, seededRank: 4 });
+  // #1002 PR-D (Owner 2026-12-10): the promotion is active. Until PR-D this case read 「the promotion is not active yet, and a read
+  // value is raised on load」; now an unmarked read value is raised once (the cutover, design §5.4) and marked, so the next load
+  // leaves it as it is.
+  it("is what this build does: the promotion is active; an unmarked read value is raised once and marked", () => {
+    expect(SHOP_PROMOTION_ACTIVE).toBe(true);
+    const cut = startupShopGrowth(stored(), "read", 120);
+    expect(cut).toMatchObject({ rank: 4, seededRank: 4, promotionCutover: 1 });
+    expect(startupShopGrowth(cut, "read", 400)).toBe(cut);
   });
 
   it("raises rank and seededRank to the reputation's rank and keeps every other value", () => {

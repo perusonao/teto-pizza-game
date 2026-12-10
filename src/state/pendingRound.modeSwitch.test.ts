@@ -121,7 +121,10 @@ describe("R8 journals written by an earlier build, on the one remaining model", 
 
     const reloaded = newPage(storage.view());
     expect(reloaded.settled).toMatchObject({ originMode: "shop", status: "settled", settled: { outcome: "REGISTERED", discovered: false } });
-    const earnedPitz = 170;
+    // #1002 PR-D (design §3.3, R-6): the stages follow the saved rank, so the reputation crossing 40 here opens no stage: the
+    // awaiting meat-lovers stays awaiting (no menu-entry bonus). Until PR-D this was 170 Pitz and reputation 50 with meat-lovers
+    // entered (+50 Pitz, +3); the journal still settles exactly once, which is what this case is about.
+    const earnedPitz = 120;
     expect(reloaded.settled?.settled).toMatchObject({ stars: 5, earnedPitz });
     const pitz = reloaded.state.pitzBalance;
     expect(pitz).toBe(legacyStartupSave.pitzBalance + earnedPitz);
@@ -129,8 +132,7 @@ describe("R8 journals written by an earlier build, on the one remaining model", 
     expect(reloaded.state.inventory).toEqual(legacyStartupSave.inventory);
     expect(reloaded.state.shop).toEqual({
       ...SHOP_AT_39,
-      reputation: 50, // 39 + 8 for the order + 3 for the menu entry
-      menuEntryPaidRecipeIds: ["funghi", "meat-lovers"],
+      reputation: 47, // 39 + 8 for the order (no menu entry: the stage waits for the expansion)
     });
     // The first page cannot erase the settled notice by confirming its stale CUT step.
     const settledRaw = rawSave(storage);

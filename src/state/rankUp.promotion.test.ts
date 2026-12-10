@@ -19,8 +19,9 @@ import { memoryStorage } from "./testSupport/memoryStorage";
 
 /**
  * #1002 PR-B (docs/design/TETO_RANK-UP-CONDITIONS_1.0_DESIGN_2026-12-09.md §3.3 / §5.1 / §5.4 / §8.1): with the promotion ACTIVE
- * (the Preview / DEV switch's test seam) the stages follow the saved rank, the expansion opens them, the conditions gate the
- * commit, and the "ready" notice is set once. With it OFF (production today) nothing changes (N-5).
+ * the stages follow the saved rank, the expansion opens them, the conditions gate the commit, and the "ready" notice is set once.
+ * PR-D (Owner 2026-12-10) turned it on in production; OFF is now the rollback build's case (pinned with the test seam), where
+ * nothing of the promotion applies (N-5).
  */
 
 const STAGE_3 = MENU_CATALOG.find((e) => e.chapter === 3)!.recipeId as string;
@@ -38,7 +39,9 @@ function stateAt(shop: Partial<ShopProgressState>, g: ShopGrowthSaveState | unde
 
 afterEach(() => setShopPromotionOverride(null));
 
-describe("OFF (production today): N-5", () => {
+describe("OFF (a rollback build; production until PR-D): N-5", () => {
+  beforeEach(() => setShopPromotionOverride(false));
+
   it("the stage view is the shop itself and the reducer adds no rank-up notice", () => {
     const s = stateAt({ reputation: 150 }, growth(3));
     expect(stageShopOf(s)).toBe(s.shop);
