@@ -400,7 +400,7 @@ HV（画面・動画）は [`TETO_ISSUE-944_TRIAL-FEEDBACK_Result.md`](../report
 - Contract：[`TETO_ANTI-ORACLE-CONTRACT_2.1.md`](../decisions/TETO_ANTI-ORACLE-CONTRACT_2.1.md) に §16（Contract 2.2 改訂：L1 の例外 1 項目と N-INV-1〜7）を追加。
 - 画面・状態は変えていない（配線は Phase 3）。
 
-### 9.4 Phase 3（2026-12-10）— 配線（結果画面の L1・試作ノート・E2E）
+### 9.4 Phase 3（2026-12-10、`1844612`〜）— 配線（結果画面の L1・試作ノート・E2E）
 
 - reducer：`researchAttemptResult` が outcome の種別（許可だけに使う）を受け取り、`howLayerNearMiss` を呼ぶ。結果は `LastResearchRows.howLayer`（1 ビット、軸を持たない）。
   焼きの FAILED の経路は `"FAILED"` を渡すので L1 は出ない（N-2）。○×・○ の保存・研究ポイントの計算には触れない（N-INV-7。Phase 1a の固定がそのまま通る）。
@@ -412,3 +412,4 @@ HV（画面・動画）は [`TETO_ISSUE-944_TRIAL-FEEDBACK_Result.md`](../report
   E2E `e2e/trial-feedback-944.spec.ts`（4 品を実際に操作、再試作）。
 - 注意（判断材料）：`salsiccia` を研究中に炙らずに作ると、これまで出ていた炙りの注記（プレイヤー自身の操作についての注記）が L1 に置き換わる。
   F-6 の「近道は 1 つ」に従った結果で、L2（Phase 4）の作り方の一覧に「炙る」が入る。
+- 既存 E2E `cooking-sear-941` の「炙らないサルシッチャ」は意図した差分として更新した（研究対象が `salsiccia` なので L1）。HV（画面 18 枚・動画）は Result Report。

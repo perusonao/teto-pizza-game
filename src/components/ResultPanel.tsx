@@ -325,7 +325,7 @@ export function ResultPanel({
     line || (withCta && onShowHint) ? (
       <div className="result-near-miss">
         {line && (
-          <p className="result-near-miss__text" aria-live="polite" data-testid={testId}>
+          <p className={testId === "result-how-layer" ? "result-near-miss__text result-near-miss__text--how-layer" : "result-near-miss__text"} aria-live="polite" data-testid={testId}>
             {line.textJa}
           </p>
         )}

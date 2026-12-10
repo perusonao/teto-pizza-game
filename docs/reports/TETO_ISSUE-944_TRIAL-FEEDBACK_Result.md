@@ -8,7 +8,9 @@ PR #1130（Draft、merge は Owner 判断）。起点 `main` `4e374d4`。
 | Phase | 内容 | commit | 状態 |
 |---|---|---|---|
 | 1a | 現状を固定する特性テスト | `6519e15` | 完了 |
-| 1b | 4 種以上問題の文面（T-C、F-5） | 本節の commit | 完了 |
+| 1b | 4 種以上問題の文面（T-C、F-5） | `45750bd` | 完了 |
+| 2 | L1 の判定（純関数・未配線）と Contract 2.2 の改訂 | `7805888` | 完了（画面の変更なし） |
+| 3 | 配線：結果画面の L1＋ヒント導線、試作ノート、E2E | `1844612` `3f97696` `73e83bd` `b7df318` 本節の commit | 完了 |
 
 ## Phase 1b — 未判定トッピング 4 種以上の文面（F-5 = T-C）
 
@@ -56,3 +58,49 @@ Video Verification: PASS（ffprobe で codec h264・390×844・31.1 s を確認�
 
 録画方法：Playwright の動画機能がこの環境の ffmpeg で動かないため、ブラウザの画面配信（CDP screencast）のフレームを時刻つきで保存し、システムの ffmpeg で MP4（H.264）にした。
 操作は自動だが、各画面で 1〜3.5 秒止めている。
+
+## Phase 3 — L1 の配線（Contract 2.2 §16、F-1〜F-4・F-6・F-7・F-10）
+
+### 変更
+
+- 結果画面：研究対象がある試作で、使った材料の種類が研究対象と一致し、作り方（生地・天板・焼いた後・炙り）のどれかが違うとき、
+  「近道」の行に `🤏 材料はそろっているみたい。違いは"作り方"のほうにありそう。` と既存の「💡 ヒントを見る」を出す。
+  文面は 1 つで、軸・材料名・個数・レシピ名を言わない。L1 が出る回は生地の形・炙りの注記を出さず、実行アドバイスだけ残す（設計 §3.5）。
+  360 幅でも 2 行に収まるよう、L1 の行だけ文字を 12px にし、ボタンを折り返さない。
+- 試作ノート：L1 を出した回の記録の末尾に `／材料はそろっている`。判定 0 件の再試作も「ラベル＋印」が記録される（以前は記録なし）。ノートはセッション内だけ。
+- ○×・○ の保存・研究ポイントは変えない（Phase 1a の固定がそのまま通る）。
+- 意図した差分：`e2e/cooking-sear-941.spec.ts` の「炙らないサルシッチャ」は、その save が `salsiccia` を研究するので、炙りの注記の代わりに L1 が出る。
+  L1 が出ないときは炙りの注記がそのまま出ることを単体テストで固定した。**判断材料**：炙りの注記も残したい場合は `ResultPanel.tsx` の `!howLayer &&` を外す 1 行の変更。
+
+### テスト
+
+- 単体：全体（4 分割）で、配線前提の 2 つのソース検査（`searIngredient.architecture`・`trialRecord.gate`）以外はすべて通過。2 つは配線に合わせて更新（許可リストに L1 の判定を追加／近道の行の文字列）。
+  `trialFeedback944.phase1a.test.tsx` 38 件・`howLayerNearMiss.test.ts` 24 件・`researchResultFeedback.test.ts` 25 件。tsc・oxlint 通過。
+- E2E（`iphone-390x844`・`iphone-360x800`）：新規 `trial-feedback-944`（4 品を実際に操作、4 品で同じ DOM、再試作）と、関係する既存 10 本
+  （`cooking-sear-941`・`expansion-grandma`・`discovery-near-miss-result`・`discovery-recipe-discovery-s0`・`discovery3-oracle-neutralization`・
+  `original-result-duplicate-notice`・`bake-free-just-520`・`discovery-research-rows`・`discovery-research-target`・`contract-2-1-final`）がすべて通過。
+
+### Human Verification Screenshots
+
+`docs/reports/screenshots/issue-944-phase3-l1/`（変更前は Phase 2 の commit `7805888` で同じ操作をして撮影）
+
+| ファイル | 内容 |
+|---|---|
+| `before-<recipe>-390x844.png` / `before-<recipe>-360x800.png` | 変更前：4 品（`grandma-pizza`・`salsiccia`・`yuzu-shrimp-pizza`・`ikura-salmon-pizza`）を材料だけそろえた試作の結果。○ だけで手がかりなし（`salsiccia` は炙りの注記） |
+| `after-<recipe>-390x844.png` / `after-<recipe>-360x800.png` | 変更後：同じ試作。L1 の行と「💡 ヒントを見る」。4 品とも同じ文面 |
+| `after-grandma-pizza-retry-390x844.png` / `-360x800.png` | 変更後：同じ組み合わせの再試作。判定 0 件でも L1 が出て、「試作#1」の注記が並ぶ |
+
+### Human Verification Videos
+
+| Video | Viewport | Duration | Size | Codec | Verification |
+|---|---|---:|---:|---|---|
+| `TETO_ISSUE-944_phase3_L1_390x844.mp4` | 390×844 | 31.7 s | 610 KB | H.264（MP4） | PASS |
+
+Download：セッション内でユーザーへ直接提出（リポジトリには commit しない）。
+
+Video Verification: PASS（ffprobe で codec h264・390×844・31.7 s を確認。抜き出したフレームで、L1 の結果画面・再試作・試作ノートの記録が映っていることを確認）
+
+この動画で確認すること：
+- 研究対象「？？？ピザ（ソーセージ）」で、材料（トマトソース・モッツァレラ・ソーセージ）をそろえて炙らずに焼くと、結果の近道の行に L1 と「💡 ヒントを見る」が出る（約 17 秒）。炙りの注記は出ない。
+- 「もう一度試す」で同じ組み合わせを焼くと、判定は 0 件でも L1 が出て、「試作#1」の注記が並ぶ。
+- 「試作ノート」を開くと、試作#1 の行に `？？？ピザ（ソーセージ）／材料はそろっている` が記録されている（最後）。
