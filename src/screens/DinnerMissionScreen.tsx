@@ -13,6 +13,7 @@ import {
   type DinnerLockedProgressView,
   type DinnerMissionCardView,
 } from "../state/dinnerView";
+import type { StarterStockMap } from "../state/starterPantry";
 
 interface DinnerMissionScreenProps {
   dex: DexState;
@@ -20,6 +21,8 @@ interface DinnerMissionScreenProps {
   isOnMenu?: DinnerMenuMembership;
   ownedIngredientIds: readonly string[];
   inventory: InventoryState;
+  /** P1-b: finite starter stock when `SHOP_SCALE_ENABLED` is ON; omitted = unlimited. */
+  starterStock?: StarterStockMap;
   /** The START duration for a mission, or `null` while no time limit exists (OD-DM3-1). */
   durationFor: (mission: DinnerMissionDefinition) => number | null;
   /** DM-3R-2: the quality gate S for a mission, or `null` while it is untuned (DM-5, OD-R2). */
@@ -42,6 +45,7 @@ export function DinnerMissionScreen({
   isOnMenu,
   ownedIngredientIds,
   inventory,
+  starterStock,
   durationFor,
   minimumStarsFor,
   onStart,
@@ -75,7 +79,13 @@ export function DinnerMissionScreen({
           card={detailCard}
           readiness={dinnerReadiness(
             detailMission,
-            { dex, isOnMenu, ownedIngredientIds, inventory },
+            {
+              dex,
+              isOnMenu,
+              ownedIngredientIds,
+              inventory,
+              ...(starterStock !== undefined ? { starterStock } : {}),
+            },
             durationFor(detailMission),
             minimumStarsFor(detailMission),
           )}

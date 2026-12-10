@@ -10,6 +10,7 @@ import {
   type OrderBoardInputs,
   type OrderCardView,
 } from "../state/orderBoard";
+import type { StarterRefillWaitInfo } from "../state/starterPantry";
 import { orderCustomerArtFor } from "./orderCustomerArt";
 
 /**
@@ -24,6 +25,8 @@ interface OrderBoardScreenProps {
   inputs: OrderBoardInputs;
   /** shop モードの評判・ランク状態（下部ランク進捗バー表示用。未指定なら非表示）。 */
   shopStatus?: ShopReputationStatus | null;
+  /** P1-b (§4.13 (e)): スターター自動補充の待ち表示（`SHOP_SCALE_ENABLED` が ON のときのみ非 null）。 */
+  starterRefillWait?: StarterRefillWaitInfo | null;
   onTakeOrder: (orderId: string) => void;
   /** 不足材料を目立たせてショップを開く。 */
   onOpenShop: (ingredientIds: readonly string[]) => void;
@@ -224,7 +227,15 @@ function OrderBoardEmptySlot({ index, total }: { index: number; total: number })
   );
 }
 
-export function OrderBoardScreen({ board, inputs, shopStatus = null, onTakeOrder, onOpenShop, onBack }: OrderBoardScreenProps) {
+export function OrderBoardScreen({
+  board,
+  inputs,
+  shopStatus = null,
+  starterRefillWait = null,
+  onTakeOrder,
+  onOpenShop,
+  onBack,
+}: OrderBoardScreenProps) {
   const cards = (board?.orders ?? [])
     .map((o) => orderBoardCardView(o, inputs, recipeStageOf(o.recipeId)))
     .filter((c): c is OrderCardView => c !== null);
@@ -243,6 +254,28 @@ export function OrderBoardScreen({ board, inputs, shopStatus = null, onTakeOrder
       </header>
       <div className="order-board__body">
         <p className="order-board__lead">どの注文を受ける？ 材料がそろった注文から作れます</p>
+        {starterRefillWait && (
+          <section
+            className={`order-board__refill-wait${starterRefillWait.allOrdersBlocked ? " order-board__refill-wait--blocked" : ""}`}
+            data-testid="starter-refill-wait"
+            role="status"
+          >
+            {starterRefillWait.allOrdersBlocked ? (
+              <>
+                <p className="order-board__refill-wait-title">
+                  {"\u{23F0}"} {starterRefillWait.countdownJa}でスターター食材が届きます
+                </p>
+                <p className="order-board__refill-wait-text">
+                  トマトソース・モッツァレラ・バジルが自動で補充されます。待つ間も、練習・メニュー開発・ランチラッシュは遊べます。
+                </p>
+              </>
+            ) : (
+              <p className="order-board__refill-wait-text">
+                {"\u{23F0}"} スターター食材は{starterRefillWait.countdownJa}で自動補充されます（市場で1パック30 Pitzでも購入できます）
+              </p>
+            )}
+          </section>
+        )}
         <div
           className={`order-board__cards${emptySlots > 0 ? " order-board__cards--partial" : ""}`}
           data-card-count={cards.length}

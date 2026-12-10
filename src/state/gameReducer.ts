@@ -102,7 +102,21 @@ import {
   canPlaceIngredient,
   canPlacePostBakeIngredient,
   EMPTY_INVENTORY,
-  type InventoryState, addInventory, consumedInventory } from "./inventory";
+  type InventoryState,
+  addInventory,
+  consumedInventory,
+} from "./inventory";
+import { SHOP_SCALE_ENABLED } from "./shopScaleFlag";
+import {
+  activeStarterStockForRound,
+  applyStarterAutoRefill,
+  consumeStarterLedger,
+  isStarterIngredient,
+  purchaseStarterPack,
+  roundConsumesStarters,
+  starterStockMapOf,
+  type StarterStockMap,
+} from "./starterPantry";
 import { cookableMissionRecipeIds, missionOrderRecipeIds, pickMissionOrder } from "../mission/lunchRush";
 import { getDinnerMission } from "../mission/dinner/dinnerMission";
 import { SHOP_DINNER_FIRST_CLEAR_REPUTATION } from "../mission/dinner/dinnerShopBalance";
@@ -478,6 +492,12 @@ export interface GameState {
   /** Issue #1080 P2: the weekly ranking rewards already paid for (./save/weeklyRewardsSave.ts). Set at startup when the stored value
    *  reads and carried through every round; CREDIT_WEEKLY_REWARD adds a week's Pitz and its marker. */
   weeklyRewards?: WeeklyRewardsSaveState;
+  /** P1 (Q-10b): single feature flag snapshot for this state (always `SHOP_SCALE_ENABLED = false` in production until P1-P4 complete). Never persisted. */
+  shopScaleEnabled: boolean;
+  /** P1-b (Q-16d): session-only guard for the last JST refill slot applied (prevents repeated refills within the same slot during >=1d clock-skew recovery). Never persisted. */
+  lastStarterRefillSlot: number | null;
+  /** P1-b (§7): starter ingredient ids replenished by an in-session auto-refill, shown once until dismissed. Never persisted. */
+  lastStarterRefillNotice: readonly string[] | null;
   /** 進行中のラウンドがボードから選んだ注文なら、その id と条件。それ以外（最初の誘導注文・練習・メニュー開発・
    *  ランチラッシュ・特別注文・R8 ジャーナルからの完了）は `null`。新しいラウンドごとにリセット。 */
   activeBoardOrder: ActiveBoardOrder | null;
@@ -558,7 +578,7 @@ export interface GameState {
 
 export type GameAction =
   /** 注文ボード（shop のみ）: ボードを用意する（空き枠の補充と詰み防止）。最初の注文の前は何もしない。 */
-  | { type: "OPEN_ORDER_BOARD" }
+  | { type: "OPEN_ORDER_BOARD"; now?: number }
   /** 注文ボード（shop のみ）: 並んでいる注文を 1 件選んで調理を始める（いま作れるときだけ。PREPARE へ直行）。 */
   | { type: "TAKE_BOARD_ORDER"; orderId: string; now?: number }
   /** HOME menu entries whose balance, reputation and paid ledger have been written and verified. */
@@ -715,6 +735,10 @@ export type GameAction =
   // (`refillPack`), a *separate* transaction from PURCHASE_INGREDIENT above. Repeatable, unlike
   // PURCHASE_INGREDIENT's exactly-once first pack.
   | { type: "RESTOCK_INGREDIENT"; ingredientId: string }
+  /** P1-b (§4.13): checks the 3-hour JST boundary and tops up starters up to 1 pack when `shopScaleEnabled`. */
+  | { type: "CHECK_STARTER_REFILL"; now: number }
+  /** P1-b: dismisses the in-session auto-refill toast/notice. */
+  | { type: "DISMISS_STARTER_REFILL_NOTICE" }
   // Cooking Time CT1: the only minimal pause boundary this slice implements -- driven by
   // App.tsx from the exact same `isReferencePopoverOpen`/`isGlobalOverlayOpen` signals that
   // already gate PizzaStage interactivity during PREPARE (GameScreen.tsx's own
@@ -800,6 +824,9 @@ interface ProgressionCarry {
   /** M2-2: the shop growth records survive every round transition like the Dex (absent only for a newer build's value). */
   shopGrowth?: ShopGrowthSaveState;
   weeklyRewards?: WeeklyRewardsSaveState;
+  shopScaleEnabled: boolean;
+  lastStarterRefillSlot: number | null;
+  lastStarterRefillNotice: readonly string[] | null;
 }
 
 /** Builds a fresh ORDER-phase state around an already-picked `order` -- the one place that
@@ -937,27 +964,53 @@ function nextOrderState(
   return order ? buildOrderState(order, carry, false) : buildOrderState(FREE_COOK_ORDER, carry, false, true);
 }
 
+/** P1-b: starter stock snapshot for orders / Dinner when `shopScaleEnabled` is ON, or `undefined` (= unlimited) when OFF. */
+function orderStarterStockOf(
+  state: Pick<GameState, "shopGrowth" | "shopScaleEnabled">,
+): StarterStockMap | undefined {
+  return state.shopScaleEnabled ? starterStockMapOf(state.shopGrowth) : undefined;
+}
+
+/** P1-b: starter stock snapshot for the current cooking round (finite in GUIDED / DINNER when ON, unlimited otherwise). */
+function cookingStarterStockOf(
+  state: Pick<GameState, "roundKind" | "shopGrowth" | "shopScaleEnabled">,
+): StarterStockMap | undefined {
+  return activeStarterStockForRound(state.roundKind, state.shopGrowth, state.shopScaleEnabled);
+}
+
 /** Recipe ids a guided round may start for right now (the menu ∩ cookable), in RECIPES order. B案 Phase 2a: the menu comes
  *  from the progression model (the shop menu -- the FREE service orders
  *  are the shop model's service orders). */
-function guidedRecipeIds(carry: Pick<ProgressionCarry, "dex" | "ownedIngredientIds" | "inventory" | "shop">): RecipeId[] {
+function guidedRecipeIds(
+  carry: Pick<ProgressionCarry, "dex" | "ownedIngredientIds" | "inventory" | "shop" | "shopGrowth" | "shopScaleEnabled">,
+): RecipeId[] {
+  const starterStock = orderStarterStockOf(carry);
+  const checkInputs = starterStock === undefined ? carry : { ...carry, starterStock };
   return activeProgressionModel()
     .menuRecipeIds(carry)
-    .filter((id) => canStartGuidedRound(id, carry)) as RecipeId[];
+    .filter((id) => canStartGuidedRound(id, checkInputs)) as RecipeId[];
 }
 
 /** 注文ボードの文脈（`null` until the first order is served). */
 function orderBoardContextOf(
   inputs: Pick<
     GameState,
-    "dex" | "shop" | "ownedIngredientIds" | "unlockedForShopIngredientIds" | "inventory" | "pitzBalance"
+    | "dex"
+    | "shop"
+    | "ownedIngredientIds"
+    | "unlockedForShopIngredientIds"
+    | "inventory"
+    | "pitzBalance"
+    | "shopGrowth"
+    | "shopScaleEnabled"
   >,
   lastServedRecipeId: string | null,
 ): OrderBoardContext {
   const table = completeReputationTable();
+  const starterStock = orderStarterStockOf(inputs);
   return {
     menuRecipeIds: activeProgressionModel().menuRecipeIds(inputs),
-    inputs,
+    inputs: starterStock === undefined ? inputs : { ...inputs, starterStock },
     playerStage: chapterForReputation(inputs.shop.reputation, table.chapterFloors),
     lastServedRecipeId,
   };
@@ -1072,6 +1125,8 @@ export function createInitialGameState(
   orderBoard: OrderBoard | null = null,
   shopGrowth?: ShopGrowthSaveState,
   weeklyRewards?: WeeklyRewardsSaveState,
+  shopScaleEnabled: boolean = SHOP_SCALE_ENABLED,
+  lastStarterRefillSlot: number | null = null,
 ): GameState {
   return nextOrderState(
     {
@@ -1096,6 +1151,9 @@ export function createInitialGameState(
       orderBoard,
       ...(shopGrowth ? { shopGrowth } : {}),
       ...(weeklyRewards ? { weeklyRewards } : {}),
+      shopScaleEnabled,
+      lastStarterRefillSlot,
+      lastStarterRefillNotice: null,
     },
     { preferFirst: true },
   );
@@ -1118,7 +1176,12 @@ function baseGameReducer(state: GameState, action: GameAction, registrationModel
         !state.freeCook &&
         (state.isMissionRound
           ? !activeProgressionModel().isOnMenu(state.recipe.id, state) || !isRecipeCookable(state.recipe, state)
-          : !canStartGuidedRound(state.recipe.id, state))
+          : !canStartGuidedRound(
+              state.recipe.id,
+              state.roundKind === "GUIDED" && state.shopScaleEnabled
+                ? { ...state, starterStock: orderStarterStockOf(state) }
+                : state,
+            ))
       ) {
         return state;
       }
@@ -1159,11 +1222,9 @@ function baseGameReducer(state: GameState, action: GameAction, registrationModel
       // path replaces every existing sauce and records zero deposits, violating I-7 both ways.
       if (isPresenceDabSauce(action.ingredientId)) return state;
       // EP3 Stock Gate: a reservation/limit check only (never a consumption -- CONFIRM_BAKE's
-      // consumePizzaInventory remains the sole place stock is actually decremented). No shipped
-      // spread ingredient is finite today (only `onion`, scatter/topping), so this is a no-op
-      // for every current sauce -- see canPlaceIngredient's own doc comment (../state/inventory.ts).
+      // consumePizzaInventory remains the sole place stock is actually decremented).
       const sauceIngredient = getIngredient(action.ingredientId);
-      if (!sauceIngredient || !canPlaceIngredient(sauceIngredient, state.inventory, state.pizza)) {
+      if (!sauceIngredient || !canPlaceIngredient(sauceIngredient, state.inventory, state.pizza, cookingStarterStockOf(state))) {
         return state;
       }
       const pizza: PizzaState = {
@@ -1224,7 +1285,7 @@ function baseGameReducer(state: GameState, action: GameAction, registrationModel
       const plan = planSauceCommit(state.pizza, action.ingredientId, action.deposits);
       // EP3 Stock Gate: only a kind this pizza does not carry yet could consume a new unit at CONFIRM_BAKE -- going back
       // to a kind already on it is the same one unit, so it is never re-gated here.
-      if (plan.isNewKind && !canPlaceIngredient(dispenseIngredient, state.inventory, state.pizza)) {
+      if (plan.isNewKind && !canPlaceIngredient(dispenseIngredient, state.inventory, state.pizza, cookingStarterStockOf(state))) {
         return state;
       }
       // Per-kind (100%) and total (provisional 200%) caps, enforced at the reducer boundary too -- but only once two
@@ -1289,9 +1350,10 @@ function baseGameReducer(state: GameState, action: GameAction, registrationModel
       // "no open spot" case just below, reusing the same rejected-placement feedback.
       // In FINISH the stock is already the post-bake stock (CONFIRM_BAKE consumed the pre-bake pieces), so only the
       // FINISH pieces count against it.
+      const starterStock = cookingStarterStockOf(state);
       const stockOk = inFinish
-        ? canPlacePostBakeIngredient(placingIngredient, state.inventory, state.pizza)
-        : canPlaceIngredient(placingIngredient, state.inventory, state.pizza);
+        ? canPlacePostBakeIngredient(placingIngredient, state.inventory, state.pizza, starterStock)
+        : canPlaceIngredient(placingIngredient, state.inventory, state.pizza, starterStock);
       if (!stockOk) {
         placementTokenCounter += 1;
         return {
@@ -1593,6 +1655,10 @@ function baseGameReducer(state: GameState, action: GameAction, registrationModel
           if (!state.freeCook) return state;
           finalPatch = { ...unmatchedFreeCookPatch(state, finalized), bakeValue: null };
         } else {
+          const shopGrowth =
+            state.shopGrowth && roundConsumesStarters(state.roundKind, state.shopScaleEnabled)
+              ? consumeStarterLedger(state.pizza, state.shopGrowth, { postBakeOnly: true })
+              : state.shopGrowth;
           finalPatch = {
             // A Free round is identified only now: it continues as the matched recipe (a Guided round already is its recipe).
             ...(state.freeCook ? { recipe: finalized.recipe, pizza: finalized.pizza } : {}),
@@ -1601,6 +1667,7 @@ function baseGameReducer(state: GameState, action: GameAction, registrationModel
             scoringV2Result: finalized.scoringV2Result,
             completion: finalized.completion,
             inventory: finalized.inventory,
+            ...(shopGrowth ? { shopGrowth } : {}),
             bakeValue: null,
           };
         }
@@ -1803,6 +1870,10 @@ function baseGameReducer(state: GameState, action: GameAction, registrationModel
         postBake.length > 0 && state.cookingTiming && action.now !== undefined
           ? advanceStepTiming(state.cookingTiming, action.now, postBake[0])
           : state.cookingTiming;
+      const shopGrowth =
+        state.shopGrowth && roundConsumesStarters(state.roundKind, state.shopScaleEnabled)
+          ? consumeStarterLedger(pizza, state.shopGrowth)
+          : state.shopGrowth;
       return {
         ...state,
         recipe,
@@ -1812,6 +1883,7 @@ function baseGameReducer(state: GameState, action: GameAction, registrationModel
         scoringV2Result,
         completion,
         inventory,
+        ...(shopGrowth ? { shopGrowth } : {}),
         cookingTiming,
         // Held only while the round waits in FINISH (see `GameState.bakeValue`).
         bakeValue: postBake.includes("FINISH") ? action.value : null,
@@ -2068,6 +2140,8 @@ function baseGameReducer(state: GameState, action: GameAction, registrationModel
                 unlockedForShopIngredientIds: entitlement.unlockedForShopIngredientIds,
                 inventory: state.inventory,
                 pitzBalance,
+                shopGrowth: state.shopGrowth,
+                shopScaleEnabled: state.shopScaleEnabled,
               },
               state.recipe.id,
             )
@@ -2120,11 +2194,27 @@ function baseGameReducer(state: GameState, action: GameAction, registrationModel
 
     case "OPEN_ORDER_BOARD": {
       if (!isOrderBoardUnlocked(state.dex) || isDinnerRound(state)) return state;
+      // P1-b (§4.13): opening the Order Board after a 3-hour JST boundary tops up starters before evaluating the board.
+      let base = state;
+      if (state.shopScaleEnabled && state.shopGrowth && action.now !== undefined) {
+        const refill = applyStarterAutoRefill(state.shopGrowth, action.now, {
+          sessionLastRefillSlot: state.lastStarterRefillSlot,
+        });
+        if (refill.shopGrowth !== state.shopGrowth || refill.appliedSlot !== null) {
+          base = {
+            ...state,
+            shopGrowth: refill.shopGrowth,
+            ...(refill.appliedSlot !== null ? { lastStarterRefillSlot: refill.appliedSlot } : {}),
+            ...(refill.refilled ? { lastStarterRefillNotice: refill.refilledIds } : {}),
+          };
+        }
+      }
       // "Just served" only when this round is a served order sitting at DISCOVERED (the idle ORDER round a page load builds is not).
-      const justServed = state.phase === "DISCOVERED" && state.roundKind === "GUIDED" && !state.isMissionRound ? state.recipe.id : null;
-      const ctx = orderBoardContextOf(state, justServed);
-      const orderBoard = ensureOrderBoard(state.orderBoard, ctx);
-      return orderBoard === state.orderBoard ? state : { ...state, orderBoard };
+      const justServed = base.phase === "DISCOVERED" && base.roundKind === "GUIDED" && !base.isMissionRound ? base.recipe.id : null;
+      const ctx = orderBoardContextOf(base, justServed);
+      const orderBoard = ensureOrderBoard(base.orderBoard, ctx);
+      if (orderBoard === base.orderBoard) return base;
+      return { ...base, orderBoard };
     }
 
     case "TAKE_BOARD_ORDER": {
@@ -2132,7 +2222,9 @@ function baseGameReducer(state: GameState, action: GameAction, registrationModel
       // guided round). It starts like the order round it replaces -- a service order (GUIDED, paid), straight at PREPARE.
       if (!state.orderBoard || isDinnerRound(state)) return state;
       const entry = state.orderBoard.orders.find((o) => o.id === action.orderId);
-      if (!entry || !canStartGuidedRound(entry.recipeId, state)) return state;
+      const starterStock = orderStarterStockOf(state);
+      const checkInputs = starterStock === undefined ? state : { ...state, starterStock };
+      if (!entry || !canStartGuidedRound(entry.recipeId, checkInputs)) return state;
       const order = findOrderForRecipe(entry.recipeId);
       if (!order) return state;
       const round = buildOrderState(order, carryOf(state), false);
@@ -2353,6 +2445,21 @@ function baseGameReducer(state: GameState, action: GameAction, registrationModel
     case "RESTOCK_INGREDIENT": {
       const ingredient = getIngredient(action.ingredientId);
       if (!ingredient) return state;
+      // P1-b (Q-4a / §6.2): when `shopScaleEnabled`, starter packs (30 Pitz / 10 pizzas) credit `shopGrowth.starterLedger.in`
+      // directly in the same atomic step, never touching `inventory`.
+      if (state.shopScaleEnabled && isStarterIngredient(ingredient)) {
+        const bought = purchaseStarterPack({
+          ingredient,
+          shopGrowth: state.shopGrowth,
+          pitzBalance: state.pitzBalance,
+        });
+        if (!bought.success) return state;
+        return {
+          ...state,
+          shopGrowth: bought.nextShopGrowth,
+          pitzBalance: bought.nextPitzBalance,
+        };
+      }
       const result = refillPack({
         ingredient,
         ownedIngredientIds: state.ownedIngredientIds,
@@ -2366,6 +2473,23 @@ function baseGameReducer(state: GameState, action: GameAction, registrationModel
         pitzBalance: result.nextPitzBalance,
       };
     }
+
+    case "CHECK_STARTER_REFILL": {
+      if (!state.shopScaleEnabled || !state.shopGrowth || state.dinner !== null || state.isMissionRound) return state;
+      const refill = applyStarterAutoRefill(state.shopGrowth, action.now, {
+        sessionLastRefillSlot: state.lastStarterRefillSlot,
+      });
+      if (refill.shopGrowth === state.shopGrowth && refill.appliedSlot === null) return state;
+      return {
+        ...state,
+        shopGrowth: refill.shopGrowth,
+        ...(refill.appliedSlot !== null ? { lastStarterRefillSlot: refill.appliedSlot } : {}),
+        ...(refill.refilled ? { lastStarterRefillNotice: refill.refilledIds } : {}),
+      };
+    }
+
+    case "DISMISS_STARTER_REFILL_NOTICE":
+      return state.lastStarterRefillNotice === null ? state : { ...state, lastStarterRefillNotice: null };
 
     // Grants one Mission run's Pitz reward (../logic/economy.ts's `calculateMissionReward`,
     // computed by the caller and passed in as `action.amount` -- this reducer never computes
@@ -2589,6 +2713,9 @@ function carryOf(state: GameState): ProgressionCarry {
     orderBoard: state.orderBoard,
     ...(state.shopGrowth ? { shopGrowth: state.shopGrowth } : {}),
     ...(state.weeklyRewards ? { weeklyRewards: state.weeklyRewards } : {}),
+    shopScaleEnabled: state.shopScaleEnabled,
+    lastStarterRefillSlot: state.lastStarterRefillSlot,
+    lastStarterRefillNotice: state.lastStarterRefillNotice,
   };
 }
 
@@ -2629,6 +2756,7 @@ function dinnerActionReducer(state: GameState, action: DinnerAction): GameState 
     const mission = definition;
     const minimumStars = mission.quality.minimumStars ?? action.minimumStars;
     if (!isValidMinimumStars(minimumStars)) return state;
+    const starterStock = orderStarterStockOf(state);
     const started = startDinnerRun(
       mission,
       {
@@ -2636,6 +2764,7 @@ function dinnerActionReducer(state: GameState, action: DinnerAction): GameState 
         isOnMenu,
         ownedIngredientIds: state.ownedIngredientIds,
         inventory: state.inventory,
+        ...(starterStock !== undefined ? { starterStock } : {}),
       },
       action.now,
       undefined,
@@ -2777,6 +2906,7 @@ function dinnerResolve(
   next: GameState,
   session: DinnerSession,
   preConsumptionInventory: InventoryState,
+  preConsumptionStarterStock: StarterStockMap | undefined,
   cut: { completed: boolean; waivedFor: BakeCompletionFailure | null },
   now: number,
 ): GameState {
@@ -2787,6 +2917,7 @@ function dinnerResolve(
     cutCompleted: cut.completed,
     cutWaivedFor: cut.waivedFor,
     preConsumptionInventory,
+    ...(preConsumptionStarterStock !== undefined ? { preConsumptionStarterStock } : {}),
     ownedIngredientIds: next.ownedIngredientIds,
     dex: next.dex,
     isOnMenu,
@@ -2923,6 +3054,7 @@ function dinnerGuardedReducer(state: GameState, action: GameAction, session: Din
     const run = tickedRun(session, action.now);
     if (run.status !== "PLAYING") return withRun(state, session, run); // time is up: nothing baked
     const preConsumptionInventory = state.inventory;
+    const preConsumptionStarterStock = orderStarterStockOf(state);
     // The base CONFIRM_BAKE bakes and consumes (once). Its score / completion are computed against
     // the anonymous sentinel and mean nothing for Dinner -- the result is the resolver's -- so they
     // are cleared rather than left for any screen to misread.
@@ -2934,9 +3066,27 @@ function dinnerGuardedReducer(state: GameState, action: GameAction, session: Din
     const cutWaivedFor = bakeCompletionFailure(baked.completion);
     const next: GameState = { ...baked, score: null, scoringV2Result: null, completion: null };
     if (next.phase === "RESULT") {
-      return dinnerResolve(state, next, session, preConsumptionInventory, { completed: false, waivedFor: cutWaivedFor }, action.now);
+      return dinnerResolve(
+        state,
+        next,
+        session,
+        preConsumptionInventory,
+        preConsumptionStarterStock,
+        { completed: false, waivedFor: cutWaivedFor },
+        action.now,
+      );
     }
-    return { ...next, dinner: { ...session, pending: { ...session.pending, preConsumptionInventory } } };
+    return {
+      ...next,
+      dinner: {
+        ...session,
+        pending: {
+          ...session.pending,
+          preConsumptionInventory,
+          ...(preConsumptionStarterStock !== undefined ? { preConsumptionStarterStock } : {}),
+        },
+      },
+    };
   }
 
   if (action.type === "CONFIRM_MAKING_STEP") {
@@ -2947,7 +3097,15 @@ function dinnerGuardedReducer(state: GameState, action: GameAction, session: Din
     if (action.now === undefined || pre == null) return state;
     const run = tickedRun(session, action.now);
     if (run.status !== "PLAYING") return withRun(state, session, run);
-    return dinnerResolve(state, next, session, pre, { completed: true, waivedFor: null }, action.now);
+    return dinnerResolve(
+      state,
+      next,
+      session,
+      pre,
+      session.pending?.preConsumptionStarterStock,
+      { completed: true, waivedFor: null },
+      action.now,
+    );
   }
 
   return baseGameReducer(state, action);

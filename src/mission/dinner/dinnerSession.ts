@@ -1,5 +1,6 @@
 import type { QualityStars } from "../../logic/scoring";
 import type { InventoryState } from "../../state/inventory";
+import type { StarterStockMap } from "../../state/starterPantry";
 import type { DinnerAttemptView, DinnerBakePlan } from "./dinnerResultDetection";
 import type { DinnerClearTier, DinnerRewardTable } from "./dinnerReward";
 import type { DinnerRunState } from "./dinnerRun";
@@ -56,7 +57,11 @@ export interface DinnerSession {
    * CONFIRM_BAKE was dispatched (before its one consumption), the stock Stage B needs; `null` until
    * then.
    */
-  pending: { plan: DinnerBakePlan; preConsumptionInventory: InventoryState | null } | null;
+  pending: {
+    plan: DinnerBakePlan;
+    preConsumptionInventory: InventoryState | null;
+    preConsumptionStarterStock?: StarterStockMap;
+  } | null;
   /** The last resolved pizza's presentation-safe result, shown until the next pizza starts. */
   lastResult: DinnerAttemptView | null;
 }
