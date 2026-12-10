@@ -1497,6 +1497,7 @@ export function GameScreen({
           breakdownSections={buildResultBreakdownSections({
             score: dinnerRated?.score ?? null,
             sauceScore: dinnerRated?.sauceScore ?? null,
+            scoringV3: dinnerRated?.scoringV3 ?? null,
             cutEvaluation: state.cutState.evaluation,
           })}
           bakeState={state.bakeState}
@@ -1524,6 +1525,7 @@ export function GameScreen({
               ? state.scoringV2Result.components.sauce.score
               : null
           }
+          scoringV3={state.scoringV3Result}
           headingJa={resultHeadingJa}
           recipeNameJa={state.recipe.nameJa}
           justDiscovered={state.justDiscovered}

@@ -6,6 +6,8 @@ import { orderConditionLabelJa, type OrderCredit } from "../state/orderBoard";
 import type { ReputationGain } from "./progression/shopProgression";
 import type { StepTimingRow } from "./cookingTimingDisplay";
 import { STEP_LABEL } from "../data/makingStepLabels";
+import { SCORING_V3_AXES, SCORING_V3_WEIGHT_PROFILES, type ScoringV3Axis } from "./scoringV3/constants";
+import type { ScoringV3Result } from "./scoringV3/types";
 
 /**
  * P10 (UI review §5.4, Owner-approved direction 2026-11-29): the 「点数の内訳」 modal's content as plain data. The modal
@@ -23,8 +25,11 @@ export type BreakdownSectionId = "total" | "cut" | "reward";
 export interface BreakdownBar {
   readonly key: string;
   readonly labelJa: string;
-  /** 0-100. */
+  /** 0-100 (the bar's fill, and the shown number when `maxPoints` is absent). */
   readonly value: number;
+  /** Scoring 3.0 (#1128): the axis's earned points, shown as 「points / maxPoints」 instead of `value`. */
+  readonly points?: number;
+  readonly maxPoints?: number;
 }
 
 export interface BreakdownRow {
@@ -87,6 +92,8 @@ export interface ResultBreakdownInput {
   score: ScoreBreakdown | null;
   /** Scoring 2.0 Sauce component (0-100) or `null` when unavailable (the bar is omitted, never fabricated). */
   sauceScore: number | null;
+  /** Scoring 3.0 result of the round (#1128). When available the 総合 bars are the five axes with their points; otherwise the legacy bars. */
+  scoringV3?: ScoringV3Result | null;
   quantityNoteJa?: string | null;
   cutEvaluation?: CutEvaluation | null;
   pitzCredit?: PitzCredit | null;
@@ -105,14 +112,56 @@ export interface ResultBreakdownInput {
 
 const pct = (v: number) => Math.round(v * 100);
 
+const V3_AXIS_LABEL_JA: Readonly<Record<ScoringV3Axis, string>> = {
+  dough: "生地",
+  sauce: "ソース量",
+  count: "個数",
+  layout: "レイアウト",
+  bake: "焼き",
+};
+
+/**
+ * #1113: a displayed number must never read as full marks while the axis is below full (a value just outside the JUST band is
+ * 99.5+ of 100 and used to round up to 「100」 beside a 「惜しい」 badge). Below `max` it is capped one step under it.
+ */
+export function displayAxisPoints(points: number, max: number): number {
+  if (!Number.isFinite(points) || points <= 0) return 0;
+  if (points >= max) return max;
+  return Math.min(Math.round(points * 10) / 10, Math.round((max - 0.1) * 10) / 10);
+}
+
+/** The five Scoring 3.0 axes with their points (the weight-0 axis of a no-sauce pizza is omitted), or null when there is no v3 total. */
+export function scoringV3Bars(result: ScoringV3Result | null | undefined): BreakdownBar[] | null {
+  if (!result || !result.available || !result.axisPoints || !result.weightProfile) return null;
+  const weights = SCORING_V3_WEIGHT_PROFILES[result.weightProfile];
+  const bars: BreakdownBar[] = [];
+  for (const axis of SCORING_V3_AXES) {
+    const max = weights[axis];
+    if (!(max > 0)) continue;
+    const points = displayAxisPoints(result.axisPoints[axis], max);
+    bars.push({ key: axis, labelJa: V3_AXIS_LABEL_JA[axis], value: Math.round((points / max) * 100), points, maxPoints: max });
+  }
+  return bars;
+}
+
 function totalSection(input: ResultBreakdownInput): BreakdownSection | null {
   const { score, sauceScore } = input;
   if (!score) return null;
+  const v3Bars = scoringV3Bars(input.scoringV3);
+  if (v3Bars) {
+    return {
+      id: "total",
+      titleJa: "総合",
+      headlineJa: `${Math.round(score.total)}点`,
+      bars: v3Bars,
+      ...(input.quantityNoteJa ? { notesJa: [input.quantityNoteJa] } : {}),
+    };
+  }
   const bars: BreakdownBar[] = [];
   if (sauceScore !== null) bars.push({ key: "sauce", labelJa: "ソース", value: Math.round(sauceScore) });
   bars.push({ key: "ingredients", labelJa: "具材の数", value: Math.round(ingredientFeedbackScore(score)) });
   bars.push({ key: "placement", labelJa: "並べ方", value: Math.round(score.placementScore) });
-  bars.push({ key: "bake", labelJa: "焼き", value: Math.round(score.bakeScore) });
+  bars.push({ key: "bake", labelJa: "焼き", value: score.bakeScore < 100 ? Math.min(99, Math.round(score.bakeScore)) : 100 });
   return {
     id: "total",
     titleJa: "総合",
