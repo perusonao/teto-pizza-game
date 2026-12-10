@@ -114,15 +114,22 @@ test.describe("Issue #941: whole-pizza bulk sear controls & visible stages", () 
   });
 });
 
-test.describe("Issue #941: Discovery identity mismatch & cooking-method feedback", () => {
-  test("unseared salsiccia in Free Cooking becomes ORIGINAL with cooking-method clue; seared discovers salsiccia", async ({ page }) => {
-    const save = {
-      ...base(SALSICCIA_OWNED),
-      dex: [{ recipeId: "margherita", discovered: true, bestScore: 85, bestStars: 4, timesMade: 1 }],
-    };
+/*
+ * Issue #394 (Owner decision 2026-12-10, following the 2026-12-08 record and the G-5 split of #1067): the original `:118` (two
+ * Free Cooking bakes in one 30s test) and `:157` (three Guided bakes in one 60s test) used most of their budget on slow WebKit
+ * runners. Each step already started from its own seed (`seedAndGoto` clears storage; `startSalsicciaUnlocked` re-seeds the same
+ * save and reloads), so each is now its own test with one bake. Steps, inputs, assertions, screenshots and timeouts are
+ * unchanged: `:118`'s steps keep the default timeout, `:157`'s keep `test.setTimeout(60_000)`.
+ */
+const FREE_SALSICCIA_SAVE = {
+  ...base(SALSICCIA_OWNED),
+  dex: [{ recipeId: "margherita", discovered: true, bestScore: 85, bestStars: 4, timesMade: 1 }],
+};
 
+test.describe("Issue #941: Discovery identity mismatch & cooking-method feedback", () => {
+  test("unseared salsiccia in Free Cooking becomes ORIGINAL with cooking-method clue", async ({ page }) => {
     // 1) Unseared -> ORIGINAL + cooking-method clue
-    await seedAndGoto(page, save);
+    await seedAndGoto(page, FREE_SALSICCIA_SAVE);
     await startTargetlessFreeCook(page);
     await page.waitForSelector(".pizza-stage");
     await pickResearchTargetIfPrompted(page);
@@ -131,9 +138,11 @@ test.describe("Issue #941: Discovery identity mismatch & cooking-method feedback
     await expect(page.getByTestId("sear-trial-notice")).toBeVisible({ timeout: 10_000 });
     await expect(page.getByTestId("sear-trial-notice")).toContainText("炙る");
     await shot(page, "05-free-unseared-original-clue");
+  });
 
+  test("seared (こんがり) salsiccia in Free Cooking discovers salsiccia", async ({ page }) => {
     // 2) Seared to こんがり -> discovers サルシッチャ
-    await seedAndGoto(page, save);
+    await seedAndGoto(page, FREE_SALSICCIA_SAVE);
     await startTargetlessFreeCook(page);
     await page.waitForSelector(".pizza-stage");
     await pickResearchTargetIfPrompted(page);
@@ -154,42 +163,47 @@ test.describe("Issue #941: Discovery identity mismatch & cooking-method feedback
 });
 
 test.describe("Issue #941: Guided salsiccia completion gate & target window", () => {
-  test("Guided salsiccia shows target window band; unseared fails UNDERSEARED, charred fails OVERSEARED, golden passes", async ({ page }) => {
+  const startGuidedSalsiccia = async (page: Page) => {
+    await startSalsicciaUnlocked(page);
+    await buildSalsicciaToTopping(page);
+  };
+
+  const finishCutIfPresent = async (page: Page) => {
+    const cutDone = page.getByRole("button", { name: /切り終わる/ });
+    if (await cutDone.isVisible().catch(() => false)) {
+      await cutThreeLines(page);
+      await cutDone.click();
+    }
+  };
+
+  test("Guided salsiccia: unseared fails UNDERSEARED", async ({ page }) => {
     test.setTimeout(60_000);
-
-    const startGuidedSalsiccia = async () => {
-      await startSalsicciaUnlocked(page);
-      await buildSalsicciaToTopping(page);
-    };
-
-    const finishCutIfPresent = async () => {
-      const cutDone = page.getByRole("button", { name: /切り終わる/ });
-      if (await cutDone.isVisible().catch(() => false)) {
-        await cutThreeLines(page);
-        await cutDone.click();
-      }
-    };
-
     // 1) Unseared -> FAILED UNDERSEARED
-    await startGuidedSalsiccia();
+    await startGuidedSalsiccia(page);
     await bakeToTarget(page, { start: 62, end: 82 });
-    await finishCutIfPresent();
+    await finishCutIfPresent(page);
     await expect(page.locator(".result-panel__failed-reason")).toContainText("ソーセージの炙りが足りません", { timeout: 10_000 });
     await shot(page, "07-guided-unseared-failed");
+  });
 
+  test("Guided salsiccia: charred fails OVERSEARED", async ({ page }) => {
+    test.setTimeout(60_000);
     // 2) Charred (まっくろ) -> FAILED OVERSEARED
-    await startGuidedSalsiccia();
+    await startGuidedSalsiccia(page);
     await page.getByTestId("cooking-sear-pill").click();
     await page.getByTestId("cooking-sear-stage-charred").click();
     await page.getByTestId("cooking-sear-apply").click();
     await expect(page.getByTestId("cooking-sear-done-stage")).toHaveText("まっくろ");
     await bakeToTarget(page, { start: 62, end: 82 });
-    await finishCutIfPresent();
+    await finishCutIfPresent(page);
     await expect(page.locator(".result-panel__failed-reason")).toContainText("ソーセージが焦げすぎて提供できません", { timeout: 10_000 });
     await shot(page, "08-guided-overseared-failed");
+  });
 
+  test("Guided salsiccia shows target window band; golden passes", async ({ page }) => {
+    test.setTimeout(60_000);
     // 3) Guided target band visible + seared こんがり -> PASS
-    await startGuidedSalsiccia();
+    await startGuidedSalsiccia(page);
     await page.getByTestId("cooking-sear-pill").click();
     await expect(page.getByTestId("cooking-sear-target-band")).toBeVisible();
     await expect(page.getByTestId("cooking-sear-target-hint")).toContainText("目標：こんがり〜しっかり");
@@ -197,7 +211,7 @@ test.describe("Issue #941: Guided salsiccia completion gate & target window", ()
     await page.getByTestId("cooking-sear-stage-golden").click();
     await page.getByTestId("cooking-sear-apply").click();
     await bakeToTarget(page, { start: 62, end: 82 });
-    await finishCutIfPresent();
+    await finishCutIfPresent(page);
     await expect(page.locator(".result-panel--failed")).toHaveCount(0);
     await expect(page.locator(".result-panel")).toContainText("サルシッチャ", { timeout: 10_000 });
     await shot(page, "10-guided-seared-pass");
