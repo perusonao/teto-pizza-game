@@ -87,7 +87,7 @@ import { signatureOfPizza } from "../logic/discovery/signature";
 import { registerDiscoveryToDex } from "./discoveryRegistration";
 import { createTrialNotebook, type TrialNotebook } from "../logic/discovery/trialNotebook";
 import { sanitizeStringArray, sanitizeToppings } from "../logic/scoringV2/boundary";
-import { recordFailedResearchAttempt, recordTrialAttempt, type LastTrialAttempt } from "./trialRecord";
+import { lastShownLineOf, recordFailedResearchAttempt, recordTrialAttempt, type LastTrialAttempt } from "./trialRecord";
 import type { TechniqueId } from "../data/techniques";
 import {
   productionTechniqueContext,
@@ -100,7 +100,7 @@ import { buildPendingRound, withJournalPizza, type PendingRound } from "./pendin
 import { RESEARCH_IDENTIFY_ENABLED } from "../logic/discovery/researchIdentifyFlag";
 import { addResearchExclusions, type ResearchExclusions } from "./researchExclusions";
 import { researchResultRows, type ResearchResultRow } from "../logic/discovery/researchResultRows";
-import { researchRowsFeedback } from "../logic/discovery/researchResultFeedback";
+import { isHowLayerLineFor, researchRowsFeedback } from "../logic/discovery/researchResultFeedback";
 import { howLayerNearMiss } from "../logic/discovery/howLayerNearMiss";
 import { canStartGuidedRound, isRecipeCookable } from "./recipeDiscoveryState";
 import {
@@ -234,9 +234,10 @@ export interface LastResearchRows {
   /** known(T) at evaluation time (before this attempt's positives were stored). Display-only: it lets the RESULT mark a
    *  used ingredient as "already known" (✓); it is never a judgment, never persisted, never in the Notebook. */
   knownIngredientIds: readonly string[];
-  /** Issue #944 Phase 3 (Contract 2.2 §16): the RESULT shows the L1 line ("the ingredients match, the way of cooking
-   *  differs"). One bit: it never names an axis. Absent / false -> no line. */
-  howLayer?: boolean;
+  /** Issue #944 Phase 3/4 (Contract 2.2 §16): the RESULT shows the L1 line ("the ingredients match, the way of cooking
+   *  differs"); 2 = L2, the player was already shown L1 for this label and this combination (F-6). Never names an axis.
+   *  Absent -> no line. */
+  howLayer?: 1 | 2;
 }
 
 /** B案 Phase 3b: an identified recipe waiting for its stage (RESULT copy). */
@@ -2771,6 +2772,8 @@ function researchAttemptResult(
       toppingOverCap: result.toppingOverCap,
     }) !== null;
   const feedback = researchRowsFeedback({ labelJa: context.labelJa, rows: result.rows, howLayer });
+  // Phase 4 (L2): the stage reads the player's own session Notebook only, before this attempt is recorded.
+  const howLayerStage: 1 | 2 | null = howLayer ? (isHowLayerLineFor(context.labelJa, lastShownLineOf(state)) ? 2 : 1) : null;
   // `knownIngredientIds` is the known(T) snapshot this evaluation used (taken before this attempt's own write), so the
   // RESULT can mark prior knowledge without re-reading the ledger (which already holds this attempt's new positives).
   const lastResearchRows: LastResearchRows = {
@@ -2778,7 +2781,7 @@ function researchAttemptResult(
     rows: result.rows,
     toppingOverCap: result.toppingOverCap,
     knownIngredientIds: [...context.knownIngredientIds],
-    ...(howLayer ? { howLayer: true } : {}),
+    ...(howLayerStage ? { howLayer: howLayerStage } : {}),
   };
   // Phase 2 (INV-B1): the NEGATIVE rows this RESULT discloses, and only those, join the separate ledger -- never
   // `discoveryHintFacts` (INV-B9). Same rows as the RESULT panel and the Notebook line; same reference when nothing is new.

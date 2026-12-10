@@ -182,12 +182,15 @@ interface ResultPanelProps {
    *  caller). Rendered as is, in the order given, and only on the Research ORIGINAL card; this component never judges
    *  membership or regenerates a known check-mark. `knownIngredientIds` (known before this attempt) only marks an
    *  already-used ingredient with a small ✓ in the used-ingredients list: ○ = learned now, ✓ = known before. Omitted / null / nothing to disclose renders nothing. */
+  /** Issue #944 Phase 4 (L2): the fixed list of the ways of cooking the player can use (`howLayerMethodsLineJa`), shown
+   *  under L1 only when the rows say L2. Player state only; GameScreen passes it for a Free Cooking RESULT. */
+  howLayerMethodsJa?: string | null;
   researchRows?: {
     rows: readonly ResearchResultRow[];
     toppingOverCap: boolean;
     knownIngredientIds?: readonly string[];
-    /** Issue #944 Phase 3: show the L1 line (`state.lastResearchRows.howLayer`). */
-    howLayer?: boolean;
+    /** Issue #944 Phase 3/4: show the L1 line (`state.lastResearchRows.howLayer`; 2 = L2). */
+    howLayer?: 1 | 2;
   } | null;
   /** #346 S4: opens the 「📓 試作ノート」 sheet (GameScreen owns it) from the Research ORIGINAL result. */
   onOpenAttemptLog?: () => void;
@@ -291,6 +294,7 @@ export function ResultPanel({
   onShowHint,
   researchLabelJa = null,
   researchRows = null,
+  howLayerMethodsJa = null,
   onOpenAttemptLog,
   attemptLogEntryRef,
   postDiscovery = null,
@@ -537,7 +541,9 @@ export function ResultPanel({
     // Issue #944 Phase 3 (Contract 2.2 §16 amends #346 S4 for this one line): with a target, L1 is the only line the
     // shortcut row may carry. When it shows, the row is L1 + the hint CTA and only the execution advice (D) stays below
     // it; the pan / sear notices step aside (one shortcut, design §3.5, F-6).
-    const howLayer = research && researchRows?.howLayer === true;
+    const howLayer = research && researchRows?.howLayer !== undefined;
+    // Phase 4 (L2, F-6): the second time on, one fixed line of the game's ways of cooking (player state only) joins L1.
+    const howLayerMethods = howLayer && researchRows?.howLayer === 2 ? howLayerMethodsJa : null;
 
     // Single IngredientGlyph render site shared by both S2 (freeCook) and the non-freeCook fallback.
     const usedIngredientsList =
@@ -647,6 +653,11 @@ export function ResultPanel({
 
           {/* §3.2 #6: Shortcut / advice zone */}
           {freeCook && hintRow(howLayer ? { textJa: HOW_LAYER_LINE_JA } : null, true, howLayer ? "result-how-layer" : undefined)}
+          {howLayerMethods && (
+            <p className="original-pizza__advice original-pizza__how-methods" data-testid="result-how-layer-methods">
+              {howLayerMethods}
+            </p>
+          )}
           {/* Discovery 3.0 PR-1: a static, recipe-independent line about the player's own sauce. It never depends on
               `discovery` (the lead above and this card are byte-identical for every original outcome). */}
           {freeCook && executionAdviceJa && <p className="original-pizza__advice">{executionAdviceJa}</p>}

@@ -52,6 +52,15 @@ export interface ResearchRowsFeedbackInput {
 export const HOW_LAYER_NOTE_JA = "／材料はそろっている";
 
 /**
+ * Issue #944 Phase 4 (L2): whether `line` is a RESEARCH_ROWS line this builder made for `labelJa` with the L1 note, i.e. the
+ * player was shown L1 for this research label. Reads only the line itself.
+ */
+export function isHowLayerLineFor(labelJa: string, line: { kind: string; textJa: string } | null): boolean {
+  if (!line || line.kind !== RESEARCH_ROWS_KIND || !line.textJa.endsWith(HOW_LAYER_NOTE_JA) || labelJa.length === 0) return false;
+  return line.textJa === `${labelJa}${HOW_LAYER_NOTE_JA}` || line.textJa.startsWith(`${labelJa} `);
+}
+
+/**
  * The Trial Notebook stores a feedback line of at most this many characters (`MAX_FEEDBACK_TEXT`; a longer line is
  * REJECTED and the whole attempt would silently not be recorded). Pinned to that constant by `researchResultFeedback.test.ts`.
  */

@@ -1,4 +1,5 @@
 import { stageShopOf } from "../state/shopStage";
+import { canSearIngredient } from "../data/searIngredients";
 import { rankUpStatusOf } from "../state/rankUpState";
 import { resultRankUpLine } from "../state/rankUpView";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type MutableRefObject, type ReactNode } from "react";
@@ -98,7 +99,8 @@ import { createLumpySquareDough } from "../logic/pan/squareDoughFixtures";
 import { wantsLumpySquareStart } from "../preview/panShapePreview";
 import { doughOutlineOf } from "../logic/dough/doughOutline";
 import { effectivePanShape } from "../logic/pan/effectivePan";
-import { panSwitchOffered, type PanChoice } from "../state/panSelection";
+import { isTrayAffordanceOpenNow, panSwitchOffered, type PanChoice } from "../state/panSelection";
+import { howLayerMethodsLineJa } from "../state/howLayerMethods";
 import { isDinnerRound } from "../state/roundKind";
 import { PanSwitch } from "../components/PanSwitch";
 import { DoughKindSwitch, DOUGH_CHIP_OTHER_JA } from "../components/DoughKindSwitch";
@@ -1572,6 +1574,15 @@ export function GameScreen({
           nearMiss={resultNearMiss(state)}
           researchLabelJa={researchResult?.label ?? null}
           researchRows={RESEARCH_IDENTIFY_ENABLED ? state.lastResearchRows : null}
+          howLayerMethodsJa={
+            state.freeCook && state.lastResearchRows?.howLayer === 2
+              ? howLayerMethodsLineJa({
+                  trayOpen: isTrayAffordanceOpenNow(state.dex, stageShopOf(state)),
+                  finishOpen: postBakeSteps(state.cookingProfile).includes("FINISH"),
+                  searOpen: state.ownedIngredientIds.some(canSearIngredient),
+                })
+              : null
+          }
           onOpenAttemptLog={() => setResultNotebookOpen(true)}
           attemptLogEntryRef={resultNotebookEntryRef}
           postDiscovery={

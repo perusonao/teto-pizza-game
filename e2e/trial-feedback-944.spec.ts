@@ -110,7 +110,13 @@ async function expectL1(page: Page, where: string) {
   // One shortcut: the pan / sear notices step aside; no near/far wording, no axis.
   await expect(page.getByTestId("sear-trial-notice"), where).toHaveCount(0);
   await expect(page.locator(".original-pizza__pan-notice"), where).toHaveCount(0);
-  await expect(card, where).not.toContainText(/おしい|あと少し|焼いた後|天板|炙/);
+  // Outside the L2 line (one fixed sentence for every target, Phase 4) nothing names a way of cooking.
+  const text = await card.evaluate((el) => {
+    const copy = el.cloneNode(true) as HTMLElement;
+    copy.querySelector("[data-testid=result-how-layer-methods]")?.remove();
+    return copy.textContent ?? "";
+  });
+  expect(text, where).not.toMatch(/おしい|あと少し|焼いた後|天板|炙/);
   const d = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
   expect(d, `${where}: horizontal overflow`).toBeLessThanOrEqual(0);
   return (await line.locator("xpath=..").evaluate((el) => el.outerHTML)) as string;
@@ -132,6 +138,7 @@ test.describe("Issue #944 Phase 3: L1 on the research trial", () => {
       await capture(page, `${plan.id}-l1`);
       await hold(page, 2500);
       html.push(await expectL1(page, plan.id));
+      await expect(page.getByTestId("result-how-layer-methods")).toHaveCount(0); // first time: L1 only
       expect(errors).toEqual([]);
     });
   }
@@ -141,7 +148,7 @@ test.describe("Issue #944 Phase 3: L1 on the research trial", () => {
     expect(new Set(html).size).toBe(1);
   });
 
-  test("grandma-pizza: a retry of the same combination keeps L1 next to the 試作#1 notice", async ({ page }) => {
+  test("grandma-pizza: a retry of the same combination keeps L1 next to the 試作#1 notice and adds the L2 line", async ({ page }) => {
     const plan = PLANS[0];
     await openShopScene(page, shopResearchScene(plan.id));
     await startTargetlessFreeCook(page);
@@ -154,6 +161,9 @@ test.describe("Issue #944 Phase 3: L1 on the research trial", () => {
     await page.getByTestId("result-how-layer").scrollIntoViewIfNeeded();
     await expectL1(page, "retry");
     await expect(page.locator(".original-pizza__trial-notice")).toContainText("試作#1");
+    // Phase 4 (L2, F-6): the second time for the same target and combination adds the fixed list of the ways of cooking the
+    // player can use (player state only: the FINISH step is always on here; the tray / sear items follow this save).
+    await expect(page.getByTestId("result-how-layer-methods")).toContainText(/^作り方には、.*焼いたあとにのせる.* などがあるよ。$/);
     await capture(page, `${plan.id}-l1-retry`);
     await hold(page, 2500);
   });

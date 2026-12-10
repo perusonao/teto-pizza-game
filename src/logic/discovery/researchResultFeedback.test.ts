@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { INGREDIENTS, getIngredient, type IngredientCategory } from "../../data/ingredients";
-import { HOW_LAYER_NOTE_JA, RESEARCH_ROWS_KIND, RESEARCH_ROWS_MAX_TEXT, researchRowsFeedback } from "./researchResultFeedback";
+import { HOW_LAYER_NOTE_JA, RESEARCH_ROWS_KIND, RESEARCH_ROWS_MAX_TEXT, isHowLayerLineFor, researchRowsFeedback } from "./researchResultFeedback";
 import { researchResultRows, type ResearchResultRow } from "./researchResultRows";
 import { MAX_FEEDBACK_TEXT, createTrialNotebook, notebookView, recordAttempt } from "./trialNotebook";
 
@@ -219,5 +219,22 @@ describe("Issue #944 Phase 3 (F-10): the L1 note", () => {
   });
   it("names no axis, ingredient or count", () => {
     expect(HOW_LAYER_NOTE_JA).not.toMatch(/\d|作り方|天板|焼いた|炙|生地/);
+  });
+});
+
+describe("Issue #944 Phase 4: isHowLayerLineFor (L2 reads only the line itself)", () => {
+  const rows = [row("mozzarella", "cheese", "POSITIVE")];
+  const withNote = researchRowsFeedback({ labelJa: LABEL, rows, howLayer: true });
+  it("is true for this label's line with the note (with or without rows)", () => {
+    expect(isHowLayerLineFor(LABEL, withNote)).toBe(true);
+    expect(isHowLayerLineFor(LABEL, researchRowsFeedback({ labelJa: LABEL, rows: [], howLayer: true }))).toBe(true);
+  });
+  it("is false without the note, for another label (even one that starts the same), another kind, or no line", () => {
+    expect(isHowLayerLineFor(LABEL, researchRowsFeedback({ labelJa: LABEL, rows }))).toBe(false);
+    expect(isHowLayerLineFor("？？？ピザ（ソーセージ）", withNote)).toBe(false);
+    expect(isHowLayerLineFor("？？？ピザ", withNote)).toBe(false);
+    expect(isHowLayerLineFor(LABEL, { kind: "OTHER", textJa: withNote!.textJa })).toBe(false);
+    expect(isHowLayerLineFor(LABEL, null)).toBe(false);
+    expect(isHowLayerLineFor("", withNote)).toBe(false);
   });
 });
