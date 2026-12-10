@@ -21,6 +21,7 @@ import { isThroughCut } from "../logic/cut/cutVisual";
 import { requiredCutCount } from "../logic/cut/evaluation";
 import { resolveRequestedSliceCount, type CutLine } from "../logic/cut/types";
 import { BakeOverlay } from "../components/BakeOverlay";
+import { preloadBakeAssets } from "../logic/bakeAssetPreload";
 import { ResultPanel } from "../components/ResultPanel";
 import { FREE_COOK_BAKE_TARGET } from "../data/freeCook";
 import { withFreeCookBakeWindow } from "../logic/discovery/freeCook";
@@ -294,6 +295,9 @@ function orderCardHintText(state: GameState, hint: GameState["hint"], squareDoug
  *   nothing would change, so the button is disabled until the card's line changes again.
  * - FINISH: the same rule on the FINISH card's `buildFinishHintLine` (explicit only while a late ingredient is still missing).
  */
+/** Issue #1102: shown when 「ヒント」 is pressed and the card already says everything the explicit hint would. */
+export const HINT_NO_NEW_JA = "いまは新しいヒントはないよ。このまま進めてみよう！";
+
 function hintButtonActive(state: GameState, squareDoughRound: boolean, isFinishStep: boolean): boolean {
   if (isFinishStep) {
     const shown = buildFinishHintLine(state.recipe, state.pizza, state.hint?.id.startsWith("hint.finish.") === true).textJa;
@@ -390,6 +394,9 @@ export function GameScreen({
   // Issue #1114: the CUT 「切り終わる」 / FINISH 「完成」 buttons take a click only if it started on them (see useFreshPress).
   const cutConfirmPress = useFreshPress();
   const finishCompletePress = useFreshPress();
+  // Issue #1102: a press on 「ヒント」 while the explicit line would add nothing is answered on screen instead of silently ignored.
+  // The note is tied to the step and pizza it was shown for, so any placement / step change drops it without an effect.
+  const [hintNoNewFor, setHintNoNewFor] = useState<{ step: GameState["makingStep"]; pizza: GameState["pizza"] } | null>(null);
   // DM-3R-2: which Dinner target's reference the popover shows. Purely a view choice -- it is never
   // dispatched, stored in GameState or read by the result detection (a tap is not a selection).
   const [dinnerReferenceId, setDinnerReferenceId] = useState<string | null>(null);
@@ -420,6 +427,12 @@ export function GameScreen({
   // Research UX Phase 1: the same read-only sheet opened from the PREPARE research card (UI-only, never dispatched).
   const [prepareNotebookOpen, setPrepareNotebookOpen] = useState(false);
   const prepareNotebookEntryRef = useRef<HTMLButtonElement>(null);
+  // Issue #1101: ensure BAKE screen image(s) are preloaded (and retried if an earlier preload failed)
+  // before the player taps 「焼く！」.
+  useEffect(() => {
+    if (state.phase === "PREPARE") preloadBakeAssets();
+  }, [state.phase]);
+
   // Issue #967 + #900: voluntary target switcher modal opened via the Target Card's 「変更」 button.
   const [targetPickerOpen, setTargetPickerOpen] = useState(false);
   const hintButtonRef = useRef<HTMLButtonElement>(null);
@@ -642,6 +655,16 @@ export function GameScreen({
   const isFinishStep = postBakeStep === "FINISH";
   // Issue #938: 「ヒント」 is enabled only while pressing it changes what the player sees.
   const hintActive = hintButtonActive(state, squareDoughRound, isFinishStep);
+  const hintNoNewVisible = hintNoNewFor !== null && hintNoNewFor.step === state.makingStep && hintNoNewFor.pizza === state.pizza;
+  /** Issue #1102: the button stays pressable; with nothing new to say it answers with {@link HINT_NO_NEW_JA} instead of doing nothing. */
+  const handleHintPress = () => {
+    if (hintActive) {
+      setHintNoNewFor(null);
+      onShowHint();
+    } else {
+      setHintNoNewFor({ step: state.makingStep, pizza: state.pizza });
+    }
+  };
   // Menu development uses the same post-bake board as CUT, with a compact FINISH tray below it.
   const roomyStage = state.phase === "BAKE" || (postBakeStepRendered && (!isFinishStep || menuDevTarget !== null));
   const finishTray = isFinishStep ? finishTrayIngredients(state.recipe, state.ownedIngredientIds) : [];
@@ -932,6 +955,11 @@ export function GameScreen({
             <span className="order-card__hint" data-testid="order-card-hint">
               {orderCardHintText(state, state.hint, squareDoughRound)}
             </span>
+            {hintNoNewVisible && !hintActive && (
+              <span className="order-card__hint-note" role="status" data-testid="hint-no-new-note">
+                {HINT_NO_NEW_JA}
+              </span>
+            )}
           </div>
           <button
             type="button"
@@ -1005,6 +1033,11 @@ export function GameScreen({
             <span className="order-card__hint" data-testid="finish-hint">
               {buildFinishHintLine(state.recipe, state.pizza, state.hint?.id.startsWith("hint.finish.") === true).textJa}
             </span>
+            {hintNoNewVisible && !hintActive && (
+              <span className="order-card__hint-note" role="status" data-testid="hint-no-new-note">
+                {HINT_NO_NEW_JA}
+              </span>
+            )}
           </div>
         </div>
       )}
@@ -1186,7 +1219,7 @@ export function GameScreen({
           <button type="button" className="cta-button cta-button--bake" data-testid="finish-complete" onPointerDown={finishCompletePress.onPointerDown} onPointerCancel={finishCompletePress.onPointerCancel} onClick={finishCompletePress.guardClick(handleCompleteFinish)}>
             完成
           </button>
-          <button type="button" className="secondary-button" data-testid="hint-button" onClick={onShowHint} disabled={!hintActive}>
+          <button type="button" className="secondary-button" data-testid="hint-button" onClick={handleHintPress} aria-disabled={!hintActive || undefined}>
             ヒント
           </button>
         </div>
@@ -1367,8 +1400,8 @@ export function GameScreen({
                 type="button"
                 className="secondary-button"
                 data-testid="hint-button"
-                onClick={onShowHint}
-                disabled={!hintActive}
+                onClick={handleHintPress}
+                aria-disabled={!hintActive || undefined}
                 aria-haspopup={state.freeCook ? "dialog" : undefined}
               >
                 ヒント

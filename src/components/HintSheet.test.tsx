@@ -36,9 +36,9 @@ describe("HintSheet -- target view", () => {
 
 describe("HintSheet -- empty states", () => {
   it.each([
-    ["SHOP_NEW", /お店に入荷した材料/],
+    ["SHOP_NEW", /市場に入荷した材料/],
     ["REFILL", /材料が足りない/],
-    ["COMPLETE", /ピザ図鑑コンプリート/],
+    ["COMPLETE", /メニュー開発コンプリート/],
   ] as const)("%s shows its message and no Pitz price", (kind, text) => {
     renderSheet({ kind });
     expect(screen.getByRole("dialog")).toHaveAttribute("data-hint-kind", kind);

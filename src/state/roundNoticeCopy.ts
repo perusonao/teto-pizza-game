@@ -153,7 +153,8 @@ export function describeHeldDiscardDialog(reason: HeldPendingRoundReason, replac
           reason === "unknown-version"
             ? "この記録は新しいバージョンのゲームが書いたものです。そのバージョンで開けば、自動で完了します。"
             : "この記録は、この版にはない材料やレシピを使っています。対応する版で開けば、自動で完了します。",
-          "破棄すると、そのピザの登録（メニュー開発・ベスト・Pitz）は行われません。",
+          // Issue #1109 (K12): the shop's rewards of a settled round include reputation and research points too.
+          "破棄すると、そのピザのメニュー開発・ベスト記録の登録と、Pitz・評判・研究ポイントの受け取りは行われません。",
         ]
       : null,
     checks,

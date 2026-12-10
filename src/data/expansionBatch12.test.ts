@@ -7,6 +7,7 @@ import { isCutEligible } from "./cookingProfiles";
 import { RECIPE_HINT_ROLES } from "./recipeHintRoles";
 import { RECIPE_DISCOVERY_TARGET_IDS } from "./discoveryCatalog";
 import { getReferenceSlots } from "../logic/pizzaReferenceLayout";
+import { interleavedReferenceOf, sortedSlots } from "../logic/testSupport/interleavedReference";
 
 /**
  * B12 (Issue #706): jamaican-jerk-chicken-pizza. PROVISIONAL SPEC: the original pizzadb.jp page was NOT confirmed, and the source sauce field is 'その他' (BASE_SAUCE_UNSPECIFIED), so NO_SAUCE is a
@@ -37,9 +38,10 @@ describe(ID, () => {
     expect(getReferencePizza(ID)!.sauce).toBeNull();
   });
 
-  it("its Reference has 8 pieces on the RT-01 ring in requiredIngredients order, matching the required counts", () => {
+  it("its Reference has 8 pieces on the RT-01 ring, interleaved per ingredient (groups in requiredIngredients order), matching the required counts", () => {
     const ref = getReferencePizza(ID)!;
-    expect(ref.pieceGroups.flatMap((g) => g.positions)).toEqual(getReferenceSlots(8).map(({ x, y }) => ({ x, y })));
+    expect(sortedSlots(ref.pieceGroups.flatMap((g) => g.positions))).toEqual(sortedSlots(getReferenceSlots(8)));
+    expect(ref.pieceGroups.map((g) => g.positions)).toEqual(interleavedReferenceOf(ref.pieceGroups)); // Scoring 3.0 finding 1 (a)
     for (const g of ref.pieceGroups) expect(g.positions.length).toBe(recipe.requiredIngredients.find((q) => q.ingredientId === g.ingredientId)!.minCount);
   });
 

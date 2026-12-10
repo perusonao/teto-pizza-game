@@ -216,7 +216,7 @@ export function PizzaSelectScreen({
             <h2 className="pizza-select-section__title">
               {chapter.titleJa}
               <span className="pizza-select-section__count">
-                {"メニュー"} {chapter.discovered}/{chapter.total}
+                {chapter.discovered}/{chapter.total}
               </span>
             </h2>
             {chapter.cards.length > 0 && (

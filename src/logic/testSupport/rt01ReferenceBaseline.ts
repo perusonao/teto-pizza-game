@@ -11,6 +11,11 @@
  *
  * Test-only data; never imported by production code. Do not regenerate to make a failing test
  * pass -- a mismatch means a shipped reference layout changed.
+ *
+ * Scoring 3.0 finding 1 (a) (Issue #176, Owner decision 2026-12-06) superseded RT-01-OD-1's "1-8 pieces keep the layout": the
+ * player reference now interleaves ingredients for every total. `PLAYER_REFERENCE_BASELINE` and `SCORING_FIXTURES_FNV1A` were
+ * regenerated once, on purpose, for that change (of the 15 recipes only meat-lovers' Scoring 2.0 fixture moved -- the other 14
+ * are hand-authored and kept as they are, Owner 2026-12-06). `PIZZA_THUMBNAIL_HTML_BASELINE` did not change.
  */
 export const PLAYER_REFERENCE_BASELINE: Record<string, readonly { ingredientId: string; positions: readonly { x: number; y: number }[] }[]> = {
   "margherita": [
@@ -22,8 +27,8 @@ export const PLAYER_REFERENCE_BASELINE: Record<string, readonly { ingredientId: 
           "y": 24
         },
         {
-          "x": 73,
-          "y": 36
+          "x": 38,
+          "y": 79
         },
         {
           "x": 76,
@@ -35,11 +40,11 @@ export const PLAYER_REFERENCE_BASELINE: Record<string, readonly { ingredientId: 
       "ingredientId": "basil",
       "positions": [
         {
-          "x": 58,
-          "y": 79
+          "x": 73,
+          "y": 36
         },
         {
-          "x": 38,
+          "x": 58,
           "y": 79
         }
       ]
@@ -54,8 +59,8 @@ export const PLAYER_REFERENCE_BASELINE: Record<string, readonly { ingredientId: 
           "y": 24
         },
         {
-          "x": 73,
-          "y": 36
+          "x": 38,
+          "y": 79
         },
         {
           "x": 76,
@@ -67,11 +72,11 @@ export const PLAYER_REFERENCE_BASELINE: Record<string, readonly { ingredientId: 
       "ingredientId": "oregano",
       "positions": [
         {
-          "x": 58,
-          "y": 79
+          "x": 73,
+          "y": 36
         },
         {
-          "x": 38,
+          "x": 58,
           "y": 79
         }
       ]
@@ -86,8 +91,8 @@ export const PLAYER_REFERENCE_BASELINE: Record<string, readonly { ingredientId: 
           "y": 24
         },
         {
-          "x": 73,
-          "y": 36
+          "x": 38,
+          "y": 79
         }
       ]
     },
@@ -95,21 +100,8 @@ export const PLAYER_REFERENCE_BASELINE: Record<string, readonly { ingredientId: 
       "ingredientId": "gorgonzola",
       "positions": [
         {
-          "x": 76,
-          "y": 63
-        },
-        {
-          "x": 58,
-          "y": 79
-        }
-      ]
-    },
-    {
-      "ingredientId": "parmigiano",
-      "positions": [
-        {
-          "x": 38,
-          "y": 79
+          "x": 73,
+          "y": 36
         },
         {
           "x": 22,
@@ -118,11 +110,24 @@ export const PLAYER_REFERENCE_BASELINE: Record<string, readonly { ingredientId: 
       ]
     },
     {
-      "ingredientId": "fontina",
+      "ingredientId": "parmigiano",
       "positions": [
+        {
+          "x": 76,
+          "y": 63
+        },
         {
           "x": 25,
           "y": 36
+        }
+      ]
+    },
+    {
+      "ingredientId": "fontina",
+      "positions": [
+        {
+          "x": 58,
+          "y": 79
         },
         {
           "x": 50,
@@ -140,8 +145,8 @@ export const PLAYER_REFERENCE_BASELINE: Record<string, readonly { ingredientId: 
           "y": 24
         },
         {
-          "x": 73,
-          "y": 36
+          "x": 38,
+          "y": 79
         }
       ]
     },
@@ -149,16 +154,16 @@ export const PLAYER_REFERENCE_BASELINE: Record<string, readonly { ingredientId: 
       "ingredientId": "cherry-tomato",
       "positions": [
         {
-          "x": 76,
-          "y": 63
+          "x": 73,
+          "y": 36
         },
         {
           "x": 58,
           "y": 79
         },
         {
-          "x": 38,
-          "y": 79
+          "x": 76,
+          "y": 63
         }
       ]
     }
@@ -172,8 +177,8 @@ export const PLAYER_REFERENCE_BASELINE: Record<string, readonly { ingredientId: 
           "y": 24
         },
         {
-          "x": 73,
-          "y": 36
+          "x": 58,
+          "y": 79
         },
         {
           "x": 76,
@@ -185,8 +190,8 @@ export const PLAYER_REFERENCE_BASELINE: Record<string, readonly { ingredientId: 
       "ingredientId": "egg",
       "positions": [
         {
-          "x": 58,
-          "y": 79
+          "x": 73,
+          "y": 36
         }
       ]
     }
@@ -200,8 +205,8 @@ export const PLAYER_REFERENCE_BASELINE: Record<string, readonly { ingredientId: 
           "y": 24
         },
         {
-          "x": 73,
-          "y": 36
+          "x": 38,
+          "y": 79
         }
       ]
     },
@@ -209,16 +214,16 @@ export const PLAYER_REFERENCE_BASELINE: Record<string, readonly { ingredientId: 
       "ingredientId": "mushroom",
       "positions": [
         {
-          "x": 76,
-          "y": 63
+          "x": 73,
+          "y": 36
         },
         {
           "x": 58,
           "y": 79
         },
         {
-          "x": 38,
-          "y": 79
+          "x": 76,
+          "y": 63
         }
       ]
     }
@@ -232,8 +237,8 @@ export const PLAYER_REFERENCE_BASELINE: Record<string, readonly { ingredientId: 
           "y": 24
         },
         {
-          "x": 73,
-          "y": 36
+          "x": 38,
+          "y": 79
         },
         {
           "x": 76,
@@ -249,8 +254,8 @@ export const PLAYER_REFERENCE_BASELINE: Record<string, readonly { ingredientId: 
       "ingredientId": "oregano",
       "positions": [
         {
-          "x": 38,
-          "y": 79
+          "x": 73,
+          "y": 36
         }
       ]
     }
@@ -264,8 +269,8 @@ export const PLAYER_REFERENCE_BASELINE: Record<string, readonly { ingredientId: 
           "y": 24
         },
         {
-          "x": 73,
-          "y": 36
+          "x": 38,
+          "y": 79
         }
       ]
     },
@@ -273,16 +278,16 @@ export const PLAYER_REFERENCE_BASELINE: Record<string, readonly { ingredientId: 
       "ingredientId": "sausage",
       "positions": [
         {
-          "x": 76,
-          "y": 63
+          "x": 73,
+          "y": 36
         },
         {
           "x": 58,
           "y": 79
         },
         {
-          "x": 38,
-          "y": 79
+          "x": 76,
+          "y": 63
         }
       ]
     }
@@ -296,8 +301,8 @@ export const PLAYER_REFERENCE_BASELINE: Record<string, readonly { ingredientId: 
           "y": 24
         },
         {
-          "x": 73,
-          "y": 36
+          "x": 38,
+          "y": 79
         }
       ]
     },
@@ -305,7 +310,11 @@ export const PLAYER_REFERENCE_BASELINE: Record<string, readonly { ingredientId: 
       "ingredientId": "pepperoni",
       "positions": [
         {
-          "x": 76,
+          "x": 73,
+          "y": 36
+        },
+        {
+          "x": 22,
           "y": 63
         },
         {
@@ -313,11 +322,7 @@ export const PLAYER_REFERENCE_BASELINE: Record<string, readonly { ingredientId: 
           "y": 79
         },
         {
-          "x": 38,
-          "y": 79
-        },
-        {
-          "x": 22,
+          "x": 76,
           "y": 63
         }
       ]
@@ -332,8 +337,8 @@ export const PLAYER_REFERENCE_BASELINE: Record<string, readonly { ingredientId: 
           "y": 24
         },
         {
-          "x": 73,
-          "y": 36
+          "x": 38,
+          "y": 79
         }
       ]
     },
@@ -341,15 +346,15 @@ export const PLAYER_REFERENCE_BASELINE: Record<string, readonly { ingredientId: 
       "ingredientId": "anchovy",
       "positions": [
         {
-          "x": 76,
+          "x": 73,
+          "y": 36
+        },
+        {
+          "x": 22,
           "y": 63
         },
         {
           "x": 58,
-          "y": 79
-        },
-        {
-          "x": 38,
           "y": 79
         }
       ]
@@ -358,7 +363,7 @@ export const PLAYER_REFERENCE_BASELINE: Record<string, readonly { ingredientId: 
       "ingredientId": "oregano",
       "positions": [
         {
-          "x": 22,
+          "x": 76,
           "y": 63
         }
       ]
@@ -373,8 +378,8 @@ export const PLAYER_REFERENCE_BASELINE: Record<string, readonly { ingredientId: 
           "y": 24
         },
         {
-          "x": 73,
-          "y": 36
+          "x": 38,
+          "y": 79
         }
       ]
     },
@@ -382,12 +387,12 @@ export const PLAYER_REFERENCE_BASELINE: Record<string, readonly { ingredientId: 
       "ingredientId": "onion",
       "positions": [
         {
-          "x": 76,
-          "y": 63
+          "x": 73,
+          "y": 36
         },
         {
-          "x": 58,
-          "y": 79
+          "x": 22,
+          "y": 63
         }
       ]
     },
@@ -395,16 +400,16 @@ export const PLAYER_REFERENCE_BASELINE: Record<string, readonly { ingredientId: 
       "ingredientId": "tuna",
       "positions": [
         {
-          "x": 38,
-          "y": 79
-        },
-        {
-          "x": 22,
+          "x": 76,
           "y": 63
         },
         {
           "x": 25,
           "y": 36
+        },
+        {
+          "x": 58,
+          "y": 79
         }
       ]
     }
@@ -418,12 +423,12 @@ export const PLAYER_REFERENCE_BASELINE: Record<string, readonly { ingredientId: 
           "y": 24
         },
         {
-          "x": 73,
-          "y": 36
-        },
-        {
           "x": 76,
           "y": 63
+        },
+        {
+          "x": 73,
+          "y": 36
         }
       ]
     }
@@ -437,8 +442,8 @@ export const PLAYER_REFERENCE_BASELINE: Record<string, readonly { ingredientId: 
           "y": 24
         },
         {
-          "x": 73,
-          "y": 36
+          "x": 38,
+          "y": 79
         }
       ]
     },
@@ -446,8 +451,8 @@ export const PLAYER_REFERENCE_BASELINE: Record<string, readonly { ingredientId: 
       "ingredientId": "egg",
       "positions": [
         {
-          "x": 76,
-          "y": 63
+          "x": 73,
+          "y": 36
         }
       ]
     },
@@ -455,16 +460,16 @@ export const PLAYER_REFERENCE_BASELINE: Record<string, readonly { ingredientId: 
       "ingredientId": "bacon",
       "positions": [
         {
-          "x": 58,
-          "y": 79
-        },
-        {
-          "x": 38,
-          "y": 79
+          "x": 76,
+          "y": 63
         },
         {
           "x": 22,
           "y": 63
+        },
+        {
+          "x": 58,
+          "y": 79
         }
       ]
     }
@@ -478,8 +483,8 @@ export const PLAYER_REFERENCE_BASELINE: Record<string, readonly { ingredientId: 
           "y": 24
         },
         {
-          "x": 73,
-          "y": 36
+          "x": 22,
+          "y": 63
         }
       ]
     },
@@ -487,12 +492,12 @@ export const PLAYER_REFERENCE_BASELINE: Record<string, readonly { ingredientId: 
       "ingredientId": "mushroom",
       "positions": [
         {
-          "x": 76,
-          "y": 63
+          "x": 73,
+          "y": 36
         },
         {
-          "x": 58,
-          "y": 79
+          "x": 25,
+          "y": 36
         }
       ]
     },
@@ -500,8 +505,8 @@ export const PLAYER_REFERENCE_BASELINE: Record<string, readonly { ingredientId: 
       "ingredientId": "oregano",
       "positions": [
         {
-          "x": 38,
-          "y": 79
+          "x": 76,
+          "y": 63
         }
       ]
     },
@@ -509,8 +514,8 @@ export const PLAYER_REFERENCE_BASELINE: Record<string, readonly { ingredientId: 
       "ingredientId": "ham",
       "positions": [
         {
-          "x": 22,
-          "y": 63
+          "x": 58,
+          "y": 79
         }
       ]
     },
@@ -518,8 +523,8 @@ export const PLAYER_REFERENCE_BASELINE: Record<string, readonly { ingredientId: 
       "ingredientId": "black-olive",
       "positions": [
         {
-          "x": 25,
-          "y": 36
+          "x": 38,
+          "y": 79
         },
         {
           "x": 50,
@@ -537,8 +542,8 @@ export const PLAYER_REFERENCE_BASELINE: Record<string, readonly { ingredientId: 
           "y": 24
         },
         {
-          "x": 73,
-          "y": 36
+          "x": 22,
+          "y": 63
         }
       ]
     },
@@ -546,12 +551,12 @@ export const PLAYER_REFERENCE_BASELINE: Record<string, readonly { ingredientId: 
       "ingredientId": "bacon",
       "positions": [
         {
-          "x": 76,
-          "y": 63
+          "x": 73,
+          "y": 36
         },
         {
-          "x": 58,
-          "y": 79
+          "x": 25,
+          "y": 36
         }
       ]
     },
@@ -559,8 +564,8 @@ export const PLAYER_REFERENCE_BASELINE: Record<string, readonly { ingredientId: 
       "ingredientId": "ham",
       "positions": [
         {
-          "x": 38,
-          "y": 79
+          "x": 76,
+          "y": 63
         }
       ]
     },
@@ -568,8 +573,8 @@ export const PLAYER_REFERENCE_BASELINE: Record<string, readonly { ingredientId: 
       "ingredientId": "pepperoni",
       "positions": [
         {
-          "x": 22,
-          "y": 63
+          "x": 58,
+          "y": 79
         }
       ]
     },
@@ -577,8 +582,8 @@ export const PLAYER_REFERENCE_BASELINE: Record<string, readonly { ingredientId: 
       "ingredientId": "sausage",
       "positions": [
         {
-          "x": 25,
-          "y": 36
+          "x": 38,
+          "y": 79
         },
         {
           "x": 50,
@@ -618,4 +623,4 @@ export function fnv1a32(text: string): string {
   return hash.toString(16).padStart(8, "0");
 }
 
-export const SCORING_FIXTURES_FNV1A = { length: 12175, fnv1a: "d8d71484" };
+export const SCORING_FIXTURES_FNV1A = { length: 12175, fnv1a: "dd427b34" };

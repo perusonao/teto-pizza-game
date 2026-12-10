@@ -9,9 +9,10 @@
  * wraps for larger n.
  *
  * RT-01 (docs/reports/TETO_RT01_REFERENCE-PIECE-CAPACITY_Fresh-Design.md, Owner Decision
- * RT-01-OD-1): this table stays byte-identical and is still the exact layout for 1-8 pieces --
+ * RT-01-OD-1): this table stays byte-identical and is still the exact slot set for 1-8 pieces --
  * `getReferenceSlots(n)` below returns `PIECE_RING_POSITIONS.slice(0, n)` for n <= 8 and only
- * generates a new (Candidate B, multi-ring) layout for n >= 9.
+ * generates a new (Candidate B, multi-ring) layout for n >= 9. Which ingredient takes which slot
+ * is `assignReferenceSlots`' job (interleaved for every total since Scoring 3.0 finding 1 (a)).
  */
 export const PIECE_RING_POSITIONS = [
   { x: 50, y: 24 },
@@ -231,12 +232,18 @@ export interface ReferenceSlotGroup {
 }
 
 /**
- * RT-01 (Owner Decision RT-01-OD-1): assigns `getReferenceSlots(total)` to ingredient groups.
- * total <= 8 keeps the existing consecutive rule (group 1 takes the first `count` slots, and so
- * on -- exactly what `../data/playerReference.ts` has always done). total >= 9 interleaves: slots
- * are ordered outer ring first, clockwise from 12 o'clock, centre last; groups take turns in their
- * given order, and each group's next piece takes the free slot farthest from its own earlier
- * pieces, so no ingredient clusters in one area.
+ * Assigns `getReferenceSlots(total)` to ingredient groups so that no ingredient clusters in one
+ * area. Slots are ordered clockwise from 12 o'clock with the dough centre last (for 1-8 pieces
+ * that is the legacy ring's own order, `PIECE_RING_POSITIONS`; for 9+ the outer ring first);
+ * groups take turns in their given order, and each group's next piece takes the free slot
+ * farthest from its own earlier pieces (earliest in order on a tie).
+ *
+ * Scoring 3.0 finding 1 (a) (docs/design/TETO_SCORING-3.0_DESIGN-DRAFT_2026-12-06.md §10.4, Owner
+ * decision 2026-12-06 on Issue #176): this interleaving now applies to every total. Before, 1-8
+ * pieces were filled consecutively (RT-01-OD-1), which put each ingredient's pieces next to each
+ * other -- a layout the Scoring 3.0 balance-based layout axis reads as lopsided, so copying the
+ * guide exactly scored low. The slot table itself (`PIECE_RING_POSITIONS`, `getReferenceSlots`)
+ * is unchanged; only which group takes which slot changed. 9+ pieces are byte-identical.
  */
 export function assignReferenceSlots(
   groups: readonly ReferenceSlotGroup[],
@@ -245,26 +252,20 @@ export function assignReferenceSlots(
   const slots = getReferenceSlots(total);
   const result = groups.map((group) => ({ ingredientId: group.ingredientId, positions: [] as ReferenceSlot[] }));
 
-  if (total <= PIECE_RING_POSITIONS.length) {
-    let slot = 0;
-    groups.forEach((group, g) => {
-      for (let i = 0; i < group.count; i += 1) {
-        result[g].positions.push(slots[slot]);
-        slot += 1;
-      }
-    });
-    return result;
-  }
-
   const sortKey = (slot: ReferenceSlot): [number, number, number] => {
     const radius = Math.hypot(slot.x - CENTER, slot.y - CENTER);
     if (radius < 0.5) return [1, 0, 0];
     const angle = (Math.atan2(slot.y - CENTER, slot.x - CENTER) + Math.PI / 2 + 2 * Math.PI) % (2 * Math.PI);
     return [0, -Math.round(radius * 10) / 10, angle];
   };
-  const ordered = slots
-    .map((slot, index) => ({ slot, key: sortKey(slot), index }))
-    .sort((a, b) => a.key[0] - b.key[0] || a.key[1] - b.key[1] || a.key[2] - b.key[2] || a.index - b.index);
+  // 1-8 pieces: the legacy ring is already clockwise from 12 o'clock with the centre last, but
+  // its radii differ slightly, so it keeps its own order instead of the radius-first sort.
+  const ordered =
+    total <= PIECE_RING_POSITIONS.length
+      ? slots.map((slot, index) => ({ slot, index }))
+      : slots
+          .map((slot, index) => ({ slot, key: sortKey(slot), index }))
+          .sort((a, b) => a.key[0] - b.key[0] || a.key[1] - b.key[1] || a.key[2] - b.key[2] || a.index - b.index);
 
   // Groups take turns in their given order. A group's first piece takes the first free slot in
   // that order; each later piece takes the free slot farthest from the group's own earlier

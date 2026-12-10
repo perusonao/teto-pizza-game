@@ -11,6 +11,7 @@ import { LATE_ENTITLEMENT_FLOORS } from "./lateCatalog";
 import { RECIPE_DISCOVERY_CATALOG } from "./discoveryCatalog";
 import { ordinaryLadderSteps, ordinaryRecipes } from "../logic/catalog/testSupport/lateIds";
 import { getReferenceSlots } from "../logic/pizzaReferenceLayout";
+import { interleavedReferenceOf, sortedSlots } from "../logic/testSupport/interleavedReference";
 import { evaluatePizzaCompletion } from "../logic/completionGate";
 import { evaluateDiscovery, matchDiscovery } from "../logic/discovery/matcher";
 import { signatureOfPizza } from "../logic/discovery/signature";
@@ -105,9 +106,10 @@ describe(ID, () => {
     expect(getReferencePizza(ID)!.sauce).not.toBeNull();
   });
 
-  it("its Reference has 8 pieces on the RT-01 ring in requiredIngredients order, matching the required counts, the shiso leaves landing as leaves", () => {
+  it("its Reference has 8 pieces on the RT-01 ring, interleaved per ingredient (groups in requiredIngredients order), matching the required counts, the shiso leaves landing as leaves", () => {
     const ref = getReferencePizza(ID)!;
-    expect(ref.pieceGroups.flatMap((g) => g.positions)).toEqual(getReferenceSlots(8).map(({ x, y }) => ({ x, y })));
+    expect(sortedSlots(ref.pieceGroups.flatMap((g) => g.positions))).toEqual(sortedSlots(getReferenceSlots(8)));
+    expect(ref.pieceGroups.map((g) => g.positions)).toEqual(interleavedReferenceOf(ref.pieceGroups)); // Scoring 3.0 finding 1 (a)
     expect(ref.pieceGroups.map((g) => g.ingredientId)).toEqual(recipe.requiredIngredients.filter((q) => q.ingredientId !== "umeboshi-paste").map((q) => q.ingredientId));
     for (const g of ref.pieceGroups) expect(g.positions.length).toBe(PIECE_COUNTS[g.ingredientId as keyof typeof PIECE_COUNTS]);
     expect(ref.pieceGroups.find((g) => g.ingredientId === "shiso")!.interaction.landingStyle).toBe("LIGHT_LEAF");

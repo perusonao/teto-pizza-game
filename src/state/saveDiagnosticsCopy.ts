@@ -9,6 +9,8 @@ const STEP: Record<SaveAttemptStep, string> = {
   acknowledge: "完了の確認",
   "shop-expansion": "店の拡張",
   "weekly-reward": "ランキング報酬",
+  "auto-save": "自動保存",
+  "storage-event": "別タブの変更検知",
 };
 
 const REASON: Record<string, string> = {

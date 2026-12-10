@@ -82,6 +82,10 @@ function legacyPre954Hint(recipe: (typeof RECIPES)[number], pizza: PizzaState, m
  * Keyed by recipe id so a later recipe batch does not touch it: recipes absent from the golden are skipped here (they are
  * covered by the structural properties in the B1 suites); every id in the golden must still exist.
  * Regenerate ONLY on purpose, with UPDATE_SAUCE_B1_GOLDEN=1.
+ *
+ * Scoring 3.0 finding 1 (a) (Issue #176, Owner 2026-12-06): the generated Scoring 2.0 reference positions were re-laid out per
+ * ingredient, so the `scoring` hash and `totalScore` of the 37 pinned recipes whose reference is generated (every scenario) were
+ * regenerated on purpose. No other field moved (state, completion, signature, near-miss, free-cook outcome, advice, consumption).
  */
 const GOLDEN_PATH = resolve(__dirname, "__golden__/sauceB1.singleSource.json");
 

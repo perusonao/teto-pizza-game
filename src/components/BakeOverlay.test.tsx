@@ -1,7 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { act, cleanup, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { BakeOverlay } from "./BakeOverlay";
 import { BAKE_DURATION_S, BAKE_MAX_FRAME_DT_S, BAKE_SPEED_PCT_PER_S } from "../logic/bakeProgress";
+import { BAKE_ASSET_WAIT_MAX_MS, preloadBakeAssets, resetBakeAssetPreloadForTests } from "../logic/bakeAssetPreload";
 
 /**
  * Issue #419: BakeOverlay drives its one-way needle position from
@@ -271,6 +272,120 @@ describe("BakeOverlay JUST band (Issue #481)", () => {
   it("does not move the needle or the tap target", () => {
     render(<BakeOverlay targetStart={60} targetEnd={80} showJustBand onConfirm={vi.fn()} />);
     expect(document.querySelector(".bake-gauge")).toHaveAttribute("aria-hidden", "true");
+    advanceSeconds(BAKE_DURATION_S / 2);
+    expect(needleLeft()).toBeCloseTo(50, 0);
+  });
+});
+
+describe("BakeOverlay asset readiness guard (Issue #1101)", () => {
+  let origComplete: PropertyDescriptor | undefined;
+  let origDecode: PropertyDescriptor | undefined;
+
+  beforeEach(() => {
+    resetBakeAssetPreloadForTests();
+    origComplete = Object.getOwnPropertyDescriptor(HTMLImageElement.prototype, "complete");
+    origDecode = Object.getOwnPropertyDescriptor(HTMLImageElement.prototype, "decode");
+  });
+
+  afterEach(() => {
+    if (origComplete) {
+      Object.defineProperty(HTMLImageElement.prototype, "complete", origComplete);
+    } else {
+      Reflect.deleteProperty(HTMLImageElement.prototype, "complete");
+    }
+    if (origDecode) {
+      Object.defineProperty(HTMLImageElement.prototype, "decode", origDecode);
+    } else {
+      Reflect.deleteProperty(HTMLImageElement.prototype, "decode");
+    }
+    resetBakeAssetPreloadForTests();
+    vi.useRealTimers();
+  });
+
+  function stubBrowserPendingImages() {
+    Object.defineProperty(HTMLImageElement.prototype, "complete", {
+      configurable: true,
+      get: () => false,
+    });
+    Object.defineProperty(HTMLImageElement.prototype, "decode", {
+      configurable: true,
+      value: () => Promise.resolve(),
+    });
+  }
+
+  it("holds the bake needle at 0% while the avatar image is still loading, then starts cleanly on load without jumping", () => {
+    stubBrowserPendingImages();
+    render(<BakeOverlay targetStart={50} targetEnd={90} onConfirm={vi.fn()} />);
+    const avatar = screen.getByRole("img", { name: "てっちゃん" });
+    expect(avatar).toHaveAttribute("width", "22");
+    expect(avatar).toHaveAttribute("height", "22");
+    expect(avatar).toHaveAttribute("decoding", "async");
+
+    // 2.5s of image loading delay: needle must stay at 0% (not burnt)
+    advanceSeconds(2.5);
+    expect(needleLeft()).toBe(0);
+
+    // Image finishes loading: next frame starts smoothly from 0% with no jump
+    act(() => {
+      fireEvent.load(avatar);
+    });
+    tick(16);
+    expect(needleLeft()).toBeLessThan(1);
+
+    advanceSeconds(BAKE_DURATION_S / 2);
+    expect(needleLeft()).toBeGreaterThan(49);
+    expect(needleLeft()).toBeLessThan(52);
+  });
+
+  it("starts cleanly on image error so a failed network fetch never freezes the oven", () => {
+    stubBrowserPendingImages();
+    render(<BakeOverlay targetStart={50} targetEnd={90} onConfirm={vi.fn()} />);
+    const avatar = screen.getByRole("img", { name: "てっちゃん" });
+
+    advanceSeconds(1);
+    expect(needleLeft()).toBe(0);
+
+    act(() => {
+      fireEvent.error(avatar);
+    });
+    advanceSeconds(BAKE_DURATION_S / 2);
+    expect(needleLeft()).toBeCloseTo(50, 0);
+  });
+
+  it("releases the wait after BAKE_ASSET_WAIT_MAX_MS if the image stalls forever", () => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    stubBrowserPendingImages();
+    render(<BakeOverlay targetStart={50} targetEnd={90} onConfirm={vi.fn()} />);
+
+    advanceSeconds(2);
+    expect(needleLeft()).toBe(0);
+
+    act(() => {
+      vi.advanceTimersByTime(BAKE_ASSET_WAIT_MAX_MS);
+    });
+    tick(16);
+    expect(needleLeft()).toBeLessThan(1);
+
+    advanceSeconds(BAKE_DURATION_S / 2);
+    expect(needleLeft()).toBeGreaterThan(49);
+    expect(needleLeft()).toBeLessThan(52);
+  });
+
+  it("starts immediately with zero wait when the asset was already preloaded before BAKE", () => {
+    class ReadyImage {
+      src = "";
+      decoding = "";
+      complete = true;
+      naturalWidth = 480;
+      onload: (() => void) | null = null;
+      onerror: (() => void) | null = null;
+    }
+    vi.stubGlobal("Image", ReadyImage);
+    preloadBakeAssets();
+
+    // Even if the rendered <img> reports complete=false momentarily, the preloaded status starts immediately
+    stubBrowserPendingImages();
+    render(<BakeOverlay targetStart={50} targetEnd={90} onConfirm={vi.fn()} />);
     advanceSeconds(BAKE_DURATION_S / 2);
     expect(needleLeft()).toBeCloseTo(50, 0);
   });

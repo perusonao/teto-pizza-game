@@ -12,6 +12,7 @@ import { LATE_ENTITLEMENT_FLOORS } from "./lateCatalog";
 import { materialOffer } from "../logic/materialShop";
 import { ordinaryLadderSteps } from "../logic/catalog/testSupport/lateIds";
 import { getReferenceSlots } from "../logic/pizzaReferenceLayout";
+import { interleavedReferenceOf, sortedSlots } from "../logic/testSupport/interleavedReference";
 import { COMPOSED } from "../logic/catalog/testSupport/composedForBuild";
 
 /**
@@ -77,11 +78,12 @@ describe.each(ROWS)("$id", (row) => {
     expect(noSauceRecipeIds().includes(row.id as never)).toBe(row.sauce === null);
   });
 
-  it("its Reference has 8 pieces on the RT-01 ring in requiredIngredients order, matching the required counts; parsley lands as a light leaf", () => {
+  it("its Reference has 8 pieces on the RT-01 ring, interleaved per ingredient (groups in requiredIngredients order), matching the required counts; parsley lands as a light leaf", () => {
     const ref = getReferencePizza(row.id)!;
     expect(ref.sauce === null).toBe(row.sauce === null);
     const pieces = ref.pieceGroups.flatMap((g) => g.positions);
-    expect(pieces).toEqual(getReferenceSlots(8).map(({ x, y }) => ({ x, y })));
+    expect(sortedSlots(pieces)).toEqual(sortedSlots(getReferenceSlots(8)));
+    expect(ref.pieceGroups.map((g) => g.positions)).toEqual(interleavedReferenceOf(ref.pieceGroups)); // Scoring 3.0 finding 1 (a)
     for (const g of ref.pieceGroups) {
       expect(g.positions.length).toBe(row.counts[g.ingredientId]);
       expect(g.interaction.landingStyle, g.ingredientId).toBe(g.ingredientId === "parsley" ? "LIGHT_LEAF" : "HEAVY_SQUASH");

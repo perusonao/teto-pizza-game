@@ -1825,8 +1825,18 @@
 }
 
 /* Issue #938: 「ヒント」 is disabled while pressing it would change nothing on screen -- the same faded look as ↩. */
-.prepare-bake-bar .secondary-button:disabled {
+.prepare-bake-bar .secondary-button:disabled,
+.prepare-bake-bar .secondary-button[aria-disabled="true"] {
   opacity: 0.45;
+}
+
+/* Issue #1102: the answer to a 「ヒント」 press that has nothing new to add (the button stays pressable, never silent). */
+.order-card__hint-note {
+  display: block;
+  margin-top: 4px;
+  font-size: 12px;
+  font-weight: 700;
+  color: #8a5a2b;
 }
 
 /* With the ↩ slot the bar holds four controls (やり直す / ↩ / CTA / ヒント). At 360px (328px of content) the default
@@ -4007,29 +4017,6 @@
 }
 
 /* ---------- HOME header extras ---------- */
-.app-header__dex-pill {
-  font-size: 11px;
-  font-weight: 800;
-  background: rgba(255, 249, 236, 0.16);
-  border-radius: 999px;
-  padding: 6px 10px;
-  white-space: nowrap;
-}
-
-.app-header__settings-button {
-  border: none;
-  background: rgba(255, 249, 236, 0.16);
-  color: #fff9ec;
-  font-size: 14px;
-  border-radius: 50%;
-  width: 32px;
-  height: 32px;
-  line-height: 1;
-}
-
-.app-header__settings-button:disabled {
-  opacity: 0.55;
-}
 
 .app-header__home-button {
   border: none;
@@ -4041,15 +4028,6 @@
   padding: 8px 12px;
   min-height: 40px;
   white-space: nowrap;
-}
-
-/* PS3: HOME's header reads as a hung wooden shop sign -- a warmer brown gradient + carved
-   bottom edge -- rather than the plain flat brown bar GAME/Pizza Select still use. Purely
-   decorative (same real title/Pitz/Dex/settings DOM as before). */
-.app-header--shop-sign {
-  background: linear-gradient(180deg, #7a4d2c 0%, #5c3419 100%);
-  border-bottom: 3px solid #402108;
-  border-radius: 0 0 14px 14px;
 }
 
 /* ---------- HOME hero ---------- */
@@ -4085,32 +4063,6 @@
   box-shadow: inset 0 0 0 2px rgba(255, 249, 236, 0.12), 0 4px 12px rgba(0, 0, 0, 0.25);
 }
 
-.home-hero__oven-glow {
-  position: absolute;
-  inset: 0;
-  background: radial-gradient(circle at 50% 105%, rgba(255, 180, 90, 0.55), transparent 55%);
-  animation: oven-glow-flicker 3.2s ease-in-out infinite alternate;
-  pointer-events: none;
-}
-
-@keyframes oven-glow-flicker {
-  from {
-    opacity: 0.75;
-  }
-  to {
-    opacity: 1;
-  }
-}
-
-.home-hero__cast {
-  position: relative;
-  min-height: 174px;
-  display: flex;
-  align-items: flex-end;
-  justify-content: center;
-  gap: 6px;
-}
-
 .home-hero__variant {
   position: absolute;
   right: 4%;
@@ -4134,36 +4086,6 @@
   box-shadow: 0 6px 14px rgba(0, 0, 0, 0.35);
   margin-bottom: -2px;
   z-index: 1;
-}
-
-.home-hero__bubble {
-  position: absolute;
-  top: 12px;
-  left: 50%;
-  transform: translateX(-50%);
-  background: #fff;
-  color: #3a2a1a;
-  padding: 9px 14px;
-  border-radius: 14px;
-  font-size: 12.5px;
-  font-weight: 700;
-  line-height: 1.3;
-  text-align: center;
-  max-width: 80%;
-  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.25);
-  /* Keep the full message above both illustration layers. */
-  z-index: 5;
-}
-
-.home-hero__bubble::after {
-  content: "";
-  position: absolute;
-  bottom: -7px;
-  left: 50%;
-  transform: translateX(-50%);
-  border: 7px solid transparent;
-  border-top-color: #fff;
-  border-bottom: 0;
 }
 
 /* ---------- HOME primary + secondary CTA ---------- */
@@ -4247,17 +4169,6 @@
   white-space: nowrap;
 }
 
-/* #346 S0: the short supporting line under the lead レシピ発見 CTA. May wrap (the lead CTA itself is nowrap). */
-.cta-button__sub {
-  display: block;
-  margin-top: 2px;
-  font-size: 11px;
-  font-weight: 600;
-  line-height: 1.3;
-  white-space: normal;
-  opacity: 0.92;
-}
-
 /* Progression 2.0 Phase 3-3 (Issue #198): the "why is ランチラッシュ disabled" reason line --
    same copy/color family as .pizza-select-card__unlock-hint, so a locked CTA's reason always
    reads the same way across HOME and Pizza Select. */
@@ -4295,11 +4206,6 @@
   box-shadow: 0 2px 5px rgba(107, 66, 38, 0.12);
 }
 
-.home-menu__card--shop {
-  border-color: var(--teto-ink-brown);
-  background: var(--teto-action-shop);
-}
-
 .game-screen--order > .app-header,
 .order-board-screen > .app-header {
   box-shadow: inset 0 -4px 0 var(--teto-action-order), 0 2px 6px rgba(0, 0, 0, 0.2);
@@ -4333,41 +4239,6 @@
 
 .home-menu__card--disabled {
   opacity: 0.55;
-}
-
-/* ---------- HOME footer ---------- */
-.home-footer {
-  margin-top: auto;
-  padding: 14px 16px calc(14px + env(safe-area-inset-bottom, 0px));
-  text-align: center;
-}
-
-.home-footer__row {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 4px 10px;
-}
-
-/* Tap target is 40px tall but the negative block margin keeps its layout height at the message's
-   own line, so adding the entry never moves the HOME CTA skeleton (layout contract L-O). */
-.home-footer__changelog {
-  flex: 0 0 auto;
-  border: none;
-  background: transparent;
-  color: #8a5a2c;
-  font-size: 11.5px;
-  font-weight: 700;
-  text-decoration: underline;
-  min-height: 40px;
-  margin: -12px 0;
-  padding: 0 8px;
-}
-
-.home-footer__message {
-  font-size: 11.5px;
-  font-weight: 600;
-  color: #8a5a2c;
 }
 
 /* ---------- Pizza Select (Issue #39 PS2/PS3; single-screen pager by Issue #88 UX-4; rebuilt
@@ -8273,285 +8144,20 @@ p.hint-sheet__step {
   border-color: #3f4348;
 }
 
-.square-dough-layer {
-  position: absolute;
-  /* D2-a2 (#537): the layer spans the dough's BORDER box -- the box every later step's sauce / topping / cheese coordinates are percentages of -- so the
-     pan (6%..94% of it) is the same size and place in DOUGH as in SAUCE..RESULT. It used to span the padding box (pan 7% smaller, a jump at 「次へ」). */
-  inset: calc(-1 * var(--dough-border-width, 10px));
-  z-index: 2;
-  touch-action: none;
-  user-select: none;
-  -webkit-user-select: none;
-  -webkit-touch-callout: none;
-  -webkit-tap-highlight-color: transparent;
-  cursor: pointer;
-}
-
-.square-dough-layer__svg {
-  position: absolute;
-  inset: 0;
-  overflow: visible;
-  width: 100%;
-  height: 100%;
-  display: block;
-  pointer-events: none;
-}
-
-/* The smooth Canvas sheet (production start): exactly the pan's square (6%..94% of the layer), under the overlay svg, over the pan svg.
-   128 px of picture scaled up smoothly by the browser; the corner radius is the pan's own (3 of 88 units). */
-.square-dough-layer__canvas {
-  position: absolute;
-  left: 6%;
-  top: 6%;
-  width: 88%;
-  height: 88%;
-  border-radius: 3.41%;
-  pointer-events: none;
-  image-rendering: auto;
-}
-
-.square-dough-layer__pan {
-  fill: #7a7f86;
-  stroke: #2f3237;
-  stroke-width: 0.8;
-}
-
-.square-dough-layer__tap-ring,
-.square-dough-layer__reach,
-.square-dough-layer__hold-ring {
-  fill: none;
-  stroke: #ffffff;
-  stroke-width: 0.9;
-  pointer-events: none;
-}
-
-.square-dough-layer__tap-ring {
-  stroke-opacity: 0.85;
-  transform-box: fill-box;
-  transform-origin: center;
-  animation: square-dough-tap-pulse 220ms ease-out;
-}
-
-.square-dough-layer__reach {
-  stroke-opacity: 0.45;
-  stroke-dasharray: 2 2;
-}
-
-.square-dough-layer__hold-ring {
-  stroke-opacity: 0.9;
-  stroke-width: 1.2;
-}
-
-@keyframes square-dough-tap-pulse {
-  from {
-    transform: scale(0.7);
-    stroke-opacity: 1;
-  }
-  to {
-    transform: scale(1);
-    stroke-opacity: 0.85;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .square-dough-layer__tap-ring {
-    animation: none;
-  }
-}
-
 /* ---------- Square-Pan Dough B2 visual feedback (Issue #535, PR #546 HV FAIL) ----------
    The changed-cell marks and the smoothness gauge. New classes only; no existing rule is edited. */
-.square-dough-layer__changed rect {
-  fill: rgba(255, 255, 255, 0.34);
-  stroke: #fffbe6;
-  stroke-width: 0.55;
-  pointer-events: none;
-}
-
-/* Soft marks (the smooth sheet): no hard outline, rounder and fainter, so they glow on the dough instead of drawing the grid back in. */
-.square-dough-layer__changed--soft .square-dough-layer__changed-blob {
-  opacity: 0.26; /* on the GROUP, so overlapping marks merge into one soft shape instead of drawing every cell */
-}
-.square-dough-layer__changed--soft rect {
-  fill: #fffbe6;
-  stroke: #fffbe6;
-  stroke-width: 2.4;
-  stroke-linejoin: round;
-}
-
-.square-dough-layer__changed--fade {
-  animation: square-dough-changed-fade 500ms ease-out forwards;
-}
-
-@keyframes square-dough-changed-fade {
-  from {
-    opacity: 1;
-  }
-  to {
-    opacity: 0;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .square-dough-layer__changed--fade {
-    animation-duration: 1ms;
-  }
-}
 
 /* The gauge sits right under the DOUGH status line (which, in a square round, no longer pushes everything below it away). */
 .prepare-dock .dough-status-readout--square {
   margin-bottom: 0;
 }
 
-.prepare-dock .square-dough-gauge {
-  box-sizing: border-box;
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  height: 24px;
-  margin-bottom: 0;
-  padding: 0 14px;
-  font-size: 12px;
-  font-weight: 800;
-  color: #6b4226;
-}
-
-.square-dough-gauge__label {
-  flex: none;
-}
-
-.square-dough-gauge__bar {
-  position: relative;
-  flex: 1;
-  min-width: 0;
-  height: 9px;
-  border-radius: 5px;
-  background: #ead9b8;
-  box-shadow: inset 0 0 0 1px rgba(120, 70, 20, 0.22);
-  overflow: hidden;
-}
-
-.square-dough-gauge__fill {
-  display: block;
-  height: 100%;
-  border-radius: 5px;
-  background: linear-gradient(90deg, #e2b876, #b9763a);
-}
-
-.square-dough-gauge__value {
-  flex: none;
-  min-width: 46px;
-  text-align: right;
-  font-variant-numeric: tabular-nums;
-}
-
-.square-dough-gauge__note {
-  flex: none;
-  min-width: 48px;
-  text-align: left;
-  font-variant-numeric: tabular-nums;
-  color: #8a7458;
-}
-
-.square-dough-gauge__note--up {
-  color: #2f7d3a;
-}
-
 /* ---------- Square Dough B2: STEP 1/2 strip, goal sentence, operation line, gauge goal, next line ---------- */
-.prepare-dock .square-dough-steps {
-  box-sizing: border-box;
-  flex: none;
-  padding: 0 10px;
-  text-align: center;
-  color: #6b4226;
-}
-.square-dough-steps__list {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  height: 24px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  font-size: 12px;
-  font-weight: 800;
-  white-space: nowrap;
-}
-.square-dough-steps__item {
-  min-width: 0;
-  padding: 2px 8px;
-  border-radius: 12px;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-.square-dough-steps__item b {
-  margin-right: 3px;
-  font-size: 10px;
-  letter-spacing: 0.02em;
-}
-.square-dough-steps__item--now {
-  background: #b9763a;
-  color: #fffaf0;
-}
-.square-dough-steps__item--next {
-  background: rgba(120, 70, 20, 0.1);
-  color: #8a7458;
-}
-.square-dough-steps__arrow {
-  color: #8a7458;
-  font-size: 14px;
-  line-height: 1;
-}
-.square-dough-steps__goal {
-  margin: 0;
-  height: 20px;
-  font-size: 13px;
-  font-weight: 800;
-  line-height: 20px;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
 .prepare-dock .dough-status-readout--square {
   height: 18px;
   font-size: 12px;
   line-height: 18px;
   font-weight: 700;
-}
-.square-dough-gauge__goal {
-  flex: none;
-  font-size: 11px;
-  color: #8a7458;
-  white-space: nowrap;
-}
-.square-dough-gauge__target {
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  width: 2px;
-  margin-left: -1px;
-  background: #3b2412;
-}
-.square-dough-gauge--reached .square-dough-gauge__fill {
-  background: linear-gradient(90deg, #7fbf7a, #2f7d3a);
-}
-.square-dough-gauge--reached .square-dough-gauge__value {
-  color: #2f7d3a;
-}
-.prepare-dock .square-dough-next {
-  box-sizing: border-box;
-  height: 18px;
-  margin: 0 0 auto;
-  padding: 0 12px;
-  text-align: center;
-  font-size: 11px;
-  font-weight: 700;
-  line-height: 18px;
-  color: #8a7458;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
 }
 
 /* ---------- Save Protection PR-2 (#560): HOME save notice + backup-delete confirmation ---------- */
@@ -8617,97 +8223,6 @@ p.hint-sheet__step {
 .settings-reset-confirm__check input {
   width: 22px;
   height: 22px;
-}
-
-/* ---------- Square Dough C (#536): corner marks, drag hints, drag trail, the done pill ---------- */
-.square-dough-layer__corners,
-.square-dough-layer__hints,
-.square-dough-layer__trail {
-  pointer-events: none;
-}
-.square-dough-layer__corner circle {
-  fill: rgba(255, 250, 235, 0.6);
-  stroke: #c0662d;
-  stroke-width: 0.9;
-  stroke-dasharray: 2.2 1.6;
-  transform-box: fill-box;
-  transform-origin: center;
-  animation: square-corner-pulse 1.4s ease-in-out infinite;
-}
-.square-dough-layer__corner--reached circle {
-  fill: #3f9d4b;
-  stroke: #fff;
-  stroke-dasharray: none;
-  animation: none;
-}
-.square-dough-layer__corner path {
-  fill: none;
-  stroke: #fff;
-  stroke-width: 1.3;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
-@keyframes square-corner-pulse {
-  0%,
-  100% {
-    opacity: 1;
-    transform: scale(1);
-  }
-  50% {
-    opacity: 0.65;
-    transform: scale(1.12);
-  }
-}
-.square-dough-layer__hint-line {
-  fill: none;
-  stroke: #8a4b18;
-  stroke-width: 0.9;
-  stroke-dasharray: 2 2;
-  stroke-linecap: round;
-  opacity: 0.8;
-}
-.square-dough-layer__hint-head {
-  fill: #8a4b18;
-  opacity: 0.85;
-}
-.square-dough-layer__hint-start {
-  fill: #fff;
-  stroke: #8a4b18;
-  stroke-width: 0.9;
-}
-.square-dough-layer__trail polyline {
-  fill: none;
-  stroke: #fffbe6;
-  stroke-width: 2.2;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-  opacity: 0.9;
-}
-.square-dough-layer__trail-start {
-  fill: #fff;
-  stroke: #8a4b18;
-  stroke-width: 0.9;
-}
-.square-dough-layer__trail-tip {
-  fill: rgba(255, 255, 255, 0.35);
-  stroke: #fff;
-  stroke-width: 1;
-}
-.square-dough-layer[data-complete="true"] .square-dough-layer__pan {
-  stroke: #3f9d4b;
-  stroke-width: 1.2;
-}
-.square-dough-steps__item--done {
-  background: rgba(63, 157, 75, 0.16);
-  color: #2f7d3a;
-}
-.square-dough-steps[data-complete="true"] .square-dough-steps__goal {
-  color: #2f7d3a;
-}
-@media (prefers-reduced-motion: reduce) {
-  .square-dough-layer__corner circle {
-    animation: none;
-  }
 }
 
 /* Square Dough F4-b (#538): the DOUGH step's ○/□ switch. Two 44px targets, pinned to the dock's bottom (the tray is absent in DOUGH),
@@ -8995,19 +8510,6 @@ p.hint-sheet__step {
   font-size: 12px;
   font-weight: 600;
   color: #a1662f;
-}
-
-.home-select-link {
-  flex: 1 1 100%;
-  margin: 0;
-  padding: 4px 0;
-  border: none;
-  background: none;
-  color: #a1662f;
-  font-size: 13px;
-  font-weight: 700;
-  text-decoration: underline;
-  cursor: pointer;
 }
 
 .result-reputation {
@@ -9524,8 +9026,7 @@ p.hint-sheet__step {
   border-radius: 16px;
 }
 
-.home-cta-row--grid .home-lunch-rush-hint,
-.home-cta-row--grid .home-select-link {
+.home-cta-row--grid .home-lunch-rush-hint {
   grid-column: 1 / -1;
 }
 

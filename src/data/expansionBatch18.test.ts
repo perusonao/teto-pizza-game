@@ -14,6 +14,7 @@ import { ordinaryLadderSteps, ordinaryRecipes } from "../logic/catalog/testSuppo
 import { B18_APPROVED_AUDITED_ALTERNATE_ORDER_LETTER_CHANGES, B18_APPROVED_ALTERNATE_ORDER_LETTER_SHIFTS } from "../logic/catalog/testSupport/recipeBatchManifest";
 import { researchLetterChangesAcrossOrders } from "../logic/catalog/testSupport/researchLabelAudit";
 import { getReferenceSlots } from "../logic/pizzaReferenceLayout";
+import { interleavedReferenceOf, sortedSlots } from "../logic/testSupport/interleavedReference";
 import { evaluatePizzaCompletion } from "../logic/completionGate";
 import { evaluateDiscovery, matchDiscovery } from "../logic/discovery/matcher";
 import { signatureOfPizza } from "../logic/discovery/signature";
@@ -126,12 +127,13 @@ describe(REINA, () => {
   });
 });
 
-describe("References (scoring): 8 pieces on the RT-01 ring in requiredIngredients order; the cilantro lands LIGHT_LEAF like every bake-resistant leaf", () => {
+describe("References (scoring): 8 pieces on the RT-01 ring, interleaved per ingredient (groups in requiredIngredients order); the cilantro lands LIGHT_LEAF like every bake-resistant leaf", () => {
   for (const [id, recipe] of [[BAINGAN, baingan], [REINA, reina]] as const) {
     it(`${id}: slots, order, counts`, () => {
       const ref = getReferencePizza(id)!;
       expect(ref.sauce).not.toBeNull();
-      expect(ref.pieceGroups.flatMap((g) => g.positions)).toEqual(getReferenceSlots(8).map(({ x, y }) => ({ x, y })));
+      expect(sortedSlots(ref.pieceGroups.flatMap((g) => g.positions))).toEqual(sortedSlots(getReferenceSlots(8)));
+      expect(ref.pieceGroups.map((g) => g.positions)).toEqual(interleavedReferenceOf(ref.pieceGroups)); // Scoring 3.0 finding 1 (a)
       const pieces = recipe.requiredIngredients.filter((q) => getIngredient(q.ingredientId)?.category !== "sauce");
       expect(ref.pieceGroups.map((g) => g.ingredientId)).toEqual(pieces.map((q) => q.ingredientId));
       for (const [i, g] of ref.pieceGroups.entries()) expect(g.positions.length).toBe(pieces[i].minCount);

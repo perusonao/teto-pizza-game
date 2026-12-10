@@ -9,5 +9,11 @@ describe("describeSaveAttempt", () => {
     expect(line).toContain("調理ID:r1");
     expect(line).toContain("書込なし");
     expect(describeSaveAttempt({ seq: 4, step: "bake", outcome: "ok", reason: null, roundId: null, phase: "RESULT", length: 812 })).toContain("812文字");
+    expect(
+      describeSaveAttempt({ seq: 5, step: "storage-event", outcome: "blocked", reason: "stale-save", roundId: null, phase: "HOME", length: null }),
+    ).toContain("別タブの変更検知");
+    expect(
+      describeSaveAttempt({ seq: 6, step: "auto-save", outcome: "blocked", reason: "stale-save", roundId: null, phase: "HOME", length: null }),
+    ).toContain("自動保存");
   });
 });
