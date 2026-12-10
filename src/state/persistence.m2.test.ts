@@ -13,7 +13,7 @@ import {
 } from "./persistence";
 import { createInitialGameState } from "./gameReducer";
 import { progressionSnapshotOf } from "./roundCommit";
-import { getM2ReadReports, resetSaveDiagnosticsForTests } from "./saveDiagnostics";
+import { getM2ReadReports, getShopGrowthSubKeyReports, resetSaveDiagnosticsForTests } from "./saveDiagnostics";
 import { describeM2ReadReports } from "./saveDiagnosticsCopy";
 import { resetSaveSessionsForTests } from "./saveSession";
 import { EMPTY_REGULARS_SAVE, serializeRegularsSave, type RegularsSaveState } from "./save/regularsSave";
@@ -212,5 +212,59 @@ describe("M2-1: diagnostics and reset", () => {
     expect(s.getItem(SAVE_STORAGE_KEY)).toBeNull();
     const save = loadSave(s);
     for (const key of ["regulars", "shopGrowth", "shopSetup"]) expect(save).not.toHaveProperty(key);
+  });
+
+  it("P1-a: reports shopGrowth sub-keys (starterLedger / starterRefill / grants) in diagnostics and preserves them on merge", () => {
+    const s = memoryStorage({
+      [SAVE_STORAGE_KEY]: JSON.stringify(
+        base({
+          shopGrowth: {
+            v: 1,
+            rank: 1,
+            expansionsPaid: {},
+            servedOrderRecipeIds: [],
+            lunchRushBestServed: 0,
+            starterLedger: {
+              "tomato-sauce": { in: 10, out: 2 },
+              broken: { in: 1, out: 5 },
+            },
+            starterRefill: { lastSlot: 166368 },
+            grants: ["starter-initial"],
+          },
+        }),
+      ),
+    });
+    const loaded = loadSaveForSession(s);
+    expect(loaded.shopGrowth?.starterLedger).toEqual({ "tomato-sauce": { in: 10, out: 2 } });
+    expect(loaded.shopGrowth?.starterRefill).toEqual({ lastSlot: 166368 });
+    expect(loaded.shopGrowth?.grants).toEqual(["starter-initial"]);
+    expect(describeM2ReadReports(getM2ReadReports(), getShopGrowthSubKeyReports())).toEqual([
+      "店の成長：読み込み済み（壊れた 1 件を除外）",
+      "スターター在庫台帳：読み込み済み（壊れた 1 件を除外）",
+      "スターター自動補充：読み込み済み",
+      "支給台帳：読み込み済み",
+    ]);
+
+    // A write that updates starterLedger/starterRefill/grants merges monotonically and never writes starter keys to `inventory`.
+    persistProgress(
+      snapshot({
+        shopGrowth: {
+          ...DEFAULT_SHOP_GROWTH_SAVE,
+          starterLedger: { "tomato-sauce": { in: 20, out: 1 }, mozzarella: { in: 30, out: 0 } },
+          starterRefill: { lastSlot: 166369 },
+          grants: ["rank-3"],
+        },
+      }),
+      s,
+    );
+    const saved = loadSave(s);
+    expect(saved.inventory).not.toHaveProperty("tomato-sauce");
+    expect(saved.inventory).not.toHaveProperty("mozzarella");
+    expect(saved.shopGrowth?.starterLedger).toEqual({
+      mozzarella: { in: 30, out: 0 },
+      "tomato-sauce": { in: 20, out: 2 },
+    });
+    expect(saved.shopGrowth?.starterRefill).toEqual({ lastSlot: 166369 });
+    expect(saved.shopGrowth?.grants).toEqual(["starter-initial", "rank-3"]);
   });
 });

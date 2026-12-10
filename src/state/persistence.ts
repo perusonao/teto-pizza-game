@@ -1328,8 +1328,13 @@ function noteM2ReportsOf(raw: string | null): M2ReadReports {
       root = {};
     }
   }
-  const reports = m2ReadReportsOfRoot(root);
-  noteM2ReadReports(reports);
+  const shopGrowthRead = readShopGrowthSave(root[SHOP_GROWTH_SAVE_KEY]);
+  const reports: M2ReadReports = {
+    regulars: readRegularsSave(root[REGULARS_SAVE_KEY]).report,
+    shopGrowth: shopGrowthRead.report,
+    shopSetup: readShopSetupSave(root[SHOP_SETUP_SAVE_KEY]).report,
+  };
+  noteM2ReadReports(reports, shopGrowthRead.subKeys ?? null);
   return reports;
 }
 
