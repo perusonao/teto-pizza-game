@@ -12112,6 +12112,21 @@ p.hint-sheet__step {
   max-width: 168px;
 }
 
+/*
+ * Issue #1002 PR-D: the rank-up text ("一人前の評判まで あと 15") is longer than the old countdown, and at 360px wide the
+ * left text + track (min 48px) + "⭐ 駆け出し → 一人前" came to ~364px, so WebKit scrolled the board by 1px. In the rank-up bar
+ * the track may get narrower and the left side may shrink (its text wraps) instead of pushing the bar past the screen.
+ */
+.order-board__rank-bar[data-rank-up="true"] .order-board__rank-track {
+  min-width: 24px;
+}
+
+.order-board__rank-bar[data-rank-up="true"] .order-board__rank-left,
+.order-board__rank-bar[data-rank-up="true"] .order-board__rank-remaining {
+  flex-shrink: 1;
+  min-width: 0;
+}
+
 .shop-promotion__title {
   font-size: 18px;
 }
