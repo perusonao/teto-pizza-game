@@ -1919,8 +1919,10 @@ export function ResultPanel({
   );
 }
 
-/** Contract 2.1 §3: the one fixed explanation when 4+ unknown toppings were used (no individual topping row then). */
-export const RESEARCH_TOPPING_CAP_COPY = "トッピングは一度に3種類まで調べられるよ";
+/** Contract 2.1 §3: the one fixed explanation when 4+ unknown toppings were used (no individual topping row then). Issue #944
+ *  Phase 1b (F-5 = T-C, Owner 2026-12-10): worded as the next step (3 or fewer unknown toppings get ○×). The meaning of OD-RB-5
+ *  is unchanged and there is still no selection UI. */
+export const RESEARCH_TOPPING_CAP_COPY = "まだ調べていないトッピングは、一度に3種類までなら ○× がわかるよ。";
 
 const RESEARCH_ROW_CATEGORIES: readonly { category: ResearchResultCategory; labelJa: string }[] = [
   { category: "sauce", labelJa: "ソース" },
