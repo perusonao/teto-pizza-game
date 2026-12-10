@@ -6,7 +6,6 @@ import { openShopScene } from "./support/shopResearchSave";
 import { shopResearchScene } from "../src/logic/testSupport/shopResearchScene";
 import { chipOnTrayOrPin } from "./support/handPick";
 import { pickResearchTargetIfPrompted, startTargetlessFreeCook } from "./support/startFreeCook";
-import { HOW_LAYER_LINE_JA } from "../src/components/ResultPanel";
 
 /**
  * Issue #944 Phase 3 (Contract 2.2 §16; Owner decisions F-1..F-10, 2026-12-10): the L1 line, played for real.
@@ -18,6 +17,10 @@ import { HOW_LAYER_LINE_JA } from "../src/components/ResultPanel";
  *
  * Optional output: HV_SCREENSHOT_DIR (screenshots), HV_VIDEO=1 (Playwright video, 390x844; delivered directly, never committed).
  */
+/** `HOW_LAYER_LINE_JA` (src/components/ResultPanel.tsx; importing the panel here pulls in its images). Pinned equal by
+ *  src/state/trialFeedback944.phase1a.test.tsx. */
+export const HOW_LAYER_LINE_E2E = '\u{1F90F} 材料はそろっているみたい。違いは"作り方"のほうにありそう。';
+
 if (process.env.HV_VIDEO) test.use({ video: { mode: "on", size: { width: 390, height: 844 } } });
 const hold = (page: Page, ms = 1500) => page.waitForTimeout(process.env.HV_VIDEO ? ms : 0);
 async function capture(page: Page, name: string) {
@@ -101,7 +104,7 @@ async function expectL1(page: Page, where: string) {
   const card = page.locator(".result-panel--original");
   await expect(card, where).toBeVisible();
   const line = page.getByTestId("result-how-layer");
-  await expect(line, where).toHaveText(HOW_LAYER_LINE_JA);
+  await expect(line, where).toHaveText(HOW_LAYER_LINE_E2E);
   await expect(page.locator(".result-near-miss__text"), where).toHaveCount(1);
   await expect(line.locator("xpath=..").getByRole("button", { name: /ヒントを見る/ }), where).toBeVisible();
   // One shortcut: the pan / sear notices step aside; no near/far wording, no axis.

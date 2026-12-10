@@ -266,3 +266,9 @@ describe("Phase 3: L1 is one DOM for every target (N-INV-6) and needs the resear
     expect(el.querySelector("[data-testid=result-how-layer]")).toBeNull();
   });
 });
+
+it("the E2E's copy of the L1 line is the panel's constant", async () => {
+  const spec = (await import("../../e2e/trial-feedback-944.spec.ts?raw")).default as string;
+  const m = spec.match(/HOW_LAYER_LINE_E2E = '([^']+)'/)!;
+  expect(m[1].replace("\\u{1F90F}", "\u{1F90F}")).toBe(HOW_LAYER_LINE_JA);
+});
