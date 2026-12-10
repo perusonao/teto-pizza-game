@@ -1825,8 +1825,18 @@
 }
 
 /* Issue #938: 「ヒント」 is disabled while pressing it would change nothing on screen -- the same faded look as ↩. */
-.prepare-bake-bar .secondary-button:disabled {
+.prepare-bake-bar .secondary-button:disabled,
+.prepare-bake-bar .secondary-button[aria-disabled="true"] {
   opacity: 0.45;
+}
+
+/* Issue #1102: the answer to a 「ヒント」 press that has nothing new to add (the button stays pressable, never silent). */
+.order-card__hint-note {
+  display: block;
+  margin-top: 4px;
+  font-size: 12px;
+  font-weight: 700;
+  color: #8a5a2b;
 }
 
 /* With the ↩ slot the bar holds four controls (やり直す / ↩ / CTA / ヒント). At 360px (328px of content) the default

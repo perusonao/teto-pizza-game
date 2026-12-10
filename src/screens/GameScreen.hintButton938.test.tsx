@@ -1,7 +1,7 @@
 import { useReducer, type ComponentProps } from "react";
 import { afterEach, describe, expect, it } from "vitest";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { GameScreen } from "./GameScreen";
+import { GameScreen, HINT_NO_NEW_JA } from "./GameScreen";
 import { gameReducer, type GameAction, type GameState, type MakingStep } from "../state/gameReducer";
 import { createGuidedInitialState } from "../state/testSupport/guidedRound";
 import { atBake } from "../state/testSupport/confirmBakeMatrix";
@@ -80,6 +80,12 @@ function Harness({ initial }: { initial: GameState }) {
 
 const hintButton = () => screen.getByRole("button", { name: "ヒント" });
 const cardText = () => screen.getByTestId("order-card-hint").textContent;
+/** Issue #1102: the "nothing new" state. The button is faded + aria-disabled but stays pressable (never a native `disabled`). */
+const isInert = () => hintButton().getAttribute("aria-disabled") === "true";
+function expectInert() {
+  expect(hintButton()).toBeEnabled();
+  expect(hintButton()).toHaveAttribute("aria-disabled", "true");
+}
 
 function orderAt(step: MakingStep, recipeId: RecipeId = "margherita", pizza?: Partial<GameState["pizza"]>): GameState {
   // A margherita order round, with `recipeId` swapped in (some recipes are not orderable from a bare fixture save).
@@ -102,7 +108,7 @@ describe("Issue #938: 「ヒント」 in an order round", () => {
     expect(hintButton()).toBeEnabled();
     fireEvent.click(hintButton());
     expect(cardText()).not.toBe(before);
-    expect(hintButton()).toBeDisabled();
+    expectInert();
   });
 
   it("SAUCE (nothing painted yet): enabled; a press shows the explicit sauce line, then the button is disabled", () => {
@@ -111,7 +117,7 @@ describe("Issue #938: 「ヒント」 in an order round", () => {
     expect(hintButton()).toBeEnabled();
     fireEvent.click(hintButton());
     expect(cardText()).toContain("ふちの近くまで大胆に広げてみて");
-    expect(hintButton()).toBeDisabled();
+    expectInert();
   });
 
   it("CHEESE (missing mozzarella, even with no sauce): enabled; a press shows the explicit cheese line, then disabled", () => {
@@ -121,7 +127,7 @@ describe("Issue #938: 「ヒント」 in an order round", () => {
     expect(hintButton()).toBeEnabled();
     fireEvent.click(hintButton());
     expect(cardText()).toContain("モッツァレラを選んでピザをタップ");
-    expect(hintButton()).toBeDisabled();
+    expectInert();
   });
 
   it("TOPPING (missing basil): enabled; a press shows the explicit topping line, then disabled", () => {
@@ -130,31 +136,59 @@ describe("Issue #938: 「ヒント」 in an order round", () => {
     expect(hintButton()).toBeEnabled();
     fireEvent.click(hintButton());
     expect(cardText()).toContain("バジルを選んでピザをタップ");
-    expect(hintButton()).toBeDisabled();
+    expectInert();
   });
 
   it("SAUCE/CHEESE/TOPPING once the step's required items are placed: explicit equals plain, so disabled", () => {
     render(<Harness initial={orderAt("SAUCE", "margherita", { sauceIds: ["tomato-sauce"] })} />);
     expect(cardText()).toContain("ソースが塗れたよ");
-    expect(hintButton()).toBeDisabled();
+    expectInert();
     cleanup();
 
     const threeMozz = [0, 1, 2].map((i) => ({ id: `m${i}`, ingredientId: "mozzarella", x: 35 + i * 10, y: 50 }));
     render(<Harness initial={orderAt("CHEESE", "margherita", { sauceIds: ["tomato-sauce"], toppings: threeMozz })} />);
     expect(cardText()).toContain("チーズがのったよ");
-    expect(hintButton()).toBeDisabled();
+    expectInert();
     cleanup();
 
     const twoBasil = [0, 1].map((i) => ({ id: `b${i}`, ingredientId: "basil", x: 40 + i * 10, y: 50 }));
     render(<Harness initial={orderAt("TOPPING", "margherita", { sauceIds: ["tomato-sauce"], toppings: [...threeMozz, ...twoBasil] })} />);
     expect(cardText()).toContain("焼く！");
-    expect(hintButton()).toBeDisabled();
+    expectInert();
   });
 
   it("Dinner rounds still have no 「ヒント」 at all (unchanged)", () => {
     const state = orderAt("DOUGH");
     const { container } = render(<Harness initial={{ ...state, dinner: {} as GameState["dinner"] }} />);
     expect(container.querySelector('[data-testid="hint-button"]')).toBeNull();
+  });
+});
+
+describe("Issue #1102: pressing 「ヒント」 when there is nothing new is answered on screen, never silent", () => {
+  it("PREPARE: a press on the inert button shows the note; the card line is unchanged; a placement clears it", () => {
+    const threeMozz = [0, 1, 2].map((i) => ({ id: `m${i}`, ingredientId: "mozzarella", x: 35 + i * 10, y: 50 }));
+    render(<Harness initial={orderAt("CHEESE", "margherita", { sauceIds: ["tomato-sauce"], toppings: threeMozz })} />);
+    expectInert();
+    expect(screen.queryByTestId("hint-no-new-note")).toBeNull();
+    const before = cardText();
+    fireEvent.click(hintButton());
+    expect(screen.getByTestId("hint-no-new-note")).toHaveTextContent(HINT_NO_NEW_JA);
+    expect(cardText()).toBe(before);
+  });
+
+  it("PREPARE: after the explicit line was shown once, a second press answers with the note", () => {
+    render(<Harness initial={orderAt("SAUCE")} />);
+    fireEvent.click(hintButton());
+    expect(screen.queryByTestId("hint-no-new-note")).toBeNull();
+    expectInert();
+    fireEvent.click(hintButton());
+    expect(screen.getByTestId("hint-no-new-note")).toBeInTheDocument();
+  });
+
+  it("an enabled press never shows the note", () => {
+    render(<Harness initial={orderAt("DOUGH")} />);
+    fireEvent.click(hintButton());
+    expect(screen.queryByTestId("hint-no-new-note")).toBeNull();
   });
 });
 
@@ -190,12 +224,12 @@ describe("Issue #938 invariant: an enabled 「ヒント」 always changes the ca
           const start = orderAt(step, recipeId, pizza(recipeId));
           render(<Harness initial={start} />);
           const before = cardText();
-          const enabled = !(hintButton() as HTMLButtonElement).disabled;
+          const enabled = !isInert();
           if (enabled) {
             fireEvent.click(hintButton());
             expect(cardText()).not.toBe(before);
             // Once shown, a second press would change nothing: disabled.
-            expect(hintButton()).toBeDisabled();
+            expectInert();
           } else {
             cleanup();
             render(<Harness initial={gameReducer(start, { type: "SHOW_HINT" })} />);
@@ -235,7 +269,7 @@ describe("Issue #938: FINISH follows the same rule", () => {
     expect(hintButton()).toBeEnabled();
     fireEvent.click(hintButton());
     expect(screen.getByTestId("finish-hint")).toHaveTextContent("パセリをあと2個、仕上げにのせてね。");
-    expect(hintButton()).toBeDisabled();
+    expectInert();
   });
 
   it("every late ingredient placed: the explicit line reads the same, so disabled", () => {
@@ -243,6 +277,6 @@ describe("Issue #938: FINISH follows the same rule", () => {
     const placed = { ...state, pizza: { ...state.pizza, toppings: [...state.pizza.toppings, piece("parsley", "post"), piece("parsley", "post")] } };
     render(<Harness initial={placed} />);
     expect(screen.getByTestId("finish-hint")).toHaveTextContent("仕上げはここまで！");
-    expect(hintButton()).toBeDisabled();
+    expectInert();
   });
 });
