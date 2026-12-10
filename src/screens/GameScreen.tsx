@@ -107,6 +107,7 @@ import { doughSwitchOffered } from "../state/doughSelection";
 import { buildRecipeChapters, chapterProgress, recipeChapter, recipeChapterSlot } from "../state/recipeChapters";
 import { canUndoPlacement } from "../state/undoPlacement";
 import { canPlaceIngredient, canPlacePostBakeIngredient } from "../state/inventory";
+import { activeStarterStockForRound } from "../state/starterPantry";
 import { isLunchRushRound, isPracticeRound, isRecipeFirstRound } from "../state/roundKind";
 import { recipeSearTarget } from "../logic/sear/searWindow";
 import { searNoticeJa } from "../state/searNotice";
@@ -674,8 +675,12 @@ export function GameScreen({
   const finishTrayCount = finishTray.length;
   // Mayo squeeze (#708): the Stock Gate for the selected ingredient, so a squeeze press with no stock left is an ordinary tap (the refusal mark shows at
   // once; no line is drawn and then lost). Pre-bake only: FINISH keeps its own selection rule below and never squeezes.
+  const roundStarterStock = activeStarterStockForRound(state.roundKind, state.shopGrowth, state.shopScaleEnabled);
   const selectedIngredientForGate = selectedIngredientId ? getIngredient(selectedIngredientId) : undefined;
-  const selectedIngredientPlaceable = !selectedIngredientForGate || isFinishStep || canPlaceIngredient(selectedIngredientForGate, state.inventory, state.pizza);
+  const selectedIngredientPlaceable =
+    !selectedIngredientForGate ||
+    isFinishStep ||
+    canPlaceIngredient(selectedIngredientForGate, state.inventory, state.pizza, roundStarterStock);
 
   // FIN-B carry-over: once the stock of the selected late ingredient is used up (or after an ingredient that FINISH does
   // not offer was left selected), release the selection so a tap on the pizza cannot act on a disabled chip.
@@ -683,8 +688,10 @@ export function GameScreen({
     if (!isFinishStep || selectedIngredientId === null) return;
     const ingredient = getIngredient(selectedIngredientId);
     const offered = finishTray.some((i) => i.id === selectedIngredientId);
-    if (!ingredient || !offered || !canPlacePostBakeIngredient(ingredient, state.inventory, state.pizza)) onClearIngredientSelection?.();
-  }, [isFinishStep, selectedIngredientId, finishTray, state.inventory, state.pizza, onClearIngredientSelection]);
+    if (!ingredient || !offered || !canPlacePostBakeIngredient(ingredient, state.inventory, state.pizza, roundStarterStock)) {
+      onClearIngredientSelection?.();
+    }
+  }, [isFinishStep, selectedIngredientId, finishTray, state.inventory, state.pizza, roundStarterStock, onClearIngredientSelection]);
 
   // Pizza Cutting 1.0 Phase 2 (design doc §8.4): mirrors `nextStepReady`'s own "UI-only
   // completion gate, reducer never assumes it" role for CUT's own "切り終わる" CTA -- the
@@ -1193,6 +1200,7 @@ export function GameScreen({
               ownedIngredientIds={state.ownedIngredientIds}
               recipe={state.recipe}
               inventory={state.inventory}
+              starterStock={roundStarterStock}
               pizza={state.pizza}
               finish
               resetToken={pizzaResetToken}
@@ -1330,6 +1338,7 @@ export function GameScreen({
                 recipe={state.recipe}
                 freeCook={recipeFreeTray}
                 inventory={state.inventory}
+                starterStock={roundStarterStock}
                 pizza={state.pizza}
                 physicalDragEnabled={
                   referenceModeEnabled && !isReferencePopoverOpen && !cookingInputPaused

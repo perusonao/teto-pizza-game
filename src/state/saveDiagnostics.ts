@@ -6,6 +6,7 @@
  */
 import type { CommitResult } from "./persistence";
 import type { M2ItemReadReport } from "./save/m2SaveCommon";
+import type { ShopGrowthSubKeyReports } from "./save/shopGrowthSave";
 
 export const SAVE_DIAGNOSTICS_LIMIT = 20;
 
@@ -51,17 +52,27 @@ export interface M2ReadReports {
 export type M2DiagnosticsReports = M2ReadReports & { shopGrowthPromotionCutover?: true };
 
 let m2Reports: M2DiagnosticsReports | null = null;
+let shopGrowthSubKeyReports: ShopGrowthSubKeyReports | null = null;
 
 /** Called by the startup read (persistence.ts). Replaces the previous report; listeners are told only when it changed. */
-export function noteM2ReadReports(reports: M2DiagnosticsReports): void {
-  if (m2Reports !== null && JSON.stringify(m2Reports) === JSON.stringify(reports)) return;
+export function noteM2ReadReports(reports: M2DiagnosticsReports, subKeys?: ShopGrowthSubKeyReports | null): void {
+  const nextSubKeys = subKeys ?? null;
+  const reportsSame = m2Reports !== null && JSON.stringify(m2Reports) === JSON.stringify(reports);
+  const subKeysSame = JSON.stringify(shopGrowthSubKeyReports) === JSON.stringify(nextSubKeys);
+  if (reportsSame && subKeysSame) return;
   m2Reports = reports;
+  shopGrowthSubKeyReports = nextSubKeys;
   for (const listener of listeners) listener();
 }
 
 /** The last startup read's M2 report, or null before any. Replaced (never mutated), so it is safe as a store snapshot. */
 export function getM2ReadReports(): M2DiagnosticsReports | null {
   return m2Reports;
+}
+
+/** P1-a (§6.3): the last startup read's `shopGrowth` sub-key reports (starterLedger / starterRefill / grants), or null when none appeared. */
+export function getShopGrowthSubKeyReports(): ShopGrowthSubKeyReports | null {
+  return shopGrowthSubKeyReports;
 }
 
 /** Called by the write itself: the length of the text it handed to `setItem`. */
@@ -110,5 +121,6 @@ export function resetSaveDiagnosticsForTests(): void {
   seq = 0;
   lastLength = null;
   m2Reports = null;
+  shopGrowthSubKeyReports = null;
   listeners = new Set();
 }

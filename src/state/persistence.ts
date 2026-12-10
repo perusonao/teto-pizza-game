@@ -1320,7 +1320,7 @@ function m2FieldsOf(r: Record<string, unknown>): Pick<PersistentSaveV2, "regular
 
 /** M2 §7.4: what the startup read made of the three M2 items, for the save diagnostics (never any of the stored text). M2-2: also
  *  returned, so the startup can tell an absent / unreadable `shopGrowth` (migrated, §6) from a newer build's (left alone). */
-function noteM2ReportsOf(raw: string | null): M2ReadReports {
+function noteM2ReportsOf(raw: string | null): M2DiagnosticsReports {
   let root: Record<string, unknown> = {};
   if (raw !== null && classifyStoredSave(raw).kind === "readable") {
     try {
@@ -1330,8 +1330,15 @@ function noteM2ReportsOf(raw: string | null): M2ReadReports {
       root = {};
     }
   }
-  const reports = m2ReadReportsOfRoot(root);
-  noteM2ReadReports(reports);
+  const shopGrowthRead = readShopGrowthSave(root[SHOP_GROWTH_SAVE_KEY]);
+  const reports: M2DiagnosticsReports = {
+    regulars: readRegularsSave(root[REGULARS_SAVE_KEY]).report,
+    shopGrowth: shopGrowthRead.report,
+    shopSetup: readShopSetupSave(root[SHOP_SETUP_SAVE_KEY]).report,
+    // #1002 §8.6: the cutover mark, for the settings' save diagnostics (only when present).
+    ...(shopGrowthRead.state?.promotionCutover !== undefined ? { shopGrowthPromotionCutover: true as const } : {}),
+  };
+  noteM2ReadReports(reports, shopGrowthRead.subKeys ?? null);
   return reports;
 }
 

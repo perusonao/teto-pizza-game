@@ -1,4 +1,5 @@
 import type { M2DiagnosticsReports, M2ReadReports, SaveAttemptRecord, SaveAttemptStep } from "./saveDiagnostics";
+import type { ShopGrowthSubKeyReports } from "./save/shopGrowthSave";
 
 const STEP: Record<SaveAttemptStep, string> = {
   bake: "焼成",
@@ -45,11 +46,20 @@ const M2_ITEM: Record<keyof M2ReadReports, string> = {
   shopSetup: "メニュー・仕入れの選択",
 };
 
+const SHOP_GROWTH_SUB_KEY: Record<keyof ShopGrowthSubKeyReports, string> = {
+  starterLedger: "スターター在庫台帳",
+  starterRefill: "スターター自動補充",
+  grants: "支給台帳",
+};
+
 /**
- * M2 §7.4: one line per M2 item that is in the save (an absent item, every save today, gives no line). Only the outcome and the
- * number of entries left out: never save text.
+ * M2 §7.4 + P1-a §6.3: one line per M2 item that is in the save (an absent item, every save today, gives no line),
+ * plus any P1 `shopGrowth` sub-key that appeared in the save. Only the outcome and the number of entries left out: never save text.
  */
-export function describeM2ReadReports(reports: M2DiagnosticsReports | null): string[] {
+export function describeM2ReadReports(
+  reports: M2DiagnosticsReports | null,
+  shopGrowthSubKeys: ShopGrowthSubKeyReports | null = null,
+): string[] {
   if (!reports) return [];
   const lines: string[] = [];
   for (const key of Object.keys(M2_ITEM) as (keyof M2ReadReports)[]) {
@@ -67,5 +77,18 @@ export function describeM2ReadReports(reports: M2DiagnosticsReports | null): str
   }
   // #1002 §8.6: only a save that has entered the promotion (the cutover mark) gets the line, so nothing changes before then (N-5).
   if (reports.shopGrowthPromotionCutover) lines.push("昇格の仕組み：新（拡張で昇格）");
+  if (shopGrowthSubKeys) {
+    for (const key of Object.keys(SHOP_GROWTH_SUB_KEY) as (keyof ShopGrowthSubKeyReports)[]) {
+      const report = shopGrowthSubKeys[key];
+      if (!report || report.status === "absent") continue;
+      const result =
+        report.status === "read"
+          ? report.droppedEntries > 0
+            ? `読み込み済み（壊れた ${report.droppedEntries} 件を除外）`
+            : "読み込み済み"
+          : "壊れた値を除外";
+      lines.push(`${SHOP_GROWTH_SUB_KEY[key]}：${result}`);
+    }
+  }
   return lines;
 }

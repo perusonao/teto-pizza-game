@@ -8,6 +8,8 @@ import { initialTechniqueLedger } from "../logic/techniques/runtime";
 import { createInitialGameState, type GameState } from "./gameReducer";
 import { loadStartupSave, type StorageLike } from "./persistence";
 import { startupShopGrowth } from "./save/shopGrowthRecords";
+import { isShopScaleEnabled } from "./shopScaleFlag";
+import { applyStarterAutoRefill, applyStarterInitialGrant } from "./starterPantry";
 import type { HeldPendingRoundReason, PendingRound } from "./pendingRound";
 import { settlePendingRound } from "./pendingRoundSettle";
 
@@ -18,9 +20,20 @@ export interface Startup {
   settled: PendingRound | null;
   /** A journal this build keeps but cannot act on. */
   held: HeldPendingRoundReason | null;
+  /** Q-2c / Q-12: `true` once on the first load after `SHOP_SCALE_ENABLED` turns on for an existing save (`dex.length > 0`). */
+  starterInitialGrantNotice: boolean;
 }
 
-export function buildStartup(storage?: StorageLike | null): Startup {
+export interface StartupOptions {
+  /** Override for tests; defaults to `isShopScaleEnabled()` (always `false` in production; Preview/DEV `?shopScale=on` opt-in). */
+  shopScaleEnabled?: boolean;
+  /** Wall-clock timestamp for initial slot / auto-refill evaluation (defaults to `Date.now()`). */
+  now?: number;
+}
+
+export function buildStartup(storage?: StorageLike | null, options: StartupOptions = {}): Startup {
+  const shopScaleEnabled = options.shopScaleEnabled ?? isShopScaleEnabled();
+  const now = options.now ?? Date.now();
   // PR-3 (#560, N1): the startup load -- it also tells the write gate what this page loaded (see state/saveSession.ts).
   // R8: the same read also yields the round journal found in the save.
   const { save, pendingRound, m2Reports } = storage === undefined ? loadStartupSave() : loadStartupSave(storage);
@@ -40,7 +53,7 @@ export function buildStartup(storage?: StorageLike | null): Startup {
   // promotion is active (Owner 2026-12-07), every load also raises a stored rank / seededRank to the reputation's rank (max,
   // never lowered); #1002 §5.4: once it is active, an unmarked save is raised ONCE and marked, a marked one never (the guard
   // holds while it is off too). A newer build's value is left alone (none held here).
-  const shopGrowth = startupShopGrowth(save.shopGrowth, m2Reports.shopGrowth.status, shop.reputation);
+  let shopGrowth = startupShopGrowth(save.shopGrowth, m2Reports.shopGrowth.status, shop.reputation);
   const activeModel = activeProgressionModel();
   // #1002 (R-6): computed after the shop growth, so with the promotion active the materials follow the saved rank (the entitlement
   // is a union ledger: a material opened by the raw reputation here could never be taken back).
@@ -52,6 +65,21 @@ export function buildStartup(storage?: StorageLike | null): Startup {
     shop,
     ...(shopGrowth ? { shopGrowth } : {}),
   });
+  let starterInitialGrantNotice = false;
+  let lastStarterRefillSlot: number | null = null;
+  if (shopScaleEnabled && shopGrowth) {
+    const initialGrant = applyStarterInitialGrant(shopGrowth, now);
+    if (initialGrant.granted) {
+      shopGrowth = initialGrant.shopGrowth;
+      lastStarterRefillSlot = initialGrant.appliedSlot;
+      // Q-2c / Q-12: show the one-time notice for an existing save (played before activation); new saves learn in onboarding.
+      starterInitialGrantNotice = save.dex.length > 0;
+    } else {
+      const refilled = applyStarterAutoRefill(shopGrowth, now);
+      shopGrowth = refilled.shopGrowth;
+      lastStarterRefillSlot = refilled.appliedSlot;
+    }
+  }
   const initial = createInitialGameState(
     save.dex,
     save.ownedIngredientIds,
@@ -76,15 +104,23 @@ export function buildStartup(storage?: StorageLike | null): Startup {
     shopGrowth,
     // Issue #1080 P2: the stored weekly-reward markers (absent until the first answer of the server).
     save.weeklyRewards,
+    shopScaleEnabled,
+    lastStarterRefillSlot,
   );
-  if (pendingRound.kind === "held") return { state: initial, settled: null, held: pendingRound.reason };
-  if (pendingRound.kind === "none") return { state: initial, settled: null, held: null };
-  if (pendingRound.round.status === "settled") return { state: initial, settled: pendingRound.round, held: null };
+  if (pendingRound.kind === "held") {
+    return { state: initial, settled: null, held: pendingRound.reason, starterInitialGrantNotice };
+  }
+  if (pendingRound.kind === "none") {
+    return { state: initial, settled: null, held: null, starterInitialGrantNotice };
+  }
+  if (pendingRound.round.status === "settled") {
+    return { state: initial, settled: pendingRound.round, held: null, starterInitialGrantNotice };
+  }
   // R8: a round that was baked and not finished is completed now, with the ordinary scoring and registration (pure; the first
   // save effect writes the result and the `settled` journal in one write). A pure function of the save, so React StrictMode's
   // second initialization builds the same state.
   const completed = settlePendingRound(initial, pendingRound.round);
-  if (!completed) return { state: initial, settled: null, held: "unresolvable" };
-  return { state: completed.state, settled: completed.settled, held: null };
+  if (!completed) return { state: initial, settled: null, held: "unresolvable", starterInitialGrantNotice };
+  return { state: completed.state, settled: completed.settled, held: null, starterInitialGrantNotice };
 }
 

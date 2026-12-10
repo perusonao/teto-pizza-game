@@ -94,6 +94,143 @@ describe("shopGrowth: write", () => {
   });
 });
 
+describe("shopGrowth P1-a: starterLedger / starterRefill / grants", () => {
+  const WITH_PANTRY: ShopGrowthSaveState = {
+    ...DEFAULT_SHOP_GROWTH_SAVE,
+    rank: 3,
+    starterLedger: {
+      "tomato-sauce": { in: 20, out: 13 },
+      mozzarella: { in: 60, out: 41 },
+      basil: { in: 40, out: 22 },
+    },
+    starterRefill: { lastSlot: 163245 },
+    grants: ["starter-initial", "rank-3"],
+  };
+
+  it("round-trips starterLedger, starterRefill and grants with v=1 and omits them when absent", () => {
+    const serialized = serializeShopGrowthSave(WITH_PANTRY);
+    expect(serialized.v).toBe(1);
+    expect(Object.keys(serialized.starterLedger as Record<string, unknown>)).toEqual(["basil", "mozzarella", "tomato-sauce"]);
+    const read = readShopGrowthSave(JSON.parse(JSON.stringify(serialized)));
+    expect(read.report).toEqual({ status: "read", droppedEntries: 0 });
+    expect(read.subKeys).toEqual({
+      starterLedger: { status: "read", droppedEntries: 0 },
+      starterRefill: { status: "read", droppedEntries: 0 },
+      grants: { status: "read", droppedEntries: 0 },
+    });
+    expect(read.state).toEqual(WITH_PANTRY);
+
+    const legacySerialized = serializeShopGrowthSave(SAMPLE);
+    expect(legacySerialized).not.toHaveProperty("starterLedger");
+    expect(legacySerialized).not.toHaveProperty("starterRefill");
+    expect(legacySerialized).not.toHaveProperty("grants");
+    expect(readShopGrowthSave(legacySerialized).subKeys).toBeUndefined();
+  });
+
+  it("fail-soft drops broken starterLedger entries (including out > in), broken starterRefill, and malformed grants", () => {
+    const read = readShopGrowthSave({
+      v: 1,
+      rank: 2,
+      starterLedger: {
+        "tomato-sauce": { in: 10, out: 4 },
+        mozzarella: { in: 10, out: 11 }, // violates out <= in
+        basil: { in: -1, out: 0 },
+        "Bad Id": { in: 5, out: 0 },
+        extra: "not-an-object",
+      },
+      starterRefill: { lastSlot: -3 },
+      grants: ["starter-initial", "starter-initial", "Bad Grant", 99],
+    });
+    expect(read.state).toEqual({
+      rank: 2,
+      expansionsPaid: {},
+      servedOrderRecipeIds: [],
+      lunchRushBestServed: 0,
+      starterLedger: { "tomato-sauce": { in: 10, out: 4 } },
+      grants: ["starter-initial"],
+    });
+    expect(read.report).toEqual({ status: "read", droppedEntries: 4 + 1 + 3 });
+    expect(read.subKeys).toEqual({
+      starterLedger: { status: "read", droppedEntries: 4 },
+      starterRefill: { status: "unreadable", droppedEntries: 1 },
+      grants: { status: "read", droppedEntries: 3 },
+    });
+
+    const wrongShapes = readShopGrowthSave({
+      v: 1,
+      rank: 1,
+      starterLedger: [],
+      starterRefill: "bad",
+      grants: { a: 1 },
+    });
+    expect(wrongShapes.report).toEqual({ status: "read", droppedEntries: 3 });
+    expect(wrongShapes.subKeys).toEqual({
+      starterLedger: { status: "unreadable", droppedEntries: 1 },
+      starterRefill: { status: "unreadable", droppedEntries: 1 },
+      grants: { status: "unreadable", droppedEntries: 1 },
+    });
+  });
+
+  it("merges starterLedger by per-field max (preserving out <= in), starterRefill by max, and grants by union", () => {
+    const other: ShopGrowthSaveState = {
+      ...DEFAULT_SHOP_GROWTH_SAVE,
+      rank: 1,
+      starterLedger: {
+        "tomato-sauce": { in: 30, out: 10 },
+        mozzarella: { in: 30, out: 30 },
+        "future-starter": { in: 15, out: 5 },
+      },
+      starterRefill: { lastSlot: 163250 },
+      grants: ["rank-3", "mid-275"],
+    };
+    const merged = mergeShopGrowthSave(WITH_PANTRY, other);
+    expect(merged.starterLedger).toEqual({
+      basil: { in: 40, out: 22 },
+      "future-starter": { in: 15, out: 5 },
+      mozzarella: { in: 60, out: 41 },
+      "tomato-sauce": { in: 30, out: 13 },
+    });
+    expect(merged.starterRefill).toEqual({ lastSlot: 163250 });
+    expect(merged.grants).toEqual(["starter-initial", "rank-3", "mid-275"]);
+    // Idempotent and never lowers anything.
+    expect(sameShopGrowthSave(mergeShopGrowthSave(merged, merged), merged)).toBe(true);
+    expect(sameShopGrowthSave(mergeShopGrowthSave(WITH_PANTRY, DEFAULT_SHOP_GROWTH_SAVE), WITH_PANTRY)).toBe(true);
+    // Out <= in invariant holds for every merged entry.
+    for (const entry of Object.values(merged.starterLedger ?? {})) {
+      expect(entry.out).toBeLessThanOrEqual(entry.in);
+    }
+  });
+
+  it("isDefaultShopGrowthSave is false when any P1 sub-key is present, so writes persist rank-1 starter state", () => {
+    const rank1Ledger: ShopGrowthSaveState = {
+      ...DEFAULT_SHOP_GROWTH_SAVE,
+      starterLedger: { "tomato-sauce": { in: 10, out: 0 } },
+    };
+    const rank1Refill: ShopGrowthSaveState = { ...DEFAULT_SHOP_GROWTH_SAVE, starterRefill: { lastSlot: 1 } };
+    const rank1Grants: ShopGrowthSaveState = { ...DEFAULT_SHOP_GROWTH_SAVE, grants: ["starter-initial"] };
+    expect(isDefaultShopGrowthSave(rank1Ledger)).toBe(false);
+    expect(isDefaultShopGrowthSave(rank1Refill)).toBe(false);
+    expect(isDefaultShopGrowthSave(rank1Grants)).toBe(false);
+    expect(shopGrowthForWrite(rank1Ledger, undefined)).toMatchObject({
+      v: 1,
+      rank: 1,
+      starterLedger: { "tomato-sauce": { in: 10, out: 0 } },
+    });
+  });
+
+  it("sameShopGrowthSave distinguishes changes in starterLedger, starterRefill, and grants", () => {
+    expect(sameShopGrowthSave(WITH_PANTRY, { ...WITH_PANTRY })).toBe(true);
+    expect(
+      sameShopGrowthSave(WITH_PANTRY, {
+        ...WITH_PANTRY,
+        starterLedger: { ...WITH_PANTRY.starterLedger, basil: { in: 40, out: 23 } },
+      }),
+    ).toBe(false);
+    expect(sameShopGrowthSave(WITH_PANTRY, { ...WITH_PANTRY, starterRefill: { lastSlot: 163246 } })).toBe(false);
+    expect(sameShopGrowthSave(WITH_PANTRY, { ...WITH_PANTRY, grants: ["starter-initial"] })).toBe(false);
+  });
+});
+
 describe("shopGrowth: #1002 promotionCutover (design §5.2)", () => {
   const marked: ShopGrowthSaveState = { ...SAMPLE, promotionCutover: 1 };
 

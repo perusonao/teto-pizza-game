@@ -158,4 +158,37 @@ describe("Inventory Screen (read-only stock view)", () => {
     expect(screen.getByTestId("shop-screen")).toBeInTheDocument();
     expect(document.querySelector(".shop-overlay__panel")).toBeInTheDocument();
   });
+
+  it("P1-b: shows ∞ for starters when flag is OFF, and finite ×N / ×0 counts when ?shopScale=on is active", async () => {
+    const user = userEvent.setup();
+
+    // Flag OFF (default): all 3 starters stay ∞.
+    render(<App />);
+    await openInventoryFromHome(user);
+    const offOverlay = document.querySelector<HTMLElement>(".dex-overlay")!;
+    for (const name of ["トマトソース", "モッツァレラ", "バジル"]) {
+      const card = within(offOverlay).getByText(name).closest(".inventory-card") as HTMLElement;
+      expect(within(card).getByText("∞")).toBeInTheDocument();
+    }
+    cleanup();
+
+    // P1 ON (?shopScale=on): fresh initial grant shows 1 pack each (10 / 30 / 20), never ∞.
+    const prevUrl = window.location.href;
+    window.localStorage.clear();
+    const { resetShopScalePreviewForTest } = await import("./preview/shopScalePreview");
+    window.history.replaceState(null, "", "/?shopScale=on");
+    resetShopScalePreviewForTest();
+    try {
+      render(<App />);
+      await openInventoryFromHome(user);
+      const onOverlay = document.querySelector<HTMLElement>(".dex-overlay")!;
+      expect(within(within(onOverlay).getByText("トマトソース").closest(".inventory-card") as HTMLElement).getByText("×10")).toBeInTheDocument();
+      expect(within(within(onOverlay).getByText("モッツァレラ").closest(".inventory-card") as HTMLElement).getByText("×30")).toBeInTheDocument();
+      expect(within(within(onOverlay).getByText("バジル").closest(".inventory-card") as HTMLElement).getByText("×20")).toBeInTheDocument();
+      expect(within(onOverlay).queryByText("∞")).not.toBeInTheDocument();
+    } finally {
+      window.history.replaceState(null, "", prevUrl);
+      resetShopScalePreviewForTest();
+    }
+  });
 });

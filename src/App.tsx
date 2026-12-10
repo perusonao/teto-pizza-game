@@ -16,7 +16,12 @@ import {
 } from "./state/appNavigation";
 import { PizzaSelectScreen } from "./screens/PizzaSelectScreen";
 import { OrderBoardScreen } from "./screens/OrderBoardScreen";
-import { isOrderBoardUnlocked } from "./state/orderBoard";
+import { isOrderBoardUnlocked, orderFeasibility } from "./state/orderBoard";
+import {
+  STARTER_REFILL_INTERVAL_HOURS,
+  starterRefillWaitView,
+  starterStockMapOf,
+} from "./state/starterPantry";
 import { DinnerMissionScreen } from "./screens/DinnerMissionScreen";
 import { LunchRushScreen } from "./screens/LunchRushScreen";
 import { PreviewBadge } from "./components/PreviewBadge";
@@ -275,6 +280,9 @@ function App() {
   // GAME shows once the player taps into it from HOME.
   const [screen, setScreen] = useState<AppScreen>("HOME");
   const [homeMenuNotice, setHomeMenuNotice] = useState<MenuEntryNotice | null>(null);
+  // P1-b (Q-2c / Q-12): once-only notice for existing saves on first load after `SHOP_SCALE_ENABLED` turns ON (always false when OFF).
+  const [starterInitialGrantNotice, setStarterInitialGrantNotice] = useState(startup.starterInitialGrantNotice);
+  const [starterClockNow, setStarterClockNow] = useState(() => Date.now());
   // Progression 2.0 Phase 3-3 (Issue #198): true once the player has discovered any recipe at
   // all -- gates Lunch Rush (HOME's own button + handleStartLunchRush below) until the player's
   // first discovery. Derived, never independently stored, same discipline as `activeCategory`.
@@ -284,11 +292,14 @@ function App() {
   // Phase 4 UI P5 (Owner 2026-12-01): the Dex's practice link waits for the first developed menu (the HOME 「メニュー n/60」 count,
   // not the starting margherita guidance that `hasAnyDiscovery` already counts under the shop model).
   const hasDevelopedMenu = dexDiscoveredCount(menuCountableDex(state.dex, stageShopOf(state))) > 0;
+  const orderStarterStock = state.shopScaleEnabled ? starterStockMapOf(state.shopGrowth) : undefined;
+  const orderBoardInputs = orderStarterStock === undefined ? state : { ...state, starterStock: orderStarterStock };
   const dinnerInputs = {
     dex: state.dex,
     ownedIngredientIds: state.ownedIngredientIds,
     inventory: state.inventory,
     isOnMenu: dinnerMenuMembership(state),
+    ...(orderStarterStock !== undefined ? { starterStock: orderStarterStock } : {}),
   };
   const dinnerUnlockedCount = DINNER_MISSIONS.filter((m) => isDinnerMissionUnlocked(m, state.dex, dinnerInputs.isOnMenu)).length;
   // Issue #212 (OD-2): Lunch Rush also needs at least one discovered recipe that is cookable with
@@ -618,6 +629,8 @@ function App() {
     globalOverlay === null &&
     !saveHealth.notice &&
     !homeMenuNotice &&
+    !starterInitialGrantNotice &&
+    !state.lastStarterRefillNotice &&
     !heldRoundReason &&
     !heldDiscard &&
     !heldDiscardDone &&
@@ -626,6 +639,29 @@ function App() {
     !rankUpConfirm &&
     !state.lastShopExpansion;
   const weeklyReward = useWeeklyRewardClaim({ active: homeIsClear, state, dispatch });
+
+  // P1-b (§4.13): check the 3-hour JST refill boundary on screen entry, foreground resume, and 30s tick while active.
+  // Complete no-op while `SHOP_SCALE_ENABLED` is OFF.
+  useEffect(() => {
+    if (!state.shopScaleEnabled) return;
+    const tick = () => {
+      const now = Date.now();
+      setStarterClockNow(now);
+      if (screen === "HOME" || screen === "ORDER_BOARD" || screen === "SHOP") {
+        dispatch({ type: "CHECK_STARTER_REFILL", now });
+      }
+    };
+    tick();
+    const timer = window.setInterval(tick, 30_000);
+    const onVisibility = () => {
+      if (document.visibilityState === "visible") tick();
+    };
+    document.addEventListener("visibilitychange", onVisibility);
+    return () => {
+      window.clearInterval(timer);
+      document.removeEventListener("visibilitychange", onVisibility);
+    };
+  }, [state.shopScaleEnabled, screen]);
 
   // Firebase Ranking 1.0 Phase 1A (Issue #87): establishes an anonymous Firebase identity in
   // the background, ahead of Phase 1B's score-submission path actually needing one -- purely
@@ -1655,7 +1691,7 @@ function App() {
   // 「次の注文へ」 open the board instead (shop model only; legacy never reaches this handler's board branch).
   function handleTakeOrder() {
     if (mission.mode === "FREE" && state.dinner === null && isOrderBoardUnlocked(state.dex)) {
-      dispatch({ type: "OPEN_ORDER_BOARD" });
+      dispatch({ type: "OPEN_ORDER_BOARD", now: Date.now() });
       pushNav({ screen: "ORDER_BOARD", overlay: null });
       return;
     }
@@ -1667,7 +1703,7 @@ function App() {
   // 注文ボード: a card's 「この注文を作る」. GAME is entered only when the reducer accepts the pick (the same LK-8 authority).
   function handleTakeBoardOrder(orderId: string) {
     const entry = state.orderBoard?.orders.find((o) => o.id === orderId);
-    if (!entry || !canStartGuidedRound(entry.recipeId, state)) return;
+    if (!entry || !canStartGuidedRound(entry.recipeId, orderBoardInputs)) return;
     dispatch({ type: "TAKE_BOARD_ORDER", orderId, now: Date.now() });
     pushNav({ screen: "GAME", overlay: null });
   }
@@ -1911,6 +1947,53 @@ function App() {
                   </div>
                 </section>
               )}
+              {starterInitialGrantNotice && (
+                <section
+                  className="save-notice save-notice--info"
+                  role="status"
+                  aria-labelledby="starter-initial-grant-title"
+                  data-testid="starter-initial-grant-notice"
+                >
+                  <h2 className="save-notice__title" id="starter-initial-grant-title">開店準備のスターターを届けました</h2>
+                  <p className="save-notice__body">
+                    トマトソース・モッツァレラ・バジルを各ピザ 10 枚分（1 パック）お届けしました。
+                  </p>
+                  <p className="save-notice__body">
+                    注文と特別注文では在庫を消費します。以後は {STARTER_REFILL_INTERVAL_HOURS} 時間ごとに自動で補充されます。
+                  </p>
+                  <div className="save-notice__actions">
+                    <button
+                      type="button"
+                      className="save-notice__button"
+                      onClick={() => setStarterInitialGrantNotice(false)}
+                    >
+                      確認した
+                    </button>
+                  </div>
+                </section>
+              )}
+              {state.lastStarterRefillNotice && state.lastStarterRefillNotice.length > 0 && (
+                <section
+                  className="save-notice save-notice--info"
+                  role="status"
+                  aria-labelledby="starter-auto-refill-title"
+                  data-testid="starter-auto-refill-notice"
+                >
+                  <h2 className="save-notice__title" id="starter-auto-refill-title">スターター食材が自動補充されました</h2>
+                  <p className="save-notice__body">
+                    {state.lastStarterRefillNotice.map((id) => getIngredient(id)?.nameJa ?? id).join("・")}が上限（各 1 パック）まで戻りました。
+                  </p>
+                  <div className="save-notice__actions">
+                    <button
+                      type="button"
+                      className="save-notice__button"
+                      onClick={() => dispatch({ type: "DISMISS_STARTER_REFILL_NOTICE" })}
+                    >
+                      確認した
+                    </button>
+                  </div>
+                </section>
+              )}
               {heldRoundReason && <HeldRoundNotice copy={describeHeldRound(heldRoundReason)} onDiscard={handleOpenHeldDiscard} />}
               {heldDiscardDone && !heldRoundReason && (
                 <SettledRoundNotice copy={describeHeldDiscardDone()} onAcknowledge={() => setHeldDiscardDone(false)} />
@@ -1991,6 +2074,7 @@ function App() {
           isOnMenu={dinnerInputs.isOnMenu}
           ownedIngredientIds={state.ownedIngredientIds}
           inventory={state.inventory}
+          starterStock={orderStarterStock}
           durationFor={dinnerDurationFor}
           minimumStarsFor={dinnerMinimumStarsFor}
           onStart={handleStartDinner}
@@ -2017,8 +2101,21 @@ function App() {
       {screen === "ORDER_BOARD" && (
         <OrderBoardScreen
           board={state.orderBoard}
-          inputs={state}
+          inputs={orderBoardInputs}
           shopStatus={shopReputationStatus(state.shop)}
+          starterRefillWait={
+            state.shopScaleEnabled
+              ? starterRefillWaitView({
+                  shopGrowth: state.shopGrowth,
+                  nowMs: starterClockNow,
+                  cards: (state.orderBoard?.orders ?? []).flatMap((o) => {
+                    const recipe = getRecipe(o.recipeId);
+                    return recipe ? [{ feasibility: orderFeasibility(recipe, orderBoardInputs) }] : [];
+                  }),
+                  shopScaleEnabled: state.shopScaleEnabled,
+                })
+              : null
+          }
           rankUp={rankUpStatus && state.shopGrowth ? orderBoardRankUpView(rankUpStatus, state.shopGrowth.rank, state.shop.reputation) : null}
           onTakeOrder={handleTakeBoardOrder}
           onOpenShop={openShopForOrder}
@@ -2171,6 +2268,7 @@ function App() {
         <InventoryOverlay
           ownedIngredientIds={state.ownedIngredientIds}
           inventory={state.inventory}
+          starterStock={orderStarterStock}
           onClose={closeInventory}
         />
       )}

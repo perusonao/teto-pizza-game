@@ -16,11 +16,12 @@ import { getIngredient } from "../data/ingredients";
 import { findOrderForRecipe } from "../data/orders";
 import { getRecipe, type Recipe, type RecipeId } from "../data/recipes";
 import { efficiencyThresholdsForRecipe } from "../logic/efficiency";
-import { materialOffer, materialShopState } from "../logic/materialShop";
+import { materialOffer, materialShopState, starterMaterialOffer } from "../logic/materialShop";
 import type { QualityStars } from "../logic/scoring";
 import { getDexEntry, type DexState } from "./dex";
 import type { InventoryState } from "./inventory";
 import { recipeStockShortage } from "./recipeDiscoveryState";
+import type { StarterStockMap } from "./starterPantry";
 
 // ---------------------------------------------------------------------------------------------
 // 定数（仮置き。値を変えるときはここと設計書の表だけを直す）
@@ -86,6 +87,8 @@ export interface OrderBoardInputs {
   unlockedForShopIngredientIds: readonly string[];
   inventory: InventoryState;
   pitzBalance: number;
+  /** P1-b: when provided (`SHOP_SCALE_ENABLED`), starters are checked as finite (30 Pitz/pack). Omitted = unlimited. */
+  starterStock?: StarterStockMap;
 }
 
 /** 不足材料 1 つ。`price` は 1 パック（未所持なら初回、所持なら補充）の値段。お店で買えないなら `null`。 */
@@ -124,8 +127,17 @@ export interface OrderFeasibility {
 export function orderFeasibility(recipe: Recipe, inputs: OrderBoardInputs): OrderFeasibility {
   const shortages: OrderShortage[] = recipeStockShortage(recipe, inputs).map(({ ingredientId, need, have }) => {
     const ingredient = getIngredient(ingredientId);
-    const offer = ingredient ? materialOffer(ingredient) : null;
-    if (!ingredient || !offer || offer.packQuantity <= 0) return { ingredientId, need, have, price: null };
+    if (!ingredient) return { ingredientId, need, have, price: null };
+    // P1-b (Q-4a / C-6): when starterStock is provided, a short starter is buyable in the market at 30 Pitz per 10x k pack.
+    if (!ingredient.unlockCondition) {
+      if (inputs.starterStock === undefined) return { ingredientId, need, have, price: null };
+      const starterOffer = starterMaterialOffer(ingredient);
+      if (!starterOffer || starterOffer.packQuantity <= 0) return { ingredientId, need, have, price: null };
+      const packs = Math.ceil((need - have) / starterOffer.packQuantity);
+      return { ingredientId, need, have, price: packs * starterOffer.refillPrice };
+    }
+    const offer = materialOffer(ingredient);
+    if (!offer || offer.packQuantity <= 0) return { ingredientId, need, have, price: null };
     const state = materialShopState(ingredient, inputs.ownedIngredientIds, inputs.unlockedForShopIngredientIds);
     if (state === "OWNED") {
       const packs = Math.ceil((need - have) / offer.packQuantity);
@@ -434,10 +446,19 @@ export function orderBoardCardView(order: BoardOrder, inputs: OrderBoardInputs, 
   const short = new Map(feasibility.shortages.map((s) => [s.ingredientId, s]));
   const ingredients: OrderCardIngredient[] = recipe.requiredIngredients.map(({ ingredientId, minCount }) => {
     const ingredient = getIngredient(ingredientId);
-    const unlimited = !!ingredient && !ingredient.unlockCondition;
+    const isStarter = !!ingredient && !ingredient.unlockCondition;
+    const unlimited = isStarter && inputs.starterStock === undefined;
     const shortage = short.get(ingredientId);
     const need = shortage?.need ?? (ingredient?.placement === "scatter" ? Math.max(1, minCount) : 1);
-    const have = unlimited ? null : shortage ? shortage.have : (inputs.ownedIngredientIds.includes(ingredientId) ? (inputs.inventory[ingredientId] ?? 0) : 0);
+    const have = unlimited
+      ? null
+      : shortage
+        ? shortage.have
+        : isStarter
+          ? Math.max(0, Math.floor(inputs.starterStock?.[ingredientId] ?? 0))
+          : inputs.ownedIngredientIds.includes(ingredientId)
+            ? (inputs.inventory[ingredientId] ?? 0)
+            : 0;
     return { ingredientId, nameJa: ingredient?.nameJa ?? ingredientId, need, unlimited, have, ok: !shortage };
   });
   return {

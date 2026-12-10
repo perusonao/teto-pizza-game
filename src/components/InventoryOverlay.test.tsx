@@ -251,4 +251,28 @@ describe("InventoryOverlay (read-only stock view)", () => {
       expect(screen.getByText(ingredient.nameJa)).toBeInTheDocument();
     }
   });
+
+  it("P1-b: shows finite ×N / ×0 stock for the 3 starters when starterStock is provided, leaving non-starters unchanged", () => {
+    render(
+      <InventoryOverlay
+        ownedIngredientIds={[...STARTER_INGREDIENT_IDS, "onion"]}
+        inventory={{ onion: 12 }}
+        starterStock={{ "tomato-sauce": 0, mozzarella: 27, basil: 18 }}
+        onClose={() => {}}
+      />,
+    );
+    const sauceCard = screen.getByText("トマトソース").closest(".inventory-card") as HTMLElement;
+    const sauceStock = within(sauceCard).getByText("×0");
+    expect(sauceStock).toHaveClass("inventory-card__stock--zero");
+    expect(within(sauceCard).queryByText("∞")).not.toBeInTheDocument();
+
+    const cheeseCard = screen.getByText("モッツァレラ").closest(".inventory-card") as HTMLElement;
+    expect(within(cheeseCard).getByText("×27")).toBeInTheDocument();
+
+    const basilCard = screen.getByText("バジル").closest(".inventory-card") as HTMLElement;
+    expect(within(basilCard).getByText("×18")).toBeInTheDocument();
+
+    const onionCard = screen.getByText("たまねぎ").closest(".inventory-card") as HTMLElement;
+    expect(within(onionCard).getByText("×12")).toBeInTheDocument();
+  });
 });

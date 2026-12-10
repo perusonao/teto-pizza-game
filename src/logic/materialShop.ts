@@ -108,6 +108,31 @@ export interface MaterialOfferOptions {
   recipes?: readonly MaterialRecipeRequirements[];
 }
 
+/** Q-4a: market price of one starter pack (10 pizzas = 10 × k, same as T1 refill). */
+export const STARTER_MATERIAL_PACK_PRICE_PITZ = 30;
+
+/**
+ * P1-b (Q-4a): the market offer for a starter ingredient when finite starter stock is enabled
+ * (30 Pitz for 1 pack = 10 × k), or `null` for a non-starter or an unused ingredient (`k = 0`).
+ */
+export function starterMaterialOffer(
+  ingredient: Ingredient,
+  { recipes = RECIPES }: Pick<MaterialOfferOptions, "recipes"> = {},
+): MaterialOffer | null {
+  if (ingredient.unlockCondition) return null;
+  const k = materialK(ingredient.id, recipes);
+  if (k <= 0) return null;
+  return {
+    ingredientId: ingredient.id,
+    step: 0,
+    tier: "T1",
+    k,
+    packQuantity: MATERIAL_PACK_PIZZAS * k,
+    packPrice: STARTER_MATERIAL_PACK_PRICE_PITZ,
+    refillPrice: STARTER_MATERIAL_PACK_PRICE_PITZ,
+  };
+}
+
 /**
  * Everything the Shop sells for one material, or `null` when it is not for sale: an unlimited
  * starter, an ingredient the ladder does not contain, or one no recipe uses (k = 0).

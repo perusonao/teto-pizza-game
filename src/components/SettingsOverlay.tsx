@@ -1,7 +1,12 @@
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import type { ResetSaveResult } from "../state/persistence";
 import type { SaveHealth, SaveNotice } from "../state/saveHealth";
-import { getM2ReadReports, getSaveAttempts, subscribeSaveAttempts } from "../state/saveDiagnostics";
+import {
+  getM2ReadReports,
+  getSaveAttempts,
+  getShopGrowthSubKeyReports,
+  subscribeSaveAttempts,
+} from "../state/saveDiagnostics";
 import { describeM2ReadReports, describeSaveAttempt } from "../state/saveDiagnosticsCopy";
 import { DevEditorLink } from "../devtools/DevEditorLink";
 import { getMyProfile, FALLBACK_DISPLAY_NAME, setDisplayName as callSetDisplayName } from "../firebase";
@@ -119,7 +124,13 @@ function describeValidationError(code: DisplayNameValidationError["code"]): stri
 function SaveDiagnosticsSection() {
   const attempts = useSyncExternalStore(subscribeSaveAttempts, getSaveAttempts, getSaveAttempts);
   // M2 §7.4 (shown from M2-4): how the startup read the M2 items -- outcome and count only, never save text.
-  const m2Lines = describeM2ReadReports(useSyncExternalStore(subscribeSaveAttempts, getM2ReadReports, getM2ReadReports));
+  const m2Reports = useSyncExternalStore(subscribeSaveAttempts, getM2ReadReports, getM2ReadReports);
+  const shopGrowthSubKeys = useSyncExternalStore(
+    subscribeSaveAttempts,
+    getShopGrowthSubKeyReports,
+    getShopGrowthSubKeyReports,
+  );
+  const m2Lines = describeM2ReadReports(m2Reports, shopGrowthSubKeys);
   return (
     <section className="settings-overlay__section" data-testid="settings-save-diagnostics">
       <h3 className="settings-overlay__section-title">保存の記録</h3>

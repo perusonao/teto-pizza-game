@@ -18,6 +18,7 @@ import type { DoughPoint } from "../logic/pizzaCoordinates";
 import { hasPieceDragIntent } from "../logic/pieceDrag";
 import type { Recipe } from "../data/recipes";
 import { canPlaceIngredient, canPlacePostBakeIngredient, remainingStock, type InventoryState } from "../state/inventory";
+import type { StarterStockMap } from "../state/starterPantry";
 import { trayStockDisplay } from "../logic/trayStockDisplay";
 import type { PizzaState } from "../state/pizzaState";
 import { IngredientGlyph } from "./IngredientGlyph";
@@ -77,6 +78,8 @@ interface IngredientTrayProps {
    *  PLACE_TOPPING, src/state/gameReducer.ts) -- nothing here bypasses or re-implements that gate,
    *  a disabled chip only ever prevents a *doomed* placement attempt from starting. */
   inventory: InventoryState;
+  /** P1-b: finite starter stock for GUIDED / DINNER rounds when `SHOP_SCALE_ENABLED` is ON; omitted = unlimited. */
+  starterStock?: StarterStockMap;
   pizza: PizzaState;
   /** FINISH FIN-B: the tray of the FINISH step. Lists only the recipe's late (POST_BAKE) ingredients, gates each chip on
    *  `canPlacePostBakeIngredient` (only the pieces placed in FINISH count against the stock), shows the chip's owned
@@ -143,6 +146,7 @@ export function IngredientTray({
   recipe,
   freeCook = false,
   inventory,
+  starterStock,
   pizza,
   finish = false,
   physicalDragEnabled = false,
@@ -496,11 +500,13 @@ export function IngredientTray({
   // the reducer's own gate remains the sole real enforcement either way (this only spares the
   // player a doomed placement attempt).
   function renderChip(ingredient: Ingredient) {
-    const stock = remainingStock(ingredient, inventory);
+    const stock = remainingStock(ingredient, inventory, starterStock);
     // Before the bake the chip reads "stock - pieces already placed" (../logic/trayStockDisplay.ts: display only, follows 「1つ戻す」, 0 exactly when the gate refuses).
     // FINISH keeps its own `あと a/b` below, which is built from the persisted stock; an unlimited ingredient is unchanged.
-    const shownStock = finish ? stock : trayStockDisplay(ingredient, inventory, pizza);
-    const placeable = finish ? canPlacePostBakeIngredient(ingredient, inventory, pizza) : canPlaceIngredient(ingredient, inventory, pizza);
+    const shownStock = finish ? stock : trayStockDisplay(ingredient, inventory, pizza, starterStock);
+    const placeable = finish
+      ? canPlacePostBakeIngredient(ingredient, inventory, pizza, starterStock)
+      : canPlaceIngredient(ingredient, inventory, pizza, starterStock);
     // FINISH: the stock is the post-bake stock and only FINISH pieces count against it, so "あと" is what is still placeable.
     const placeableLeft =
       finish && stock !== "UNLIMITED"

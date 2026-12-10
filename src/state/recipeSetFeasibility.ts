@@ -44,12 +44,12 @@ export function aggregateFiniteNeed(recipes: readonly Recipe[]): Readonly<Record
 /** Accumulates in a `Map`, so any id -- `__proto__` included -- is counted as its own key and an
  *  unknown id can never slip past the fail-closed check (`Object.fromEntries` above also defines
  *  own properties rather than calling the prototype setter). */
-function finiteNeedMap(recipes: readonly Recipe[]): Map<string, number> {
+function finiteNeedMap(recipes: readonly Recipe[], includeStarters = false): Map<string, number> {
   const need = new Map<string, number>();
   for (const recipe of recipes) {
     for (const { ingredientId, minCount } of recipe.requiredIngredients) {
       const ingredient = getIngredient(ingredientId);
-      if (ingredient && !ingredient.unlockCondition) continue; // starter: unlimited
+      if (ingredient && !ingredient.unlockCondition && !includeStarters) continue; // starter: unlimited unless finite
       const units = ingredient ? finiteRequirementNeed(ingredient, minCount) : 1;
       need.set(ingredientId, (need.get(ingredientId) ?? 0) + units);
     }
@@ -69,13 +69,20 @@ export interface SetIngredientShortage {
 }
 
 function usableStock(ingredientId: string, inputs: RecipeSetInputs, owned: ReadonlySet<string>): number {
-  if (!getIngredient(ingredientId) || !owned.has(ingredientId)) return 0;
+  const ingredient = getIngredient(ingredientId);
+  if (!ingredient) return 0;
+  if (!ingredient.unlockCondition) {
+    const raw = inputs.starterStock?.[ingredientId];
+    return typeof raw === "number" && Number.isFinite(raw) && raw > 0 ? Math.floor(raw) : 0;
+  }
+  if (!owned.has(ingredientId)) return 0;
   return inputs.inventory[ingredientId] ?? 0;
 }
 
 /**
  * Every finite ingredient the set is short of, in first-appearance order (empty exactly when the
- * whole set can be cooked, one pizza each, from `inputs`).
+ * whole set can be cooked, one pizza each, from `inputs`). When `inputs.starterStock` is provided
+ * (P1-b), starter ingredients are included in the summed need and checked against it.
  */
 export function recipeSetStockShortage(
   recipes: readonly Recipe[],
@@ -83,7 +90,8 @@ export function recipeSetStockShortage(
 ): SetIngredientShortage[] {
   const owned = new Set(inputs.ownedIngredientIds);
   const shortages: SetIngredientShortage[] = [];
-  for (const [ingredientId, units] of finiteNeedMap(recipes)) {
+  const includeStarters = inputs.starterStock !== undefined;
+  for (const [ingredientId, units] of finiteNeedMap(recipes, includeStarters)) {
     const have = usableStock(ingredientId, inputs, owned);
     if (have >= units) continue;
     const recipeIds: string[] = [];
