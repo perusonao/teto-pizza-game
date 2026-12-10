@@ -20,7 +20,7 @@ import { sanitizeStringArray, sanitizeToppings } from "../logic/scoringV2/bounda
 import { isPostBakePiece, type PizzaState } from "./pizzaState";
 import type { RoundKind } from "./roundKind";
 import type { ShopGrowthSaveState, StarterLedger, StarterLedgerEntry } from "./save/shopGrowthSave";
-import { SHOP_SCALE_ENABLED } from "./shopScaleFlag";
+import { isShopScaleEnabled } from "./shopScaleFlag";
 
 /** Q-2b / Q-2c / §6.2: once-only grant key for initial starter packs. */
 export const STARTER_INITIAL_GRANT_ID = "starter-initial";
@@ -48,7 +48,7 @@ export function isStarterIngredient(ingredient: Pick<Ingredient, "unlockConditio
  * - `GUIDED` (注文ボードの注文・最初の注文) & `DINNER` (特別注文): finite when `shopScaleEnabled`
  * - `PRACTICE` (練習) / `FREE_COOK` (メニュー開発・研究・自由調理) / `LUNCH_RUSH` (ランチラッシュ): always unlimited
  */
-export function roundConsumesStarters(roundKind: RoundKind, shopScaleEnabled: boolean = SHOP_SCALE_ENABLED): boolean {
+export function roundConsumesStarters(roundKind: RoundKind, shopScaleEnabled: boolean = isShopScaleEnabled()): boolean {
   if (!shopScaleEnabled) return false;
   return roundKind === "GUIDED" || roundKind === "DINNER";
 }
@@ -84,7 +84,7 @@ export function starterStockMapOf(shopGrowth: ShopGrowthSaveState | undefined): 
 export function activeStarterStockForRound(
   roundKind: RoundKind,
   shopGrowth: ShopGrowthSaveState | undefined,
-  shopScaleEnabled: boolean = SHOP_SCALE_ENABLED,
+  shopScaleEnabled: boolean = isShopScaleEnabled(),
 ): StarterStockMap | undefined {
   if (!roundConsumesStarters(roundKind, shopScaleEnabled)) return undefined;
   return starterStockMapOf(shopGrowth);
@@ -411,7 +411,7 @@ export function starterRefillWaitView(input: {
   shopScaleEnabled?: boolean;
   recipes?: readonly MaterialRecipeRequirements[];
 }): StarterRefillWaitInfo | null {
-  if (!(input.shopScaleEnabled ?? SHOP_SCALE_ENABLED)) return null;
+  if (!(input.shopScaleEnabled ?? isShopScaleEnabled())) return null;
   const nextAt = nextStarterRefillAtMs(input.nowMs);
   const msRemaining = msUntilNextStarterRefill(input.nowMs);
   if (nextAt === null || msRemaining === null) return null;

@@ -8,7 +8,7 @@ import { initialTechniqueLedger } from "../logic/techniques/runtime";
 import { createInitialGameState, type GameState } from "./gameReducer";
 import { loadStartupSave, type StorageLike } from "./persistence";
 import { startupShopGrowth } from "./save/shopGrowthRecords";
-import { SHOP_SCALE_ENABLED } from "./shopScaleFlag";
+import { isShopScaleEnabled } from "./shopScaleFlag";
 import { applyStarterAutoRefill, applyStarterInitialGrant } from "./starterPantry";
 import type { HeldPendingRoundReason, PendingRound } from "./pendingRound";
 import { settlePendingRound } from "./pendingRoundSettle";
@@ -25,14 +25,14 @@ export interface Startup {
 }
 
 export interface StartupOptions {
-  /** Override for tests; defaults to `SHOP_SCALE_ENABLED` (OFF in production until P1-P4 complete). */
+  /** Override for tests; defaults to `isShopScaleEnabled()` (always `false` in production; Preview/DEV `?shopScale=on` opt-in). */
   shopScaleEnabled?: boolean;
   /** Wall-clock timestamp for initial slot / auto-refill evaluation (defaults to `Date.now()`). */
   now?: number;
 }
 
 export function buildStartup(storage?: StorageLike | null, options: StartupOptions = {}): Startup {
-  const shopScaleEnabled = options.shopScaleEnabled ?? SHOP_SCALE_ENABLED;
+  const shopScaleEnabled = options.shopScaleEnabled ?? isShopScaleEnabled();
   const now = options.now ?? Date.now();
   // PR-3 (#560, N1): the startup load -- it also tells the write gate what this page loaded (see state/saveSession.ts).
   // R8: the same read also yields the round journal found in the save.

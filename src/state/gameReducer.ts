@@ -106,7 +106,7 @@ import {
   addInventory,
   consumedInventory,
 } from "./inventory";
-import { SHOP_SCALE_ENABLED } from "./shopScaleFlag";
+import { isShopScaleEnabled } from "./shopScaleFlag";
 import {
   activeStarterStockForRound,
   applyStarterAutoRefill,
@@ -1125,7 +1125,7 @@ export function createInitialGameState(
   orderBoard: OrderBoard | null = null,
   shopGrowth?: ShopGrowthSaveState,
   weeklyRewards?: WeeklyRewardsSaveState,
-  shopScaleEnabled: boolean = SHOP_SCALE_ENABLED,
+  shopScaleEnabled: boolean = isShopScaleEnabled(),
   lastStarterRefillSlot: number | null = null,
 ): GameState {
   return nextOrderState(
