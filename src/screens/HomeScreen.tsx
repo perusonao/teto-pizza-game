@@ -10,6 +10,7 @@ import { rankLabel } from "../logic/progression/shopRank";
 import { HomeTabBar } from "./HomeTabBar";
 import { shopHeroArtFor } from "./shopHeroArt";
 import { pickHomeTetoVariant } from "./homeTetoVariants";
+import type { HomeRankUpView } from "../state/rankUpView";
 
 /**
  * HOME screen (Issue #24, Issue #39 PS3, Phase 4 UI P5, Issue #959). The app's landing screen and navigation hub under the
@@ -66,6 +67,12 @@ interface HomeScreenProps {
   shopStatus: ShopReputationStatus;
   /** The research point balance shown in the status card. */
   researchPointBalance: number;
+  /** #1002 (design §6.1): App always passes it (PR-D). The badge and the hero follow the saved rank, and the countdown line
+   *  becomes the reputation bar + unmet conditions + the promotion button. `"NEWER_VERSION"`: the save's `shopGrowth` is a newer
+   *  build's (design §5.5) -- one line, no checklist. Absent (component tests only): the reputation title and countdown. */
+  rankUp?: HomeRankUpView | "NEWER_VERSION";
+  /** The promotion button (opens App's confirm dialog). */
+  onRankUp?: () => void;
 }
 
 export function HomeScreen({
@@ -89,6 +96,8 @@ export function HomeScreen({
   onTakeOrder,
   shopStatus,
   researchPointBalance,
+  rankUp,
+  onRankUp,
 }: HomeScreenProps) {
   // B案 Phase 3a: the Dex's recipes (legacy: every recipe, as before; shop: the curated 60).
   const totalRecipes = dexRecipes().length;
@@ -97,7 +106,10 @@ export function HomeScreen({
   // clean cream hero stage (no bricks, no bubble, no sidekicks), 2x2 actions, 特別注文 wide card, and bottom tab bar.
   const screenRef = useRef<HTMLDivElement>(null);
   // Phase 4 UI P4 + Issue #959: the hero's shop picture follows the stage of the title ladder (`shopStatus.rank`); legacy: none.
-  const stageHeroArt = shopHeroArtFor(shopStatus.rank);
+  // #1002: with the rank-up card the title is the SAVED rank (the badge and the shop picture change by the expansion).
+  const rankUpView = rankUp && rankUp !== "NEWER_VERSION" ? rankUp : null;
+  const shownRank = rankUpView ? rankUpView.rank : shopStatus.rank;
+  const stageHeroArt = shopHeroArtFor(shownRank);
   const [tetoVariant] = useState(pickHomeTetoVariant);
   const tetoLayer = (
     <img
@@ -128,8 +140,9 @@ export function HomeScreen({
       <section
         className="home-status home-reputation"
         data-testid="home-reputation"
-        aria-label={`評判 ${shopStatus.reputation}、${rankLabel(shopStatus.rank)}${
-          shopStatus.nextRank !== null ? `、次のランクまであと${shopStatus.nextRank.floor - shopStatus.reputation}` : ""
+        aria-label={`評判 ${shopStatus.reputation}、${rankLabel(shownRank)}${
+          // #1002 PR-D: with the rank-up card the title is the saved rank and there is no countdown (the card says what is left).
+          !rankUp && shopStatus.nextRank !== null ? `、次のランクまであと${shopStatus.nextRank.floor - shopStatus.reputation}` : ""
         }`}
       >
         {/* Issue #959 + #966: unified status card — top 1-row KPIs (評判 ★+number, Pitz, メニュー -> Dex)
@@ -187,12 +200,12 @@ export function HomeScreen({
               <span
                 className="home-status__rank-badge home-reputation__chapter"
                 data-testid="home-rank-badge"
-                data-shop-rank={shopStatus.rank.level}
+                data-shop-rank={shownRank.level}
               >
                 <span className="home-status__rank-flag" aria-hidden="true">
                   {"\u{1F6A9}"}
                 </span>{" "}
-                {rankLabel(shopStatus.rank)}
+                {rankLabel(shownRank)}
               </span>
               <span
                 className="home-status__rp-pill"
@@ -207,19 +220,27 @@ export function HomeScreen({
                 <strong className="home-status__rp-value">{researchPointBalance}</strong>
               </span>
             </div>
-            <p className="home-status__next home-reputation__next" data-testid="home-rank-next">
-              {shopStatus.nextRank !== null ? (
-                <>
-                  <span className="home-status__next-prefix">次のランクまで</span>{" "}
-                  <strong className="home-status__next-remaining">
-                    あと {shopStatus.nextRank.floor - shopStatus.reputation}
-                  </strong>
-                  <span className="home-status__next-title">（{shopStatus.nextRank.title}）</span>
-                </>
-              ) : (
-                <strong className="home-status__next-max">最高ランク</strong>
-              )}
-            </p>
+            {rankUp === "NEWER_VERSION" ? (
+              <p className="home-status__next home-rank-up__newer" data-testid="home-rank-up-newer">
+                新しいバージョンで保存されたデータです
+              </p>
+            ) : rankUpView ? (
+              <HomeRankUpPanel view={rankUpView} reputation={shopStatus.reputation} onRankUp={onRankUp} />
+            ) : (
+              <p className="home-status__next home-reputation__next" data-testid="home-rank-next">
+                {shopStatus.nextRank !== null ? (
+                  <>
+                    <span className="home-status__next-prefix">次のランクまで</span>{" "}
+                    <strong className="home-status__next-remaining">
+                      あと {shopStatus.nextRank.floor - shopStatus.reputation}
+                    </strong>
+                    <span className="home-status__next-title">（{shopStatus.nextRank.title}）</span>
+                  </>
+                ) : (
+                  <strong className="home-status__next-max">最高ランク</strong>
+                )}
+              </p>
+            )}
           </div>
         </div>
       </section>
@@ -312,6 +333,78 @@ export function HomeScreen({
         onOpenShop={onOpenShop}
         onOpenSettings={onOpenSettings}
       />
+    </div>
+  );
+}
+
+/** #1002 PR-C (design §6.1): the reputation bar toward the next rank's floor, then the unmet conditions (at most 3) or the button. */
+function HomeRankUpPanel({ view, reputation, onRankUp }: { view: HomeRankUpView; reputation: number; onRankUp?: () => void }) {
+  if (view.kind === "TOP") {
+    return (
+      <p className="home-status__next home-reputation__next" data-testid="home-rank-next">
+        <strong className="home-status__next-max">{view.lineJa}</strong>
+      </p>
+    );
+  }
+  if (view.kind === "AUTO") {
+    return (
+      <p className="home-status__next home-reputation__next" data-testid="home-rank-next">
+        <span className="home-status__next-prefix">{view.next.title}の評判まで</span>{" "}
+        <strong className="home-status__next-remaining">あと {view.remaining}</strong>
+      </p>
+    );
+  }
+  const { bar, button } = view;
+  return (
+    <div className="home-rank-up" data-testid="home-rank-up" data-target-rank={view.target.level}>
+      <div className="home-rank-up__bar-row">
+        <span className="home-rank-up__target">{view.targetJa}</span>
+        <span
+          className={`home-rank-up__track${bar.met ? " home-rank-up__track--met" : ""}`}
+          role="progressbar"
+          aria-valuemin={0}
+          aria-valuemax={100}
+          aria-valuenow={bar.percent}
+          aria-label={`評判 ${reputation}/${bar.to}`}
+        >
+          <span className="home-rank-up__fill" style={{ width: `${bar.percent}%` }} />
+        </span>
+        <span className="home-rank-up__rep" data-testid="home-rank-up-reputation">
+          {reputation}/{bar.to}
+          {bar.met && <span className="home-rank-up__check" aria-label="達成">{" \u{2713}"}</span>}
+        </span>
+      </div>
+      {button ? (
+        <div className="home-rank-up__action">
+          <button
+            type="button"
+            className="cta-button cta-button--primary home-rank-up__button"
+            data-testid="home-rank-up-button"
+            disabled={!button.affordable || !onRankUp}
+            aria-disabled={!button.affordable || !onRankUp}
+            onClick={onRankUp}
+          >
+            <span aria-hidden="true">{"\u{1F3E0}"}</span> {button.labelJa}
+          </button>
+          {button.shortJa && (
+            <p className="home-rank-up__short" data-testid="home-rank-up-short">
+              {button.shortJa}
+            </p>
+          )}
+        </div>
+      ) : (
+        <ul className="home-rank-up__rows" data-testid="home-rank-up-rows">
+          {view.rows.map((row) => (
+            <li key={row.kind} className="home-rank-up__row" data-rank-up-row={row.kind}>
+              <span className="home-rank-up__box" aria-hidden="true">
+                {"\u{2610}"}
+              </span>
+              <span className="home-rank-up__label">{row.labelJa}</span>
+              {row.countJa && <span className="home-rank-up__count">{row.countJa}</span>}
+            </li>
+          ))}
+        </ul>
+      )}
     </div>
   );
 }

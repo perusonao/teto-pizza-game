@@ -10,6 +10,7 @@ import { PITZ_FIRST_DISCOVERY_BONUS } from "../logic/pitzReward";
 import { activeProgressionModel, completeReputationTable } from "../logic/progression/progressionModel";
 import { EMPTY_SHOP_PROGRESS, sameShopProgress } from "../logic/progression/shopProgress";
 import { activeShopCatalog, settleAwaitingMenu } from "../logic/progression/shopProgression";
+import { stageCapOf } from "./shopStage";
 import { commitDinnerProgress, commitProgress, getDefaultStorage, loadSave, type CommitResult, type ProgressionSnapshot, type StorageLike } from "./persistence";
 import { beginSaveAttempt, recordSaveAttempt, type SaveAttemptStep } from "./saveDiagnostics";
 import { gameReducer, type GameAction, type GameState, type MenuEntryNotice } from "./gameReducer";
@@ -136,7 +137,8 @@ export function runHomeMenuSettlement(
   const savedShop = saved.shopProgress ?? EMPTY_SHOP_PROGRESS;
   // Use durable progress, and leave a newer save (or unconfirmed in-memory progress) for a fresh HOME load.
   if (saved.pitzBalance !== state.pitzBalance || !sameShopProgress(savedShop, state.shop)) return { status: "ignored" };
-  const { shop, enteredRecipeIds, reputationGained } = settleAwaitingMenu(savedShop, table, activeShopCatalog());
+  // #1002 (R-6): the stage cap of the saved rank once the promotion is active (none while it is off).
+  const { shop, enteredRecipeIds, reputationGained } = settleAwaitingMenu(savedShop, table, activeShopCatalog(), stageCapOf(state));
   if (enteredRecipeIds.length === 0) return { status: "ignored" };
 
   const bonusPitz = enteredRecipeIds.length * PITZ_FIRST_DISCOVERY_BONUS;

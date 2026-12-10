@@ -11,6 +11,7 @@ import { identifiedAwaitingCopy, stageOpeningView, stageShopForm, stageUnlockLab
 import { HomeScreen } from "../screens/HomeScreen";
 import type { DexEntry, DexState } from "../state/dex";
 import { DexOverlay } from "./DexOverlay";
+import { StageOpeningList } from "./ShopPromotionDialogs";
 import { ResultPanel } from "./ResultPanel";
 import { FRESH_HOME_SHOP_PROPS } from "../screens/homeScreenTestFixtures";
 
@@ -81,14 +82,15 @@ describe("RESULT: identified before its stage opens", () => {
   });
 });
 
-// Issue #956 PR-4 (design §3.5): on the order result the promotion is one event-slot line (「…に昇格！ 新メニュー N品・入荷 N品」);
-// tapping it opens the 「点数の内訳」 modal, whose お店 section lists what the stage opened, with the same wording as before.
-function openShopSection(): HTMLElement {
-  fireEvent.click(screen.getByTestId("result-event-slot"));
-  return screen.getByRole("dialog", { name: "点数の内訳" }).querySelector('[data-breakdown-section="shop"]') as HTMLElement;
+// #1002 PR-D (design §6.3 / §6.4, R-8): what a stage opened is listed in the home's promotion modal (`StageOpeningList`, the same
+// wording RESULT used); RESULT announces only the 駆け出し promotion (the reputation alone reaches nothing higher). Until PR-D these
+// cases asserted RESULT's 「一人前（小さな店）に昇格！ 新メニュー 11品…」 line and its 「点数の内訳」 お店 section.
+function stageList(view: NonNullable<ReturnType<typeof stageOpeningView>>, bonusPitz = 0, reputationGained = 0): HTMLElement {
+  render(<StageOpeningList stageOpening={view} bonusPitz={bonusPitz} reputationGained={reputationGained} />);
+  return screen.getByTestId("shop-promotion-stage-opening");
 }
 
-describe("RESULT: the promotion banner lists what the stage opened", () => {
+describe("the promotion modal lists what the stage opened (RESULT: 駆け出し only)", () => {
   const gain = { gained: 5, before: 38, after: 43, chapterBefore: 1, chapterAfter: 2, nextFloor: 110 };
 
   it("the new recipes, the arrived materials and the identified recipes that joined the menu (with the bonus)", () => {
@@ -101,29 +103,19 @@ describe("RESULT: the promotion banner lists what the stage opened", () => {
       materialNamesJa: ["アンチョビ", "ツナ"],
       enteredRecipeNamesJa: ["ミートラヴァーズ"],
     });
-    result({
-      reputationGain: gain,
-      onNextOrder: vi.fn(),
-      stageOpening: view,
-      menuEntries: { recipeIds: ["meat-lovers" as RecipeId], bonusPitz: 50, reputation: 3 },
-      materialUnlockNotice: { ingredientIds: ["anchovy", "tuna"], namesJa: ["アンチョビ", "ツナ"], messageJa: "" } as never,
-      onOpenShop: vi.fn(),
-    });
-    expect(screen.getByTestId("result-rank-up")).toHaveTextContent("一人前（小さな店）に昇格！ 新メニュー 11品・入荷 2品・メニュー追加 1品");
-    // The Shop CTA stays on the main screen, beside the event line.
-    expect(screen.getByRole("button", { name: /お店へ/ })).toBeInTheDocument();
-    expect(screen.queryByText(/アンチョビ/)).toBeNull();
-    const list = openShopSection();
-    expect(list).toHaveTextContent("一人前（小さな店）に昇格");
+    const list = stageList(view!, 50, 3);
     expect(list).toHaveTextContent("新しいメニューを開発できるようになった：11品");
     expect(list).not.toHaveTextContent("入荷待ち");
     expect(list).toHaveTextContent("新しい材料が入荷：アンチョビ・ツナ");
     expect(list).toHaveTextContent("メニューに追加：ミートラヴァーズ");
     expect(list).toHaveTextContent("メニュー開発ボーナス +50 Pitz・評判 +3");
-    // The materials are listed once (in the modal's お店 section).
-    expect(screen.getAllByText(/アンチョビ/)).toHaveLength(1);
-    // The entry bonus is part of this round's Pitz.
-    expect(screen.getByTestId("result-pitz")).toHaveTextContent("+150 Pitz");
+  });
+
+  it("#1002 PR-D: RESULT announces no promotion for a reputation crossing 40 (the rank comes by the home's expansion)", () => {
+    result({ reputationGain: gain, onNextOrder: vi.fn(), onOpenShop: vi.fn() });
+    expect(screen.queryByTestId("result-rank-up")).toBeNull();
+    expect(screen.queryByText(/に昇格/)).toBeNull();
+    expect(screen.queryByTestId("result-stage-opening")).toBeNull();
   });
 
   it("stage 4 (Owner 2026-11-27): developable now and waiting for materials are counted apart -- 8品／あと4品（評判275で入荷）", () => {
@@ -132,9 +124,7 @@ describe("RESULT: the promotion banner lists what the stage opened", () => {
     expect(view.newRecipeCount).toBe(8);
     expect(view.waitingRecipeCount).toBe(4);
     expect(view.waitingArrivalReputations).toEqual([275]);
-    result({ reputationGain: g4, onNextOrder: vi.fn(), stageOpening: view });
-    expect(screen.getByTestId("result-rank-up")).toHaveTextContent("達人（有名店）に昇格！ 新メニュー 8品");
-    expect(openShopSection()).toHaveTextContent(
+    expect(stageList(view)).toHaveTextContent(
       "新しいメニューを開発できるようになった：8品／あと4品は材料の入荷待ち（評判275で入荷）",
     );
   });
@@ -161,7 +151,7 @@ describe("RESULT: the promotion banner lists what the stage opened", () => {
   it("駆け出し (15) is a title-only promotion: the one line, nothing listed", () => {
     const g = { gained: 3, before: 13, after: 16, chapterBefore: 1, chapterAfter: 1, nextFloor: 40 };
     expect(stageOpeningView(g, dexOf("margherita"), [], [])).toBeNull();
-    result({ reputationGain: g, onNextOrder: vi.fn(), stageOpening: null });
+    result({ reputationGain: g, onNextOrder: vi.fn() });
     expect(screen.getByTestId("result-rank-up")).toHaveTextContent("駆け出し（屋台）に昇格！");
     expect(screen.queryByTestId("result-stage-opening")).toBeNull();
     // Nothing opened: the line is not a button (there is no お店 section to open).

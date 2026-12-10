@@ -3,6 +3,10 @@ import { createInitialGameState, gameReducer, type GameState } from "./gameReduc
 import { EMPTY_DEX, registerScoreToDex } from "./dex";
 import { buildIdealMargheritaSauceFixture, MARGHERITA_REFERENCE } from "../data/referencePizza";
 import { walkPostBakeToResult } from "./testSupport/postBakeFlow";
+import { createGuidedInitialState } from "./testSupport/guidedRound";
+import { createIdealDoughShape } from "../logic/doughShape";
+import { evaluateCookingEfficiency } from "../logic/efficiency";
+import { MENU_DEVELOPMENT_QUALITY_TOTAL } from "../logic/progression/serviceQuality";
 
 const MARGHERITA_DISCOVERED_DEX = registerScoreToDex(EMPTY_DEX, "margherita", {
   total: 80,
@@ -27,11 +31,16 @@ const [MOZZARELLA_GROUP, BASIL_GROUP] = MARGHERITA_REFERENCE.pieceGroups;
  *  finalizes a `completedMs` for `lastEfficiencyCredit` to read. Margherita's own
  *  `comfortableMs` is 43_000 (6 required pieces: 25_000 base + 6 x 3_000), `normalUpperMs`
  *  78_000 -- see efficiency.ts's own constants. */
-function playHighQualityMargheritaToResult(bakeNow: number, isMissionRound = false): GameState {
+/** Scoring 3.0 S2: the default round is a real order (a guided round of a discovered margherita, dough fully stretched) --
+ *  a Dex-0 initial state is menu development, whose reward is the fixed rate (O-11 M-1, pinned at the end of this file). */
+function playHighQualityMargheritaToResult(bakeNow: number, isMissionRound = false, menuDevelopment = false): GameState {
   let state: GameState = isMissionRound
     ? gameReducer(createInitialGameState(MARGHERITA_DISCOVERED_DEX), { type: "MISSION_RESET_ORDER" })
-    : createInitialGameState();
-  state = gameReducer(state, { type: "BEGIN_PREPARE", now: 0 });
+    : menuDevelopment
+      ? gameReducer(createInitialGameState(), { type: "START_FREE_COOK", now: 0 })
+      : createGuidedInitialState();
+  if (!menuDevelopment) state = gameReducer(state, { type: "BEGIN_PREPARE", now: 0 });
+  state = gameReducer(state, { type: "COMMIT_DOUGH_STRETCH", shape: createIdealDoughShape() });
   state = gameReducer(state, { type: "CONFIRM_MAKING_STEP" }); // DOUGH -> SAUCE
   state = gameReducer(state, {
     type: "COMMIT_SAUCE_DISPENSE",
@@ -143,5 +152,19 @@ describe("Scoring 2.0 / economy regression check (CT2 must not perturb either)",
     expect(discovered.lastPitzCredit?.baseReward).toBe(100);
     expect(discovered.lastPitzCredit?.multiplier).toBe(1.2);
     expect(discovered.lastPitzCredit?.earnedPitz).toBe(120);
+  });
+});
+
+describe("Scoring 3.0 S2: menu development has no score (O-11 M-1)", () => {
+  it("the Pitz multiplier is fixed at 1.0 and the 手際 bonus uses the 75-89 band, whatever the pizza", () => {
+    const result = playHighQualityMargheritaToResult(10_000, false, true);
+    expect(result.freeCook).toBe(true);
+    expect(result.score!.total).toBeGreaterThan(90); // a ★5-quality pizza: an order would pay x1.2
+    const discovered = gameReducer(result, { type: "REGISTER_TO_DEX" });
+    expect(discovered.lastPitzCredit?.multiplier).toBe(1);
+    expect(discovered.lastPitzCredit?.earnedPitz).toBe(discovered.lastPitzCredit?.baseReward);
+    const expected = evaluateCookingEfficiency(discovered.recipe, 10_000, MENU_DEVELOPMENT_QUALITY_TOTAL, discovered.recipe.baseRewardPitz);
+    expect(discovered.lastEfficiencyCredit?.bonusRate).toBe(expected.bonusRate);
+    expect(discovered.lastEfficiencyCredit?.bonusPitz).toBe(expected.bonusPitz);
   });
 });

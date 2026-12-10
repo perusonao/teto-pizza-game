@@ -42,7 +42,7 @@ import {
 import { classifyStoredSave } from "./saveRootClassification";
 import { MAX_QUARANTINE_RAW_LENGTH, quarantineRaw } from "./saveQuarantine";
 import { ABSENT_REPORT } from "./save/m2SaveCommon";
-import { noteM2ReadReports, noteWriteAttemptLength, type M2ReadReports } from "./saveDiagnostics";
+import { noteM2ReadReports, noteWriteAttemptLength, type M2DiagnosticsReports, type M2ReadReports } from "./saveDiagnostics";
 import {
   normalizeRegularsSave,
   readRegularsSave,
@@ -363,6 +363,8 @@ function sanitizeDexEntry(
     bestScore: r.bestScore,
     bestStars: r.bestStars,
     timesMade: r.timesMade,
+    // Scoring 3.0 O-12: an unrated entry (made, never rated). Only the exact `true` is read; anything else means rated.
+    ...(r.unrated === true ? { unrated: true as const } : {}),
   };
 }
 
@@ -883,7 +885,7 @@ interface StoredDexEntry {
   valid: boolean;
 }
 
-const DEX_CORE_KEYS: ReadonlySet<string> = new Set(["recipeId", "discovered", "bestScore", "bestStars", "timesMade"]);
+const DEX_CORE_KEYS: ReadonlySet<string> = new Set(["recipeId", "discovered", "bestScore", "bestStars", "timesMade", "unrated"]);
 
 /** Unknown sub-field limits (#668 Owner design). Over a limit only the unknown keys are dropped, never the core five. */
 export const MAX_DEX_UNKNOWN_KEYS_PER_ENTRY = 16;
@@ -990,8 +992,8 @@ function mergeDexForWrite(
       keepsForeign = true;
       dex.push(s.raw);
     } else {
-      const { recipeId, discovered, bestScore, bestStars, timesMade } = s.raw as Record<string, unknown>;
-      dex.push({ ...unknownOf(s), recipeId, discovered, bestScore, bestStars, timesMade });
+      const { recipeId, discovered, bestScore, bestStars, timesMade, unrated } = s.raw as Record<string, unknown>;
+      dex.push({ ...unknownOf(s), recipeId, discovered, bestScore, bestStars, timesMade, ...(unrated === true ? { unrated } : {}) });
     }
   }
   if (!keepUnknownKeys) {
@@ -1318,7 +1320,7 @@ function m2FieldsOf(r: Record<string, unknown>): Pick<PersistentSaveV2, "regular
 
 /** M2 §7.4: what the startup read made of the three M2 items, for the save diagnostics (never any of the stored text). M2-2: also
  *  returned, so the startup can tell an absent / unreadable `shopGrowth` (migrated, §6) from a newer build's (left alone). */
-function noteM2ReportsOf(raw: string | null): M2ReadReports {
+function noteM2ReportsOf(raw: string | null): M2DiagnosticsReports {
   let root: Record<string, unknown> = {};
   if (raw !== null && classifyStoredSave(raw).kind === "readable") {
     try {
@@ -1329,21 +1331,26 @@ function noteM2ReportsOf(raw: string | null): M2ReadReports {
     }
   }
   const shopGrowthRead = readShopGrowthSave(root[SHOP_GROWTH_SAVE_KEY]);
-  const reports: M2ReadReports = {
+  const reports: M2DiagnosticsReports = {
     regulars: readRegularsSave(root[REGULARS_SAVE_KEY]).report,
     shopGrowth: shopGrowthRead.report,
     shopSetup: readShopSetupSave(root[SHOP_SETUP_SAVE_KEY]).report,
+    // #1002 §8.6: the cutover mark, for the settings' save diagnostics (only when present).
+    ...(shopGrowthRead.state?.promotionCutover !== undefined ? { shopGrowthPromotionCutover: true as const } : {}),
   };
   noteM2ReadReports(reports, shopGrowthRead.subKeys ?? null);
   return reports;
 }
 
 /** M2 §7.2 / §7.4: what this build's read makes of the three M2 items of a save root (pure; the import confirmation lists it). */
-export function m2ReadReportsOfRoot(root: Record<string, unknown>): M2ReadReports {
+export function m2ReadReportsOfRoot(root: Record<string, unknown>): M2DiagnosticsReports {
+  const shopGrowth = readShopGrowthSave(root[SHOP_GROWTH_SAVE_KEY]);
   return {
     regulars: readRegularsSave(root[REGULARS_SAVE_KEY]).report,
-    shopGrowth: readShopGrowthSave(root[SHOP_GROWTH_SAVE_KEY]).report,
+    shopGrowth: shopGrowth.report,
     shopSetup: readShopSetupSave(root[SHOP_SETUP_SAVE_KEY]).report,
+    // #1002 §8.6: the cutover mark, for the settings' save diagnostics (only when present).
+    ...(shopGrowth.state?.promotionCutover !== undefined ? { shopGrowthPromotionCutover: true as const } : {}),
   };
 }
 
@@ -1470,7 +1477,8 @@ function dexEntriesEqual(a: DexEntry, b: DexEntry): boolean {
     a.discovered === b.discovered &&
     a.bestScore === b.bestScore &&
     a.bestStars === b.bestStars &&
-    a.timesMade === b.timesMade
+    a.timesMade === b.timesMade &&
+    (a.unrated === true) === (b.unrated === true)
   );
 }
 

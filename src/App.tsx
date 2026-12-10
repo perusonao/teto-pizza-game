@@ -107,6 +107,12 @@ import {
 } from "./state/persistence";
 import { activeProgressionModel } from "./logic/progression/progressionModel";
 import { shopReputationStatus } from "./logic/progression/shopStatus";
+import { stageShopOf } from "./state/shopStage";
+import { rankUpStatusOf } from "./state/rankUpState";
+import { homeRankUpView, orderBoardRankUpView, type HomeRankUpView } from "./state/rankUpView";
+import { runShopExpansion } from "./state/shopExpansionCommit";
+import { stageOpeningView } from "./logic/progression/shopStageView";
+import { ShopPromotionConfirmDialog, ShopPromotionDialog } from "./components/ShopPromotionDialogs";
 import { researchPointBalanceOf } from "./logic/progression/shopProgress";
 import { shopHintBoardFor } from "./state/shopHintState";
 import { techniqueDexViews } from "./logic/techniques/dexView";
@@ -262,6 +268,8 @@ function App() {
   const [heldDiscardDone, setHeldDiscardDone] = useState(false);
   // R8: why the last round commit did not go through (the game did not move on); shown on GAME and HOME until dismissed or retried.
   const [roundSaveFailure, setRoundSaveFailure] = useState<RoundNoticeCopy | null>(null);
+  // #1002 PR-C (design §6.3): the promotion's confirm dialog (busy while the verified commit runs: no double tap).
+  const [rankUpConfirm, setRankUpConfirm] = useState<{ targetRank: number; fee: number; busy: boolean } | null>(null);
   // The state a bake or Dinner clear last committed for, so a double tap commits and dispatches once.
   const bakeCommittedForRef = useRef<GameState | null>(null);
   // Dinner Mission DM-2 / DM-3R-2 (Issues #239, #250): the Dinner run's clock, START and HOME exit;
@@ -283,7 +291,7 @@ function App() {
   const hasAnyDiscovery = activeProgressionModel().menuRecipeIds(state).length > 0;
   // Phase 4 UI P5 (Owner 2026-12-01): the Dex's practice link waits for the first developed menu (the HOME 「メニュー n/60」 count,
   // not the starting margherita guidance that `hasAnyDiscovery` already counts under the shop model).
-  const hasDevelopedMenu = dexDiscoveredCount(menuCountableDex(state.dex, state.shop)) > 0;
+  const hasDevelopedMenu = dexDiscoveredCount(menuCountableDex(state.dex, stageShopOf(state))) > 0;
   const orderStarterStock = state.shopScaleEnabled ? starterStockMapOf(state.shopGrowth) : undefined;
   const orderBoardInputs = orderStarterStock === undefined ? state : { ...state, starterStock: orderStarterStock };
   const dinnerInputs = {
@@ -627,7 +635,9 @@ function App() {
     !heldDiscard &&
     !heldDiscardDone &&
     !settledRound?.settled &&
-    !roundSaveFailure;
+    !roundSaveFailure &&
+    !rankUpConfirm &&
+    !state.lastShopExpansion;
   const weeklyReward = useWeeklyRewardClaim({ active: homeIsClear, state, dispatch });
 
   // P1-b (§4.13): check the 3-hour JST refill boundary on screen entry, foreground resume, and 30s tick while active.
@@ -1609,6 +1619,57 @@ function App() {
     return ok;
   }
 
+  // #1002 (design §6.1 / §6.3): the home's rank-up card and the promotion by the expansion. A save without `shopGrowth` (written
+  // by a newer version) shows the one line instead of the card.
+  const rankUpStatus = rankUpStatusOf(state);
+  const homeRankUp: HomeRankUpView | "NEWER_VERSION" =
+    state.shopGrowth && rankUpStatus
+      ? homeRankUpView(rankUpStatus, state.shopGrowth.rank, state.shop.reputation, state.pitzBalance)
+      : "NEWER_VERSION";
+
+  function handleOpenRankUpConfirm() {
+    if (!rankUpStatus || rankUpStatus.targetRank === null || rankUpStatus.fee === null) return;
+    setRankUpConfirm({ targetRank: rankUpStatus.targetRank, fee: rankUpStatus.fee, busy: false });
+  }
+
+  // §6.3: the verified commit (re-check, the saved state, one write), then the app build's flush, then the dispatch. Refused: the
+  // save-failure warning (nothing changed). Already expanded (another tab): reload the saved state. Not eligible: close; the card
+  // shows the rows again.
+  async function handleConfirmRankUp() {
+    if (!rankUpConfirm || rankUpConfirm.busy) return;
+    setRankUpConfirm({ ...rankUpConfirm, busy: true });
+    const storage = getDefaultStorage();
+    const step = runShopExpansion(state, storage);
+    if (step.status === "refused") {
+      lastWriteBlockRef.current = step.commit.status === "blocked" ? step.commit.block : null;
+      refreshSaveHealth();
+      setRankUpConfirm(null);
+      setRoundSaveFailure(
+        describeRoundSaveFailure(
+          step.commit.status === "blocked"
+            ? { kind: "blocked", block: step.commit.block }
+            : { kind: "failed", failure: step.commit.failure },
+          "shop-expansion",
+        ),
+      );
+      return;
+    }
+    if (step.status === "already-expanded") {
+      window.location.reload();
+      return;
+    }
+    if (step.status !== "committed") {
+      setRankUpConfirm(null);
+      return;
+    }
+    lastWriteBlockRef.current = null;
+    await confirmSaveDurable(storage);
+    refreshSaveHealth();
+    setRoundSaveFailure(null);
+    for (const action of step.actions) dispatch(action);
+    setRankUpConfirm(null);
+  }
+
   function handleAcknowledgeSaveNotice() {
     acknowledgeQuarantine(getDefaultStorage(), SAVE_STORAGE_KEY);
     refreshSaveHealth();
@@ -1774,8 +1835,8 @@ function App() {
   // CTA can unlock mid-drag rather than only after the player releases.
   // Cooking Techniques TQ-1D: the Dex's 「調理法」 section, from the ledger + the Dex + the ladder only.
   const techniqueViews = useMemo(
-    () => techniqueDexViews(state.discoveredTechniqueIds, state.dex, undefined, state.shop),
-    [state.discoveredTechniqueIds, state.dex, state.shop],
+    () => techniqueDexViews(state.discoveredTechniqueIds, state.dex, undefined, stageShopOf(state)),
+    [state.discoveredTechniqueIds, state.dex, state.shop, state.shopGrowth],
   );
   // Dough Shaping 2.0 (Q3): the shop model's round dough completes at 0.90 of the ring (the shape it commits is derived so that its
   // mean radius is the dough's mean outline radius); legacy keeps DOUGH_COMPLETION_THRESHOLD.
@@ -1855,10 +1916,12 @@ function App() {
         <HomeScreen
           pitzBalance={state.pitzBalance}
           dex={state.dex}
-          shop={state.shop}
+          shop={stageShopOf(state)}
           onTakeOrder={handleTakeOrder}
           shopStatus={shopReputationStatus(state.shop)}
           researchPointBalance={researchPointBalanceOf(state.shop)}
+          rankUp={homeRankUp}
+          onRankUp={handleOpenRankUpConfirm}
           onStartFreeCook={handleStartDiscovery}
           onStartLunchRush={handleStartLunchRush}
           onOpenDinner={() => pushNav({ screen: "DINNER", overlay: null })}
@@ -2007,7 +2070,7 @@ function App() {
       {screen === "DINNER" && (
         <DinnerMissionScreen
           dex={state.dex}
-          shop={state.shop}
+          shop={stageShopOf(state)}
           isOnMenu={dinnerInputs.isOnMenu}
           ownedIngredientIds={state.ownedIngredientIds}
           inventory={state.inventory}
@@ -2026,7 +2089,7 @@ function App() {
           ownedIngredientIds={state.ownedIngredientIds}
           unlockedForShopIngredientIds={state.unlockedForShopIngredientIds}
           inventory={state.inventory}
-          shop={state.shop}
+          shop={stageShopOf(state)}
           onSelectRecipe={handleSelectRecipe}
           onBack={handleBackFromPizzaSelect}
           onGoFreeCook={handleStartDiscovery}
@@ -2053,6 +2116,7 @@ function App() {
                 })
               : null
           }
+          rankUp={rankUpStatus && state.shopGrowth ? orderBoardRankUpView(rankUpStatus, state.shopGrowth.rank, state.shop.reputation) : null}
           onTakeOrder={handleTakeBoardOrder}
           onOpenShop={openShopForOrder}
           onBack={() => popOrReplaceNav({ screen: "HOME", overlay: null })}
@@ -2165,7 +2229,7 @@ function App() {
       {isDexOpen && (
         <DexOverlay
           dex={state.dex}
-          shop={state.shop}
+          shop={stageShopOf(state)}
           newlyDiscoveredId={state.justDiscovered ? state.recipe.id : null}
           newBestRecipeId={!state.justDiscovered && state.justGotNewBest ? state.recipe.id : null}
           onClose={closeOverlay}
@@ -2209,6 +2273,29 @@ function App() {
       )}
 
       {isRankingOpen && <WeeklyRankingOverlay onClose={closeOverlay} />}
+      {screen === "HOME" && rankUpConfirm && (
+        <ShopPromotionConfirmDialog
+          targetRank={rankUpConfirm.targetRank}
+          fee={rankUpConfirm.fee}
+          busy={rankUpConfirm.busy}
+          onConfirm={() => void handleConfirmRankUp()}
+          onCancel={() => setRankUpConfirm(null)}
+        />
+      )}
+      {screen === "HOME" && state.lastShopExpansion && (
+        <ShopPromotionDialog
+          targetRank={state.lastShopExpansion.targetRank}
+          stageOpening={stageOpeningView(
+            state.lastShopExpansion.stageGain,
+            state.dex,
+            state.lastShopExpansion.newMaterialIds,
+            state.lastShopExpansion.enteredRecipeIds,
+          )}
+          bonusPitz={state.lastShopExpansion.bonusPitz}
+          reputationGained={state.lastShopExpansion.reputationGained}
+          onClose={() => dispatch({ type: "DISMISS_SHOP_EXPANSION" })}
+        />
+      )}
       {homeIsClear && weeklyReward.dialog && (
         <WeeklyRewardDialog credited={weeklyReward.dialog.credited} totalPitz={weeklyReward.dialog.totalPitz} onClose={weeklyReward.dismiss} />
       )}

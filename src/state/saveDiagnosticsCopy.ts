@@ -1,4 +1,4 @@
-import type { M2ReadReports, SaveAttemptRecord, SaveAttemptStep } from "./saveDiagnostics";
+import type { M2DiagnosticsReports, M2ReadReports, SaveAttemptRecord, SaveAttemptStep } from "./saveDiagnostics";
 import type { ShopGrowthSubKeyReports } from "./save/shopGrowthSave";
 
 const STEP: Record<SaveAttemptStep, string> = {
@@ -57,7 +57,7 @@ const SHOP_GROWTH_SUB_KEY: Record<keyof ShopGrowthSubKeyReports, string> = {
  * plus any P1 `shopGrowth` sub-key that appeared in the save. Only the outcome and the number of entries left out: never save text.
  */
 export function describeM2ReadReports(
-  reports: M2ReadReports | null,
+  reports: M2DiagnosticsReports | null,
   shopGrowthSubKeys: ShopGrowthSubKeyReports | null = null,
 ): string[] {
   if (!reports) return [];
@@ -75,6 +75,8 @@ export function describeM2ReadReports(
           : "読めない形式（無いものとして扱う）";
     lines.push(`${M2_ITEM[key]}：${result}`);
   }
+  // #1002 §8.6: only a save that has entered the promotion (the cutover mark) gets the line, so nothing changes before then (N-5).
+  if (reports.shopGrowthPromotionCutover) lines.push("昇格の仕組み：新（拡張で昇格）");
   if (shopGrowthSubKeys) {
     for (const key of Object.keys(SHOP_GROWTH_SUB_KEY) as (keyof ShopGrowthSubKeyReports)[]) {
       const report = shopGrowthSubKeys[key];

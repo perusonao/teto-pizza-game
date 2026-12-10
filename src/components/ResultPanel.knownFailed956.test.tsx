@@ -8,7 +8,6 @@ import type { ScoreBreakdown } from "../logic/scoring";
 import type { PitzCredit } from "../logic/pitzReward";
 import type { CookingEfficiencyCredit } from "../logic/efficiency";
 import type { ResearchResultRow } from "../logic/discovery/researchResultRows";
-import type { StageOpeningView } from "../logic/progression/shopStageView";
 
 /**
  * Issue #956: ALREADY_DISCOVERED (既知) and freeCook FAILED (失敗) result screen hierarchy,
@@ -48,14 +47,6 @@ const RESEARCH_ROWS: readonly ResearchResultRow[] = [
   { ingredientId: "mozzarella", category: "cheese", verdict: "POSITIVE" },
   { ingredientId: "basil", category: "topping", verdict: "NEGATIVE" },
 ];
-
-const STAGE_OPENING: StageOpeningView = {
-  newRecipeCount: 5,
-  waitingRecipeCount: 0,
-  waitingArrivalReputations: [],
-  materialNamesJa: ["アンチョビ", "ツナ"],
-  enteredRecipeNamesJa: ["ミートラヴァーズ"],
-};
 
 function renderKnown(overrides: Partial<Parameters<typeof ResultPanel>[0]> = {}) {
   const callbacks = {
@@ -194,15 +185,13 @@ describe("Issue #956: ALREADY_DISCOVERED (既知) result screen", () => {
 
   it("wires the shared §3.5 event slot (promotion > material unlock) and keeps 2-row CTAs", () => {
     const { onRetrySameRecipe, onBackToPizzaSelect, unmount } = renderKnown({
-      reputationGain: { gained: 3, before: 38, after: 41, chapterBefore: 1, chapterAfter: 2, nextFloor: 110 },
-      stageOpening: STAGE_OPENING,
-      menuEntries: { recipeIds: ["meat-lovers" as never], bonusPitz: 50, reputation: 3 },
+      // #1002 PR-D (design §6.4): the reputation alone promotes only to 駆け出し, which opens no stage (a one-line event).
+      reputationGain: { gained: 3, before: 13, after: 16, chapterBefore: 1, chapterAfter: 1, nextFloor: 40 },
       materialUnlockNotice: buildMaterialUnlockNotice(["anchovy", "tuna"]),
     });
     const slot = screen.getByTestId("result-event-slot");
-    expect(slot).toHaveTextContent("一人前（小さな店）に昇格！");
-    fireEvent.click(slot);
-    expect(screen.getByRole("dialog", { name: "点数の内訳" }).querySelector('[data-breakdown-section="shop"]')).not.toBeNull();
+    expect(slot).toHaveTextContent("駆け出し（屋台）に昇格！");
+    expect(screen.getAllByTestId("result-event-slot")).toHaveLength(1);
 
     fireEvent.click(screen.getByRole("button", { name: "もう一度試す" }));
     fireEvent.click(screen.getByRole("button", { name: "レシピを選んで作る" }));

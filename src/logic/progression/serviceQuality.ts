@@ -1,13 +1,15 @@
 /**
  * B案再構成 Phase 2a (Issue #901): the one adapter between the evaluation and the rewards. Design §3.2.5 / §6 Q9.
  *
- * The Pitz reward and the reputation read a pizza's evaluation only through `serviceQualityOf`, never `ScoreBreakdown`
- * directly. Scoring 3.0 (Issue #176, PR-F: how CUT relates to `total`) is not decided; whichever option it lands on changes
- * only this function's body:
- * - Option B (a capped CUT bonus inside `total`): `total` / `stars` already carry it, nothing else moves.
- * - Option C (CUT independent): `cutScore` is here for the reputation to read separately, if the Owner so decides.
- * Today it is the existing evaluation as it is: `total` and `stars` are `ScoreBreakdown`'s own, so every reward computed
- * through it is the same number as before (the legacy Pitz credit included).
+ * The Pitz reward and the reputation read a pizza's evaluation only through this module, never `ScoreBreakdown` directly.
+ *
+ * Scoring 3.0 S2 (Issue #176, design §4.5 / §5.3) settles Q9:
+ * - CUT is a deduction inside `total` (O-10): `ScoreBreakdown.total` / `stars` already carry it -- the reducer applies it the moment
+ *   CUT is confirmed (`withCutDeductionV3`) -- so `serviceQualityOf` reads them as they are and every reward (Pitz band, 手際 band,
+ *   reputation, board order) follows the deducted total. `cutScore` stays for display / analysis only; no reward reads it.
+ * - Menu development has no score (2026-12-06): its rewards read `menuDevelopmentServiceQuality()` instead (O-11 = M-1), a fixed
+ *   quality in the 75-89 band -- Pitz multiplier 1.0 and that band's 手際 rate -- so the economy numbers do not move and no
+ *   hidden score decides the payout.
  */
 import type { CutEvaluation } from "../cut/types";
 import type { QualityStars, ScoreBreakdown } from "../scoring";
@@ -23,6 +25,18 @@ export interface ServiceQuality {
 
 export function serviceQualityOf(score: ScoreBreakdown, cut: CutEvaluation | null): ServiceQuality {
   return { total: score.total, stars: score.stars, cutScore: cut ? cut.cutScore : null };
+}
+
+/** O-11 (M-1): the fixed quality total a menu-development round is paid by -- the bottom of the 75-89 band (multiplier 1.0). */
+export const MENU_DEVELOPMENT_QUALITY_TOTAL = 75;
+
+/**
+ * O-11 (M-1): what a menu-development round's rewards read. Not a score of the pizza (there is none): the same value for every
+ * menu-development round, however it was made. `stars` is that band's own ★ (4) for type completeness; menu development earns no
+ * order reputation, so nothing reads it.
+ */
+export function menuDevelopmentServiceQuality(): ServiceQuality {
+  return { total: MENU_DEVELOPMENT_QUALITY_TOTAL, stars: 4, cutScore: null };
 }
 
 /** What a served order adds to the reputation: the table's gain for its stars (★1..★5). */

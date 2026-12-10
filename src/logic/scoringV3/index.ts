@@ -1,6 +1,7 @@
 /**
- * Scoring 3.0 (Issue #176) S1 -- the single entry point, `computeScoringV3`. **Unwired**: no caller outside src/logic/scoringV3/
- * (pinned by unwired.test.ts); S2 wires it into CONFIRM_BAKE after Phase 5 PR-3 (design §7, O-17).
+ * Scoring 3.0 (Issue #176) -- the single entry point, `computeScoringV3`. S1 built it unwired; S2 wires it (design §7, O-17): the
+ * round finalization (../../state/finalizeRound.ts, CONFIRM_BAKE / FINISH) and the special-order (Dinner) rating are its only callers
+ * (pinned by wiring.test.ts). Lunch Rush keeps Scoring 2.0 (O-15).
  *
  * Five axes (O-1 plan B): dough 15 / sauce 25 / count 20 / layout 20 / bake 20 (NO_SAUCE: count and layout take the sauce's 25,
  * half each -- O-4), minus the CUT deduction (O-10). Design: docs/design/TETO_SCORING-3.0_DESIGN-DRAFT_2026-12-06.md.
@@ -31,6 +32,7 @@ import type { AxisUnavailable, CutDeductionV3, ScoringV3Axes, ScoringV3Result } 
 
 export { SCORING_V3_RULESET_VERSION, SCORING_V3_WEIGHT_PROFILES } from "./constants";
 export { combineAxesV3 } from "./combine";
+export { toScoreBreakdownV3, withCutDeductionV3 } from "./adapter";
 export type { ScoringV3Result } from "./types";
 
 const NO_SAUCE_REASON = "このピザはソースを使わないため、ソースは評価しません。";

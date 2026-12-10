@@ -15,6 +15,10 @@
  *   gameplay reads it through `knownServedOrderRecipeIds`.
  * - Write: the default state (rank 1, nothing else) writes nothing; a stored object of this version is merged into, its unknown
  *   sub-keys kept.
+ * - #1002 PR-A (docs/design/TETO_RANK-UP-CONDITIONS_1.0_DESIGN_2026-12-09.md §5.2 / §5.4): `promotionCutover`, the mark that the
+ *   save has entered #1002's promotion (a positive integer; 1 is the only meaning today). Optional sub-key (`v` stays 1); a broken
+ *   value reads as absent and counts as one dropped entry; the merge is max; a state carrying it is never the default (a save at
+ *   rank 1 with the mark is written, so the mark is never lost).
  */
 import { SAVE_ID_PATTERN } from "../saveIdGrammar";
 import {
@@ -78,6 +82,8 @@ export interface ShopGrowthSaveState {
   starterRefill?: StarterRefillSave;
   /** P1-a (§4.2 / §6.2): one-time grant keys applied (union). Omitted when empty. */
   grants?: readonly string[];
+  /** #1002 §5.4: the save has passed the one-time cutover to the promotion (no more raising to the reputation on load). */
+  promotionCutover?: number;
 }
 
 export const DEFAULT_SHOP_GROWTH_SAVE: ShopGrowthSaveState = Object.freeze({
@@ -97,6 +103,7 @@ const ROOT_KEYS: ReadonlySet<string> = new Set([
   "starterLedger",
   "starterRefill",
   "grants",
+  "promotionCutover",
 ]);
 
 function isRankLevel(value: unknown): value is number {
@@ -217,6 +224,12 @@ export function readShopGrowthSave(raw: unknown): {
     }
   }
 
+  let promotionCutover: number | undefined;
+  if (raw.promotionCutover !== undefined) {
+    if (isNonNegativeInteger(raw.promotionCutover) && raw.promotionCutover > 0) promotionCutover = raw.promotionCutover;
+    else dropped += 1;
+  }
+
   const hasSubKeys = Object.keys(subKeys).length > 0;
   return {
     state: {
@@ -228,6 +241,7 @@ export function readShopGrowthSave(raw: unknown): {
       ...(starterLedger === undefined ? {} : { starterLedger }),
       ...(starterRefill === undefined ? {} : { starterRefill }),
       ...(grants === undefined ? {} : { grants }),
+      ...(promotionCutover === undefined ? {} : { promotionCutover }),
     },
     report: { status: "read", droppedEntries: dropped },
     ...(hasSubKeys ? { subKeys } : {}),
@@ -243,7 +257,8 @@ export function isDefaultShopGrowthSave(state: ShopGrowthSaveState): boolean {
     state.lunchRushBestServed === 0 &&
     (!state.starterLedger || Object.keys(state.starterLedger).length === 0) &&
     state.starterRefill === undefined &&
-    (!state.grants || state.grants.length === 0)
+    (!state.grants || state.grants.length === 0) &&
+    state.promotionCutover === undefined
   );
 }
 
@@ -277,6 +292,12 @@ export function mergeShopGrowthSave(base: ShopGrowthSaveState, more: ShopGrowthS
   const starterLedger = mergeStarterLedger(base.starterLedger, more.starterLedger);
   const starterRefill = mergeStarterRefill(base.starterRefill, more.starterRefill);
   const mergedGrants = unionIds(base.grants ?? [], more.grants ?? []).slice(0, MAX_STORED_GRANT_IDS);
+  const cutover =
+    base.promotionCutover === undefined
+      ? more.promotionCutover
+      : more.promotionCutover === undefined
+        ? base.promotionCutover
+        : Math.max(base.promotionCutover, more.promotionCutover);
   return {
     rank: Math.max(base.rank, more.rank),
     ...(seeded === undefined ? {} : { seededRank: seeded }),
@@ -286,6 +307,7 @@ export function mergeShopGrowthSave(base: ShopGrowthSaveState, more: ShopGrowthS
     ...(starterLedger === undefined ? {} : { starterLedger }),
     ...(starterRefill === undefined ? {} : { starterRefill }),
     ...(mergedGrants.length === 0 ? {} : { grants: mergedGrants }),
+    ...(cutover === undefined ? {} : { promotionCutover: cutover }),
   };
 }
 
@@ -306,6 +328,7 @@ export function sameShopGrowthSave(a: ShopGrowthSaveState | undefined, b: ShopGr
     a.rank === b.rank &&
     a.seededRank === b.seededRank &&
     a.lunchRushBestServed === b.lunchRushBestServed &&
+    a.promotionCutover === b.promotionCutover &&
     sameIds(a.servedOrderRecipeIds, b.servedOrderRecipeIds) &&
     paidA.length === paidB.length &&
     paidA.every(([k, v], i) => paidB[i][0] === k && paidB[i][1] === v) &&
@@ -333,6 +356,7 @@ export function serializeShopGrowthSave(state: ShopGrowthSaveState): Record<stri
     ...(hasLedger ? { starterLedger: sortedStarterLedger(state.starterLedger!) } : {}),
     ...(state.starterRefill === undefined ? {} : { starterRefill: { lastSlot: state.starterRefill.lastSlot } }),
     ...(hasGrants ? { grants: [...state.grants!] } : {}),
+    ...(state.promotionCutover === undefined ? {} : { promotionCutover: state.promotionCutover }),
   };
 }
 

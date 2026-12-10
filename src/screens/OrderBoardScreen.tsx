@@ -3,6 +3,7 @@ import { activeShopCatalog, catalogChapterOf } from "../logic/progression/shopPr
 import { REPUTATION_TABLE } from "../logic/progression/reputationTable";
 import { rankAtFloor } from "../logic/progression/shopRank";
 import type { ShopReputationStatus } from "../logic/progression/shopStatus";
+import type { OrderBoardRankUpView } from "../state/rankUpView";
 import {
   ORDER_BOARD_SIZE,
   orderBoardCardView,
@@ -27,6 +28,9 @@ interface OrderBoardScreenProps {
   shopStatus?: ShopReputationStatus | null;
   /** P1-b (§4.13 (e)): スターター自動補充の待ち表示（`SHOP_SCALE_ENABLED` が ON のときのみ非 null）。 */
   starterRefillWait?: StarterRefillWaitInfo | null;
+  /** #1002 PR-C (design §6.2): only while the promotion is active -- the bar's wording follows the next expansion's conditions
+   *  (same height). Absent: unchanged (N-5). */
+  rankUp?: OrderBoardRankUpView | null;
   onTakeOrder: (orderId: string) => void;
   /** 不足材料を目立たせてショップを開く。 */
   onOpenShop: (ingredientIds: readonly string[]) => void;
@@ -145,7 +149,8 @@ function OrderCard({
   );
 }
 
-function OrderBoardRankBar({ shopStatus }: { shopStatus: ShopReputationStatus }) {
+function OrderBoardRankBar({ shopStatus, rankUp }: { shopStatus: ShopReputationStatus; rankUp?: OrderBoardRankUpView | null }) {
+  if (rankUp) return <OrderBoardRankUpBar view={rankUp} />;
   const { reputation, rank, nextRank } = shopStatus;
   const remaining = nextRank ? Math.max(0, nextRank.floor - reputation) : 0;
   const span = nextRank ? Math.max(1, nextRank.floor - rank.floor) : 1;
@@ -194,6 +199,37 @@ function OrderBoardRankBar({ shopStatus }: { shopStatus: ShopReputationStatus })
   );
 }
 
+/** #1002 PR-C (design §6.2): the same bar (same classes and height) with the promotion's wording. */
+function OrderBoardRankUpBar({ view }: { view: OrderBoardRankUpView }) {
+  return (
+    <footer className="order-board__rank-bar" data-testid="order-board-rank-bar" data-rank-up="true" aria-label={view.textJa}>
+      <div className="order-board__rank-left">
+        <span className="order-board__rank-badge" aria-hidden="true">
+          {view.top ? "★" : "↑"}
+        </span>
+        <div className="order-board__rank-remaining">
+          <strong className="order-board__rank-remaining-value order-board__rank-up-text" data-testid="order-board-rank-up-text">
+            {view.textJa}
+          </strong>
+        </div>
+      </div>
+      <div
+        className="order-board__rank-track"
+        role="progressbar"
+        aria-valuemin={0}
+        aria-valuemax={100}
+        aria-valuenow={view.percent}
+        aria-label="次のランクまでの進捗"
+      >
+        <div className="order-board__rank-fill" style={{ width: `${view.percent}%` }} />
+      </div>
+      <div className="order-board__rank-right">
+        <span aria-hidden="true">{"\u{2B50}"}</span> {view.rightJa}
+      </div>
+    </footer>
+  );
+}
+
 /**
  * Issue #982 画面3: 注文が 1〜2 件のとき（メニューが 3 品未満）、空いた枠を「メニューが増えると注文が入る」案内で埋める。
  * 表示のみ。枠数は ORDER_BOARD_SIZE から引くだけで、抽選・補充・保存には一切触れない。
@@ -232,6 +268,7 @@ export function OrderBoardScreen({
   inputs,
   shopStatus = null,
   starterRefillWait = null,
+  rankUp = null,
   onTakeOrder,
   onOpenShop,
   onBack,
@@ -294,7 +331,7 @@ export function OrderBoardScreen({
           ))}
         </div>
       </div>
-      {shopStatus && <OrderBoardRankBar shopStatus={shopStatus} />}
+      {shopStatus && <OrderBoardRankBar shopStatus={shopStatus} rankUp={rankUp} />}
     </div>
   );
 }

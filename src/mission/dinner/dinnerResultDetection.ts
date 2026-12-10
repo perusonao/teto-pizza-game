@@ -14,6 +14,10 @@ import { matchDiscovery, type RecipeDiscoveryTarget } from "../../logic/discover
 import { signatureOfPizza } from "../../logic/discovery/signature";
 import type { QualityStars, ScoreBreakdown } from "../../logic/scoring";
 import { computeScoringV2, toLegacyScoreBreakdown } from "../../logic/scoringV2";
+import { computeScoringV3, toScoreBreakdownV3 } from "../../logic/scoringV3";
+import { classifyBake } from "../../logic/bake";
+import { effectivePanShape } from "../../logic/pan/effectivePan";
+import type { CutEvaluation } from "../../logic/cut/types";
 import { isDiscovered, type DexState } from "../../state/dex";
 import { consumePizzaInventory, type InventoryState } from "../../state/inventory";
 import type { PizzaState } from "../../state/pizzaState";
@@ -166,6 +170,8 @@ export interface DinnerAttemptInput {
   pizza: PizzaState;
   /** Whether the CUT step (when the identity has one) has been confirmed. */
   cutCompleted: boolean;
+  /** Scoring 3.0 O-10: the confirmed CUT's evaluation, whose deduction the target's ★ is judged with (absent / null = no CUT). */
+  cutEvaluation?: CutEvaluation | null;
   /**
    * Issue #256: the Completion Gate bake failure that made the cooking flow skip CUT (the runtime
    * reads it from the base CONFIRM_BAKE's own `completion`). It lifts CUT_PENDING only when this
@@ -227,28 +233,41 @@ function isValidMinimumStars(value: unknown): value is QualityStars {
 }
 
 /**
- * The one scoring call a Dinner target pizza is rated with (Scoring 2.0 -> the legacy breakdown), shared by the classifier
- * and the result screen's 「点数の内訳」 (P10), so both always read the same numbers. `sauceScore` is Scoring 2.0's Sauce
- * component, or `null` when it is unavailable.
+ * The one scoring call a Dinner target pizza is rated with, shared by the classifier and the result screen's 「点数の内訳」 (P10),
+ * so both always read the same numbers. Scoring 3.0 S2 (Issue #176, O-15: special orders are scored): the Scoring 3.0 total with
+ * the CUT deduction (O-10) when the round was cut; a square-pan recipe keeps Scoring 2.0 (O-6, the same rule as
+ * `usesScoringV3`, ../../state/finalizeRound.ts). `sauceScore` is Scoring 2.0's Sauce component (= 3.0's sauce axis, O-7), or
+ * `null` when it is unavailable.
  */
-export function scoreDinnerPizza(recipe: Recipe, pizza: PizzaState): { score: ScoreBreakdown; sauceScore: number | null } {
+export function scoreDinnerPizza(
+  recipe: Recipe,
+  pizza: PizzaState,
+  cut: CutEvaluation | null = null,
+): { score: ScoreBreakdown; sauceScore: number | null } {
   const v2 = computeScoringV2(recipe, pizza);
-  return {
-    score: toLegacyScoreBreakdown(v2, pizza.bakeResult, recipe.bakeTarget),
-    sauceScore: v2.components.sauce.available ? v2.components.sauce.score : null,
-  };
+  const sauceScore = v2.components.sauce.available ? v2.components.sauce.score : null;
+  if (effectivePanShape(recipe, pizza) === "square") {
+    return { score: toLegacyScoreBreakdown(v2, pizza.bakeResult, recipe.bakeTarget), sauceScore };
+  }
+  const v3 = computeScoringV3(recipe, pizza, { cut });
+  const bakeState = pizza.bakeResult !== null ? classifyBake(pizza.bakeResult, recipe.bakeTarget) : null;
+  return { score: toScoreBreakdownV3(v3, bakeState), sauceScore };
 }
 
 /**
  * P10: the score of a pizza the result view rates (a passed target, or one below the ★ minimum) -- `null` for every other
  * view, so an unnamed / unrated pizza never gets a number on screen. Display only.
  */
-export function dinnerRatedScore(view: DinnerAttemptView, pizza: PizzaState): { score: ScoreBreakdown; sauceScore: number | null } | null {
+export function dinnerRatedScore(
+  view: DinnerAttemptView,
+  pizza: PizzaState,
+  cut: CutEvaluation | null = null,
+): { score: ScoreBreakdown; sauceScore: number | null } | null {
   const rated =
     view.category === "TARGET_PASS" || (view.category === "QUALITY_FAIL" && view.failure.kind === "BELOW_MINIMUM_STARS");
   if (!rated) return null;
   const recipe = getRecipe(view.recipeId);
-  return recipe ? scoreDinnerPizza(recipe, pizza) : null;
+  return recipe ? scoreDinnerPizza(recipe, pizza, cut) : null;
 }
 
 function classify(
@@ -270,7 +289,7 @@ function classify(
     if (completion.status === "FAILED") {
       return { category: "QUALITY_FAIL", recipeId: recipe.id, failure: { kind: "COMPLETION_GATE", completion } };
     }
-    const { score } = scoreDinnerPizza(recipe, pizza);
+    const { score } = scoreDinnerPizza(recipe, pizza, input.cutCompleted ? (input.cutEvaluation ?? null) : null);
     if (score.stars >= minimumStars) {
       return { category: "TARGET_PASS", recipeId: recipe.id, stars: score.stars, totalScore: score.total, minimumStars };
     }

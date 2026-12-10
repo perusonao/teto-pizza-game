@@ -6,7 +6,6 @@ import { buildMaterialUnlockNotice } from "../state/materialEntitlement";
 import type { ScoreBreakdown } from "../logic/scoring";
 import type { PitzCredit } from "../logic/pitzReward";
 import type { CookingEfficiencyCredit } from "../logic/efficiency";
-import type { StageOpeningView } from "../logic/progression/shopStageView";
 
 /**
  * Issue #956 PR-2: NEW MENU (S1, development success) result screen hierarchy, ScoreBreakdownPanel wiring,
@@ -181,46 +180,24 @@ describe("Issue #956 PR-2: S1 NEW MENU hierarchy & content", () => {
 });
 
 describe("Issue #956 PR-2: Event slot (§3.5)", () => {
-  const STAGE_OPENING: StageOpeningView = {
-    newRecipeCount: 11,
-    waitingRecipeCount: 0,
-    waitingArrivalReputations: [],
-    materialNamesJa: ["アンチョビ", "ツナ"],
-    enteredRecipeNamesJa: ["ミートラヴァーズ"],
-  };
-
-  it("promotion takes priority over material notice, shows concise summary, and opens modal's お店 section on tap", async () => {
+  // #1002 PR-D (design §6.4, R-8): a rank above 駆け出し comes only by the home's expansion, and what its stage opens is listed
+  // in the home's promotion modal. The former case here -- 「一人前（小さな店）に昇格！ 新メニュー 11品…」 with the お店 section
+  // listing the stage -- is no longer reachable on RESULT; a reputation crossing 40 now leaves the slot to the material notice.
+  it("a reputation crossing above 駆け出し announces no promotion; the material notice keeps the event slot", () => {
     renderS1({
       reputationGain: { gained: 3, before: 38, after: 41, chapterBefore: 1, chapterAfter: 2, nextFloor: 110 },
-      stageOpening: STAGE_OPENING,
-      menuEntries: { recipeIds: ["meat-lovers" as never], bonusPitz: 50, reputation: 3 },
       materialUnlockNotice: buildMaterialUnlockNotice(["anchovy", "tuna"]),
     });
 
-    const slot = screen.getByTestId("result-event-slot");
-    expect(slot.tagName).toBe("BUTTON");
-    expect(slot).toHaveTextContent("一人前（小さな店）に昇格！ 新メニュー 11品・入荷 2品・メニュー追加 1品");
-    // Only one event slot on screen (material notice does not render separately).
+    expect(screen.queryByTestId("result-rank-up")).toBeNull();
     expect(screen.getAllByTestId("result-event-slot")).toHaveLength(1);
-
-    fireEvent.click(slot);
-    const dialog = screen.getByRole("dialog", { name: "点数の内訳" });
-    const shop = dialog.querySelector('[data-breakdown-section="shop"]') as HTMLElement;
-    expect(shop).not.toBeNull();
-    expect(shop).toHaveTextContent("お店");
-    expect(shop).toHaveTextContent("新しいメニューを開発できるようになった：11品");
-    expect(shop).toHaveTextContent("新しい材料が入荷：アンチョビ・ツナ");
-    expect(shop).toHaveTextContent("お店が大きくなって、メニューに追加：ミートラヴァーズ（メニュー開発ボーナス +50 Pitz・評判 +3）");
-
-    fireEvent.click(within(dialog).getByRole("button", { name: "閉じる" }));
-    await Promise.resolve();
-    expect(slot).toHaveFocus();
+    expect(screen.getByTestId("result-event-slot")).toHaveTextContent("新しい材料が入荷：");
+    expect(screen.queryByText(/に昇格/)).toBeNull();
   });
 
   it("title-only promotion (駆け出し, stageOpening null) renders non-interactive promotion line", () => {
     renderS1({
       reputationGain: { gained: 3, before: 13, after: 16, chapterBefore: 1, chapterAfter: 1, nextFloor: 40 },
-      stageOpening: null,
     });
     const slot = screen.getByTestId("result-event-slot");
     expect(slot.tagName).toBe("P");

@@ -48,15 +48,23 @@ export function buildStartup(storage?: StorageLike | null, options: StartupOptio
   // B案 Phase 1a (#901): through the progression port.
   // Phase 1b: the shop state rides along (a save without `shopProgress` starts from the default).
   const shop = save.shopProgress ?? EMPTY_SHOP_PROGRESS;
+  // M2-2 (M2 design §6): the stored shop growth, or -- for a save without a readable one -- the migration seed from the
+  // reputation (rank and `seededRank`). Written by the first save only when it differs from the default. Until #1002's
+  // promotion is active (Owner 2026-12-07), every load also raises a stored rank / seededRank to the reputation's rank (max,
+  // never lowered); #1002 §5.4: once it is active, an unmarked save is raised ONCE and marked, a marked one never (the guard
+  // holds while it is off too). A newer build's value is left alone (none held here).
+  let shopGrowth = startupShopGrowth(save.shopGrowth, m2Reports.shopGrowth.status, shop.reputation);
   const activeModel = activeProgressionModel();
+  // #1002 (R-6): computed after the shop growth, so with the promotion active the materials follow the saved rank (the entitlement
+  // is a union ledger: a material opened by the raw reputation here could never be taken back).
   const entitlement = activeModel.resolveEntitlement({
     dex: save.dex,
     ownedIngredientIds: save.ownedIngredientIds,
     unlockedForShopIngredientIds: save.unlockedForShopIngredientIds,
     inventory: save.inventory,
     shop,
+    ...(shopGrowth ? { shopGrowth } : {}),
   });
-  let shopGrowth = startupShopGrowth(save.shopGrowth, m2Reports.shopGrowth.status, shop.reputation);
   let starterInitialGrantNotice = false;
   let lastStarterRefillSlot: number | null = null;
   if (shopScaleEnabled && shopGrowth) {
@@ -92,10 +100,7 @@ export function buildStartup(storage?: StorageLike | null, options: StartupOptio
     shop,
     // 注文ボード: the stored board (fail-soft; absent -> drawn afresh when first opened). OPEN_ORDER_BOARD re-checks it.
     save.orderBoard ?? null,
-    // M2-2 (M2 design §6): the stored shop growth, or -- for a save without a readable one -- the migration seed from the
-    // reputation (rank and `seededRank`). Written by the first save only when it differs from the default. Until #1002's
-    // promotion is active (Owner 2026-12-07), every load also raises a stored rank / seededRank to the reputation's rank (max,
-    // never lowered). A newer build's value is left alone (none held here). Nothing displayed or played changes.
+    // M2-2 / #1002: see above.
     shopGrowth,
     // Issue #1080 P2: the stored weekly-reward markers (absent until the first answer of the server).
     save.weeklyRewards,

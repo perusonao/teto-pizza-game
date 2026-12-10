@@ -95,6 +95,19 @@
   color: #6b3d12;
 }
 
+/* #1002 PR-C (design §6.4): the rank-up line (promotion active only). */
+.result-panel.result-panel--service .result-event-slot--rank-up {
+  background: #fff7db;
+  border: 1.5px solid #ebba3b;
+  color: #6b3d12;
+}
+
+.result-panel.result-panel--service .result-event-slot--rank-up-ready {
+  background: #ffefd6;
+  border-color: #f08a3c;
+  color: #7a3208;
+}
+
 .result-panel.result-panel--service .result-event-slot--material {
   background: #eef7e8;
   border: 1.5px solid #96c47e;

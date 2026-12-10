@@ -1,7 +1,11 @@
+import { stageShopOf } from "../state/shopStage";
+import { rankUpStatusOf } from "../state/rankUpState";
+import { resultRankUpLine } from "../state/rankUpView";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type MutableRefObject, type ReactNode } from "react";
 import { isSquareDough2Complete } from "../logic/dough2/doughModel";
 import { Dough2Gauge } from "../components/dough2/Dough2Gauge";
 import { useDough2StatusText } from "../components/dough2/useDough2StatusText";
+import { useFreshPress } from "../components/useFreshPress";
 import { researchPointBalanceOf } from "../logic/progression/shopProgress";
 import type { ShopHintItemKind } from "../logic/progression/shopHints";
 import { shopHintBoardFor } from "../state/shopHintState";
@@ -44,7 +48,7 @@ import {
 import { getDinnerMission } from "../mission/dinner/dinnerMission";
 import { getReferencePizza } from "../data/referencePizza";
 import { getRecipe, type RecipeId } from "../data/recipes";
-import { stageMenuHeading, stageOpeningView } from "../logic/progression/shopStageView";
+import { stageMenuHeading } from "../logic/progression/shopStageView";
 import { ReferencePreview } from "../components/ReferencePreview";
 import { PlayerReferencePreview } from "../components/PlayerReferencePreview";
 import { ReferenceThumbnail } from "../components/ReferenceThumbnail";
@@ -391,6 +395,9 @@ export function GameScreen({
     [state.freeCook, state.recipe],
   );
   const [pizzaResetToken, setPizzaResetToken] = useState(0);
+  // Issue #1114: the CUT 「切り終わる」 / FINISH 「完成」 buttons take a click only if it started on them (see useFreshPress).
+  const cutConfirmPress = useFreshPress();
+  const finishCompletePress = useFreshPress();
   // Issue #1102: a press on 「ヒント」 while the explicit line would add nothing is answered on screen instead of silently ignored.
   // The note is tied to the step and pizza it was shown for, so any placement / step change drops it without an effect.
   const [hintNoNewFor, setHintNoNewFor] = useState<{ step: GameState["makingStep"]; pizza: GameState["pizza"] } | null>(null);
@@ -489,7 +496,7 @@ export function GameScreen({
       freeCook: state.freeCook,
       recipe: state.recipe,
       dex: state.dex,
-      shop: state.shop,
+      shop: stageShopOf(state),
     });
   // Dough Kind P2 (#577): the dough-kind chips -- the dough technique's own affordance, independent of the ○/□ switch above.
   const showDoughSwitch =
@@ -502,7 +509,7 @@ export function GameScreen({
       freeCook: state.freeCook,
       recipe: state.recipe,
       dex: state.dex,
-      shop: state.shop,
+      shop: stageShopOf(state),
     });
   const squareDoughStart = useMemo(
     () => state.pizza.squareDough ?? (squareDoughLumpyStart ? createLumpySquareDough() : createInitialSquareDough()),
@@ -728,7 +735,7 @@ export function GameScreen({
   const isDinnerResult = dinnerSession !== null && state.phase === "RESULT";
   // P10: the ★ / total / 内訳 of a rated Dinner pizza, from the classifier's own scoring call (display only).
   const dinnerRated =
-    isDinnerResult && dinnerSession?.lastResult ? dinnerRatedScore(dinnerSession.lastResult, state.pizza) : null;
+    isDinnerResult && dinnerSession?.lastResult ? dinnerRatedScore(dinnerSession.lastResult, state.pizza, state.cutState.evaluation) : null;
   const dinnerReferenceRecipe = dinnerReferenceId ? (getRecipe(dinnerReferenceId as RecipeId) ?? null) : null;
   const dinnerReferencePizza = dinnerReferenceId ? getReferencePizza(dinnerReferenceId) : null;
 
@@ -1156,7 +1163,9 @@ export function GameScreen({
             <button
               type="button"
               className="cta-button cta-button--bake"
-              onClick={onConfirmMakingStep}
+              onPointerDown={cutConfirmPress.onPointerDown}
+              onPointerCancel={cutConfirmPress.onPointerCancel}
+              onClick={cutConfirmPress.guardClick(onConfirmMakingStep)}
               disabled={!cutConfirmReady}
             >
               切り終わる {"→"}
@@ -1218,7 +1227,7 @@ export function GameScreen({
           >
             <span aria-hidden="true">{"\u21A9"}</span>
           </button>
-          <button type="button" className="cta-button cta-button--bake" data-testid="finish-complete" onClick={handleCompleteFinish}>
+          <button type="button" className="cta-button cta-button--bake" data-testid="finish-complete" onPointerDown={finishCompletePress.onPointerDown} onPointerCancel={finishCompletePress.onPointerCancel} onClick={finishCompletePress.guardClick(handleCompleteFinish)}>
             完成
           </button>
           <button type="button" className="secondary-button" data-testid="hint-button" onClick={handleHintPress} aria-disabled={!hintActive || undefined}>
@@ -1544,12 +1553,17 @@ export function GameScreen({
               : null
           }
           menuEntries={state.lastMenuEntries}
-          stageOpening={stageOpeningView(
-            state.lastReputationGain,
-            state.dex,
-            state.lastMaterialUnlockNotice?.ingredientIds ?? [],
-            state.lastMenuEntries?.recipeIds ?? [],
-          )}
+          // #1002 (design §6.4): the stage opening is HOME's promotion modal; RESULT shows the rank-up line.
+          rankUpLine={
+            state.lastReputationGain
+              ? resultRankUpLine(
+                  rankUpStatusOf(state),
+                  state.lastRankUpReady ?? null,
+                  state.lastReputationGain.before,
+                  state.lastReputationGain.after,
+                )
+              : null
+          }
           onNextOrder={onNextOrder}
           practice={isPracticeRound(state)}
           dexRegistration={dexRegistration}

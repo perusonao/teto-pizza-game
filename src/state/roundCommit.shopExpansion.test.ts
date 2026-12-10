@@ -144,10 +144,11 @@ describe("runShopExpansion: the fee and the promotion in one verified write", ()
 });
 
 describe("runShopExpansion: what it does not do", () => {
-  it("until #1002 turns the promotion on, it is ignored: nothing is checked, written or charged", () => {
+  // #1002 PR-D: the promotion is on in production, so this is the rollback build's case (the flag off), pinned with the option.
+  it("with the promotion off (a rollback build), it is ignored: nothing is checked, written or charged", () => {
     const { storage, counter, state } = start();
-    expect(runShopExpansion(state, storage)).toEqual({ status: "ignored" });
-    expect(runShopExpansion(state, storage, { conditionsMet: () => true })).toEqual({ status: "ignored" });
+    expect(runShopExpansion(state, storage, { promotionActive: false })).toEqual({ status: "ignored" });
+    expect(runShopExpansion(state, storage, { promotionActive: false, conditionsMet: () => true })).toEqual({ status: "ignored" });
     expect(counter.writes).toBe(0);
   });
 

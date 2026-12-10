@@ -9,7 +9,6 @@ import { getRecipe, RECIPES, type BakeTarget, type RecipeId } from "../../data/r
 import { bakeCompletionFailure, evaluatePizzaCompletion } from "../../logic/completionGate";
 import type { RecipeDiscoveryTarget } from "../../logic/discovery/matcher";
 import type { QualityStars } from "../../logic/scoring";
-import { computeScoringV2, toLegacyScoreBreakdown } from "../../logic/scoringV2";
 import { evaluateFreeCookCompletion } from "../../logic/discovery/freeCook";
 import type { DexEntry, DexState } from "../../state/dex";
 import { gameReducer } from "../../state/gameReducer";
@@ -17,6 +16,7 @@ import { startGuidedPrepare } from "../../state/testSupport/guidedRound";
 import { consumePizzaInventory, type InventoryState } from "../../state/inventory";
 import { completionPolicyForRound } from "../../state/roundKind";
 import { createEmptyPizza, type PizzaState } from "../../state/pizzaState";
+import { createIdealDoughShape } from "../../logic/doughShape";
 import { getDinnerMission, type DinnerMissionDefinition } from "./dinnerMission";
 import { dinnerRunReducer, startDinnerRun, type DinnerRunState } from "./dinnerRun";
 import {
@@ -26,6 +26,7 @@ import {
   planDinnerBake,
   resolveDinnerAttempt,
   resolveDinnerIdentity,
+  scoreDinnerPizza,
   type DinnerAttemptInput,
   type DinnerAttemptResult,
 } from "./dinnerResultDetection";
@@ -89,6 +90,7 @@ function pizzaFor(
   }
   return {
     ...createEmptyPizza(),
+    doughShape: createIdealDoughShape(), // Scoring 3.0 S2: a fully stretched dough (the dough axis; every piece on the dough)
     sauceIds: requiredSauceIds(recipeId),
     sauceDeposits: buildIdealSauceFixture(),
     toppings,
@@ -96,15 +98,16 @@ function pizzaFor(
   };
 }
 
-/** A servable pizza whose Scoring 2.0 is exactly ★4: the reference pizza with a thinner (but gate-passing) sauce. The
- *  ★4 used to come from a bake just outside the perfect zone (the ★ cap); Issue #482 removed that band. */
+/** A servable pizza whose rated score (Scoring 3.0 since S2, `scoreDinnerPizza`) is exactly ★4: the reference pizza with a
+ *  thinner (but gate-passing) sauce. The ★4 used to come from a bake just outside the perfect zone (the ★ cap); Issue #482
+ *  removed that band. */
 function fourStarPizza(recipeId: string): PizzaState {
   const base = pizzaFor(recipeId);
   const recipe = getRecipe(recipeId as RecipeId)!;
   for (let n = base.sauceDeposits.length; n >= 5; n -= 1) {
     const pizza = { ...base, sauceDeposits: base.sauceDeposits.slice(0, n) };
     if (evaluatePizzaCompletion(recipe, pizza, DINNER_COMPLETION_POLICY_FOR_FIXTURES).status !== "PASS") break;
-    if (toLegacyScoreBreakdown(computeScoringV2(recipe, pizza), pizza.bakeResult, recipe.bakeTarget).stars === 4) return pizza;
+    if (scoreDinnerPizza(recipe, pizza).score.stars === 4) return pizza;
   }
   throw new Error(`no ★4 fixture for ${recipeId}`);
 }
@@ -142,8 +145,8 @@ function resolved(result: DinnerAttemptResult) {
 
 /** Scoring 2.0's ★ for `pizza` as `recipeId` -- the one star authority (no Dinner formula). */
 function scoringStars(recipeId: string, pizza: PizzaState): QualityStars {
-  const recipe = getRecipe(recipeId as RecipeId)!;
-  return toLegacyScoreBreakdown(computeScoringV2(recipe, pizza), pizza.bakeResult, recipe.bakeTarget).stars;
+  // Scoring 3.0 S2 (Issue #176): special orders are rated by Scoring 3.0 (O-15), through the same function the run uses.
+  return scoreDinnerPizza(getRecipe(recipeId as RecipeId)!, pizza).score.stars;
 }
 
 function deepFreeze<T>(value: T): T {
@@ -313,7 +316,7 @@ describe("Stage B: classification (§6)", () => {
     );
   });
 
-  it("34: pass <=> Scoring 2.0 ★ >= S, for S = 1..5 over several pizzas", () => {
+  it("34: pass <=> the rated (Scoring 3.0) ★ >= S, for S = 1..5 over several pizzas", () => {
     const pizzas = [
       pizzaFor("funghi"),
       fourStarPizza("funghi"),

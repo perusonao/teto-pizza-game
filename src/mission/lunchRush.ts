@@ -1,3 +1,4 @@
+import type { ShopGrowthSaveState } from "../state/save/shopGrowthSave";
 import { getNextOrder, type Order } from "../data/orders";
 import { getRecipe, participatesInLunchRush, RECIPES, type Recipe, type RecipeId } from "../data/recipes";
 import type { DexState } from "../state/dex";
@@ -113,6 +114,8 @@ export interface MissionPoolInputs {
   inventory: InventoryState;
   /** B案 Phase 2a: the shop model's state (its menu reads it). */
   shop?: ShopProgressState;
+  /** #1002: the saved rank the menu's stages follow once the promotion is active. */
+  shopGrowth?: ShopGrowthSaveState;
 }
 
 /**

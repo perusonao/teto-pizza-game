@@ -17,6 +17,12 @@
  *   `lunchRushBestServed` to its serve count. Both are monotonic and return the SAME object when nothing changes, so a repeat
  *   never makes a new state (and the save effect sees no change).
  *
+ * - #1002 PR-A (docs/design/TETO_RANK-UP-CONDITIONS_1.0_DESIGN_2026-12-09.md §3.5 / §5.4, Owner R-9): the cutover mark
+ *   `promotionCutover`. With the promotion active, a save WITHOUT the mark is raised to its reputation's rank ONCE and marked (so the
+ *   switch never shows a lower rank: #1002 decision 5); a save WITH the mark is never raised again (only 駆け出し). The GUARD -- a
+ *   marked save is not raised even while the promotion is off -- ships before the promotion is turned on, so rolling back to a
+ *   build with the guard cannot promote a marked save without the conditions and the fee.
+ *
  * The rank shown to the player is still derived from the reputation (#1002's implementation switches it); nothing here changes
  * what the game shows or how it plays.
  */
@@ -32,10 +38,41 @@ import {
 } from "./shopGrowthSave";
 
 /**
- * Whether #1002's promotion (the expansion fee and the new conditions, M2-3) decides the rank. `false` until it ships: the rank then
- * follows the reputation on every load (`raiseShopGrowthToReputation`). #1002's implementation turns this on.
+ * Whether #1002's promotion (the expansion fee and the new conditions, M2-3) decides the rank. #1002 PR-D (Owner 2026-12-10): on.
+ * The rank above 駆け出し now comes only by the home's expansion; a save from before the switch is raised once to its reputation's
+ * rank and marked (`promotionCutover`, design §5.4), and is never lowered. A build with this `false` (a rollback) still honours the
+ * mark (the guard, PR-A): it never raises a marked save.
  */
-export const SHOP_PROMOTION_ACTIVE = false;
+export const SHOP_PROMOTION_ACTIVE = true;
+
+let promotionOverride: boolean | null = null;
+
+/**
+ * #1002 PR-B: whether the promotion is active for this page load -- `SHOP_PROMOTION_ACTIVE`, or the Preview / DEV switch
+ * (design §6.5, R-10; set by ../../preview/promotionPreview.ts, never in a production build). Every runtime reader (the startup,
+ * the stage readers, the expansion commit) asks this, so the switch moves them together.
+ */
+export function isShopPromotionActive(): boolean {
+  return promotionOverride ?? SHOP_PROMOTION_ACTIVE;
+}
+
+/** The Preview / DEV switch and the test seam (`null` = follow `SHOP_PROMOTION_ACTIVE`). */
+export function setShopPromotionOverride(active: boolean | null): void {
+  promotionOverride = active;
+}
+
+/** #1002 §5.2: the value of `promotionCutover` this build writes. */
+export const PROMOTION_CUTOVER_MARK = 1;
+
+/** Whether the save has passed #1002's one-time cutover. */
+export function hasPromotionCutover(state: ShopGrowthSaveState): boolean {
+  return state.promotionCutover !== undefined && state.promotionCutover >= PROMOTION_CUTOVER_MARK;
+}
+
+/** Marks the cutover (the SAME object when already marked). */
+export function markPromotionCutover(state: ShopGrowthSaveState): ShopGrowthSaveState {
+  return hasPromotionCutover(state) ? state : { ...state, promotionCutover: PROMOTION_CUTOVER_MARK };
+}
 
 /** §6: the migration value for a save without a readable `shopGrowth`, from its reputation. */
 export function seededShopGrowth(reputation: number): ShopGrowthSaveState {
@@ -51,12 +88,17 @@ export function startupShopGrowth(
   stored: ShopGrowthSaveState | undefined,
   status: M2ItemReadReport["status"],
   reputation: number,
-  promotionActive: boolean = SHOP_PROMOTION_ACTIVE,
+  promotionActive: boolean = isShopPromotionActive(),
 ): ShopGrowthSaveState | undefined {
   if (status === "newer-version") return undefined;
-  if (!stored) return seededShopGrowth(reputation);
-  // M2-3 / M-12: with the promotion active only 駆け出し still follows the reputation (rank 1 -> 2).
-  return promotionActive ? recordKakedashi(stored, reputation) : raiseShopGrowthToReputation(stored, reputation);
+  if (!stored) return promotionActive ? markPromotionCutover(seededShopGrowth(reputation)) : seededShopGrowth(reputation);
+  // #1002 §5.4: a marked save follows the reputation only for 駆け出し (rank 1 -> 2), whether or not the promotion is active (the
+  // guard). M2-3 / M-12.
+  if (hasPromotionCutover(stored)) return recordKakedashi(stored, reputation);
+  // Unmarked: raised to the reputation's rank -- on every load while the promotion is off (Owner 2026-12-07), once (with the mark)
+  // when it is on.
+  const raised = raiseShopGrowthToReputation(stored, reputation); // includes 駆け出し
+  return promotionActive ? markPromotionCutover(raised) : raised;
 }
 
 /**

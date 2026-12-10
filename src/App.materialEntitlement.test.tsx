@@ -91,8 +91,15 @@ describe("load-time migration of an existing EP4 save (shop model §7-A A1)", ()
       dex: [{ recipeId: "margherita", discovered: true, bestScore: 60, bestStars: 2, timesMade: 1 }],
       unlockedForShopIngredientIds: STAGE_1_REACH,
     };
-    const raw = JSON.stringify(current);
-    window.localStorage.setItem(SAVE_STORAGE_KEY, raw);
+    window.localStorage.setItem(SAVE_STORAGE_KEY, JSON.stringify(current));
+    // #1002 PR-D (design §5.4): with the promotion active a save without the cutover mark is marked by its first load (one write,
+    // `shopGrowth.promotionCutover`; nothing of the material entitlement changes). Until PR-D the stored text was already final
+    // here; now the save is "already migrated" once it carries the mark, and from then on a reload writes nothing.
+    render(<App />);
+    expect((stored() as unknown as PersistentSaveV2).unlockedForShopIngredientIds).toEqual(STAGE_1_REACH);
+    expect(stored()).toMatchObject({ shopGrowth: { promotionCutover: 1 } });
+    cleanup();
+    const raw = window.localStorage.getItem(SAVE_STORAGE_KEY);
     render(<App />);
     expect(window.localStorage.getItem(SAVE_STORAGE_KEY)).toBe(raw);
   });

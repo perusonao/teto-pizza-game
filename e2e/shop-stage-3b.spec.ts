@@ -31,8 +31,6 @@ const OTHERS = RECIPES.filter(
 const stageOf = (id: string) => MENU_CATALOG.find((e) => e.recipeId === id)?.chapter ?? null;
 /** On the menu at reputation 39: the adopted stage-1 recipes in the Dex. */
 const MENU_AT_39 = OTHERS.filter((id) => stageOf(id) === 1).length;
-/** Stage 2's recipes not in the Dex once meat-lovers joined (what the banner counts). */
-const NEW_AT_40 = MENU_CATALOG.filter((e) => e.chapter === 2 && e.recipeId !== "meat-lovers" && !OTHERS.includes(e.recipeId)).length;
 const save = (reputation: number) => ({
   schemaVersion: 2,
   dex: OTHERS.map((recipeId) => ({ recipeId, discovered: true, bestScore: 60, bestStars: 1, timesMade: 1 })),
@@ -146,7 +144,11 @@ async function openDexAt(page: Page, recipeNameJa: string, tabLabel?: string) {
 test.describe("B案 Phase 3b: a recipe waits for its stage (shop model)", () => {
   test.setTimeout(240_000);
 
-  test("identified before stage 2 -> 判明 in the Dex -> an order crosses 40 -> it joins the menu with its bonus, once", async ({ page }) => {
+  // #1002 PR-D (design §3.3 / §6.4, R-6 / R-8): the stages follow the saved rank, so an order crossing 40 opens nothing -- RESULT
+  // shows the rank-up line and the recipe keeps waiting for the home's expansion (whose modal lists what the stage opens; see
+  // e2e/rank-up-promotion.spec.ts). Until PR-D this case ended with 「一人前（小さな店）に昇格！ 新メニュー N品・メニュー追加 1品」
+  // and meat-lovers joining the menu with its bonus.
+  test("identified before stage 2 -> 判明 in the Dex -> an order crosses 40 -> it still waits (the stage opens by the expansion)", async ({ page }) => {
     const errors: string[] = [];
     page.on("pageerror", (e) => errors.push(String(e)));
     await open(page, "", save(39));
@@ -192,42 +194,37 @@ test.describe("B案 Phase 3b: a recipe waits for its stage (shop model)", () => 
     await hold(page, 2500);
     await page.locator(".dex-overlay__header").getByRole("button", { name: "閉じる" }).click();
 
-    // 3. A served order crosses 40: the promotion lists what opened, and meat-lovers joins the menu (+50 Pitz, +3).
+    // 3. A served order crosses 40: the rank-up line, no promotion, no stage opening; meat-lovers keeps waiting.
     const pitzBefore = (await saved(page)).pitzBalance as number;
     await serveMargheritaOrder(page);
     if (STRICT) {
-      // Issue #956 PR-4 (§3.5): one event-slot line on the order result; what opened is listed (same wording) in the
-      // 「点数の内訳」 modal's お店 section, opened by tapping the line.
-      await expect(page.getByTestId("result-rank-up")).toContainText("一人前（小さな店）に昇格！");
-      await expect(page.getByTestId("result-rank-up")).toContainText(`新メニュー ${NEW_AT_40}品`);
-      await expect(page.getByTestId("result-rank-up")).toContainText("メニュー追加 1品");
-      await noOverflow(page, "RESULT stage opening");
-      await page.getByTestId("result-event-slot").click();
-      const list = page.getByRole("dialog", { name: "点数の内訳" }).locator('[data-breakdown-section="shop"]');
-      await expect(list).toContainText(`新しいメニューを開発できるようになった：${NEW_AT_40}品`);
-      await expect(list).toContainText("新しい材料が入荷：");
-      await expect(list).toContainText("アンチョビ");
-      await expect(list).toContainText("メニューに追加：ミートラヴァーズ");
-      await expect(list).toContainText("メニュー開発ボーナス +50 Pitz・評判 +3");
-      await page.getByRole("dialog", { name: "点数の内訳" }).getByRole("button", { name: "閉じる" }).click();
+      await expect(page.getByTestId("result-rank-up-line")).toContainText("評判が一人前の目安に届きました");
+      await expect(page.getByTestId("result-rank-up")).toHaveCount(0);
+      await expect(page.locator('[data-breakdown-section="shop"]')).toHaveCount(0);
+      await noOverflow(page, "RESULT rank-up line");
       const s = await saved(page);
-      expect(s.shopProgress.menuEntryPaidRecipeIds).toEqual(["meat-lovers"]);
-      expect(s.shopProgress.reputation).toBeGreaterThanOrEqual(43);
-      expect(s.pitzBalance).toBeGreaterThanOrEqual(pitzBefore + 50);
+      expect(s.shopProgress.reputation).toBeGreaterThanOrEqual(40);
+      expect(s.shopProgress.awaitingMenuRecipeIds).toEqual(["meat-lovers"]);
+      expect(s.shopProgress.menuEntryPaidRecipeIds ?? []).toEqual([]);
+      expect(s.shopGrowth).toMatchObject({ rank: 2, promotionCutover: 1 });
+      expect(s.pitzBalance).toBeGreaterThan(pitzBefore);
     }
-    if (await page.getByTestId("result-reputation").count()) await page.getByTestId("result-reputation").scrollIntoViewIfNeeded();
-    await capture(page, "04-result-stage-opening");
+    await capture(page, "04-result-rank-up-line");
     await hold(page, 3500);
 
-    // 4. HOME / the Dex: on the menu now; a reload pays nothing more.
+    // 4. HOME / the Dex: still 判明 and not on the menu; HOME shows 一人前's conditions; a reload changes nothing.
     await home(page);
-    if (STRICT) await expect(page.getByTestId("home-info-menu")).toContainText(`${MENU_AT_39 + 1}/60`);
+    if (STRICT) {
+      await expect(page.getByTestId("home-info-menu")).toContainText(`${MENU_AT_39}/60`);
+      await expect(page.getByTestId("home-rank-badge")).toContainText("駆け出し（屋台）");
+      await expect(page.getByTestId("home-rank-up")).toHaveAttribute("data-target-rank", "3");
+    }
     const after = await openDexAt(page, "ミートラヴァーズ", "一人前");
     if (STRICT) {
-      await expect(after).not.toContainText("判明");
-      await expect(page.locator(".dex-overlay__progress-count")).toContainText(`メニュー ${MENU_AT_39 + 1} / 60`);
+      await expect(after).toContainText("判明");
+      await expect(page.locator(".dex-overlay__progress-count")).toContainText(`メニュー ${MENU_AT_39} / 60`);
     }
-    await capture(page, "05-dex-on-menu");
+    await capture(page, "05-dex-still-waiting");
     await hold(page, 2000);
     if (STRICT) {
       const before = await saved(page);
@@ -236,12 +233,16 @@ test.describe("B案 Phase 3b: a recipe waits for its stage (shop model)", () => 
       const again = await saved(page);
       expect(again.pitzBalance).toBe(before.pitzBalance);
       expect(again.shopProgress.reputation).toBe(before.shopProgress.reputation);
-      expect(again.shopProgress.menuEntryPaidRecipeIds).toEqual(["meat-lovers"]);
+      expect(again.shopProgress.awaitingMenuRecipeIds).toEqual(["meat-lovers"]);
+      expect(again.shopGrowth.rank).toBe(2);
     }
     expect(errors).toEqual([]);
   });
 
-  test("stage 4 opens: 8 developable now, 4 waiting for materials (reputation 275) -- Owner 2026-11-27", async ({ page }) => {
+  // #1002 PR-D: crossing 210 no longer opens stage 4 on RESULT (it opens by the home's expansion to 達人). The 8 / あと4品 split
+  // wording is the promotion modal's list now (components/shopModelUi.phase3b.test.tsx); this case checks RESULT says the
+  // reputation reached 達人's mark and keeps the 職人 shop. Until PR-D: 「達人（有名店）に昇格！」 and the split in the お店 section.
+  test("crossing 210: RESULT says the reputation reached 達人's mark; nothing opens until the expansion", async ({ page }) => {
     await open(page, "", {
       schemaVersion: 2,
       dex: [{ recipeId: "margherita", discovered: true, bestScore: 60, bestStars: 1, timesMade: 1 }],
@@ -251,16 +252,11 @@ test.describe("B案 Phase 3b: a recipe waits for its stage (shop model)", () => 
       shopProgress: { reputation: 209, grantedMenuRecipeIds: [] },
     });
     await serveMargheritaOrder(page);
-    // Issue #956 PR-4 (§3.5): the event-slot line, then the split in the modal's お店 section.
-    await expect(page.getByTestId("result-rank-up")).toContainText("達人（有名店）に昇格！");
-    await noOverflow(page, "RESULT stage 4");
-    await page.getByTestId("result-event-slot").click();
-    await expect(page.getByRole("dialog", { name: "点数の内訳" }).locator('[data-breakdown-section="shop"]')).toContainText(
-      "新しいメニューを開発できるようになった：8品／あと4品は材料の入荷待ち（評判275で入荷）",
-    );
-    await page.getByRole("dialog", { name: "点数の内訳" }).getByRole("button", { name: "閉じる" }).click();
-    await page.getByTestId("result-reputation").scrollIntoViewIfNeeded();
-    await capture(page, "07-result-stage4-split");
+    await expect(page.getByTestId("result-rank-up-line")).toContainText("評判が達人の目安に届きました");
+    await expect(page.getByTestId("result-rank-up")).toHaveCount(0);
+    await noOverflow(page, "RESULT rank-up line at 210");
+    expect((await saved(page)).shopGrowth).toMatchObject({ rank: 4, promotionCutover: 1 });
+    await capture(page, "07-result-rank-up-210");
     await hold(page, 3500);
   });
 });

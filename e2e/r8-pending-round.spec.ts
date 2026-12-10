@@ -159,8 +159,12 @@ test("Guided CUT: a shop-origin round settles once on the reload, keeps the sett
   expect(settled?.pendingRound).toMatchObject({ originMode: "shop", settled: { outcome: "REGISTERED", recipeId: "margherita" } });
   expect(settled?.dex.find((entry: { recipeId: string }) => entry.recipeId === "margherita").timesMade).toBe(2);
   expect(settled?.inventory).toEqual(pending?.inventory);
-  expect(settled?.shopProgress.reputation).toBeGreaterThan(42);
-  expect(settled?.shopProgress.menuEntryPaidRecipeIds).toEqual(["funghi", "meat-lovers"]);
+  // #1002 PR-D (design §3.3, R-6): the stages follow the saved rank, so crossing 40 opens no stage and meat-lovers keeps waiting
+  // for the expansion (until PR-D it joined the menu here: ["funghi", "meat-lovers"], and the reputation was > 42 with its +3).
+  // The order's own reputation still lands, and the journal still settles exactly once.
+  expect(settled?.shopProgress.reputation).toBeGreaterThan(39);
+  expect(settled?.shopProgress.menuEntryPaidRecipeIds).toEqual(["funghi"]);
+  expect(settled?.shopProgress.awaitingMenuRecipeIds).toContain("meat-lovers");
   await expect(page.getByTestId("home-reputation")).toContainText(`評判 ${settled?.shopProgress.reputation}`);
   await shot(page, "r8-shop-settled", info.project.name);
 

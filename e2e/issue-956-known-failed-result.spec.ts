@@ -310,7 +310,9 @@ test.describe("Issue #956: ALREADY_DISCOVERED (既知) & FAILED (失敗) result 
     await expect(panel.locator(".result-panel__actions .cta-button--secondary")).toHaveText("レシピを選んで作る");
   });
 
-  test("KNOWN NEW BEST + quantity note (既知・NEW BEST): 1-screen fit with badge & breakdown note", async ({ page }) => {
+  // Scoring 3.0 S2 (Issue #176, O-12): menu development has no score, so a known recipe made there never takes a NEW BEST
+  // (the save's low BEST is left as it is). The quantity note and the 1-screen fit are unchanged.
+  test("KNOWN + quantity note (既知、メニュー開発は NEW BEST なし): 1-screen fit with breakdown note", async ({ page }) => {
     await openShopHome(page, knownSave(10, 1));
     await cookKnownMargherita(page, { withQuantityNote: true });
     await page.waitForTimeout(200);
@@ -329,7 +331,7 @@ test.describe("Issue #956: ALREADY_DISCOVERED (既知) & FAILED (失敗) result 
     const panel = page.locator(".result-panel--known");
     await expect(panel).toBeVisible();
     await expect(panel.locator(".free-cook-known")).toHaveText("📖 マルゲリータができた！（メニューにあります）");
-    await expect(panel.locator(".discovered-banner--best")).toHaveText("🌟 NEW BEST!");
+    await expect(panel.locator(".discovered-banner--best")).toHaveCount(0);
     await expect(page.getByTestId("score-breakdown-panel-notes")).toBeVisible();
   });
 

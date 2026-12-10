@@ -309,11 +309,16 @@ export interface MenuEntrySettlement {
  * Phase 3b: every awaiting recipe whose stage is open joins the menu now and earns the menu-development bonus, exactly once (it is
  * written to `menuEntryPaidRecipeIds` in the same step). The bonus reputation can open the next stage, whose awaiting recipes
  * then join too (repeated until nothing changes). The Pitz half of the bonus is the caller's (`PITZ_FIRST_DISCOVERY_BONUS` each).
+ *
+ * #1002 PR-B (design §3.3 note, R-6): `stageCap` -- the highest reputation the stages read (the saved rank's: `stageReputationFor`
+ * with an unbounded reputation). The stage test reads min(reputation, cap); the reputation itself is only ever ADDED to (never
+ * written back clipped). With a cap the bonus cannot open the next stage: stages open by the expansion only. Default: no cap.
  */
 export function settleAwaitingMenu(
   shop: ShopProgressState,
   table: CompleteReputationTable,
   catalog: ShopCatalog,
+  stageCap: number = Number.POSITIVE_INFINITY,
 ): MenuEntrySettlement {
   let current = shop;
   const entered: RecipeId[] = [];
@@ -321,7 +326,10 @@ export function settleAwaitingMenu(
   for (;;) {
     const paid = new Set(menuEntryPaidRecipeIdsOf(current));
     const due = awaitingMenuRecipeIdsOf(current).filter(
-      (id) => !paid.has(id) && catalogChapterOf(id, catalog) !== null && isRecipeStageOpenAt(id, current.reputation, table.chapterFloors, catalog),
+      (id) =>
+        !paid.has(id) &&
+        catalogChapterOf(id, catalog) !== null &&
+        isRecipeStageOpenAt(id, Math.min(current.reputation, stageCap), table.chapterFloors, catalog),
     );
     if (due.length === 0) break;
     const bonus = table.menuDevelopmentBonus * due.length;
@@ -351,6 +359,22 @@ export interface ReputationGain {
   chapterAfter: number;
   /** The floor of the chapter after `chapterAfter`, or `null` once the last chapter is open. */
   nextFloor: number | null;
+}
+
+/**
+ * #1002 PR-B: a gain's stage fields read through the stage cap (the saved rank's), so RESULT announces no stage opening the
+ * reputation alone cannot open once the promotion is active. The SAME object without a cap (always, while the promotion is off).
+ */
+export function cappedReputationGain(gain: ReputationGain, stageCap: number, table: CompleteReputationTable): ReputationGain {
+  if (stageCap === Number.POSITIVE_INFINITY) return gain;
+  const before = Math.min(gain.before, stageCap);
+  const after = Math.min(gain.after, stageCap);
+  return {
+    ...gain,
+    chapterBefore: chapterForReputation(before, table.chapterFloors),
+    chapterAfter: chapterForReputation(after, table.chapterFloors),
+    nextFloor: nextChapterFloor(after, table.chapterFloors),
+  };
 }
 
 /** Adds `gained` to the reputation (cumulative, Q1). A zero gain returns `shop` itself. */

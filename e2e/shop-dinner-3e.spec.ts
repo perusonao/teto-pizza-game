@@ -110,8 +110,11 @@ test("shop starts with the four menu targets, clears at ★3+, pays first and re
   });
 });
 
+// #1002 PR-D (design §3.3, R-6): the stages follow the saved rank, so the Dinner clear crossing 40 opens no stage and the waiting
+// recipe gets no menu entry at HOME -- it joins the menu with the home's expansion to 一人前. Until PR-D HOME showed
+// 「メニューに加わりました（メニュー開発ボーナス +50 Pitz・評判 +3）」 here and paid it once (reputation 47, 800 Pitz).
 for (const arrival of ["HOME button", "reload from results"] as const) {
-  test(`Dinner and waiting menu bonuses settle separately via ${arrival}`, async ({ page }) => {
+  test(`a Dinner clear crossing 40 settles alone; the waiting recipe keeps waiting for the expansion (via ${arrival})`, async ({ page }) => {
     test.setTimeout(300_000);
     const awaitingRecipe = "tonno-e-cipolla";
     const save = {
@@ -147,25 +150,23 @@ for (const arrival of ["HOME button", "reload from results"] as const) {
     else await page.reload();
     await expect(page.locator(".home-screen")).toBeVisible();
     if (arrival === "HOME button") await capture(page, "09-home-menu-entry");
-    await expect(notice).toContainText("メニュー開発ボーナス +50 Pitz・評判 +3");
-    await expect(notice).toContainText(RECIPES.find((recipe) => recipe.id === awaitingRecipe)!.nameJa);
-    await expect(page.getByTestId("home-reputation")).toContainText(/評判\s+47/);
-    const paid = await readSave(page);
-    expect(paid).toMatchObject({
-      pitzBalance: 800,
-      shopProgress: { reputation: 47, menuEntryPaidRecipeIds: [awaitingRecipe] },
-      dinnerMissionRecords: clear.dinnerMissionRecords,
-    });
-    expect(paid.inventory).toEqual(clear.inventory);
-    await notice.getByRole("button", { name: "確認した" }).click();
     await expect(notice).toHaveCount(0);
+    await expect(page.getByTestId("home-reputation")).toContainText(/評判\s+44/);
+    await expect(page.getByTestId("home-rank-up")).toHaveAttribute("data-target-rank", "3");
+    const home = await readSave(page);
+    expect(home).toMatchObject({
+      pitzBalance: 750,
+      shopProgress: { reputation: 44, awaitingMenuRecipeIds: [awaitingRecipe] },
+      dinnerMissionRecords: clear.dinnerMissionRecords,
+      shopGrowth: { rank: 2, promotionCutover: 1 },
+    });
+    expect(home.shopProgress.menuEntryPaidRecipeIds).toBeUndefined();
+    expect(home.inventory).toEqual(clear.inventory);
+    // A reload settles nothing more and keeps the marked rank (no raise to the reputation's): byte for byte.
     await page.reload();
     await expect(page.locator(".home-screen")).toBeVisible();
     await expect(notice).toHaveCount(0);
-    // M2-2 (Owner 2026-12-07, PR #1066): until #1002's promotion is active, every load raises shopGrowth's rank / seededRank to the
-    // reputation's rank (47 -> 3). The HOME path wrote it at 39 (rank 2) and the reload raises it; the reload path already did.
-    // Everything else -- the paid bonus included -- must come back byte for byte.
-    expect(await readSave(page)).toEqual({ ...paid, shopGrowth: { ...paid.shopGrowth, rank: 3, seededRank: 3 } });
+    expect(await readSave(page)).toEqual(home);
   });
 }
 
