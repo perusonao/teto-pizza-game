@@ -60,7 +60,7 @@ interface ResultPanelProps {
    *  for any of the 7 shipped recipes -- see the adapter's own fallback contract) -- the row is
    *  simply omitted in that case rather than showing a fabricated number. */
   sauceScore: number | null;
-  /** Scoring 3.0 result (#1128): the five-axis breakdown source. Optional: absent -> the legacy bars. */
+  /** Scoring 3.0 result (#1128): the five-axis breakdown source of the ORDER / practice result (the menu-development screens keep their own panels until PR-5). Optional: absent -> the legacy bars. */
   scoringV3?: ScoringV3Result | null;
   /** RESULT 2.0 Slice 1: a single short verdict line (GameScreen's own `buildTetoResultLine`
    *  output, textJa only -- no portrait/bubble chrome here) shown directly under the
@@ -971,7 +971,6 @@ export function ResultPanel({
     const breakdownInput = {
       score,
       sauceScore,
-      scoringV3,
       quantityNoteJa,
       cutEvaluation,
       pitzCredit,
@@ -1199,7 +1198,6 @@ export function ResultPanel({
     const breakdownInput = {
       score,
       sauceScore,
-      scoringV3,
       quantityNoteJa,
       cutEvaluation,
       pitzCredit,
@@ -1373,7 +1371,6 @@ export function ResultPanel({
     const breakdownInput = {
       score,
       sauceScore,
-      scoringV3,
       quantityNoteJa,
       cutEvaluation,
       pitzCredit,

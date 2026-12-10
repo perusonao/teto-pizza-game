@@ -185,15 +185,15 @@ function expectFits(m: Layout, tag: string) {
   if (m.chipRowCount > 0) expect(m.chipRowCount, `${tag} chips on 1 row`).toBe(1);
 }
 
-/** The always-visible 4-axis panel (O-8): 2.0 labels (O-10), the order of #176's axes, no internal scroll. */
+/** The always-visible 5-axis panel (O-8; Scoring 3.0, #1128): the five axes with their points, no internal scroll. */
 async function expectBreakdownPanel(page: Page, m: Layout, tag: string) {
   const panel = page.locator(".result-panel--service").getByTestId("score-breakdown-panel");
   await expect(panel).toBeVisible();
   await expect(panel.locator(".score-breakdown-panel__title")).toHaveText("点数の内訳");
-  await expect(panel.locator(".score-breakdown-panel__subtitle")).toHaveText("各 100 点満点");
+  await expect(panel.locator(".score-breakdown-panel__subtitle")).toHaveText("配点つき（合計 100 点）");
   const keys = await panel.locator(".score-breakdown-panel__row").evaluateAll((els) => els.map((el) => (el as HTMLElement).dataset.bar));
-  expect(keys, `${tag} axis order`).toEqual(["sauce", "ingredients", "placement", "bake"]);
-  await expect(panel.locator(".score-breakdown-panel__label-text")).toHaveText(["ソース", "具材の数", "並べ方", "焼き"]);
+  expect(keys, `${tag} axis order`).toEqual(["dough", "sauce", "count", "layout", "bake"]);
+  await expect(panel.locator(".score-breakdown-panel__label-text")).toHaveText(["生地", "ソース量", "個数", "レイアウト", "焼き"]);
   expect(m.breakdownInnerOverflow, `${tag} panel does not scroll inside`).toBeLessThanOrEqual(0);
   expect(m.breakdownHeight!, `${tag} panel within 172px`).toBeLessThanOrEqual(172);
 }
