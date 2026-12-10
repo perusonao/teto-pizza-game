@@ -85,6 +85,9 @@ interface IngredientTrayProps {
    *  `canPlacePostBakeIngredient` (only the pieces placed in FINISH count against the stock), shows the chip's owned
    *  count AND how many more may be placed, and offers no family filter. Tap-to-place only (no physical drag). */
   finish?: boolean;
+  /** Issue #944 Phase 5 (F-8): in the FINISH tray, the ingredients the player already uncovered (bought hints) as placed after
+   *  the bake for the research target; their chips carry a small 「後乗せ」 mark. Display only; never gates a chip. */
+  knownLateIngredientIds?: readonly string[];
   physicalDragEnabled?: boolean;
   draggableIngredientIds?: readonly string[];
   resolvePhysicalDrop?: (clientX: number, clientY: number) => DoughPoint | null;
@@ -137,6 +140,10 @@ interface DragPreview {
   valid: boolean;
 }
 
+/** Issue #944 Phase 5 (F-8): the FINISH tray's mark, the target card's word for "placed after the bake" (`SHOP_HINT_COPY.late`;
+ *  pinned equal by IngredientTray.knownLate.test.tsx, kept local so the tray does not import the shop hint board). */
+export const SHOP_HINT_LATE_MARK_JA = "後乗せ";
+
 export function IngredientTray({
   activeCategory,
   selectedIngredientId,
@@ -149,6 +156,7 @@ export function IngredientTray({
   starterStock,
   pizza,
   finish = false,
+  knownLateIngredientIds,
   physicalDragEnabled = false,
   draggableIngredientIds = [],
   resolvePhysicalDrop,
@@ -540,6 +548,11 @@ export function IngredientTray({
           </span>
         )}
         <span className="ingredient-chip__name">{ingredient.nameJa}</span>
+        {finish && knownLateIngredientIds?.includes(ingredient.id) && (
+          <span className="ingredient-chip__known-late" data-testid="finish-known-late" aria-label="ヒントでわかった後乗せの材料">
+            {SHOP_HINT_LATE_MARK_JA}
+          </span>
+        )}
         {placeableLeft !== null ? (
           <span
             className="ingredient-chip__stock ingredient-chip__stock--finish"

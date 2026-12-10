@@ -428,3 +428,10 @@ HV（画面・動画）は [`TETO_ISSUE-944_TRIAL-FEEDBACK_Result.md`](../report
   仕上げ工程の有無は、その回の調理工程（`cookingProfile`）から読む（`freeCookFinishEnabled` を読むのは reducer だけ、という既存の Gate を守る）。
 - 画面：L1 の行の下に 1 行（`original-pizza__how-methods`）。導線は L1 と同じ「💡 ヒントを見る」。試作ノートの印は L1 と同じ。
 - テスト：段階の固定（1 回目 L1・2 回目以降 L2・L1 を出さなかった記録は数えない・新しいセッションは L1）、一覧の単体テスト、記録の照合の単体テスト、E2E の再試作で L2。
+
+### 9.6 Phase 5（2026-12-10）— 仕上げのトレイの「後乗せ」の印（F-8）
+
+- `knownLateIngredientIdsOf(board)`（`menuDevTargetView.ts`）：ヒントの盤面で、判明した枠かつ調理法を買ってある「焼いた後」の材料だけ（目標カードの「（後乗せ）」と同じ条件）。
+- `IngredientTray` の `knownLateIngredientIds`：仕上げのトレイだけ、該当チップの左上に「後乗せ」（`SHOP_HINT_COPY.late` と同じ語）。表示のみ。
+- §6 の Phase 5 の残り：T-B は F-5（T-C）により行わない。METHOD ヒントの炙り（F-9）は別 Issue。
+- 判断材料：仕上げのトレイは全具材を並べる（9 ページになるシーンもある）ので、印のチップが後ろのページにあることが多い。先頭に並べるかは別の判断として残す。

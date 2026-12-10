@@ -168,3 +168,38 @@ test.describe("Issue #944 Phase 3: L1 on the research trial", () => {
     await hold(page, 2500);
   });
 });
+
+test.describe("Issue #944 Phase 5 (F-8): the FINISH tray marks the post-bake ingredients already uncovered by hints", () => {
+  test.setTimeout(240_000);
+
+  // Every hint item of ikura-salmon-pizza bought (the ids a full purchase run stores); いくら is the label's own clue.
+  const REVEALS = { "ikura-salmon-pizza": ["shape", "method", "sauce", "ing:cream-cheese", "ing:shiso", "ing:salmon", "count"] };
+
+  test("ikura-salmon-pizza with its hints bought: いくら and 大葉 carry 「後乗せ」 in FINISH, other chips do not", async ({ page }) => {
+    const errors: string[] = [];
+    page.on("pageerror", (e) => errors.push(String(e)));
+    await openShopScene(page, shopResearchScene("ikura-salmon-pizza"), { shopProgress: { hintRevealsByRecipe: REVEALS } });
+    await startTargetlessFreeCook(page);
+    await pickResearchTargetIfPrompted(page);
+    await page.waitForSelector(".pizza-stage");
+    await completeDoughStep(page);
+    await next(page).click(); // SAUCE: none
+    await next(page).click();
+    let spot = await place(page, /クリームチーズ/, 2, 0);
+    await next(page).click();
+    spot = await place(page, /サーモン/, 3, spot);
+    await bakeToTarget(page, { start: 58, end: 76 }, { finish: false });
+    await expect(page.getByTestId("finish-bar")).toBeVisible();
+    const basil = await chipOnTrayOrPin(page, /バジル/);
+    await expect(basil.getByTestId("finish-known-late")).toHaveCount(0);
+    for (const name of [/大葉/, /いくら/]) {
+      const chip = await chipOnTrayOrPin(page, name); // pages the tray to the chip (the capture below shows いくら's page)
+      await expect(chip.getByTestId("finish-known-late"), String(name)).toHaveText("後乗せ");
+    }
+    const d = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+    expect(d, "horizontal overflow").toBeLessThanOrEqual(0);
+    await capture(page, "ikura-finish-known-late");
+    await hold(page, 2500);
+    expect(errors).toEqual([]);
+  });
+});
