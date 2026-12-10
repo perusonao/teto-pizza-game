@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { buildResultBreakdownSections, displayAxisPoints, scoringV3Bars } from "./resultBreakdownSections";
+import { buildResultBreakdownSections, displayAxisPoints, scoringV3Bars, V3_DISPLAY_WEIGHTS } from "./resultBreakdownSections";
 import type { ScoringV3Result } from "./scoringV3/types";
+import { SCORING_V3_AXES, SCORING_V3_WEIGHT_PROFILES } from "./scoringV3/constants";
 import type { ScoreBreakdown } from "./scoring";
 
 const SCORE: ScoreBreakdown = { matchScore: 80, ingredientScore: 100, placementScore: 70, bakeScore: 100, total: 81, stars: 4 };
@@ -70,5 +71,13 @@ describe("Issue #1113: a displayed bake value is full only when the axis is full
   it("the legacy bake bar shows 99, not 100, for a 99.6 bake score", () => {
     const sections = buildResultBreakdownSections({ score: { ...SCORE, bakeScore: 99.6 }, sauceScore: null });
     expect(sections.find((s) => s.id === "total")?.bars?.find((b) => b.key === "bake")?.value).toBe(99);
+  });
+});
+
+describe("the display weights follow Scoring 3.0", () => {
+  it("V3_DISPLAY_WEIGHTS equal SCORING_V3_WEIGHT_PROFILES", () => {
+    for (const id of ["STANDARD", "NO_SAUCE"] as const) {
+      for (const axis of SCORING_V3_AXES) expect(V3_DISPLAY_WEIGHTS[id][axis]).toBe(SCORING_V3_WEIGHT_PROFILES[id][axis]);
+    }
   });
 });

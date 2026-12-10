@@ -6,8 +6,6 @@ import { orderConditionLabelJa, type OrderCredit } from "../state/orderBoard";
 import type { ReputationGain } from "./progression/shopProgression";
 import type { StepTimingRow } from "./cookingTimingDisplay";
 import { STEP_LABEL } from "../data/makingStepLabels";
-import { SCORING_V3_AXES, SCORING_V3_WEIGHT_PROFILES, type ScoringV3Axis } from "./scoringV3/constants";
-import type { ScoringV3Result } from "./scoringV3/types";
 
 /**
  * P10 (UI review §5.4, Owner-approved direction 2026-11-29): the 「点数の内訳」 modal's content as plain data. The modal
@@ -93,7 +91,7 @@ export interface ResultBreakdownInput {
   /** Scoring 2.0 Sauce component (0-100) or `null` when unavailable (the bar is omitted, never fabricated). */
   sauceScore: number | null;
   /** Scoring 3.0 result of the round (#1128). When available the 総合 bars are the five axes with their points; otherwise the legacy bars. */
-  scoringV3?: ScoringV3Result | null;
+  scoringV3?: ResultScoringV3 | null;
   quantityNoteJa?: string | null;
   cutEvaluation?: CutEvaluation | null;
   pitzCredit?: PitzCredit | null;
@@ -112,7 +110,24 @@ export interface ResultBreakdownInput {
 
 const pct = (v: number) => Math.round(v * 100);
 
-const V3_AXIS_LABEL_JA: Readonly<Record<ScoringV3Axis, string>> = {
+/**
+ * What the breakdown reads of a Scoring 3.0 result (structural, so `ScoringV3Result` is assignable): this display module deliberately
+ * does not import `logic/scoringV3` (that import is pinned to the scoring entry points, scoringV3/wiring.test.ts). The axis order and
+ * weights below are pinned equal to `SCORING_V3_WEIGHT_PROFILES` by resultBreakdownSections.v3.test.ts.
+ */
+type V3Axis = "dough" | "sauce" | "count" | "layout" | "bake";
+export interface ResultScoringV3 {
+  readonly available: boolean;
+  readonly weightProfile: "STANDARD" | "NO_SAUCE" | null;
+  readonly axisPoints: Readonly<Record<V3Axis, number>> | null;
+}
+const V3_AXES: readonly V3Axis[] = ["dough", "sauce", "count", "layout", "bake"];
+export const V3_DISPLAY_WEIGHTS: Readonly<Record<"STANDARD" | "NO_SAUCE", Readonly<Record<V3Axis, number>>>> = {
+  STANDARD: { dough: 15, sauce: 25, count: 20, layout: 20, bake: 20 },
+  NO_SAUCE: { dough: 15, sauce: 0, count: 32.5, layout: 32.5, bake: 20 },
+};
+
+const V3_AXIS_LABEL_JA: Readonly<Record<V3Axis, string>> = {
   dough: "生地",
   sauce: "ソース量",
   count: "個数",
@@ -131,11 +146,11 @@ export function displayAxisPoints(points: number, max: number): number {
 }
 
 /** The five Scoring 3.0 axes with their points (the weight-0 axis of a no-sauce pizza is omitted), or null when there is no v3 total. */
-export function scoringV3Bars(result: ScoringV3Result | null | undefined): BreakdownBar[] | null {
+export function scoringV3Bars(result: ResultScoringV3 | null | undefined): BreakdownBar[] | null {
   if (!result || !result.available || !result.axisPoints || !result.weightProfile) return null;
-  const weights = SCORING_V3_WEIGHT_PROFILES[result.weightProfile];
+  const weights = V3_DISPLAY_WEIGHTS[result.weightProfile];
   const bars: BreakdownBar[] = [];
-  for (const axis of SCORING_V3_AXES) {
+  for (const axis of V3_AXES) {
     const max = weights[axis];
     if (!(max > 0)) continue;
     const points = displayAxisPoints(result.axisPoints[axis], max);
