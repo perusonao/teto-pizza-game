@@ -152,8 +152,9 @@ describe("P10 main screen (order)", () => {
     expect(screen.queryByRole("dialog")).toBeNull();
   });
 
+  // #1002 PR-D: RESULT announces only 駆け出し (until PR-D a 30 -> 50 gain announced 一人前 here).
   it("a promotion stays on the main screen", () => {
-    order({ reputationGain: { gained: 20, before: 30, after: 50, chapterBefore: 1, chapterAfter: 1, nextFloor: null } });
+    order({ reputationGain: { gained: 10, before: 10, after: 20, chapterBefore: 1, chapterAfter: 1, nextFloor: 40 } });
     expect(screen.getByTestId("result-rank-up")).toBeInTheDocument();
   });
 });

@@ -303,10 +303,12 @@ test.describe("Issue #995: Short viewport (375x667) 1-screen fit for S1 / S2 / S
     expect(m.breakdownRowBottoms.map((r) => r.key)).toEqual(["sauce", "ingredients", "placement", "bake"]);
   });
 
+  // #1002 PR-D (design §6.4): RESULT announces only 駆け出し (15, opens no stage), so the promotion here comes from 13 (+3 for the
+  // menu development). Until PR-D it was 「一人前（小さな店）に昇格！」 from 38, opening the modal's お店 section (now gone).
   test("S1 with promotion event slot + breakdown note at 375x667: 1-screen fit without scroll, all rows + note visible", async ({
     page,
   }) => {
-    await openShopHome(page, s1ShopSave(38));
+    await openShopHome(page, s1ShopSave(13));
     await cookBismarckFreely(page, { withQuantityNote: true });
     await page.waitForTimeout(200);
 
@@ -317,29 +319,22 @@ test.describe("Issue #995: Short viewport (375x667) 1-screen fit for S1 / S2 / S
 
     if (!STRICT) return;
 
-    await expect(page.getByTestId("result-event-slot")).toContainText("一人前（小さな店）に昇格！");
+    await expect(page.getByTestId("result-event-slot")).toContainText("駆け出し（屋台）に昇格！");
     await expect(page.getByTestId("score-breakdown-panel-notes")).toBeVisible();
     assertShortViewportFit(m, "S1-promotion-note 375x667");
     expect(m.nameFontSize, "S1-promotion-note 375x667 recipe name >= 22px").toBeGreaterThanOrEqual(22);
     expect(m.dexRowHeight, "S1-promotion-note 375x667 Dex row touch target >= 44px").toBeGreaterThanOrEqual(44);
     expect(m.breakdownRowBottoms.map((r) => r.key)).toEqual(["sauce", "ingredients", "placement", "bake"]);
     expect(m.breakdownNotesBottom, "S1-promotion-note 375x667 quantity note present").not.toBeNull();
-
-    // Verify modal still opens cleanly from event slot on short viewport
-    await page.getByTestId("result-event-slot").click();
-    const dialog = page.getByRole("dialog", { name: "点数の内訳" });
-    await expect(dialog).toBeVisible();
-    await expect(dialog.locator('[data-breakdown-section="shop"]')).toBeVisible();
-    await hold(page, 1400);
-    await dialog.getByRole("button", { name: "閉じる" }).click();
-    await expect(dialog).toHaveCount(0);
+    await expect(page.locator('[data-breakdown-section="shop"]')).toHaveCount(0);
   });
 
   test("Issue #1016: S1 promotion fits the full standalone viewport including safe areas", async ({
     page,
     browserName,
   }) => {
-    await openShopHome(page, s1ShopSave(38));
+    // #1002 PR-D: the 駆け出し promotion (from 13); until PR-D 一人前 from 38.
+    await openShopHome(page, s1ShopSave(13));
     const viewport = await ProfileDriver.create(page, browserName);
     await viewport.apply({
       id: "P390i",

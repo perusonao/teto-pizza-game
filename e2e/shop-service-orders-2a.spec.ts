@@ -99,7 +99,10 @@ test.describe("B案 Phase 2a: service orders (shop model)", () => {
     await expect(page.getByTestId("home-reputation")).toContainText(`評判 ${reputation}`);
   });
 
-  test("crossing a chapter floor: 「一人前（小さな店）に昇格！」 and the new materials are announced", async ({ page }) => {
+  // #1002 PR-D (design §6.1 / §6.4, R-6 / R-8): a rank above 駆け出し comes by the home's expansion, so crossing 40 announces the
+  // reputation reached 一人前's mark and opens no stage (no new materials). Until PR-D this case was 「一人前（小さな店）に昇格！」
+  // with 「入荷 N品」, the お店へ shortcut and the modal's お店 section, after HOME's 「次のランクまで あと 1」.
+  test("crossing a chapter floor: the reputation reached 一人前's mark; nothing opens until the expansion", async ({ page }) => {
     test.setTimeout(120_000);
     await open(page, "", {
       schemaVersion: 2,
@@ -109,18 +112,15 @@ test.describe("B案 Phase 2a: service orders (shop model)", () => {
       missionBest: {},
       shopProgress: { reputation: 39, grantedMenuRecipeIds: [] },
     });
-    await expect(page.getByTestId("home-reputation")).toContainText("次のランクまで あと 1");
+    await expect(page.getByTestId("home-rank-up")).toHaveAttribute("data-target-rank", "3");
+    await expect(page.getByTestId("home-rank-up-reputation")).toContainText("39/40");
     await page.getByRole("button", { name: /注文を受ける/ }).click();
     await startBoardOrder(page);
     await cookMargherita(page);
     await expect(page.getByTestId("result-reputation")).toContainText(/評判 \+\d/);
-    // Issue #956 PR-4 (§3.5): the promotion is one event-slot line with what it opened (「入荷 N品」) and the Shop shortcut
-    // beside it; the materials themselves are listed in the 「点数の内訳」 modal's お店 section.
-    await expect(page.getByTestId("result-rank-up")).toContainText("一人前（小さな店）に昇格！");
-    await expect(page.getByTestId("result-rank-up")).toContainText(/入荷 \d+品/);
-    await expect(page.getByTestId("result-event-row").getByRole("button", { name: /お店へ/ })).toBeVisible();
-    await page.getByTestId("result-event-slot").click();
-    const shop = page.getByRole("dialog", { name: "点数の内訳" }).locator('[data-breakdown-section="shop"]');
-    await expect(shop).toContainText("新しい材料が入荷：");
+    await expect(page.getByTestId("result-rank-up-line")).toContainText("評判が一人前の目安に届きました");
+    await expect(page.getByTestId("result-rank-up")).toHaveCount(0);
+    await expect(page.getByTestId("result-event-row").getByRole("button", { name: /お店へ/ })).toHaveCount(0);
+    await expect(page.locator('[data-breakdown-section="shop"]')).toHaveCount(0);
   });
 });

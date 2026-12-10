@@ -296,23 +296,12 @@ export function ResultPanel({
   const [discoveryModalOpen, setDiscoveryModalOpen] = useState(false);
   const [originalHelpOpen, setOriginalHelpOpen] = useState(false);
   const discoveryDetailsBtnRef = useRef<HTMLButtonElement>(null);
-  const discoveryEventBtnRef = useRef<HTMLButtonElement>(null);
-  const discoveryModalOpenerRef = useRef<"details" | "event">("details");
   const openDiscoveryModalFromDetails = useCallback(() => {
-    discoveryModalOpenerRef.current = "details";
-    setDiscoveryModalOpen(true);
-  }, []);
-  const openDiscoveryModalFromEvent = useCallback(() => {
-    discoveryModalOpenerRef.current = "event";
     setDiscoveryModalOpen(true);
   }, []);
   const closeDiscoveryModal = useCallback(() => {
     setDiscoveryModalOpen(false);
-    const target =
-      discoveryModalOpenerRef.current === "event"
-        ? discoveryEventBtnRef.current
-        : discoveryDetailsBtnRef.current;
-    queueMicrotask(() => target?.focus());
+    queueMicrotask(() => discoveryDetailsBtnRef.current?.focus());
   }, []);
   useEffect(() => {
     if (!originalHelpOpen) return;
@@ -754,14 +743,11 @@ export function ResultPanel({
       stepTimingRows,
       menuEntryBonusPitz: serviceMenuEntryBonusPitz,
       discoveryBonusLabelJa: "メニュー開発ボーナス",
-      menuEntries: promotedRank ? menuEntries : null,
-      promotedRankLabelJa,
     };
     const sections = buildResultBreakdownSections(breakdownInput);
     const totalBreakdown = sections.find((s) => s.id === "total") ?? null;
     // §6.1: the panel shows 総合 on screen, so the modal leaves that section out (filtered by id only).
     const modalSections = sections.filter((s) => s.id !== "total");
-    const hasShopSection = modalSections.some((s) => s.id === "shop");
     const servicePitz = practice ? null : resultTotalPitz(breakdownInput);
     const shownTimeMs = efficiencyCredit?.cookingTimeMs ?? cookingTimeMs;
     // Owner 2026-11-30: an order with a board condition says met / missed on the main screen too (a small chip; the
@@ -836,33 +822,15 @@ export function ResultPanel({
           </p>
         )}
 
-        {/* §3.5 event slot: a promotion is an event of its own -- one line on the main screen, what it opened in the modal. When
-            it brought new materials, the existing 「お店へ」 shortcut stays beside it (the modal has no Shop button). */}
+        {/* §3.5 event slot: a promotion is an event of its own -- one line. #1002 PR-D: only 駆け出し is announced here, and it
+            opens nothing (a stage opens by the home's expansion, whose modal lists it), so the line is never a button. */}
         {showPromotionEvent && (
           <div className="result-event-row" data-testid="result-event-row">
-            {hasShopSection ? (
-              <button
-                ref={discoveryEventBtnRef}
-                type="button"
-                className="result-event-slot result-event-slot--promotion result-event-slot--action"
-                data-testid="result-event-slot"
-                aria-haspopup="dialog"
-                onClick={openDiscoveryModalFromEvent}
-              >
-                <span className="result-event-slot__text" data-testid="result-rank-up">
-                  <span aria-hidden="true">{"\u{1F389}"}</span> {promotedRankLabelJa}に昇格！
-                </span>
-                <span className="result-event-slot__chevron" aria-hidden="true">
-                  ›
-                </span>
-              </button>
-            ) : (
-              <p className="result-event-slot result-event-slot--promotion" data-testid="result-event-slot" aria-live="polite">
-                <span className="result-event-slot__text" data-testid="result-rank-up">
-                  <span aria-hidden="true">{"\u{1F389}"}</span> {promotedRankLabelJa}に昇格！
-                </span>
-              </p>
-            )}
+            <p className="result-event-slot result-event-slot--promotion" data-testid="result-event-slot" aria-live="polite">
+              <span className="result-event-slot__text" data-testid="result-rank-up">
+                <span aria-hidden="true">{"\u{1F389}"}</span> {promotedRankLabelJa}に昇格！
+              </span>
+            </p>
           </div>
         )}
 
@@ -1009,14 +977,11 @@ export function ResultPanel({
       stepTimingRows,
       menuEntryBonusPitz,
       discoveryBonusLabelJa: "メニュー開発ボーナス",
-      menuEntries: promotedRank ? menuEntries : null,
-      promotedRankLabelJa,
     };
     const sections = buildResultBreakdownSections(breakdownInput);
     const totalBreakdown = sections.find((s) => s.id === "total") ?? null;
     // §6.1: omit the "total" section inside the modal when ScoreBreakdownPanel is already on screen.
     const modalSections = sections.filter((s) => s.id !== "total");
-    const hasShopSection = modalSections.some((s) => s.id === "shop");
 
     const hasChips = totalPitz !== null || reputationShown !== null || researchPointGain !== null;
 
@@ -1126,30 +1091,13 @@ export function ResultPanel({
         )}
 
         {/* P3: Event slot — at most 1 event (promotion > material arrival), max 2 lines (§3.5). */}
-        {showPromotionEvent &&
-          (hasShopSection ? (
-            <button
-              ref={discoveryEventBtnRef}
-              type="button"
-              className="result-event-slot result-event-slot--promotion result-event-slot--action"
-              data-testid="result-event-slot"
-              aria-haspopup="dialog"
-              onClick={openDiscoveryModalFromEvent}
-            >
-              <span className="result-event-slot__text" data-testid="result-rank-up">
-                <span aria-hidden="true">{"\u{1F389}"}</span> {promotedRankLabelJa}に昇格！
-              </span>
-              <span className="result-event-slot__chevron" aria-hidden="true">
-                ›
-              </span>
-            </button>
-          ) : (
-            <p className="result-event-slot result-event-slot--promotion" data-testid="result-event-slot" aria-live="polite">
-              <span className="result-event-slot__text" data-testid="result-rank-up">
-                <span aria-hidden="true">{"\u{1F389}"}</span> {promotedRankLabelJa}に昇格！
-              </span>
-            </p>
-          ))}
+        {showPromotionEvent && (
+          <p className="result-event-slot result-event-slot--promotion" data-testid="result-event-slot" aria-live="polite">
+            <span className="result-event-slot__text" data-testid="result-rank-up">
+              <span aria-hidden="true">{"\u{1F389}"}</span> {promotedRankLabelJa}に昇格！
+            </span>
+          </p>
+        )}
 
         {showMaterialEvent &&
           materialUnlockNotice &&
@@ -1256,13 +1204,10 @@ export function ResultPanel({
       stepTimingRows,
       menuEntryBonusPitz,
       discoveryBonusLabelJa: "メニュー開発ボーナス",
-      menuEntries: promotedRank ? menuEntries : null,
-      promotedRankLabelJa,
     };
     const sections = buildResultBreakdownSections(breakdownInput);
     const totalBreakdown = sections.find((s) => s.id === "total") ?? null;
     const modalSections = sections.filter((s) => s.id !== "total");
-    const hasShopSection = modalSections.some((s) => s.id === "shop");
 
     const shownPitz = totalPitz !== null && totalPitz > 0 ? totalPitz : null;
     const hasChips = shownPitz !== null || reputationShown !== null || researchPointGain !== null;
@@ -1326,30 +1271,13 @@ export function ResultPanel({
         )}
 
         {/* §3.5: Shared event slot (renders only when promotion / material unlock occurred) */}
-        {showPromotionEvent &&
-          (hasShopSection ? (
-            <button
-              ref={discoveryEventBtnRef}
-              type="button"
-              className="result-event-slot result-event-slot--promotion result-event-slot--action"
-              data-testid="result-event-slot"
-              aria-haspopup="dialog"
-              onClick={openDiscoveryModalFromEvent}
-            >
-              <span className="result-event-slot__text" data-testid="result-rank-up">
-                <span aria-hidden="true">{"\u{1F389}"}</span> {promotedRankLabelJa}に昇格！
-              </span>
-              <span className="result-event-slot__chevron" aria-hidden="true">
-                ›
-              </span>
-            </button>
-          ) : (
-            <p className="result-event-slot result-event-slot--promotion" data-testid="result-event-slot" aria-live="polite">
-              <span className="result-event-slot__text" data-testid="result-rank-up">
-                <span aria-hidden="true">{"\u{1F389}"}</span> {promotedRankLabelJa}に昇格！
-              </span>
-            </p>
-          ))}
+        {showPromotionEvent && (
+          <p className="result-event-slot result-event-slot--promotion" data-testid="result-event-slot" aria-live="polite">
+            <span className="result-event-slot__text" data-testid="result-rank-up">
+              <span aria-hidden="true">{"\u{1F389}"}</span> {promotedRankLabelJa}に昇格！
+            </span>
+          </p>
+        )}
 
         {showMaterialEvent &&
           materialUnlockNotice &&
@@ -1449,13 +1377,10 @@ export function ResultPanel({
       stepTimingRows,
       menuEntryBonusPitz,
       discoveryBonusLabelJa: "メニュー開発ボーナス",
-      menuEntries: promotedRank ? menuEntries : null,
-      promotedRankLabelJa,
     };
     const sections = buildResultBreakdownSections(breakdownInput);
     const totalBreakdown = sections.find((s) => s.id === "total") ?? null;
     const modalSections = sections.filter((s) => s.id !== "total");
-    const hasShopSection = modalSections.some((s) => s.id === "shop");
 
     const hasChips = totalPitz !== null || reputationShown !== null || researchPointGain !== null;
 
@@ -1525,30 +1450,13 @@ export function ResultPanel({
         {nearMiss && hintRow(nearMiss, true)}
 
         {/* §3.5: Shared event slot (renders only when promotion / material unlock occurred) */}
-        {showPromotionEvent &&
-          (hasShopSection ? (
-            <button
-              ref={discoveryEventBtnRef}
-              type="button"
-              className="result-event-slot result-event-slot--promotion result-event-slot--action"
-              data-testid="result-event-slot"
-              aria-haspopup="dialog"
-              onClick={openDiscoveryModalFromEvent}
-            >
-              <span className="result-event-slot__text" data-testid="result-rank-up">
-                <span aria-hidden="true">{"\u{1F389}"}</span> {promotedRankLabelJa}に昇格！
-              </span>
-              <span className="result-event-slot__chevron" aria-hidden="true">
-                ›
-              </span>
-            </button>
-          ) : (
-            <p className="result-event-slot result-event-slot--promotion" data-testid="result-event-slot" aria-live="polite">
-              <span className="result-event-slot__text" data-testid="result-rank-up">
-                <span aria-hidden="true">{"\u{1F389}"}</span> {promotedRankLabelJa}に昇格！
-              </span>
-            </p>
-          ))}
+        {showPromotionEvent && (
+          <p className="result-event-slot result-event-slot--promotion" data-testid="result-event-slot" aria-live="polite">
+            <span className="result-event-slot__text" data-testid="result-rank-up">
+              <span aria-hidden="true">{"\u{1F389}"}</span> {promotedRankLabelJa}に昇格！
+            </span>
+          </p>
+        )}
 
         {showMaterialEvent &&
           materialUnlockNotice &&

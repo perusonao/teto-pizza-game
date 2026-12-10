@@ -4,7 +4,6 @@ import type { PitzCredit } from "./pitzReward";
 import { EFFICIENCY_TIER_LABEL_JA, formatCookingTime, type CookingEfficiencyCredit } from "./efficiency";
 import { orderConditionLabelJa, type OrderCredit } from "../state/orderBoard";
 import type { ReputationGain } from "./progression/shopProgression";
-import type { StageOpeningView } from "./progression/shopStageView";
 import type { StepTimingRow } from "./cookingTimingDisplay";
 import { STEP_LABEL } from "../data/makingStepLabels";
 
@@ -18,7 +17,8 @@ import { STEP_LABEL } from "../data/makingStepLabels";
  * the stars or the reward.
  */
 
-export type BreakdownSectionId = "total" | "cut" | "shop" | "reward";
+// #1002 PR-D: the 「お店」 section (a promotion's stage opening, Issue #956 §3.5) moved to the home's promotion modal (design §6.4).
+export type BreakdownSectionId = "total" | "cut" | "reward";
 
 export interface BreakdownBar {
   readonly key: string;
@@ -101,10 +101,6 @@ export interface ResultBreakdownInput {
   menuEntryBonusPitz?: number;
   /** Wording of the discovery bonus row. Issue #1109 (K12): the default is the shop's 「メニュー開発ボーナス」 (every caller passes it). */
   discoveryBonusLabelJa?: string;
-  /** Issue #956 §3.5: promotion stage-opening details shown in the modal's 「お店」 section. */
-  stageOpening?: StageOpeningView | null;
-  menuEntries?: { readonly bonusPitz: number; readonly reputation: number } | null;
-  promotedRankLabelJa?: string | null;
 }
 
 const pct = (v: number) => Math.round(v * 100);
@@ -145,40 +141,6 @@ function cutSection(cut: CutEvaluation | null | undefined): BreakdownSection | n
       { key: "completeness", labelJa: "切り分け", valueJa: String(pct(cut.completeness)) },
     ],
     notesJa: [CUT_SEPARATE_NOTE_JA, CUT_REFERENCE_NOTE_JA],
-  };
-}
-
-/** Issue #956 §3.5: the promotion's stage-opening details (`result-stage-opening` 3 items) in the modal's 「お店」 section. */
-function shopSection(input: ResultBreakdownInput): BreakdownSection | null {
-  const { stageOpening, menuEntries, promotedRankLabelJa } = input;
-  if (!stageOpening) return null;
-  const notesJa: string[] = [];
-  if (stageOpening.newRecipeCount > 0 || stageOpening.waitingRecipeCount > 0) {
-    const waitingPart =
-      stageOpening.waitingRecipeCount > 0
-        ? `／あと${stageOpening.waitingRecipeCount}品は材料の入荷待ち${
-            stageOpening.waitingArrivalReputations.length > 0
-              ? `（評判${stageOpening.waitingArrivalReputations.join("・")}で入荷）`
-              : ""
-          }`
-        : "";
-    notesJa.push(`\u{1F355} 新しいメニューを開発できるようになった：${stageOpening.newRecipeCount}品${waitingPart}`);
-  }
-  if (stageOpening.materialNamesJa.length > 0) {
-    notesJa.push(`\u{1F9FA} 新しい材料が入荷：${stageOpening.materialNamesJa.join("・")}`);
-  }
-  if (stageOpening.enteredRecipeNamesJa.length > 0) {
-    const bonusPart = menuEntries
-      ? `（メニュー開発ボーナス +${menuEntries.bonusPitz} Pitz・評判 +${menuEntries.reputation}）`
-      : "";
-    notesJa.push(`\u{1F4CB} お店が大きくなって、メニューに追加：${stageOpening.enteredRecipeNamesJa.join("・")}${bonusPart}`);
-  }
-  if (notesJa.length === 0) return null;
-  return {
-    id: "shop",
-    titleJa: "お店",
-    ...(promotedRankLabelJa ? { headlineJa: `${promotedRankLabelJa}に昇格` } : {}),
-    notesJa,
   };
 }
 
@@ -289,7 +251,7 @@ function rewardSection(input: ResultBreakdownInput): BreakdownSection | null {
 
 /** The modal's sections in display order; a section with nothing to show is left out. */
 export function buildResultBreakdownSections(input: ResultBreakdownInput): BreakdownSection[] {
-  return [totalSection(input), cutSection(input.cutEvaluation), shopSection(input), rewardSection(input)].filter(
+  return [totalSection(input), cutSection(input.cutEvaluation), rewardSection(input)].filter(
     (s): s is BreakdownSection => s !== null,
   );
 }

@@ -67,7 +67,9 @@ test.describe("B案 Phase 2b: Pizza Select is practice (shop model)", () => {
     await open(page, "");
     await expect(page.getByTestId("home-reputation")).toContainText("評判 20");
     await expect(page.getByTestId("home-reputation")).toContainText("駆け出し（屋台）");
-    await expect(page.getByTestId("home-reputation")).toContainText("次のランクまで あと 20");
+    // #1002 PR-D (design §6.1): 一人前 comes by the expansion, so HOME shows its card (until PR-D 「次のランクまで あと 20」).
+    await expect(page.getByTestId("home-rank-up")).toHaveAttribute("data-target-rank", "3");
+    await expect(page.getByTestId("home-rank-up-reputation")).toContainText("20/40");
 
     // practice: Pizza Select -> margherita
     // Phase 4 UI P5 (Owner 2026-12-01 案 3a): the practice link lives in the ピザ図鑑 (opened from the info card).
