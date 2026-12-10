@@ -260,6 +260,12 @@ describe("Phase 3: L1 is one DOM for every target (N-INV-6) and needs the resear
     const html = IDS.map((id) => card(trial(id)).querySelector("[data-testid=result-how-layer]")!.closest(".result-near-miss")!.outerHTML);
     expect(new Set(html).size).toBe(1);
   });
+  it("salsiccia without L1 (no line on the rows) still shows the sear notice: only L1 makes it step aside", () => {
+    const done = trial("salsiccia");
+    const el = card({ ...done, lastResearchRows: { ...done.lastResearchRows!, howLayer: false } });
+    expect(el.querySelector("[data-testid=result-how-layer]")).toBeNull();
+    expect(el.querySelector("[data-testid=sear-trial-notice]")).toHaveTextContent(SEAR_UNSEARED_NOTICE_JA);
+  });
   it("without the research label the card renders no L1 even if the rows carry it", () => {
     const done = trial("grandma-pizza");
     const el = card({ ...done, researchTargetId: null } as GameState);
