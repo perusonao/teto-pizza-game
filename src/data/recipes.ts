@@ -713,7 +713,7 @@ const BASE_RECIPES = [
     // CALIBRATION (not source): counts mozzarella 2 / bacon 2 / egg 1 / onion 2, bake 50-70; 7 pieces
     // <= the 8-slot ring. It requires no sauce, so its Technique `no-sauce` is derived from that;
     // nothing here names the absence. `ladderCredit: false` (it never advances the ladder),
-    // `lunchRush: false` (outside the Lunch Rush pool), no CUT, permanently key-free (Hint).
+    // `lunchRush: false` (outside the Lunch Rush pool), standard 6-slice CUT (Issue #1103), permanently key-free (Hint).
     requiredIngredients: [
       { ingredientId: "mozzarella", minCount: 2 },
       { ingredientId: "bacon", minCount: 2 },

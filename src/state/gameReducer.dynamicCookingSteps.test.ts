@@ -53,8 +53,8 @@ function idealPizzaFor(recipeId: RecipeId, bakeResult: number): PizzaState {
   const reference = getReferencePizza(recipeId)!;
   return {
     ...createEmptyPizza(),
-    sauceIds: [reference.sauce!.ingredientId],
-    sauceDeposits: buildIdealSauceFixture(),
+    sauceIds: reference.sauce ? [reference.sauce.ingredientId] : [],
+    sauceDeposits: reference.sauce ? buildIdealSauceFixture() : [],
     toppings: reference.pieceGroups.flatMap((group, gi) =>
       group.positions.map((p, i) => ({
         id: `${recipeId}-ideal-${gi}-${i}`,
@@ -71,7 +71,7 @@ function playToResultForRecipe(recipeId: RecipeId): GameState {
   const order = findOrderForRecipe(recipeId)!;
   const pizza = idealPizzaFor(recipeId, recipe.bakeTarget.start);
   const cookingProfile = getCookingProfile(recipeId);
-  let state = createInitialGameState(EMPTY_DEX, [...STARTER_INGREDIENT_IDS, "onion", "mushroom"]);
+  let state = createInitialGameState(EMPTY_DEX, [...STARTER_INGREDIENT_IDS, "onion", "mushroom", "bacon", "egg"]);
   // Discovery 2.0: an injected guided round (a Dex-0 initial state is a Free Cooking round now).
   state = { ...state, recipe, order, pizza, cookingProfile, cutState: createCutState(cookingProfile.cutConfig), freeCook: false };
   state = gameReducer(state, { type: "START_BAKE" });
@@ -160,6 +160,68 @@ describe("quattro-formaggi (no required topping): DOUGH -> SAUCE -> CHEESE, TOPP
   });
 });
 
+describe("aussie (no required sauce, Issue #1103): DOUGH -> CHEESE -> TOPPING -> BAKE -> POST_BAKE/CUT -> RESULT", () => {
+  it("walks DOUGH -> CHEESE -> TOPPING with no SAUCE stop in between", () => {
+    let state = preparedFor("aussie");
+    expect(state.makingStep).toBe("DOUGH");
+    state = confirm(state);
+    expect(state.makingStep).toBe("CHEESE");
+    state = confirm(state);
+    expect(state.makingStep).toBe("TOPPING");
+  });
+
+  it("BAKE inside window enters POST_BAKE/CUT (6 slices) and confirms to RESULT with cut evaluation", () => {
+    const recipe = getRecipe("aussie")!;
+    const order = findOrderForRecipe("aussie")!;
+    const cookingProfile = getCookingProfile("aussie");
+    let state = createInitialGameState(EMPTY_DEX, [...STARTER_INGREDIENT_IDS, "bacon", "egg", "onion"]);
+    state = {
+      ...state,
+      recipe,
+      order,
+      pizza: idealPizzaFor("aussie", 60),
+      cookingProfile,
+      cutState: createCutState(cookingProfile.cutConfig),
+      freeCook: false,
+    };
+    state = gameReducer(state, { type: "START_BAKE" });
+    expect(state.phase).toBe("BAKE");
+    state = gameReducer(state, { type: "CONFIRM_BAKE", value: 60 });
+    expect(state.phase).toBe("POST_BAKE");
+    expect(state.makingStep).toBe("CUT");
+    expect(state.cutState.config.requestedSliceCount).toBe(6);
+    state = walkPostBakeToResult(state);
+    expect(state.phase).toBe("RESULT");
+    expect(state.completion?.status).toBe("PASS");
+    expect(state.cutState.evaluation).not.toBeNull();
+    expect(state.cutState.evaluation?.requestedSliceCount).toBe(6);
+    expect(state.scoringV3Result?.weightProfile).toBe("NO_SAUCE");
+    expect(state.scoringV3Result?.cut.applied).toBe(true);
+    expect(state.score).not.toBeNull();
+  });
+
+  it("failed bake (outside bakeTarget) still skips CUT and lands directly on RESULT", () => {
+    const recipe = getRecipe("aussie")!;
+    const order = findOrderForRecipe("aussie")!;
+    const cookingProfile = getCookingProfile("aussie");
+    let state = createInitialGameState(EMPTY_DEX, [...STARTER_INGREDIENT_IDS, "bacon", "egg", "onion"]);
+    state = {
+      ...state,
+      recipe,
+      order,
+      pizza: idealPizzaFor("aussie", 10),
+      cookingProfile,
+      cutState: createCutState(cookingProfile.cutConfig),
+      freeCook: false,
+    };
+    state = gameReducer(state, { type: "START_BAKE" });
+    state = gameReducer(state, { type: "CONFIRM_BAKE", value: 10 });
+    expect(state.phase).toBe("RESULT");
+    expect(state.completion?.status).toBe("FAILED");
+    expect(state.cutState.evaluation).toBeNull();
+  });
+});
+
 describe("margherita (full-step recipe, regression baseline): DOUGH -> SAUCE -> CHEESE -> TOPPING unchanged", () => {
   it("walks every one of the 4 PREPARE steps, still ending at CUT via POST_BAKE", () => {
     let state = preparedFor("margherita");
@@ -182,6 +244,7 @@ describe("CUT eligibility (Pizza Cutting 1.0 Phase 4B) is unaffected by dynamic 
     ["margherita", "full-step recipe"],
     ["marinara", "no-CHEESE recipe"],
     ["quattro-formaggi", "no-TOPPING recipe"],
+    ["aussie", "no-SAUCE recipe (Issue #1103)"],
     ["capricciosa", "topping-heavy recipe (6 required ingredients)"],
   ] as const)("%s (%s): normal/dynamic steps -> BAKE -> CUT still reachable", (recipeId, _label) => {
     const state = playToResultForRecipe(recipeId);

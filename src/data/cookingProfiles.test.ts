@@ -55,11 +55,13 @@ const EXPECTED_CUT_ELIGIBLE: readonly RecipeId[] = [
   "pesto-caprese",
   "pesto-patate",
   "puttanesca-pizza",
+  // Issue #1103: Aussie pizza is a standard round pizza and uses the standard 6-slice CUT step.
+  "aussie",
 ];
 
 /** REC-02: a production recipe that deliberately has no CUT (no dough evidence; a default round is
  *  not evidence). */
-const EXPECTED_NOT_CUT_ELIGIBLE: readonly RecipeId[] = ["buffalo-cauliflower-pizza", "new-haven-apizza", "brazilian-calabresa", "pesto-pollo", "pesto-gamberi", "vongole", "pesto-vegetariana", "ratatouille-pizza", "aussie", "pesto-trapanese", "baba-ganoush-pizza", "prosciutto-funghi", "veggie-supreme-pizza", "jamon-serrano-pizza", "calabresa-argentina", "rucola-e-grana", "vegan-cashew-cheese-pizza", "pesto-salmone", "bacalhau", "full-english-pizza", "palmito-pizza", "polish-kielbasa", "porchetta-pizza", "salsiccia-e-friarielli", "brazilian-catupiry-corn-pizza", "jalapeno-popper-pizza", "pizza-feta-eliniki", "pizza-moscow", "pizza-bianca-ricotta", "pizza-overload", "california-style-pizza", "spinach-artichoke-pizza", "eggplant-ricotta-pizza", "new-zealand-lamb-pizza", "chilean-napolitana", "spanish-chorizo-pizza", "frango-catupiry", "shirasu-pizza", "flammkuchen", "sichuan-eggplant-pizza", "grandma-pizza", "curry-pizza-japan", "rendang-pizza", "currywurst", "tandoori-paneer-pizza", "cuban-pizza", "boscaiola", "porcini-pizza", "pescatore", "jamaican-jerk-chicken-pizza", "supreme-pizza", "pizza-alla-norma", "potato-mayo-pizza", "moussaka-style-pizza", "nigerian-suya-pizza", "ume-shiso-pizza", "goulash-pizza", "baingan-bharta-pizza", "reina-pepiada-pizza", "pesto-burrata-pizza", "pizza-alla-crudaiola", "pesto-noci-pizza", "speck-e-brie", "buffalo-chicken", "apple-cinnamon-dessert" /* Expansion Batch 23 (#780): no CUT, like the other batches */, "peruvian-aji-amarillo", "thai-chicken-pizza", "frutti-di-mare", "diavola-pizza", "south-african-boerewors", "peking-duck-pizza" /* Expansion Batch 24 (#780): no CUT, like the other batches */];
+const EXPECTED_NOT_CUT_ELIGIBLE: readonly RecipeId[] = ["buffalo-cauliflower-pizza", "new-haven-apizza", "brazilian-calabresa", "pesto-pollo", "pesto-gamberi", "vongole", "pesto-vegetariana", "ratatouille-pizza", "pesto-trapanese", "baba-ganoush-pizza", "prosciutto-funghi", "veggie-supreme-pizza", "jamon-serrano-pizza", "calabresa-argentina", "rucola-e-grana", "vegan-cashew-cheese-pizza", "pesto-salmone", "bacalhau", "full-english-pizza", "palmito-pizza", "polish-kielbasa", "porchetta-pizza", "salsiccia-e-friarielli", "brazilian-catupiry-corn-pizza", "jalapeno-popper-pizza", "pizza-feta-eliniki", "pizza-moscow", "pizza-bianca-ricotta", "pizza-overload", "california-style-pizza", "spinach-artichoke-pizza", "eggplant-ricotta-pizza", "new-zealand-lamb-pizza", "chilean-napolitana", "spanish-chorizo-pizza", "frango-catupiry", "shirasu-pizza", "flammkuchen", "sichuan-eggplant-pizza", "grandma-pizza", "curry-pizza-japan", "rendang-pizza", "currywurst", "tandoori-paneer-pizza", "cuban-pizza", "boscaiola", "porcini-pizza", "pescatore", "jamaican-jerk-chicken-pizza", "supreme-pizza", "pizza-alla-norma", "potato-mayo-pizza", "moussaka-style-pizza", "nigerian-suya-pizza", "ume-shiso-pizza", "goulash-pizza", "baingan-bharta-pizza", "reina-pepiada-pizza", "pesto-burrata-pizza", "pizza-alla-crudaiola", "pesto-noci-pizza", "speck-e-brie", "buffalo-chicken", "apple-cinnamon-dessert" /* Expansion Batch 23 (#780): no CUT, like the other batches */, "peruvian-aji-amarillo", "thai-chicken-pizza", "frutti-di-mare", "diavola-pizza", "south-african-boerewors", "peking-duck-pizza" /* Expansion Batch 24 (#780): no CUT, like the other batches */];
 
 /**
  * Gameplay UX / Scoring 3.0 PR-A (Dynamic Cooking Steps, see
@@ -190,7 +192,7 @@ const RECIPE_STEP_MATRIX: Record<BaseRecipeId, readonly MakingStep[]> = {
   "diavola-pizza": ["DOUGH", "SAUCE", "CHEESE", "TOPPING"],
   "south-african-boerewors": ["DOUGH", "SAUCE", "CHEESE", "TOPPING"],
   "peking-duck-pizza": ["DOUGH", "SAUCE", "CHEESE", "TOPPING"],
-  // TQ-1D: the first no-sauce recipe has no SAUCE step (mozzarella = cheese, bacon / egg / onion = toppings); no CUT.
+  // TQ-1D: the first no-sauce recipe has no SAUCE step (mozzarella = cheese, bacon / egg / onion = toppings); standard 6-slice CUT (Issue #1103).
   aussie: ["DOUGH", "CHEESE", "TOPPING"],
   // Multi-Sauce S3 / Square Dough E-2: grandma-pizza paints both its sauces (tomato-sauce, olive-oil) in the one SAUCE step; no CUT (square pan).
   "grandma-pizza": ["DOUGH", "SAUCE", "CHEESE", "TOPPING"],
@@ -340,6 +342,13 @@ describe("CookingProfile lookup (Recipe Cooking Steps 1.0 / Pizza Cutting 1.0 Ph
       const profile = getCookingProfile("quattro-formaggi" as RecipeId);
       expect(preBakeSteps(profile)).toEqual(["DOUGH", "SAUCE", "CHEESE"]);
       expect(postBakeSteps(profile)).toEqual(["CUT"]);
+    });
+
+    it("aussie (Issue #1103): no SAUCE step, standard 6-slice CUT -- DOUGH -> CHEESE -> TOPPING -> CUT", () => {
+      const profile = getCookingProfile("aussie" as RecipeId);
+      expect(preBakeSteps(profile)).toEqual(["DOUGH", "CHEESE", "TOPPING"]);
+      expect(postBakeSteps(profile)).toEqual(["CUT"]);
+      expect(profile.cutConfig).toEqual({ requestedSliceCount: 6 });
     });
 
     it("margherita (full-step recipe): CHEESE and TOPPING both remain, regression baseline unchanged", () => {
