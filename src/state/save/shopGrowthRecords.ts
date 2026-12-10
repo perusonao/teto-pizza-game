@@ -38,10 +38,12 @@ import {
 } from "./shopGrowthSave";
 
 /**
- * Whether #1002's promotion (the expansion fee and the new conditions, M2-3) decides the rank. `false` until it ships: the rank then
- * follows the reputation on every load (`raiseShopGrowthToReputation`). #1002's implementation turns this on.
+ * Whether #1002's promotion (the expansion fee and the new conditions, M2-3) decides the rank. #1002 PR-D (Owner 2026-12-10): on.
+ * The rank above 駆け出し now comes only by the home's expansion; a save from before the switch is raised once to its reputation's
+ * rank and marked (`promotionCutover`, design §5.4), and is never lowered. A build with this `false` (a rollback) still honours the
+ * mark (the guard, PR-A): it never raises a marked save.
  */
-export const SHOP_PROMOTION_ACTIVE = false;
+export const SHOP_PROMOTION_ACTIVE = true;
 
 let promotionOverride: boolean | null = null;
 

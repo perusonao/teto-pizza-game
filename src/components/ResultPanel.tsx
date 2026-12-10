@@ -30,7 +30,7 @@ import { buildResultBreakdownSections, ingredientFeedbackScore, orderStageBonusL
 import { BakeBadge, ResultBadges, ResultStarsScore, ResultTetoLine, ScoreBreakdownButton } from "./ResultSummaryParts";
 import { ScoreBreakdownModal } from "./ScoreBreakdownModal";
 import { ScoreBreakdownPanel } from "./ScoreBreakdownPanel";
-import { identifiedAwaitingCopy, type StageOpeningView } from "../logic/progression/shopStageView";
+import { identifiedAwaitingCopy } from "../logic/progression/shopStageView";
 import type { ResultRankUpLine } from "../state/rankUpView";
 import type { MenuEntryNotice } from "../state/gameReducer";
 import "./ResultDiscovery.css";
@@ -144,15 +144,9 @@ interface ResultPanelProps {
   /** B案 Phase 3b (shop model only): identified recipes that joined the menu now (`state.lastMenuEntries`); their Pitz bonus is part
    *  of the Pitz total and balance shown here. */
   menuEntries?: MenuEntryNotice | null;
-  /** B案 Phase 3b (shop model only): what the stage this round opened brings (`stageOpeningView`), listed under the promotion line. */
-  stageOpening?: StageOpeningView | null;
-  /** #1002 PR-C (design §6.4): only while the promotion is active -- the order result's rank-up line (`resultRankUpLine`). READY /
-   *  REPUTATION_REACHED take the event slot when no promotion / material event does; REMAINING adds no row (the order result shows
-   *  no countdown). Absent: unchanged (N-5). */
+  /** #1002 (design §6.4): the order result's rank-up line (`resultRankUpLine`). READY / REPUTATION_REACHED take the event slot
+   *  when no promotion / material event does; REMAINING adds no row (the order result shows no countdown). */
   rankUpLine?: ResultRankUpLine | null;
-  /** #1002 PR-C (design §6.4): the promotion is active, so a rank above 駆け出し comes only by the home's expansion -- RESULT
-   *  announces no 「◯◯に昇格！」 for it (the reputation alone promotes only to 駆け出し). Absent / false: as before (N-5). */
-  rankUpByExpansion?: boolean;
   /** B案 Phase 2a (shop model only): 「次の注文へ」 -- the primary CTA on service order results when wired. */
   onNextOrder?: () => void;
   /** B案 Phase 2b (shop model only, design §6 Q7): this round was practice (Pizza Select / a retry) -- it earned no Pitz and no
@@ -212,23 +206,14 @@ const MAX_STARS = 5;
 export const ORDER_RETRY_PRACTICE_LABEL_JA = "\u{1F501} 同じピザを練習";
 export const ORDER_OTHER_PRACTICE_LABEL_JA = "\u{1F4CB} ほかのピザを練習";
 
-/** Issue #956 §3.5: the one-line summary of what a promotion opened (「新メニュー 3品・入荷 2品」). Details stay in the modal. */
-function promotionSummaryParts(stageOpening: StageOpeningView | null): string[] {
-  if (!stageOpening) return [];
-  const parts: string[] = [];
-  if (stageOpening.newRecipeCount > 0) parts.push(`新メニュー ${stageOpening.newRecipeCount}品`);
-  if (stageOpening.materialNamesJa.length > 0) parts.push(`入荷 ${stageOpening.materialNamesJa.length}品`);
-  if (stageOpening.enteredRecipeNamesJa.length > 0) parts.push(`メニュー追加 ${stageOpening.enteredRecipeNamesJa.length}品`);
-  return parts;
-}
-
 /**
- * The title this settlement's reputation promoted to, or null. #1002 PR-C (design §6.4): with `byExpansion` (the promotion is
- * active) the reputation alone reaches 駆け出し at most -- every higher rank comes by the home's expansion.
+ * The title this settlement's reputation promoted to, or null. #1002 (design §6.4, PR-D): the reputation alone reaches 駆け出し at
+ * most -- every higher rank comes by the home's expansion (its promotion modal lists what the stage opened), so RESULT announces
+ * only 駆け出し. A stage opens only above 駆け出し, so a promotion here never opens one.
  */
-function promotedRankOf(before: number, after: number, byExpansion: boolean): ShopRank | null {
-  const ceiling = byExpansion ? (SHOP_RANKS.find((r) => r.level === 2) ?? SHOP_RANKS[0]) : null;
-  const to = rankForReputation(ceiling ? Math.min(after, ceiling.floor) : after);
+function promotedRankOf(before: number, after: number): ShopRank | null {
+  const ceiling = SHOP_RANKS.find((r) => r.level === 2) ?? SHOP_RANKS[0];
+  const to = rankForReputation(Math.min(after, ceiling.floor));
   return to.level > rankForReputation(before).level ? to : null;
 }
 
@@ -287,9 +272,7 @@ export function ResultPanel({
   researchPointGain = null,
   identifiedAwaiting = null,
   menuEntries = null,
-  stageOpening = null,
   rankUpLine = null,
-  rankUpByExpansion = false,
   onNextOrder: onNextOrderProp,
   practice = false,
   dexRegistration = null,
@@ -755,7 +738,7 @@ export function ResultPanel({
     const serviceMenuEntryBonusPitz = menuEntries?.bonusPitz ?? 0;
     const reputationShown = !practice && reputationGain && reputationGain.gained > 0 ? reputationGain : null;
     const promotedRank =
-      reputationShown !== null ? promotedRankOf(reputationShown.before, reputationShown.after, rankUpByExpansion) : null;
+      reputationShown !== null ? promotedRankOf(reputationShown.before, reputationShown.after) : null;
     const promotedRankLabelJa = promotedRank ? rankLabel(promotedRank) : null;
     const breakdownInput = {
       score,
@@ -771,7 +754,6 @@ export function ResultPanel({
       stepTimingRows,
       menuEntryBonusPitz: serviceMenuEntryBonusPitz,
       discoveryBonusLabelJa: "メニュー開発ボーナス",
-      stageOpening: promotedRank ? stageOpening : null,
       menuEntries: promotedRank ? menuEntries : null,
       promotedRankLabelJa,
     };
@@ -787,14 +769,11 @@ export function ResultPanel({
     const conditionChip = !practice && orderCredit?.condition ? orderCredit : null;
 
     // §3.5: one event at most -- a promotion first, else a material arrival (legacy's discovery ladder).
-    const promotionParts = promotedRank ? promotionSummaryParts(stageOpening) : [];
     const showPromotionEvent = promotedRankLabelJa !== null;
     const showMaterialEvent = !showPromotionEvent && materialUnlockNotice !== null;
     // #1002 PR-C (§6.4): the rank-up line is the lowest-priority event (a promotion or a material arrival says more this round).
     const showRankUpEvent =
       !practice && !showPromotionEvent && !showMaterialEvent && rankUpLine !== null && rankUpLine.kind !== "REMAINING";
-    const promotionMaterialShopCta =
-      showPromotionEvent && !!onOpenShop && materialUnlockNotice !== null && (stageOpening?.materialNamesJa.length ?? 0) > 0;
 
     const panelClasses = [
       "result-panel",
@@ -872,7 +851,6 @@ export function ResultPanel({
               >
                 <span className="result-event-slot__text" data-testid="result-rank-up">
                   <span aria-hidden="true">{"\u{1F389}"}</span> {promotedRankLabelJa}に昇格！
-                  {promotionParts.length > 0 ? ` ${promotionParts.join("・")}` : ""}
                 </span>
                 <span className="result-event-slot__chevron" aria-hidden="true">
                   ›
@@ -884,11 +862,6 @@ export function ResultPanel({
                   <span aria-hidden="true">{"\u{1F389}"}</span> {promotedRankLabelJa}に昇格！
                 </span>
               </p>
-            )}
-            {promotionMaterialShopCta && (
-              <button type="button" className="result-event-row__shop" onClick={onOpenShop}>
-                {"\u{1F6D2}"} お店へ
-              </button>
             )}
           </div>
         )}
@@ -1019,7 +992,7 @@ export function ResultPanel({
   if (isDiscoveryResult) {
     const reputationShown = !practice && reputationGain && reputationGain.gained > 0 ? reputationGain : null;
     const promotedRank =
-      reputationShown !== null ? promotedRankOf(reputationShown.before, reputationShown.after, rankUpByExpansion) : null;
+      reputationShown !== null ? promotedRankOf(reputationShown.before, reputationShown.after) : null;
     const promotedRankLabelJa = promotedRank ? rankLabel(promotedRank) : null;
 
     const breakdownInput = {
@@ -1036,7 +1009,6 @@ export function ResultPanel({
       stepTimingRows,
       menuEntryBonusPitz,
       discoveryBonusLabelJa: "メニュー開発ボーナス",
-      stageOpening: promotedRank ? stageOpening : null,
       menuEntries: promotedRank ? menuEntries : null,
       promotedRankLabelJa,
     };
@@ -1048,12 +1020,6 @@ export function ResultPanel({
 
     const hasChips = totalPitz !== null || reputationShown !== null || researchPointGain !== null;
 
-    const promotionParts: string[] = [];
-    if (promotedRank && stageOpening) {
-      if (stageOpening.newRecipeCount > 0) promotionParts.push(`新メニュー ${stageOpening.newRecipeCount}品`);
-      if (stageOpening.materialNamesJa.length > 0) promotionParts.push(`入荷 ${stageOpening.materialNamesJa.length}品`);
-      if (stageOpening.enteredRecipeNamesJa.length > 0) promotionParts.push(`メニュー追加 ${stageOpening.enteredRecipeNamesJa.length}品`);
-    }
     const showPromotionEvent = promotedRankLabelJa !== null;
     const showMaterialEvent = !showPromotionEvent && materialUnlockNotice !== null;
     const hasEventSlot = showPromotionEvent || showMaterialEvent;
@@ -1172,7 +1138,6 @@ export function ResultPanel({
             >
               <span className="result-event-slot__text" data-testid="result-rank-up">
                 <span aria-hidden="true">{"\u{1F389}"}</span> {promotedRankLabelJa}に昇格！
-                {promotionParts.length > 0 ? ` ${promotionParts.join("・")}` : ""}
               </span>
               <span className="result-event-slot__chevron" aria-hidden="true">
                 ›
@@ -1274,7 +1239,7 @@ export function ResultPanel({
   if (identifiedAwaiting && awaitingCopy) {
     const reputationShown = !practice && reputationGain && reputationGain.gained > 0 ? reputationGain : null;
     const promotedRank =
-      reputationShown !== null ? promotedRankOf(reputationShown.before, reputationShown.after, rankUpByExpansion) : null;
+      reputationShown !== null ? promotedRankOf(reputationShown.before, reputationShown.after) : null;
     const promotedRankLabelJa = promotedRank ? rankLabel(promotedRank) : null;
 
     const breakdownInput = {
@@ -1291,7 +1256,6 @@ export function ResultPanel({
       stepTimingRows,
       menuEntryBonusPitz,
       discoveryBonusLabelJa: "メニュー開発ボーナス",
-      stageOpening: promotedRank ? stageOpening : null,
       menuEntries: promotedRank ? menuEntries : null,
       promotedRankLabelJa,
     };
@@ -1303,12 +1267,6 @@ export function ResultPanel({
     const shownPitz = totalPitz !== null && totalPitz > 0 ? totalPitz : null;
     const hasChips = shownPitz !== null || reputationShown !== null || researchPointGain !== null;
 
-    const promotionParts: string[] = [];
-    if (promotedRank && stageOpening) {
-      if (stageOpening.newRecipeCount > 0) promotionParts.push(`新メニュー ${stageOpening.newRecipeCount}品`);
-      if (stageOpening.materialNamesJa.length > 0) promotionParts.push(`入荷 ${stageOpening.materialNamesJa.length}品`);
-      if (stageOpening.enteredRecipeNamesJa.length > 0) promotionParts.push(`メニュー追加 ${stageOpening.enteredRecipeNamesJa.length}品`);
-    }
     const showPromotionEvent = promotedRankLabelJa !== null;
     const showMaterialEvent = !showPromotionEvent && materialUnlockNotice !== null;
     const hasEventSlot = showPromotionEvent || showMaterialEvent;
@@ -1380,7 +1338,6 @@ export function ResultPanel({
             >
               <span className="result-event-slot__text" data-testid="result-rank-up">
                 <span aria-hidden="true">{"\u{1F389}"}</span> {promotedRankLabelJa}に昇格！
-                {promotionParts.length > 0 ? ` ${promotionParts.join("・")}` : ""}
               </span>
               <span className="result-event-slot__chevron" aria-hidden="true">
                 ›
@@ -1475,7 +1432,7 @@ export function ResultPanel({
   if (isKnownResult) {
     const reputationShown = !practice && reputationGain && reputationGain.gained > 0 ? reputationGain : null;
     const promotedRank =
-      reputationShown !== null ? promotedRankOf(reputationShown.before, reputationShown.after, rankUpByExpansion) : null;
+      reputationShown !== null ? promotedRankOf(reputationShown.before, reputationShown.after) : null;
     const promotedRankLabelJa = promotedRank ? rankLabel(promotedRank) : null;
 
     const breakdownInput = {
@@ -1492,7 +1449,6 @@ export function ResultPanel({
       stepTimingRows,
       menuEntryBonusPitz,
       discoveryBonusLabelJa: "メニュー開発ボーナス",
-      stageOpening: promotedRank ? stageOpening : null,
       menuEntries: promotedRank ? menuEntries : null,
       promotedRankLabelJa,
     };
@@ -1503,12 +1459,6 @@ export function ResultPanel({
 
     const hasChips = totalPitz !== null || reputationShown !== null || researchPointGain !== null;
 
-    const promotionParts: string[] = [];
-    if (promotedRank && stageOpening) {
-      if (stageOpening.newRecipeCount > 0) promotionParts.push(`新メニュー ${stageOpening.newRecipeCount}品`);
-      if (stageOpening.materialNamesJa.length > 0) promotionParts.push(`入荷 ${stageOpening.materialNamesJa.length}品`);
-      if (stageOpening.enteredRecipeNamesJa.length > 0) promotionParts.push(`メニュー追加 ${stageOpening.enteredRecipeNamesJa.length}品`);
-    }
     const showPromotionEvent = promotedRankLabelJa !== null;
     const showMaterialEvent = !showPromotionEvent && materialUnlockNotice !== null;
     const hasEventSlot = showPromotionEvent || showMaterialEvent;
@@ -1587,7 +1537,6 @@ export function ResultPanel({
             >
               <span className="result-event-slot__text" data-testid="result-rank-up">
                 <span aria-hidden="true">{"\u{1F389}"}</span> {promotedRankLabelJa}に昇格！
-                {promotionParts.length > 0 ? ` ${promotionParts.join("・")}` : ""}
               </span>
               <span className="result-event-slot__chevron" aria-hidden="true">
                 ›
@@ -1788,54 +1737,15 @@ export function ResultPanel({
             </span>
           </p>
           {/* B案 Phase 2b (Owner 2026-11-26): the owner's title replaces 「第○章」 (../logic/progression/shopRank.ts). 駆け出し is
-              a title-only promotion; the materials still open on the chapter floors (the notice below says when). */}
-          {promotedRankOf(reputationGain.before, reputationGain.after, rankUpByExpansion) ? (
-            <>
-              <p className="result-reputation__chapter-up" data-testid="result-rank-up">
-                {"\u{1F389}"} {rankLabel(promotedRankOf(reputationGain.before, reputationGain.after, rankUpByExpansion)!)}に昇格しました！
-              </p>
-              {/* B案 Phase 3b: a promotion that opens a stage lists what it opened (駆け出し opens nothing: one line only). */}
-              {stageOpening && (
-                <ul className="result-stage-opening" data-testid="result-stage-opening">
-                  {(stageOpening.newRecipeCount > 0 || stageOpening.waitingRecipeCount > 0) && (
-                    <li className="result-stage-opening__item" data-stage-opening="recipes">
-                      {"\u{1F355}"} 新しいメニューを開発できるようになった：<strong>{stageOpening.newRecipeCount}品</strong>
-                      {/* Owner 2026-11-27: the recipes still waiting for a material are counted apart, with when it arrives. */}
-                      {stageOpening.waitingRecipeCount > 0 && (
-                        <span className="result-stage-opening__waiting" data-stage-opening="waiting">
-                          ／あと<strong>{stageOpening.waitingRecipeCount}品</strong>は材料の入荷待ち
-                          {stageOpening.waitingArrivalReputations.length > 0 &&
-                            `（評判${stageOpening.waitingArrivalReputations.join("・")}で入荷）`}
-                        </span>
-                      )}
-                    </li>
-                  )}
-                  {stageOpening.materialNamesJa.length > 0 && (
-                    <li className="result-stage-opening__item" data-stage-opening="materials">
-                      {"\u{1F9FA}"} 新しい材料が入荷：
-                      {stageOpening.materialNamesJa.map((name, i) => (
-                        <span key={name} className="material-unlock-notice__name">
-                          {name}
-                          {i < stageOpening.materialNamesJa.length - 1 ? "・" : ""}
-                        </span>
-                      ))}
-                    </li>
-                  )}
-                  {stageOpening.enteredRecipeNamesJa.length > 0 && (
-                    <li className="result-stage-opening__item" data-stage-opening="entered">
-                      {"\u{1F4CB}"} お店が大きくなって、メニューに追加：{stageOpening.enteredRecipeNamesJa.join("・")}
-                      {menuEntries && (
-                        <span className="result-stage-opening__bonus">
-                          （メニュー開発ボーナス +{menuEntries.bonusPitz} Pitz・評判 +{menuEntries.reputation}）
-                        </span>
-                      )}
-                    </li>
-                  )}
-                </ul>
-              )}
-            </>
+              a title-only promotion; #1002 PR-D: it is the only one announced here (a stage opens by the home's expansion). */}
+          {promotedRankOf(reputationGain.before, reputationGain.after) ? (
+            <p className="result-reputation__chapter-up" data-testid="result-rank-up">
+              {"\u{1F389}"} {rankLabel(promotedRankOf(reputationGain.before, reputationGain.after)!)}に昇格しました！
+            </p>
           ) : (
-            nextRankAbove(reputationGain.after) !== null && (
+            // #1002 PR-D (design §6.4): a rank above 駆け出し comes by the home's expansion, so the countdown runs to 駆け出し only.
+            nextRankAbove(reputationGain.after) !== null &&
+            nextRankAbove(reputationGain.after)!.level === 2 && (
               <p className="result-reputation__next">
                 次のランクまで あと {nextRankAbove(reputationGain.after)!.floor - reputationGain.after}
               </p>
@@ -1864,15 +1774,7 @@ export function ResultPanel({
 
       {researchPointGain && <ResearchPointsResultLine gain={researchPointGain} />}
 
-      {/* B案 Phase 3b: when a stage opened, the promotion banner above already lists the materials; only the Shop CTA stays. */}
-      {materialUnlockNotice && stageOpening && stageOpening.materialNamesJa.length > 0 && onOpenShop && (
-        <div className="material-unlock-notice material-unlock-notice--cta-only">
-          <button type="button" className="material-unlock-notice__cta" onClick={onOpenShop}>
-            {"\u{1F6D2}"} お店へ
-          </button>
-        </div>
-      )}
-      {materialUnlockNotice && !(stageOpening && stageOpening.materialNamesJa.length > 0) && (
+      {materialUnlockNotice && (
         <div className="material-unlock-notice" aria-live="polite">
           {/* Each name is its own non-breaking run, so lines break only between names. The "・"
               separator ends the *previous* run: a line may break after "・" but never before it

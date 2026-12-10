@@ -67,9 +67,9 @@ interface HomeScreenProps {
   shopStatus: ShopReputationStatus;
   /** The research point balance shown in the status card. */
   researchPointBalance: number;
-  /** #1002 PR-C (design §6.1): only while the promotion is active. The badge and the hero follow the saved rank, and the
-   *  countdown line becomes the reputation bar + unmet conditions + the promotion button. `"NEWER_VERSION"`: the save's
-   *  `shopGrowth` is a newer build's (design §5.5) -- one line, no checklist. Absent: the card is unchanged (N-5). */
+  /** #1002 (design §6.1): App always passes it (PR-D). The badge and the hero follow the saved rank, and the countdown line
+   *  becomes the reputation bar + unmet conditions + the promotion button. `"NEWER_VERSION"`: the save's `shopGrowth` is a newer
+   *  build's (design §5.5) -- one line, no checklist. Absent (component tests only): the reputation title and countdown. */
   rankUp?: HomeRankUpView | "NEWER_VERSION";
   /** The promotion button (opens App's confirm dialog). */
   onRankUp?: () => void;
@@ -106,7 +106,7 @@ export function HomeScreen({
   // clean cream hero stage (no bricks, no bubble, no sidekicks), 2x2 actions, 特別注文 wide card, and bottom tab bar.
   const screenRef = useRef<HTMLDivElement>(null);
   // Phase 4 UI P4 + Issue #959: the hero's shop picture follows the stage of the title ladder (`shopStatus.rank`); legacy: none.
-  // #1002 PR-C: while the promotion is active the title is the SAVED rank (the badge and the shop picture change by the expansion).
+  // #1002: with the rank-up card the title is the SAVED rank (the badge and the shop picture change by the expansion).
   const rankUpView = rankUp && rankUp !== "NEWER_VERSION" ? rankUp : null;
   const shownRank = rankUpView ? rankUpView.rank : shopStatus.rank;
   const stageHeroArt = shopHeroArtFor(shownRank);
@@ -140,8 +140,9 @@ export function HomeScreen({
       <section
         className="home-status home-reputation"
         data-testid="home-reputation"
-        aria-label={`評判 ${shopStatus.reputation}、${rankLabel(shopStatus.rank)}${
-          shopStatus.nextRank !== null ? `、次のランクまであと${shopStatus.nextRank.floor - shopStatus.reputation}` : ""
+        aria-label={`評判 ${shopStatus.reputation}、${rankLabel(shownRank)}${
+          // #1002 PR-D: with the rank-up card the title is the saved rank and there is no countdown (the card says what is left).
+          !rankUp && shopStatus.nextRank !== null ? `、次のランクまであと${shopStatus.nextRank.floor - shopStatus.reputation}` : ""
         }`}
       >
         {/* Issue #959 + #966: unified status card — top 1-row KPIs (評判 ★+number, Pitz, メニュー -> Dex)

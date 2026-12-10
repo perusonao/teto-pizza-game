@@ -103,7 +103,6 @@ import {
 import { activeProgressionModel } from "./logic/progression/progressionModel";
 import { shopReputationStatus } from "./logic/progression/shopStatus";
 import { stageShopOf } from "./state/shopStage";
-import { isShopPromotionActive } from "./state/save/shopGrowthRecords";
 import { rankUpStatusOf } from "./state/rankUpState";
 import { homeRankUpView, orderBoardRankUpView, type HomeRankUpView } from "./state/rankUpView";
 import { runShopExpansion } from "./state/shopExpansionCommit";
@@ -1584,13 +1583,11 @@ function App() {
     return ok;
   }
 
-  // #1002 PR-C (design §6.1 / §6.3): the home's rank-up card and the promotion, only while the promotion is active (Preview / DEV
-  // `?promotion=on` until PR-D). Off: no prop, HOME is unchanged (N-5).
-  const promotionActive = isShopPromotionActive();
-  const rankUpStatus = promotionActive ? rankUpStatusOf(state) : null;
-  const homeRankUp: HomeRankUpView | "NEWER_VERSION" | undefined = !promotionActive
-    ? undefined
-    : state.shopGrowth && rankUpStatus
+  // #1002 (design §6.1 / §6.3): the home's rank-up card and the promotion by the expansion. A save without `shopGrowth` (written
+  // by a newer version) shows the one line instead of the card.
+  const rankUpStatus = rankUpStatusOf(state);
+  const homeRankUp: HomeRankUpView | "NEWER_VERSION" =
+    state.shopGrowth && rankUpStatus
       ? homeRankUpView(rankUpStatus, state.shopGrowth.rank, state.shop.reputation, state.pitzBalance)
       : "NEWER_VERSION";
 
