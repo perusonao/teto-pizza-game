@@ -893,11 +893,12 @@ export function PizzaStage({
     }
 
     if (session && session.pointerId === pointerId) {
-      // Reference dispense mode: quantity is produced only by the timer loop started in
-      // startDispenseSession() above (see SauceDispenseController). A move only records the
-      // finger's timestamped path for tick interpolation and updates the trail -- it never
-      // deposits by itself, or a fast drag firing many pointermove events would dispense
-      // more sauce than a slow one over the same hold.
+      // Reference dispense mode: quantity comes from the timer loop started in
+      // startDispenseSession() above, or -- for a swipe faster than that clock -- from the
+      // length of the finger's own path (SauceDispenseController: max(time ticks, trail
+      // ticks), never their sum). A move records the finger's timestamped path; it only ever
+      // deposits by distance travelled, never per event, so a drag firing many pointermove
+      // events dispenses exactly as much as the same drag reported in a few.
       //
       // Timestamp-preservation follow-up: `rawEventTimestamp` is *this specific sample's*
       // own event.timeStamp (the main event's, or one coalesced sample's -- see

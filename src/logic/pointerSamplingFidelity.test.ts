@@ -66,6 +66,19 @@ function realDragSamples(): Array<{ t: number; x: number; y: number }> {
   return samples;
 }
 
+/** The same 300ms drag, but only 11 units long -- slower than one `SAUCE_TRAIL_UNITS_PER_TICK` per tick period, so every
+ *  regular tick is a TIME tick placed by its timestamp. The regression demonstration below needs that: since the 2026-12-11
+ *  play-test fix a fast drag also lays trail ticks, which are placed by distance along the path and so cannot collapse
+ *  whatever the timestamps say (the realDragSamples() drag is 60 units, fast enough to be all trail ticks in a stalled batch). */
+function slowDragSamples(): Array<{ t: number; x: number; y: number }> {
+  const samples: Array<{ t: number; x: number; y: number }> = [];
+  for (let t = 0; t <= 300; t += 10) {
+    const ratio = t / 300;
+    samples.push({ t, x: 20 + ratio * 11, y: 50 });
+  }
+  return samples;
+}
+
 const identity = (t: number) => t;
 
 describe("Sampling fidelity: high-frequency delivery (ground truth)", () => {
@@ -132,7 +145,7 @@ describe("Regression demonstration: the pre-fix collapsed-timestamp pattern degr
   const collapsedSampleTimestamp = () => 150; // frozen -- ignores its input entirely
 
   it("collapses most ticks in a frame-stalled batch onto the same (last-recorded) position, unlike the fix", () => {
-    const samples = realDragSamples();
+    const samples = slowDragSamples();
     const deposits = drivePath(samples, { x: 20, y: 50 }, collapsedSampleTimestamp, [300]);
     const regularTicks = deposits.slice(1);
     const xs = regularTicks.map((d) => d.x);
@@ -147,8 +160,12 @@ describe("Regression demonstration: the pre-fix collapsed-timestamp pattern degr
     expect(new Set(xs).size).toBeLessThan(regularTicks.length); // strictly fewer distinct points than ticks
   });
 
-  it("that collapse measurably narrows coverage compared to the fixed (real-timestamp) reconstruction of the same physical path, at the same quantity", () => {
-    const samples = realDragSamples();
+  it("that collapse puts ticks where the finger was not, compared to the fixed (real-timestamp) reconstruction of the same path, at the same quantity", () => {
+    // Before the 2026-12-11 play-test fix this compared coverage on the 60-unit realDragSamples() drag. That drag is now fast
+    // enough for every tick of a stalled batch to be a trail tick (placed by distance, see the test after this one), so the
+    // demonstration moved to the slow drag; on an 11-unit path the sauce grid is too coarse for coverage to tell the two
+    // apart, so the collapse is measured directly as how far each tick lands from where the finger really was at its instant.
+    const samples = slowDragSamples();
 
     const buggyDeposits = drivePath(samples, { x: 20, y: 50 }, collapsedSampleTimestamp, [300]);
     const normalizer = new PointerTimestampNormalizer(0, 0);
@@ -159,13 +176,20 @@ describe("Regression demonstration: the pre-fix collapsed-timestamp pattern degr
       [300],
     );
 
-    const buggyMetrics = computeSauceMetrics(buggyDeposits);
-    const fixedMetrics = computeSauceMetrics(fixedDeposits);
+    // Same total quantity either way (the timestamp bug never affected *how much*, only *where*).
+    expect(computeSauceMetrics(buggyDeposits).quantity).toBeCloseTo(computeSauceMetrics(fixedDeposits).quantity, 6);
 
-    // Same total quantity either way (the timestamp bug never affected *how much*, only
-    // *where* -- consistent with the Codex finding's own "quantityは正しいが" framing).
-    expect(buggyMetrics.quantity).toBeCloseTo(fixedMetrics.quantity, 6);
-    // But coverage is measurably worse when the path collapses to one point.
-    expect(buggyMetrics.coverage).toBeLessThan(fixedMetrics.coverage);
+    // Regular ticks are due at 100, 150, ..., 300ms; the finger was at x = 20 + 11 * t / 300 at each of them.
+    const trueX = [100, 150, 200, 250, 300].map((t) => 20 + (11 * t) / 300);
+    const error = (deposits: SauceDeposit[]) =>
+      deposits.slice(1).reduce((sum, d, i) => sum + Math.abs(d.x - trueX[i]), 0);
+    expect(error(fixedDeposits)).toBeLessThan(1e-9);
+    expect(error(buggyDeposits)).toBeGreaterThan(5);
+  });
+
+  it("since the 2026-12-11 play-test fix, a fast drag's stalled batch no longer collapses even with collapsed timestamps (trail ticks follow distance)", () => {
+    const deposits = drivePath(realDragSamples(), { x: 20, y: 50 }, collapsedSampleTimestamp, [300]);
+    const trailTicks = deposits.slice(1, 6).map((d) => d.x);
+    expect(trailTicks).toEqual([32, 44, 56, 68, 80]);
   });
 });

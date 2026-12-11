@@ -1,12 +1,18 @@
 import { describe, expect, it } from "vitest";
 import { SauceDispenseController, type SauceDeposit } from "./sauceDispenseController";
-import { MAX_TICKS_PER_STEP, SAUCE_MAX_QUANTITY, SAUCE_RATE_PER_TICK, SAUCE_TICK_MS } from "./sauceQuantity";
+import {
+  MAX_TICKS_PER_STEP,
+  SAUCE_MAX_QUANTITY,
+  SAUCE_RATE_PER_TICK,
+  SAUCE_TICK_MS,
+  SAUCE_TRAIL_UNITS_PER_TICK,
+} from "./sauceQuantity";
 
-function makeController() {
+function makeController(alreadyDispensed = 0) {
   const deposits: SauceDeposit[] = [];
   const controller = new SauceDispenseController({
     onDeposit: (d) => deposits.push(d),
-    getTotalDispensed: () => deposits.reduce((sum, d) => sum + d.amount, 0),
+    getTotalDispensed: () => alreadyDispensed + deposits.reduce((sum, d) => sum + d.amount, 0),
   });
   return { controller, deposits };
 }
@@ -74,10 +80,12 @@ describe("SauceDispenseController: spatial sampling (Codex MUST FIX 4)", () => {
   it("a batch of several ticks due at once is placed along the recorded path via interpolation, not all dumped at the endpoint", () => {
     const { controller, deposits } = makeController();
     controller.start(0, { x: 0, y: 0 }); // nextDueAt = 50 (i.e. tick 1 already consumed by start)
-    // Several moves recorded well before the next step() call processes the batch.
-    controller.move({ x: 30, y: 0 }, 60);
-    controller.move({ x: 60, y: 0 }, 120);
-    controller.move({ x: 90, y: 0 }, 180);
+    // Several moves recorded well before the next step() call processes the batch. A slow drag
+    // (9 units in total, under one SAUCE_TRAIL_UNITS_PER_TICK), so every regular tick here is a
+    // time tick and this test keeps pinning time-tick interpolation alone.
+    controller.move({ x: 3, y: 0 }, 60);
+    controller.move({ x: 6, y: 0 }, 120);
+    controller.move({ x: 9, y: 0 }, 180);
     controller.step(200); // due ticks at 100, 150, 200 -- one call, one 3-tick batch
 
     const regularTicks = deposits.slice(1); // drop the start() starter dab
@@ -85,7 +93,7 @@ describe("SauceDispenseController: spatial sampling (Codex MUST FIX 4)", () => {
     const xs = regularTicks.map((d) => d.x);
     // Strictly increasing -- each tick landed at its own interpolated point along the path.
     // The old (pre-fix) behavior would have dumped all of them at whatever position the
-    // finger happened to be at when step() ran (90) -- distinct values disprove that.
+    // finger happened to be at when step() ran (9) -- distinct values disprove that.
     for (let i = 1; i < xs.length; i += 1) {
       expect(xs[i]).toBeGreaterThan(xs[i - 1]);
     }
@@ -205,5 +213,103 @@ describe("SauceDispenseController: stop()", () => {
     controller.step(1000 + SAUCE_TICK_MS * 2);
     const afterRestart = deposits.slice(-2); // starter + one regular tick of the new session
     expect(afterRestart.every((d) => d.x === 5 && d.y === 5)).toBe(true);
+  });
+});
+
+describe("SauceDispenseController: trail ticks (play-test fix, quick swipe)", () => {
+  function regularTotal(deposits: { amount: number }[]): number {
+    return deposits.slice(1).reduce((sum, d) => sum + d.amount, 0);
+  }
+
+  it("a quick swipe across the dough lays a tick every SAUCE_TRAIL_UNITS_PER_TICK along its path", () => {
+    const { controller, deposits } = makeController();
+    controller.start(0, { x: 10, y: 50 });
+    // 80 units in 100ms: time alone would have made only 2 ticks due.
+    for (let i = 1; i <= 10; i += 1) controller.move({ x: 10 + i * 8, y: 50 }, i * 10);
+    controller.step(100);
+    controller.stop();
+
+    const regular = deposits.slice(1);
+    expect(regular.length).toBe(Math.floor(80 / SAUCE_TRAIL_UNITS_PER_TICK));
+    // Each trail tick sits at the exact point on the path where its length mark was crossed.
+    regular.forEach((d, i) => {
+      expect(d.x).toBeCloseTo(10 + (i + 1) * SAUCE_TRAIL_UNITS_PER_TICK, 6);
+      expect(d.y).toBe(50);
+    });
+  });
+
+  it("counts distance, not move events: the same path as 4 or 400 samples lays the same sauce", () => {
+    const coarse = makeController();
+    coarse.controller.start(0, { x: 10, y: 50 });
+    for (let i = 1; i <= 4; i += 1) coarse.controller.move({ x: 10 + i * 20, y: 50 }, i * 25);
+    coarse.controller.step(100);
+
+    const fine = makeController();
+    fine.controller.start(0, { x: 10, y: 50 });
+    for (let i = 1; i <= 400; i += 1) fine.controller.move({ x: 10 + i * 0.2, y: 50 }, i * 0.25);
+    fine.controller.step(100);
+
+    expect(fine.deposits.length).toBe(coarse.deposits.length);
+    expect(regularTotal(fine.deposits)).toBeCloseTo(regularTotal(coarse.deposits), 6);
+  });
+
+  it("a slow, careful coat deposits exactly what time alone did (trail and time never add up)", () => {
+    const { controller, deposits } = makeController();
+    controller.start(0, { x: 50, y: 50 });
+    // 1 unit every 50ms: the clock is always well ahead of the trail.
+    for (let t = 10; t <= 1000; t += 10) {
+      controller.move({ x: 50 + t / 50, y: 50 }, t);
+      controller.step(t);
+    }
+    // Time-only reference: the first regular tick is one period after start()'s own (see start()).
+    const timeOnly = makeController();
+    timeOnly.controller.start(0, { x: 50, y: 50 });
+    for (let t = 10; t <= 1000; t += 10) timeOnly.controller.step(t);
+    expect(deposits.length).toBe(timeOnly.deposits.length);
+    expect(deposits.length - 1).toBe(1000 / SAUCE_TICK_MS - 1);
+  });
+
+  it("when trail and clock alternate the lead, the session lays max(time, trail) ticks, not their sum", () => {
+    const { controller, deposits } = makeController();
+    controller.start(0, { x: 0, y: 50 });
+    controller.move({ x: 36, y: 50 }, 20); // trail: 3 ticks, clock: 0
+    expect(deposits.length - 1).toBe(3);
+    controller.step(200); // clock: 3 due (100, 150, 200) -- all already laid by the trail
+    expect(deposits.length - 1).toBe(3);
+    controller.step(350); // clock: 6 due -- 3 new
+    expect(deposits.length - 1).toBe(6);
+    controller.move({ x: 36 + 12 * 4, y: 50 }, 360); // trail: 7 -- 1 new
+    expect(deposits.length - 1).toBe(7);
+  });
+
+  it("trail ticks respect the bottle cap", () => {
+    const { controller, deposits } = makeController(SAUCE_MAX_QUANTITY - SAUCE_RATE_PER_TICK * 2);
+    controller.start(0, { x: 0, y: 50 }); // starter uses 1 of the 2 remaining ticks
+    controller.move({ x: 96, y: 50 }, 10); // 8 trail ticks wanted, 1 left in the bottle
+    const total = deposits.reduce((sum, d) => sum + d.amount, 0);
+    expect(total).toBeCloseTo(SAUCE_RATE_PER_TICK * 2, 6);
+  });
+
+  it("a kind with no headroom (presence-only yogurt) lays nothing on a swipe either", () => {
+    const deposits: { amount: number }[] = [];
+    const controller = new SauceDispenseController({
+      onDeposit: (d) => deposits.push(d),
+      getTotalDispensed: () => 0,
+      getHeadroom: () => 0,
+    });
+    controller.start(0, { x: 0, y: 50 });
+    controller.move({ x: 96, y: 50 }, 10);
+    controller.step(100);
+    expect(deposits).toHaveLength(0);
+  });
+
+  it("stop() then start() begins a fresh trail", () => {
+    const { controller, deposits } = makeController();
+    controller.start(0, { x: 0, y: 50 });
+    controller.move({ x: 11, y: 50 }, 10); // just under one tick
+    controller.stop();
+    controller.start(100, { x: 0, y: 50 });
+    controller.move({ x: 11, y: 50 }, 110); // the old 11 units are not carried over
+    expect(deposits.length).toBe(2); // two starter dabs only
   });
 });

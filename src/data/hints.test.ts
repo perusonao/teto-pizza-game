@@ -7,7 +7,11 @@ import {
   LEGACY_DOUGH_HINT,
   RECIPE_HINTS,
   SAUCE_DONE_HINT,
+  SAUCE_THIN_HINT,
+  SAUCE_THIN_HINT_EXPLICIT,
 } from "./hints";
+import { buildIdealSauceFixture } from "./referencePizza";
+import { evaluatePizzaCompletion } from "../logic/completionGate";
 import { RECIPES, getRecipe } from "./recipes";
 import { createEmptyPizza, type PizzaState } from "../state/pizzaState";
 
@@ -160,5 +164,48 @@ describe("Issue #954 & PR #957: step-scoped order-card hints and CHEESE normal/e
     const bbq = getRecipe("bbq-chicken-pizza")!;
     const bbqPreBakeDone = pizzaWith(["bbq-sauce"], { mozzarella: 2, onion: 1, chicken: 3 });
     expect(buildHintLine(bbq, bbqPreBakeDone, "TOPPING", false).textJa).toBe(DEFAULT_READY_HINT);
+  });
+});
+
+/**
+ * Play-test fix (2026-12-11): one dab of sauce made the SAUCE hint say "ソースが塗れたよ" while the bake check then
+ * refused for too little sauce. The hint now asks the bake check's own sauce rule (completionGate.ts
+ * `isRequiredSauceTooThin`), so the two always agree.
+ */
+describe("SAUCE hint follows the bake check's sauce amount", () => {
+  const margherita = getRecipe("margherita")!;
+
+  function withDeposits(deposits: { x: number; y: number; amount: number }[]): PizzaState {
+    const pizza = pizzaWith(["tomato-sauce"]);
+    pizza.sauceDeposits = deposits.map((d) => ({ ...d }));
+    return pizza;
+  }
+
+  it("a single dab is called thin, never painted", () => {
+    const dab = withDeposits([{ x: 50, y: 50, amount: 0.02 }]);
+    expect(buildHintLine(margherita, dab, "SAUCE", false).textJa).toBe(SAUCE_THIN_HINT);
+    expect(buildHintLine(margherita, dab, "SAUCE", true).textJa).toBe(SAUCE_THIN_HINT_EXPLICIT);
+  });
+
+  it("sauce painted like the Reference gets the usual done hint", () => {
+    const painted = withDeposits(buildIdealSauceFixture());
+    expect(buildHintLine(margherita, painted, "SAUCE", false).textJa).toBe(SAUCE_DONE_HINT);
+  });
+
+  it("the thin hint shows exactly when the bake check would refuse for sauce", () => {
+    const cases = [
+      [{ x: 50, y: 50, amount: 0.02 }],
+      buildIdealSauceFixture().slice(0, 8),
+      buildIdealSauceFixture().filter((_, i) => i % 2 === 0),
+      buildIdealSauceFixture(),
+    ];
+    for (const deposits of cases) {
+      const pizza = withDeposits(deposits);
+      const thin = buildHintLine(margherita, pizza, "SAUCE", false).textJa === SAUCE_THIN_HINT;
+      const completion = evaluatePizzaCompletion(margherita, pizza);
+      const gateSaysThin =
+        completion.status === "FAILED" && completion.failures.some((f) => f.reason === "INSUFFICIENT_SAUCE");
+      expect(thin).toBe(gateSaysThin);
+    }
   });
 });
