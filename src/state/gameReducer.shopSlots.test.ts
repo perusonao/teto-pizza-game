@@ -56,7 +56,7 @@ function makeState(
     {},
     { ...EMPTY_SHOP_PROGRESS, reputation: TOP_REPUTATION },
     null,
-    applyStarterInitialGrant(DEFAULT_SHOP_GROWTH_SAVE).shopGrowth,
+    applyStarterInitialGrant(DEFAULT_SHOP_GROWTH_SAVE, 0).shopGrowth,
     undefined,
     options.shopScaleEnabled ?? true,
     null,
@@ -201,7 +201,7 @@ describe("選択の保存", () => {
     const storage = memoryStorage();
     const state = makeState();
     const chosen = chooseMenu(state, menuCandidatesOf(state).slice(0, 8));
-    persistProgress(progressionSnapshotOf(chosen), storage);
+    persistProgress(progressionSnapshotOf(chosen, null), storage);
     expect(loadSave(storage).shopSetup?.menu).toEqual(chosen.shopSetup?.menu);
     expect(buildStartup(storage, { shopScaleEnabled: true }).state.shopSetup?.menu).toEqual(chosen.shopSetup?.menu);
     // フラグ OFF の起動は読み込まない。
