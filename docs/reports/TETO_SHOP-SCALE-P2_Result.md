@@ -34,7 +34,7 @@
 
 | Video | Viewport | Duration | Size | Verification |
 |---|---|---:|---:|---|
-| `shop-scale-p2-hv-390x844.mp4`（H.264） | 390×844 | 26.5 s | 約 0.8 MB | PASS |
+| `shop-scale-p2-hv-390x844.mp4`（H.264） | 390×844 | 27.7 s | 約 0.6 MB | PASS |
 
 Download: セッション内直接提出（リポジトリには commit しない）
 
