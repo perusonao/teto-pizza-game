@@ -12,6 +12,7 @@ import {
   type OrderCardView,
 } from "../state/orderBoard";
 import type { StarterRefillWaitInfo } from "../state/starterPantry";
+import { STARTER_WAIT_PRESENTATION_VARIANT, starterWaitNoticeView } from "../logic/starterWaitPresentation";
 import { orderCustomerArtFor } from "./orderCustomerArt";
 import { UiIcon } from "../components/UiIcon";
 import { IconText } from "../components/IconText";
@@ -275,6 +276,7 @@ export function OrderBoardScreen({
   onOpenShop,
   onBack,
 }: OrderBoardScreenProps) {
+  const waitNotice = starterWaitNoticeView(starterRefillWait);
   const cards = (board?.orders ?? [])
     .map((o) => orderBoardCardView(o, inputs, recipeStageOf(o.recipeId)))
     .filter((c): c is OrderCardView => c !== null);
@@ -293,26 +295,29 @@ export function OrderBoardScreen({
       </header>
       <div className="order-board__body">
         <p className="order-board__lead">どの注文を受ける？ 材料がそろった注文から作れます</p>
-        {starterRefillWait && (
+        {waitNotice && (
           <section
-            className={`order-board__refill-wait${starterRefillWait.allOrdersBlocked ? " order-board__refill-wait--blocked" : ""}`}
+            className={`order-board__refill-wait${waitNotice.blocked ? " order-board__refill-wait--blocked" : ""}`}
             data-testid="starter-refill-wait"
+            data-wait-presentation={STARTER_WAIT_PRESENTATION_VARIANT}
             role="status"
           >
-            {starterRefillWait.allOrdersBlocked ? (
-              <>
-                <p className="order-board__refill-wait-title">
-                  <UiIcon name="clock" size="text" /> {starterRefillWait.countdownJa}でスターター食材が届きます
-                </p>
-                <p className="order-board__refill-wait-text">
-                  トマトソース・モッツァレラ・バジルが自動で補充されます。待つ間も、練習・メニュー開発・ランチラッシュは遊べます。
-                </p>
-              </>
-            ) : (
-              <p className="order-board__refill-wait-text">
-                <UiIcon name="clock" size="text" /> スターター食材は{starterRefillWait.countdownJa}で自動補充されます（市場で1パック30 Pitzでも購入できます）
+            {waitNotice.title && (
+              <p className="order-board__refill-wait-title">
+                <IconText text={waitNotice.title} />
               </p>
             )}
+            <p className="order-board__refill-wait-text">
+              <IconText text={waitNotice.text} />
+            </p>
+            <button
+              type="button"
+              className="order-board__refill-wait-market"
+              data-testid="starter-refill-wait-market"
+              onClick={() => onOpenShop(waitNotice.marketIngredientIds)}
+            >
+              <IconText text={waitNotice.marketLinkLabel} />
+            </button>
           </section>
         )}
         <div

@@ -88,6 +88,33 @@ describe("renderPizzaVisualPieces (the shared Reference boundary)", () => {
     expect(new Set(wrappers.map((w) => w.style.transform)).size).toBe(3);
   });
 
+  it("renders the spinach-artichoke-pizza reference with placed cream-cheese (24%) / spinach (27%) / artichoke (25%) and distinct rotations", () => {
+    const { container } = render(
+      <div>
+        {renderPizzaVisualPieces({
+          recipeId: "spinach-artichoke-pizza",
+          pieceGroups: [
+            { ingredientId: "cream-cheese", positions: [{ x: 73, y: 36 }] },
+            { ingredientId: "spinach", positions: [{ x: 58, y: 79 }, { x: 25, y: 36 }] },
+            { ingredientId: "artichoke", positions: [{ x: 38, y: 79 }, { x: 50, y: 52 }] },
+          ],
+          wrapperClassName: (id) => `reference-piece reference-piece--${id}`,
+        })}
+      </div>,
+    );
+    const widthOf = (id: string) => [...container.querySelectorAll<HTMLElement>(`.reference-piece--${id}`)].map((w) => w.style.width);
+    expect(widthOf("cream-cheese")).toEqual(["24%"]);
+    expect(widthOf("spinach")).toEqual(["27%", "27%"]);
+    expect(widthOf("artichoke")).toEqual(["25%", "25%"]);
+    expect(container.querySelectorAll('svg[data-cream-cheese-placed="true"]')).toHaveLength(1);
+    expect(container.querySelectorAll('svg[data-spinach-placed="true"]')).toHaveLength(2);
+    expect(container.querySelectorAll('svg[data-artichoke-placed="true"]')).toHaveLength(2);
+    for (const id of ["spinach", "artichoke"]) {
+      const transforms = [...container.querySelectorAll<HTMLElement>(`.reference-piece--${id}`)].map((w) => w.style.transform);
+      expect(new Set(transforms).size).toBe(2);
+    }
+  });
+
   it("is unchanged for an ingredient with no placed drawing (mozzarella, cucumber)", () => {
     const { container } = render(
       <div>

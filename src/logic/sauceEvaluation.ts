@@ -13,12 +13,14 @@
 import type { ReferenceSauce } from "../data/referencePizza";
 import type { SauceMetrics } from "./sauceField";
 
-export type SauceTier = "great" | "good" | "poor";
+/** "none": too little sauce on the pizza to judge this axis yet (see `SAUCE_TOO_LITTLE_TO_JUDGE_RATIO`). */
+export type SauceTier = "great" | "good" | "poor" | "none";
 
 export const SAUCE_TIER_SYMBOL: Record<SauceTier, string> = {
   great: "◎", // ◎
   good: "○", // ○
   poor: "×", // ×
+  none: "－", // full-width dash: "not judged yet"
 };
 
 export interface SaucePlayerEvaluation {
@@ -36,6 +38,15 @@ export interface SaucePlayerEvaluation {
  *  component can share these exact thresholds instead of re-tuning its own. */
 export const COVERAGE_GREAT_RATIO = 0.85;
 export const COVERAGE_POOR_RATIO = 0.55;
+
+/**
+ * The one "too little sauce" floor, as a fraction of the Reference: below it the bake check refuses the pizza
+ * (./completionGate.ts reads this constant), and -- play-test fix 2026-12-11 -- the 均一さ / ふち chips show "－"
+ * instead of a grade. An empty or one-dab pizza used to show 均一さ◎ ふち◎ (an empty field is trivially "even" and
+ * has nothing on the rim), which read as praise for sauce that was not there. 広さ keeps grading (it is × there).
+ * Display only: `computeSauceMetrics`, the live message and Scoring 2.0 are untouched.
+ */
+export const SAUCE_TOO_LITTLE_TO_JUDGE_RATIO = COVERAGE_POOR_RATIO / 2;
 
 /** evenness is already self-normalized 0-1 (see sauceField.ts's computeEvenness) -- these are
  *  absolute thresholds, not reference-relative. */
@@ -57,12 +68,21 @@ function coverageRatio(metrics: Pick<SauceMetrics, "coverage">, reference: Refer
   return metrics.coverage / reference.coverage;
 }
 
+function quantityRatio(metrics: Pick<SauceMetrics, "quantity">, reference: ReferenceSauce): number {
+  if (reference.quantity <= 0) return metrics.quantity > 0 ? 1 : 0;
+  return metrics.quantity / reference.quantity;
+}
+
 export function evaluateSauceForPlayer(
   metrics: SauceMetrics,
   reference: ReferenceSauce,
 ): SaucePlayerEvaluation {
+  const coverageTier = tierFor(coverageRatio(metrics, reference), COVERAGE_GREAT_RATIO, COVERAGE_POOR_RATIO);
+  if (quantityRatio(metrics, reference) < SAUCE_TOO_LITTLE_TO_JUDGE_RATIO) {
+    return { coverageTier, evennessTier: "none", edgeTier: "none" };
+  }
   return {
-    coverageTier: tierFor(coverageRatio(metrics, reference), COVERAGE_GREAT_RATIO, COVERAGE_POOR_RATIO),
+    coverageTier,
     evennessTier: tierFor(metrics.evenness, EVENNESS_GREAT, EVENNESS_POOR),
     // Lower edgeRatio is better, so the great/poor comparison direction flips relative to
     // tierFor's "higher is better" shape: feed it (1 - edgeRatio) against the complementary

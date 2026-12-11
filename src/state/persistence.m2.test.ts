@@ -186,6 +186,8 @@ describe("M2-1: diagnostics and reset", () => {
       regulars: { status: "absent", droppedEntries: 0 },
       shopGrowth: { status: "absent", droppedEntries: 0 },
       shopSetup: { status: "absent", droppedEntries: 0 },
+      // 上級注文 1.0 §10.3: the new item reads absent on every save without the key (no diagnostics line).
+      advancedOrders: { status: "absent", droppedEntries: 0 },
     });
     expect(describeM2ReadReports(getM2ReadReports())).toEqual([]);
   });

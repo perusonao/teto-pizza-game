@@ -613,6 +613,25 @@
   font-size: 13px;
 }
 
+/* Issue #944 Phase 3: the L1 line sits beside the hint CTA in at most two lines (design §3.5 height budget). */
+.result-panel.result-panel--s2 .result-near-miss:has(.result-near-miss__text--how-layer) {
+  flex-wrap: nowrap;
+}
+
+.result-panel.result-panel--s2 .result-near-miss__text--how-layer {
+  flex: 1 1 auto;
+  min-width: 0;
+  font-size: 12px;
+  line-height: 1.3;
+  text-align: left;
+  text-wrap: pretty;
+}
+
+.result-panel.result-panel--s2 .result-near-miss:has(.result-near-miss__text--how-layer) .result-near-miss__cta {
+  flex: 0 0 auto;
+  white-space: nowrap;
+}
+
 .result-panel.result-panel--s2 .original-pizza__advice,
 .result-panel.result-panel--s2 .original-pizza__trial-notice {
   max-width: none;

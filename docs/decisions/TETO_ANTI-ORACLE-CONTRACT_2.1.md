@@ -6,6 +6,8 @@ Path: `docs/decisions/TETO_ANTI-ORACLE-CONTRACT_2.1.md`
 根拠・比較・試算: [`docs/reports/TETO_DISCOVERY-3_RESULT-BASED-IDENTIFICATION_Fresh-Design-Audit.md`](../reports/TETO_DISCOVERY-3_RESULT-BASED-IDENTIFICATION_Fresh-Design-Audit.md)
 基準: main `6d9d1ced98113dc42d8bd1e0688536f362431f61`（#357 merge 後）。PR #359（旧方式 A の改善）は HEAD `ad48bd6` で **HOLD**（比較対象）。
 
+> **Contract 2.2 改訂（2026-12-10、Issue #944、Owner Decision F-1〜F-4・F-7・F-10）:** 研究対象 `T` に対する「材料一致のニアミス（作り方の層、L1）」**1 項目だけ**を例外として追加した。中身・条件・不変条件は §16。**ほかの禁止（§5・§14 の Near/Far・距離・類似度・欠落リスト・個数・候補数・negative の永続化など）と INV-D1〜D7・INV-4〜7' はすべて維持する。**
+
 > **TQ-1D 同期（2026-10-05、Owner Decision OD-TQ1D-1）:** Cooking Techniques 1.0 TQ-1D が初の no-sauce recipe（`aussie`）を Production に追加した。**Expansion Gate A（§13.1）は waiver せず、TQ-1D で正式に解消し CLOSED とした。** Production の population は 32 recipe / 34 ingredient で、そのうち no-sauce は `aussie` の 1 つ。解消の中身は §3（標準パネルの population）、§4 INV-D7、§13.1 に記録した。本書のそれ以外の決定は変更しない。以下の本文に残る「27 recipe / 30 ingredient」は各決定の**当時の audit 母集団**であり、現在の数値ではない（現在値は §15 冒頭の注を参照）。
 
 > **複数ソース同期（2026-10-17、Owner Decision / Square Dough F #538 の Research 設計、docs-only）:** 本書 §3「ソース」行、§13.1、§15 は「1 枚の pizza に載る sauce は 1 種類」を前提にしていたが、これは Sauce B1 / B2（種類ごとの ledger、`COMMIT_SAUCE_DISPENSE` が `sauceIds` に追加する。種類ごと 100%・合計 200% の上限）以降の実装と**一致しない**。Owner 判断により**文書を既存の複数ソース実装に合わせて改訂**した。**契約の不変条件（INV-D1〜D7、INV-4/5）は変更しない**: ソース行は元から「**使った sauce の全件**」を判定する構造（`researchResultRows` は sauce 数に上限も前提も置かない）で、複数ソースでも target 非依存・outcome 非依存のまま。改訂箇所は §3 ソース行、§13.1 の最終項、§15 の前提注記、および §10 項目 1 / 4 の注記。§15 の数値表そのものは当時の audit 値で、**再計算していない**（フォローアップ。下記 §13.1）。
@@ -244,3 +246,51 @@ correct count / distance / similarity / 欠落リスト / 残数 / 候補数 / N
 - recipe 個別（A / C-1 K=3）: margherita 2.0 / 2.0、funghi 4.0 / 2.0、capricciosa 12.5 / 4.4、pizza-portuguesa 13.3 / 4.5、puttanesca-pizza 21.6 / 6.8、pesto-pollo 22.5 / 5.4。
 - 旧版の「D1（合計 3 種）143」は sauce 複数投入を前提にした割り当てだったため**取り下げ**（再計算しない）。「C-3（1 開示 / attempt）108」「D2（sauce / cheese を判定しない）約 +100〜130」は概算で、sauce 制約の再計算はしていない参考値。
 - 53 / 172 の見積りは本節に含めない（§13.1）。
+
+## 16. Contract 2.2 改訂 — 材料一致のニアミス（作り方の層、L1）（2026-12-10、Issue #944）
+
+設計: [`TETO_ISSUE-944_TRIAL-FEEDBACK-EXPANSION_DESIGN_2026-12-10.md`](../design/TETO_ISSUE-944_TRIAL-FEEDBACK-EXPANSION_DESIGN_2026-12-10.md) §3.2・§6.1・§8。Owner が F-1〜F-10 をすべて推奨案で決定（2026-12-10）。
+
+### 16.1 例外として足す 1 項目
+
+研究対象 `T` がある試作（F-7）で、次の **すべて** を満たすとき、RESULT に固定文 1 行（L1）を出す。
+
+| | 条件 |
+|---|---|
+| N-1 | 研究対象 `T` がある |
+| N-2 | outcome が ORIGINAL／AMBIGUOUS／INCOMPLETE_MATCH（○× パネルと同じ許可集合。MATCHED・FAILED・targetless は出さない） |
+| N-3 | 使った材料の**種類の集合**（ソース込み）とソースの集合が `canonical(T)` と完全一致（個数は見ない、F-3） |
+| N-4 | 作り方の 4 軸（焼いた後・天板・生地の種類・炙り、F-2）のうち 1 つ以上が `T` と違う |
+| N-5 | 未判定トッピングが上限（K=3）を超えていない（F-4。○× パネルの over-cap と同じ判定） |
+
+文面は軸・材料名・個数・レシピ名を含まない固定文（例「材料はそろっているみたい。違いは"作り方"のほうにありそう。」）。
+2 回目以降の段階表示（L2：全レシピ共通の作り方の一覧＋ヒント導線、F-6）は `T` を読まない。L1 は試作ノートに固定文として記録し、session 内だけに置く（F-10、§7 の Notebook schema `{kind, textJa}` を変えない）。
+
+### 16.2 改訂する既存の記録
+
+| 記録 | 改訂 |
+|---|---|
+| §5「missing ingredient list / similarity / Near・Far」の禁止（設計 R-1〜R-3） | 維持。L1 は「材料の集合が一致した」ことだけを伝え、欠けている材料・距離・類似度を出さない。**材料が一致した 1 点だけ**の例外 |
+| INV-D3 Verdict parity（R-5） | 維持し、L1 にも広げる（N-INV-1）。L1 の有無と文面は 3 種の outcome で同一 |
+| FIN-E2 D-5・#346 S4「研究対象があるとき近さの行を出さない」（R-7） | L1 **だけ**を除外として許す。従来の近い／遠いの行は引き続き出さない |
+| §7 Trial Notebook | L1 の記録は既存の `{kind, textJa}` に固定文を足すだけ（≤ 200 字）。保存・save には入れない |
+
+### 16.3 受け入れる帰結
+
+L1 が出ると「材料は `T` と同じ・作り方のどこかが違う」ことが分かる。`T` が作り方の軸を持つ場合（2026-12-10 時点で採用 60 品のうち 4 品）は、
+基本の作り方で材料をそろえるだけで L1 に届く。`T` が基本の作り方でも、プレイヤー自身が天板・焼いた後・炙り・別の生地を使えば L1 が出る（判定はピザと `T` の差だけで決まる）。
+どの軸が違うかは言わない。これは #944 が伝えたいことそのものとして受け入れる（Owner 決定 F-1）。
+
+### 16.4 不変条件（N-INV、実装 Gate で固定する）
+
+| ID | 内容 |
+|---|---|
+| N-INV-1 | 同じピザ・同じ `T`・同じ既知の情報なら、ORIGINAL／AMBIGUOUS／INCOMPLETE_MATCH で L1 の出力が同一 |
+| N-INV-2 | ソースの量・焼き（窓の中）・配置・個数を変えても L1 の出力が同一 |
+| N-INV-3 | ほかのレシピの開放状況・在庫・候補の順・ヒントの購入を読まない |
+| N-INV-4 | 材料が 1 種でも過不足なら出ない。作り方の軸がすべて一致なら出ない |
+| N-INV-5 | 未判定トッピングが上限を超えたら出ない |
+| N-INV-6 | 文面・DOM・aria・data 属性に材料名・軸名・個数・レシピ名が出ない（4 品で同一の DOM） |
+| N-INV-7 | 研究の ○×・○ の保存・研究ポイントが L1 の有無で変わらない |
+
+純関数としての固定: `src/logic/discovery/howLayerNearMiss.test.ts`（N-INV-1〜5・6 のデータ側）。画面・状態側（N-INV-6・7）は配線（#944 Phase 3）で固定する。

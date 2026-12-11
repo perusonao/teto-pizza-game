@@ -120,8 +120,9 @@ export function menuDevConditionChips(board: ShopHintBoardView | null): MenuDevC
 
   if (board.method !== null) {
     const base = board.method.dough === "standard" ? SHOP_HINT_COPY.methodPlain : SHOP_HINT_COPY.methodSpecialDough;
-    const labelJa =
-      board.method.lateCount > 0 ? `調理法：${base}＋${SHOP_HINT_COPY.late}${board.method.lateCount}種` : `調理法：${base}`;
+    const late = board.method.lateCount > 0 ? `＋${SHOP_HINT_COPY.late}${board.method.lateCount}種` : "";
+    const sear = board.method.searCount > 0 ? `＋${SHOP_HINT_COPY.sear}${board.method.searCount}種` : "";
+    const labelJa = `調理法：${base}${late}${sear}`;
     chips.push({
       kind: "METHOD",
       icon: "\u{1F525}",
@@ -134,7 +135,7 @@ export function menuDevConditionChips(board: ShopHintBoardView | null): MenuDevC
     chips.push({
       kind: "INGREDIENT",
       ingredientId: slot.ingredientId,
-      labelJa: `${ingredientName(slot.ingredientId)}${slot.count !== null ? `×${slot.count}` : ""}${slot.late ? `（${SHOP_HINT_COPY.late}）` : ""}`,
+      labelJa: `${ingredientName(slot.ingredientId)}${slot.count !== null ? `×${slot.count}` : ""}${slot.late ? `（${SHOP_HINT_COPY.late}）` : ""}${slot.sear ? `（${SHOP_HINT_COPY.sear}）` : ""}`,
     });
   }
 
@@ -266,4 +267,14 @@ export function menuDevTargetView(state: GameState): MenuDevTargetView | null {
     requiresSelection: false,
     canChangeTarget: false,
   };
+}
+
+/**
+ * Issue #944 Phase 5 (Owner F-8, 2026-12-10, low priority): the ingredients the player has ALREADY uncovered as "placed after the
+ * bake" for this target -- a revealed slot and the bought METHOD hint, exactly the board's `slot.late` that the target card shows
+ * as 「（後乗せ）」. Read-only projection of disclosed hints: nothing new is revealed, an unrevealed slot never appears.
+ */
+export function knownLateIngredientIdsOf(board: ShopHintBoardView | null): string[] {
+  if (!board) return [];
+  return board.slots.filter((slot) => slot.ingredientId !== null && slot.late).map((slot) => slot.ingredientId as string);
 }

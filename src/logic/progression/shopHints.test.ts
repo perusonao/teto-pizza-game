@@ -231,6 +231,10 @@ describe("reach guarantee: buying every item reaches the whole answer", () => {
       const late = view.slots.filter((s) => s.late).map((s) => s.ingredientId!).sort();
       expect(late).toEqual([...new Set(target.identityDimensions.late.flatMap(([, ids]) => ids))].sort());
       expect(view.method!.lateCount).toBe(late.length);
+      // The sear (prep axis, #941 / #1132): METHOD names which ingredients must be seared, so buying everything reaches the full prep identity.
+      const sear = view.slots.filter((s) => s.sear).map((s) => s.ingredientId!).sort();
+      expect(sear).toEqual([...new Set(target.identityDimensions.prep.flatMap(([, ids]) => ids))].sort());
+      expect(view.method!.searCount).toBe(sear.length);
       // The counts (minCount).
       for (const slot of view.slots) {
         expect(slot.count).toBe(recipe.requiredIngredients.find((r) => r.ingredientId === slot.ingredientId)!.minCount);
@@ -246,8 +250,8 @@ describe("carried over from the Pitz hints (never charged twice)", () => {
     const answer = shopHintAnswer("margherita", catalog, hintKeyToppingIdOf)!;
     const view = shopHintBoardView(answer, state);
     expect(view.slots).toEqual([
-      { ingredientId: null, count: null, late: false, carriedOver: false },
-      { ingredientId: "basil", count: null, late: false, carriedOver: true },
+      { ingredientId: null, count: null, late: false, sear: false, carriedOver: false },
+      { ingredientId: "basil", count: null, late: false, sear: false, carriedOver: true },
     ]);
     expect(view.price).toBe(1);
     const after = buy(state, "margherita", "INGREDIENT");
@@ -300,5 +304,24 @@ describe("the free Margherita hint (R4 #16)", () => {
   it("not another recipe, and not once something is developed", () => {
     expect(shopHintBoardView(shopHintAnswer("marinara", catalog, hintKeyToppingIdOf)!, inputs({}, { discoveredCount: 0 })).free).toBe(false);
     expect(shopHintBoardView(shopHintAnswer("margherita", catalog, hintKeyToppingIdOf)!, inputs({}, { discoveredCount: 1 })).free).toBe(false);
+  });
+});
+
+describe("the sear (#941) is taught by METHOD (#1132)", () => {
+  it("salsiccia: METHOD tells the seared ingredient, and only after its slot is revealed; a recipe without a sear tells none", () => {
+    const answer = shopHintAnswer("salsiccia", catalog, hintKeyToppingIdOf)!;
+    expect(answer.searIngredientIds).toEqual(["sausage"]);
+    let state = inputs({ researchPointsEarned: 25 });
+    state = buy(state, "salsiccia", "METHOD");
+    let view = shopHintBoardView(answer, state);
+    expect(view.method).toMatchObject({ searCount: 1 });
+    expect(view.slots.some((s) => s.sear)).toBe(false); // the slot is still 「？」
+    while (!view.complete) {
+      state = buy(state, "salsiccia", view.forSale[0]);
+      view = shopHintBoardView(answer, state);
+    }
+    expect(view.slots.filter((s) => s.sear).map((s) => s.ingredientId)).toEqual(["sausage"]);
+    const plain = shopHintAnswer("margherita", catalog, hintKeyToppingIdOf)!;
+    expect(plain.searIngredientIds).toEqual([]);
   });
 });

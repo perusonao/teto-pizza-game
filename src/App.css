@@ -1563,6 +1563,28 @@
   -webkit-touch-callout: none;
 }
 
+/* Issue #944 Phase 5 (F-8): the FINISH tray's 「後乗せ」 mark on an ingredient the player already uncovered (bought hints) as placed
+   after the bake. A small corner tag, so the chip's size and its stock line are unchanged. Only the marked chip is positioned:
+   a positioned card paints over the earlier family filter row, and on the short screens the family chips' 44px target reaches
+   8px into the first card row, where the family chip must keep answering (cooking-tray-family-expanded, F1). */
+.ingredient-chip--known-late {
+  position: relative;
+}
+
+.ingredient-chip__known-late {
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  padding: 0 4px;
+  border-radius: 6px;
+  background: #fde7c4;
+  color: #8a4b12;
+  font-size: 9px;
+  font-weight: 700;
+  line-height: 14px;
+  pointer-events: none;
+}
+
 .ingredient-chip--selected {
   border-color: #e4572e;
   background: #fff1de;
@@ -1779,6 +1801,44 @@
      position/safe-area/PizzaStage clearance are already correct (Fresh Audit §6), this is
      purely a min-height increase from the shared .cta-button base's 48px. */
   min-height: 54px;
+}
+
+/* First-pizza bake assist (src/logic/bakeAssist.ts): on a save's first order only, while the needle is in the green window. */
+/* First-pizza bake assist: the button glows while the needle is in the good range. The pulse animates only the glow
+   (box-shadow), never transform/size, so the button's box holds still -- a moving box would also never count as
+   "stable" for a click that waits for it (e2e #1030 timed out on a scale pulse). */
+.cta-button--bake-now {
+  box-shadow:
+    0 0 0 3px #ffd54f,
+    0 0 18px 6px rgba(255, 193, 7, 0.75),
+    0 4px 12px rgba(179, 38, 10, 0.5);
+  animation: bake-now-pulse 0.6s ease-in-out infinite alternate;
+}
+
+.bake-oven__caption--now {
+  font-weight: 900;
+  color: #d84315;
+}
+
+@keyframes bake-now-pulse {
+  from {
+    box-shadow:
+      0 0 0 3px #ffd54f,
+      0 0 10px 3px rgba(255, 193, 7, 0.55),
+      0 4px 12px rgba(179, 38, 10, 0.5);
+  }
+  to {
+    box-shadow:
+      0 0 0 3px #ffd54f,
+      0 0 22px 9px rgba(255, 193, 7, 0.9),
+      0 4px 12px rgba(179, 38, 10, 0.5);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cta-button--bake-now {
+    animation: none;
+  }
 }
 
 /* Issue #33 D1: the DOUGH step's own CTA is the first `.cta-button` ever disabled (SAUCE/
@@ -5100,6 +5160,11 @@
   color: #c73b2e;
 }
 
+/* Play-test fix (2026-12-11): too little sauce to judge 均一さ / ふち yet -- neutral, not a grade. */
+.sauce-metrics-panel__tier--none {
+  color: #8a7f74;
+}
+
 /* One short line, replaced wholesale each render -- see SauceMetricsPanel.tsx's own doc
    comment for why this is never more than one message at a time. */
 .sauce-metrics-panel__live-message {
@@ -5435,14 +5500,19 @@
   --pizza-cap-roomy: min(92vw, 380px);
 }
 
+/* Play-test fix (2026-12-11, "the dough's edge is cut off flat"): the vw caps measure the WINDOW, but the game lives in
+   `.app-frame` (at most 390px wide, overflow hidden). On any window wider than ~412px (a PC, a tablet, a wide play-test
+   window) the roomy cap reached 380px, wider than the frame, and the frame cut the dough's left and right sides off flat.
+   `100cqw` bounds the dough by the stage's own content width as well, so it always fits the column it sits in. On a phone
+   the column is the window, so nothing moves (390x844: 358px, was 358.8px). */
 .game-screen--cooking > .pizza-stage--compact .pizza-dough {
-  width: min(var(--pizza-cap-compact), 100cqh);
-  height: min(var(--pizza-cap-compact), 100cqh);
+  width: min(var(--pizza-cap-compact), 100cqw, 100cqh);
+  height: min(var(--pizza-cap-compact), 100cqw, 100cqh);
 }
 
 .game-screen--cooking > .pizza-stage--roomy .pizza-dough {
-  width: min(var(--pizza-cap-roomy), 100cqh);
-  height: min(var(--pizza-cap-roomy), 100cqh);
+  width: min(var(--pizza-cap-roomy), 100cqw, 100cqh);
+  height: min(var(--pizza-cap-roomy), 100cqw, 100cqh);
 }
 
 /* The probe: out of flow, empty, invisible, never hit; only its resolved width (= the cap) is read. */
@@ -5456,11 +5526,11 @@
 }
 
 .game-screen--cooking > .pizza-stage--compact::before {
-  width: var(--pizza-cap-compact);
+  width: min(var(--pizza-cap-compact), 100cqw);
 }
 
 .game-screen--cooking > .pizza-stage--roomy::before {
-  width: var(--pizza-cap-roomy);
+  width: min(var(--pizza-cap-roomy), 100cqw);
 }
 
 .game-screen--cooking .prepare-bake-bar {
@@ -12230,6 +12300,338 @@ p.hint-sheet__step {
 
 .shop-promotion__ok.cta-button {
   width: 100%;
+}
+
+/* ---------- P2 (R-1 案A 仮置き): 注文ボードの補充待ちから市場への導線 ---------- */
+.order-board__refill-wait-market {
+  align-self: flex-start;
+  margin-top: 4px;
+  min-height: 44px;
+  padding: 8px 16px;
+  border: none;
+  border-radius: 999px;
+  background: #f2b705;
+  color: #4a2e0a;
+  font-size: 13px;
+  font-weight: 800;
+}
+
+/* ---------- P2: 市場｜食材庫（SHOP_SCALE ON のときだけ描画される） ---------- */
+.shop-scale-tabs {
+  display: flex;
+  gap: 6px;
+  padding: 4px;
+  border-radius: 999px;
+  background: #f1e4c4;
+}
+
+.shop-scale-tabs__tab {
+  flex: 1 1 0;
+  min-height: 44px;
+  border: none;
+  border-radius: 999px;
+  background: transparent;
+  color: #6b4226;
+  font-size: 14px;
+  font-weight: 800;
+}
+
+.shop-scale-tabs__tab--active {
+  background: #f2b705;
+  color: #4a2e0a;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.18);
+}
+
+.market-pane {
+  /* 下部のカートバー（sticky）の分だけ最後の行が隠れないようにする */
+  padding-bottom: 8px;
+}
+
+.market-row--in-cart {
+  box-shadow: 0 0 0 2px #4c9a2a, 0 1px 3px rgba(0, 0, 0, 0.12);
+}
+
+.market-row__refill {
+  margin: 0;
+  font-size: 12px;
+  font-weight: 700;
+  color: #6b4226;
+}
+
+.market-row__bought {
+  margin: 0;
+  font-size: 12px;
+  font-weight: 800;
+  color: #4c9a2a;
+}
+
+.market-row__badge-starter {
+  background: #d8ecc7;
+}
+
+.market-stepper {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.market-stepper__btn {
+  width: 44px;
+  height: 44px;
+  border: none;
+  border-radius: 999px;
+  background: #f2b705;
+  color: #4a2e0a;
+  font-size: 20px;
+  font-weight: 800;
+  line-height: 1;
+}
+
+.market-stepper__btn:disabled {
+  background: #e0d0ac;
+  color: #a1662f;
+  opacity: 0.7;
+}
+
+.market-stepper__qty {
+  min-width: 24px;
+  text-align: center;
+  font-size: 15px;
+  font-weight: 800;
+  color: #4a2e0a;
+}
+
+.market-cart-bar {
+  position: sticky;
+  /* the scroll body has 16px bottom padding; stick past it so no list rows peek out below the bar */
+  bottom: -16px;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin: 0 -16px -16px;
+  padding: 10px 16px 26px;
+  background: #fff8ea;
+  border-top: 2px solid #f2b705;
+  box-shadow: 0 -6px 10px -6px rgba(74, 46, 10, 0.3);
+}
+
+.market-cart-bar__sum {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+  font-size: 12px;
+  font-weight: 700;
+  color: #4a2e0a;
+}
+
+.market-cart-bar__count {
+  font-size: 13px;
+  font-weight: 800;
+}
+
+.market-cart-bar__short {
+  color: #b4432f;
+}
+
+.market-cart-bar__actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.market-cart-bar__clear {
+  min-height: 44px;
+  padding: 0 10px;
+  border: none;
+  background: transparent;
+  color: #8a6a45;
+  font-size: 12px;
+  font-weight: 700;
+  text-decoration: underline;
+}
+
+.market-cart-bar__buy {
+  min-height: 44px;
+  min-width: 84px;
+  padding: 0 18px;
+  border: none;
+  border-radius: 999px;
+  background: #4c9a2a;
+  color: #fff;
+  font-size: 15px;
+  font-weight: 800;
+}
+
+.market-cart-bar__buy:disabled {
+  background: #e0d0ac;
+  color: #a1662f;
+}
+
+.pantry-pane {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.pantry-pane__summary {
+  margin: 0;
+  font-size: 12px;
+  font-weight: 700;
+  color: #6b4226;
+}
+
+.pantry-pane__sort {
+  display: flex;
+  gap: 6px;
+}
+
+.pantry-pane__sort-btn {
+  min-height: 44px;
+  padding: 0 14px;
+  border: 1.5px solid #e0d0ac;
+  border-radius: 999px;
+  background: #fff;
+  color: #6b4226;
+  font-size: 12px;
+  font-weight: 800;
+}
+
+.pantry-pane__sort-btn--active {
+  background: #f2b705;
+  border-color: #f2b705;
+  color: #4a2e0a;
+}
+
+.pantry-card {
+  border: none;
+  font: inherit;
+  cursor: pointer;
+  min-height: 44px;
+}
+
+.pantry-card--zero {
+  opacity: 0.55;
+  filter: grayscale(1);
+}
+
+.pantry-card--low {
+  box-shadow: 0 0 0 2px #f2b705, 0 1px 3px rgba(0, 0, 0, 0.12);
+}
+
+.pantry-card__pizzas {
+  font-size: 10px;
+  font-weight: 700;
+  color: #8a6a45;
+}
+
+.pantry-card__hint {
+  font-size: 10px;
+  font-weight: 800;
+  color: #b4432f;
+}
+
+.pantry-menu__backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  background: rgba(40, 24, 8, 0.45);
+}
+
+.pantry-menu {
+  width: 100%;
+  max-width: 480px;
+  max-height: 80%;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 16px 16px 20px;
+  border-radius: 18px 18px 0 0;
+  background: #fff8ea;
+  color: #4a2e0a;
+}
+
+.pantry-menu__head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.pantry-menu__name {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 800;
+}
+
+.pantry-menu__stock {
+  margin: 0;
+  font-size: 12px;
+  font-weight: 700;
+  color: #6b4226;
+}
+
+.pantry-menu__actions,
+.pantry-menu__recipes {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.pantry-menu__btn {
+  min-height: 44px;
+  border: 1.5px solid #e0d0ac;
+  border-radius: 12px;
+  background: #fff;
+  color: #4a2e0a;
+  font-size: 14px;
+  font-weight: 800;
+}
+
+.pantry-menu__btn--primary {
+  background: #f2b705;
+  border-color: #f2b705;
+}
+
+.pantry-menu__list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.pantry-menu__recipe {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: #fff;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.pantry-menu__recipe-left {
+  color: #4c9a2a;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.pantry-menu__recipe-left--zero {
+  color: #b4432f;
+}
+
+.pantry-menu__empty {
+  margin: 0;
+  font-size: 13px;
+  color: #8a6a45;
 }
 
 /* Issue #1134 (pilot): dedicated SVG UI icons (src/components/UiIcon.tsx) replace emoji glyphs on HOME.

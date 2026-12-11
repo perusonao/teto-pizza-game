@@ -262,10 +262,12 @@ describe("App.css: the family row height and the pizza cap have one authority ea
     const css = cssSource();
     expect(css).toMatch(/--pizza-cap-compact:\s*min\(76vw, 290px\);/);
     expect(css).toMatch(/--pizza-cap-roomy:\s*min\(92vw, 380px\);/);
-    expect(css).toMatch(/\.pizza-stage--compact \.pizza-dough \{\s*width: min\(var\(--pizza-cap-compact\), 100cqh\);/);
-    expect(css).toMatch(/\.pizza-stage--roomy \.pizza-dough \{\s*width: min\(var\(--pizza-cap-roomy\), 100cqh\);/);
-    expect(css).toMatch(/\.pizza-stage--compact::before \{\s*width: var\(--pizza-cap-compact\);/);
-    expect(css).toMatch(/\.pizza-stage--roomy::before \{\s*width: var\(--pizza-cap-roomy\);/);
+    // Play-test fix (2026-12-11): the dough and the probe are also bounded by the stage's own width (100cqw), so a window wider
+    // than the 390px frame can no longer make the dough wider than the frame (which cut its sides off flat).
+    expect(css).toMatch(/\.pizza-stage--compact \.pizza-dough \{\s*width: min\(var\(--pizza-cap-compact\), 100cqw, 100cqh\);/);
+    expect(css).toMatch(/\.pizza-stage--roomy \.pizza-dough \{\s*width: min\(var\(--pizza-cap-roomy\), 100cqw, 100cqh\);/);
+    expect(css).toMatch(/\.pizza-stage--compact::before \{\s*width: min\(var\(--pizza-cap-compact\), 100cqw\);/);
+    expect(css).toMatch(/\.pizza-stage--roomy::before \{\s*width: min\(var\(--pizza-cap-roomy\), 100cqw\);/);
     // the numbers 76vw / 290px / 92vw / 380px appear in no `.game-screen--cooking` dough rule any more
     expect(css).not.toMatch(/min\(76vw, 290px, 100cqh\)|min\(92vw, 380px, 100cqh\)/);
   });

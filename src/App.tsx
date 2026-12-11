@@ -601,6 +601,8 @@ function App() {
     state.shopGrowth,
     // Issue #1080 P2: the weekly-reward markers (saved with the Pitz they paid).
     state.weeklyRewards,
+    // 常連 1.0 PR-2: the regulars (satisfaction, clocks, requests) -- changed by DECLINE_BOARD_ORDER without any other saved field.
+    state.regulars,
     // 注文ボード: saved so a reload restores the same board (no manual reroll).
     state.orderBoard,
     state.unservedConsumption,
@@ -1112,6 +1114,11 @@ function App() {
   // see gameReducer.ts's RESTOCK_INGREDIENT case for why the two transactions stay distinct.
   function handleRestockIngredient(ingredientId: string) {
     dispatch({ type: "RESTOCK_INGREDIENT", ingredientId });
+  }
+
+  /** P2 (§4.7): the market cart is confirmed in ONE transaction (`PURCHASE_CART`). */
+  function handlePurchaseCart(lines: readonly { ingredientId: string; packs: number }[]) {
+    dispatch({ type: "PURCHASE_CART", lines });
   }
 
   function handleSelectIngredient(ingredient: Ingredient) {
@@ -2044,6 +2051,15 @@ function App() {
           backAction={shopBackLabel ? { label: shopBackLabel, onBack: closeShop } : null}
           tabBar={renderTabBar("SHOP")}
           ariaHidden={globalOverlay !== null}
+          scale={
+            state.shopScaleEnabled
+              ? {
+                  starterStock: starterStockMapOf(state.shopGrowth),
+                  nowMs: starterClockNow,
+                  onPurchaseCart: handlePurchaseCart,
+                }
+              : undefined
+          }
         />
       )}
 

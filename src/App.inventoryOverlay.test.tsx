@@ -173,6 +173,7 @@ describe("Inventory Screen (read-only stock view)", () => {
     cleanup();
 
     // P1 ON (?shopScale=on): fresh initial grant shows 1 pack each (10 / 30 / 20), never ∞.
+    // P2 (F-2): with the flag ON the stock view is the 食材庫 tab inside the market (the separate 持っている材料 modal is not offered).
     const prevUrl = window.location.href;
     window.localStorage.clear();
     const { resetShopScalePreviewForTest } = await import("./preview/shopScalePreview");
@@ -180,12 +181,16 @@ describe("Inventory Screen (read-only stock view)", () => {
     resetShopScalePreviewForTest();
     try {
       render(<App />);
-      await openInventoryFromHome(user);
-      const onOverlay = document.querySelector<HTMLElement>(".dex-overlay")!;
-      expect(within(within(onOverlay).getByText("トマトソース").closest(".inventory-card") as HTMLElement).getByText("×10")).toBeInTheDocument();
-      expect(within(within(onOverlay).getByText("モッツァレラ").closest(".inventory-card") as HTMLElement).getByText("×30")).toBeInTheDocument();
-      expect(within(within(onOverlay).getByText("バジル").closest(".inventory-card") as HTMLElement).getByText("×20")).toBeInTheDocument();
-      expect(within(onOverlay).queryByText("∞")).not.toBeInTheDocument();
+      await openShopFromHome(user);
+      expect(screen.queryByRole("button", { name: /持っている材料/ })).not.toBeInTheDocument();
+      await user.click(screen.getByTestId("shop-pane-tab-pantry"));
+      const grid = screen.getByTestId("pantry-grid");
+      const countOf = (name: string) =>
+        within(within(grid).getByText(name).closest(".pantry-card") as HTMLElement).getByTestId("pantry-count").textContent;
+      expect(countOf("トマトソース")).toBe("10回分");
+      expect(countOf("モッツァレラ")).toBe("30個");
+      expect(countOf("バジル")).toBe("20個");
+      expect(within(grid).queryByText("∞")).not.toBeInTheDocument();
     } finally {
       window.history.replaceState(null, "", prevUrl);
       resetShopScalePreviewForTest();

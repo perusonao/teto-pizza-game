@@ -145,7 +145,7 @@ describe("RESULT panel from lastResearchRows (flag ON under vitest)", () => {
   it("4+ unknown toppings: the K=3 explanation and no topping chip; sauce / cheese chips stay", () => {
     renderAt(result(target(), mk("pesto", "mozzarella", "fresh-tomato", "egg", "onion", "bacon")));
     expect(chipTexts()).toEqual([`${nm("pesto")}○`, `${nm("mozzarella")}○`]);
-    expect(screen.getByText("トッピングは一度に3種類まで調べられるよ")).toBeInTheDocument();
+    expect(screen.getByText("まだ調べていないトッピングは、一度に3種類までなら ○× がわかるよ。")).toBeInTheDocument();
   });
   it("nothing to disclose: no panel", () => {
     renderAt(result(target(), mk(null, "chicken")));

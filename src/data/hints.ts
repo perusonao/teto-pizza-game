@@ -1,5 +1,6 @@
 import { getIngredient } from "./ingredients";
 import type { Recipe } from "./recipes";
+import { isRequiredSauceTooThin } from "../logic/completionGate";
 import { countUsedIngredient } from "../logic/scoring";
 import { isSqueezeIngredientId } from "../logic/squeeze";
 import type { PizzaState } from "../state/pizzaState";
@@ -60,6 +61,10 @@ export const LEGACY_DOUGH_HINT_EXPLICIT =
 export const SAUCE_FALLBACK_HINT = "まずはソースを塗ってみて！ピザを指でなぞると塗れるよ。";
 export const SAUCE_FALLBACK_HINT_EXPLICIT = "ピザを指でなぞると、ソースが塗れるよ。ふちの近くまで広げてみて！";
 export const SAUCE_DONE_HINT = "ソースが塗れたよ！準備ができたら「次へ」を押そう。";
+/** Play-test fix (2026-12-11): the required sauce is on the pizza but still below the amount the bake check asks for
+ *  (../logic/completionGate.ts `isRequiredSauceTooThin`), so the hint never says "塗れたよ" while baking would refuse. */
+export const SAUCE_THIN_HINT = "ソースがまだ少ないよ。もっと広く塗ってみよう！";
+export const SAUCE_THIN_HINT_EXPLICIT = "ソースがまだ少ないよ。指をはなさずに、ふちの近くまでくるくる広げてみて！";
 export const CHEESE_DONE_HINT = "チーズがのったよ！準備ができたら「次へ」を押そう。";
 export const STEP_NEXT_FALLBACK_HINT = "準備ができたら「次へ」を押そう。";
 export const DEFAULT_READY_HINT = "いい感じ！「焼く！」を押してみよう。";
@@ -238,6 +243,8 @@ export function buildHintLine(
         const base = hints?.missing[missingSauce.ingredientId] ?? `${name}も塗ってみよう！`;
         text = isExplicitHint ? (hints?.missingHint?.[missingSauce.ingredientId] ?? base) : base;
       }
+    } else if (sauceReqs.length > 0 && isRequiredSauceTooThin(recipe, pizza)) {
+      text = isExplicitHint ? SAUCE_THIN_HINT_EXPLICIT : SAUCE_THIN_HINT;
     } else if (cheeseReqs.length > 0 || toppingReqs.length > 0) {
       text = sauceReqs.length > 0 ? SAUCE_DONE_HINT : STEP_NEXT_FALLBACK_HINT;
     } else {

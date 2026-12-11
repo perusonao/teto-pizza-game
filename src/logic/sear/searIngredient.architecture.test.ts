@@ -21,6 +21,8 @@ const ALLOWED = new Set([
   "logic/completionGate.ts",
   "logic/discovery/signature.ts",
   "logic/discovery/freeCook.ts",
+  // Issue #944 Phase 2/3: the L1 judgment builds the same identity signature as the matcher (the prep axis); display-only, never scored or saved.
+  "logic/discovery/howLayerNearMiss.ts",
   "components/PizzaStage.tsx",
   "components/SearLayer.tsx",
   "screens/GameScreen.tsx",

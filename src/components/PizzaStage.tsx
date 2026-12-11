@@ -95,11 +95,15 @@ import { GARLIC_GLYPH_DIAMETER_RATIO, garlicPlacementRotation } from "./placedVi
 import { GORGONZOLA_GLYPH_DIAMETER_RATIO, gorgonzolaPlacementRotation } from "./placedVisuals/gorgonzolaChunksData";
 import { FONTINA_GLYPH_DIAMETER_RATIO, fontinaPlacementRotation } from "./placedVisuals/fontinaMeltsData";
 import { FRESH_TOMATO_GLYPH_DIAMETER_RATIO, freshTomatoPlacementRotation } from "./placedVisuals/freshTomatoSlicesData";
+import { CREAM_CHEESE_GLYPH_DIAMETER_RATIO, creamCheesePlacementRotation } from "./placedVisuals/creamCheeseDollopsData";
+import { SPINACH_GLYPH_DIAMETER_RATIO, spinachPlacementRotation } from "./placedVisuals/spinachLeavesData";
+import { ARTICHOKE_GLYPH_DIAMETER_RATIO, artichokePlacementRotation } from "./placedVisuals/artichokeQuartersData";
 import { HAM_GLYPH_DIAMETER_RATIO } from "./placedVisuals/hamSlicesData";
 import { MUSHROOM_GLYPH_DIAMETER_RATIO } from "./placedVisuals/mushroomSlicesData";
 import { OREGANO_GLYPH_DIAMETER_RATIO } from "./placedVisuals/oreganoScatterData";
 import { PEPPERONI_GLYPH_DIAMETER_RATIO } from "./placedVisuals/pepperoniSlicesData";
 import { ROSEMARY_GLYPH_DIAMETER_RATIO, rosemaryPlacementRotation } from "./placedVisuals/rosemaryScatterData";
+import { BAKED_BEANS_GLYPH_DIAMETER_RATIO, BAKED_BEANS_ROTATION_RANGE_DEGREES } from "./placedVisuals/bakedBeansData";
 import { pizzaIngredientListItems } from "./pizzaIngredientList";
 import { UiIcon } from "./UiIcon";
 
@@ -125,6 +129,10 @@ const DOUGH_SCALED_GLYPHS: ReadonlyMap<string, number> = new Map([
   ["black-olive", BLACK_OLIVE_GLYPH_DIAMETER_RATIO],
   ["gorgonzola", GORGONZOLA_GLYPH_DIAMETER_RATIO],
   ["fontina", FONTINA_GLYPH_DIAMETER_RATIO],
+  ["cream-cheese", CREAM_CHEESE_GLYPH_DIAMETER_RATIO],
+  ["spinach", SPINACH_GLYPH_DIAMETER_RATIO],
+  ["artichoke", ARTICHOKE_GLYPH_DIAMETER_RATIO],
+  ["baked-beans", BAKED_BEANS_GLYPH_DIAMETER_RATIO],
   ["eggplant", 0.2 * (64 / 42.4)], // The larger slice (with outline) spans 42.4 viewBox units.
 ]);
 
@@ -886,11 +894,12 @@ export function PizzaStage({
     }
 
     if (session && session.pointerId === pointerId) {
-      // Reference dispense mode: quantity is produced only by the timer loop started in
-      // startDispenseSession() above (see SauceDispenseController). A move only records the
-      // finger's timestamped path for tick interpolation and updates the trail -- it never
-      // deposits by itself, or a fast drag firing many pointermove events would dispense
-      // more sauce than a slow one over the same hold.
+      // Reference dispense mode: quantity comes from the timer loop started in
+      // startDispenseSession() above, or -- for a swipe faster than that clock -- from the
+      // length of the finger's own path (SauceDispenseController: max(time ticks, trail
+      // ticks), never their sum). A move records the finger's timestamped path; it only ever
+      // deposits by distance travelled, never per event, so a drag firing many pointermove
+      // events dispenses exactly as much as the same drag reported in a few.
       //
       // Timestamp-preservation follow-up: `rawEventTimestamp` is *this specific sample's*
       // own event.timeStamp (the main event's, or one coalesced sample's -- see
@@ -1601,8 +1610,20 @@ export function PizzaStage({
               ...(ingredient.id === "rosemary" ? {
                 "--rosemary-rotation": `${rosemaryPlacementRotation(t.x, t.y)}deg`,
               } : {}),
+              ...(ingredient.id === "baked-beans" ? {
+                "--baked-beans-rotation": `${stablePieceRotation(t.ingredientId, t.x, t.y, BAKED_BEANS_ROTATION_RANGE_DEGREES)}deg`,
+              } : {}),
               ...(ingredient.id === "fresh-tomato" ? {
                 "--fresh-tomato-rotation": `${freshTomatoPlacementRotation(t.x, t.y)}deg`,
+              } : {}),
+              ...(ingredient.id === "cream-cheese" ? {
+                "--cream-cheese-rotation": `${creamCheesePlacementRotation(t.x, t.y)}deg`,
+              } : {}),
+              ...(ingredient.id === "spinach" ? {
+                "--spinach-rotation": `${spinachPlacementRotation(t.x, t.y)}deg`,
+              } : {}),
+              ...(ingredient.id === "artichoke" ? {
+                "--artichoke-rotation": `${artichokePlacementRotation(t.x, t.y)}deg`,
               } : {}),
               "--piece-rank-scale": rankScale,
               ...(phaseScale === 1 ? {} : { "--piece-phase-scale": phaseScale }),
@@ -1638,7 +1659,11 @@ export function PizzaStage({
                     ingredient.id === "tuna" ||
                     ingredient.id === "rosemary" ||
                     ingredient.id === "gorgonzola" ||
-                    ingredient.id === "fontina"
+                    ingredient.id === "fontina" ||
+                    ingredient.id === "cream-cheese" ||
+                    ingredient.id === "spinach" ||
+                    ingredient.id === "artichoke" ||
+                    ingredient.id === "baked-beans"
                       ? bakeHeat
                       : undefined
                   }
