@@ -13,6 +13,11 @@ function dump(name: string, buf: Buffer) {
 async function select(page: Page, label: string) {
   const chip = page.locator(".ingredient-chip").filter({ hasText: label }).first();
   for (let i = 0; i < 20 && !(await chip.isVisible()); i += 1) {
+    const prevPage = page.getByRole("button", { name: "前のページ" });
+    if (!(await prevPage.isEnabled().catch(() => false))) break;
+    await prevPage.click();
+  }
+  for (let i = 0; i < 20 && !(await chip.isVisible()); i += 1) {
     const nextPage = page.getByRole("button", { name: "次のページ" });
     if (!(await nextPage.isEnabled().catch(() => false))) break;
     await nextPage.click();
