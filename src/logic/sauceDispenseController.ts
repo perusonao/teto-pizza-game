@@ -15,12 +15,26 @@
  * further-apart points, even though *total* quantity (already frame-rate-independent) is
  * identical. Each due tick is instead placed by linearly interpolating the finger's recorded
  * path at that tick's own exact timestamp.
+ *
+ * Play-test fix (2026-12-11, "a quick swipe puts almost no sauce down"): time alone used to be the
+ * only source of ticks, so a swipe across the whole pizza that took 150ms laid three dots while a
+ * 2-second still hold laid forty. A session now deposits `max(time ticks, trail ticks)` regular
+ * ticks, where a trail tick is earned for every `SAUCE_TRAIL_UNITS_PER_TICK` of path the finger
+ * actually travelled (./sauceQuantity.ts). The two never add up: whichever source is ahead lays
+ * the next tick and the other one's matching tick is skipped, so
+ *   - a still hold or a slow, careful coat (time ahead) deposits exactly what it always did;
+ *   - a fast swipe (trail ahead) lays a tick every ~12 units along its own path, placed at the
+ *     exact point on the path where that length was reached -- never at "wherever the finger is
+ *     now", and never depending on how many pointer events the browser delivered for that path;
+ *   - every tick still goes through the same per-kind/total headroom check, so the bottle cap and
+ *     the yogurt "presence only" rule are untouched.
  */
 import {
   clampQuantity,
   computeDueTicks,
   SAUCE_RATE_PER_TICK,
   SAUCE_TICK_MS,
+  SAUCE_TRAIL_UNITS_PER_TICK,
   tickDepositAmount,
   type DueTicksResult,
 } from "./sauceQuantity";
@@ -71,6 +85,12 @@ export class SauceDispenseController {
   private path: TimedPoint[] = [];
   private nextDueAt = 0;
   private active = false;
+  /** Regular (non-starter) ticks that time has made due this session. */
+  private timeTicks = 0;
+  /** Total length of the finger's recorded path this session, in dough-percent units. */
+  private trailLength = 0;
+  /** Regular ticks actually laid this session (from either source). */
+  private emitted = 0;
   private readonly options: SauceDispenseControllerOptions;
 
   constructor(options: SauceDispenseControllerOptions) {
@@ -91,21 +111,50 @@ export class SauceDispenseController {
     this.active = true;
     this.path = [{ t: now, x: pos.x, y: pos.y }];
     this.nextDueAt = now + SAUCE_TICK_MS; // the first *regular* tick, one full period out.
+    this.timeTicks = 0;
+    this.trailLength = 0;
+    this.emitted = 0;
 
     const amount = this.tickAmount(this.options.getTotalDispensed());
     if (amount > 0) this.options.onDeposit({ x: pos.x, y: pos.y, amount });
   }
 
   /**
-   * Records where the finger is *now*, timestamped. Deliberately never deposits by itself --
-   * quantity is produced only by time-based ticks in `step()`, so a drag firing many move
-   * events produces exactly as much sauce as a still hold of the same duration; the
-   * timestamped path exists solely so `step()` can place each due tick where the finger
-   * actually was at that instant (see class doc comment).
+   * Records where the finger is *now*, timestamped, so `step()` can place each due time tick
+   * where the finger actually was at that instant (see class doc comment). It also extends the
+   * trail: when the path's total length passes the next `SAUCE_TRAIL_UNITS_PER_TICK` mark and
+   * time has not already laid that tick, the tick is laid here, at the exact point on this
+   * segment where the mark was crossed. What counts is the distance travelled, never the number
+   * of move events -- a drag reported as 300 tiny samples lays exactly as many trail ticks as the
+   * same drag reported as 3 long ones.
    */
   move(pos: SauceDispensePoint, now: number): void {
     if (!this.active) return;
+    const prev = this.path[this.path.length - 1];
     this.path.push({ t: now, x: pos.x, y: pos.y });
+    if (!prev) return;
+
+    const dx = pos.x - prev.x;
+    const dy = pos.y - prev.y;
+    const segment = Math.hypot(dx, dy);
+    if (!(segment > 0)) return;
+    const startLength = this.trailLength;
+    this.trailLength += segment;
+
+    const trailTicks = Math.floor(this.trailLength / SAUCE_TRAIL_UNITS_PER_TICK);
+    if (trailTicks <= this.emitted) return;
+
+    let runningTotal = this.options.getTotalDispensed();
+    while (this.emitted < trailTicks) {
+      const amount = this.tickAmount(runningTotal);
+      if (amount <= 0) break; // capped -- stays capped for the rest of this session's ticks.
+      // `emitted` is always >= floor(startLength / unit), so the next mark lies inside this segment.
+      const mark = (this.emitted + 1) * SAUCE_TRAIL_UNITS_PER_TICK;
+      const ratio = Math.min(1, Math.max(0, (mark - startLength) / segment));
+      this.options.onDeposit({ x: prev.x + dx * ratio, y: prev.y + dy * ratio, amount });
+      runningTotal = clampQuantity(runningTotal + amount);
+      this.emitted += 1;
+    }
   }
 
   /**
@@ -125,11 +174,15 @@ export class SauceDispenseController {
 
     let runningTotal = this.options.getTotalDispensed();
     for (const dueAt of dueAts) {
+      this.timeTicks += 1;
+      // The trail already laid this tick (a fast swipe is ahead of the clock): skip, never double up.
+      if (this.timeTicks <= this.emitted) continue;
       const amount = this.tickAmount(runningTotal);
       if (amount <= 0) break; // total is monotonic -- once capped, stays capped this batch.
       const pos = this.interpolate(dueAt);
       this.options.onDeposit({ x: pos.x, y: pos.y, amount });
       runningTotal = clampQuantity(runningTotal + amount);
+      this.emitted += 1;
     }
 
     this.trimPath();
@@ -146,6 +199,9 @@ export class SauceDispenseController {
   stop(): void {
     this.active = false;
     this.path = [];
+    this.timeTicks = 0;
+    this.trailLength = 0;
+    this.emitted = 0;
   }
 
   /** Linear interpolation of the recorded path at time `t`. Before the first sample or

@@ -52,6 +52,7 @@ import { stageMenuHeading } from "../logic/progression/shopStageView";
 import { ReferencePreview } from "../components/ReferencePreview";
 import { PlayerReferencePreview } from "../components/PlayerReferencePreview";
 import { ReferenceThumbnail } from "../components/ReferenceThumbnail";
+import { isFirstOrderBakeAssist } from "../logic/bakeAssist";
 import { SauceMetricsPanel } from "../components/SauceMetricsPanel";
 import { ScoringV2DebugPanel } from "../components/ScoringV2DebugPanel";
 import { CutDebugPanel } from "../components/CutDebugPanel";
@@ -1471,6 +1472,8 @@ export function GameScreen({
           // #481 / #520 (Owner): the JUST band is drawn in every round kind, FREE Cooking included (its window is the generic one).
           showJustBand
           paused={cookingInputPaused || Boolean(state.dinner?.abandonRequested)}
+          // Owner (2026-12-11): assist only a save's first pizza; never slow the bake for everyone.
+          firstOrderAssist={isFirstOrderBakeAssist(state)}
           onConfirm={onConfirmBake}
           onTick={onBakeTick}
         />

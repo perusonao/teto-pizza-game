@@ -23,8 +23,15 @@ export const BAKE_SPEED_PCT_PER_S = 100 / BAKE_DURATION_S;
  * Longest slice of real time one frame may add to the bake clock. A backgrounded tab (or a long
  * main-thread stall) delivers a single rAF callback with a huge `dt` on return; one-way progress
  * would jump straight to 100% (burnt). Clamping makes that frame cost at most this much.
+ *
+ * Play-test fix (2026-12-11, "on a slow device the bar runs late and unevenly"): this was 0.1s, so every frame slower than 10fps
+ * silently dropped the rest of its time -- on a device that redraws slowly the needle fell behind the clock by a different amount
+ * each frame, i.e. the bake's speed depended on the frame rate. At 0.25s, frames down to 4fps count in full and the needle keeps
+ * to `BAKE_DURATION_S`. Returning from the background is still safe: BakeOverlay pauses on hidden / blur and re-measures from
+ * "now" when it resumes, so this cap only ever meets a genuine stall, where one frame can now move the needle at most ~8%.
+ * Speed (`BAKE_DURATION_S`) and every window are unchanged.
  */
-export const BAKE_MAX_FRAME_DT_S = 0.1;
+export const BAKE_MAX_FRAME_DT_S = 0.25;
 
 /** `dt` actually added to the clock: NaN / negative -> 0, otherwise capped at `BAKE_MAX_FRAME_DT_S`. */
 export function clampBakeFrameDt(dtSeconds: number): number {
