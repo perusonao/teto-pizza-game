@@ -116,8 +116,8 @@ describe("Pitz never buys a hint in the shop model", () => {
     const state = stateWith(shopAt(0, { researchPointsEarned: 3 }), { facts: { margherita: ["ing:basil", "h5:key"] } });
     const board = boardOf(state, "margherita");
     expect(board.slots).toEqual([
-      { ingredientId: null, count: null, late: false, carriedOver: false },
-      { ingredientId: "basil", count: null, late: false, carriedOver: true },
+      { ingredientId: null, count: null, late: false, sear: false, carriedOver: false },
+      { ingredientId: "basil", count: null, late: false, sear: false, carriedOver: true },
     ]);
     expect(board.price).toBe(1);
     const after = buy(state, "margherita", "INGREDIENT");
