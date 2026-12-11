@@ -101,6 +101,7 @@ import { OREGANO_GLYPH_DIAMETER_RATIO } from "./placedVisuals/oreganoScatterData
 import { PEPPERONI_GLYPH_DIAMETER_RATIO } from "./placedVisuals/pepperoniSlicesData";
 import { ROSEMARY_GLYPH_DIAMETER_RATIO, rosemaryPlacementRotation } from "./placedVisuals/rosemaryScatterData";
 import { BAKED_BEANS_GLYPH_DIAMETER_RATIO, BAKED_BEANS_ROTATION_RANGE_DEGREES } from "./placedVisuals/bakedBeansData";
+import { CHICKEN_GLYPH_DIAMETER_RATIO, CHICKEN_ROTATION_RANGE_DEGREES } from "./placedVisuals/chickenChunksData";
 import { pizzaIngredientListItems } from "./pizzaIngredientList";
 
 /** Screen-space finger/mouse movement (px) before a press becomes a drag instead of a tap. */
@@ -126,6 +127,7 @@ const DOUGH_SCALED_GLYPHS: ReadonlyMap<string, number> = new Map([
   ["gorgonzola", GORGONZOLA_GLYPH_DIAMETER_RATIO],
   ["fontina", FONTINA_GLYPH_DIAMETER_RATIO],
   ["baked-beans", BAKED_BEANS_GLYPH_DIAMETER_RATIO],
+  ["chicken", CHICKEN_GLYPH_DIAMETER_RATIO],
   ["eggplant", 0.2 * (64 / 42.4)], // The larger slice (with outline) spans 42.4 viewBox units.
 ]);
 
@@ -1605,6 +1607,9 @@ export function PizzaStage({
               ...(ingredient.id === "baked-beans" ? {
                 "--baked-beans-rotation": `${stablePieceRotation(t.ingredientId, t.x, t.y, BAKED_BEANS_ROTATION_RANGE_DEGREES)}deg`,
               } : {}),
+              ...(ingredient.id === "chicken" ? {
+                "--chicken-rotation": `${stablePieceRotation(t.ingredientId, t.x, t.y, CHICKEN_ROTATION_RANGE_DEGREES)}deg`,
+              } : {}),
               ...(ingredient.id === "fresh-tomato" ? {
                 "--fresh-tomato-rotation": `${freshTomatoPlacementRotation(t.x, t.y)}deg`,
               } : {}),
@@ -1643,7 +1648,8 @@ export function PizzaStage({
                     ingredient.id === "rosemary" ||
                     ingredient.id === "gorgonzola" ||
                     ingredient.id === "fontina" ||
-                    ingredient.id === "baked-beans"
+                    ingredient.id === "baked-beans" ||
+                    ingredient.id === "chicken"
                       ? bakeHeat
                       : undefined
                   }

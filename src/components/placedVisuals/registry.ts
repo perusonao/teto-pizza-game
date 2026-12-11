@@ -7,6 +7,7 @@ import { usesBoiledEggSlices } from "./eggPlacedData";
 import { BaconStrips } from "./BaconStrips";
 import { BasilLeafPair } from "./BasilLeafPair";
 import { CherryTomatoHalves } from "./CherryTomatoHalves";
+import { ChickenChunks } from "./ChickenChunks";
 import { CornKernels } from "./CornKernels";
 import { EggplantGlyph } from "../eggplantGlyph/EggplantGlyph";
 import { EggSunnySideUp } from "./EggSunnySideUp";
@@ -47,6 +48,7 @@ import { SPRINKLE_BOX_PX } from "./sprinkleLayout";
  * Quattro Formaggi (Cycle 23) adds gorgonzola (3 crumbled blue-veined chunks melting into a diffused slate-teal marbled cream pool, 22% raw -> ~25.5% baked) and fontina (2 supple golden-butter cut slices with pin-eyes melting into a scalloped butter-gold pool with toasted caramel blisters, 24% raw -> ~27.8% baked), both with 180° rotation dispersion and 4-stage bakeHeat progression.
  * Pesto Caprese (Cycle 24) adds fresh-tomato: two generous overlapping thick-cut vine/heirloom tomato slices (a broad organic 4-chamber round slice overlapping a plump 3-chamber half-moon slice, 29% dough ratio, 180° deterministic rotation dispersion, 4-stage bakeHeat juicy glaze, skin wrinkles, and delicate caramelized rim accents), replacing the small fixed-pixel yellow-chambered selection icon on the pizza surface.
  * Full English Pizza (Cycle 26) adds baked-beans: one glossy spoonful of twelve pale-orange beans in tomato sauce (30% dough ratio, 180° rotation dispersion, 4-stage bakeHeat reduction & toasted skins) instead of the dark kidney-bean 🫘 emoji.
+ * Pesto Pollo (Cycle 27) adds chicken: three boneless grilled pieces (34% dough ratio, 180° rotation dispersion, 4-stage bakeHeat browning) instead of the bone-in 🍗 emoji, and enlarges fresh-tomato to 32% with irregular seed chambers and visible gel.
  */
 const PLACED_VISUALS: ReadonlyMap<string, ComponentType> = new Map<string, ComponentType>([
   ["parmigiano", ParmigianoSprinkle],
@@ -71,6 +73,7 @@ const PLACED_VISUALS: ReadonlyMap<string, ComponentType> = new Map<string, Compo
   ["fontina", FontinaMelts],
   ["fresh-tomato", FreshTomatoSlices],
   ["baked-beans", BakedBeans],
+  ["chicken", ChickenChunks],
 ]);
 
 /** The placed drawing for an ingredient id as an element, or `null` when none is registered (the caller then draws its usual representation). */
@@ -92,6 +95,7 @@ export function renderPlacedVisual(ingredientId: string, bakeHeat?: number, reci
   if (ingredientId === "fontina") return createElement<{ bakeHeat?: number }>(FontinaMelts, { bakeHeat });
   if (ingredientId === "fresh-tomato") return createElement<{ bakeHeat?: number }>(FreshTomatoSlices, { bakeHeat });
   if (ingredientId === "baked-beans") return createElement<{ bakeHeat?: number }>(BakedBeans, { bakeHeat });
+  if (ingredientId === "chicken") return createElement<{ bakeHeat?: number }>(ChickenChunks, { bakeHeat });
   const Visual = PLACED_VISUALS.get(ingredientId);
   return Visual ? createElement(Visual) : null;
 }

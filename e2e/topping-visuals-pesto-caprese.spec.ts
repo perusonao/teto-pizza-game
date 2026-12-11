@@ -5,7 +5,7 @@ import { bakeToTarget, completeDoughStep, cutThreeLines, paintSauceRing, tapDoug
  * Topping Visuals 2.0 (Issue #824, Cycle 24 pesto-caprese): on Pesto Caprese
  * (pesto x1, mozzarella x2, fresh-tomato x3, basil x2, 6-slice cut), placed fresh-tomato
  * renders as two generous overlapping thick-cut vine/heirloom tomato slices (a broad organic
- * 4-chamber round slice overlapping a plump 3-chamber half-moon slice) scaled to 29% of dough
+ * 4-chamber round slice overlapping a plump 3-chamber half-moon slice) scaled to 32% of dough
  * diameter across reference, PREPARE, CUT, and RESULT, with 180-degree deterministic rotation
  * dispersion and 4-stage bake-heat progression (`raw` -> `warming` -> `roasted` -> `charred`).
  * Selection chips in the tray stay untouched (32x32 `TomatoSlice`, no placed attributes).
@@ -60,7 +60,7 @@ async function startPestoCaprese(page: Page) {
 }
 
 test.describe("Topping Visuals 2.0 (#824 Cycle 24 pesto-caprese): fresh-tomato placed slice visuals", () => {
-  test("reference, placed, baked, cut, and RESULT render 29% bake-aware fresh-tomato slices with 3 distinct rotations; tray keeps selection TomatoSlice", async ({
+  test("reference, placed, baked, cut, and RESULT render 32% bake-aware fresh-tomato slices with 3 distinct rotations; tray keeps selection TomatoSlice", async ({
     page,
   }) => {
     test.setTimeout(120_000);
@@ -131,7 +131,7 @@ test.describe("Topping Visuals 2.0 (#824 Cycle 24 pesto-caprese): fresh-tomato p
         .locator(".pizza-topping--fresh-tomato .ingredient-piece-visual__emoji")
         .first()
         .evaluate((el) => parseFloat(getComputedStyle(el).fontSize) / el.closest(".pizza-dough")!.getBoundingClientRect().width);
-    await expect.poll(fontRatio).toBeCloseTo(0.29, 2);
+    await expect.poll(fontRatio).toBeCloseTo(0.32, 2);
 
     // Tray chip stays untouched after placing.
     await expect(tomatoChip.locator('svg.ingredient-glyph--tomato-slice[data-ingredient-visual="tomato-slice"]')).toHaveCount(1);
@@ -145,17 +145,17 @@ test.describe("Topping Visuals 2.0 (#824 Cycle 24 pesto-caprese): fresh-tomato p
     await expect(bakedTomatoes.first()).toHaveAttribute("data-fresh-tomato-bake-state", "roasted");
     await expect(bakedTomatoes.first().locator('[data-fresh-tomato-part="skin-wrinkle"]')).toHaveCount(2);
     await expect(bakedTomatoes.first().locator('[data-fresh-tomato-part="roast-edge"]')).toHaveCount(2);
-    await expect.poll(fontRatio).toBeCloseTo(0.29, 2);
+    await expect.poll(fontRatio).toBeCloseTo(0.32, 2);
 
     await cutThreeLines(page);
     await page.getByRole("button", { name: /切り終わる/ }).click();
     await page.waitForSelector(".result-panel");
 
-    // RESULT preserves roasted visuals cleanly across 6 cut slices with 29% dough ratio and zero overflow.
+    // RESULT preserves roasted visuals cleanly across 6 cut slices with 32% dough ratio and zero overflow.
     const resultTomatoes = page.locator('.pizza-topping--fresh-tomato svg.ingredient-glyph--fresh-tomato-slices[data-fresh-tomato-placed="true"]');
     await expect(resultTomatoes).toHaveCount(3);
     await expect(resultTomatoes.first()).toHaveAttribute("data-fresh-tomato-bake-state", "roasted");
-    await expect.poll(fontRatio).toBeCloseTo(0.29, 2);
+    await expect.poll(fontRatio).toBeCloseTo(0.32, 2);
 
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
     expect(overflow).toBeLessThanOrEqual(0);

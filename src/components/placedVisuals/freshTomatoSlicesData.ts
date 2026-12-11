@@ -12,9 +12,9 @@
  *   slice (echoing real sliced caprese tomatoes on pesto), showing its curved crimson skin arc,
  *   fresh cut chord, 3 fan-arranged ruby seed chambers, seeds, and glistening moisture highlights.
  *
- * Scaled via `FRESH_TOMATO_GLYPH_DIAMETER_RATIO` (29% of dough diameter across PREPARE, BAKE/CUT,
- * RESULT, and reference views, so each individual tomato slice spans ~16–17% of dough diameter —
- * ~5 cm on a 30 cm pizza, clearly larger and multi-chambered vs. `cherry-tomato`'s ~9% twin-locule
+ * Scaled via `FRESH_TOMATO_GLYPH_DIAMETER_RATIO` (32% of dough diameter across PREPARE, BAKE/CUT,
+ * RESULT, and reference views, so each individual tomato slice spans ~18% of dough diameter —
+ * ~5.5 cm on a 30 cm pizza, clearly larger and multi-chambered vs. `cherry-tomato`'s ~9% twin-locule
  * halves), dispersed across +/-180 degrees with deterministic coordinate hashing, and bake-heat
  * responsive (`raw` -> `warming` -> `roasted` -> `charred`).
  *
@@ -67,6 +67,9 @@ export interface FreshTomatoPalette {
   readonly core: Readonly<Record<FreshTomatoTone, string>>;
   readonly coreHighlight: string;
   readonly coreHighlightOpacity: number;
+  /** The wet, lighter jelly around each seed. */
+  readonly gel: string;
+  readonly gelOpacity: number;
   readonly seed: string;
   readonly seedOutline: string;
   readonly gloss: string;
@@ -84,11 +87,11 @@ export interface FreshTomatoPalette {
 
 /**
  * Placed glyph box width as a fraction of dough diameter across PREPARE, CUT, RESULT, and references.
- * At 29.0%, the overlapping 2-slice cluster spans ~23% of the dough visually and each thick-cut
- * slice spans ~16–17% (~5 cm on a 30 cm pizza), harmonizing with mozzarella (~28.4%) and basil
+ * At 32.0% (Cycle 27: enlarged from 29%), the overlapping 2-slice cluster spans ~26% of the dough visually and each thick-cut
+ * slice spans ~18% (~5.5 cm on a 30 cm pizza), harmonizing with mozzarella (~28.4%) and basil
  * (~26–29.5%) on pesto-caprese while clearly differentiating from halved cherry tomatoes (~9%).
  */
-export const FRESH_TOMATO_GLYPH_DIAMETER_RATIO = 0.29;
+export const FRESH_TOMATO_GLYPH_DIAMETER_RATIO = 0.32;
 
 /** Full-circle (+/-180 deg) deterministic rotation dispersion for placed fresh-tomato clusters. */
 export const FRESH_TOMATO_ROTATION_RANGE_DEGREES = 180;
@@ -125,20 +128,20 @@ export const FRESH_TOMATO_GEOMETRIES: Readonly<Record<FreshTomatoVariant, FreshT
     // Juicy crimson-red pericarp wall inset smoothly inside the thin dark-red skin rim.
     fleshD:
       "M -15.9 -0.8 C -15.6 -9.3 -9.0 -14.9 -0.5 -14.8 C 7.7 -14.7 15.3 -9.6 15.9 -1.0 C 16.3 7.3 9.9 14.9 0.7 15.0 C -8.3 15.1 -16.2 7.9 -15.9 -0.8 Z",
-    // Four natural asymmetrical dark ruby-garnet translucent jelly seed cavities (never yellow wedges).
+    // Four uneven jelly seed cavities -- different sizes and shapes, so the cut never reads as a spoked wheel.
     loculesD: [
       // Upper-left chamber
-      "M -12.4 -2.2 C -12.4 -8.2 -7.4 -12.2 -1.6 -12.1 C -0.8 -8.8 -1.4 -5.4 -3.2 -2.8 C -6.4 -1.4 -9.6 -1.2 -12.4 -2.2 Z",
-      // Upper-right chamber
-      "M 1.8 -12.0 C 8.0 -11.6 12.6 -7.2 12.7 -1.4 C 9.8 -0.6 6.4 -1.0 3.4 -2.6 C 1.4 -5.4 0.8 -8.8 1.8 -12.0 Z",
+      "M -11.8 -3.4 C -12.4 -8.8 -8.0 -12.4 -3.4 -11.8 C -0.8 -11.2 -1.4 -8.0 -3.2 -6.4 C -5.4 -4.6 -4.8 -2.4 -7.6 -1.6 C -9.8 -1.0 -11.6 -1.6 -11.8 -3.4 Z",
+      // Upper-right chamber (kidney-shaped)
+      "M 1.8 -11.0 C 6.2 -13.2 12.0 -8.8 12.6 -4.0 C 13.0 -0.6 9.8 0.4 7.6 -1.8 C 6.0 -3.8 3.4 -3.6 2.0 -5.8 C 0.4 -7.8 -0.2 -10.0 1.8 -11.0 Z",
       // Lower-right chamber
-      "M 12.4 2.0 C 12.0 8.2 7.2 12.3 1.4 12.3 C 0.8 8.8 1.6 5.4 3.5 3.0 C 6.6 1.5 9.8 1.2 12.4 2.0 Z",
-      // Lower-left chamber
-      "M -1.8 12.2 C -8.0 11.8 -12.7 7.6 -12.6 1.6 C -9.6 0.8 -6.2 1.2 -3.2 2.8 C -1.3 5.6 -0.9 9.0 -1.8 12.2 Z",
+      "M 11.6 3.2 C 12.6 7.6 8.4 12.4 3.8 11.9 C 1.2 11.6 1.8 8.6 3.6 7.0 C 5.8 5.4 5.4 3.4 7.8 2.6 C 9.6 2.0 11.3 1.8 11.6 3.2 Z",
+      // Lower-left chamber (the broadest)
+      "M -2.0 11.8 C -7.4 13.2 -12.8 7.8 -12.4 2.4 C -12.0 -0.2 -9.0 0.4 -6.6 2.0 C -4.6 3.4 -2.2 3.0 -0.8 5.2 C 0.8 7.8 0.4 11.2 -2.0 11.8 Z",
     ],
-    // Soft warm rosy-red central placenta core radiating smoothly into the 4 dividing septa.
+    // Small irregular pale placenta in the middle; the pericarp between the cavities forms the dividing walls.
     coreD:
-      "M -1.4 -12.4 C -0.4 -12.6 0.6 -12.5 1.5 -12.3 C 1.2 -7.8 2.4 -4.0 4.6 -2.4 C 7.6 -1.1 10.6 -0.8 13.0 -1.0 C 13.2 0.0 13.1 1.0 12.8 1.8 C 9.8 1.4 6.6 2.0 4.2 3.4 C 2.2 5.4 1.3 8.8 1.5 12.6 C 0.5 12.8 -0.6 12.8 -1.6 12.5 C -1.3 8.4 -2.2 5.2 -4.2 3.2 C -6.8 1.8 -10.0 1.4 -13.0 1.6 C -13.2 0.6 -13.1 -0.6 -12.8 -1.6 C -9.8 -1.2 -6.6 -1.8 -4.0 -3.2 C -2.0 -5.2 -1.2 -8.4 -1.4 -12.4 Z",
+      "M -3.6 -3.4 C -1.8 -5.8 -0.6 -4.2 1.0 -4.0 C 3.2 -3.8 4.4 -2.4 5.4 -0.4 C 5.0 1.6 3.8 2.6 3.4 4.4 C 1.6 5.4 0.6 3.4 -1.0 3.0 C -3.0 2.4 -4.6 2.0 -4.8 0.0 C -4.4 -1.4 -4.8 -2.2 -3.6 -3.4 Z",
     // Subtle translucent juicy center placenta sheen.
     coreHighlightD:
       "M -3.2 -1.8 C -1.2 -3.4 1.8 -3.2 3.2 -1.2 C 4.0 0.6 2.8 2.8 0.4 3.2 C -2.2 3.5 -4.2 0.8 -3.2 -1.8 Z",
@@ -239,6 +242,8 @@ export const FRESH_TOMATO_PALETTE: Readonly<Record<FreshTomatoBakeState, FreshTo
     core: { front: "#f27e6c", back: "#e36e5d" },
     coreHighlight: "#ffd2c7",
     coreHighlightOpacity: 0.42,
+    gel: "#f4694a",
+    gelOpacity: 0.62,
     seed: "#fae5a5",
     seedOutline: "#bd8b34",
     gloss: "#fff5ef",
@@ -261,6 +266,8 @@ export const FRESH_TOMATO_PALETTE: Readonly<Record<FreshTomatoBakeState, FreshTo
     core: { front: "#e86e5c", back: "#d8604f" },
     coreHighlight: "#ffc6b8",
     coreHighlightOpacity: 0.36,
+    gel: "#e6583b",
+    gelOpacity: 0.58,
     seed: "#f5dc95",
     seedOutline: "#ae7c2b",
     gloss: "#fff2ea",
@@ -283,6 +290,8 @@ export const FRESH_TOMATO_PALETTE: Readonly<Record<FreshTomatoBakeState, FreshTo
     core: { front: "#db5f4d", back: "#ca5342" },
     coreHighlight: "#ffb9a8",
     coreHighlightOpacity: 0.3,
+    gel: "#d4482e",
+    gelOpacity: 0.54,
     seed: "#f0ce7e",
     seedOutline: "#9c6d23",
     gloss: "#fff0e6",
@@ -305,6 +314,8 @@ export const FRESH_TOMATO_PALETTE: Readonly<Record<FreshTomatoBakeState, FreshTo
     core: { front: "#b44b3d", back: "#a44134" },
     coreHighlight: "#e59d8e",
     coreHighlightOpacity: 0.22,
+    gel: "#a53320",
+    gelOpacity: 0.46,
     seed: "#dfb262",
     seedOutline: "#7d541a",
     gloss: "#f5dcd0",

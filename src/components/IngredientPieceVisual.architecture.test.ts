@@ -55,7 +55,7 @@ describe("IngredientPieceVisual call sites", () => {
 
 describe("placedVisuals boundary", () => {
   it("registers the placed visuals separately from catalogue visual keys", () => {
-    expect(placedVisualIds()).toEqual(["parmigiano", "eggplant", "egg", "mushroom", "bacon", "basil", "pepperoni", "garlic", "oregano", "onion", "sausage", "ham", "corn", "anchovy", "cherry-tomato", "tuna", "black-olive", "rosemary", "gorgonzola", "fontina", "fresh-tomato", "baked-beans"]);
+    expect(placedVisualIds()).toEqual(["parmigiano", "eggplant", "egg", "mushroom", "bacon", "basil", "pepperoni", "garlic", "oregano", "onion", "sausage", "ham", "corn", "anchovy", "cherry-tomato", "tuna", "black-olive", "rosemary", "gorgonzola", "fontina", "fresh-tomato", "baked-beans", "chicken"]);
     expect(getIngredient("eggplant")?.pieceVisual).toBeUndefined();
     expect(getIngredient("mushroom")?.pieceVisual).toBeUndefined();
     expect(getIngredient("bacon")?.pieceVisual).toBeUndefined();
@@ -90,6 +90,8 @@ describe("placedVisuals boundary", () => {
     expect(getIngredient("fresh-tomato")?.iconVisual).toBeUndefined();
     expect(getIngredient("baked-beans")?.pieceVisual).toBeUndefined();
     expect(getIngredient("baked-beans")?.iconVisual).toBeUndefined();
+    expect(getIngredient("chicken")?.pieceVisual).toBeUndefined();
+    expect(getIngredient("chicken")?.iconVisual).toBeUndefined();
   });
 
   it("the placed drawings are self-contained and name no other cooking method", () => {

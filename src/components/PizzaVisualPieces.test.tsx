@@ -58,7 +58,7 @@ describe("renderPizzaVisualPieces (the shared Reference boundary)", () => {
     expect(container.querySelector(`svg[data-ingredient-visual="${glyph}"]`)).toBeInTheDocument();
   });
 
-  it("renders fresh-tomato with placed FreshTomatoSlices (64x64, 29% dough ratio, distinct rotations)", () => {
+  it("renders fresh-tomato with placed FreshTomatoSlices (64x64, 32% dough ratio, distinct rotations)", () => {
     const { container } = render(
       <div>
         {renderPizzaVisualPieces({
@@ -80,7 +80,7 @@ describe("renderPizzaVisualPieces (the shared Reference boundary)", () => {
     const wrappers = [...container.querySelectorAll<HTMLElement>(".reference-piece--fresh-tomato")];
     expect(wrappers).toHaveLength(3);
     for (const wrapper of wrappers) {
-      expect(wrapper.style.width).toBe("29%");
+      expect(wrapper.style.width).toBe("32%");
       expect(wrapper.style.getPropertyValue("--fresh-tomato-glyph-width")).toBe("100%");
     }
     const svgs = container.querySelectorAll('svg.ingredient-glyph--fresh-tomato-slices[data-ingredient-visual="tomato-slice"][data-fresh-tomato-placed="true"]');

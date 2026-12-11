@@ -66,7 +66,7 @@ function TomatoSlicePiece({
         d={geometry.outerD}
         fill={palette.skin[tone]}
         stroke={palette.outline[tone]}
-        strokeWidth="1.05"
+        strokeWidth="0.8"
         strokeLinejoin="round"
       />
       {/* Vibrant juicy ripe tomato-red pericarp flesh */}
@@ -81,14 +81,28 @@ function TomatoSlicePiece({
           opacity="0.92"
         />
       ))}
-      {/* Soft warm rosy-red central placenta core and radial septa dividing the ruby chambers */}
-      <path data-fresh-tomato-part="core" d={geometry.coreD} fill={palette.core[tone]} opacity="0.92" />
+      {/* Soft pale central placenta */}
+      <path data-fresh-tomato-part="core" d={geometry.coreD} fill={palette.core[tone]} opacity="0.85" />
       <path
         data-fresh-tomato-part="core-highlight"
         d={geometry.coreHighlightD}
         fill={palette.coreHighlight}
         opacity={palette.coreHighlightOpacity}
       />
+      {/* Wet lighter jelly pooled around each seed, as on a freshly cut tomato */}
+      {geometry.seeds.map((seed, idx) => (
+        <ellipse
+          key={idx}
+          data-fresh-tomato-part="gel"
+          cx={seed.cx}
+          cy={seed.cy}
+          rx={seed.rx * 1.9}
+          ry={seed.ry * 2.5}
+          transform={`rotate(${seed.angle} ${seed.cx} ${seed.cy})`}
+          fill={palette.gel}
+          opacity={palette.gelOpacity}
+        />
+      ))}
       {/* Delicate pale cream-gold teardrop seeds nestled inside the ruby jelly chambers */}
       {geometry.seeds.map((seed, idx) => (
         <ellipse
