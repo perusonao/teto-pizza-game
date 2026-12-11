@@ -302,6 +302,31 @@ Saved under `docs/reports/screenshots/topping-visuals-2/cycle23-quattro-formaggi
 1. **`pesto-caprese-pizza.jpg`** — Subject: Top-down whole caprese-style pizza with a green pesto base, sliced fresh tomatoes, mozzarella rounds, and basil leaves. Used as the primary real-world proportion / balance / visual reference for `pesto-caprese`, mainly the fresh tomato slices. Source: To Taste — Caprese Pizza Recipe with Tomato, Pesto (https://totaste.com/recipe/caprese-pizza/) (image file: https://totaste.com/wp-content/uploads/2021/03/caprese-pizza.jpeg). License: internal verification reference only (not redistributed as a product asset). Stored resolution: 1080×720 JPEG
 
 
+## Cycle 25: スピナッチアーティチョークピザ (`spinach-artichoke-pizza`)
+
+Cream cheese is a hand reference for the white soft dollop (no foil wrapper on the pizza); spinach and artichoke are real top-down / three-quarter pizza references.
+
+1. **`spinach-pizza-baked-topdown.jpg`**
+   - Subject: Top-down whole baked pizza densely covered with wilted dark-green spinach leaves, glossy and clumped, between melted white cheese with golden-brown blisters. Used as the real-world colour (deep matte-glossy green, not bright), clumped-leaf form and size reference for `spinach`.
+   - Source: [Wikimedia Commons — File:Spinach-pizza.jpg](https://commons.wikimedia.org/wiki/File:Spinach-pizza.jpg)
+   - Author: MartinThoma
+   - License: [CC0 1.0 Universal (Public Domain Dedication)](https://creativecommons.org/publicdomain/zero/1.0/deed.en)
+   - Stored resolution: 960×960 JPEG (Wikimedia thumbnail of original 1600×1600)
+
+2. **`artichoke-pizza-quartered-hearts.jpg`**
+   - Subject: Three-quarter view of a baked pizza with five quartered artichoke hearts: pale olive-yellow-green layered petals with a darker cut core, each piece about 12–18% of the pizza width, resting on melted mozzarella. Used as the real-world size, colour and layered-wedge reference for `artichoke`.
+   - Source: [Wikimedia Commons — File:Pizza artichokes.jpg](https://commons.wikimedia.org/wiki/File:Pizza_artichokes.jpg)
+   - Author: PastaFazzulla
+   - License: [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)
+   - Stored resolution: 960×720 JPEG (Wikimedia thumbnail of original 2560×1920)
+
+3. **`cream-cheese-soft-swirl.jpg`**
+   - Subject: Soft cream cheese with glossy ivory swirls and peaks, no foil or packaging on the cheese itself. Used as the real-world colour (warm ivory-white) and soft dollop / swirl texture reference for `cream-cheese`.
+   - Source: [Wikimedia Commons — File:Philly cream cheese.jpg](https://commons.wikimedia.org/wiki/File:Philly_cream_cheese.jpg)
+   - Author: Renee Comet (photographer)
+   - License: Public domain
+   - Stored resolution: 960×640 JPEG (Wikimedia thumbnail of original 2700×1800)
+
 ## Cycle 26: フルイングリッシュピザ (`full-english-pizza`)
 
 All three are internal verification references only (never used as game assets).

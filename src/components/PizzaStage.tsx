@@ -95,6 +95,9 @@ import { GARLIC_GLYPH_DIAMETER_RATIO, garlicPlacementRotation } from "./placedVi
 import { GORGONZOLA_GLYPH_DIAMETER_RATIO, gorgonzolaPlacementRotation } from "./placedVisuals/gorgonzolaChunksData";
 import { FONTINA_GLYPH_DIAMETER_RATIO, fontinaPlacementRotation } from "./placedVisuals/fontinaMeltsData";
 import { FRESH_TOMATO_GLYPH_DIAMETER_RATIO, freshTomatoPlacementRotation } from "./placedVisuals/freshTomatoSlicesData";
+import { CREAM_CHEESE_GLYPH_DIAMETER_RATIO, creamCheesePlacementRotation } from "./placedVisuals/creamCheeseDollopsData";
+import { SPINACH_GLYPH_DIAMETER_RATIO, spinachPlacementRotation } from "./placedVisuals/spinachLeavesData";
+import { ARTICHOKE_GLYPH_DIAMETER_RATIO, artichokePlacementRotation } from "./placedVisuals/artichokeQuartersData";
 import { HAM_GLYPH_DIAMETER_RATIO } from "./placedVisuals/hamSlicesData";
 import { MUSHROOM_GLYPH_DIAMETER_RATIO } from "./placedVisuals/mushroomSlicesData";
 import { OREGANO_GLYPH_DIAMETER_RATIO } from "./placedVisuals/oreganoScatterData";
@@ -125,6 +128,9 @@ const DOUGH_SCALED_GLYPHS: ReadonlyMap<string, number> = new Map([
   ["black-olive", BLACK_OLIVE_GLYPH_DIAMETER_RATIO],
   ["gorgonzola", GORGONZOLA_GLYPH_DIAMETER_RATIO],
   ["fontina", FONTINA_GLYPH_DIAMETER_RATIO],
+  ["cream-cheese", CREAM_CHEESE_GLYPH_DIAMETER_RATIO],
+  ["spinach", SPINACH_GLYPH_DIAMETER_RATIO],
+  ["artichoke", ARTICHOKE_GLYPH_DIAMETER_RATIO],
   ["baked-beans", BAKED_BEANS_GLYPH_DIAMETER_RATIO],
   ["eggplant", 0.2 * (64 / 42.4)], // The larger slice (with outline) spans 42.4 viewBox units.
 ]);
@@ -1608,6 +1614,15 @@ export function PizzaStage({
               ...(ingredient.id === "fresh-tomato" ? {
                 "--fresh-tomato-rotation": `${freshTomatoPlacementRotation(t.x, t.y)}deg`,
               } : {}),
+              ...(ingredient.id === "cream-cheese" ? {
+                "--cream-cheese-rotation": `${creamCheesePlacementRotation(t.x, t.y)}deg`,
+              } : {}),
+              ...(ingredient.id === "spinach" ? {
+                "--spinach-rotation": `${spinachPlacementRotation(t.x, t.y)}deg`,
+              } : {}),
+              ...(ingredient.id === "artichoke" ? {
+                "--artichoke-rotation": `${artichokePlacementRotation(t.x, t.y)}deg`,
+              } : {}),
               "--piece-rank-scale": rankScale,
               ...(phaseScale === 1 ? {} : { "--piece-phase-scale": phaseScale }),
             } as CSSProperties}
@@ -1643,6 +1658,9 @@ export function PizzaStage({
                     ingredient.id === "rosemary" ||
                     ingredient.id === "gorgonzola" ||
                     ingredient.id === "fontina" ||
+                    ingredient.id === "cream-cheese" ||
+                    ingredient.id === "spinach" ||
+                    ingredient.id === "artichoke" ||
                     ingredient.id === "baked-beans"
                       ? bakeHeat
                       : undefined
