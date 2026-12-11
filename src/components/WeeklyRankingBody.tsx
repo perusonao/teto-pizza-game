@@ -5,6 +5,7 @@ import {
   rankLabel,
   type WeeklyLeaderboardLoadState,
 } from "./weeklyRanking";
+import { IconText } from "./IconText";
 
 interface WeeklyRankingBodyProps {
   state: WeeklyLeaderboardLoadState;
@@ -65,7 +66,7 @@ export function WeeklyRankingBody({
                   : "ranking-overlay__row"
               }
             >
-              <span className="ranking-overlay__rank">{rankLabel(entry.rank)}</span>
+              <span className="ranking-overlay__rank"><IconText text={rankLabel(entry.rank)} size="status" /></span>
               <div className="ranking-overlay__identity">
                 <span className="ranking-overlay__name" title={entry.displayName}>
                   {entry.displayName}

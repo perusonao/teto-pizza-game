@@ -10,6 +10,7 @@ import { SEARED_PIECE_CLASS, sausageSearStyle } from "../logic/sear/sausageSear"
 import type { RoundKind } from "../state/roundKind";
 import { IngredientGlyph } from "./IngredientGlyph";
 import "./Sear.css";
+import { UiIcon } from "./UiIcon";
 
 interface SearLayerProps {
   phase: string;
@@ -272,7 +273,7 @@ function SearOffer(props: SearLayerProps & { offered: string }) {
             if (event.detail === 0) open();
           }}
         >
-          <span>🔥 炙る</span>
+          <span><UiIcon name="flame" size="status" /> 炙る</span>
           <span className="cooking-sear-pill__stage" data-testid="cooking-sear-pill-stage">
             生
           </span>
@@ -459,7 +460,7 @@ function SearOffer(props: SearLayerProps & { offered: string }) {
             onKeyDown={onHoldKeyDown}
             onKeyUp={onHoldKeyUp}
           >
-            {holding ? "🔥 炙ってる…" : "🔥 長押しで炙る"}
+            <UiIcon name="flame" size="status" /> {holding ? "炙ってる…" : "長押しで炙る"}
           </button>
           <button
             type="button"

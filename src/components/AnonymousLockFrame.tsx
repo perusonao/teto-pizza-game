@@ -1,5 +1,7 @@
 import type { ReactNode } from "react";
 import type { AnonymousLockHint } from "./anonymousLockHints";
+import { IconText } from "./IconText";
+import { UiIcon } from "./UiIcon";
 
 /**
  * #422 PR-A (OD-DISPLAY-1): the display-only pieces of an anonymous locked slot, shared so a later
@@ -21,7 +23,7 @@ import type { AnonymousLockHint } from "./anonymousLockHints";
 export function GenericPizzaSilhouette() {
   return (
     <span className="generic-pizza-silhouette" aria-hidden="true">
-      <span className="generic-pizza-silhouette__lock">🔒</span>
+      <span className="generic-pizza-silhouette__lock"><UiIcon name="lock" size="button" /></span>
     </span>
   );
 }
@@ -55,7 +57,7 @@ export function AnonymousLockFrame({ lead, hint, tagged = false, dataAttributes,
             "？？？"
           )}
         </p>
-        <p className="dex-card__lock-hint">{hint}</p>
+        <p className="dex-card__lock-hint"><IconText text={hint} /></p>
         {children}
       </div>
     </div>

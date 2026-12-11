@@ -12226,6 +12226,11 @@ p.hint-sheet__step {
   height: 20px;
 }
 
+.ui-icon--text {
+  width: 16px;
+  height: 16px;
+}
+
 .ui-icon > svg {
   display: block;
   overflow: visible;

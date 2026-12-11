@@ -101,6 +101,7 @@ import { OREGANO_GLYPH_DIAMETER_RATIO } from "./placedVisuals/oreganoScatterData
 import { PEPPERONI_GLYPH_DIAMETER_RATIO } from "./placedVisuals/pepperoniSlicesData";
 import { ROSEMARY_GLYPH_DIAMETER_RATIO, rosemaryPlacementRotation } from "./placedVisuals/rosemaryScatterData";
 import { pizzaIngredientListItems } from "./pizzaIngredientList";
+import { UiIcon } from "./UiIcon";
 
 /** Screen-space finger/mouse movement (px) before a press becomes a drag instead of a tap. */
 // Scale the placed SVG box with the pizza in PREPARE, CUT and RESULT.
@@ -1393,14 +1394,14 @@ export function PizzaStage({
             className="pizza-smoke-wrap"
             style={{ left: "32%", top: "18%", opacity: bakeCharIntensity }}
           >
-            <span className="pizza-smoke">{"\u{1F4A8}"}</span>
+            <span className="pizza-smoke"><UiIcon name="smoke" size="text" /></span>
           </span>
           <span
             aria-hidden="true"
             className="pizza-smoke-wrap"
             style={{ left: "62%", top: "24%", opacity: bakeCharIntensity }}
           >
-            <span className="pizza-smoke pizza-smoke--delay">{"\u{1F4A8}"}</span>
+            <span className="pizza-smoke pizza-smoke--delay"><UiIcon name="smoke" size="text" /></span>
           </span>
         </>
       )}

@@ -9,6 +9,7 @@ import { getIngredient } from "../data/ingredients";
 import type { ShopHintBoardView, ShopHintItemKind } from "../logic/progression/shopHints";
 import { IngredientGlyph } from "./IngredientGlyph";
 import { RESEARCH_POINTS_COPY } from "./ResearchPointsNote";
+import { UiIcon } from "./UiIcon";
 
 export const SHOP_HINT_COPY = {
   title: "わかっていること",
@@ -132,7 +133,7 @@ export function ShopHintBoard({
               {RESEARCH_POINTS_COPY.icon} {RESEARCH_POINTS_COPY.label} <strong>{board.balance}</strong>
               <span className="shop-hint__price-note">（次のヒント {board.free ? "無料" : `${board.price}点`}）</span>
             </p>
-            {board.free && <p className="shop-hint__free">{"✨"} {SHOP_HINT_COPY.free}</p>}
+            {board.free && <p className="shop-hint__free"><UiIcon name="sparkle" size="text" /> {SHOP_HINT_COPY.free}</p>}
             <div className="shop-hint__buttons">
               {board.forSale.map((kind) => (
                 <button

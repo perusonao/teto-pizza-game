@@ -12,6 +12,7 @@ import type { BakeLevel5, BakeState } from "../logic/bake";
 import type { ScoreBreakdown } from "../logic/scoring";
 import type { BreakdownSection } from "../logic/resultBreakdownSections";
 import { ResultBadges, ResultStarsScore, ScoreBreakdownButton } from "./ResultSummaryParts";
+import { UiIcon } from "./UiIcon";
 
 /**
  * Dinner Mission DM-3 (Issue #242, ported from PR #243) / DM-3R-2 (Issue #250): the in-game Dinner
@@ -31,9 +32,9 @@ export function DinnerHud({ run, now }: { run: DinnerRunState; now: number }) {
   const left = remainingMs(run, now);
   return (
     <div className={`mission-hud dinner-hud${left <= URGENT_MS ? " mission-hud--urgent" : ""}`} data-testid="dinner-hud">
-      <span className="dinner-hud__label">{"\u{1F319}"} 特別注文</span>
+      <span className="dinner-hud__label"><UiIcon name="moon" size="text" /> 特別注文</span>
       <span className="mission-hud__timer" aria-label="残り時間">
-        {"⏱"} {formatDinnerClock(left)}
+        <UiIcon name="stopwatch" size="text" /> {formatDinnerClock(left)}
       </span>
       <span className="mission-hud__served" aria-label="完成数">
         {run.completedRecipeIds.length} / {run.targetRecipeIds.length}
@@ -80,10 +81,10 @@ export function DinnerTargetRow({
         data-testid="dinner-hud"
       >
         <span className="dinner-bar__timer" aria-label="残り時間">
-          {"⏱"} {formatDinnerClock(left)}
+          <UiIcon name="stopwatch" size="text" /> {formatDinnerClock(left)}
         </span>
         <span className="dinner-bar__count" aria-label="完成数">
-          {"\u{1F319}"} {run.completedRecipeIds.length}/{run.targetRecipeIds.length}
+          <UiIcon name="moon" size="text" /> {run.completedRecipeIds.length}/{run.targetRecipeIds.length}
         </span>
       </div>
       <ul className="dinner-bar__targets" aria-label="特別注文のピザ">
@@ -98,7 +99,7 @@ export function DinnerTargetRow({
               data-testid={`dinner-chip-${item.recipeId}`}
             >
               <span className="dinner-chip__lens" aria-hidden="true" data-testid="dinner-chip-lens">
-                {"\u{1F50D}"}
+                <UiIcon name="search" size="text" />
               </span>
               <span className="dinner-chip__thumb" aria-hidden="true">
                 <TargetThumbnail recipeId={item.recipeId} />
@@ -220,7 +221,7 @@ export function DinnerResultOverlay({
         <p className="dinner-result__mission">{titleJa}</p>
         {cleared ? (
           <>
-            <h2 className="mission-overlay__title dinner-result__title">{"\u{1F389}"} 特別注文クリア！</h2>
+            <h2 className="mission-overlay__title dinner-result__title"><UiIcon name="sparkle" size="status" /> 特別注文クリア！</h2>
             <p className="dinner-result__row">
               作ったピザ <strong>{done} / {total}</strong>
             </p>
@@ -241,7 +242,7 @@ export function DinnerResultOverlay({
           </>
         ) : outcome.reason === "TIME_UP" ? (
           <>
-            <h2 className="mission-overlay__title dinner-result__title">{"\u{23F0}"} 時間切れ！</h2>
+            <h2 className="mission-overlay__title dinner-result__title"><UiIcon name="clock" size="status" /> 時間切れ！</h2>
             <p className="dinner-result__row">
               <strong>{done} / {total}</strong> 完成
             </p>
@@ -280,14 +281,14 @@ export function DinnerResultOverlay({
           </button>
           {retryBlocked && (
             <>
-              <p className="dinner-result__blocked">{"\u{1F6D2}"} 材料を補充すると再挑戦できます</p>
+              <p className="dinner-result__blocked"><UiIcon name="cart" size="text" /> 材料を補充すると再挑戦できます</p>
               <button type="button" className="secondary-button" onClick={onOpenShop}>
                 お店へ
               </button>
             </>
           )}
           <button type="button" className="secondary-button" onClick={onHome}>
-            {"\u{1F3E0}"} ホーム
+            <UiIcon name="home" size="status" /> ホーム
           </button>
         </div>
       </div>

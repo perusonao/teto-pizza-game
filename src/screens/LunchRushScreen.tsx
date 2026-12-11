@@ -9,6 +9,8 @@ import {
 import { buildWeeklyRewardLine } from "../components/weeklyRewardLine";
 import { WeeklyRankingBody } from "../components/WeeklyRankingBody";
 import { pickLunchRushDialoguePair } from "../data/lunchRushDialogue";
+import { UiIcon } from "../components/UiIcon";
+import { IconText } from "../components/IconText";
 
 export type LunchRushStartBlockReason = "locked" | "no-cookable" | null;
 
@@ -77,9 +79,9 @@ export function LunchRushScreen({
     <div className="lunch-rush-screen" data-testid="lunch-rush-screen">
       <header className="app-header lunch-rush-screen__header">
         <button type="button" className="app-header__home-button" onClick={onBack}>
-          {"\u{1F3E0}"} ホーム
+          <UiIcon name="home" size="status" /> ホーム
         </button>
-        <h1 className="app-header__title">{"⏱"} ランチラッシュ</h1>
+        <h1 className="app-header__title"><UiIcon name="stopwatch" size="status" /> ランチラッシュ</h1>
       </header>
 
       <section className="lunch-rush-screen__hero" aria-label="ランチラッシュ概要">
@@ -149,14 +151,14 @@ export function LunchRushScreen({
 
         {!canStart && (
           <p className="lunch-rush-screen__blocked" role="status" data-testid="lunch-rush-blocked-notice">
-            {blockedMessage}
+            <IconText text={blockedMessage} size="status" />
           </p>
         )}
       </section>
 
       <section className="lunch-rush-screen__ranking" aria-label="週間ランキング">
         <div className="lunch-rush-screen__ranking-header">
-          <h2 className="lunch-rush-screen__ranking-title">{"\u{1F3C6}"} 週間ランキング</h2>
+          <h2 className="lunch-rush-screen__ranking-title"><UiIcon name="trophy" size="status" /> 週間ランキング</h2>
           {result?.status === "success" && (
             <span className="ranking-overlay__week lunch-rush-screen__week">
               今週 {formatWeekRangeLabel(result.weekRange)}

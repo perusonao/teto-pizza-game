@@ -126,7 +126,7 @@ test("step 12: A / B / C in the Dex; B's PREPARE, Hint, RESULT and Notebook all 
   await page.getByRole("button", { name: "ヒント", exact: true }).click(); // the shop round's Hint is outside the bake bar
   const dialog = page.getByRole("dialog", { name: /ヒント/ });
   const ctx = dialog.locator("[data-hint-research]");
-  await expect(ctx).toContainText(`🔎 研究中 ${LABELS.B}`);
+  await expect(ctx).toContainText(`研究中 ${LABELS.B}`);
   await expect(ctx).not.toContainText(LABELS.A);
   await expect(ctx).not.toContainText(LABELS.C);
   await expect(dialog.locator("[data-hint-research-details]")).toContainText("わかっていること");
@@ -178,7 +178,7 @@ test("step 12 with B discovered: A and C stay A and C (also after a reload), and
   expect(await titlesOf(section)).toEqual([LABELS.A, LABELS.C]);
   await section.getByRole("button", { name: `${LABELS.C}を研究する` }).click();
   await page.waitForSelector(".pizza-stage");
-  await expectResearchLead(page, `🔎 研究中 ${LABELS.C}`);
+  await expectResearchLead(page, `研究中 ${LABELS.C}`);
   await expectNoOverflow(page, "PREPARE C");
   await shot(page, "r2-07-prepare-c");
 });
@@ -201,7 +201,7 @@ test("step 28: A (Ratatouille) / B (Pesto Vegetariana); with A discovered B stay
   await shot(page, "r2-09-dex-step28-after-a");
   await section.getByRole("button", { name: `${LABELS.vegB}を研究する` }).click();
   await page.waitForSelector(".pizza-stage");
-  await expectResearchLead(page, `🔎 研究中 ${LABELS.vegB}`);
+  await expectResearchLead(page, `研究中 ${LABELS.vegB}`);
   await expectNoOverflow(page, "PREPARE step 28 B");
   await shot(page, "r2-09b-prepare-step28-b");
 });

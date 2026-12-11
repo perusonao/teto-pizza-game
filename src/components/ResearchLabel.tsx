@@ -1,4 +1,5 @@
 import { RESEARCH_UX_COPY } from "./researchUxCopy";
+import { IconText } from "./IconText";
 
 /**
  * Research 2.0 Phase 1: the shared presentation of the stable Research label (`researchEntryLabel`, e.g. 「？？？ピザ B（たまねぎ）」).
@@ -23,7 +24,7 @@ export function ResearchContextLine({ labelJa }: { labelJa: string }) {
   const prefix = RESEARCH_UX_COPY.contextLine("").trimEnd();
   return (
     <>
-      {prefix} <ResearchLabel labelJa={labelJa} />
+      <IconText text={prefix} /> <ResearchLabel labelJa={labelJa} />
     </>
   );
 }

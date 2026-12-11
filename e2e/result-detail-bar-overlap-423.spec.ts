@@ -45,7 +45,7 @@ async function expectActionBarUsable(page: Page, label: string) {
   expect(m.visible, `${label}: bar visible`).toBe(true);
   expect(m.opaque, `${label}: bar is opaque (nothing shows through it)`).toBe(true);
   expect(m.barBottom, `${label}: bar sits at the bottom of the screen`).toBeGreaterThanOrEqual(m.vh - 1);
-  expect(m.buttons.map((b) => b.text)).toEqual(["🧾 次の注文へ", "🔁 同じピザを練習", "📋 ほかのピザを練習"]);
+  expect(m.buttons.map((b) => b.text)).toEqual(["次の注文へ", "同じピザを練習", "ほかのピザを練習"]);
   for (const b of m.buttons) {
     expect(b.top, `${label}: ${b.text} top in screen`).toBeGreaterThanOrEqual(0);
     expect(b.bottom, `${label}: ${b.text} bottom in screen`).toBeLessThanOrEqual(m.vh);
@@ -131,7 +131,7 @@ test.describe("#423 RESULT detail vs fixed action bar", () => {
       await expectActionBarUsable(page, `scrollTop=${top}`);
     }
     // The primary button really works: a tap starts the next round (RESULT is left).
-    await page.getByRole("button", { name: "🔁 同じピザを練習" }).click();
+    await page.getByRole("button", { name: "同じピザを練習" }).click();
     await expect(page.locator(".result-panel")).toHaveCount(0);
   });
 

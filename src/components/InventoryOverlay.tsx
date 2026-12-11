@@ -17,6 +17,7 @@ import { FamilyTag } from "./FamilyTag";
 import { isBackdropTap, useModalEscape } from "./modalDismiss";
 import { ModalCloseButton } from "./ModalSheet";
 import { ShelfTabs } from "./ShelfTabs";
+import { UiIcon } from "./UiIcon";
 
 /**
  * Inventory Screen (next phase after Issue #86 UX-2): a READ-ONLY view of "what do I currently
@@ -68,7 +69,7 @@ export function InventoryOverlay({ ownedIngredientIds, inventory, starterStock, 
     >
       <div className="dex-overlay__panel inventory-overlay__panel" role="dialog" aria-modal="true" aria-label="在庫">
         <div className="dex-overlay__header">
-          <h2>{"\u{1F9FA}"} 在庫</h2>
+          <h2><UiIcon name="basket" size="status" /> 在庫</h2>
           <ModalCloseButton className="dex-overlay__close dex-overlay__close--tap44" onClick={onClose} />
         </div>
 

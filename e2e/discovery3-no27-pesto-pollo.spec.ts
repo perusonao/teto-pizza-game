@@ -44,7 +44,7 @@ const NOT_BOUGHT = { stock: (id: string) => (id === "chicken" ? 0 : 30), pitzBal
 
 const SPOTS: [number, number][] = [[50, 24], [73, 36], [76, 63], [58, 79], [38, 79], [22, 63], [25, 36], [50, 52]];
 const bar = (page: Page) => page.locator(".prepare-bake-bar");
-const hintSheet = (page: Page) => page.getByRole("dialog", { name: /^💡 ヒント/ });
+const hintSheet = (page: Page) => page.getByRole("dialog", { name: /^ヒント/ });
 const notebook = (page: Page) => page.getByRole("dialog", { name: /試作ノート/ });
 
 async function capture(page: Page, name: string, projectName: string) {

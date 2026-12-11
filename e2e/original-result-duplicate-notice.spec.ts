@@ -33,7 +33,7 @@ const SCENE = shopResearchScene("funghi");
 const DEX3_SAVE = { dex: SCENE.discovered.map((recipeId) => ({ recipeId })) };
 const UNDISCOVERED = catalogRecipes(activeShopCatalog()).filter((r) => !SCENE.discovered.includes(r.id)).map((r) => r.nameJa);
 const NOTICE = ".original-pizza__trial-notice";
-const NOTICE_TEXT = (n: number) => `📓 前にも同じ材料の組み合わせで作ったよ（試作#${n}）`;
+const NOTICE_TEXT = (n: number) => `前にも同じ材料の組み合わせで作ったよ（試作#${n}）`;
 
 type Pieces = { cheese: [RegExp, number][]; toppings: [RegExp, number][]; sauceDab?: boolean };
 const ADD_ONE: Pieces = { cheese: [[/モッツァレラ/, 3]], toppings: [] };

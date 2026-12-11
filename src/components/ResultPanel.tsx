@@ -35,6 +35,8 @@ import type { ResultRankUpLine } from "../state/rankUpView";
 import type { MenuEntryNotice } from "../state/gameReducer";
 import "./ResultDiscovery.css";
 import "./ResultService.css";
+import { UiIcon } from "./UiIcon";
+import { IconText } from "./IconText";
 
 interface ResultPanelProps {
   /** Completion Gate Phase 1: when this is `{ status: "FAILED" }`, every prop below except
@@ -322,12 +324,12 @@ export function ResultPanel({
       <div className="result-near-miss">
         {line && (
           <p className="result-near-miss__text" aria-live="polite">
-            {line.textJa}
+            <IconText text={line.textJa} />
           </p>
         )}
         {withCta && onShowHint && (
           <button type="button" className="result-near-miss__cta" onClick={onShowHint}>
-            {"\u{1F4A1}"} ヒントを見る
+            <UiIcon name="bulb" size="status" /> ヒントを見る
           </button>
         )}
       </div>
@@ -348,7 +350,7 @@ export function ResultPanel({
     <div className="action-row action-row--column result-panel__actions">
       {!freeCook && onNextOrder && (
         <button type="button" className="cta-button cta-button--primary" onClick={onNextOrder}>
-          {"\u{1F9FE}"} 次の注文へ
+          <UiIcon name="receipt" size="status" /> 次の注文へ
         </button>
       )}
       <button
@@ -356,10 +358,10 @@ export function ResultPanel({
         className={`cta-button ${!freeCook && onNextOrder ? "cta-button--secondary" : "cta-button--primary"}`}
         onClick={onRetrySameRecipe}
       >
-        {retryLabel}
+        <IconText text={retryLabel} size="status" />
       </button>
       <button type="button" className="cta-button cta-button--secondary" onClick={onBackToPizzaSelect}>
-        {backLabel}
+        <IconText text={backLabel} size="status" />
       </button>
     </div>
   );
@@ -396,7 +398,7 @@ export function ResultPanel({
               <p className="result-panel__heading result-panel__heading--failed">失敗</p>
               {failedResearch && (
                 <p className="result-panel__research-context" data-research-context="">
-                  {"\u{1F50E}"} 研究中 <ResearchLabel labelJa={researchLabelJa} />
+                  <UiIcon name="search" size="text" /> 研究中 <ResearchLabel labelJa={researchLabelJa} />
                 </p>
               )}
             </div>
@@ -413,18 +415,18 @@ export function ResultPanel({
               aria-label="今回の試作結果"
             >
               <div className="result-findings-panel__header">
-                <h3 className="result-findings-panel__title">{"\u{1F9EA}"} 今回の試作結果</h3>
+                <h3 className="result-findings-panel__title"><UiIcon name="flask" size="status" /> 今回の試作結果</h3>
               </div>
               <ResearchRowsPanel rows={researchRows.rows} toppingOverCap={researchRows.toppingOverCap} embedded />
               {researchRowsHaveChips(researchRows.rows) && (
                 <p className="result-panel__research-kept" data-testid="research-failed-kept">
-                  {RESEARCH_UX_COPY.failedKept}
+                  <IconText text={RESEARCH_UX_COPY.failedKept} />
                 </p>
               )}
             </section>
           )}
 
-          {failedTrialNoticeText && <p className="original-pizza__trial-notice">{failedTrialNoticeText}</p>}
+          {failedTrialNoticeText && <p className="original-pizza__trial-notice"><IconText text={failedTrialNoticeText} /></p>}
 
           {/* Issue #676 (C1): the same 「💡 ヒントを見る」 row an ORIGINAL card has (same condition: Free Cook with a hint
               handler, so Guided / Lunch Rush / Dinner never show it). */}
@@ -470,7 +472,7 @@ export function ResultPanel({
                   aria-haspopup="dialog"
                   onClick={onOpenAttemptLog}
                 >
-                  {"\u{1F4D3}"} 試作ノート
+                  <UiIcon name="notebook" size="status" /> 試作ノート
                 </button>
                 <button
                   type="button"
@@ -581,10 +583,10 @@ export function ResultPanel({
           {/* §3.2 #3–#4: 1-line heading + Research target context, paired tightly with the neutral lead */}
           <div className="result-s2-intro">
             <div className="result-s2-header">
-              <p className="result-panel__heading result-panel__heading--original">{"\u{1F9EA}"} 試作の結果</p>
+              <p className="result-panel__heading result-panel__heading--original"><UiIcon name="flask" size="status" /> 試作の結果</p>
               {research && (
                 <p className="result-panel__research-context" data-research-context="">
-                  {"\u{1F50E}"} 研究中 <ResearchLabel labelJa={researchLabelJa} />
+                  <UiIcon name="search" size="text" /> 研究中 <ResearchLabel labelJa={researchLabelJa} />
                 </p>
               )}
             </div>
@@ -599,7 +601,7 @@ export function ResultPanel({
           >
             <div className="result-findings-panel__header">
               <h3 className="result-findings-panel__title">
-                {research ? "\u{1F9EA} 研究で分かったこと" : "\u{1F355} 使った材料"}
+                {research ? <><UiIcon name="flask" size="status" /> 研究で分かったこと</> : <><UiIcon name="pizza" size="status" /> 使った材料</>}
               </h3>
               <button
                 type="button"
@@ -648,7 +650,7 @@ export function ResultPanel({
               {searNoticeJa}
             </p>
           )}
-          {freeCook && trialNoticeText && <p className="original-pizza__trial-notice">{trialNoticeText}</p>}
+          {freeCook && trialNoticeText && <p className="original-pizza__trial-notice"><IconText text={trialNoticeText} /></p>}
 
           {/* §3.2 #7: 1-row chips (🔬 研究 +N + compact bake badge) */}
           {(researchPointGain || bakeState) && (
@@ -681,7 +683,7 @@ export function ResultPanel({
                   aria-haspopup="dialog"
                   onClick={onOpenAttemptLog}
                 >
-                  {"\u{1F4D3}"} 試作ノート
+                  <UiIcon name="notebook" size="status" /> 試作ノート
                 </button>
                 <button
                   type="button"
@@ -701,7 +703,7 @@ export function ResultPanel({
 
     return (
       <div className="result-panel result-panel--original">
-        <p className="result-panel__heading result-panel__heading--original">{"\u{1F3A8}"} オリジナルピザ完成！</p>
+        <p className="result-panel__heading result-panel__heading--original"><UiIcon name="palette" size="status" /> オリジナルピザ完成！</p>
         <TechniqueReveal techniqueIds={techniqueReveal} />
         <div className="result-panel__headline">
           <p className="original-pizza__lead">{leadJa}</p>
@@ -782,7 +784,7 @@ export function ResultPanel({
 
         {practice ? (
           <div className="result-practice" data-testid="result-practice">
-            <p className="result-practice__text">{"\u{1F9D1}\u{200D}\u{1F373}"} 練習なので、Pitz・評判は入りません</p>
+            <p className="result-practice__text"><UiIcon name="chef" size="text" /> 練習なので、Pitz・評判は入りません</p>
             <p className="result-practice__sub">Pitz と評判は「注文を受ける」から入ります</p>
           </div>
         ) : (
@@ -790,7 +792,7 @@ export function ResultPanel({
             <div className="result-chips" data-testid="result-chips">
               {reputationShown && (
                 <p className="result-chip result-chip--reputation" data-testid="result-reputation" aria-live="polite">
-                  <span aria-hidden="true">{"\u{2B50}"}</span> 評判 <strong>+{reputationShown.gained}</strong>
+                  <UiIcon name="star" size="text" /> 評判 <strong>+{reputationShown.gained}</strong>
                 </p>
               )}
               {servicePitz !== null && (
@@ -804,7 +806,7 @@ export function ResultPanel({
                   data-testid="result-condition-chip"
                   data-condition-met={conditionChip.conditionMet ? "true" : "false"}
                 >
-                  <span aria-hidden="true">{"\u{1F3AF}"}</span> {conditionChip.conditionMet ? "条件達成" : "条件 未達"}
+                  <UiIcon name="target" size="text" /> {conditionChip.conditionMet ? "条件達成" : "条件 未達"}
                 </p>
               )}
               {researchPointGain && (
@@ -821,8 +823,8 @@ export function ResultPanel({
         {(justDiscovered || justGotNewBest) && (
           <p className={`discovered-banner${justGotNewBest ? " discovered-banner--best" : ""}`} aria-live="polite">
             {justDiscovered
-              ? `✨ ${recipeNameJa}を新メニューとして開発しました！`
-              : `\u{1F31F} NEW BEST!`}
+              ? <><UiIcon name="sparkle" size="text" /> {recipeNameJa}を新メニューとして開発しました！</>
+              : <><UiIcon name="star" size="text" /> NEW BEST!</>}
           </p>
         )}
 
@@ -832,7 +834,7 @@ export function ResultPanel({
           <div className="result-event-row" data-testid="result-event-row">
             <p className="result-event-slot result-event-slot--promotion" data-testid="result-event-slot" aria-live="polite">
               <span className="result-event-slot__text" data-testid="result-rank-up">
-                <span aria-hidden="true">{"\u{1F389}"}</span> {promotedRankLabelJa}に昇格！
+                <UiIcon name="sparkle" size="text" /> {promotedRankLabelJa}に昇格！
               </span>
             </p>
           </div>
@@ -853,7 +855,7 @@ export function ResultPanel({
             </p>
             {onOpenShop && (
               <button type="button" className="material-unlock-notice__cta" onClick={onOpenShop}>
-                {"\u{1F6D2}"} お店へ
+                <UiIcon name="cart" size="status" /> お店へ
               </button>
             )}
           </div>
@@ -867,7 +869,7 @@ export function ResultPanel({
               data-rank-up-line={rankUpLine.kind}
               aria-live="polite"
             >
-              <span className="result-event-slot__text">{rankUpLine.textJa}</span>
+              <span className="result-event-slot__text"><IconText text={rankUpLine.textJa} /></span>
             </p>
           </div>
         )}
@@ -890,7 +892,7 @@ export function ResultPanel({
           {onNextOrder ? (
             <>
               <button type="button" className="cta-button cta-button--primary" onClick={onNextOrder}>
-                {"\u{1F9FE}"} 次の注文へ
+                <UiIcon name="receipt" size="status" /> 次の注文へ
               </button>
               <div className="result-panel__secondary-row">
                 <button
@@ -898,24 +900,24 @@ export function ResultPanel({
                   className="cta-button cta-button--secondary result-panel__secondary-btn"
                   onClick={onRetrySameRecipe}
                 >
-                  {retryLabel}
+                  <IconText text={retryLabel} size="status" />
                 </button>
                 <button
                   type="button"
                   className="cta-button cta-button--secondary result-panel__secondary-btn"
                   onClick={onBackToPizzaSelect}
                 >
-                  {backLabel}
+                  <IconText text={backLabel} size="status" />
                 </button>
               </div>
             </>
           ) : (
             <>
               <button type="button" className="cta-button cta-button--primary" onClick={onRetrySameRecipe}>
-                {retryLabel}
+                <IconText text={retryLabel} size="status" />
               </button>
               <button type="button" className="cta-button cta-button--secondary" onClick={onBackToPizzaSelect}>
-                {backLabel}
+                <IconText text={backLabel} size="status" />
               </button>
             </>
           )}
@@ -1002,7 +1004,7 @@ export function ResultPanel({
     const dexRowContent = (
       <>
         <span className="dex-registration-row__text">
-          <span aria-hidden="true">{"\u{1F4D6}"}</span>{" "}
+          <UiIcon name="book" size="text" />{" "}
           {dexRegistration ? (
             <>
               図鑑{" "}
@@ -1038,7 +1040,7 @@ export function ResultPanel({
         {/* P0 Hero: Blessing (NEW MENU stamp + big recipe name >= 22px + 1-line subtitle). */}
         <p className="discovered-banner discovered-banner--new-pizza" aria-live="polite">
           <span className="discovered-banner__stamp">
-            {"NEW MENU!"} {"✨"}
+            {"NEW MENU!"} <UiIcon name="sparkle" size="text" />
           </span>{" "}
           <span className="discovered-banner__name">{recipeNameJa}</span>
           <span className="discovered-banner__sub">
@@ -1067,7 +1069,7 @@ export function ResultPanel({
             )}
             {reputationShown && (
               <p className="result-chip result-chip--reputation" data-testid="result-reputation" aria-live="polite">
-                <span aria-hidden="true">{"\u{2B50}"}</span> 評判 <strong>+{reputationShown.gained}</strong>
+                <UiIcon name="star" size="text" /> 評判 <strong>+{reputationShown.gained}</strong>
               </p>
             )}
             {researchPointGain && (
@@ -1098,7 +1100,7 @@ export function ResultPanel({
         {showPromotionEvent && (
           <p className="result-event-slot result-event-slot--promotion" data-testid="result-event-slot" aria-live="polite">
             <span className="result-event-slot__text" data-testid="result-rank-up">
-              <span aria-hidden="true">{"\u{1F389}"}</span> {promotedRankLabelJa}に昇格！
+              <UiIcon name="sparkle" size="text" /> {promotedRankLabelJa}に昇格！
             </span>
           </p>
         )}
@@ -1113,7 +1115,7 @@ export function ResultPanel({
               onClick={onOpenShop}
             >
               <span className="result-event-slot__text material-unlock-notice__message">
-                <span aria-hidden="true">{"\u{1F9FA}"}</span> 新しい材料が入荷：
+                <UiIcon name="basket" size="text" /> 新しい材料が入荷：
                 {materialUnlockNotice.namesJa.map((name, i) => (
                   <span key={materialUnlockNotice.ingredientIds[i]} className="material-unlock-notice__name">
                     {name}
@@ -1132,7 +1134,7 @@ export function ResultPanel({
               aria-live="polite"
             >
               <span className="result-event-slot__text material-unlock-notice__message">
-                <span aria-hidden="true">{"\u{1F9FA}"}</span> 新しい材料が入荷：
+                <UiIcon name="basket" size="text" /> 新しい材料が入荷：
                 {materialUnlockNotice.namesJa.map((name, i) => (
                   <span key={materialUnlockNotice.ingredientIds[i]} className="material-unlock-notice__name">
                     {name}
@@ -1161,12 +1163,12 @@ export function ResultPanel({
               className="cta-button cta-button--primary"
               onClick={() => onResearchNext(postDiscovery.directResearchId)}
             >
-              {postDiscovery.labelJa}
+              <IconText text={postDiscovery.labelJa} size="status" />
             </button>
           )}
           {hasShopPrimary && postDiscovery && onOpenShop && (
             <button type="button" className="cta-button cta-button--primary" onClick={onOpenShop}>
-              {postDiscovery.labelJa}
+              <IconText text={postDiscovery.labelJa} size="status" />
             </button>
           )}
           <button
@@ -1174,7 +1176,7 @@ export function ResultPanel({
             className={`cta-button ${hasPrimaryAction ? "cta-button--secondary" : "cta-button--primary"}`}
             onClick={onBackToPizzaSelect}
           >
-            {backLabel}
+            <IconText text={backLabel} size="status" />
           </button>
         </div>
 
@@ -1236,7 +1238,7 @@ export function ResultPanel({
         {/* §3.3 #3–#4 & O-5: Calm heading (1 tier smaller than S1 blessing) + shortened 1-line body */}
         <div className="result-identified result-identified--compact" data-testid="result-identified" aria-live="polite">
           <p className="result-identified__title">
-            {identifiedAwaiting.firstTime ? "\u{1F50D} " : ""}
+            {identifiedAwaiting.firstTime ? <><UiIcon name="search" size="text" />{" "}</> : null}
             {awaitingCopy.titleJa}
           </p>
           <p className="result-identified__body">{awaitingCopy.bodyJa}</p>
@@ -1263,7 +1265,7 @@ export function ResultPanel({
             )}
             {reputationShown && (
               <p className="result-chip result-chip--reputation" data-testid="result-reputation" aria-live="polite">
-                <span aria-hidden="true">{"\u{2B50}"}</span> 評判 <strong>+{reputationShown.gained}</strong>
+                <UiIcon name="star" size="text" /> 評判 <strong>+{reputationShown.gained}</strong>
               </p>
             )}
             {researchPointGain && (
@@ -1278,7 +1280,7 @@ export function ResultPanel({
         {showPromotionEvent && (
           <p className="result-event-slot result-event-slot--promotion" data-testid="result-event-slot" aria-live="polite">
             <span className="result-event-slot__text" data-testid="result-rank-up">
-              <span aria-hidden="true">{"\u{1F389}"}</span> {promotedRankLabelJa}に昇格！
+              <UiIcon name="sparkle" size="text" /> {promotedRankLabelJa}に昇格！
             </span>
           </p>
         )}
@@ -1293,7 +1295,7 @@ export function ResultPanel({
               onClick={onOpenShop}
             >
               <span className="result-event-slot__text material-unlock-notice__message">
-                <span aria-hidden="true">{"\u{1F9FA}"}</span> 新しい材料が入荷：
+                <UiIcon name="basket" size="text" /> 新しい材料が入荷：
                 {materialUnlockNotice.namesJa.map((name, i) => (
                   <span key={materialUnlockNotice.ingredientIds[i]} className="material-unlock-notice__name">
                     {name}
@@ -1312,7 +1314,7 @@ export function ResultPanel({
               aria-live="polite"
             >
               <span className="result-event-slot__text material-unlock-notice__message">
-                <span aria-hidden="true">{"\u{1F9FA}"}</span> 新しい材料が入荷：
+                <UiIcon name="basket" size="text" /> 新しい材料が入荷：
                 {materialUnlockNotice.namesJa.map((name, i) => (
                   <span key={materialUnlockNotice.ingredientIds[i]} className="material-unlock-notice__name">
                     {name}
@@ -1337,11 +1339,11 @@ export function ResultPanel({
         <div className="action-row action-row--column result-panel__actions">
           {showDexPrimary ? (
             <button type="button" className="cta-button cta-button--primary" onClick={onOpenDex}>
-              {"\u{1F4D6}"} 図鑑を見る
+              <UiIcon name="book" size="status" /> 図鑑を見る
             </button>
           ) : (
             <button type="button" className="cta-button cta-button--primary" onClick={onBackToPizzaSelect}>
-              {backLabel}
+              <IconText text={backLabel} size="status" />
             </button>
           )}
           <button type="button" className="cta-button cta-button--secondary" onClick={onRetrySameRecipe}>
@@ -1409,11 +1411,11 @@ export function ResultPanel({
         {/* §3.4 #3: Calm known-recipe heading + optional 🌟 NEW BEST! (replaces S1 blessing) */}
         <div className="result-known-header" data-testid="result-known">
           <p className="free-cook-known" aria-live="polite">
-            {"\u{1F4D6}"} {recipeNameJa}ができた！{"（メニューにあります）"}
+            <UiIcon name="book" size="text" /> {recipeNameJa}ができた！{"（メニューにあります）"}
           </p>
           {justGotNewBest && (
             <p className="discovered-banner discovered-banner--best" aria-live="polite">
-              {"\u{1F31F}"} NEW BEST!
+              <UiIcon name="star" size="text" /> NEW BEST!
             </p>
           )}
         </div>
@@ -1439,7 +1441,7 @@ export function ResultPanel({
             )}
             {reputationShown && (
               <p className="result-chip result-chip--reputation" data-testid="result-reputation" aria-live="polite">
-                <span aria-hidden="true">{"\u{2B50}"}</span> 評判 <strong>+{reputationShown.gained}</strong>
+                <UiIcon name="star" size="text" /> 評判 <strong>+{reputationShown.gained}</strong>
               </p>
             )}
             {researchPointGain && (
@@ -1457,7 +1459,7 @@ export function ResultPanel({
         {showPromotionEvent && (
           <p className="result-event-slot result-event-slot--promotion" data-testid="result-event-slot" aria-live="polite">
             <span className="result-event-slot__text" data-testid="result-rank-up">
-              <span aria-hidden="true">{"\u{1F389}"}</span> {promotedRankLabelJa}に昇格！
+              <UiIcon name="sparkle" size="text" /> {promotedRankLabelJa}に昇格！
             </span>
           </p>
         )}
@@ -1472,7 +1474,7 @@ export function ResultPanel({
               onClick={onOpenShop}
             >
               <span className="result-event-slot__text material-unlock-notice__message">
-                <span aria-hidden="true">{"\u{1F9FA}"}</span> 新しい材料が入荷：
+                <UiIcon name="basket" size="text" /> 新しい材料が入荷：
                 {materialUnlockNotice.namesJa.map((name, i) => (
                   <span key={materialUnlockNotice.ingredientIds[i]} className="material-unlock-notice__name">
                     {name}
@@ -1491,7 +1493,7 @@ export function ResultPanel({
               aria-live="polite"
             >
               <span className="result-event-slot__text material-unlock-notice__message">
-                <span aria-hidden="true">{"\u{1F9FA}"}</span> 新しい材料が入荷：
+                <UiIcon name="basket" size="text" /> 新しい材料が入荷：
                 {materialUnlockNotice.namesJa.map((name, i) => (
                   <span key={materialUnlockNotice.ingredientIds[i]} className="material-unlock-notice__name">
                     {name}
@@ -1528,13 +1530,13 @@ export function ResultPanel({
       {isDiscoveryResult ? (
         <>
           <p className="discovered-banner discovered-banner--new-pizza" aria-live="polite">
-            <span className="discovered-banner__stamp">{"NEW MENU!"} {"✨"}</span>{" "}
+            <span className="discovered-banner__stamp">{"NEW MENU!"} <UiIcon name="sparkle" size="text" /></span>{" "}
             <span className="discovered-banner__name">{recipeNameJa}</span>
             {"を新メニューとして開発しました！"}
           </p>
           <div className="dex-registration-row">
             <p className="dex-registration-row__text">
-              {"\u{1F4D6}"} ピザ図鑑に登録！
+              <UiIcon name="book" size="text" /> ピザ図鑑に登録！
               {dexRegistration && (
                 <span className="dex-registration-row__slot">
                   {" "}
@@ -1549,16 +1551,16 @@ export function ResultPanel({
                 className="dex-registration-row__cta dex-registration-row__cta--primary"
                 onClick={() => onResearchNext(postDiscovery.directResearchId)}
               >
-                {postDiscovery.labelJa}
+                <IconText text={postDiscovery.labelJa} size="status" />
               </button>
             ) : postDiscovery?.kind === "SHOP_NEW_MATERIAL" && onOpenShop ? (
               <button type="button" className="dex-registration-row__cta dex-registration-row__cta--primary" onClick={onOpenShop}>
-                {postDiscovery.labelJa}
+                <IconText text={postDiscovery.labelJa} size="status" />
               </button>
             ) : (
               onOpenDex && (
                 <button type="button" className="dex-registration-row__cta" onClick={onOpenDex}>
-                  {"\u{1F4D6}"} ピザ図鑑を見る
+                  <UiIcon name="book" size="status" /> ピザ図鑑を見る
                 </button>
               )
             )}
@@ -1566,7 +1568,7 @@ export function ResultPanel({
                 Dex opens as an overlay over this result, so closing it returns here. The primary CTA is unchanged. */}
             {onOpenDex && primaryLeadsElsewhere && (
               <button type="button" className="dex-registration-row__cta" onClick={onOpenDex}>
-                {"\u{1F4D6}"} ピザ図鑑を見る
+                <UiIcon name="book" size="status" /> ピザ図鑑を見る
               </button>
             )}
           </div>
@@ -1605,19 +1607,19 @@ export function ResultPanel({
       {awaitingCopy && (
         <div className="result-identified" data-testid="result-identified" aria-live="polite">
           <p className="result-identified__title">
-            {"\u{1F50D}"} {awaitingCopy.titleJa}
+            <UiIcon name="search" size="text" /> {awaitingCopy.titleJa}
           </p>
           <p className="result-identified__body">{awaitingCopy.bodyJa}</p>
           {identifiedAwaiting?.firstTime && onOpenDex && (
             <button type="button" className="dex-registration-row__cta" onClick={onOpenDex}>
-              {"\u{1F4D6}"} ピザ図鑑を見る
+              <UiIcon name="book" size="status" /> ピザ図鑑を見る
             </button>
           )}
         </div>
       )}
       {freeCookMatch === "ALREADY_DISCOVERED" && !identifiedAwaiting && (
         <p className="free-cook-known" aria-live="polite">
-          {"\u{1F4D6}"} {recipeNameJa}ができた！{"（メニューにあります）"}
+          <UiIcon name="book" size="text" /> {recipeNameJa}ができた！{"（メニューにあります）"}
         </p>
       )}
       {freeCookMatch === "ALREADY_DISCOVERED" && nearMiss && hintRow(nearMiss, true)}
@@ -1628,14 +1630,14 @@ export function ResultPanel({
           aria-live="polite"
         >
           {justDiscovered
-            ? `✨ ${recipeNameJa}を新メニューとして開発しました！`
-            : `\u{1F31F} NEW BEST!`}
+            ? <><UiIcon name="sparkle" size="text" /> {recipeNameJa}を新メニューとして開発しました！</>
+            : <><UiIcon name="star" size="text" /> NEW BEST!</>}
         </p>
       )}
 
       {practice && (
         <div className="result-practice" data-testid="result-practice">
-          <p className="result-practice__text">{"\u{1F9D1}\u{200D}\u{1F373}"} 練習なので、Pitz・評判は入りません</p>
+          <p className="result-practice__text"><UiIcon name="chef" size="text" /> 練習なので、Pitz・評判は入りません</p>
           <p className="result-practice__sub">Pitz と評判は「注文を受ける」から入ります</p>
         </div>
       )}
@@ -1643,7 +1645,7 @@ export function ResultPanel({
       {!practice && reputationGain && reputationGain.gained > 0 && (
         <div className="result-reputation" data-testid="result-reputation" aria-live="polite">
           <p className="result-reputation__gain">
-            {"\u{2B50}"} 評判 <strong>+{reputationGain.gained}</strong>
+            <UiIcon name="star" size="text" /> 評判 <strong>+{reputationGain.gained}</strong>
             <span className="result-reputation__total">
               （{reputationGain.before} → {reputationGain.after}）
             </span>
@@ -1652,7 +1654,7 @@ export function ResultPanel({
               a title-only promotion; #1002 PR-D: it is the only one announced here (a stage opens by the home's expansion). */}
           {promotedRankOf(reputationGain.before, reputationGain.after) ? (
             <p className="result-reputation__chapter-up" data-testid="result-rank-up">
-              {"\u{1F389}"} {rankLabel(promotedRankOf(reputationGain.before, reputationGain.after)!)}に昇格しました！
+              <UiIcon name="sparkle" size="text" /> {rankLabel(promotedRankOf(reputationGain.before, reputationGain.after)!)}に昇格しました！
             </p>
           ) : (
             // #1002 PR-D (design §6.4): a rank above 駆け出し comes by the home's expansion, so the countdown runs to 駆け出し only.
@@ -1673,7 +1675,7 @@ export function ResultPanel({
           data-testid="result-order-condition"
           data-condition-met={orderCredit.conditionMet ? "true" : "false"}
         >
-          {"\u{1F3AF}"} 条件「{orderConditionLabelJa(orderCredit.condition)}」
+          <UiIcon name="target" size="text" /> 条件「{orderConditionLabelJa(orderCredit.condition)}」
           {orderCredit.conditionMet ? (
             <>
               ：<strong>達成！</strong> +{orderCredit.conditionBonusPitz} Pitz・評判 +{orderCredit.conditionReputation}
@@ -1704,7 +1706,7 @@ export function ResultPanel({
               a message only -- one Shop CTA, not two with the same destination. */}
           {onOpenShop && !(isDiscoveryResult && postDiscovery?.kind === "SHOP_NEW_MATERIAL") && (
             <button type="button" className="material-unlock-notice__cta" onClick={onOpenShop}>
-              {"\u{1F6D2}"} お店へ
+              <UiIcon name="cart" size="status" /> お店へ
             </button>
           )}
         </div>
@@ -1806,7 +1808,7 @@ export function ResultPanel({
       {cutEvaluation && (
         <details className="cut-evaluation-summary">
           <summary className="cut-evaluation-summary__summary">
-            {"✂️"} カット <strong>{Math.round(cutEvaluation.cutScore)}点</strong>
+            <UiIcon name="scissors" size="text" /> カット <strong>{Math.round(cutEvaluation.cutScore)}点</strong>
           </summary>
           <div className="cut-evaluation-summary__content">
             <p className="cut-evaluation-summary__slices">
@@ -1856,7 +1858,7 @@ export function ResultPanel({
         (stepTimingRows.length > 0 ? (
           <details className="cooking-timing-summary">
             <summary className="cooking-timing-summary__summary">
-              {"⏱️"} 調理時間 <strong>{formatCookingTime(efficiencyCredit.cookingTimeMs)}</strong>
+              <UiIcon name="stopwatch" size="text" /> 調理時間 <strong>{formatCookingTime(efficiencyCredit.cookingTimeMs)}</strong>
               <span className="cooking-timing-summary__tier">
                 （手際: {EFFICIENCY_TIER_LABEL_JA[efficiencyCredit.tier]}）
               </span>
@@ -1882,7 +1884,7 @@ export function ResultPanel({
           </details>
         ) : (
           <p className="cooking-timing-summary cooking-timing-summary--flat">
-            {"⏱️"} 調理時間 <strong>{formatCookingTime(efficiencyCredit.cookingTimeMs)}</strong>
+            <UiIcon name="stopwatch" size="text" /> 調理時間 <strong>{formatCookingTime(efficiencyCredit.cookingTimeMs)}</strong>
             <span className="cooking-timing-summary__tier">
               （手際: {EFFICIENCY_TIER_LABEL_JA[efficiencyCredit.tier]}）
             </span>
@@ -1957,7 +1959,7 @@ function ResearchRowsPanel({
   if (!hasRows && !toppingOverCap) return null;
   const inner = (
     <>
-      {!embedded && <p className="research-rows__heading">{"\u{1F9EA}"} 今回の試作結果</p>}
+      {!embedded && <p className="research-rows__heading"><UiIcon name="flask" size="status" /> 今回の試作結果</p>}
       {groups.map((g) => {
         const showCap = g.category === "topping" && toppingOverCap;
         if (g.rows.length === 0 && !showCap) return null;

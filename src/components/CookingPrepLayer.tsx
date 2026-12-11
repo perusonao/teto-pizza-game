@@ -17,6 +17,7 @@ import { PREP_DONE_MS, PREP_GUARD_MS, prepOfferedIngredient } from "../logic/pre
 import type { RoundKind } from "../state/roundKind";
 import { IngredientGlyph } from "./IngredientGlyph";
 import "./CookingPrep.css";
+import { UiIcon } from "./UiIcon";
 
 interface CookingPrepLayerProps {
   phase: string;
@@ -53,9 +54,9 @@ function pressMoment(event: { nativeEvent: { timeStamp: number } }): number {
 }
 
 /**
- * Cooking Prep Phase 1B (Issue #696): the optional "🍳 炒める" prep as a timing game, rendered INSIDE `.pizza-stage` after the dough.
+ * Cooking Prep Phase 1B (Issue #696): the optional "<UiIcon name="pan" size="status" /> 炒める" prep as a timing game, rendered INSIDE `.pizza-stage` after the dough.
  *
- *   beef selected -> [🍳 炒める] pill -> pan screen: the beef cooks on its own for up to 6 s, the player watches it and presses 「取り出す！」
+ *   beef selected -> [<UiIcon name="pan" size="status" /> 炒める] pill -> pan screen: the beef cooks on its own for up to 6 s, the player watches it and presses 「取り出す！」
  *   -> early / best / overdone (the press's own timestamp decides, ../logic/prep/panDoneness.ts) -> best closes by itself and marks "✓ 炒め済み";
  *      early / overdone offer 「もう一度炒める」 or 「これで使う」 (× also closes, leaving nothing)
  *
@@ -227,7 +228,7 @@ function CookingPrepOffer(props: CookingPrepLayerProps & { offered: string }) {
             if (event.detail === 0) open();
           }}
         >
-          🍳 炒める
+          <UiIcon name="pan" size="status" /> 炒める
         </button>
         {guard && <div className="cooking-prep-guard" data-testid="cooking-prep-guard" />}
       </>

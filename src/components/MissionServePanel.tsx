@@ -2,6 +2,7 @@ import type { ScoreBreakdown } from "../logic/scoring";
 import type { PizzaCompletionResult } from "../logic/completionGate";
 import { buildCompletionFailureMessage } from "../data/completionMessages";
 import type { CutEvaluation } from "../logic/cut/types";
+import { UiIcon } from "./UiIcon";
 
 interface MissionServePanelProps {
   score: ScoreBreakdown;
@@ -63,7 +64,7 @@ export function MissionServePanel({
           {failureMessage}
         </p>
         <p className="mission-serve-panel__served mission-serve-panel__served--failed">
-          注文失敗 {"\u{1F6AB}"}{" "}
+          注文失敗 <UiIcon name="ban" size="text" />{" "}
           <span className="mission-serve-panel__served-count">({servedCount})</span>
         </p>
         <button type="button" className="cta-button cta-button--primary" onClick={onNext}>
@@ -92,12 +93,12 @@ export function MissionServePanel({
           breakdown for a player who wants it. */}
       {cutEvaluation && (
         <p className="mission-serve-panel__cut">
-          {"✂️"} カット <strong>{Math.round(cutEvaluation.cutScore)}点</strong>
+          <UiIcon name="scissors" size="text" /> カット <strong>{Math.round(cutEvaluation.cutScore)}点</strong>
           <span className="mission-serve-panel__cut-slices">（{cutEvaluation.actualPieceCount}切れ）</span>
         </p>
       )}
       <p className="mission-serve-panel__served">
-        {"\u{1F355}"} +1 SERVED{" "}
+        <UiIcon name="pizza" size="text" /> +1 SERVED{" "}
         <span className="mission-serve-panel__served-count">({servedCount + 1})</span>
       </p>
       <button type="button" className="cta-button cta-button--primary" onClick={onNext}>

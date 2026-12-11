@@ -113,6 +113,7 @@ import { recipeSearTarget } from "../logic/sear/searWindow";
 import { searNoticeJa } from "../state/searNotice";
 import { CookingPrepLayer } from "../components/CookingPrepLayer";
 import { SearLayer } from "../components/SearLayer";
+import { UiIcon } from "../components/UiIcon";
 
 /**
  * GAME screen (Issue #24). Everything that happens while an actual round is in play --
@@ -819,11 +820,11 @@ export function GameScreen({
           hub" affordance and already has its own isRoundInProgress()-gated confirm dialog. */}
       <header className="app-header">
         <button type="button" className="app-header__home-button" onClick={onGoHome}>
-          {"\u{1F3E0}"} ホーム
+          <UiIcon name="home" size="status" /> ホーム
         </button>
         <div className="app-header__actions">
           <span className="app-header__pitz" aria-label={`Pitz残高 ${state.pitzBalance}`}>
-            {"\u{1FA99}"} {state.pitzBalance}
+            <UiIcon name="coin" size="text" /> {state.pitzBalance}
           </span>
         </div>
       </header>
@@ -1020,7 +1021,7 @@ export function GameScreen({
           <div className="order-card__text">
             <span className="order-card__recipe-name">
               {state.freeCook ? (
-                researchResult ? <ResearchContextLine labelJa={researchResult.label} /> : <>{"\u{1F3A8}"} {"メニュー開発の試作"}</>
+                researchResult ? <ResearchContextLine labelJa={researchResult.label} /> : <><UiIcon name="palette" size="text" /> {"メニュー開発の試作"}</>
               ) : (
                 state.recipe.nameJa
               )}
@@ -1241,7 +1242,7 @@ export function GameScreen({
       {state.phase === "ORDER" && !isMissionShortOrder && state.dinner === null && (
         <div className="action-row">
           <button type="button" className="cta-button cta-button--primary" onClick={onBeginPrepare}>
-            {mission.mode === "FREE" ? <>{"\u{1F355}"} ピザを作る</> : "ピザを作る！"}
+            {mission.mode === "FREE" ? <><UiIcon name="pizza" size="status" /> ピザを作る</> : "ピザを作る！"}
           </button>
         </div>
       )}
@@ -1392,7 +1393,7 @@ export function GameScreen({
             )}
             {isLastPrepareStep ? (
               <button type="button" className="cta-button cta-button--bake" onClick={onStartBake}>
-                {"\u{1F525}"} 焼く！
+                <UiIcon name="flame" size="status" /> 焼く！
               </button>
             ) : (
               <button
