@@ -1,4 +1,5 @@
 import { stageShopOf } from "../state/shopStage";
+import { resultRegularView } from "../state/regularsView";
 import { rankUpStatusOf } from "../state/rankUpState";
 import { resultRankUpLine } from "../state/rankUpView";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type MutableRefObject, type ReactNode } from "react";
@@ -776,6 +777,15 @@ export function GameScreen({
   // #520 (Owner, supersedes #469 D2 / #481 item 2): the 5-level label is shown for FREE Cooking too. FREE is judged -- and its gauge drawn --
   // by the one generic window (`FREE_COOK_BAKE_TARGET`, #482), although a matched pizza carries the matched recipe in `state.recipe`; so
   // the level reads the window the player saw. Display only: scoring, stars, Pitz, the Completion Gate and saves are untouched.
+  // 常連 1.0 PR-3: the regular's line / milestones for this order result (null while the regulars are off or the round is off the board).
+  const regularResultView =
+    state.lastRegularCredit && state.score
+      ? resultRegularView(
+          state.lastRegularCredit,
+          state.score.stars,
+          state.regulars?.byCustomer[state.lastRegularCredit.customerKey]?.served ?? 0,
+        )
+      : null;
   const resultBakeLevel5 =
     state.pizza.bakeResult !== null
       ? classifyBake5(state.pizza.bakeResult, state.freeCook ? FREE_COOK_BAKE_TARGET : state.recipe.bakeTarget)
@@ -1533,6 +1543,7 @@ export function GameScreen({
           pitzCredit={state.lastPitzCredit}
           efficiencyCredit={state.lastEfficiencyCredit}
           orderCredit={state.lastOrderCredit}
+          regularResult={regularResultView}
           stepTimingRows={stepTimingRows(state.cookingProfile.steps, state.cookingTiming?.perStepElapsedMs)}
           materialUnlockNotice={state.lastMaterialUnlockNotice}
           onOpenShop={onOpenShop}

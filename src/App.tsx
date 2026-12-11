@@ -2136,6 +2136,8 @@ function App() {
               : null
           }
           rankUp={rankUpStatus && state.shopGrowth ? orderBoardRankUpView(rankUpStatus, state.shopGrowth.rank, state.shop.reputation) : null}
+          regulars={state.regulars ?? null}
+          onDeclineOrder={(orderId) => dispatch({ type: "DECLINE_BOARD_ORDER", orderId })}
           onTakeOrder={handleTakeBoardOrder}
           onOpenShop={openShopForOrder}
           onBack={() => popOrReplaceNav({ screen: "HOME", overlay: null })}

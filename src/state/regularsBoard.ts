@@ -13,6 +13,7 @@
  * リクエストの記録はボードの注文には持たず、`regulars.requests[]`（M2 セーブ形式 §4.1。`orderId` でボードの注文に結び付く）に持つ。
  */
 import { findOrderForRecipe } from "../data/orders";
+import { REQUEST_LINE_COUNT } from "../data/regularProfiles";
 import { getRecipe, type RecipeId } from "../data/recipes";
 import { replaceSlotWithOrder, type OrderBoard, type OrderBoardContext } from "./orderBoard";
 import {
@@ -28,10 +29,12 @@ import {
 import type { RegularsSaveState } from "./save/regularsSave";
 
 /**
- * リクエストの文面の番号。文面（`regularProfiles.ts`）は PR-3 で作るので、PR-2 では常に 0 を保存する
- * （PR-3 の表示は `line % 文面の数` で読む想定。セーブの検証は 0..99）。
+ * リクエストの文面の番号（PR-3）。乱数を読まず、リクエストの連番で文面を巡回させる（`rq-1` = 0、`rq-2` = 1 …。`regularProfiles.ts` の
+ * 文面の数で割った余り。保存は 0..99 に収める）。乱数を読まないので、PR-2 までの抽選の並びは変わらない。
  */
-export const REQUEST_LINE_PLACEHOLDER = 0;
+export function requestLineForSeq(nextRequestSeq: number): number {
+  return Math.max(0, Math.trunc(nextRequestSeq) - 1) % REQUEST_LINE_COUNT;
+}
 
 export interface RefillRequestInput {
   regulars: RegularsSaveState;
@@ -85,7 +88,7 @@ export function drawRequestOnRefill(input: RefillRequestInput): { regulars: Regu
   const placed = replaceSlotWithOrder(boardAfter, slotId, { recipeId, condition }, { ...ctx, rng });
   // H-3: 強制枠で差し替えられた（または置けなかった）ら、発生しなかった扱い。
   if (placed.orderId === null) return unchanged;
-  const started = startKodawariRequest(regulars, { customerKey: candidate.customerKey, orderId: placed.orderId, line: REQUEST_LINE_PLACEHOLDER });
+  const started = startKodawariRequest(regulars, { customerKey: candidate.customerKey, orderId: placed.orderId, line: requestLineForSeq(regulars.nextRequestSeq) });
   if (!started) return unchanged;
   return { regulars: started.state, board: placed.board };
 }

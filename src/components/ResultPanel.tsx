@@ -33,6 +33,8 @@ import { ScoreBreakdownPanel } from "./ScoreBreakdownPanel";
 import { identifiedAwaitingCopy } from "../logic/progression/shopStageView";
 import type { ResultRankUpLine } from "../state/rankUpView";
 import type { MenuEntryNotice } from "../state/gameReducer";
+import type { ResultRegularView } from "../state/regularsView";
+import { ORDER_CUSTOMER_PORTRAITS } from "../screens/orderCustomerArt";
 import "./ResultDiscovery.css";
 import "./ResultService.css";
 
@@ -137,6 +139,9 @@ interface ResultPanelProps {
   /** 注文ボード（shop の注文のみ、`state.lastOrderCredit`）: 段階係数の上乗せと、条件の達成／未達・条件ボーナス。`null` /
    *  省略なら何も描かない（legacy・練習・メニュー開発・ランチラッシュは従来どおり）。 */
   orderCredit?: OrderCredit | null;
+  /** 常連 1.0 PR-3（設計書 §5.3）: 客のひとこと・満足度の増減・節目・依頼の結果（`resultRegularView`）。`null` / 省略（フラグ OFF・ボード外のラウンド）なら
+   *  何も描かない。注文結果（`result-service`）にだけ出る。 */
+  regularResult?: ResultRegularView | null;
   /** B案 Phase 3c (shop model only): the research points this Free Cooking trial earned (`state.lastResearchPointGain`), shown
    *  on every Free Cooking card (matched, original, failed). `null` / absent: nothing renders (legacy, orders, practice). */
   researchPointGain?: ResearchPointGain | null;
@@ -247,6 +252,53 @@ const FEEDBACK_ROWS: Array<{ key: string; label: string; value: (score: ScoreBre
  * Rendered below the always-present `PizzaStage` hero (GameScreen.tsx), so the player's own
  * completed pizza is already the first thing on screen before any of this.
  */
+/** 常連 1.0 PR-3（設計書 §5.3）: 客のひとこと 1 行 ＋ 満足度の増減。依頼だったときは結果（成功・未達）を添える。下がっても警告色にしない。 */
+function ResultRegularLine({ view }: { view: ResultRegularView }) {
+  const sat =
+    view.change > 0 ? (
+      <span className="result-regular__sat" data-testid="result-regular-sat">
+        ♥ +{view.change}
+      </span>
+    ) : view.change < 0 ? (
+      <span className="result-regular__sat result-regular__sat--down" data-testid="result-regular-sat">
+        ♥ −{Math.abs(view.change)}
+      </span>
+    ) : null;
+  return (
+    <div className="result-regular" data-testid="result-regular" data-customer-key={view.customerKey}>
+      <img className="result-regular__avatar" src={ORDER_CUSTOMER_PORTRAITS[view.customerKey]} alt="" aria-hidden="true" />
+      <p className="result-regular__text" data-testid="result-regular-text">
+        {view.nameJa}「{view.lineJa}」{sat}
+        {view.request && (
+          <span className="result-regular__sub" data-testid="result-regular-request" data-request-met={view.request.met ? "true" : "false"}>
+            {view.request.met ? "⭐ 依頼成功！" : "依頼：未達（基本報酬は入りました）"}
+          </span>
+        )}
+        {view.untilNext && !view.request && (
+          <span className="result-regular__sub" data-testid="result-regular-next">
+            {view.untilNext.nameJa}まであと {view.untilNext.remaining}
+          </span>
+        )}
+      </p>
+    </div>
+  );
+}
+
+/** 節目に届いたお知らせ（複数同時でも 1 つの囲み）。評判・Pitz は本体の精算に入っている。 */
+function ResultRegularMilestones({ view }: { view: ResultRegularView }) {
+  return (
+    <div className="result-regular-milestone" data-testid="result-regular-milestone" aria-live="polite">
+      {view.milestones.map((m) => (
+        <span key={m.level} data-testid="result-regular-milestone-item" data-milestone-level={m.level}>
+          <span aria-hidden="true">{"\u{1F389}"}</span> {view.nameJa}さんが <strong>{m.nameJa}</strong> になりました！ 評判 +{m.reputation}
+          {m.pitz > 0 ? `・+${m.pitz} Pitz` : ""}
+          <span className="result-regular-milestone__line">「{m.lineJa}」</span>
+        </span>
+      ))}
+    </div>
+  );
+}
+
 export function ResultPanel({
   completion,
   score,
@@ -261,6 +313,7 @@ export function ResultPanel({
   pitzCredit,
   efficiencyCredit,
   orderCredit = null,
+  regularResult = null,
   stepTimingRows = [],
   materialUnlockNotice = null,
   onOpenShop,
@@ -816,6 +869,8 @@ export function ResultPanel({
           )
         )}
 
+        {!practice && regularResult && <ResultRegularLine view={regularResult} />}
+
         <ResultBadges bakeState={bakeState} bakeLevel5={bakeLevel5} cookingTimeMs={shownTimeMs} />
 
         {(justDiscovered || justGotNewBest) && (
@@ -837,6 +892,9 @@ export function ResultPanel({
             </p>
           </div>
         )}
+
+        {/* 常連 1.0 PR-3（D-16）: 節目に届いたら、称号の昇格と同じ「イベント」の枠にまとめて 1 つの囲みで出す（連続でモーダルを出さない）。 */}
+        {!practice && regularResult && regularResult.milestones.length > 0 && <ResultRegularMilestones view={regularResult} />}
 
         {/* A material arrival without a promotion (legacy's discovery ladder): the existing notice, unchanged (its own
             「お店へ」 button). Under the shop model materials open with a promotion, which the event slot above covers. */}
