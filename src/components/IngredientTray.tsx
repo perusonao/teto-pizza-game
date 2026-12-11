@@ -531,6 +531,9 @@ export function IngredientTray({
       finish && stock !== "UNLIMITED"
         ? Math.max(0, stock - pizza.toppings.filter((t) => t.stage === "post" && t.ingredientId === ingredient.id).length)
         : null;
+    // Issue #944 Phase 5 (F-8): only the chips that carry the 「後乗せ」 mark get the `--known-late` modifier (the mark's
+    // containing block). The other chips stay unpositioned, so they never paint over the family filter's 44px target.
+    const knownLate = finish && !!knownLateIngredientIds?.includes(ingredient.id);
     return (
       <button
         key={ingredient.id}
@@ -539,7 +542,7 @@ export function IngredientTray({
           selectedIngredientId === ingredient.id ? "ingredient-chip--selected" : ""
         } ${isDraggable(ingredient) ? "ingredient-chip--physical" : ""} ${
           grabbedId === ingredient.id ? "ingredient-chip--grabbing" : ""
-        } ${!placeable ? "ingredient-chip--disabled" : ""}`}
+        } ${!placeable ? "ingredient-chip--disabled" : ""} ${knownLate ? "ingredient-chip--known-late" : ""}`}
         aria-pressed={selectedIngredientId === ingredient.id}
         disabled={!placeable}
         onPointerDown={(event) => handlePointerDown(event, ingredient)}
@@ -559,7 +562,7 @@ export function IngredientTray({
           </span>
         )}
         <span className="ingredient-chip__name">{ingredient.nameJa}</span>
-        {finish && knownLateIngredientIds?.includes(ingredient.id) && (
+        {knownLate && (
           <span className="ingredient-chip__known-late" data-testid="finish-known-late" aria-label="ヒントでわかった後乗せの材料">
             {SHOP_HINT_LATE_MARK_JA}
           </span>

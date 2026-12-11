@@ -89,6 +89,13 @@ describe("the FINISH tray mark", () => {
     expect(chip).toBeEnabled();
     expect(chip.querySelector(".ingredient-chip__stock")).not.toBeNull();
   });
+  it("only the marked chip gets the positioning modifier (an unpositioned card never paints over the family filter's target)", () => {
+    const withModifier = (el: HTMLElement) =>
+      [...el.querySelectorAll(".ingredient-chip--known-late")].map((b) => b.querySelector(".ingredient-chip__name")!.textContent);
+    expect(withModifier(tray([first.id]))).toEqual([first.nameJa]);
+    cleanup();
+    expect(withModifier(tray([first.id], false))).toEqual([]);
+  });
 });
 
 describe("the FINISH tray lists 後乗せ-marked chips first (Owner decision, 2026-12-10)", () => {
