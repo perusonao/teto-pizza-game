@@ -44,6 +44,8 @@ export interface MarketContext {
   unlockedForShopIngredientIds: readonly string[];
   /** `true` のときだけスターター行を買える（`SHOP_SCALE_ENABLED`）。 */
   starterForSale: boolean;
+  /** 店の規模 P3（M-7）: 仕入れ枠。指定されたとき、ここに無い非スターター食材は買えない。省略 = 絞らない。 */
+  supplyIngredientIds?: readonly string[];
 }
 
 /** その食材を市場で今買えるか。買えない（LOCKED・無限のスターター・未使用）なら `null`。 */
@@ -55,6 +57,7 @@ export function marketOfferView(ingredient: Ingredient, ctx: MarketContext): Mar
       ? { kind: "STARTER", offer, unitPrice: offer.refillPrice, maxPacks: MARKET_CART_MAX_PACKS_PER_LINE }
       : null;
   }
+  if (ctx.supplyIngredientIds && !ctx.supplyIngredientIds.includes(ingredient.id)) return null;
   const state = materialShopState(ingredient, ctx.ownedIngredientIds, ctx.unlockedForShopIngredientIds);
   if (state !== "NEW" && state !== "OWNED") return null;
   const offer = materialOffer(ingredient);

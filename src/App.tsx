@@ -30,6 +30,8 @@ import { CookSearHvStarter } from "./preview/CookSearHvStarter";
 import { GameScreen } from "./screens/GameScreen";
 import { DexOverlay } from "./components/DexOverlay";
 import { ShopOverlay } from "./components/ShopOverlay";
+import { MenuSlotScreen, SupplySlotScreen } from "./components/ShopSlotScreens";
+import { boardMenuSelection, shopSlotView, supplyRestriction } from "./state/shopSlots";
 import { InventoryOverlay } from "./components/InventoryOverlay";
 import { SettingsOverlay } from "./components/SettingsOverlay";
 import type { ImportSaveOutcome } from "./components/SaveTransferSection";
@@ -293,7 +295,22 @@ function App() {
   // not the starting margherita guidance that `hasAnyDiscovery` already counts under the shop model).
   const hasDevelopedMenu = dexDiscoveredCount(menuCountableDex(state.dex, stageShopOf(state))) > 0;
   const orderStarterStock = state.shopScaleEnabled ? starterStockMapOf(state.shopGrowth) : undefined;
-  const orderBoardInputs = orderStarterStock === undefined ? state : { ...state, starterStock: orderStarterStock };
+  // 店の規模 P3: 枠（OFF では `null`）。`slotEditor` はいつでもの編集（Q-9d）で開いている画面。
+  const menuSlotView = shopSlotView("menu", state);
+  const supplySlotView = shopSlotView("supply", state);
+  const supplyLimit = supplyRestriction(state);
+  const [slotEditor, setSlotEditor] = useState<"menu" | "supply" | null>(null);
+  // 画面を移ったら編集は閉じる（ブラウザの戻るで離れたあと、勝手に開き直さない）。
+  const [slotEditorScreen, setSlotEditorScreen] = useState(screen);
+  if (slotEditorScreen !== screen) {
+    setSlotEditorScreen(screen);
+    setSlotEditor(null);
+  }
+  const orderBoardInputs = {
+    ...state,
+    ...(orderStarterStock === undefined ? {} : { starterStock: orderStarterStock }),
+    ...(supplyLimit === null ? {} : { supplyIngredientIds: supplyLimit }),
+  };
   const dinnerInputs = {
     dex: state.dex,
     ownedIngredientIds: state.ownedIngredientIds,
@@ -605,6 +622,8 @@ function App() {
     state.regulars,
     // 注文ボード: saved so a reload restores the same board (no manual reroll).
     state.orderBoard,
+    // 店の規模 P3: the menu / supply slot selections.
+    state.shopSetup,
     state.unservedConsumption,
     state.pendingRound,
     settledRound,
@@ -2034,7 +2053,30 @@ function App() {
         />
       )}
 
-      {screen === "SHOP" && (
+      {/* 店の規模 P3（Q-9a）: 超過分があれば、市場を最初に開くときに選んでもらう。決めずに閉じたらホームへ。 */}
+      {screen === "SHOP" && supplySlotView && (supplySlotView.needsSelection || slotEditor === "supply") && (
+        <SupplySlotScreen
+          view={supplySlotView}
+          dex={state.dex}
+          menuIds={
+            // メニューが未決定の間は、メニューにある全レシピを「使う先」として数える。
+            menuSlotView && !menuSlotView.needsSelection
+              ? (boardMenuSelection(state) ?? [])
+              : (menuSlotView?.candidateIds ?? [])
+          }
+          inventory={state.inventory}
+          onConfirm={(ids) => {
+            dispatch({ type: "SET_SHOP_SELECTION", kind: "supply", ids });
+            setSlotEditor(null);
+          }}
+          onClose={() => {
+            setSlotEditor(null);
+            if (supplySlotView.needsSelection) navigateToTab("HOME");
+          }}
+        />
+      )}
+
+      {screen === "SHOP" && !(supplySlotView && (supplySlotView.needsSelection || slotEditor === "supply")) && (
         <ShopOverlay
           variant="screen"
           dex={state.dex}
@@ -2057,6 +2099,14 @@ function App() {
                   starterStock: starterStockMapOf(state.shopGrowth),
                   nowMs: starterClockNow,
                   onPurchaseCart: handlePurchaseCart,
+                  supply: supplySlotView
+                    ? {
+                        restrictionIds: supplyLimit,
+                        selected: supplySlotView.selectedIds.length,
+                        slots: supplySlotView.slots,
+                        onEdit: () => setSlotEditor("supply"),
+                      }
+                    : null,
                 }
               : undefined
           }
@@ -2117,7 +2167,24 @@ function App() {
         />
       )}
 
-      {screen === "ORDER_BOARD" && (
+      {/* 店の規模 P3（Q-9a・Q-9c）: 超過分があれば、注文ボードを最初に開くときに選んでもらう。決めずに閉じたらホームへ。 */}
+      {screen === "ORDER_BOARD" && menuSlotView && (menuSlotView.needsSelection || slotEditor === "menu") && (
+        <MenuSlotScreen
+          view={menuSlotView}
+          dex={state.dex}
+          onConfirm={(ids) => {
+            dispatch({ type: "SET_SHOP_SELECTION", kind: "menu", ids });
+            dispatch({ type: "OPEN_ORDER_BOARD", now: Date.now() });
+            setSlotEditor(null);
+          }}
+          onClose={() => {
+            setSlotEditor(null);
+            if (menuSlotView.needsSelection) popOrReplaceNav({ screen: "HOME", overlay: null });
+          }}
+        />
+      )}
+
+      {screen === "ORDER_BOARD" && !(menuSlotView && (menuSlotView.needsSelection || slotEditor === "menu")) && (
         <OrderBoardScreen
           board={state.orderBoard}
           inputs={orderBoardInputs}
@@ -2136,6 +2203,11 @@ function App() {
               : null
           }
           rankUp={rankUpStatus && state.shopGrowth ? orderBoardRankUpView(rankUpStatus, state.shopGrowth.rank, state.shop.reputation) : null}
+          menuSlots={
+            menuSlotView
+              ? { selected: menuSlotView.selectedIds.length, slots: menuSlotView.slots, onEdit: () => setSlotEditor("menu") }
+              : null
+          }
           onTakeOrder={handleTakeBoardOrder}
           onOpenShop={openShopForOrder}
           onBack={() => popOrReplaceNav({ screen: "HOME", overlay: null })}

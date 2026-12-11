@@ -32,6 +32,8 @@ export interface ShopScaleBodyProps {
   shopStatus?: ShopReputationStatus | null;
   /** 従来の市場と同じ未入荷スロットの数（名前は出さない、#422）。 */
   lockedCount?: number;
+  /** 店の規模 P3: 仕入れ枠（M-7: 市場に並ぶのはここの材料だけ）と、市場タブの見出しの入れ替え入口（Q-9d）。 */
+  supply?: { restrictionIds: readonly string[] | null; selected: number; slots: number; onEdit: () => void } | null;
 }
 
 interface PendingPurchase {
@@ -52,8 +54,14 @@ export function ShopScaleBody({
   onPurchaseCart,
   shopStatus = null,
   lockedCount = 0,
+  supply = null,
 }: ShopScaleBodyProps) {
-  const ctx: MarketContext = { ownedIngredientIds, unlockedForShopIngredientIds, starterForSale: true };
+  const ctx: MarketContext = {
+    ownedIngredientIds,
+    unlockedForShopIngredientIds,
+    starterForSale: true,
+    ...(supply?.restrictionIds ? { supplyIngredientIds: supply.restrictionIds } : {}),
+  };
   const [pane, setPane] = useState<ShopScalePane>("MARKET");
   const [cart, setCart] = useState<MarketCart>(() => cartForShortages(highlightIngredientIds, ctx));
   const [pending, setPending] = useState<PendingPurchase | null>(null);
@@ -120,6 +128,12 @@ export function ShopScaleBody({
           </button>
         ))}
       </div>
+
+      {pane === "MARKET" && supply && (
+        <button type="button" className="slot-edit-button" data-testid="market-edit-supply" onClick={supply.onEdit}>
+          {"\u{1F69A}"} 仕入れ枠 {supply.selected}/{supply.slots}　入れ替える
+        </button>
+      )}
 
       {pane === "MARKET" && highlightedNames.length > 0 && (
         <p className="shop-overlay__order-need" data-testid="shop-order-need">

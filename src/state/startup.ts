@@ -128,6 +128,8 @@ export function buildStartup(storage?: StorageLike | null, options: StartupOptio
     lastStarterRefillSlot,
     // 常連 1.0 PR-2: held only while the regulars are on (OFF: nothing reads or writes `regulars`, today's behaviour).
     startupRegulars(save.regulars, m2Reports.regulars.status, regularsEnabled),
+    // 店の規模 P3: the stored slot selections, held only while the shop scale is on.
+    shopScaleEnabled ? save.shopSetup : undefined,
   );
   if (pendingRound.kind === "held") {
     return { state: initial, settled: null, held: pendingRound.reason, starterInitialGrantNotice };
