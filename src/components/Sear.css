@@ -159,7 +159,8 @@
 .cooking-sear-done[data-placement="corner-square"] {
   font-size: 9px;
   line-height: 1.05;
-  white-space: normal; /* "✓ 炙り済み" breaks at its space, so the mark keeps to 44px wide */
+  white-space: normal; /* "✓ 炙り済み" breaks at its space (and only there), so the mark keeps to 44px wide */
+  word-break: keep-all;
   text-align: center;
 }
 .cooking-sear-done[data-placement="corner-square"] .cooking-sear-done__stage {
