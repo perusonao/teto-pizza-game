@@ -2,7 +2,9 @@
  * Topping Visuals 2.0 (Issue #824, Cycle 25 spinach-artichoke-pizza): the placed spinach -- a clump of six wilted, deep-green, slightly glossy leaves lying flat and overlapping,
  * each with a lighter midrib and side veins, darkening and crisping at the edges in the oven. It replaces the bright two-leaf bunch with a stem of the selection icon on the pizza surface.
  *
- * PLACED-only drawing: the tray chip, drag preview, inventory, Shop and Dex thumbnail keep `SpinachLeaves` from `herbGlyphs` (`surface="selection"`); `ingredients.ts` is untouched.
+ * PLACED-only drawing: the tray chip, drag preview, inventory, Shop and Dex thumbnail keep the `spinach-leaves` selection icon (`surface="selection"`); `ingredients.ts` is untouched.
+ * Keeps `data-ingredient-visual="spinach-leaves"` (the catalogue `pieceVisual`, same contract as `FreshTomatoSlices` / `SausagePlaced`) so stage lookups by `pieceVisual` still
+ * find the piece; the placed art is told apart by its class and `data-spinach-placed`.
  * Self-contained, Style Lock V2 shaped: 64x64 viewBox, 1em (scaled via `--spinach-glyph-width` in references and the font size / `DOUGH_SCALED_GLYPHS` on PizzaStage),
  * aria-hidden, no id / defs / gradients.
  */
@@ -14,7 +16,7 @@ export function SpinachPlaced({ bakeHeat = 0 }: { bakeHeat?: number } = {}) {
   return (
     <svg
       className="ingredient-glyph ingredient-glyph--spinach-placed"
-      data-ingredient-visual="spinach-placed"
+      data-ingredient-visual="spinach-leaves"
       data-spinach-placed="true"
       data-spinach-bake-state={bakeState}
       viewBox="0 0 64 64"

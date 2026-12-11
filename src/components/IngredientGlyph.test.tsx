@@ -1145,9 +1145,11 @@ describe("Pilot D: salmon / cream-cheese dedicated art (production rows)", () =>
     expect(getIngredient("cream-cheese")).toMatchObject({ id: "cream-cheese", nameJa: "クリームチーズ", category: "cheese", placement: "scatter", color: "#fbf7ec", pieceVisual: "cream-cheese-block" });
   });
 
-  it.each(ROWS)("%s draws an SVG on the glyph and on the placed piece (64x64, no id / gradient / defs) and never prints its emoji", (id, visual) => {
+  // Topping Visuals 2.0 Cycle 25 (#824): cream-cheese now has a placed-only drawing on the pizza (CreamCheeseDollops), so the Pilot D art is checked on the
+  // selection surface (tray chip / inventory / Dex), where it is drawn unchanged. The placed piece is pinned in placedVisuals/catalogueVisualKey.test.tsx.
+  it.each(ROWS)("%s draws an SVG on the glyph and on the selection piece (64x64, no id / gradient / defs) and never prints its emoji", (id, visual) => {
     const ingredient = getIngredient(id)!;
-    for (const node of [<IngredientGlyph key="g" ingredient={ingredient} />, <IngredientPieceVisual key="p" ingredient={ingredient} />]) {
+    for (const node of [<IngredientGlyph key="g" ingredient={ingredient} />, <IngredientPieceVisual key="p" ingredient={ingredient} surface="selection" />]) {
       const { container, unmount } = render(<span>{node}</span>);
       const svg = container.querySelector(`svg[data-ingredient-visual="${visual}"]`);
       expect(svg).not.toBeNull();
@@ -1169,11 +1171,16 @@ describe("Pilot D: salmon / cream-cheese dedicated art (production rows)", () =>
     expect(renderToStaticMarkup(<IngredientGlyph ingredient={{ ...own, id: "other" }} />)).toBe(renderToStaticMarkup(<IngredientGlyph ingredient={own} />));
   });
 
-  it("cream-cheese draws inside the .pizza-cheese wrapper (--glyph), not the generic CSS circle", () => {
-    const { container } = render(<IngredientPieceVisual ingredient={getIngredient("cream-cheese")!} />);
-    const wrapper = container.querySelector(".pizza-cheese.pizza-cheese--cream-cheese.pizza-cheese--glyph");
-    expect(wrapper).not.toBeNull();
-    expect(wrapper!.querySelector('svg[data-ingredient-visual="cream-cheese-block"]')).not.toBeNull();
+  it("cream-cheese draws inside the .pizza-cheese wrapper (--glyph), not the generic CSS circle: the block on selection, the dollops on the pizza", () => {
+    for (const [surface, placedClass] of [["selection", "ingredient-glyph--cream-cheese-block"], ["placed", "ingredient-glyph--cream-cheese-dollops"]] as const) {
+      const { container, unmount } = render(<IngredientPieceVisual ingredient={getIngredient("cream-cheese")!} surface={surface} />);
+      const wrapper = container.querySelector(".pizza-cheese.pizza-cheese--cream-cheese.pizza-cheese--glyph");
+      expect(wrapper).not.toBeNull();
+      const svg = wrapper!.querySelector('svg[data-ingredient-visual="cream-cheese-block"]');
+      expect(svg).not.toBeNull();
+      expect(svg).toHaveClass(placedClass);
+      unmount();
+    }
   });
 
   it("the art: salmon = Style Lock §1b A (body + silver skin + 4 fat stripes in one path); cream-cheese = Pilot D2 C1 (warm-white block, foil on the lower half only)", () => {

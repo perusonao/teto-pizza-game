@@ -3,6 +3,8 @@
  * highlight, going golden in spots in the oven. It replaces the foil-wrapped block of the selection icon on the pizza surface.
  *
  * PLACED-only drawing: the tray chip, drag preview, inventory, Shop and Dex thumbnail keep `CreamCheeseBlock` (`surface="selection"`); `ingredients.ts` is untouched.
+ * Keeps `data-ingredient-visual="cream-cheese-block"` (the catalogue `pieceVisual`, same contract as `FreshTomatoSlices` / `SausagePlaced`) so the train-kit E2E specs that
+ * find a placed piece on the stage by its `pieceVisual` still find it; the placed art is told apart by its class and `data-cream-cheese-placed`.
  * Self-contained, Style Lock V2 shaped: 64x64 viewBox, 1em (scaled via `--cream-cheese-glyph-width` in references and `--cheese-glyph-size` /
  * `DOUGH_SCALED_GLYPHS` on PizzaStage), aria-hidden, no id / defs / gradients.
  */
@@ -18,7 +20,7 @@ export function CreamCheeseDollops({ bakeHeat = 0 }: { bakeHeat?: number } = {})
   return (
     <svg
       className="ingredient-glyph ingredient-glyph--cream-cheese-dollops"
-      data-ingredient-visual="cream-cheese-dollops"
+      data-ingredient-visual="cream-cheese-block"
       data-cream-cheese-placed="true"
       data-cream-cheese-bake-state={bakeState}
       viewBox="0 0 64 64"

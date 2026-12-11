@@ -15,6 +15,7 @@ describe("ArtichokeQuarters (Topping Visuals 2.0, Cycle 25 spinach-artichoke-piz
     expect(html).toContain('viewBox="0 0 64 64"');
     expect(html).toContain('aria-hidden="true"');
     expect(html).toContain('class="ingredient-glyph ingredient-glyph--artichoke-quarters"');
+    expect(html).toContain('data-ingredient-visual="artichoke-quarter"');
     expect(html).toContain('data-artichoke-placed="true"');
     expect(html).toContain('data-artichoke-bake-state="raw"');
     expect(html).not.toMatch(/<defs|linearGradient|radialGradient|url\(#|\sid=/);

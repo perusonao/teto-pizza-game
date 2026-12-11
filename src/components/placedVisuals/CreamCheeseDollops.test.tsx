@@ -16,6 +16,7 @@ describe("CreamCheeseDollops (Topping Visuals 2.0, Cycle 25 spinach-artichoke-pi
     expect(html).toContain('viewBox="0 0 64 64"');
     expect(html).toContain('aria-hidden="true"');
     expect(html).toContain('class="ingredient-glyph ingredient-glyph--cream-cheese-dollops"');
+    expect(html).toContain('data-ingredient-visual="cream-cheese-block"');
     expect(html).toContain('data-cream-cheese-placed="true"');
     expect(html).toContain('data-cream-cheese-bake-state="raw"');
     expect(html).not.toMatch(/<defs|linearGradient|radialGradient|url\(#|\sid=/);

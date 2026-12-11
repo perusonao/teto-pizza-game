@@ -21,6 +21,7 @@ describe("SpinachPlaced (Topping Visuals 2.0, Cycle 25 spinach-artichoke-pizza)"
     expect(html).toContain('viewBox="0 0 64 64"');
     expect(html).toContain('aria-hidden="true"');
     expect(html).toContain('class="ingredient-glyph ingredient-glyph--spinach-placed"');
+    expect(html).toContain('data-ingredient-visual="spinach-leaves"');
     expect(html).toContain('data-spinach-placed="true"');
     expect(html).toContain('data-spinach-bake-state="raw"');
     expect(html).not.toMatch(/<defs|linearGradient|radialGradient|url\(#|\sid=/);

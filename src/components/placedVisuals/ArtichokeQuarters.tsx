@@ -2,7 +2,9 @@
  * Topping Visuals 2.0 (Issue #824, Cycle 25 spinach-artichoke-pizza): the placed artichoke -- two quartered hearts lying on their cut side and overlapping: a plump pale-olive
  * back of layered petal rows, a cream-yellow cut face and a darker choke point, browning at the petal tips in the oven. It replaces the small upright bud of the selection icon.
  *
- * PLACED-only drawing: the tray chip, drag preview, inventory, Shop and Dex thumbnail keep `ArtichokeQuarter` from `herbGlyphs` (`surface="selection"`); `ingredients.ts` is untouched.
+ * PLACED-only drawing: the tray chip, drag preview, inventory, Shop and Dex thumbnail keep the `artichoke-quarter` selection icon (`surface="selection"`); `ingredients.ts` is untouched.
+ * Keeps `data-ingredient-visual="artichoke-quarter"` (the catalogue `pieceVisual`, same contract as `FreshTomatoSlices` / `SausagePlaced`) so stage lookups by `pieceVisual`
+ * still find the piece; the placed art is told apart by its class and `data-artichoke-placed`.
  * Self-contained, Style Lock V2 shaped: 64x64 viewBox, 1em (scaled via `--artichoke-glyph-width` in references and the font size / `DOUGH_SCALED_GLYPHS` on PizzaStage),
  * aria-hidden, no id / defs / gradients.
  */
@@ -14,7 +16,7 @@ export function ArtichokeQuarters({ bakeHeat = 0 }: { bakeHeat?: number } = {}) 
   return (
     <svg
       className="ingredient-glyph ingredient-glyph--artichoke-quarters"
-      data-ingredient-visual="artichoke-quarters"
+      data-ingredient-visual="artichoke-quarter"
       data-artichoke-placed="true"
       data-artichoke-bake-state={bakeState}
       viewBox="0 0 64 64"
