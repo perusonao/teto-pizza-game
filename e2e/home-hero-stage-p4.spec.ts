@@ -135,7 +135,9 @@ test.describe("P4 / #959 HOME hero: the shop picture follows the stage without d
     await expect(rankPanel.getByTestId("home-rank-badge")).toContainText("見習い（屋台）");
     // #1002 PR-D (design §6.1): 駆け出し is automatic, so its line is the reputation countdown (until PR-D 「次のランクまで あと 15（駆け出し）」).
     await expect(rankPanel.getByTestId("home-rank-next")).toContainText("駆け出しの評判まで あと 15");
-    await expect(rankPanel.getByTestId("home-research-points")).toHaveText("🔬 研究 0");
+    await expect(rankPanel.getByTestId("home-research-points")).toHaveText("研究 0");
+    // #1134: the glyph is the dedicated SVG icon, not an emoji.
+    await expect(rankPanel.getByTestId("home-research-points").locator("[data-ui-icon=microscope]")).toBeVisible();
 
     const metrics = await page.evaluate(() => {
       const statusCard = document.querySelector<HTMLElement>(".home-status__card")!.getBoundingClientRect();
