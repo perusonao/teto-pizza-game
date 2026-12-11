@@ -92,7 +92,9 @@ describe("the shop model's Dex recipes are the curated 60", () => {
 describe("screens", () => {
   it("HOME's menu status reads x/60 and ignores a non-adopted discovery", () => {
     home(dexOf("margherita", NOT_ADOPTED.id));
-    expect(screen.getByTestId("home-info-menu")).toHaveTextContent(/^\u{1F4CB} メニュー 1\/60$/u);
+    expect(screen.getByTestId("home-info-menu")).toHaveTextContent(/^メニュー 1\/60$/u);
+    // #1134: the leading glyph is the dedicated SVG icon (no emoji).
+    expect(screen.getByTestId("home-info-menu").querySelector("[data-ui-icon=menu]")).not.toBeNull();
     expect(screen.getByLabelText("ピザ図鑑 メニュー 1 / 60")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "ピザ図鑑を開く（メニュー 1/60）" })).toBeInTheDocument();
   });

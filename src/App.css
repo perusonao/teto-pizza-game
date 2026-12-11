@@ -12536,4 +12536,28 @@ p.hint-sheet__step {
   margin: 0;
   font-size: 13px;
   color: #8a6a45;
+
+/* Issue #1134 (pilot): dedicated SVG UI icons (src/components/UiIcon.tsx) replace emoji glyphs on HOME.
+   The display box is FIXED per use -- 24px in buttons / tabs, 20px in the status rows -- so the icon never reflows the
+   layout, and vertical-align: middle keeps it level with the adjacent text (no baseline drift, unlike an emoji font). */
+.ui-icon {
+  display: inline-block;
+  flex: none;
+  vertical-align: middle;
+  line-height: 0;
+}
+
+.ui-icon--button {
+  width: 24px;
+  height: 24px;
+}
+
+.ui-icon--status {
+  width: 20px;
+  height: 20px;
+}
+
+.ui-icon > svg {
+  display: block;
+  overflow: visible;
 }

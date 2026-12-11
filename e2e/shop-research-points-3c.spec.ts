@@ -140,8 +140,9 @@ test.describe("B案 Phase 3c: research points (shop model)", () => {
     page.on("pageerror", (e) => errors.push(String(e)));
     await open(page, "", save());
     if (STRICT) {
-      await expect(pill(page)).toHaveText("🔬 研究 0");
+      await expect(pill(page)).toHaveText("研究 0");
       await expect(pill(page)).toHaveAttribute("aria-label", /研究ポイント 0/);
+      await expect(pill(page).locator("[data-ui-icon=microscope]")).toBeVisible(); // #1134: SVG icon, not an emoji
       await noOverflow(page, "HOME rp 0");
     }
     await capture(page, "01-home-shop-rp0");
@@ -167,13 +168,13 @@ test.describe("B案 Phase 3c: research points (shop model)", () => {
 
     // 2. HOME: the balance beside Pitz; a reload keeps it and adds nothing.
     await home(page);
-    if (STRICT) await expect(pill(page)).toHaveText("🔬 研究 2");
+    if (STRICT) await expect(pill(page)).toHaveText("研究 2");
     await capture(page, "03-home-shop-rp2");
     await hold(page, 2000);
     await page.reload();
     await page.waitForSelector(".home-screen");
     if (STRICT) {
-      await expect(pill(page)).toHaveText("🔬 研究 2");
+      await expect(pill(page)).toHaveText("研究 2");
       expect((await saved(page)).shopProgress.researchPointsEarned).toBe(2);
     }
     await hold(page, 1500);
@@ -198,7 +199,7 @@ test.describe("B案 Phase 3c: research points (shop model)", () => {
     // Leaving the trial before the bake earns nothing.
     await home(page);
     if (STRICT) {
-      await expect(pill(page)).toHaveText("🔬 研究 2");
+      await expect(pill(page)).toHaveText("研究 2");
       expect((await saved(page)).shopProgress.researchPointsEarned).toBe(2);
     }
     expect(errors).toEqual([]);
@@ -213,13 +214,13 @@ test.describe("B案 Phase 3c: research points (shop model)", () => {
       missionBest: {},
       shopProgress: { reputation: 5, grantedMenuRecipeIds: [], researchPointsEarned: 7 },
     });
-    await expect(pill(page)).toHaveText("🔬 研究 7");
+    await expect(pill(page)).toHaveText("研究 7");
     await serveMargheritaOrder(page);
     await expect(page.getByTestId("result-reputation")).toBeVisible();
     await expect(page.getByTestId("result-research-points")).toHaveCount(0);
     expect((await saved(page)).shopProgress.researchPointsEarned).toBe(7);
     await home(page);
-    await expect(pill(page)).toHaveText("🔬 研究 7");
+    await expect(pill(page)).toHaveText("研究 7");
   });
 
   test("a stage-1 Margherita earns one point under a stage-2 research target", async ({ page }) => {

@@ -135,7 +135,9 @@ describe("「発見」 reads 「メニュー開発」 under the shop model", () 
       />,
     );
     const freeCookButton = screen.getByRole("button", { name: "メニュー開発" });
-    expect(freeCookButton).toHaveTextContent(/^\u{1F3A8} メニュー開発$/u);
+    expect(freeCookButton).toHaveTextContent(/^メニュー開発$/u);
+    // #1134: the leading glyph is the dedicated SVG icon (no emoji).
+    expect(freeCookButton.querySelector("[data-ui-icon=palette]")).not.toBeNull();
     // Phase 4 UI P5: HOME has no Dex card any more (the Dex opens from the info card); the count stays in the header pill, and
     // the practice link moved into the Dex (Owner 2026-12-01 案 3a).
     expect(screen.getByLabelText(/^ピザ図鑑 メニュー 0 \//)).toBeInTheDocument();

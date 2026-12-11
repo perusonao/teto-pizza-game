@@ -7,6 +7,7 @@ import type { SaveNotice } from "../state/saveHealth";
 import type { ShopReputationStatus } from "../logic/progression/shopStatus";
 import { RESEARCH_POINTS_COPY } from "../components/ResearchPointsNote";
 import { rankLabel } from "../logic/progression/shopRank";
+import { UiIcon } from "../components/UiIcon";
 import { HomeTabBar } from "./HomeTabBar";
 import { shopHeroArtFor } from "./shopHeroArt";
 import { pickHomeTetoVariant } from "./homeTetoVariants";
@@ -125,7 +126,7 @@ export function HomeScreen({
       <header className="home-sign home-sign--cream" data-testid="home-sign">
         <h1 className="home-sign__name">
           <span className="home-sign__icon" aria-hidden="true">
-            {"\u{1F355}"}
+            <UiIcon name="pizza" size="status" />
           </span>
           てっちゃんのピザ屋さん
         </h1>
@@ -152,7 +153,7 @@ export function HomeScreen({
             <div className="home-status__rep">
               <span className="home-status__rep-main home-reputation__value">
                 <span className="home-status__star" aria-hidden="true">
-                  {"\u{2B50}"}
+                  <UiIcon name="star" size="status" />
                 </span>{" "}
                 <span className="home-status__rep-label">評判</span>{" "}
                 <strong>{shopStatus.reputation}</strong>
@@ -160,7 +161,7 @@ export function HomeScreen({
             </div>
             <div className="home-status__pitz" data-testid="home-info-pitz" aria-label={`Pitz残高 ${pitzBalance}`}>
               <span className="home-status__icon" aria-hidden="true">
-                {"\u{1FA99}"}
+                <UiIcon name="coin" size="status" />
               </span>{" "}
               <strong className="home-status__pitz-value">{pitzBalance.toLocaleString()}</strong>{" "}
               <span className="home-status__pitz-unit">Pitz</span>
@@ -175,7 +176,7 @@ export function HomeScreen({
               >
                 <span className="home-status__menu-top">
                   <span className="home-status__icon" aria-hidden="true">
-                    {"\u{1F4CB}"}
+                    <UiIcon name="menu" size="status" />
                   </span>{" "}
                   <span className="home-status__menu-label">メニュー</span>
                 </span>{" "}
@@ -203,7 +204,7 @@ export function HomeScreen({
                 data-shop-rank={shownRank.level}
               >
                 <span className="home-status__rank-flag" aria-hidden="true">
-                  {"\u{1F6A9}"}
+                  <UiIcon name="flag" size="status" />
                 </span>{" "}
                 {rankLabel(shownRank)}
               </span>
@@ -214,7 +215,7 @@ export function HomeScreen({
                 title={RESEARCH_POINTS_COPY.usable}
               >
                 <span className="home-status__rp-icon" aria-hidden="true">
-                  {RESEARCH_POINTS_COPY.icon}
+                  <UiIcon name="microscope" size="status" />
                 </span>{" "}
                 <span className="home-status__rp-label">研究</span>{" "}
                 <strong className="home-status__rp-value">{researchPointBalance}</strong>
@@ -263,7 +264,7 @@ export function HomeScreen({
            only the emphasis moves (メニュー開発 becomes primary); the four slots never move. */}
       <div className="home-cta-row home-cta-row--grid" data-testid="home-actions">
         <button type="button" className="cta-button cta-button--primary cta-button--home home-action--order" onClick={onTakeOrder}>
-          <span className="home-action__icon" aria-hidden="true">{"\u{1F9FE}"}</span>{" "}
+          <span className="home-action__icon" aria-hidden="true"><UiIcon name="receipt" size="button" /></span>{" "}
           <span className="home-action__label">注文を受ける</span>
         </button>
         {onStartFreeCook && (
@@ -276,7 +277,7 @@ export function HomeScreen({
             }
             onClick={onStartFreeCook}
           >
-            <span className="home-action__icon" aria-hidden="true">{"\u{1F3A8}"}</span>{" "}
+            <span className="home-action__icon" aria-hidden="true"><UiIcon name="palette" size="button" /></span>{" "}
             <span className="home-action__label">メニュー開発</span>
           </button>
         )}
@@ -286,7 +287,7 @@ export function HomeScreen({
           onClick={onOpenShop}
           data-testid="home-action-shop"
         >
-          <span className="home-action__icon" aria-hidden="true">{"\u{1F6D2}"}</span>{" "}
+          <span className="home-action__icon" aria-hidden="true"><UiIcon name="cart" size="button" /></span>{" "}
           <span className="home-action__label">市場</span>
         </button>
         <button
@@ -296,7 +297,7 @@ export function HomeScreen({
           disabled={lunchRushLocked || lunchRushNoCookable}
           aria-disabled={lunchRushLocked || lunchRushNoCookable}
         >
-          <span className="home-action__icon" aria-hidden="true">{"\u{23F1}\u{FE0F}"}</span>{" "}
+          <span className="home-action__icon" aria-hidden="true"><UiIcon name="stopwatch" size="button" /></span>{" "}
           <span className="home-action__label">ランチラッシュ</span>
         </button>
         {lunchRushLocked && (
@@ -315,7 +316,7 @@ export function HomeScreen({
         {/* Dinner Mission DM-3 (Issue #242): a wide card below the 2x2 actions. Shown even with nothing unlocked -- it says so. */}
         {onOpenDinner && (
           <button type="button" className="home-menu__card home-menu__card--wide home-menu__card--dinner" onClick={onOpenDinner}>
-            <span className="home-menu__icon">{"\u{1F319}"}</span>
+            <span className="home-menu__icon" aria-hidden="true"><UiIcon name="moon" size="button" /></span>
             <span className="home-menu__label">特別注文</span>
             <span className="home-menu__sub">
               {dinnerUnlockedCount > 0

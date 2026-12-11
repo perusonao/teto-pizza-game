@@ -51,11 +51,19 @@ describe("P5 HOME (shop model): what stays on HOME", () => {
 
     const bar = screen.getByTestId("home-tab-bar");
     const tabs = within(bar).getAllByRole("button");
-    expect(tabs.map((tab) => tab.textContent)).toEqual([
-      "\u{1F3E0}ホーム",
-      "\u{1F514}通知",
-      "\u{1F6CD}\u{FE0F}市場",
-      "\u{2699}\u{FE0F}設定",
+    // #1134: each tab carries a dedicated SVG icon (no emoji); the text is the label alone.
+    expect(tabs.map((tab) => tab.textContent)).toEqual(["ホーム", "通知", "市場", "設定"]);
+    expect(tabs.map((tab) => tab.querySelector("[data-ui-icon]")?.getAttribute("data-ui-icon"))).toEqual([
+      "home",
+      "bell",
+      "bag",
+      "gear",
+    ]);
+    expect(tabs.map((tab) => tab.querySelector("[data-ui-icon]")?.closest("[aria-hidden=true]") !== null)).toEqual([
+      true,
+      true,
+      true,
+      true,
     ]);
     expect(within(bar).getByRole("button", { name: "ホーム" })).toHaveAttribute("aria-current", "page");
   });

@@ -62,17 +62,18 @@ function home(researchPointBalance: number) {
 
 
 describe("HOME: the research point pill in the status card", () => {
-  it("shows 🔬 研究 N in the rank panel, labelled with the name and the 'not yet' line", () => {
+  it("shows 研究 N (with the microscope SVG icon) in the rank panel, labelled with the name and the 'not yet' line", () => {
     home(2);
     const pill = screen.getByTestId("home-research-points");
-    expect(pill).toHaveTextContent("🔬 研究 2");
+    expect(pill).toHaveTextContent("研究 2");
+    expect(pill.querySelector("[data-ui-icon=microscope]")).not.toBeNull(); // #1134: SVG icon, not an emoji
     expect(pill).toHaveAttribute("aria-label", `研究ポイント 2（${NOT_YET}）`);
     expect(screen.getByTestId("home-rank-panel")).toContainElement(pill);
   });
 
   it("a balance of 0 still shows (a save without the key)", () => {
     home(0);
-    expect(screen.getByTestId("home-research-points")).toHaveTextContent("🔬 研究 0");
+    expect(screen.getByTestId("home-research-points")).toHaveTextContent("研究 0");
   });
 });
 

@@ -98,7 +98,10 @@ describe("P4 / #959 HOME hero (shop model): the shop picture follows the stage w
     expect(screen.getByTestId("home-rank-next")).toHaveTextContent("駆け出しの評判まで あと 15");
     const rpPill = screen.getByTestId("home-research-points");
     expect(rankPanel).toContainElement(rpPill);
-    expect(rpPill).toHaveTextContent("🔬 研究 0");
+    expect(rpPill).toHaveTextContent("研究 0");
+    // #1134: the glyph is the dedicated SVG icon (no emoji), decorative -- the accessible name is the text label.
+    expect(rpPill.querySelector("[data-ui-icon=microscope]")).not.toBeNull();
+    expect(rpPill.textContent).not.toContain("\u{1F52C}");
     expect(rpPill).toHaveAttribute("aria-label", expect.stringContaining("研究ポイント 0"));
   });
 });
