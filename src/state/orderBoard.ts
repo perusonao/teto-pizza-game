@@ -342,11 +342,15 @@ function fillEmptySlots(board: OrderBoard, ctx: OrderBoardContext): OrderBoard {
  * 詰み防止: 実行可能な注文が 1 件も無ければ、1 枠をいちばん安く実行可能にできるメニューに差し替える。差し替える枠は
  * `replaceOrderId`（補充したばかりの枠）があればそれ、無ければ実行から最も遠い枠（買えない > 費用が高い、同順なら後ろ）。
  * メニュー全体に実行可能なものが無ければ、そのまま返す（shop の初期メニューのマルゲリータは常備材料だけで作れるので、
- * 実際には起きない）。
+ * 実際には起きない）。`forcedOutOrderId` は強制枠で差し替えられた（ボードから外れた）注文の id（無ければ `null`）。
  */
-function guaranteeExecutable(board: OrderBoard, ctx: OrderBoardContext, replaceOrderId: string | null): OrderBoard {
+function guaranteeExecutable(
+  board: OrderBoard,
+  ctx: OrderBoardContext,
+  replaceOrderId: string | null,
+): { board: OrderBoard; forcedOutOrderId: string | null } {
   const { inputs } = ctx;
-  if (board.orders.some((o) => isOrderExecutable(o.recipeId, inputs))) return board;
+  if (board.orders.some((o) => isOrderExecutable(o.recipeId, inputs))) return { board, forcedOutOrderId: null };
   const menu = orderableMenu(ctx.menuRecipeIds);
   const slotIndex = (() => {
     const byId = replaceOrderId ? board.orders.findIndex((o) => o.id === replaceOrderId) : -1;
@@ -367,11 +371,28 @@ function guaranteeExecutable(board: OrderBoard, ctx: OrderBoardContext, replaceO
   const candidates = menu.filter((id) => !others.has(id));
   const exclude = new Set<string>(ctx.lastServedRecipeId ? [ctx.lastServedRecipeId] : []);
   const forced = cheapestExecutable(candidates, inputs, exclude);
-  if (!forced) return board;
+  if (!forced) return { board, forcedOutOrderId: null };
   const made = makeOrder(board, forced, ctx);
-  if (slotIndex < 0) return { orders: [...board.orders, made.order], nextSeq: made.board.nextSeq };
+  if (slotIndex < 0) return { board: { orders: [...board.orders, made.order], nextSeq: made.board.nextSeq }, forcedOutOrderId: null };
   const orders = board.orders.map((o, i) => (i === slotIndex ? made.order : o));
-  return { orders, nextSeq: made.board.nextSeq };
+  return { board: { orders, nextSeq: made.board.nextSeq }, forcedOutOrderId: board.orders[slotIndex].id };
+}
+
+/**
+ * `ensureOrderBoard` と同じ処理で、詰み防止の強制枠で差し替えられた注文の id も返す（常連 1.0 PR-2: 強制枠で差し替えられた
+ * リクエストは「発生しなかった扱い」、それ以外の理由でボードから消えたリクエストは「終了扱い」と区別するため。Owner H-3・H-4）。
+ */
+export function ensureOrderBoardDetailed(
+  board: OrderBoard | null,
+  ctx: OrderBoardContext,
+): { board: OrderBoard; forcedOutOrderId: string | null } {
+  const base = board ?? EMPTY_ORDER_BOARD;
+  const menu = new Set(orderableMenu(ctx.menuRecipeIds) as string[]);
+  const kept = base.orders.filter((o) => menu.has(o.recipeId));
+  const pruned = kept.length === base.orders.length ? base : { orders: kept, nextSeq: base.nextSeq };
+  const filled = fillEmptySlots(pruned, ctx);
+  const guaranteed = guaranteeExecutable(filled, ctx, null);
+  return { board: guaranteed.board === base ? base : guaranteed.board, forcedOutOrderId: guaranteed.forcedOutOrderId };
 }
 
 /**
@@ -379,18 +400,13 @@ function guaranteeExecutable(board: OrderBoard, ctx: OrderBoardContext, replaceO
  * 何も変わらなければ入力の `board` をそのまま返す。
  */
 export function ensureOrderBoard(board: OrderBoard | null, ctx: OrderBoardContext): OrderBoard {
-  const base = board ?? EMPTY_ORDER_BOARD;
-  const menu = new Set(orderableMenu(ctx.menuRecipeIds) as string[]);
-  const kept = base.orders.filter((o) => menu.has(o.recipeId));
-  const pruned = kept.length === base.orders.length ? base : { orders: kept, nextSeq: base.nextSeq };
-  const filled = fillEmptySlots(pruned, ctx);
-  const guaranteed = guaranteeExecutable(filled, ctx, null);
-  return guaranteed === base ? base : guaranteed;
+  return ensureOrderBoardDetailed(board, ctx).board;
 }
 
 /**
  * 注文を 1 件提供した: その枠だけ新しい注文に差し替える（位置は保つ）。補充の抽選からは提供したレシピ（直前に提供した
  * レシピ）とボード上の他のレシピを外す。その後、補充した枠で詰み防止を確かめる。
+ * 常連 1.0 PR-2: 「断る」（`DECLINE_BOARD_ORDER`）の補充も同じ関数（`lastServedRecipeId` = 断ったレシピ）。
  */
 export function replaceServedOrder(board: OrderBoard, servedOrderId: string, ctx: OrderBoardContext): OrderBoard {
   const index = board.orders.findIndex((o) => o.id === servedOrderId);
@@ -407,7 +423,29 @@ export function replaceServedOrder(board: OrderBoard, servedOrderId: string, ctx
   }
   const made = makeOrder(board, pick(pool, rng), { ...ctx, rng });
   const replaced: OrderBoard = { orders: board.orders.map((o, i) => (i === index ? made.order : o)), nextSeq: made.board.nextSeq };
-  return ensureOrderBoard(guaranteeExecutable(replaced, ctx, made.order.id), ctx);
+  return ensureOrderBoard(guaranteeExecutable(replaced, ctx, made.order.id).board, ctx);
+}
+
+/**
+ * 常連 1.0 PR-2（常連リクエスト。Owner H-2）: ボード上の枠 `slotOrderId`（補充したばかりの枠）を、指定のレシピと条件の
+ * 新しい注文に差し替える（ボードの枚数は増えない。位置は保つ）。その後、差し替えた枠で詰み防止を確かめる。
+ * `orderId` は差し替えた注文が詰み防止の後もボードに残っていればその id、強制枠で差し替えられたら（または枠が無ければ）`null`。
+ * 他の枠に同じレシピがあれば何もしない（3 件は互いに別レシピ）。
+ */
+export function replaceSlotWithOrder(
+  board: OrderBoard,
+  slotOrderId: string,
+  order: { recipeId: RecipeId; condition: OrderCondition | null },
+  ctx: OrderBoardContext,
+): { board: OrderBoard; orderId: string | null } {
+  const index = board.orders.findIndex((o) => o.id === slotOrderId);
+  if (index < 0 || !getRecipe(order.recipeId)) return { board, orderId: null };
+  if (board.orders.some((o, i) => i !== index && o.recipeId === order.recipeId)) return { board, orderId: null };
+  const placed: BoardOrder = { id: `board-${board.nextSeq}`, recipeId: order.recipeId, condition: order.condition };
+  const replaced: OrderBoard = { orders: board.orders.map((o, i) => (i === index ? placed : o)), nextSeq: board.nextSeq + 1 };
+  const guaranteed = guaranteeExecutable(replaced, ctx, placed.id);
+  const settled = ensureOrderBoard(guaranteed.board, ctx);
+  return { board: settled, orderId: settled.orders.some((o) => o.id === placed.id) ? placed.id : null };
 }
 
 // ---------------------------------------------------------------------------------------------
