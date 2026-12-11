@@ -492,6 +492,10 @@ describe("runtime wiring boundary (I4b-3/4)", () => {
       // 店の規模＋食材庫・在庫ライン P1-b (Q-2b / Q-16b): starter pack size (10 × k) reads the same `packQuantity`
       // authority as `materialShop` (read-only, no duplicated numbers), so initial grant / auto-refill cap and Shop stay aligned.
       "../state/starterPantry.ts",
+      // 店の規模＋食材庫・在庫ライン P2: the market cart prices a line with the same `materialOffer` / `materialShopState` the Shop
+      // charges by, and the pantry's pizzas-worth reads the same `materialK` as the pack size (read-only, no numbers of their own).
+      "./marketCart.ts",
+      "./pantry.ts",
     ];
     const importers = Object.entries(sources)
       .filter(([path]) => !pureLayer.has(path))

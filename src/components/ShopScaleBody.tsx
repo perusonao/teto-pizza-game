@@ -1,0 +1,179 @@
+import { useState } from "react";
+import { cartForShortages, marketCartTotal, marketOfferView, normalizeMarketCart, type MarketCart, type MarketCartLine, type MarketContext } from "../logic/marketCart";
+import { getIngredient } from "../data/ingredients";
+import type { DexState } from "../state/dex";
+import type { InventoryState } from "../state/inventory";
+import type { StarterStockMap } from "../state/starterPantry";
+import { MarketPane, marketRows } from "./MarketPane";
+import { PantryPane } from "./PantryPane";
+
+/**
+ * 市場｜食材庫（店の規模 ON、設計書 F-2・§4.5・§4.7）。`ShopOverlay` の本文の差し替え先で、OFF のときは使われない。
+ * カートの状態はここに置き、2 つのタブをまたいで保つ（食材庫の「市場で買う」はカートへ入れて市場へ切り替える）。
+ */
+
+export type ShopScalePane = "MARKET" | "PANTRY";
+
+export interface ShopScaleBodyProps {
+  dex: DexState;
+  ownedIngredientIds: readonly string[];
+  unlockedForShopIngredientIds: readonly string[];
+  pitzBalance: number;
+  inventory: InventoryState;
+  starterStock: StarterStockMap;
+  nowMs: number;
+  /** 注文ボードの「市場で買う」から来たとき、足りない材料（Q-7b: カートに入れて開く）。 */
+  highlightIngredientIds: readonly string[];
+  /** カートの確定（`PURCHASE_CART`）。 */
+  onPurchaseCart: (lines: readonly MarketCartLine[]) => void;
+}
+
+interface PendingPurchase {
+  pitzBefore: number;
+  total: number;
+  lines: readonly MarketCartLine[];
+}
+
+export function ShopScaleBody({
+  dex,
+  ownedIngredientIds,
+  unlockedForShopIngredientIds,
+  pitzBalance,
+  inventory,
+  starterStock,
+  nowMs,
+  highlightIngredientIds,
+  onPurchaseCart,
+}: ShopScaleBodyProps) {
+  const ctx: MarketContext = { ownedIngredientIds, unlockedForShopIngredientIds, starterForSale: true };
+  const [pane, setPane] = useState<ShopScalePane>("MARKET");
+  const [cart, setCart] = useState<MarketCart>(() => cartForShortages(highlightIngredientIds, ctx));
+  const [pending, setPending] = useState<PendingPurchase | null>(null);
+
+  // 確定が反映されたか（Pitz が減った）は描画中に導く。反映されなければ（拒否）カートはそのまま残る。
+  const landed = pending !== null && pitzBalance < pending.pitzBefore;
+  const activeCart: MarketCart = landed ? {} : cart;
+  const rows = marketRows(ctx, highlightIngredientIds);
+  const lines = normalizeMarketCart(activeCart, ctx);
+  const total = marketCartTotal(activeCart, ctx);
+  const packCount = lines.reduce((n, l) => n + l.packs, 0);
+  const afterBalance = pitzBalance - total;
+  const affordable = afterBalance >= 0;
+  const boughtPacks = landed
+    ? Object.fromEntries(pending.lines.map((l) => [l.ingredientId, l.packs]))
+    : {};
+
+  function setPacks(ingredientId: string, packs: number) {
+    setPending(null);
+    setCart({ ...activeCart, [ingredientId]: Math.max(0, packs) });
+  }
+
+  function confirm() {
+    if (lines.length === 0 || !affordable) return;
+    setPending({ pitzBefore: pitzBalance, total, lines });
+    onPurchaseCart(lines);
+  }
+
+  function buyInMarket(ingredientId: string) {
+    const ingredient = getIngredient(ingredientId);
+    if (ingredient && marketOfferView(ingredient, ctx)) {
+      setPending(null);
+      setCart({ ...activeCart, [ingredientId]: Math.max(1, activeCart[ingredientId] ?? 0) });
+    }
+    setPane("MARKET");
+  }
+
+  return (
+    <>
+      <div className="shop-overlay__top-row">
+        <p className="shop-overlay__balance">
+          {"\u{1FA99}"} {pitzBalance} Pitz
+        </p>
+      </div>
+
+      <div className="shop-scale-tabs" role="tablist" aria-label="市場と食材庫">
+        {(
+          [
+            ["MARKET", "\u{1F6D2} 市場"],
+            ["PANTRY", "\u{1F9FA} 食材庫"],
+          ] as const
+        ).map(([id, label]) => (
+          <button
+            key={id}
+            type="button"
+            role="tab"
+            aria-selected={pane === id}
+            className={`shop-scale-tabs__tab${pane === id ? " shop-scale-tabs__tab--active" : ""}`}
+            data-testid={`shop-pane-tab-${id === "MARKET" ? "market" : "pantry"}`}
+            onClick={() => setPane(id)}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
+
+      {pane === "MARKET" && landed && pending && (
+        <p className="shop-overlay__feedback market-toast" role="status" aria-live="polite" data-testid="market-toast">
+          {"\u{1F4E6}"} {pending.lines.length}品を買いました（−{pending.total} Pitz／残り {pitzBalance} Pitz）
+        </p>
+      )}
+
+      {pane === "MARKET" ? (
+        <MarketPane
+          rows={rows}
+          cart={activeCart}
+          pitzBalance={pitzBalance}
+          inventory={inventory}
+          starterStock={starterStock}
+          nowMs={nowMs}
+          highlightIds={highlightIngredientIds}
+          boughtPacks={boughtPacks}
+          onSetPacks={setPacks}
+        />
+      ) : (
+        <PantryPane
+          dex={dex}
+          ownedIngredientIds={ownedIngredientIds}
+          inventory={inventory}
+          starterStock={starterStock}
+          nowMs={nowMs}
+          isBuyable={(id) => {
+            const ing = getIngredient(id);
+            return !!ing && marketOfferView(ing, ctx) !== null;
+          }}
+          onBuyInMarket={buyInMarket}
+        />
+      )}
+
+      {pane === "MARKET" && packCount > 0 && (
+        <div className="market-cart-bar" data-testid="market-cart-bar" role="region" aria-label="カート">
+          <div className="market-cart-bar__sum">
+            <span className="market-cart-bar__count">{"\u{1F6D2}"} {packCount}パック</span>
+            <span className="market-cart-bar__total" data-testid="market-cart-total">
+              合計 {total} Pitz → 残り {affordable ? afterBalance : 0} Pitz
+            </span>
+            {!affordable && (
+              <span className="market-cart-bar__short" data-testid="market-cart-short">
+                あと {-afterBalance} Pitz たりません
+              </span>
+            )}
+          </div>
+          <div className="market-cart-bar__actions">
+            <button type="button" className="market-cart-bar__clear" onClick={() => { setPending(null); setCart({}); }}>
+              空にする
+            </button>
+            <button
+              type="button"
+              className="market-cart-bar__buy"
+              data-testid="market-cart-buy"
+              disabled={!affordable}
+              onClick={confirm}
+            >
+              買う
+            </button>
+          </div>
+        </div>
+      )}
+    </>
+  );
+}

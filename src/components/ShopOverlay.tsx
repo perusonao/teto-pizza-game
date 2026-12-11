@@ -11,6 +11,9 @@ import {
 } from "../data/ingredientShelf";
 import type { DexState } from "../state/dex";
 import { remainingStock, type InventoryState } from "../state/inventory";
+import type { StarterStockMap } from "../state/starterPantry";
+import type { MarketCartLine } from "../logic/marketCart";
+import { ShopScaleBody } from "./ShopScaleBody";
 import {
   MATERIAL_PACK_PIZZAS,
   materialOffer,
@@ -55,6 +58,13 @@ interface ShopOverlayProps {
   backAction?: { label: string; onBack: () => void } | null;
   /** Issue #1038: hides the background screen from the accessibility tree while a modal overlay is open above it. */
   ariaHidden?: boolean;
+  /** 店の規模＋食材庫（P2、`SHOP_SCALE_ENABLED` 配下）: 渡されたときだけ「市場｜食材庫」＋カート購入の本文に差し替える。
+   *  省略（OFF）のときは従来の本文のまま。 */
+  scale?: {
+    starterStock: StarterStockMap;
+    nowMs: number;
+    onPurchaseCart: (lines: readonly MarketCartLine[]) => void;
+  };
 }
 
 /**
@@ -130,6 +140,7 @@ interface ShopFeedback {
 }
 
 export function ShopOverlay({
+  dex,
   ownedIngredientIds,
   unlockedForShopIngredientIds,
   pitzBalance,
@@ -144,6 +155,7 @@ export function ShopOverlay({
   tabBar = null,
   backAction = null,
   ariaHidden = false,
+  scale,
 }: ShopOverlayProps) {
   useModalEscape(onClose, variant === "modal");
   const highlighted = new Set(highlightIngredientIds);
@@ -201,7 +213,21 @@ export function ShopOverlay({
       ? ownedIngredientIds.includes(feedback.ingredientId)
       : (inventory[feedback.ingredientId] ?? 0) > feedback.stockBefore);
 
-  const bodyContent = (
+  const scaleBody = scale ? (
+    <ShopScaleBody
+      dex={dex}
+      ownedIngredientIds={ownedIngredientIds}
+      unlockedForShopIngredientIds={unlockedForShopIngredientIds}
+      pitzBalance={pitzBalance}
+      inventory={inventory}
+      starterStock={scale.starterStock}
+      nowMs={scale.nowMs}
+      highlightIngredientIds={highlightIngredientIds}
+      onPurchaseCart={scale.onPurchaseCart}
+    />
+  ) : null;
+
+  const bodyContent = scaleBody ?? (
     <>
       <div className="shop-overlay__top-row">
             <p className="shop-overlay__balance">
