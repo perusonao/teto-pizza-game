@@ -1114,6 +1114,11 @@ function App() {
     dispatch({ type: "RESTOCK_INGREDIENT", ingredientId });
   }
 
+  /** P2 (§4.7): the market cart is confirmed in ONE transaction (`PURCHASE_CART`). */
+  function handlePurchaseCart(lines: readonly { ingredientId: string; packs: number }[]) {
+    dispatch({ type: "PURCHASE_CART", lines });
+  }
+
   function handleSelectIngredient(ingredient: Ingredient) {
     setSelectedIngredientId(ingredient.id);
   }
@@ -2044,6 +2049,15 @@ function App() {
           backAction={shopBackLabel ? { label: shopBackLabel, onBack: closeShop } : null}
           tabBar={renderTabBar("SHOP")}
           ariaHidden={globalOverlay !== null}
+          scale={
+            state.shopScaleEnabled
+              ? {
+                  starterStock: starterStockMapOf(state.shopGrowth),
+                  nowMs: starterClockNow,
+                  onPurchaseCart: handlePurchaseCart,
+                }
+              : undefined
+          }
         />
       )}
 

@@ -325,3 +325,35 @@ describe("P1-b reducer: mode-scoped starter consumption (F-7a / C-3), placement 
     });
   });
 });
+
+describe("PURCHASE_CART (P2)", () => {
+  it("is a no-op while shopScaleEnabled is OFF", () => {
+    const s = makeState({ shopScaleEnabled: false, pitzBalance: 500 });
+    const next = gameReducer(s, { type: "PURCHASE_CART", lines: [{ ingredientId: "mozzarella", packs: 1 }] });
+    expect(next).toBe(s);
+  });
+
+  it("buys starter packs in one step: Pitz down, ledger up, inventory untouched; all-or-nothing on insufficient funds", () => {
+    const grown = applyStarterInitialGrant(DEFAULT_SHOP_GROWTH_SAVE, jstMs(2026, 12, 10, 12)).shopGrowth;
+    const s = makeState({ shopScaleEnabled: true, shopGrowth: grown, pitzBalance: 70 });
+    const before = starterStockOf(s.shopGrowth, "mozzarella");
+    const ok = gameReducer(s, {
+      type: "PURCHASE_CART",
+      lines: [
+        { ingredientId: "mozzarella", packs: 1 },
+        { ingredientId: "basil", packs: 1 },
+      ],
+    });
+    expect(ok.pitzBalance).toBe(10);
+    expect(starterStockOf(ok.shopGrowth, "mozzarella")).toBeGreaterThan(before);
+    expect(ok.inventory).toBe(s.inventory);
+    const tooMuch = gameReducer(s, {
+      type: "PURCHASE_CART",
+      lines: [
+        { ingredientId: "mozzarella", packs: 2 },
+        { ingredientId: "basil", packs: 1 },
+      ],
+    });
+    expect(tooMuch).toBe(s);
+  });
+});

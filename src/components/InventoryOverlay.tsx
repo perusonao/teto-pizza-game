@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { INGREDIENTS } from "../data/ingredients";
+import { INGREDIENTS, type Ingredient } from "../data/ingredients";
 import {
   familiesPresent,
   filterBySelection,
@@ -44,6 +44,19 @@ interface InventoryOverlayProps {
   /** P1-b: finite starter stock when `shopScaleEnabled` is ON; omitted (= `undefined`) when OFF so starters stay `∞`. */
   starterStock?: StarterStockMap;
   onClose: () => void;
+}
+
+/** The card's icon (shared with the 食材庫 tab of the market, so the icon rule has one home and one `IngredientPieceVisual` call site). */
+export function InventoryCardGlyph({ ingredient }: { ingredient: Ingredient }) {
+  return ingredient.category === "cheese" && !ingredient.iconVisual && !ingredient.pieceVisual ? (
+    <span className="inventory-card__cheese-slot">
+      <IngredientPieceVisual ingredient={ingredient} surface="selection" />
+    </span>
+  ) : (
+    <span className="inventory-card__emoji">
+      <IngredientGlyph ingredient={ingredient} />
+    </span>
+  );
 }
 
 export function InventoryOverlay({ ownedIngredientIds, inventory, starterStock, onClose }: InventoryOverlayProps) {
@@ -97,15 +110,7 @@ export function InventoryOverlay({ ownedIngredientIds, inventory, starterStock, 
                   const stock = remainingStock(ingredient, inventory, starterStock);
                   return (
                     <div key={ingredient.id} className="inventory-card">
-                      {ingredient.category === "cheese" && !ingredient.iconVisual && !ingredient.pieceVisual ? (
-                        <span className="inventory-card__cheese-slot">
-                          <IngredientPieceVisual ingredient={ingredient} surface="selection" />
-                        </span>
-                      ) : (
-                        <span className="inventory-card__emoji">
-                          <IngredientGlyph ingredient={ingredient} />
-                        </span>
-                      )}
+                      <InventoryCardGlyph ingredient={ingredient} />
                       <span className="inventory-card__name">{ingredient.nameJa}</span>
                       <FamilyTag ingredientId={ingredient.id} className="inventory-card__family" />
                       <span
