@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useReducer, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
+import { useCallback, useEffect, useLayoutEffect, useReducer, useRef, useState, type PointerEvent as ReactPointerEvent, type RefObject } from "react";
 import { prepExperienceEnabled } from "../data/prepExperienceGate";
 import { getIngredient } from "../data/ingredients";
 import { beefLookStyle, PREPARED_PIECE_CLASS } from "../logic/prep/beefDoneness";
@@ -14,6 +14,7 @@ import {
   type PanStage,
 } from "../logic/prep/panDoneness";
 import { PREP_DONE_MS, PREP_GUARD_MS, prepOfferedIngredient } from "../logic/prep/prepOffer";
+import { prepPillPlacement, type PrepPillPlacement } from "../logic/prep/prepPillPlacement";
 import type { RoundKind } from "../state/roundKind";
 import { IngredientGlyph } from "./IngredientGlyph";
 import "./CookingPrep.css";
@@ -71,6 +72,45 @@ export function CookingPrepLayer(props: CookingPrepLayerProps) {
   return <CookingPrepOffer key={`${makingStepToken}:${resetToken}:${offered}`} {...props} offered={offered} />;
 }
 
+/**
+ * Where the pill / done mark sit (see ../logic/prep/prepPillPlacement.ts). Measured from the element's stage (its `offsetParent`, `.pizza-stage`) and
+ * the dough, again whenever either is resized or the dough changes shape (its class).
+ */
+function usePrepPlacement(anchor: RefObject<HTMLElement | null>, deps: readonly unknown[]): PrepPillPlacement {
+  const [placement, setPlacement] = useState<PrepPillPlacement>("band");
+  useLayoutEffect(() => {
+    const el = anchor.current;
+    const stage = el?.offsetParent as HTMLElement | null;
+    const dough = stage?.querySelector<HTMLElement>(".pizza-dough") ?? null;
+    if (!el || !stage || !dough) return;
+    const measure = () => {
+      const s = stage.getBoundingClientRect();
+      const d = dough.getBoundingClientRect();
+      setPlacement(
+        prepPillPlacement(
+          { left: s.left, top: s.top, right: s.right, bottom: s.bottom },
+          { left: d.left, top: d.top, right: d.right, bottom: d.bottom },
+          dough.classList.contains("pizza-dough--square-pan"),
+        ),
+      );
+    };
+    measure();
+    const observer = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(measure);
+    observer?.observe(stage);
+    observer?.observe(dough);
+    const shape = typeof MutationObserver === "undefined" ? null : new MutationObserver(measure);
+    shape?.observe(dough, { attributes: true, attributeFilter: ["class"] });
+    window.addEventListener("resize", measure);
+    return () => {
+      observer?.disconnect();
+      shape?.disconnect();
+      window.removeEventListener("resize", measure);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, deps);
+  return placement;
+}
+
 function CookingPrepOffer(props: CookingPrepLayerProps & { offered: string }) {
   const { offered, preparedIngredientIds, onPrep, onBusyChange } = props;
   const prepared = preparedIngredientIds?.includes(offered) ?? false;
@@ -84,6 +124,7 @@ function CookingPrepOffer(props: CookingPrepLayerProps & { offered: string }) {
   const downOnPill = useRef(false);
   const guardTimer = useRef<number | undefined>(undefined);
   const takeRef = useRef<HTMLButtonElement>(null);
+  const anchorRef = useRef<HTMLElement | null>(null);
   // The latest `onPrep` without making the auto-close timer restart whenever the parent re-renders with a new function.
   const onPrepRef = useRef(onPrep);
   useEffect(() => {
@@ -91,6 +132,8 @@ function CookingPrepOffer(props: CookingPrepLayerProps & { offered: string }) {
   }, [onPrep]);
 
   const mode = pan.status;
+  const where = usePrepPlacement(anchorRef, [mode, prepared]);
+  const placement = where === "band" ? undefined : where;
 
   // Everything that runs while the pan cooks: the exact stage switches, the colour repaint, the time-out. One effect, one cleanup, keyed on the run.
   const startedAt = pan.status === "running" ? pan.startedAt : null;
@@ -177,8 +220,12 @@ function CookingPrepOffer(props: CookingPrepLayerProps & { offered: string }) {
   if (prepared) {
     return (
       <>
-        <span className="cooking-prep-done" role="status" data-testid="cooking-prep-done">
-          ✓ 炒め済み
+        <span
+          ref={(el) => {
+            anchorRef.current = el;
+          }}
+          className="cooking-prep-done" role="status" data-testid="cooking-prep-done" data-placement={placement}>
+          <span>✓</span> <span>炒め済み</span>
         </span>
         {guard && <div className="cooking-prep-guard" data-testid="cooking-prep-guard" />}
       </>
@@ -212,9 +259,13 @@ function CookingPrepOffer(props: CookingPrepLayerProps & { offered: string }) {
     return (
       <>
         <button
+          ref={(el) => {
+            anchorRef.current = el;
+          }}
           type="button"
           className="cooking-prep-pill"
           data-testid="cooking-prep-pill"
+          data-placement={placement}
           onPointerDown={() => {
             downOnPill.current = true;
           }}
@@ -227,7 +278,7 @@ function CookingPrepOffer(props: CookingPrepLayerProps & { offered: string }) {
             if (event.detail === 0) open();
           }}
         >
-          🍳 炒める
+          <span>🍳</span> <span>炒める</span>
         </button>
         {guard && <div className="cooking-prep-guard" data-testid="cooking-prep-guard" />}
       </>
