@@ -14,7 +14,7 @@ import {
   type PanStage,
 } from "../logic/prep/panDoneness";
 import { PREP_DONE_MS, PREP_GUARD_MS, prepOfferedIngredient } from "../logic/prep/prepOffer";
-import { prepPillNeedsCorner } from "../logic/prep/prepPillPlacement";
+import { prepPillPlacement, type PrepPillPlacement } from "../logic/prep/prepPillPlacement";
 import type { RoundKind } from "../state/roundKind";
 import { IngredientGlyph } from "./IngredientGlyph";
 import "./CookingPrep.css";
@@ -73,11 +73,11 @@ export function CookingPrepLayer(props: CookingPrepLayerProps) {
 }
 
 /**
- * Whether the pill / done mark must use the stage's corner (see ../logic/prep/prepPillPlacement.ts). Measured from the element's stage (its
- * `offsetParent`, `.pizza-stage`) and the dough, again whenever either is resized.
+ * Where the pill / done mark sit (see ../logic/prep/prepPillPlacement.ts). Measured from the element's stage (its `offsetParent`, `.pizza-stage`) and
+ * the dough, again whenever either is resized or the dough changes shape (its class).
  */
-function usePrepCorner(anchor: RefObject<HTMLElement | null>, deps: readonly unknown[]): boolean {
-  const [corner, setCorner] = useState(false);
+function usePrepPlacement(anchor: RefObject<HTMLElement | null>, deps: readonly unknown[]): PrepPillPlacement {
+  const [placement, setPlacement] = useState<PrepPillPlacement>("band");
   useLayoutEffect(() => {
     const el = anchor.current;
     const stage = el?.offsetParent as HTMLElement | null;
@@ -86,20 +86,29 @@ function usePrepCorner(anchor: RefObject<HTMLElement | null>, deps: readonly unk
     const measure = () => {
       const s = stage.getBoundingClientRect();
       const d = dough.getBoundingClientRect();
-      setCorner(prepPillNeedsCorner({ left: s.left, top: s.top, right: s.right, bottom: s.bottom }, { left: d.left, top: d.top, right: d.right, bottom: d.bottom }));
+      setPlacement(
+        prepPillPlacement(
+          { left: s.left, top: s.top, right: s.right, bottom: s.bottom },
+          { left: d.left, top: d.top, right: d.right, bottom: d.bottom },
+          dough.classList.contains("pizza-dough--square-pan"),
+        ),
+      );
     };
     measure();
     const observer = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(measure);
     observer?.observe(stage);
     observer?.observe(dough);
+    const shape = typeof MutationObserver === "undefined" ? null : new MutationObserver(measure);
+    shape?.observe(dough, { attributes: true, attributeFilter: ["class"] });
     window.addEventListener("resize", measure);
     return () => {
       observer?.disconnect();
+      shape?.disconnect();
       window.removeEventListener("resize", measure);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, deps);
-  return corner;
+  return placement;
 }
 
 function CookingPrepOffer(props: CookingPrepLayerProps & { offered: string }) {
@@ -123,8 +132,8 @@ function CookingPrepOffer(props: CookingPrepLayerProps & { offered: string }) {
   }, [onPrep]);
 
   const mode = pan.status;
-  const corner = usePrepCorner(anchorRef, [mode, prepared]);
-  const placement = corner ? "corner" : undefined;
+  const where = usePrepPlacement(anchorRef, [mode, prepared]);
+  const placement = where === "band" ? undefined : where;
 
   // Everything that runs while the pan cooks: the exact stage switches, the colour repaint, the time-out. One effect, one cleanup, keyed on the run.
   const startedAt = pan.status === "running" ? pan.startedAt : null;

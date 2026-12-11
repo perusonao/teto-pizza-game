@@ -11,7 +11,7 @@ import { PREP_BAND_CLEARANCE, clearanceToBox, prepPillNeedsCorner } from "../src
  * Production is OFF; the Preview / DEV opt-in `?cookPrep=on` stands in for it, so this runs against the gate as shipped. Pill geometry is the Owner's S0b
  * decision: 44px high, centred, pill bottom = stage bottom - 18px, >= 16px above the family-chip row, never touching the dough. When that band would touch
  * the dough (a short stage: 360x800 in the shop model, where the menu-development card sits above the stage), the pill takes the stage's bottom-right
- * corner instead (decided 2026-12-11, src/logic/prep/prepPillPlacement.ts), clear of the dough's own shape.
+ * corner instead (decided 2026-12-11, src/logic/prep/prepPillPlacement.ts), clear of the dough's own shape (the square pan takes its own 44x44 corner, 4px right / 6px up).
  * HV_SHOT_DIR (optional) writes the screenshots.
  */
 const SHOT_DIR = process.env.HV_SHOT_DIR;
@@ -88,12 +88,18 @@ async function expectPrepPillPlacement(page: Page, shape: "round" | "oval" | "sq
   const dBox = { left: dough.l, top: dough.t, right: dough.r, bottom: dough.b };
   const pBox = { left: p.l, top: p.t, right: p.r, bottom: p.b };
   const corner = prepPillNeedsCorner(sBox, dBox);
-  expect(placement === "corner", `placement (band gap ${(stage.b - 18 - 44 - dough.b).toFixed(1)}px)`).toBe(corner);
-  if (corner) {
-    const gap =
-      shape === "square"
-        ? clearanceToBox(pBox, dBox)
-        : clearanceToCircle(pBox, { cx: (dough.l + dough.r) / 2, cy: (dough.t + dough.b) / 2, r: Math.min(dough.w, dough.h) / 2 });
+  const cornerName = shape === "square" ? "corner-square" : "corner";
+  expect(placement ?? "band", `placement (band gap ${(stage.b - 18 - 44 - dough.b).toFixed(1)}px)`).toBe(corner ? cornerName : "band");
+  if (corner && shape === "square") {
+    // the square pan's own corner: 44x44, 4px from the right, 6px up, clear of the pan's box and above the chips
+    expect(p.h, "square corner pill height").toBeGreaterThanOrEqual(44);
+    expect(p.w, "square corner pill width").toBeGreaterThanOrEqual(44);
+    expect(Math.abs(stage.r - 4 - p.r), "4px in from the stage's right edge").toBeLessThanOrEqual(0.5);
+    expect(Math.abs(stage.b - 6 - p.b), "6px up from the stage's bottom edge").toBeLessThanOrEqual(0.5);
+    expect(clearanceToBox(pBox, dBox), "clear of the square pan").toBeGreaterThan(0);
+    expect(famTop, "above the family chips").toBeGreaterThan(p.b);
+  } else if (corner) {
+    const gap = clearanceToCircle(pBox, { cx: (dough.l + dough.r) / 2, cy: (dough.t + dough.b) / 2, r: Math.min(dough.w, dough.h) / 2 });
     expect(p.h, "corner pill height").toBeGreaterThanOrEqual(44);
     expect(p.w, "corner pill width").toBeGreaterThanOrEqual(56);
     expect(Math.abs(stage.r - 8 - p.r), "8px in from the stage's right edge").toBeLessThanOrEqual(0.5);

@@ -24,6 +24,17 @@ export const PREP_BAND_BOTTOM = 18;
 export const PREP_CORNER_W = 56;
 export const PREP_CORNER_H = 44;
 export const PREP_CORNER_INSET = 8;
+/**
+ * The square pan's own corner (decided 2026-12-11): the pan is a box that reaches the stage's right side, so on a short stage (390x664, 360x640, and the
+ * 390x844 app with the status bar and home bar) the 56px corner sat on its bottom-right rim. With the square pan the pill is a 44x44 square 4px in from
+ * the right and 6px up from the bottom (just above the family chips, which reach 4px into the stage on the short layouts); the done mark keeps the same
+ * place, 44x36. Measured on all seven Layout Contract profiles: at least 2px clear of the pan and of the chips.
+ */
+export const PREP_SQUARE_CORNER_W = 44;
+export const PREP_SQUARE_CORNER_H = 44;
+export const PREP_SQUARE_CORNER_RIGHT = 4;
+export const PREP_SQUARE_CORNER_BOTTOM = 6;
+export const PREP_SQUARE_DONE_H = 36;
 /** Smallest gap kept between the band and the dough for the band to count as clear (the sear pill's margin). */
 export const PREP_BAND_CLEARANCE = 3;
 
@@ -53,10 +64,28 @@ export function prepCornerBox(stage: Box): Box {
   };
 }
 
+export function prepSquareCornerBox(stage: Box, height: number = PREP_SQUARE_CORNER_H): Box {
+  return {
+    left: stage.right - PREP_SQUARE_CORNER_RIGHT - PREP_SQUARE_CORNER_W,
+    right: stage.right - PREP_SQUARE_CORNER_RIGHT,
+    bottom: stage.bottom - PREP_SQUARE_CORNER_BOTTOM,
+    top: stage.bottom - PREP_SQUARE_CORNER_BOTTOM - height,
+  };
+}
+
+/** Where the pill and done mark sit: the centred band, the corner, or (square pan only) the square pan's smaller corner. */
+export type PrepPillPlacement = "band" | "corner" | "corner-square";
+
 /** True when the centred band would touch the dough, so the pill must use the corner. Non-finite / empty rects (not laid out yet) keep the band. */
 export function prepPillNeedsCorner(stage: Box, dough: Box): boolean {
   const vals = [stage.left, stage.top, stage.right, stage.bottom, dough.left, dough.top, dough.right, dough.bottom];
   if (!vals.every(Number.isFinite)) return false;
   if (dough.right - dough.left <= 0 || dough.bottom - dough.top <= 0 || stage.right - stage.left <= 0) return false;
   return clearanceToBox(prepBandBox(stage), dough) < PREP_BAND_CLEARANCE;
+}
+
+/** The pill's place for this stage and dough: the band while it is clear of the dough, else the corner (the square pan's own corner on a square pan). */
+export function prepPillPlacement(stage: Box, dough: Box, squarePan: boolean): PrepPillPlacement {
+  if (!prepPillNeedsCorner(stage, dough)) return "band";
+  return squarePan ? "corner-square" : "corner";
 }
