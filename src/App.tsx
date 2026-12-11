@@ -601,6 +601,8 @@ function App() {
     state.shopGrowth,
     // Issue #1080 P2: the weekly-reward markers (saved with the Pitz they paid).
     state.weeklyRewards,
+    // 常連 1.0 PR-2: the regulars (satisfaction, clocks, requests) -- changed by DECLINE_BOARD_ORDER without any other saved field.
+    state.regulars,
     // 注文ボード: saved so a reload restores the same board (no manual reroll).
     state.orderBoard,
     state.unservedConsumption,
