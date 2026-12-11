@@ -13,11 +13,16 @@ import "./ScoreBreakdownPanel.css";
 
 export const SCORE_BREAKDOWN_PANEL_TITLE_JA = "点数の内訳";
 export const SCORE_BREAKDOWN_PANEL_SUBTITLE_V2_JA = "各 100 点満点";
+/** Scoring 3.0 (#1128): the axes carry their own points out of the 100-point total. */
+export const SCORE_BREAKDOWN_PANEL_SUBTITLE_V3_JA = "配点つき（合計 100 点）";
 export const SCORE_BREAKDOWN_PANEL_DETAILS_LABEL_JA = "くわしく";
 
 /** Axis icons aligned with the design doc §6.1 & mock (🍅 / 🍕 / ▦ / 🔥). */
 const SCORE_BREAKDOWN_AXIS_ICONS: Readonly<Record<string, string>> = {
   sauce: "\u{1F345}",
+  dough: "\u{1FAD3}",
+  count: "\u{1F355}",
+  layout: "\u25A6",
   ingredients: "\u{1F355}",
   placement: "\u25A6",
   bake: "\u{1F525}",
@@ -49,13 +54,16 @@ export function ScoreBreakdownPanel({
   bars,
   notesJa,
   titleJa = SCORE_BREAKDOWN_PANEL_TITLE_JA,
-  subtitleJa = SCORE_BREAKDOWN_PANEL_SUBTITLE_V2_JA,
+  subtitleJa: subtitleProp,
   onOpenDetails,
   detailsButtonRef,
   className = "",
 }: ScoreBreakdownPanelProps) {
   const titleId = useId();
   if (bars.length === 0) return null;
+  const hasPoints = bars.some((bar) => bar.maxPoints !== undefined);
+  const subtitleJa =
+    subtitleProp !== undefined ? subtitleProp : hasPoints ? SCORE_BREAKDOWN_PANEL_SUBTITLE_V3_JA : SCORE_BREAKDOWN_PANEL_SUBTITLE_V2_JA;
 
   const visibleNotes = (notesJa ?? []).filter((note) => note.trim().length > 0);
 
@@ -90,6 +98,7 @@ export function ScoreBreakdownPanel({
         {bars.map((bar) => {
           const icon = SCORE_BREAKDOWN_AXIS_ICONS[bar.key];
           const scoreValue = clampComponentScore(bar.value);
+          const shownJa = bar.maxPoints !== undefined ? `${bar.points}/${bar.maxPoints}` : String(scoreValue);
           return (
             <li key={bar.key} className="score-breakdown-panel__row" data-bar={bar.key}>
               <span className="score-breakdown-panel__label">
@@ -111,7 +120,7 @@ export function ScoreBreakdownPanel({
                 <div className="score-breakdown-panel__fill" style={{ width: `${scoreValue}%` }} />
               </div>
               <span className="score-breakdown-panel__value" data-testid={`score-breakdown-value-${bar.key}`}>
-                {scoreValue}
+                {shownJa}
               </span>
             </li>
           );

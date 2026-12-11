@@ -48,3 +48,23 @@ describe("SauceRemainingGauge (#489 / #885)", () => {
     expect(container.querySelector<HTMLElement>(".sauce-remaining-gauge__cap")!.style.height).toBe("10%");
   });
 });
+
+describe("SauceRemainingGauge 適量ゾーン (#1104)", () => {
+  it("marks the band where the amount scores in full, near the bottom, and flags when the fill is inside it", () => {
+    const { container, rerender } = render(<SauceRemainingGauge committedTotal={0} pendingTotal={0} />);
+    const zone = container.querySelector<HTMLElement>('[data-testid="sauce-gauge-zone"]');
+    expect(zone).toBeInTheDocument();
+    expect(zone!.style.bottom).toBe("0%");
+    expect(zone!.style.height).toBe("16%"); // Reference quantity 0.92 +- 0.08
+    expect(container.querySelector('[role="meter"]')).not.toHaveAttribute("data-in-zone");
+    rerender(<SauceRemainingGauge committedTotal={0.9} pendingTotal={0} />);
+    expect(container.querySelector('[role="meter"]')).toHaveAttribute("data-in-zone", "true");
+  });
+
+  it("lights up from the scored (inside-dough) quantity, not the dispensed amount (Codex review)", () => {
+    const { container } = render(<SauceRemainingGauge committedTotal={0.9} pendingTotal={0} scoredQuantity={0.7} />);
+    expect(container.querySelector('[role="meter"]')).not.toHaveAttribute("data-in-zone"); // 0.90 dispensed, only 0.70 scored
+    const again = render(<SauceRemainingGauge committedTotal={0.9} pendingTotal={0} scoredQuantity={0.9} />);
+    expect(again.container.querySelector('[role="meter"]')).toHaveAttribute("data-in-zone", "true");
+  });
+});

@@ -104,7 +104,7 @@ export function ScoreBreakdownModal({ sections, onClose }: { sections: readonly 
                       <div className="score-bar__track">
                         <div className="score-bar__fill" style={{ width: `${Math.max(0, Math.min(100, bar.value))}%` }} />
                       </div>
-                      <span className="score-bar__value">{bar.value}</span>
+                      <span className="score-bar__value">{bar.maxPoints !== undefined ? `${bar.points}/${bar.maxPoints}` : bar.value}</span>
                     </div>
                   ))}
                 </div>

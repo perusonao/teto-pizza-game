@@ -13,7 +13,7 @@
 
 /* Keep room for the additional event row and grow the hero when the safe areas permit. */
 .game-screen:has(> .result-panel--discovery-has-event) > .pizza-stage--result {
-  --discovery-hero-size: min(53vw, clamp(192px, calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 640px), 204px));
+  --discovery-hero-size: min(53vw, clamp(192px, calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 639px), 205px));
   padding: 4px 16px 4px;
 }
 

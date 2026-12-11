@@ -14,7 +14,7 @@ import { matchDiscovery, type RecipeDiscoveryTarget } from "../../logic/discover
 import { signatureOfPizza } from "../../logic/discovery/signature";
 import type { QualityStars, ScoreBreakdown } from "../../logic/scoring";
 import { computeScoringV2, toLegacyScoreBreakdown } from "../../logic/scoringV2";
-import { computeScoringV3, toScoreBreakdownV3 } from "../../logic/scoringV3";
+import { computeScoringV3, toScoreBreakdownV3, type ScoringV3Result } from "../../logic/scoringV3";
 import { classifyBake } from "../../logic/bake";
 import { effectivePanShape } from "../../logic/pan/effectivePan";
 import type { CutEvaluation } from "../../logic/cut/types";
@@ -243,15 +243,15 @@ export function scoreDinnerPizza(
   recipe: Recipe,
   pizza: PizzaState,
   cut: CutEvaluation | null = null,
-): { score: ScoreBreakdown; sauceScore: number | null } {
+): { score: ScoreBreakdown; sauceScore: number | null; scoringV3: ScoringV3Result | null } {
   const v2 = computeScoringV2(recipe, pizza);
   const sauceScore = v2.components.sauce.available ? v2.components.sauce.score : null;
   if (effectivePanShape(recipe, pizza) === "square") {
-    return { score: toLegacyScoreBreakdown(v2, pizza.bakeResult, recipe.bakeTarget), sauceScore };
+    return { score: toLegacyScoreBreakdown(v2, pizza.bakeResult, recipe.bakeTarget), sauceScore, scoringV3: null };
   }
   const v3 = computeScoringV3(recipe, pizza, { cut });
   const bakeState = pizza.bakeResult !== null ? classifyBake(pizza.bakeResult, recipe.bakeTarget) : null;
-  return { score: toScoreBreakdownV3(v3, bakeState), sauceScore };
+  return { score: toScoreBreakdownV3(v3, bakeState), sauceScore, scoringV3: v3 };
 }
 
 /**
@@ -262,7 +262,7 @@ export function dinnerRatedScore(
   view: DinnerAttemptView,
   pizza: PizzaState,
   cut: CutEvaluation | null = null,
-): { score: ScoreBreakdown; sauceScore: number | null } | null {
+): { score: ScoreBreakdown; sauceScore: number | null; scoringV3: ScoringV3Result | null } | null {
   const rated =
     view.category === "TARGET_PASS" || (view.category === "QUALITY_FAIL" && view.failure.kind === "BELOW_MINIMUM_STARS");
   if (!rated) return null;

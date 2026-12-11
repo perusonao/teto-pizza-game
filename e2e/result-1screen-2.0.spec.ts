@@ -128,10 +128,10 @@ test.describe("Scenario C: 点数の内訳 -- score/CUT/reward detail all presen
     await playFullMargheritaRound(page);
     await page.waitForTimeout(200);
 
-    // P10: every detail is in the 「点数の内訳」 -- 総合 (4 axes) / カット (4 elements + 2 notes) / 報酬 -- none lost.
+    // P10: every detail is in the 「点数の内訳」 -- 総合 (5 axes, Scoring 3.0 #1128) / カット (4 elements + 2 notes) / 報酬 -- none lost.
     // Issue #956 PR-4 (O-8): 総合 is the always-visible panel on the result; the modal (from its 「くわしく」) holds カット / 報酬.
     const axesPanel = page.getByTestId("score-breakdown-panel");
-    for (const label of ["ソース", "具材の数", "並べ方", "焼き"])
+    for (const label of ["生地", "ソース量", "個数", "レイアウト", "焼き"])
       await expect(axesPanel.locator(".score-breakdown-panel__label-text", { hasText: label })).toBeVisible();
     await page.getByTestId("score-breakdown-panel-details-btn").click();
     const dialog = page.getByRole("dialog", { name: "点数の内訳" });

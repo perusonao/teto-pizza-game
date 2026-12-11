@@ -26,7 +26,7 @@ import type { ReputationGain } from "../logic/progression/shopProgression";
 import type { ResearchPointGain } from "../state/gameReducer";
 import { RESEARCH_POINTS_COPY, ResearchPointsResultLine } from "./ResearchPointsNote";
 import { SHOP_RANKS, nextRankAbove, rankForReputation, rankLabel, type ShopRank } from "../logic/progression/shopRank";
-import { buildResultBreakdownSections, ingredientFeedbackScore, orderStageBonusLabelJa, resultTotalPitz } from "../logic/resultBreakdownSections";
+import { buildResultBreakdownSections, ingredientFeedbackScore, type ResultScoringV3, orderStageBonusLabelJa, resultTotalPitz } from "../logic/resultBreakdownSections";
 import { BakeBadge, ResultBadges, ResultStarsScore, ResultTetoLine, ScoreBreakdownButton } from "./ResultSummaryParts";
 import { ScoreBreakdownModal } from "./ScoreBreakdownModal";
 import { ScoreBreakdownPanel } from "./ScoreBreakdownPanel";
@@ -59,6 +59,8 @@ interface ResultPanelProps {
    *  for any of the 7 shipped recipes -- see the adapter's own fallback contract) -- the row is
    *  simply omitted in that case rather than showing a fabricated number. */
   sauceScore: number | null;
+  /** Scoring 3.0 result (#1128): the five-axis breakdown source of the ORDER / practice result (the menu-development screens keep their own panels until PR-5). Optional: absent -> the legacy bars. */
+  scoringV3?: ResultScoringV3 | null;
   /** RESULT 2.0 Slice 1: a single short verdict line (GameScreen's own `buildTetoResultLine`
    *  output, textJa only -- no portrait/bubble chrome here) shown directly under the
    *  completed-pizza hero, replacing the two-portrait DialogueBox stack that used to sit
@@ -251,6 +253,7 @@ export function ResultPanel({
   bakeState,
   bakeLevel5,
   sauceScore,
+  scoringV3 = null,
   headingJa,
   recipeNameJa,
   justDiscovered,
@@ -732,6 +735,7 @@ export function ResultPanel({
     const breakdownInput = {
       score,
       sauceScore,
+      scoringV3,
       quantityNoteJa,
       cutEvaluation,
       pitzCredit,

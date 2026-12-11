@@ -1,4 +1,6 @@
 import { sauceHeadroom, sauceUsedByKind, sauceUsedTotal, type SauceLedgerPizza } from "../state/sauceLedger";
+import { IDEAL_MARGHERITA_SAUCE_METRICS } from "../data/referencePizza";
+import { QUANTITY_FULL_CREDIT } from "./scoringV2/sauceComponent";
 import { SAUCE_CAP_EPSILON, SAUCE_MAX_QUANTITY, SAUCE_TOTAL_MAX_QUANTITY } from "./sauceQuantity";
 
 /**
@@ -48,4 +50,16 @@ export function sauceGaugeDetail(pizza: SauceLedgerPizza, ingredientId: string, 
   const usable = Math.min(kindLeft, totalLeft);
   const blocked = kindLeft - usable > SAUCE_CAP_EPSILON ? kindLeft - usable : 0;
   return { usable: Math.min(1, usable / SAUCE_MAX_QUANTITY), capBlocked: Math.min(1, blocked / SAUCE_MAX_QUANTITY) };
+}
+
+/**
+ * Issue #1104: the gauge's 適量ゾーン -- the band of REMAINING sauce (a fraction of the gauge's height, 0 = empty) in which the
+ * Sauce component's quantity part earns full credit. The target quantity is the shared Reference one (every sauce kind reads the same
+ * ideal fixture, `computeMechanicalSauceReference`), +-`QUANTITY_FULL_CREDIT` (Scoring 2.0 / 3.0's own tolerance), so the mark can never
+ * drift from the score. It speaks to the AMOUNT only; coverage, evenness and the rim (ふち) are separate.
+ */
+export function sauceGaugeTargetZone(): { fromRemaining: number; toRemaining: number } {
+  const target = Math.round(IDEAL_MARGHERITA_SAUCE_METRICS.quantity * 100) / 100;
+  const clamp = (n: number) => Math.min(1, Math.max(0, n));
+  return { fromRemaining: clamp(1 - (target + QUANTITY_FULL_CREDIT)), toRemaining: clamp(1 - (target - QUANTITY_FULL_CREDIT)) };
 }

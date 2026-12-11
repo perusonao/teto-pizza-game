@@ -32,7 +32,7 @@ export const SAUCE_EDGE_WEIGHT = 20;
  * target by less than half the whole normalized scale still earns *some* partial credit --
  * tolerant, not pixel-perfect, per the Fresh Audit's scoring principles.
  */
-const QUANTITY_FULL_CREDIT = 0.08;
+export const QUANTITY_FULL_CREDIT = 0.08;
 const QUANTITY_ZERO_CREDIT = 0.4;
 const COVERAGE_FULL_CREDIT = 0.08;
 const COVERAGE_ZERO_CREDIT = 0.4;
