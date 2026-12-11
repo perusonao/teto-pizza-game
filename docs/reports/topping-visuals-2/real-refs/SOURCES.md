@@ -350,3 +350,28 @@ All three are internal verification references only (never used as game assets).
    - Author: Jamie from Toronto, ON
    - License: [CC BY 2.0](https://creativecommons.org/licenses/by/2.0/)
    - Stored resolution: 960×720 JPEG
+
+## Cycle 27: ペストポッロピザ (`pesto-pollo`)
+
+All three are internal verification references only (never used as game assets).
+
+1. **`pesto-chicken-pizza.jpg`**
+   - Subject: Round pizza with a pesto base, mozzarella and boneless chicken chunks (plus mushrooms). Primary reference for chicken on pesto: irregular pale ivory-to-pinkish-beige chunks, each roughly 10-18% of the pizza diameter, lightly browned on top.
+   - Source: [Wikimedia Commons — File:Chicken Pesto.jpg](https://commons.wikimedia.org/wiki/File:Chicken_Pesto.jpg)
+   - Author: MaxMahem
+   - License: [CC BY-SA 2.0](https://creativecommons.org/licenses/by-sa/2.0/)
+   - Stored resolution: 960×574 JPEG
+
+2. **`chicken-fresh-tomato-pizza.jpg`**
+   - Subject: Pizza with grilled chicken pieces, fresh tomato and mozzarella. Reference for the chicken / fresh tomato size balance and colour contrast.
+   - Source: [Wikimedia Commons — File:Papa John's Grilled Chicken Margherita Pizza (19941412214).jpg](https://commons.wikimedia.org/wiki/File:Papa_John%27s_Grilled_Chicken_Margherita_Pizza_(19941412214).jpg)
+   - Author: theimpulsivebuy
+   - License: [CC BY-SA 2.0](https://creativecommons.org/licenses/by-sa/2.0/)
+   - Stored resolution: 640×611 JPEG
+
+3. **`grilled-chicken-pizza-pieces.jpg`**
+   - Subject: Baked pizza with many grilled chicken pieces. Reference for the baked look: golden-brown surface, darker grill sear and herb/pepper flecks, visible meat fibre.
+   - Source: [Wikimedia Commons — File:Grilled Chicken Pizza (10500567823).jpg](https://commons.wikimedia.org/wiki/File:Grilled_Chicken_Pizza_(10500567823).jpg)
+   - Author: Michele Frazier from USA
+   - License: [CC BY 2.0](https://creativecommons.org/licenses/by/2.0/)
+   - Stored resolution: 960×769 JPEG
