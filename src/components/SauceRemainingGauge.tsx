@@ -13,6 +13,12 @@ interface SauceRemainingGaugeProps {
    * hatch above the fill, so "this sauce is empty" (no hatch) reads differently from "the pizza reached its total limit" (hatch).
    */
   capBlocked?: number;
+  /**
+   * #1104 (Codex review): the quantity the Sauce component actually scores -- the sauce that landed INSIDE the dough
+   * (`computeSauceMetrics(...).quantity`; overflow past the rim is not counted). The 適量ゾーン highlight reads this when given, so
+   * it never lights up for sauce that spilled; absent, it falls back to the dispensed amount (1 - remaining).
+   */
+  scoredQuantity?: number;
 }
 
 /**
@@ -24,7 +30,7 @@ interface SauceRemainingGaugeProps {
  * oil) visible.
  * #1104: a marked band near the bottom is the 適量ゾーン (use the sauce down to it for a full amount score).
  */
-export function SauceRemainingGauge({ committedTotal, pendingTotal, color, capBlocked = 0 }: SauceRemainingGaugeProps) {
+export function SauceRemainingGauge({ committedTotal, pendingTotal, color, capBlocked = 0, scoredQuantity }: SauceRemainingGaugeProps) {
   const fraction = sauceRemainingFraction(committedTotal, pendingTotal);
   const now = Math.round(fraction * 100);
   const blocked = Math.round(Math.min(1, Math.max(0, capBlocked)) * 100);
@@ -33,7 +39,8 @@ export function SauceRemainingGauge({ committedTotal, pendingTotal, color, capBl
   const zone = sauceGaugeTargetZone();
   const zoneFrom = Math.round(zone.fromRemaining * 100);
   const zoneTo = Math.round(zone.toRemaining * 100);
-  const inZone = fraction >= zone.fromRemaining - 1e-9 && fraction <= zone.toRemaining + 1e-9;
+  const measured = scoredQuantity !== undefined && Number.isFinite(scoredQuantity) ? 1 - Math.min(1, Math.max(0, scoredQuantity)) : fraction;
+  const inZone = measured >= zone.fromRemaining - 1e-9 && measured <= zone.toRemaining + 1e-9;
   return (
     <div className="sauce-remaining-gauge-group">
       <span className="sauce-remaining-gauge__label" aria-hidden="true">

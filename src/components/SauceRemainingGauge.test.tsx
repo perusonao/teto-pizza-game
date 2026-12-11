@@ -60,4 +60,11 @@ describe("SauceRemainingGauge 適量ゾーン (#1104)", () => {
     rerender(<SauceRemainingGauge committedTotal={0.9} pendingTotal={0} />);
     expect(container.querySelector('[role="meter"]')).toHaveAttribute("data-in-zone", "true");
   });
+
+  it("lights up from the scored (inside-dough) quantity, not the dispensed amount (Codex review)", () => {
+    const { container } = render(<SauceRemainingGauge committedTotal={0.9} pendingTotal={0} scoredQuantity={0.7} />);
+    expect(container.querySelector('[role="meter"]')).not.toHaveAttribute("data-in-zone"); // 0.90 dispensed, only 0.70 scored
+    const again = render(<SauceRemainingGauge committedTotal={0.9} pendingTotal={0} scoredQuantity={0.9} />);
+    expect(again.container.querySelector('[role="meter"]')).toHaveAttribute("data-in-zone", "true");
+  });
 });

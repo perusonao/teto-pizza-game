@@ -53,7 +53,7 @@ import { squareCheesePoolClipPath } from "./square/squarePanStage";
 import "./square/squarePanStage.css";
 import { PointerTimestampNormalizer } from "../logic/pointerTimestampNormalizer";
 import { smoothDoughShapeForDisplay, type DoughShape } from "../logic/doughShape";
-import { SAUCE_TARGET_RADIUS } from "../logic/sauceField";
+import { computeSauceMetrics, SAUCE_TARGET_RADIUS } from "../logic/sauceField";
 import { OverflowMarkerCanvas } from "./OverflowMarkerCanvas";
 import { PieceReliefFilter } from "./PieceReliefFilter";
 import { pieceReliefFilterCss, RESULT_RELIEF_SCALE } from "./pieceRelief";
@@ -1974,6 +1974,7 @@ export function PizzaStage({
             committedTotal={sauceGaugeCommitted}
             pendingTotal={pendingTotalRef.current}
             color={activeIngredient?.color}
+            scoredQuantity={computeSauceMetrics(effectiveDeposits).quantity}
             capBlocked={sauceGaugeDetail(pizza, activeIngredient?.id ?? sauceId ?? "", pendingTotalRef.current).capBlocked}
           />
         </div>
