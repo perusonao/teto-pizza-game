@@ -34,14 +34,18 @@ export function ArtichokeQuarters({ bakeHeat = 0 }: { bakeHeat?: number } = {}) 
         <g key={q.id} data-artichoke-quarter={q.id} transform={`translate(${q.cx} ${q.cy}) rotate(${q.angle}) scale(${q.scale})`}>
           <path data-artichoke-part="contact-shadow" d={g.bodyD} transform="translate(0.6 1.3)" fill={palette.contactShadow} opacity={palette.contactShadowOpacity} />
           <path data-artichoke-part="back" d={g.bodyD} fill={palette.body[q.tone]} stroke={palette.outline} strokeWidth="1.2" strokeLinejoin="round" />
-          <g data-artichoke-part="petal-rows" fill="none" stroke={palette.petalRow} strokeWidth="1.1" strokeLinecap="round" opacity="0.8">
-            {g.petalRowsD.map((d, i) => (
-              <path key={i} d={d} />
-            ))}
-          </g>
           <path data-artichoke-part="cut-face" d={g.faceD} fill={palette.face[q.tone]} stroke={palette.petalRow} strokeWidth="0.8" strokeOpacity="0.6" strokeLinejoin="round" />
           <path data-artichoke-part="face-lines" d={g.faceLinesD} fill="none" stroke={palette.petalRow} strokeWidth="0.7" strokeLinecap="round" opacity="0.5" />
-          <path data-artichoke-part="choke" d={g.chokeD} fill={palette.choke} opacity="0.85" />
+          <path data-artichoke-part="choke" d={g.chokeD} fill={palette.choke} opacity="0.9" />
+          <g data-artichoke-part="petal-rows" strokeLinejoin="round" strokeWidth="0.6" stroke={palette.petalRow}>
+            {g.scaleRows.map((row) => (
+              <g key={row.fill} fill={palette.scale[row.fill]}>
+                {row.d.map((d, i) => (
+                  <path key={i} d={d} />
+                ))}
+              </g>
+            ))}
+          </g>
           {palette.edgeToastOpacity > 0 && (
             <path data-artichoke-part="tip-toast" d={g.bodyD} fill="none" stroke={palette.edgeToast} strokeWidth="1.5" strokeLinejoin="round" opacity={palette.edgeToastOpacity} />
           )}
