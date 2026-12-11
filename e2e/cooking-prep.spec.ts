@@ -75,7 +75,7 @@ const readSave = (page: Page) => page.evaluate((k) => JSON.parse(localStorage.ge
 /**
  * Where the pill must be, from the live rects (the same rule as the game: src/logic/prep/prepPillPlacement.ts), and that it is exactly there.
  * Band: 44px, >= 120 wide, centred, 18px above the stage bottom, >= 16px above the family chips, below the dough's box.
- * Corner: >= 52 x 56, 8px in from the stage's right and bottom edges, clear of the dough's own shape (a circle; the box for the square pan).
+ * Corner: >= 44 x 56, 8px in from the stage's right and bottom edges, clear of the dough's own shape (a circle; the box for the square pan).
  */
 async function expectPrepPillPlacement(page: Page, shape: "round" | "oval" | "square") {
   const p = (await rect(page, '[data-testid="cooking-prep-pill"]'))!;
@@ -94,7 +94,7 @@ async function expectPrepPillPlacement(page: Page, shape: "round" | "oval" | "sq
       shape === "square"
         ? clearanceToBox(pBox, dBox)
         : clearanceToCircle(pBox, { cx: (dough.l + dough.r) / 2, cy: (dough.t + dough.b) / 2, r: Math.min(dough.w, dough.h) / 2 });
-    expect(p.h, "corner pill height").toBeGreaterThanOrEqual(52);
+    expect(p.h, "corner pill height").toBeGreaterThanOrEqual(44);
     expect(p.w, "corner pill width").toBeGreaterThanOrEqual(56);
     expect(Math.abs(stage.r - 8 - p.r), "8px in from the stage's right edge").toBeLessThanOrEqual(0.5);
     expect(Math.abs(stage.b - 8 - p.b), "8px in from the stage's bottom edge").toBeLessThanOrEqual(0.5);

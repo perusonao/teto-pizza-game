@@ -3,7 +3,7 @@
  *
  * Their home is the Owner's S0b band: centred, 120x44, pill bottom = stage bottom - 18px (./CookingPrep.css). Since #1065 the shop model shows the
  * menu-development card above the stage, so on 360x800 the stage is shorter and the band sat ~8px ON the dough. Decided on 2026-12-11: when the
- * band would touch the dough, the pill goes to the stage's bottom-right CORNER, the same place the sear pill already uses
+ * band would touch the dough, the pill goes to the stage's bottom-right CORNER, the place the sear pill already uses
  * (../sear/searPillPlacement.ts). Measured, never assumed: the same function decides from the live rects at every stage size.
  *
  * The dough is a circle, an oval (Pinsa) or a square pan. The band is checked against the dough's box: directly below the centre the box and the
@@ -17,9 +17,12 @@ export type { Box };
 export const PREP_BAND_PILL_W = 120;
 export const PREP_BAND_PILL_H = 44;
 export const PREP_BAND_BOTTOM = 18;
-/** The corner's size and offset (./CookingPrep.css `[data-placement="corner"]`), the same as the sear pill's corner. */
+/**
+ * The corner's size and offset (./CookingPrep.css `[data-placement="corner"]`): the sear pill's corner place and width, but 44px high (two short lines
+ * need no more). At 360x800 the square pan reaches as far right as the corner and ends 54px above the stage bottom, so a 52px pill would sit 6px on it.
+ */
 export const PREP_CORNER_W = 56;
-export const PREP_CORNER_H = 52;
+export const PREP_CORNER_H = 44;
 export const PREP_CORNER_INSET = 8;
 /** Smallest gap kept between the band and the dough for the band to count as clear (the sear pill's margin). */
 export const PREP_BAND_CLEARANCE = 3;

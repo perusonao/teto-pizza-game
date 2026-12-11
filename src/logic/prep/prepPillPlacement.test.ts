@@ -39,8 +39,12 @@ describe("prepPillNeedsCorner: measured from the live rects", () => {
 });
 
 describe("prepCornerBox / clearanceToBox", () => {
-  it("the corner is 56x52, 8px in from the stage's right and bottom", () => {
-    expect(prepCornerBox(box(0, 100, 360, 480))).toEqual(box(296, 420, 352, 472));
+  it("the corner is 56x44, 8px in from the stage's right and bottom", () => {
+    expect(prepCornerBox(box(0, 100, 360, 480))).toEqual(box(296, 428, 352, 472));
+  });
+
+  it("at 360x800 the corner clears the square pan's box (measured in WebKit: stage bottom 538, pan 43.2..316.8 x 210.7..484.3)", () => {
+    expect(clearanceToBox(prepCornerBox(box(0, 157, 360, 538)), box(43.2, 210.7, 316.8, 484.3))).toBeCloseTo(1.7, 1);
   });
 
   it("box gaps: apart, touching, overlapping, diagonal", () => {
