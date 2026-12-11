@@ -51,7 +51,7 @@ export default defineConfig({
        own width. */
     {
       name: "layout-chromium",
-      testMatch: /layout-contract\.spec\.ts$/,
+      testMatch: /(layout-contract|zz-probe-sear-corner)\.spec\.ts$/,
       use: { ...devices["Desktop Chrome"], viewport: { width: 390, height: 844 } },
     },
     /* PR-A (Issue #167 §13): Phase 0's own Fresh Audit (docs/reports/
