@@ -58,6 +58,9 @@ function order(overrides: Partial<Parameters<typeof ResultPanel>[0]> = {}) {
   return { ...utils, ...callbacks };
 }
 
+/** The label strings start with an emoji glyph; the button shows it as an SVG icon (PR #1141), so its text is the rest. */
+const plain = (label: string) => label.replace(/^\p{Extended_Pictographic}\uFE0F?\s*/u, "");
+
 describe("O-8: the 4-axis 「点数の内訳」 panel is always on the order result", () => {
   it("shows the builder's 総合 bars (2.0 labels, #176 axis order, 「各 100 点満点」) without a tap", () => {
     order();
@@ -130,18 +133,18 @@ describe("O-2 (§7.1 case X): the practice buttons", () => {
     const bar = document.querySelector(".result-panel__actions") as HTMLElement;
     expect([...bar.querySelectorAll("button")].map((b) => b.textContent?.trim())).toEqual([
       "次の注文へ",
-      ORDER_RETRY_PRACTICE_LABEL_JA,
-      ORDER_OTHER_PRACTICE_LABEL_JA,
+      plain(ORDER_RETRY_PRACTICE_LABEL_JA),
+      plain(ORDER_OTHER_PRACTICE_LABEL_JA),
     ]);
-    expect(ORDER_RETRY_PRACTICE_LABEL_JA).toBe("同じピザを練習");
-    expect(ORDER_OTHER_PRACTICE_LABEL_JA).toBe("ほかのピザを練習");
+    expect(ORDER_RETRY_PRACTICE_LABEL_JA).toBe("🔁 同じピザを練習");
+    expect(ORDER_OTHER_PRACTICE_LABEL_JA).toBe("📋 ほかのピザを練習");
     const row = bar.querySelector(".result-panel__secondary-row") as HTMLElement;
-    expect([...row.querySelectorAll("button")].map((b) => b.textContent?.trim())).toEqual([ORDER_RETRY_PRACTICE_LABEL_JA, ORDER_OTHER_PRACTICE_LABEL_JA]);
+    expect([...row.querySelectorAll("button")].map((b) => b.textContent?.trim())).toEqual([plain(ORDER_RETRY_PRACTICE_LABEL_JA), plain(ORDER_OTHER_PRACTICE_LABEL_JA)]);
     expect(within(bar).getByRole("button", { name: /次の注文へ/ })).toHaveClass("cta-button--primary");
     for (const b of row.querySelectorAll("button")) expect(b).toHaveClass("cta-button--secondary");
     fireEvent.click(within(bar).getByRole("button", { name: /次の注文へ/ }));
-    fireEvent.click(within(bar).getByRole("button", { name: ORDER_RETRY_PRACTICE_LABEL_JA }));
-    fireEvent.click(within(bar).getByRole("button", { name: ORDER_OTHER_PRACTICE_LABEL_JA }));
+    fireEvent.click(within(bar).getByRole("button", { name: plain(ORDER_RETRY_PRACTICE_LABEL_JA) }));
+    fireEvent.click(within(bar).getByRole("button", { name: plain(ORDER_OTHER_PRACTICE_LABEL_JA) }));
     expect(onNextOrder).toHaveBeenCalledTimes(1);
     expect(onRetrySameRecipe).toHaveBeenCalledTimes(1);
     expect(onBackToPizzaSelect).toHaveBeenCalledTimes(1);
@@ -152,9 +155,9 @@ describe("O-2 (§7.1 case X): the practice buttons", () => {
   it("practice: no 「次の注文へ」; 「同じピザを練習」 (primary) over 「ほかのピザを練習」", () => {
     order({ practice: true, pitzCredit: null, efficiencyCredit: null, reputationGain: null });
     const bar = document.querySelector(".result-panel__actions") as HTMLElement;
-    expect([...bar.querySelectorAll("button")].map((b) => b.textContent?.trim())).toEqual([ORDER_RETRY_PRACTICE_LABEL_JA, ORDER_OTHER_PRACTICE_LABEL_JA]);
-    expect(within(bar).getByRole("button", { name: ORDER_RETRY_PRACTICE_LABEL_JA })).toHaveClass("cta-button--primary");
-    expect(within(bar).getByRole("button", { name: ORDER_OTHER_PRACTICE_LABEL_JA })).toHaveClass("cta-button--secondary");
+    expect([...bar.querySelectorAll("button")].map((b) => b.textContent?.trim())).toEqual([plain(ORDER_RETRY_PRACTICE_LABEL_JA), plain(ORDER_OTHER_PRACTICE_LABEL_JA)]);
+    expect(within(bar).getByRole("button", { name: plain(ORDER_RETRY_PRACTICE_LABEL_JA) })).toHaveClass("cta-button--primary");
+    expect(within(bar).getByRole("button", { name: plain(ORDER_OTHER_PRACTICE_LABEL_JA) })).toHaveClass("cta-button--secondary");
     expect(bar.querySelector(".result-panel__secondary-row")).toBeNull();
   });
 });
@@ -210,7 +213,7 @@ describe("S1 / S2 / S3 stay menu-development screens; the order result never bor
     expect(container.querySelector(".result-panel--discovery")).not.toBeNull();
     expect(container.querySelector(".result-panel--service")).toBeNull();
     expect(container).toHaveTextContent("NEW MENU!");
-    expect(screen.queryByRole("button", { name: ORDER_RETRY_PRACTICE_LABEL_JA })).toBeNull();
+    expect(screen.queryByRole("button", { name: plain(ORDER_RETRY_PRACTICE_LABEL_JA) })).toBeNull();
   });
 
   it("S2 (free cooking, no match): the trial screen, no score and no order buttons", () => {
