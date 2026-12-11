@@ -10,10 +10,11 @@
  *   Each purchase reveals the next unrevealed slot's ingredient.
  * - `SAUCE`: the sauce(s), or that there is none.
  * - `SHAPE`: the dough's shape (a round pizza, or a square one on the tray).
- * - `METHOD`: how it is cooked (an ordinary bake, a special dough, toppings added after the bake -- and then which ones).
+ * - `METHOD`: how it is cooked (an ordinary bake, a special dough, toppings added after the bake, ingredients seared before the
+ *   bake (Issue #941 / #1132) -- and then which ones).
  * - `COUNT`: how many pieces of each ingredient (the Completion Gate's `minCount`).
  *
- * Buying every item reaches the whole answer the matcher compares (ingredient set, sauce, pan, dough, late) plus the counts
+ * Buying every item reaches the whole answer the matcher compares (ingredient set, sauce, pan, dough, late, prep) plus the counts
  * (./shopHints.test.ts pins it for every adopted recipe). There is no cap: buying on always gets there.
  *
  * ## Price (retained in Phase 3f)
@@ -98,6 +99,8 @@ export interface ShopHintAnswer {
   dough: DoughKind;
   /** Ingredients placed after the bake (the `late` identity), catalog order. */
   lateIngredientIds: readonly string[];
+  /** Ingredients that must be seared (the `prep` identity's `sear`, Issue #941), catalog order. */
+  searIngredientIds: readonly string[];
   /** Pieces per ingredient (`minCount`), every required ingredient. */
   counts: Readonly<Record<string, number>>;
   /** Distinct ingredients, sauce included: the existing hints' 「全部で○種類」 total. */
@@ -128,6 +131,12 @@ function lateIdsOf(recipeId: string): string[] {
   const target = RECIPE_DISCOVERY_CATALOG.find((t) => t.recipeId === recipeId);
   const late = target?.identityDimensions.late ?? [];
   return [...new Set(late.flatMap(([, ids]) => ids))].sort((a, b) => catalogIndex(a) - catalogIndex(b));
+}
+
+function searIdsOf(recipeId: string): string[] {
+  const target = RECIPE_DISCOVERY_CATALOG.find((t) => t.recipeId === recipeId);
+  const prep = target?.identityDimensions.prep ?? [];
+  return [...new Set(prep.filter(([kind]) => kind === "sear").flatMap(([, ids]) => ids))].sort((a, b) => catalogIndex(a) - catalogIndex(b));
 }
 
 /**
@@ -168,6 +177,7 @@ export function shopHintAnswer(
     shape: resolvePanShape(recipe),
     dough: resolveDoughKind(recipe),
     lateIngredientIds: lateIdsOf(recipe.id),
+    searIngredientIds: searIdsOf(recipe.id),
     counts,
     totalKinds: ids.length,
   };
@@ -371,6 +381,8 @@ export interface ShopHintSlotView {
   count: number | null;
   /** Placed after the bake (shown once both the slot and METHOD are revealed). */
   late: boolean;
+  /** Must be seared before the bake (shown once both the slot and METHOD are revealed). */
+  sear: boolean;
   /** Came from the Pitz hints. */
   carriedOver: boolean;
 }
@@ -383,7 +395,7 @@ export interface ShopHintBoardView {
   /** `null` = not revealed. */
   shape: PanShape | null;
   /** `null` = not revealed. */
-  method: { dough: DoughKind; lateCount: number } | null;
+  method: { dough: DoughKind; lateCount: number; searCount: number } | null;
   /** One entry per cheese / topping slot, in opening order. */
   slots: readonly ShopHintSlotView[];
   countRevealed: boolean;
@@ -407,12 +419,14 @@ export function shopHintBoardView(answer: ShopHintAnswer, inputs: ShopHintInputs
   const knowledge = shopHintKnowledge(answer, inputs);
   const carried = new Set(knowledge.carriedOverSlotIngredientIds);
   const late = new Set(answer.lateIngredientIds);
+  const sear = new Set(answer.searIngredientIds);
   const slots: ShopHintSlotView[] = answer.slotIngredientIds.map((id) => {
     const revealed = knowledge.revealedSlotIngredientIds.has(id);
     return {
       ingredientId: revealed ? id : null,
       count: knowledge.count ? answer.counts[id] : null,
       late: revealed && knowledge.method && late.has(id),
+      sear: revealed && knowledge.method && sear.has(id),
       carriedOver: revealed && carried.has(id),
     };
   });
@@ -425,7 +439,9 @@ export function shopHintBoardView(answer: ShopHintAnswer, inputs: ShopHintInputs
     stage: answer.stage,
     sauceIds: knowledge.sauce ? answer.sauceIds : null,
     shape: knowledge.shape ? answer.shape : null,
-    method: knowledge.method ? { dough: answer.dough, lateCount: answer.lateIngredientIds.length } : null,
+    method: knowledge.method
+      ? { dough: answer.dough, lateCount: answer.lateIngredientIds.length, searCount: answer.searIngredientIds.length }
+      : null,
     slots,
     countRevealed: knowledge.count,
     totalKinds: knowledge.sauce ? answer.totalKinds : null,
