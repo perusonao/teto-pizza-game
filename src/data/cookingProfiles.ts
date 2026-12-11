@@ -102,6 +102,9 @@ const CUT_ELIGIBLE_RECIPE_IDS: ReadonlySet<RecipeId> = new Set<RecipeId>([
   "pesto-caprese",
   "pesto-patate",
   "puttanesca-pizza",
+  // Issue #1103: Aussie pizza is a standard round, single-piece, single-bake pizza (no sauce),
+  // so it uses the standard 6-slice POST_BAKE CUT step like the other round recipes.
+  "aussie",
 ]);
 
 /** Every CUT-eligible recipe uses this shared config unless overridden below -- Phase 4B's Fresh

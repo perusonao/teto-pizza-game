@@ -1,5 +1,5 @@
 import { test, expect, type Page } from "@playwright/test";
-import { bakeToTarget, completeDoughStep, tapDoughPercent } from "./gestures";
+import { bakeToTarget, completeDoughStep, cutThreeLines, tapDoughPercent } from "./gestures";
 
 /**
  * Topping Visuals 2.0 (Issue #824, Cycle 19 aussie): on Aussie pizza (no-sauce: mozzarella x2,
@@ -134,8 +134,17 @@ test.describe("Topping Visuals 2.0 (#824 Cycle 19 aussie): sunny-side-up egg ref
     await expect(page.locator('.pizza-topping--bacon svg[data-ingredient-visual="bacon-strips"]')).toHaveCount(2);
     await expect(page.locator('.pizza-topping--onion svg[data-ingredient-visual="onion-slices"]')).toHaveCount(2);
 
-    // BAKE to aussie's bakeTarget (40-80 -> center 60) -> RESULT (no CUT step).
+    // BAKE to aussie's bakeTarget (40-80 -> center 60) -> POST_BAKE/CUT (6 slices, Issue #1103) -> RESULT.
     await bakeToTarget(page, { start: 40, end: 80 });
+    await expect(page.getByRole("button", { name: /切り終わる/ })).toBeVisible();
+
+    const bakedEggAtCut = page.locator('.pizza-topping--egg svg[data-ingredient-visual="egg-sunny-side-up"]');
+    await expect(bakedEggAtCut).toHaveCount(1);
+    await expect(bakedEggAtCut).toHaveAttribute("data-egg-bake-state", "cooked");
+    await expect.poll(eggDoughRatio).toBeCloseTo(0.34, 2);
+
+    await cutThreeLines(page);
+    await page.getByRole("button", { name: /切り終わる/ }).click();
     await page.waitForSelector(".result-panel");
 
     const bakedEgg = page.locator('.pizza-topping--egg svg[data-ingredient-visual="egg-sunny-side-up"]');
