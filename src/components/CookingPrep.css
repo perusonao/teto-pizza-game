@@ -307,3 +307,35 @@
     transition: none;
   }
 }
+
+/* SHORT STAGE (decided 2026-12-11, ../logic/prep/prepPillPlacement.ts): when the centred band would touch the dough, the pill and the done mark go to the
+   stage's bottom-right corner, outside the round dough -- the same compact place and size as the sear pill's corner (./Sear.css). */
+.cooking-prep-pill[data-placement="corner"] {
+  left: auto;
+  right: 8px;
+  bottom: 8px;
+  transform: none;
+  width: 56px;
+  min-width: 0;
+  height: 52px;
+  padding: 2px 0;
+  flex-direction: column;
+  gap: 2px;
+  border-radius: 18px;
+  font-size: 12px;
+}
+.cooking-prep-done[data-placement="corner"] {
+  left: auto;
+  right: 8px;
+  bottom: 8px;
+  transform: none;
+  width: 60px;
+  min-width: 0;
+  height: 36px;
+  padding: 2px 4px;
+  flex-direction: column;
+  gap: 1px;
+  border-radius: 12px;
+  font-size: 11px;
+  line-height: 1.05;
+}
