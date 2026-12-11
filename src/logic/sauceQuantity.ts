@@ -27,6 +27,18 @@ export const SAUCE_TICK_MS = 50;
 /** Normalized quantity added per fixed tick while the dispenser is held down. */
 export const SAUCE_RATE_PER_TICK = 0.02;
 
+/**
+ * Play-test fix (2026-12-11, "a quick swipe puts almost no sauce down"): the length of the finger's own trail, in dough-percent
+ * units, that is worth one tick's deposit. A session deposits `max(time ticks, trail ticks)` -- never their sum -- so a slow,
+ * deliberate coat (where time already lays one tick at least every this-many units) is exactly what it was before, and only a
+ * swipe faster than that gets the extra ticks it needs to leave an unbroken line instead of a few dots. The value is the spacing
+ * of the Reference's own painted rings (../data/referencePizza.ts `FIXTURE_RINGS`: ~11-12 units between neighbouring deposits),
+ * so a swipe at any speed lays sauce at least as densely as the "painted well" fixture does. It is a length, never a count of
+ * pointer events: the same trail split into 3 or 300 move samples earns the same ticks (see sauceDispenseController.ts).
+ * The bottle cap (`SAUCE_MAX_QUANTITY`), the per-tick amount and every scoring threshold are unchanged.
+ */
+export const SAUCE_TRAIL_UNITS_PER_TICK = 12;
+
 /** Hard cap on total normalized quantity dispensed by one sauce application (the sum of
  *  every deposit's `amount`, inside the dough *and* overflowed outside it -- see
  *  sauceField.ts). Once reached, further holding is a no-op: the dispenser is "empty". */

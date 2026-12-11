@@ -21,8 +21,8 @@ const SPOTS: [number, number][] = [[50, 24], [73, 36], [76, 63], [58, 79], [38, 
 const HERBS: [name: RegExp, selectionVisual: string, placedVisual?: string][] = [
   [/ローズマリー/, "rosemary-sprigs", "rosemary-scatter"],
   [/オレガノ/, "oregano-flakes", "oregano-scatter"],
-  [/ほうれん草/, "spinach-leaves"],
-  [/アーティチョーク/, "artichoke-quarter"],
+  [/ほうれん草/, "spinach-leaves", "spinach-placed"],
+  [/アーティチョーク/, "artichoke-quarter", "artichoke-quarters"],
 ];
 const HERB_STEP = Math.max(...["rosemary", "oregano", "spinach", "artichoke"].map((id) => DISCOVERY_LADDER.steps.findIndex((s) => s.ingredientIds.includes(id)) + 1));
 

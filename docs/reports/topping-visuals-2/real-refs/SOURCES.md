@@ -301,3 +301,77 @@ Saved under `docs/reports/screenshots/topping-visuals-2/cycle23-quattro-formaggi
 ## Cycle 24: ペストカプレーゼピザ (`pesto-caprese`)
 1. **`pesto-caprese-pizza.jpg`** — Subject: Top-down whole caprese-style pizza with a green pesto base, sliced fresh tomatoes, mozzarella rounds, and basil leaves. Used as the primary real-world proportion / balance / visual reference for `pesto-caprese`, mainly the fresh tomato slices. Source: To Taste — Caprese Pizza Recipe with Tomato, Pesto (https://totaste.com/recipe/caprese-pizza/) (image file: https://totaste.com/wp-content/uploads/2021/03/caprese-pizza.jpeg). License: internal verification reference only (not redistributed as a product asset). Stored resolution: 1080×720 JPEG
 
+
+## Cycle 25: スピナッチアーティチョークピザ (`spinach-artichoke-pizza`)
+
+Cream cheese is a hand reference for the white soft dollop (no foil wrapper on the pizza); spinach and artichoke are real top-down / three-quarter pizza references.
+
+1. **`spinach-pizza-baked-topdown.jpg`**
+   - Subject: Top-down whole baked pizza densely covered with wilted dark-green spinach leaves, glossy and clumped, between melted white cheese with golden-brown blisters. Used as the real-world colour (deep matte-glossy green, not bright), clumped-leaf form and size reference for `spinach`.
+   - Source: [Wikimedia Commons — File:Spinach-pizza.jpg](https://commons.wikimedia.org/wiki/File:Spinach-pizza.jpg)
+   - Author: MartinThoma
+   - License: [CC0 1.0 Universal (Public Domain Dedication)](https://creativecommons.org/publicdomain/zero/1.0/deed.en)
+   - Stored resolution: 960×960 JPEG (Wikimedia thumbnail of original 1600×1600)
+
+2. **`artichoke-pizza-quartered-hearts.jpg`**
+   - Subject: Three-quarter view of a baked pizza with five quartered artichoke hearts: pale olive-yellow-green layered petals with a darker cut core, each piece about 12–18% of the pizza width, resting on melted mozzarella. Used as the real-world size, colour and layered-wedge reference for `artichoke`.
+   - Source: [Wikimedia Commons — File:Pizza artichokes.jpg](https://commons.wikimedia.org/wiki/File:Pizza_artichokes.jpg)
+   - Author: PastaFazzulla
+   - License: [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)
+   - Stored resolution: 960×720 JPEG (Wikimedia thumbnail of original 2560×1920)
+
+3. **`cream-cheese-soft-swirl.jpg`**
+   - Subject: Soft cream cheese with glossy ivory swirls and peaks, no foil or packaging on the cheese itself. Used as the real-world colour (warm ivory-white) and soft dollop / swirl texture reference for `cream-cheese`.
+   - Source: [Wikimedia Commons — File:Philly cream cheese.jpg](https://commons.wikimedia.org/wiki/File:Philly_cream_cheese.jpg)
+   - Author: Renee Comet (photographer)
+   - License: Public domain
+   - Stored resolution: 960×640 JPEG (Wikimedia thumbnail of original 2700×1800)
+
+## Cycle 26: フルイングリッシュピザ (`full-english-pizza`)
+
+All three are internal verification references only (never used as game assets).
+
+1. **`full-english-pizza-beans.jpg`**
+   - Subject: A full English breakfast pizza topped with baked beans in tomato sauce, browned sausage chunks, bacon, mushrooms and a fried egg. Primary reference for how baked beans sit on a pizza (a glossy heap of orange beans bound by sauce, each bean clearly oval).
+   - Source: [GoodTo — Full English breakfast pizza](https://www.goodto.com/recipes/full-english-breakfast-pizza) (image: `https://cdn.mos.cms.futurecdn.net/xctY6V8s7e2vtXLStejU3b-2560-80.jpg`)
+   - License: internal verification reference only (not openly licensed)
+   - Stored resolution: 960×629 JPEG
+
+2. **`full-english-breakfast-plate.jpg`**
+   - Subject: Top-down plate with baked beans, two sausages, two bacon rashers and two fried eggs. Reference for the relative size of the four ingredients and their colours.
+   - Source: [Wikimedia Commons — File:Full English breakfast at the Chalet Cafe, Cowfold, West Sussex, England.jpg](https://commons.wikimedia.org/wiki/File:Full_English_breakfast_at_the_Chalet_Cafe,_Cowfold,_West_Sussex,_England.jpg)
+   - Author: Acabashi
+   - License: [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)
+   - Stored resolution: 960×768 JPEG
+
+3. **`breakfast-pizza-egg-bacon.jpg`**
+   - Subject: Round breakfast pizza with fried eggs and bacon strips. Reference for egg and bacon size relative to the pizza diameter.
+   - Source: [Wikimedia Commons — File:Breakfast Pizza (3130276288).jpg](https://commons.wikimedia.org/wiki/File:Breakfast_Pizza_(3130276288).jpg)
+   - Author: Jamie from Toronto, ON
+   - License: [CC BY 2.0](https://creativecommons.org/licenses/by/2.0/)
+   - Stored resolution: 960×720 JPEG
+
+## Cycle 27: ペストポッロピザ (`pesto-pollo`)
+
+All three are internal verification references only (never used as game assets).
+
+1. **`pesto-chicken-pizza.jpg`**
+   - Subject: Round pizza with a pesto base, mozzarella and boneless chicken chunks (plus mushrooms). Primary reference for chicken on pesto: irregular pale ivory-to-pinkish-beige chunks, each roughly 10-18% of the pizza diameter, lightly browned on top.
+   - Source: [Wikimedia Commons — File:Chicken Pesto.jpg](https://commons.wikimedia.org/wiki/File:Chicken_Pesto.jpg)
+   - Author: MaxMahem
+   - License: [CC BY-SA 2.0](https://creativecommons.org/licenses/by-sa/2.0/)
+   - Stored resolution: 960×574 JPEG
+
+2. **`chicken-fresh-tomato-pizza.jpg`**
+   - Subject: Pizza with grilled chicken pieces, fresh tomato and mozzarella. Reference for the chicken / fresh tomato size balance and colour contrast.
+   - Source: [Wikimedia Commons — File:Papa John's Grilled Chicken Margherita Pizza (19941412214).jpg](https://commons.wikimedia.org/wiki/File:Papa_John%27s_Grilled_Chicken_Margherita_Pizza_(19941412214).jpg)
+   - Author: theimpulsivebuy
+   - License: [CC BY-SA 2.0](https://creativecommons.org/licenses/by-sa/2.0/)
+   - Stored resolution: 640×611 JPEG
+
+3. **`grilled-chicken-pizza-pieces.jpg`**
+   - Subject: Baked pizza with many grilled chicken pieces. Reference for the baked look: golden-brown surface, darker grill sear and herb/pepper flecks, visible meat fibre.
+   - Source: [Wikimedia Commons — File:Grilled Chicken Pizza (10500567823).jpg](https://commons.wikimedia.org/wiki/File:Grilled_Chicken_Pizza_(10500567823).jpg)
+   - Author: Michele Frazier from USA
+   - License: [CC BY 2.0](https://creativecommons.org/licenses/by/2.0/)
+   - Stored resolution: 960×769 JPEG

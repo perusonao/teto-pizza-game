@@ -390,3 +390,63 @@ describe("BakeOverlay asset readiness guard (Issue #1101)", () => {
     expect(needleLeft()).toBeCloseTo(50, 0);
   });
 });
+
+describe("play-test fix (2026-12-11): the needle keeps to the clock on a slow device", () => {
+  it("at 5fps (200ms frames) the needle is where the clock says, not behind it", () => {
+    render(<BakeOverlay targetStart={40} targetEnd={60} onConfirm={vi.fn()} />);
+    advanceSeconds(1.2, 200);
+    expect(needleLeft()).toBeCloseTo(1.2 * BAKE_SPEED_PCT_PER_S, 5);
+  });
+
+  it("a slow device and a 60fps device show the same position after the same time", () => {
+    render(<BakeOverlay targetStart={40} targetEnd={60} onConfirm={vi.fn()} />);
+    advanceSeconds(1.5, 16);
+    const fast = needleLeft();
+    cleanup();
+    now = 0;
+    rafCallback = null;
+    render(<BakeOverlay targetStart={40} targetEnd={60} onConfirm={vi.fn()} />);
+    advanceSeconds(1.5, 250);
+    expect(needleLeft()).toBeCloseTo(fast, 5);
+  });
+});
+
+describe("first-pizza bake assist", () => {
+  const caption = () => document.querySelector<HTMLElement>(".bake-oven__caption")!;
+  const button = () => screen.getByRole("button", { name: "取り出す！" });
+
+  it("says 「今だよ！」 and lights 取り出す！ only while the needle is inside the window, at the usual speed", () => {
+    render(<BakeOverlay targetStart={40} targetEnd={60} firstOrderAssist onConfirm={vi.fn()} />);
+    advanceSeconds(1, 50); // 33% -- before the window
+    expect(caption().textContent).toBe("緑のゾーンで焼き上げよう！");
+    expect(caption().dataset.bakeAssist).toBe("wait");
+    expect(button().className).not.toContain("cta-button--bake-now");
+
+    advanceSeconds(0.5, 50); // 50% -- inside
+    expect(needleLeft()).toBeCloseTo(50, 5); // same clock as without the assist
+    expect(caption().textContent).toBe("今だよ！");
+    expect(caption().dataset.bakeAssist).toBe("now");
+    expect(button().className).toContain("cta-button--bake-now");
+
+    advanceSeconds(0.5, 50); // 66% -- past the window
+    expect(caption().textContent).toBe("緑のゾーンで焼き上げよう！");
+    expect(button().className).not.toContain("cta-button--bake-now");
+  });
+
+  it("is off by default: the caption stays neutral and the button never glows inside the window", () => {
+    render(<BakeOverlay targetStart={40} targetEnd={60} onConfirm={vi.fn()} />);
+    advanceSeconds(1.5, 50);
+    expect(caption().textContent).toBe("緑のゾーンで焼き上げよう！");
+    expect(caption().dataset.bakeAssist).toBeUndefined();
+    expect(button().className).not.toContain("cta-button--bake-now");
+  });
+
+  it("taking out during 「今だよ！」 confirms the needle's position as usual", () => {
+    const onConfirm = vi.fn();
+    render(<BakeOverlay targetStart={40} targetEnd={60} firstOrderAssist onConfirm={onConfirm} />);
+    advanceSeconds(1.5, 50);
+    fireEvent.click(button());
+    expect(onConfirm).toHaveBeenCalledTimes(1);
+    expect(onConfirm.mock.calls[0][0]).toBeCloseTo(50, 5);
+  });
+});

@@ -800,18 +800,25 @@ export function thicknessGain(grid: ThicknessGrid, base: ThicknessGrid): Thickne
  * Finding a (2026-12-01: the dough's shape was lost after DOUGH): the outline handed to the later steps' drawing -- the 72-ray outline,
  * lightly smoothed (a 1-2-1 pass, so the grid's stair-steps do not show), each ray kept to the shape's valid radius range.
  */
+/** The largest a round dough's drawn outline may reach: the board circle, inside the dough element's own box (0..100). */
+export const ROUND_DISPLAY_MAX_RADIUS = Math.min(DOUGH_SHAPE_TECHNICAL_MAX_RADIUS, DOUGH_CENTER);
+
 export function displayOutline(outline: readonly number[], walls: DoughWalls = "round"): number[] {
   const n = outline.length;
   const smooth = (values: readonly number[]) => values.map((r, k) => (values[(k - 1 + n) % n] + 2 * r + values[(k + 1) % n]) / 4);
   // a square sheet's edge runs along the pan's straight walls, where the grid's steps would show as a wobble: smoothed twice
   const smoothed = walls === "square" ? smooth(smooth(outline)) : smooth(outline);
   return smoothed.map((v, k) => {
-    // a round dough stays within the shape's technical maximum; a square sheet within the pan (its corners lie past that maximum)
+    // a round dough stays within the board's own circle; a square sheet within the pan (its corners lie past that circle).
+    // Play-test fix (2026-12-11, "the dough's edge is cut off flat"): a fully stretched round dough's outline used to reach ~55 on
+    // the diagonals while the grid's own box held the straight-across rays at ~50, so the later steps drew a rounded square whose
+    // flat sides sat exactly on the dough element's edge. Capping at the board circle (radius 50, the same circle the DOUGH step's
+    // canvas is clipped to -- dough2.css `ellipse(50% 50%)`) keeps the drawn dough round and never outside its element.
     const angle = (k / n) * Math.PI * 2;
     const max =
       walls === "square"
         ? SQUARE_PAN_HALF_SIDE / Math.max(Math.abs(Math.cos(angle)), Math.abs(Math.sin(angle)))
-        : DOUGH_SHAPE_TECHNICAL_MAX_RADIUS;
+        : ROUND_DISPLAY_MAX_RADIUS;
     return Math.max(DOUGH_SHAPE_MIN_RADIUS, Math.min(max, v));
   });
 }

@@ -17,6 +17,7 @@ import {
   deriveSquareDough,
   displayOutline,
   displayThickness,
+  ROUND_DISPLAY_MAX_RADIUS,
   gatherPenalty,
   gridVolume,
   isOnDough,
@@ -452,6 +453,30 @@ describe("downstream look (finding a): the dough's own outline for the later ste
     // a square pan's outline may reach its corners (past the round shape's maximum)
     const sq = balancedPlay("square").dough;
     expect(Math.max(...displayOutline(computeMetrics(sq).outline, "square"))).toBeGreaterThan(58);
+  });
+});
+
+describe("play-test fix (2026-12-11): a fully stretched round dough is drawn round, not cut flat at its box", () => {
+  it("an over-stretched dough's drawn outline stays inside the board circle and reads as a circle", () => {
+    const d = createBall();
+    for (let i = 0; i < 3; i++) applyTap(d, C);
+    for (let round = 0; round < 12; round++) {
+      for (let k = 0; k < 16; k++) stroke(d, (k / 16) * Math.PI * 2, 6, 49);
+    }
+    const shown = displayOutline(computeMetrics(d).outline);
+    expect(ROUND_DISPLAY_MAX_RADIUS).toBe(50);
+    for (const r of shown) expect(r).toBeLessThanOrEqual(50);
+    // straight across (0, 90, 180, 270 degrees) and the diagonals end up the same distance out: no flat sides
+    const n = shown.length;
+    const cardinal = [0, n / 4, n / 2, (3 * n) / 4].map((k) => shown[k]);
+    const diagonal = [n / 8, (3 * n) / 8, (5 * n) / 8, (7 * n) / 8].map((k) => shown[k]);
+    expect(Math.max(...diagonal) - Math.min(...cardinal)).toBeLessThan(1);
+    // and every point of the drawn path lies inside the element's own box
+    const coords = outlinePath(shown).match(/-?\d+\.\d+/g)!.map(Number);
+    for (const c of coords) {
+      expect(c).toBeGreaterThanOrEqual(0);
+      expect(c).toBeLessThanOrEqual(100);
+    }
   });
 });
 

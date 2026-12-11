@@ -6,6 +6,7 @@ import {
 } from "../logic/bakeProgress";
 import { BAKE_ASSET_WAIT_MAX_MS, shouldWaitForBakeImage } from "../logic/bakeAssetPreload";
 import { justBand } from "../logic/bake";
+import { FIRST_ORDER_BAKE_NOW_CAPTION, isInBakeWindow } from "../logic/bakeAssist";
 import tetoImg from "../assets/characters/teto.webp";
 
 interface BakeOverlayProps {
@@ -18,6 +19,9 @@ interface BakeOverlayProps {
    *  submits the same value instead of a later, possibly burnt one. Any other return value (including none) is an accepted take-out. */
   /** Issue #939: freezes the bake needle while an in-app overlay / leave-confirmation modal is open. */
   paused?: boolean;
+  /** First-pizza bake assist (../logic/bakeAssist.ts): while the needle is inside the green window the caption says 「今だよ！」 and
+   *  「取り出す！」 glows. Speed, window and scoring are unchanged. Default off (every round but a save's first order). */
+  firstOrderAssist?: boolean;
   onConfirm: (value: number) => void | boolean;
   onTick?: (value: number) => void;
 }
@@ -32,12 +36,17 @@ const CAPTION = "緑のゾーンで焼き上げよう！";
  * BAKE time (../logic/bakeProgress.ts), so `PizzaStage`'s continuous bake visual, which reads the
  * same value through `onTick`, cannot run backwards either.
  *
+ * First-pizza bake assist (../logic/bakeAssist.ts): with `firstOrderAssist`, and only while the needle is inside the green window,
+ * the caption reads 「今だよ！」 and 「取り出す！」 glows -- a scoped exception to the neutral caption / no-glow rule below, for a
+ * save's first order alone. Nothing about the clock or the window changes.
+ *
  * The Guide is the target zone (with its raw / burnt flanks) and it stays visible for the whole
  * step (the former 0.6-1.2s fade is gone: with a 3s bake the zone had vanished before the needle
  * reached it). The needle stays one neutral colour; the caption is neutral and the CTA has no glow.
  *
  * Time only advances while the page is visible and focused, and one frame adds at most
- * `BAKE_MAX_FRAME_DT_S`, so returning from the background never jumps the needle. There is no
+ * `BAKE_MAX_FRAME_DT_S` (0.25s since the 2026-12-11 play-test: a slow device's long frames count in full, so the needle keeps to
+ * the clock instead of falling behind), so returning from the background never jumps the needle. There is no
  * input lock. CONFIRM_BAKE still receives the raw 0..100 position; scoring is untouched.
  *
  * Issue #1101: `tetoImg` is preloaded before BAKE (`preloadBakeAssets`), and as defense-in-depth
@@ -45,7 +54,15 @@ const CAPTION = "緑のゾーンで焼き上げよう！";
  * `BAKE_ASSET_WAIT_MAX_MS` so a stalled network never freezes the round).
  */
 
-export function BakeOverlay({ targetStart, targetEnd, showJustBand = false, paused = false, onConfirm, onTick }: BakeOverlayProps) {
+export function BakeOverlay({
+  targetStart,
+  targetEnd,
+  showJustBand = false,
+  paused = false,
+  firstOrderAssist = false,
+  onConfirm,
+  onTick,
+}: BakeOverlayProps) {
   const [elapsed, setElapsed] = useState(0);
   const elapsedRef = useRef(0);
   const positionRef = useRef(0);
@@ -140,6 +157,7 @@ export function BakeOverlay({ targetStart, targetEnd, showJustBand = false, paus
 
   const position = bakePositionAt(elapsed);
   const just = justBand({ start: targetStart, end: targetEnd });
+  const assistNow = firstOrderAssist && isInBakeWindow(position, targetStart, targetEnd);
 
   // W1 I5b-4b: 「取り出す！」 sits in the same in-flow bottom CTA bar as PREPARE's 「焼く！」 and
   // CUT's 「切り終わる」 (`.prepare-bake-bar`), not inside this in-flow overlay under the pizza --
@@ -162,7 +180,12 @@ export function BakeOverlay({ targetStart, targetEnd, showJustBand = false, paus
               onLoad={() => markAssetsReadyRef.current()}
               onError={() => markAssetsReadyRef.current()}
             />
-            <p className="bake-oven__caption">{CAPTION}</p>
+            <p
+              className={`bake-oven__caption${assistNow ? " bake-oven__caption--now" : ""}`}
+              data-bake-assist={firstOrderAssist ? (assistNow ? "now" : "wait") : undefined}
+            >
+              {assistNow ? FIRST_ORDER_BAKE_NOW_CAPTION : CAPTION}
+            </p>
           </div>
         </div>
         <div className="bake-gauge" aria-hidden="true">
@@ -190,7 +213,7 @@ export function BakeOverlay({ targetStart, targetEnd, showJustBand = false, paus
       <div className="action-row prepare-bake-bar bake-bar">
         <button
           type="button"
-          className="cta-button cta-button--bake"
+          className={`cta-button cta-button--bake${assistNow ? " cta-button--bake-now" : ""}`}
           onClick={() => {
             if (onConfirm(positionRef.current) === false) heldRef.current = true;
           }}

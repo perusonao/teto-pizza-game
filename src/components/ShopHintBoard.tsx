@@ -23,6 +23,7 @@ export const SHOP_HINT_COPY = {
   // A special dough is named only by the technique registry (doughPrivacy.test.tsx): the board says only that it is special.
   methodSpecialDough: "特別な生地で焼く",
   late: "後乗せ",
+  sear: "炙り",
   sauceNone: "なし",
   carriedOver: "手がかり",
   free: "はじめてのピザはヒント無料！",
@@ -48,7 +49,9 @@ function shapeText(board: ShopHintBoardView): string {
 function methodText(board: ShopHintBoardView): string {
   if (board.method === null) return SHOP_HINT_COPY.unknown;
   const base = board.method.dough === "standard" ? SHOP_HINT_COPY.methodPlain : SHOP_HINT_COPY.methodSpecialDough;
-  return board.method.lateCount > 0 ? `${base}＋${SHOP_HINT_COPY.late}（焼いたあとにのせる材料 ${board.method.lateCount}種）` : base;
+  const late = board.method.lateCount > 0 ? `＋${SHOP_HINT_COPY.late}（焼いたあとにのせる材料 ${board.method.lateCount}種）` : "";
+  const sear = board.method.searCount > 0 ? `＋${SHOP_HINT_COPY.sear}（焼く前に炙る材料 ${board.method.searCount}種）` : "";
+  return `${base}${late}${sear}`;
 }
 
 function sauceText(board: ShopHintBoardView): string {
@@ -73,6 +76,7 @@ function Slot({ slot }: { slot: ShopHintBoardView["slots"][number] }) {
       )}
       {slot.count !== null && <span className="shop-hint__count">×{slot.count}</span>}
       {slot.late && <span className="shop-hint__tag">{SHOP_HINT_COPY.late}</span>}
+      {slot.sear && <span className="shop-hint__tag">{SHOP_HINT_COPY.sear}</span>}
       {slot.carriedOver && <span className="shop-hint__tag shop-hint__tag--carried">{SHOP_HINT_COPY.carriedOver}</span>}
     </li>
   );
@@ -168,7 +172,7 @@ export function ShopHintStrip({ board }: { board: ShopHintBoardView }) {
   if (board.sauceIds !== null) items.push(`${SHOP_HINT_COPY.sauce}：${sauceText(board)}`);
   for (const slot of board.slots) {
     if (slot.ingredientId === null) continue;
-    items.push(`${ingredientName(slot.ingredientId)}${slot.count !== null ? `×${slot.count}` : ""}${slot.late ? `（${SHOP_HINT_COPY.late}）` : ""}`);
+    items.push(`${ingredientName(slot.ingredientId)}${slot.count !== null ? `×${slot.count}` : ""}${slot.late ? `（${SHOP_HINT_COPY.late}）` : ""}${slot.sear ? `（${SHOP_HINT_COPY.sear}）` : ""}`);
   }
   if (board.countRevealed && board.slots.some((s) => s.ingredientId === null)) {
     items.push(`？×${board.slots.filter((s) => s.ingredientId === null).map((s) => s.count).join("・")}`);

@@ -185,7 +185,8 @@ describe("what must stay out", () => {
   it("the notice is a static paragraph on the ORIGINAL card only: after the P2 row, with no live region (O-6 moved note into 「？」 popover)", () => {
     const panel = sources["/src/components/ResultPanel.tsx"];
     const original = panel.slice(panel.indexOf("if (!score) {"), panel.indexOf("const freeCookMatch"));
-    const hint = original.indexOf("{freeCook && hintRow(null, true)}");
+    // Issue #944 Phase 3: the shortcut row may carry the L1 line (research target only); its position is unchanged.
+    const hint = original.indexOf("{freeCook && hintRow(howLayer ? { textJa: HOW_LAYER_LINE_JA } : null, true,");
     const notice = original.indexOf('<p className="original-pizza__trial-notice">{trialNoticeText}</p>');
     const note = original.indexOf('<p className="original-pizza__note">');
     expect(hint).toBeGreaterThan(-1);

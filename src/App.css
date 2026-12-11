@@ -1563,6 +1563,28 @@
   -webkit-touch-callout: none;
 }
 
+/* Issue #944 Phase 5 (F-8): the FINISH tray's 「後乗せ」 mark on an ingredient the player already uncovered (bought hints) as placed
+   after the bake. A small corner tag, so the chip's size and its stock line are unchanged. Only the marked chip is positioned:
+   a positioned card paints over the earlier family filter row, and on the short screens the family chips' 44px target reaches
+   8px into the first card row, where the family chip must keep answering (cooking-tray-family-expanded, F1). */
+.ingredient-chip--known-late {
+  position: relative;
+}
+
+.ingredient-chip__known-late {
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  padding: 0 4px;
+  border-radius: 6px;
+  background: #fde7c4;
+  color: #8a4b12;
+  font-size: 9px;
+  font-weight: 700;
+  line-height: 14px;
+  pointer-events: none;
+}
+
 .ingredient-chip--selected {
   border-color: #e4572e;
   background: #fff1de;
@@ -1779,6 +1801,44 @@
      position/safe-area/PizzaStage clearance are already correct (Fresh Audit §6), this is
      purely a min-height increase from the shared .cta-button base's 48px. */
   min-height: 54px;
+}
+
+/* First-pizza bake assist (src/logic/bakeAssist.ts): on a save's first order only, while the needle is in the green window. */
+/* First-pizza bake assist: the button glows while the needle is in the good range. The pulse animates only the glow
+   (box-shadow), never transform/size, so the button's box holds still -- a moving box would also never count as
+   "stable" for a click that waits for it (e2e #1030 timed out on a scale pulse). */
+.cta-button--bake-now {
+  box-shadow:
+    0 0 0 3px #ffd54f,
+    0 0 18px 6px rgba(255, 193, 7, 0.75),
+    0 4px 12px rgba(179, 38, 10, 0.5);
+  animation: bake-now-pulse 0.6s ease-in-out infinite alternate;
+}
+
+.bake-oven__caption--now {
+  font-weight: 900;
+  color: #d84315;
+}
+
+@keyframes bake-now-pulse {
+  from {
+    box-shadow:
+      0 0 0 3px #ffd54f,
+      0 0 10px 3px rgba(255, 193, 7, 0.55),
+      0 4px 12px rgba(179, 38, 10, 0.5);
+  }
+  to {
+    box-shadow:
+      0 0 0 3px #ffd54f,
+      0 0 22px 9px rgba(255, 193, 7, 0.9),
+      0 4px 12px rgba(179, 38, 10, 0.5);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cta-button--bake-now {
+    animation: none;
+  }
 }
 
 /* Issue #33 D1: the DOUGH step's own CTA is the first `.cta-button` ever disabled (SAUCE/
@@ -5085,6 +5145,11 @@
   color: #c73b2e;
 }
 
+/* Play-test fix (2026-12-11): too little sauce to judge 均一さ / ふち yet -- neutral, not a grade. */
+.sauce-metrics-panel__tier--none {
+  color: #8a7f74;
+}
+
 /* One short line, replaced wholesale each render -- see SauceMetricsPanel.tsx's own doc
    comment for why this is never more than one message at a time. */
 .sauce-metrics-panel__live-message {
@@ -5414,14 +5479,19 @@
   --pizza-cap-roomy: min(92vw, 380px);
 }
 
+/* Play-test fix (2026-12-11, "the dough's edge is cut off flat"): the vw caps measure the WINDOW, but the game lives in
+   `.app-frame` (at most 390px wide, overflow hidden). On any window wider than ~412px (a PC, a tablet, a wide play-test
+   window) the roomy cap reached 380px, wider than the frame, and the frame cut the dough's left and right sides off flat.
+   `100cqw` bounds the dough by the stage's own content width as well, so it always fits the column it sits in. On a phone
+   the column is the window, so nothing moves (390x844: 358px, was 358.8px). */
 .game-screen--cooking > .pizza-stage--compact .pizza-dough {
-  width: min(var(--pizza-cap-compact), 100cqh);
-  height: min(var(--pizza-cap-compact), 100cqh);
+  width: min(var(--pizza-cap-compact), 100cqw, 100cqh);
+  height: min(var(--pizza-cap-compact), 100cqw, 100cqh);
 }
 
 .game-screen--cooking > .pizza-stage--roomy .pizza-dough {
-  width: min(var(--pizza-cap-roomy), 100cqh);
-  height: min(var(--pizza-cap-roomy), 100cqh);
+  width: min(var(--pizza-cap-roomy), 100cqw, 100cqh);
+  height: min(var(--pizza-cap-roomy), 100cqw, 100cqh);
 }
 
 /* The probe: out of flow, empty, invisible, never hit; only its resolved width (= the cap) is read. */
@@ -5435,11 +5505,11 @@
 }
 
 .game-screen--cooking > .pizza-stage--compact::before {
-  width: var(--pizza-cap-compact);
+  width: min(var(--pizza-cap-compact), 100cqw);
 }
 
 .game-screen--cooking > .pizza-stage--roomy::before {
-  width: var(--pizza-cap-roomy);
+  width: min(var(--pizza-cap-roomy), 100cqw);
 }
 
 .game-screen--cooking .prepare-bake-bar {

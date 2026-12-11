@@ -85,6 +85,9 @@ interface IngredientTrayProps {
    *  `canPlacePostBakeIngredient` (only the pieces placed in FINISH count against the stock), shows the chip's owned
    *  count AND how many more may be placed, and offers no family filter. Tap-to-place only (no physical drag). */
   finish?: boolean;
+  /** Issue #944 Phase 5 (F-8): in the FINISH tray, the ingredients the player already uncovered (bought hints) as placed after
+   *  the bake for the research target; their chips carry a small 「後乗せ」 mark. Display only; never gates a chip. */
+  knownLateIngredientIds?: readonly string[];
   physicalDragEnabled?: boolean;
   draggableIngredientIds?: readonly string[];
   resolvePhysicalDrop?: (clientX: number, clientY: number) => DoughPoint | null;
@@ -137,6 +140,19 @@ interface DragPreview {
   valid: boolean;
 }
 
+/** Issue #944 Phase 5 (F-8): the FINISH tray's mark, the target card's word for "placed after the bake" (`SHOP_HINT_COPY.late`;
+ *  pinned equal by IngredientTray.knownLate.test.tsx, kept local so the tray does not import the shop hint board). */
+export const SHOP_HINT_LATE_MARK_JA = "後乗せ";
+
+/** Issue #944 (Owner decision, 2026-12-10): in the FINISH tray the chips carrying the 「後乗せ」 mark are listed first. Order only:
+ *  a stable partition, so the marked chips keep their relative order, and so do the unmarked ones. Applied to the whole list
+ *  before it is paged, so a marked chip never lands on a later page behind an unmarked one. */
+export function knownLateFirst<T extends { id: string }>(items: readonly T[], knownLateIngredientIds: readonly string[] | undefined): T[] {
+  if (!knownLateIngredientIds || knownLateIngredientIds.length === 0) return [...items];
+  const known = new Set(knownLateIngredientIds);
+  return [...items.filter((i) => known.has(i.id)), ...items.filter((i) => !known.has(i.id))];
+}
+
 export function IngredientTray({
   activeCategory,
   selectedIngredientId,
@@ -149,6 +165,7 @@ export function IngredientTray({
   starterStock,
   pizza,
   finish = false,
+  knownLateIngredientIds,
   physicalDragEnabled = false,
   draggableIngredientIds = [],
   resolvePhysicalDrop,
@@ -198,7 +215,9 @@ export function IngredientTray({
   useEffect(() => {
     if (familyRef) familyRef.current = family;
   }, [familyRef, family]);
-  const requiredItems: Ingredient[] = family === "all" ? trayPopulation : applyTrayFamily(trayPopulation, family);
+  const filteredItems: Ingredient[] = family === "all" ? trayPopulation : applyTrayFamily(trayPopulation, family);
+  // Issue #944: the FINISH tray lists the chips marked 後乗せ first (order only; see knownLateFirst).
+  const requiredItems: Ingredient[] = finish ? knownLateFirst(filteredItems, knownLateIngredientIds) : filteredItems;
   // LC-R5-d (dormant): in hand mode only, an actual change of the hand list returns the tray to page 0 during render
   // (no effect, so no frame shows the old page over the new list). `null` (production) never enters this block.
   const handKey = handIds ? handIds.join("|") : null;
@@ -512,6 +531,9 @@ export function IngredientTray({
       finish && stock !== "UNLIMITED"
         ? Math.max(0, stock - pizza.toppings.filter((t) => t.stage === "post" && t.ingredientId === ingredient.id).length)
         : null;
+    // Issue #944 Phase 5 (F-8): only the chips that carry the 「後乗せ」 mark get the `--known-late` modifier (the mark's
+    // containing block). The other chips stay unpositioned, so they never paint over the family filter's 44px target.
+    const knownLate = finish && !!knownLateIngredientIds?.includes(ingredient.id);
     return (
       <button
         key={ingredient.id}
@@ -520,7 +542,7 @@ export function IngredientTray({
           selectedIngredientId === ingredient.id ? "ingredient-chip--selected" : ""
         } ${isDraggable(ingredient) ? "ingredient-chip--physical" : ""} ${
           grabbedId === ingredient.id ? "ingredient-chip--grabbing" : ""
-        } ${!placeable ? "ingredient-chip--disabled" : ""}`}
+        } ${!placeable ? "ingredient-chip--disabled" : ""} ${knownLate ? "ingredient-chip--known-late" : ""}`}
         aria-pressed={selectedIngredientId === ingredient.id}
         disabled={!placeable}
         onPointerDown={(event) => handlePointerDown(event, ingredient)}
@@ -540,6 +562,11 @@ export function IngredientTray({
           </span>
         )}
         <span className="ingredient-chip__name">{ingredient.nameJa}</span>
+        {knownLate && (
+          <span className="ingredient-chip__known-late" data-testid="finish-known-late" aria-label="ヒントでわかった後乗せの材料">
+            {SHOP_HINT_LATE_MARK_JA}
+          </span>
+        )}
         {placeableLeft !== null ? (
           <span
             className="ingredient-chip__stock ingredient-chip__stock--finish"

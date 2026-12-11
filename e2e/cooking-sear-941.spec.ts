@@ -127,7 +127,7 @@ const FREE_SALSICCIA_SAVE = {
 };
 
 test.describe("Issue #941: Discovery identity mismatch & cooking-method feedback", () => {
-  test("unseared salsiccia in Free Cooking becomes ORIGINAL with cooking-method clue", async ({ page }) => {
+  test("unseared salsiccia in Free Cooking becomes ORIGINAL with the L1 cooking-method clue (research target)", async ({ page }) => {
     // 1) Unseared -> ORIGINAL + cooking-method clue
     await seedAndGoto(page, FREE_SALSICCIA_SAVE);
     await startTargetlessFreeCook(page);
@@ -135,8 +135,14 @@ test.describe("Issue #941: Discovery identity mismatch & cooking-method feedback
     await pickResearchTargetIfPrompted(page);
     await buildSalsicciaToTopping(page);
     await bakeToTarget(page, { start: 58, end: 78 });
-    await expect(page.getByTestId("sear-trial-notice")).toBeVisible({ timeout: 10_000 });
-    await expect(page.getByTestId("sear-trial-notice")).toContainText("炙る");
+    // Issue #944 Phase 3 (Contract 2.2 §16, Owner F-6 2026-12-10): this save researches salsiccia, so the exact ingredients cooked
+    // unseared show the L1 line ("the ingredients match, the way of cooking differs") in the one shortcut slot, and the player-only
+    // sear notice steps aside (design §3.5). Without a research target -- or researching another recipe -- the notice is unchanged
+    // (src/state/searNotice.ts; trialFeedback944.phase1a.test.tsx pins both). Restoring the notice under L1 is a one-line
+    // change in ResultPanel.tsx (`!howLayer &&`).
+    await expect(page.locator(".result-panel--original")).toBeVisible({ timeout: 10_000 });
+    await expect(page.getByTestId("result-how-layer")).toContainText("作り方");
+    await expect(page.getByTestId("sear-trial-notice")).toHaveCount(0);
     await shot(page, "05-free-unseared-original-clue");
   });
 

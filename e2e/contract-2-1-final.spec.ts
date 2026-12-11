@@ -237,7 +237,7 @@ test.describe("Contract 2.1 final (mobile)", () => {
     await startResearch(page);
     await cookPrepared(page, { cheeses: [/モッツァレラ/], toppings: [/ナス/, /パイナップル/, /コーン/, TOMATO] });
     const panel = page.getByTestId("research-rows");
-    await expect(panel).toContainText("トッピングは一度に3種類まで調べられるよ");
+    await expect(panel).toContainText("まだ調べていないトッピングは、一度に3種類までなら ○× がわかるよ。");
     await expect(panel.locator('[data-research-category="topping"] li')).toHaveCount(0);
     expect(await chipsOf(page)).toEqual(["トマトソース×", "モッツァレラ○"]);
     await layout(page, "C over-cap");
