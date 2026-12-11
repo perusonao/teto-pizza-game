@@ -5,7 +5,9 @@
  *   セッション・抽選・注文 ID では変わらない（セーブにも保存しない：顔はレシピから決まる）。
  * - 各レシピの客は、そのレシピの段階（./menuCatalog.ts の chapter）までに登場している客（`debutStage` ≦ chapter）から、
  *   好みの傾向が合う 1 人を選んでいる。整合性は ./orderCustomers.test.ts が固定する。
- * - 表示専用のデータ。進行・報酬・抽選・詰み防止・満足度のロジックはこの表を読まない。
+ * - 常連システム 1.0（D-17、Owner 決定 2026-12-07）: この表は表示に加えて**満足度・常連リクエストの入力でもある**（../state/regulars.ts）。
+ *   常連用の別リストは作らず、ここを正本とする。割り当ての変更は Owner 承認事項で、../state/regulars.test.ts が客ごとの担当レシピを固定する。
+ *   注文ボードの抽選・詰み防止・報酬の式はこの表を読まない。表に無いレシピの保険（`orderCustomerForRecipe`）は表示専用で、常連のロジックは使わない。
  * - 顔画像は src/assets/characters/customer-<key>.webp（PR #948）。画像の対応付けは ../screens/orderCustomerArt.ts。
  */
 import type { RecipeId } from "./recipes";
