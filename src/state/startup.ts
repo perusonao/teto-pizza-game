@@ -8,6 +8,9 @@ import { initialTechniqueLedger } from "../logic/techniques/runtime";
 import { createInitialGameState, type GameState } from "./gameReducer";
 import { loadStartupSave, type StorageLike } from "./persistence";
 import { startupShopGrowth } from "./save/shopGrowthRecords";
+import type { M2ItemReadReport } from "./save/m2SaveCommon";
+import { EMPTY_REGULARS_SAVE, type RegularsSaveState } from "./save/regularsSave";
+import { isRegularsEnabled } from "./regularsFlag";
 import { isShopScaleEnabled } from "./shopScaleFlag";
 import { applyStarterAutoRefill, applyStarterInitialGrant } from "./starterPantry";
 import type { HeldPendingRoundReason, PendingRound } from "./pendingRound";
@@ -29,10 +32,27 @@ export interface StartupOptions {
   shopScaleEnabled?: boolean;
   /** Wall-clock timestamp for initial slot / auto-refill evaluation (defaults to `Date.now()`). */
   now?: number;
+  /** Override for tests; defaults to `isRegularsEnabled()` (常連 1.0: `false` in production until PR-4's decision). */
+  regularsEnabled?: boolean;
+}
+
+/**
+ * 常連 1.0 PR-2: the regulars the game holds -- only while they are on. The stored value, or the empty state (every regular at 0,
+ * D-18) when there is none or it cannot be read (fail-soft: the next write replaces an unreadable value, like every M2 item). A newer
+ * build's value is never overwritten, so the game holds none and the regulars stay off for this session.
+ */
+export function startupRegulars(
+  stored: RegularsSaveState | undefined,
+  status: M2ItemReadReport["status"],
+  enabled: boolean,
+): RegularsSaveState | undefined {
+  if (!enabled || status === "newer-version") return undefined;
+  return stored ?? EMPTY_REGULARS_SAVE;
 }
 
 export function buildStartup(storage?: StorageLike | null, options: StartupOptions = {}): Startup {
   const shopScaleEnabled = options.shopScaleEnabled ?? isShopScaleEnabled();
+  const regularsEnabled = options.regularsEnabled ?? isRegularsEnabled();
   const now = options.now ?? Date.now();
   // PR-3 (#560, N1): the startup load -- it also tells the write gate what this page loaded (see state/saveSession.ts).
   // R8: the same read also yields the round journal found in the save.
@@ -106,6 +126,8 @@ export function buildStartup(storage?: StorageLike | null, options: StartupOptio
     save.weeklyRewards,
     shopScaleEnabled,
     lastStarterRefillSlot,
+    // 常連 1.0 PR-2: held only while the regulars are on (OFF: nothing reads or writes `regulars`, today's behaviour).
+    startupRegulars(save.regulars, m2Reports.regulars.status, regularsEnabled),
   );
   if (pendingRound.kind === "held") {
     return { state: initial, settled: null, held: pendingRound.reason, starterInitialGrantNotice };

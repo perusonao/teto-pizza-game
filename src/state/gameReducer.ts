@@ -1,4 +1,6 @@
 import type { RegularsSaveState } from "./save/regularsSave";
+import { applyDecline, applyRegularService, type RegularServiceCredit } from "./regulars";
+import { drawRequestOnRefill, reconcileRequestsWithBoard } from "./regularsBoard";
 import type { ShopGrowthSaveState } from "./save/shopGrowthSave";
 import { isShopPromotionActive, recordLunchRushServed, recordServedOrderRecipe } from "./save/shopGrowthRecords";
 import { rankUpReadyAfter, type RankUpReadyNotice } from "./rankUpState";
@@ -47,6 +49,7 @@ import { deferFreeCookAtBake } from "./finishFreeCook";
 import { freeCookFinishEnabled } from "../data/freeCookFinishGate";
 import { buildFinishHintLine } from "../data/finishHint";
 import { getIngredient, STARTER_INGREDIENT_IDS } from "../data/ingredients";
+import { applyMarketCart } from "../logic/marketCart";
 import type { DialogueLine } from "../data/dialogue";
 import type { ScoreBreakdown } from "../logic/scoring";
 import type { BakeState } from "../logic/bake";
@@ -70,7 +73,7 @@ import { applyPitzCredit, PITZ_FIRST_DISCOVERY_BONUS, type PitzCredit } from "..
 import { toScoreBreakdownV3, withCutDeductionV3, type ScoringV3Result } from "../logic/scoringV3";
 import { evaluateCookingEfficiency, type CookingEfficiencyCredit } from "../logic/efficiency";
 import {
-  ensureOrderBoard,
+  ensureOrderBoardDetailed,
   evaluateOrderCredit,
   isOrderBoardUnlocked,
   orderStageBonusPitz,
@@ -502,7 +505,11 @@ export interface GameState {
   orderBoard: OrderBoard | null;
   /** M2 セーブ形式（docs/design/TETO_SAVE-FORMAT_M2_DESIGN_2026-12-07.md §4）: the three M2 save items, once the game holds
    *  them. When set, `progressionSnapshotOf` passes them to the save, which merges them; when unset, every write leaves the
-   *  stored value exactly as it is. `regulars` / `shopSetup`: nothing sets them yet (常連 1.0 PR-1 / M2-3 / shop scale). */
+   *  stored value exactly as it is. `shopSetup`: nothing sets it yet (M2-3 / shop scale).
+   *  常連 1.0 PR-2: `regulars` is set at startup only while `REGULARS_ENABLED` is on (./regularsFlag.ts; the stored value, or the
+   *  empty state; unset for a newer build's value) and carried through every round. Its presence is what turns the regulars on in
+   *  this reducer: REGISTER_TO_DEX settles a served board order (satisfaction, milestones, the request), every refill draws a
+   *  request, DECLINE_BOARD_ORDER declines. Unset (the flag off) = today's behaviour exactly. */
   regulars?: RegularsSaveState;
   /** M2-2: set at startup (the stored value, or the §6 migration seed from the reputation; unset only for a newer build's
    *  value) and carried through every round (`ProgressionCarry`). REGISTER_TO_DEX records a served normal order, and
@@ -525,6 +532,9 @@ export interface GameState {
   activeBoardOrder: ActiveBoardOrder | null;
   /** shop の注文（GUIDED・練習以外）1 件の段階係数と条件の精算結果。RESULT が表示する。それ以外は `null`。保存しない。 */
   lastOrderCredit: OrderCredit | null;
+  /** 常連 1.0 PR-2（設計書 §4.4）: ボードから選んで提供した注文の常連の精算（満足度の増減・届いた節目・リクエストの結果）。
+   *  RESULT（PR-3）が表示する。常連が無効（`regulars` 無し）・ボード外のラウンドは `null`。新しいラウンドごとにリセット。保存しない。 */
+  lastRegularCredit: RegularServiceCredit | null;
   /** B案 Phase 3b (shop model only): this round's pizza is an exact match for an adopted recipe whose stage is not open yet --
    *  identified (判明), recorded in the Dex, kept off the menu until the stage opens. `firstTime` = identified by this round.
    *  `null` otherwise and for every fresh round; never saved (the ledger is `shop.awaitingMenuRecipeIds`). */
@@ -610,6 +620,9 @@ export type GameAction =
   | { type: "OPEN_ORDER_BOARD"; now?: number }
   /** 注文ボード（shop のみ）: 並んでいる注文を 1 件選んで調理を始める（いま作れるときだけ。PREPARE へ直行）。 */
   | { type: "TAKE_BOARD_ORDER"; orderId: string; now?: number }
+  /** 常連 1.0 PR-2（設計書 §3.4 案 B・§4.5）: ボードの注文を 1 件断る。リクエストはいつでも、通常の注文は断る権利があるときだけ。
+   *  断った枠だけを補充し（補充時のリクエスト抽選・詰み防止つき）、満足度・評判は変えない。常連が無効（`regulars` 無し）なら何もしない。 */
+  | { type: "DECLINE_BOARD_ORDER"; orderId: string }
   /** HOME menu entries whose balance, reputation and paid ledger have been written and verified. */
   | { type: "APPLY_HOME_MENU_SETTLEMENT"; progress: Pick<GameState, "shop" | "pitzBalance" | "unlockedForShopIngredientIds"> }
   // Cooking Time CT1: `now` is optional so every pre-existing call site (production and the
@@ -766,6 +779,9 @@ export type GameAction =
   // (`refillPack`), a *separate* transaction from PURCHASE_INGREDIENT above. Repeatable, unlike
   // PURCHASE_INGREDIENT's exactly-once first pack.
   | { type: "RESTOCK_INGREDIENT"; ingredientId: string }
+  /** P2 (設計書 §4.7 Q-7): 市場のカートの確定。全行を 1 回の取引で買う（1 行でも失敗したら state は変わらない）。
+   *  `shopScaleEnabled` が OFF のときは何もしない（現行の 1 品ずつの購入のまま）。 */
+  | { type: "PURCHASE_CART"; lines: readonly { ingredientId: string; packs: number }[] }
   /** P1-b (§4.13): checks the 3-hour JST boundary and tops up starters up to 1 pack when `shopScaleEnabled`. */
   | { type: "CHECK_STARTER_REFILL"; now: number }
   /** P1-b: dismisses the in-session auto-refill toast/notice. */
@@ -855,6 +871,8 @@ interface ProgressionCarry {
   /** M2-2: the shop growth records survive every round transition like the Dex (absent only for a newer build's value). */
   shopGrowth?: ShopGrowthSaveState;
   weeklyRewards?: WeeklyRewardsSaveState;
+  /** 常連 1.0 PR-2: survives every round transition like the Dex (absent while the regulars are off). */
+  regulars?: RegularsSaveState;
   shopScaleEnabled: boolean;
   lastStarterRefillSlot: number | null;
   lastStarterRefillNotice: readonly string[] | null;
@@ -969,6 +987,7 @@ function buildOrderState(
     lastReputationGain: null,
     activeBoardOrder: null,
     lastOrderCredit: null,
+    lastRegularCredit: null,
     lastIdentifiedAwaiting: null,
     lastMenuEntries: null,
     lastResearchPointGain: null,
@@ -1160,6 +1179,8 @@ export function createInitialGameState(
   weeklyRewards?: WeeklyRewardsSaveState,
   shopScaleEnabled: boolean = isShopScaleEnabled(),
   lastStarterRefillSlot: number | null = null,
+  /** 常連 1.0 PR-2: only while `REGULARS_ENABLED` is on (see `GameState.regulars`). */
+  regulars?: RegularsSaveState,
 ): GameState {
   return nextOrderState(
     {
@@ -1184,6 +1205,7 @@ export function createInitialGameState(
       orderBoard,
       ...(shopGrowth ? { shopGrowth } : {}),
       ...(weeklyRewards ? { weeklyRewards } : {}),
+      ...(regulars ? { regulars } : {}),
       shopScaleEnabled,
       lastStarterRefillSlot,
       lastStarterRefillNotice: null,
@@ -2088,21 +2110,46 @@ function baseGameReducer(state: GameState, action: GameAction, registrationModel
       // when met (bonus type: the base reward is paid either way). The stage bonus is filled in once the base credit exists.
       const serviceOrder = !state.isMissionRound && !practice && !state.freeCook;
       const boardCondition = serviceOrder ? (state.activeBoardOrder?.condition ?? null) : null;
-      const orderCreditBase = serviceOrder
+      const orderRecipeStage = catalogChapterOf(state.recipe.id, activeShopCatalog()) ?? 1;
+      const evaluatedOrderCredit = serviceOrder
         ? evaluateOrderCredit({
-            recipeStage: catalogChapterOf(state.recipe.id, activeShopCatalog()) ?? 1,
+            recipeStage: orderRecipeStage,
             earnedPitz: 0,
             condition: boardCondition,
             stars: quality.stars,
             completedMs: state.cookingTiming?.completedMs ?? null,
           })
         : null;
+      // 注文ボード: the board order this round served (`null` for the first guided order, practice, Lunch Rush, menu development
+      // and an R8 journal completion, which never has `activeBoardOrder`).
+      const servedBoardOrderId = serviceOrder ? (state.activeBoardOrder?.orderId ?? null) : null;
+      // 常連 1.0 PR-2 (design §4.3 / §4.4): only an order the player chose from the board moves the regulars, and only while they
+      // are on (`regulars` held). Settled BEFORE the reputation and Pitz, so the milestone / request reputation goes through the
+      // same `addReputation` (promotion and materials in this same transition) and the Pitz into this same balance.
+      const regularService =
+        state.regulars && servedBoardOrderId && evaluatedOrderCredit && !guidedIdOnly
+          ? applyRegularService(state.regulars, {
+              orderId: servedBoardOrderId,
+              recipeId: state.recipe.id,
+              recipeStage: orderRecipeStage,
+              stars: quality.stars,
+              conditionMet: evaluatedOrderCredit.conditionMet === true,
+            })
+          : null;
+      const regularCredit = regularService?.credit ?? null;
+      // A request's condition replaces the board's condition bonus (design §4.4: no double pay). Whether it was met stays shown.
+      const orderCreditBase =
+        evaluatedOrderCredit && regularCredit?.request
+          ? { ...evaluatedOrderCredit, conditionBonusPitz: 0, conditionReputation: 0 }
+          : evaluatedOrderCredit;
       const reputationTable = !state.isMissionRound && !practice ? completeReputationTable() : null;
       const reputation = reputationTable
         ? addReputation(
             state.shop,
             (!state.freeCook && !guidedIdOnly
-              ? orderReputationGain(quality, reputationTable) + (orderCreditBase?.conditionReputation ?? 0)
+              ? orderReputationGain(quality, reputationTable) +
+                (orderCreditBase?.conditionReputation ?? 0) +
+                (regularCredit?.reputationTotal ?? 0)
               : 0) +
               (wasNewDiscovery ? reputationTable.menuDevelopmentBonus : 0),
             reputationTable,
@@ -2177,10 +2224,14 @@ function baseGameReducer(state: GameState, action: GameAction, registrationModel
           : null;
       const orderBonusPitz = lastOrderCredit ? lastOrderCredit.stageBonusPitz + lastOrderCredit.conditionBonusPitz : 0;
       const pitzBalanceAfterQuality = lastPitzCredit ? lastPitzCredit.balanceAfter : state.pitzBalance;
+      // 常連 1.0 PR-2: the milestone and request Pitz are a separate addition (the `lastPitzCredit` formula is unchanged, §4.4).
       const pitzBalance =
-        pitzBalanceAfterQuality + (lastEfficiencyCredit?.bonusPitz ?? 0) + menuEntryBonusPitz + orderBonusPitz;
+        pitzBalanceAfterQuality +
+        (lastEfficiencyCredit?.bonusPitz ?? 0) +
+        menuEntryBonusPitz +
+        orderBonusPitz +
+        (regularCredit?.pitzTotal ?? 0);
       // 注文ボード: the served order's slot alone is refilled (the board reads this transition's stock, Pitz and menu).
-      const servedBoardOrderId = serviceOrder ? (state.activeBoardOrder?.orderId ?? null) : null;
       const boardCtx =
         servedBoardOrderId && state.orderBoard
           ? orderBoardContextOf(
@@ -2198,10 +2249,26 @@ function baseGameReducer(state: GameState, action: GameAction, registrationModel
               state.recipe.id,
             )
           : null;
-      const orderBoard =
+      const refilledBoard =
         boardCtx && servedBoardOrderId && state.orderBoard
           ? replaceServedOrder(state.orderBoard, servedBoardOrderId, boardCtx)
           : state.orderBoard;
+      // 常連 1.0 PR-2 (§6.4 / §7.1): one request draw per refill, on the slot just refilled (H-2); then any request whose card is
+      // gone is ended (H-4).
+      const refill =
+        regularService && boardCtx && servedBoardOrderId && state.orderBoard && refilledBoard
+          ? drawRequestOnRefill({
+              regulars: regularService.state,
+              boardBefore: state.orderBoard,
+              boardAfter: refilledBoard,
+              replacedOrderId: servedBoardOrderId,
+              ctx: boardCtx,
+            })
+          : null;
+      const orderBoard = refill ? refill.board : refilledBoard;
+      const regulars = refill
+        ? reconcileRequestsWithBoard(refill.regulars, refill.board, null)
+        : (regularService?.state ?? state.regulars);
       // M2-2 (M2 design §4.3, M-9): a normal order served -- a board order, the first guided order, or one the R8 journal completed
       // (it runs this same case) -- records its recipe. Practice, Lunch Rush, menu development are not
       // `serviceOrder`; a FAILED pizza never gets here; the unreachable off-menu backstop (`guidedIdOnly`, no reputation) is left
@@ -2227,8 +2294,10 @@ function baseGameReducer(state: GameState, action: GameAction, registrationModel
         lastPitzCredit,
         lastEfficiencyCredit,
         lastOrderCredit,
+        lastRegularCredit: regularCredit,
         orderBoard,
         activeBoardOrder: servedBoardOrderId ? null : state.activeBoardOrder,
+        ...(regulars ? { regulars } : {}),
         shop,
         ...(shopGrowth ? { shopGrowth } : {}),
         lastReputationGain: reputationGain,
@@ -2264,9 +2333,35 @@ function baseGameReducer(state: GameState, action: GameAction, registrationModel
       // "Just served" only when this round is a served order sitting at DISCOVERED (the idle ORDER round a page load builds is not).
       const justServed = base.phase === "DISCOVERED" && base.roundKind === "GUIDED" && !base.isMissionRound ? base.recipe.id : null;
       const ctx = orderBoardContextOf(base, justServed);
-      const orderBoard = ensureOrderBoard(base.orderBoard, ctx);
-      if (orderBoard === base.orderBoard) return base;
-      return { ...base, orderBoard };
+      const ensured = ensureOrderBoardDetailed(base.orderBoard, ctx);
+      const orderBoard = ensured.board;
+      // 常連 1.0 PR-2: a request whose card the guarantee replaced did not happen (H-3); one whose card is otherwise gone ended (H-4).
+      const regulars = base.regulars ? reconcileRequestsWithBoard(base.regulars, orderBoard, ensured.forcedOutOrderId) : undefined;
+      if (orderBoard === base.orderBoard && regulars === base.regulars) return base;
+      return { ...base, orderBoard, ...(regulars ? { regulars } : {}) };
+    }
+
+    case "DECLINE_BOARD_ORDER": {
+      // 常連 1.0 PR-2 (design §3.4 案 B / §4.5 / §6.5): only while the regulars are on, never for the order being cooked.
+      if (!state.regulars || !state.orderBoard || isDinnerRound(state)) return state;
+      if (state.activeBoardOrder?.orderId === action.orderId) return state;
+      const entry = state.orderBoard.orders.find((o) => o.id === action.orderId);
+      if (!entry) return state;
+      const declined = applyDecline(state.regulars, entry.id);
+      // No right to decline a normal order now: nothing changes (the board screen tells how many orders until it comes back).
+      if (declined.outcome.kind === "REFUSED") return state;
+      // The declined slot alone is refilled like a served one (the declined recipe and the other slots' recipes left out), with the
+      // request draw and the guarantee. Satisfaction, reputation, the serve counts and the clock do not move (P2 / P3).
+      const ctx = orderBoardContextOf(state, entry.recipeId);
+      const refilled = replaceServedOrder(state.orderBoard, entry.id, ctx);
+      const drawn = drawRequestOnRefill({
+        regulars: declined.state,
+        boardBefore: state.orderBoard,
+        boardAfter: refilled,
+        replacedOrderId: entry.id,
+        ctx,
+      });
+      return { ...state, orderBoard: drawn.board, regulars: reconcileRequestsWithBoard(drawn.regulars, drawn.board, null) };
     }
 
     case "TAKE_BOARD_ORDER": {
@@ -2522,6 +2617,30 @@ function baseGameReducer(state: GameState, action: GameAction, registrationModel
       return {
         ...state,
         inventory: result.nextInventory,
+        pitzBalance: result.nextPitzBalance,
+      };
+    }
+
+    // P2 (§4.7): the market cart in ONE transaction. `applyMarketCart` (../logic/marketCart.ts) runs every line through the
+    // same pure purchase rules as PURCHASE_INGREDIENT / RESTOCK_INGREDIENT and fails closed as a whole, so Pitz, stock,
+    // ownership and the starter ledger land together or not at all. Only with `shopScaleEnabled` (OFF: no-op).
+    case "PURCHASE_CART": {
+      if (!state.shopScaleEnabled) return state;
+      const result = applyMarketCart({
+        lines: action.lines,
+        ownedIngredientIds: state.ownedIngredientIds,
+        unlockedForShopIngredientIds: state.unlockedForShopIngredientIds,
+        starterForSale: true,
+        inventory: state.inventory,
+        shopGrowth: state.shopGrowth,
+        pitzBalance: state.pitzBalance,
+      });
+      if (!result.success) return state;
+      return {
+        ...state,
+        ownedIngredientIds: result.nextOwnedIngredientIds,
+        inventory: result.nextInventory,
+        ...(result.nextShopGrowth !== undefined ? { shopGrowth: result.nextShopGrowth } : {}),
         pitzBalance: result.nextPitzBalance,
       };
     }
@@ -2802,6 +2921,7 @@ function carryOf(state: GameState): ProgressionCarry {
     orderBoard: state.orderBoard,
     ...(state.shopGrowth ? { shopGrowth: state.shopGrowth } : {}),
     ...(state.weeklyRewards ? { weeklyRewards: state.weeklyRewards } : {}),
+    ...(state.regulars ? { regulars: state.regulars } : {}),
     shopScaleEnabled: state.shopScaleEnabled,
     lastStarterRefillSlot: state.lastStarterRefillSlot,
     lastStarterRefillNotice: state.lastStarterRefillNotice,
@@ -2919,6 +3039,7 @@ const DINNER_BLOCKED_ACTIONS: ReadonlySet<GameAction["type"]> = new Set<GameActi
   "BEGIN_PREPARE",
   "OPEN_ORDER_BOARD",
   "TAKE_BOARD_ORDER",
+  "DECLINE_BOARD_ORDER",
   "SELECT_RECIPE",
   "START_FREE_COOK",
   "SELECT_RESEARCH_TARGET",
@@ -2930,6 +3051,7 @@ const DINNER_BLOCKED_ACTIONS: ReadonlySet<GameAction["type"]> = new Set<GameActi
   "REGISTER_TO_DEX",
   "PURCHASE_INGREDIENT",
   "RESTOCK_INGREDIENT",
+  "PURCHASE_CART",
   "SHOW_HINT",
   "CLAIM_MISSION_REWARD",
 ]);

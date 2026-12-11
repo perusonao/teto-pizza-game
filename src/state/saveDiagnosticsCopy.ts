@@ -44,6 +44,7 @@ const M2_ITEM: Record<keyof M2ReadReports, string> = {
   regulars: "常連",
   shopGrowth: "店の成長",
   shopSetup: "メニュー・仕入れの選択",
+  advancedOrders: "上級注文",
 };
 
 const SHOP_GROWTH_SUB_KEY: Record<keyof ShopGrowthSubKeyReports, string> = {

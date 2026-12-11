@@ -96,3 +96,29 @@ describe("OrderBoardScreen P1-b: starter refill wait display", () => {
     expect(wait.textContent).toContain("30 Pitz");
   });
 });
+
+describe("OrderBoardScreen P2: R-1 案A の市場導線", () => {
+  it("the wait notice's market link opens the market with the depleted starters", async () => {
+    const onOpenShop = vi.fn();
+    const { default: userEvent } = await import("@testing-library/user-event");
+    render(
+      <OrderBoardScreen
+        board={BOARD}
+        inputs={inputs()}
+        starterRefillWait={{
+          msRemaining: 90 * 60_000,
+          countdownJa: "あと1時間30分",
+          nextRefillAtMs: 0,
+          allOrdersBlocked: true,
+          depletedStarterIds: ["mozzarella"],
+          belowCapStarterIds: ["mozzarella"],
+        }}
+        onTakeOrder={() => {}}
+        onOpenShop={onOpenShop}
+        onBack={() => {}}
+      />,
+    );
+    await userEvent.click(screen.getByTestId("starter-refill-wait-market"));
+    expect(onOpenShop).toHaveBeenCalledWith(["mozzarella"]);
+  });
+});

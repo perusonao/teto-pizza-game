@@ -103,6 +103,7 @@ import { MUSHROOM_GLYPH_DIAMETER_RATIO } from "./placedVisuals/mushroomSlicesDat
 import { OREGANO_GLYPH_DIAMETER_RATIO } from "./placedVisuals/oreganoScatterData";
 import { PEPPERONI_GLYPH_DIAMETER_RATIO } from "./placedVisuals/pepperoniSlicesData";
 import { ROSEMARY_GLYPH_DIAMETER_RATIO, rosemaryPlacementRotation } from "./placedVisuals/rosemaryScatterData";
+import { BAKED_BEANS_GLYPH_DIAMETER_RATIO, BAKED_BEANS_ROTATION_RANGE_DEGREES } from "./placedVisuals/bakedBeansData";
 import { pizzaIngredientListItems } from "./pizzaIngredientList";
 
 /** Screen-space finger/mouse movement (px) before a press becomes a drag instead of a tap. */
@@ -130,6 +131,7 @@ const DOUGH_SCALED_GLYPHS: ReadonlyMap<string, number> = new Map([
   ["cream-cheese", CREAM_CHEESE_GLYPH_DIAMETER_RATIO],
   ["spinach", SPINACH_GLYPH_DIAMETER_RATIO],
   ["artichoke", ARTICHOKE_GLYPH_DIAMETER_RATIO],
+  ["baked-beans", BAKED_BEANS_GLYPH_DIAMETER_RATIO],
   ["eggplant", 0.2 * (64 / 42.4)], // The larger slice (with outline) spans 42.4 viewBox units.
 ]);
 
@@ -1606,6 +1608,9 @@ export function PizzaStage({
               ...(ingredient.id === "rosemary" ? {
                 "--rosemary-rotation": `${rosemaryPlacementRotation(t.x, t.y)}deg`,
               } : {}),
+              ...(ingredient.id === "baked-beans" ? {
+                "--baked-beans-rotation": `${stablePieceRotation(t.ingredientId, t.x, t.y, BAKED_BEANS_ROTATION_RANGE_DEGREES)}deg`,
+              } : {}),
               ...(ingredient.id === "fresh-tomato" ? {
                 "--fresh-tomato-rotation": `${freshTomatoPlacementRotation(t.x, t.y)}deg`,
               } : {}),
@@ -1655,7 +1660,8 @@ export function PizzaStage({
                     ingredient.id === "fontina" ||
                     ingredient.id === "cream-cheese" ||
                     ingredient.id === "spinach" ||
-                    ingredient.id === "artichoke"
+                    ingredient.id === "artichoke" ||
+                    ingredient.id === "baked-beans"
                       ? bakeHeat
                       : undefined
                   }

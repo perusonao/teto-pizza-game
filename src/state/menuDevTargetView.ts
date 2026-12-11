@@ -120,8 +120,9 @@ export function menuDevConditionChips(board: ShopHintBoardView | null): MenuDevC
 
   if (board.method !== null) {
     const base = board.method.dough === "standard" ? SHOP_HINT_COPY.methodPlain : SHOP_HINT_COPY.methodSpecialDough;
-    const labelJa =
-      board.method.lateCount > 0 ? `調理法：${base}＋${SHOP_HINT_COPY.late}${board.method.lateCount}種` : `調理法：${base}`;
+    const late = board.method.lateCount > 0 ? `＋${SHOP_HINT_COPY.late}${board.method.lateCount}種` : "";
+    const sear = board.method.searCount > 0 ? `＋${SHOP_HINT_COPY.sear}${board.method.searCount}種` : "";
+    const labelJa = `調理法：${base}${late}${sear}`;
     chips.push({
       kind: "METHOD",
       icon: "\u{1F525}",
@@ -134,7 +135,7 @@ export function menuDevConditionChips(board: ShopHintBoardView | null): MenuDevC
     chips.push({
       kind: "INGREDIENT",
       ingredientId: slot.ingredientId,
-      labelJa: `${ingredientName(slot.ingredientId)}${slot.count !== null ? `×${slot.count}` : ""}${slot.late ? `（${SHOP_HINT_COPY.late}）` : ""}`,
+      labelJa: `${ingredientName(slot.ingredientId)}${slot.count !== null ? `×${slot.count}` : ""}${slot.late ? `（${SHOP_HINT_COPY.late}）` : ""}${slot.sear ? `（${SHOP_HINT_COPY.sear}）` : ""}`,
     });
   }
 

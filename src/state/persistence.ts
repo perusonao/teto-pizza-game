@@ -66,6 +66,17 @@ import {
   type ShopGrowthSaveState,
 } from "./save/shopGrowthSave";
 import {
+  ADVANCED_ORDERS_SAVE_KEY,
+  advancedOrdersForWrite,
+  EMPTY_ADVANCED_ORDERS_SAVE,
+  isDefaultAdvancedOrdersSave,
+  mergeAdvancedOrdersSave,
+  normalizeAdvancedOrdersSave,
+  readAdvancedOrdersSave,
+  sameAdvancedOrdersSave,
+  type AdvancedOrdersSaveState,
+} from "./save/advancedOrdersSave";
+import {
   DEFAULT_WEEKLY_REWARDS_SAVE,
   isDefaultWeeklyRewardsSave,
   mergeWeeklyRewardsSave,
@@ -315,6 +326,10 @@ export interface PersistentSaveV2 {
    *  (./save/weeklyRewardsSave.ts). Top-level key `weeklyRewards`; monotonic (union / max). Same optional / write rules as
    *  `shopGrowth`; read by the weekly-reward claim only (./weeklyRewardCommit.ts). */
   weeklyRewards?: WeeklyRewardsSaveState;
+  /** 上級注文 1.0 §10 (docs/design/TETO_ADVANCED-ORDERS_1.0_DESIGN_2026-12-11.md): the advanced marks on board orders and the
+   *  per-kind counts (./save/advancedOrdersSave.ts). Top-level key `advancedOrders`; `onBoard` latest wins, counts max. Same
+   *  optional / write rules as `regulars`. PR-1: nothing in the game reads or changes it yet (`ADVANCED_ORDERS_ENABLED` off). */
+  advancedOrders?: AdvancedOrdersSaveState;
 }
 
 /** TQ-1A: upper bound of stored technique ids (known + unknown). The registry is far smaller. */
@@ -759,6 +774,8 @@ interface ForwardCompatExtras {
   shopSetupRaw: unknown;
   /** Issue #1080 P2: the stored `weeklyRewards` value, verbatim. */
   weeklyRewardsRaw: unknown;
+  /** 上級注文 1.0 §10: the stored `advancedOrders` value, verbatim. */
+  advancedOrdersRaw: unknown;
 }
 
 const KNOWN_SAVE_KEYS: ReadonlySet<string> = new Set([
@@ -785,6 +802,8 @@ const KNOWN_SAVE_KEYS: ReadonlySet<string> = new Set([
   SHOP_SETUP_SAVE_KEY,
   // Issue #1080 P2: known => never an opaque extra; handled like the M2 items.
   WEEKLY_REWARDS_SAVE_KEY,
+  // 上級注文 1.0 §10.3: known => never an opaque extra; handled like the M2 items.
+  ADVANCED_ORDERS_SAVE_KEY,
   // DM-4-2: the in-memory name of the parsed Dinner state. Never stored; listed so a stray
   // serialized copy is neither read nor carried through as a forward-compat extra.
   "dinnerMissionRecordsState",
@@ -868,6 +887,7 @@ function extractForwardCompatExtras(raw: unknown): ForwardCompatExtras | null {
     shopGrowthRaw: r[SHOP_GROWTH_SAVE_KEY],
     shopSetupRaw: r[SHOP_SETUP_SAVE_KEY],
     weeklyRewardsRaw: r[WEEKLY_REWARDS_SAVE_KEY],
+    advancedOrdersRaw: r[ADVANCED_ORDERS_SAVE_KEY],
   };
 }
 
@@ -1083,6 +1103,7 @@ function writeSave(
     shopGrowth?: ShopGrowthSaveState;
     shopSetup?: ShopSetupSaveState;
     weeklyRewards?: WeeklyRewardsSaveState;
+    advancedOrders?: AdvancedOrdersSaveState;
     /** Issue #1100: speculative in-memory serialization; skips diagnostics length bookkeeping. */
     dryRun?: boolean;
   } = {},
@@ -1120,6 +1141,7 @@ function writeSave(
     shopGrowth: _parsedShopGrowth,
     shopSetup: _parsedShopSetup,
     weeklyRewards: _parsedWeeklyRewards,
+    advancedOrders: _parsedAdvancedOrders,
     ...nextFields
   } = next;
   const dinner = mergeDinnerMissionRecordsForWrite(extras?.dinnerMissionRecordsRaw, dinnerMissionRecordsState.records);
@@ -1145,6 +1167,7 @@ function writeSave(
     [SHOP_GROWTH_SAVE_KEY, shopGrowthForWrite(options.shopGrowth, extras?.shopGrowthRaw)],
     [SHOP_SETUP_SAVE_KEY, shopSetupForWrite(options.shopSetup, extras?.shopSetupRaw)],
     [WEEKLY_REWARDS_SAVE_KEY, weeklyRewardsForWrite(options.weeklyRewards, extras?.weeklyRewardsRaw)],
+    [ADVANCED_ORDERS_SAVE_KEY, advancedOrdersForWrite(options.advancedOrders, extras?.advancedOrdersRaw)],
   ];
   const withM2 = <T extends object>(value: T) => {
     let out: object = value;
@@ -1305,16 +1328,20 @@ function sanitizeSave(raw: unknown): PersistentSaveV2 | null {
   };
 }
 
-function m2FieldsOf(r: Record<string, unknown>): Pick<PersistentSaveV2, "regulars" | "shopGrowth" | "shopSetup" | "weeklyRewards"> {
+function m2FieldsOf(
+  r: Record<string, unknown>,
+): Pick<PersistentSaveV2, "regulars" | "shopGrowth" | "shopSetup" | "weeklyRewards" | "advancedOrders"> {
   const regulars = readRegularsSave(r[REGULARS_SAVE_KEY]).state;
   const shopGrowth = readShopGrowthSave(r[SHOP_GROWTH_SAVE_KEY]).state;
   const shopSetup = readShopSetupSave(r[SHOP_SETUP_SAVE_KEY]).state;
   const weeklyRewards = readWeeklyRewardsSave(r[WEEKLY_REWARDS_SAVE_KEY]).state;
+  const advancedOrders = readAdvancedOrdersSave(r[ADVANCED_ORDERS_SAVE_KEY]).state;
   return {
     ...(regulars === undefined ? {} : { regulars }),
     ...(shopGrowth === undefined ? {} : { shopGrowth }),
     ...(shopSetup === undefined ? {} : { shopSetup }),
     ...(weeklyRewards === undefined ? {} : { weeklyRewards }),
+    ...(advancedOrders === undefined ? {} : { advancedOrders }),
   };
 }
 
@@ -1335,6 +1362,7 @@ function noteM2ReportsOf(raw: string | null): M2DiagnosticsReports {
     regulars: readRegularsSave(root[REGULARS_SAVE_KEY]).report,
     shopGrowth: shopGrowthRead.report,
     shopSetup: readShopSetupSave(root[SHOP_SETUP_SAVE_KEY]).report,
+    advancedOrders: readAdvancedOrdersSave(root[ADVANCED_ORDERS_SAVE_KEY]).report,
     // #1002 §8.6: the cutover mark, for the settings' save diagnostics (only when present).
     ...(shopGrowthRead.state?.promotionCutover !== undefined ? { shopGrowthPromotionCutover: true as const } : {}),
   };
@@ -1349,6 +1377,7 @@ export function m2ReadReportsOfRoot(root: Record<string, unknown>): M2Diagnostic
     regulars: readRegularsSave(root[REGULARS_SAVE_KEY]).report,
     shopGrowth: shopGrowth.report,
     shopSetup: readShopSetupSave(root[SHOP_SETUP_SAVE_KEY]).report,
+    advancedOrders: readAdvancedOrdersSave(root[ADVANCED_ORDERS_SAVE_KEY]).report,
     // #1002 §8.6: the cutover mark, for the settings' save diagnostics (only when present).
     ...(shopGrowth.state?.promotionCutover !== undefined ? { shopGrowthPromotionCutover: true as const } : {}),
   };
@@ -1359,6 +1388,7 @@ const ABSENT_M2_REPORTS: M2ReadReports = Object.freeze({
   regulars: ABSENT_REPORT,
   shopGrowth: ABSENT_REPORT,
   shopSetup: ABSENT_REPORT,
+  advancedOrders: ABSENT_REPORT,
 });
 
 function orderBoardFieldOf(raw: unknown): { orderBoard?: OrderBoard } {
@@ -1612,6 +1642,9 @@ export interface ProgressionSnapshot {
   shopSetup?: ShopSetupSaveState;
   /** Issue #1080 P2: merged into the stored `weeklyRewards` (markers union, `checkedThrough` max). `undefined` leaves it as it is. */
   weeklyRewards?: WeeklyRewardsSaveState;
+  /** 上級注文 1.0 §10: merged into the stored `advancedOrders` (`onBoard` latest wins, counts max). `undefined` leaves it as it is
+   *  (every caller while `ADVANCED_ORDERS_ENABLED` is off). A default state on a save without the key writes nothing. */
+  advancedOrders?: AdvancedOrdersSaveState;
 }
 
 /** What `persistProgress` reports back (DM-4-2). Every other outcome stays silent as before
@@ -1828,6 +1861,8 @@ function persistProgressImpl(
     const shopSetupUnchanged = nextShopSetup === undefined || sameShopSetupSave(nextShopSetup, current.shopSetup);
     const nextWeeklyRewards = nextM2ItemOf(current.weeklyRewards, snapshot.weeklyRewards, DEFAULT_WEEKLY_REWARDS_SAVE, normalizeWeeklyRewardsSave, mergeWeeklyRewardsSave, isDefaultWeeklyRewardsSave);
     const weeklyRewardsUnchanged = nextWeeklyRewards === undefined || sameWeeklyRewardsSave(nextWeeklyRewards, current.weeklyRewards);
+    const nextAdvancedOrders = nextM2ItemOf(current.advancedOrders, snapshot.advancedOrders, EMPTY_ADVANCED_ORDERS_SAVE, normalizeAdvancedOrdersSave, mergeAdvancedOrdersSave, isDefaultAdvancedOrdersSave);
+    const advancedOrdersUnchanged = nextAdvancedOrders === undefined || sameAdvancedOrdersSave(nextAdvancedOrders, current.advancedOrders);
     if (
       dexUnchanged &&
       pitzUnchanged &&
@@ -1846,7 +1881,8 @@ function persistProgressImpl(
       regularsUnchanged &&
       shopGrowthUnchanged &&
       shopSetupUnchanged &&
-      weeklyRewardsUnchanged
+      weeklyRewardsUnchanged &&
+      advancedOrdersUnchanged
     ) {
       if (!dryRun) {
         let currentRaw: string | null = null;
@@ -1887,6 +1923,7 @@ function persistProgressImpl(
       ...(shopGrowthUnchanged ? {} : { shopGrowth: nextShopGrowth }),
       ...(shopSetupUnchanged ? {} : { shopSetup: nextShopSetup }),
       ...(weeklyRewardsUnchanged ? {} : { weeklyRewards: nextWeeklyRewards }),
+      ...(advancedOrdersUnchanged ? {} : { advancedOrders: nextAdvancedOrders }),
     });
     if (written.refusedDinnerMissionIds.length > 0) {
       refusedDinnerMissionIds = [...new Set([...refusedDinnerMissionIds, ...written.refusedDinnerMissionIds])];
