@@ -132,6 +132,42 @@
   padding: 0 4px;
   font-size: 9px;
 }
+/* SQUARE PAN (decided 2026-12-11, ../logic/sear/searPillPlacement.ts): the square pan reaches the stage's right side, so on a short stage the corner above
+   sat on its rim. On the square pan the pill and the done mark are a 44x44 square 4px from the right and 6px up from the bottom. */
+.cooking-sear-pill[data-placement="corner-square"],
+.cooking-sear-done[data-placement="corner-square"] {
+  left: auto;
+  right: 4px;
+  bottom: 6px;
+  transform: none;
+  width: 44px;
+  min-width: 0;
+  height: 44px;
+  padding: 2px 0;
+  flex-direction: column;
+  gap: 1px;
+  border-radius: 14px;
+}
+.cooking-sear-pill[data-placement="corner-square"] {
+  font-size: 10px;
+  letter-spacing: -0.03em;
+}
+.cooking-sear-pill[data-placement="corner-square"] .cooking-sear-pill__stage {
+  padding: 0 4px;
+  font-size: 9px;
+}
+.cooking-sear-done[data-placement="corner-square"] {
+  font-size: 9px;
+  line-height: 1.05;
+  white-space: normal; /* "✓ 炙り済み" breaks at its space (and only there), so the mark keeps to 44px wide */
+  word-break: keep-all;
+  text-align: center;
+}
+.cooking-sear-done[data-placement="corner-square"] .cooking-sear-done__stage {
+  padding: 0 3px;
+  font-size: 9px;
+  white-space: nowrap;
+}
 .cooking-sear-guard {
   position: absolute;
   inset: 0;
