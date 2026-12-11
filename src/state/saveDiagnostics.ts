@@ -40,11 +40,13 @@ let seq = 0;
 let lastLength: number | null = null;
 let listeners = new Set<() => void>();
 
-/** M2 §7.4: what the startup read made of each of the three M2 items (`regulars` / `shopGrowth` / `shopSetup`). */
+/** M2 §7.4: what the startup read made of each of the three M2 items (`regulars` / `shopGrowth` / `shopSetup`), plus 上級注文 1.0
+ *  §10.3's `advancedOrders` (same read report; an absent item, every save while the flag is off, gives no diagnostics line). */
 export interface M2ReadReports {
   regulars: M2ItemReadReport;
   shopGrowth: M2ItemReadReport;
   shopSetup: M2ItemReadReport;
+  advancedOrders: M2ItemReadReport;
 }
 
 /** The startup report as the diagnostics keep it. #1002 §8.6: `shopGrowthPromotionCutover` is present (true) only when the read
