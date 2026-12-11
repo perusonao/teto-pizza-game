@@ -47,6 +47,7 @@ import { deferFreeCookAtBake } from "./finishFreeCook";
 import { freeCookFinishEnabled } from "../data/freeCookFinishGate";
 import { buildFinishHintLine } from "../data/finishHint";
 import { getIngredient, STARTER_INGREDIENT_IDS } from "../data/ingredients";
+import { applyMarketCart } from "../logic/marketCart";
 import type { DialogueLine } from "../data/dialogue";
 import type { ScoreBreakdown } from "../logic/scoring";
 import type { BakeState } from "../logic/bake";
@@ -766,6 +767,9 @@ export type GameAction =
   // (`refillPack`), a *separate* transaction from PURCHASE_INGREDIENT above. Repeatable, unlike
   // PURCHASE_INGREDIENT's exactly-once first pack.
   | { type: "RESTOCK_INGREDIENT"; ingredientId: string }
+  /** P2 (設計書 §4.7 Q-7): 市場のカートの確定。全行を 1 回の取引で買う（1 行でも失敗したら state は変わらない）。
+   *  `shopScaleEnabled` が OFF のときは何もしない（現行の 1 品ずつの購入のまま）。 */
+  | { type: "PURCHASE_CART"; lines: readonly { ingredientId: string; packs: number }[] }
   /** P1-b (§4.13): checks the 3-hour JST boundary and tops up starters up to 1 pack when `shopScaleEnabled`. */
   | { type: "CHECK_STARTER_REFILL"; now: number }
   /** P1-b: dismisses the in-session auto-refill toast/notice. */
@@ -2526,6 +2530,30 @@ function baseGameReducer(state: GameState, action: GameAction, registrationModel
       };
     }
 
+    // P2 (§4.7): the market cart in ONE transaction. `applyMarketCart` (../logic/marketCart.ts) runs every line through the
+    // same pure purchase rules as PURCHASE_INGREDIENT / RESTOCK_INGREDIENT and fails closed as a whole, so Pitz, stock,
+    // ownership and the starter ledger land together or not at all. Only with `shopScaleEnabled` (OFF: no-op).
+    case "PURCHASE_CART": {
+      if (!state.shopScaleEnabled) return state;
+      const result = applyMarketCart({
+        lines: action.lines,
+        ownedIngredientIds: state.ownedIngredientIds,
+        unlockedForShopIngredientIds: state.unlockedForShopIngredientIds,
+        starterForSale: true,
+        inventory: state.inventory,
+        shopGrowth: state.shopGrowth,
+        pitzBalance: state.pitzBalance,
+      });
+      if (!result.success) return state;
+      return {
+        ...state,
+        ownedIngredientIds: result.nextOwnedIngredientIds,
+        inventory: result.nextInventory,
+        ...(result.nextShopGrowth !== undefined ? { shopGrowth: result.nextShopGrowth } : {}),
+        pitzBalance: result.nextPitzBalance,
+      };
+    }
+
     case "CHECK_STARTER_REFILL": {
       if (!state.shopScaleEnabled || !state.shopGrowth || state.dinner !== null || state.isMissionRound) return state;
       const refill = applyStarterAutoRefill(state.shopGrowth, action.now, {
@@ -2930,6 +2958,7 @@ const DINNER_BLOCKED_ACTIONS: ReadonlySet<GameAction["type"]> = new Set<GameActi
   "REGISTER_TO_DEX",
   "PURCHASE_INGREDIENT",
   "RESTOCK_INGREDIENT",
+  "PURCHASE_CART",
   "SHOW_HINT",
   "CLAIM_MISSION_REWARD",
 ]);
