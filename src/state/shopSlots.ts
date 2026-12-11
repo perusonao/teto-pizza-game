@@ -113,6 +113,13 @@ export function decideShopSelection(kind: ShopSlotKind, ids: readonly string[], 
   return { ...inputs.shopSetup, [kind]: next };
 }
 
+/** §4.9 (2): この回で増えたレシピのうち、枠が満杯で（または選び直し待ちで）メニューに入っていないもの。 */
+export function recipesLeftOutOfMenu(view: ShopSlotView | null, newRecipeIds: readonly string[]): string[] {
+  if (!view) return [];
+  const selected = new Set(view.selectedIds);
+  return newRecipeIds.filter((id) => view.candidateIds.includes(id) && !selected.has(id));
+}
+
 /**
  * M-6: 新しく候補になったものは、決定済みの選択に空き枠があれば自動で入れる。満杯なら入れない（入れ替えは編集画面で）。
  * 何も変わらなければ `after.shopSetup` をそのまま返す。

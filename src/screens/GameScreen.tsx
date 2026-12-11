@@ -226,6 +226,8 @@ interface GameScreenProps {
    *  App-level Shop overlay (App.tsx's `setShopOpen`, same as HOME's Shop entry) on top of this
    *  screen, so closing it returns right here. Optional: no CTA is rendered without it. */
   onOpenShop?: () => void;
+  /** 店の規模 P3（§4.9）: RESULT の「メニューに入れる？」。出す条件は App が決める。 */
+  onSwapMenu?: (() => void) | null;
   /** Progression 2.0 W1-d: the Discovery Result's 「📖 図鑑を見る」 (on the Dex-registration row)
    *  -- opens the App-level Dex overlay on top of this screen. Optional: no CTA without it. */
   onOpenDex?: () => void;
@@ -359,6 +361,7 @@ export function GameScreen({
   onNextOrder,
   onBackToPizzaSelect,
   onOpenShop,
+  onSwapMenu = null,
   onOpenDex,
   onResearchNext,
   onPrepareNotebookOpenChange,
@@ -1536,6 +1539,7 @@ export function GameScreen({
           stepTimingRows={stepTimingRows(state.cookingProfile.steps, state.cookingTiming?.perStepElapsedMs)}
           materialUnlockNotice={state.lastMaterialUnlockNotice}
           onOpenShop={onOpenShop}
+          onSwapMenu={onSwapMenu}
           cutEvaluation={state.cutState.evaluation}
           freeCook={state.freeCook}
           discovery={state.lastDiscovery}

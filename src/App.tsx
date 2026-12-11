@@ -31,7 +31,7 @@ import { GameScreen } from "./screens/GameScreen";
 import { DexOverlay } from "./components/DexOverlay";
 import { ShopOverlay } from "./components/ShopOverlay";
 import { MenuSlotScreen, SupplySlotScreen } from "./components/ShopSlotScreens";
-import { boardMenuSelection, shopSlotView, supplyRestriction } from "./state/shopSlots";
+import { boardMenuSelection, recipesLeftOutOfMenu, shopSlotView, supplyRestriction } from "./state/shopSlots";
 import { InventoryOverlay } from "./components/InventoryOverlay";
 import { SettingsOverlay } from "./components/SettingsOverlay";
 import type { ImportSaveOutcome } from "./components/SaveTransferSection";
@@ -1729,6 +1729,21 @@ function App() {
     pushNav({ screen: "GAME", overlay: null });
   }
 
+  // 店の規模 P3（§4.9）: RESULT の「メニューに入れる？」-- 注文ボードへ移って、メニューの入れ替えを開く。
+  function handleSwapMenuFromResult() {
+    dispatch({ type: "OPEN_ORDER_BOARD", now: Date.now() });
+    pushNav({ screen: "ORDER_BOARD", overlay: null });
+    setSlotEditorScreen("ORDER_BOARD");
+    setSlotEditor("menu");
+  }
+  const newRecipeIdsThisRound = [...(state.justDiscovered ? [state.recipe.id] : []), ...(state.lastMenuEntries?.recipeIds ?? [])];
+  const canSwapMenuFromResult =
+    state.phase === "DISCOVERED" &&
+    mission.mode === "FREE" &&
+    state.dinner === null &&
+    isOrderBoardUnlocked(state.dex) &&
+    recipesLeftOutOfMenu(menuSlotView, newRecipeIdsThisRound).length > 0;
+
   // 注文ボード: a card's 「この注文を作る」. GAME is entered only when the reducer accepts the pick (the same LK-8 authority).
   function handleTakeBoardOrder(orderId: string) {
     const entry = state.orderBoard?.orders.find((o) => o.id === orderId);
@@ -2289,6 +2304,7 @@ function App() {
           }
           onRetrySameRecipe={handleRetrySameRecipe}
           onNextOrder={handleTakeOrder}
+          onSwapMenu={canSwapMenuFromResult ? handleSwapMenuFromResult : null}
           onBackToPizzaSelect={handleBackToPizzaSelectFromDiscovered}
           onOpenShop={openShop}
           onOpenDex={() => openOverlay("DEX")}

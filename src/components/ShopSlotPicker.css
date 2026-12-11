@@ -100,3 +100,17 @@
   font-size: 0.78rem;
   cursor: pointer;
 }
+.pantry-card__outside {
+  font-size: 0.62rem;
+  font-weight: 700;
+  color: #7a6a55;
+  border: 1px dashed #b7a68c;
+  border-radius: 6px;
+  padding: 0 4px;
+}
+.result-menu-swap {
+  flex: 0 0 auto;
+}
+.slot-picker__count strong {
+  margin-left: 0.5em;
+}

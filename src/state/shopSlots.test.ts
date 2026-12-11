@@ -14,6 +14,7 @@ import {
   decideShopSelection,
   isOutsideSupply,
   menuIdsByTimesMade,
+  recipesLeftOutOfMenu,
   shopSlotView,
   supplyRestriction,
   supplyWarningIngredientIds,
@@ -182,5 +183,26 @@ describe("M-6: 新しく候補になったものは空き枠があれば自動�
 
   it("未決定（自動）のときは何も保存しない", () => {
     expect(autoAddNewCandidates(inputs({ discovered: base }), inputs({ discovered: [...base, added] }))).toBeUndefined();
+  });
+});
+
+describe("§4.9 (2): 結果画面の「メニューに入れる？」の対象", () => {
+  const eight = MENU_IDS.slice(0, 8);
+  const ninth = MENU_IDS[8];
+  const nine = MENU_IDS.slice(0, 9);
+
+  it("満杯で入らなかった新しいレシピだけを返す", () => {
+    const view = shopSlotView("menu", inputs({ discovered: nine, shopSetup: { menu: { rev: 1, ids: eight } } }));
+    expect(recipesLeftOutOfMenu(view, [ninth])).toEqual([ninth]);
+    expect(recipesLeftOutOfMenu(view, [eight[0]])).toEqual([]);
+  });
+
+  it("自動のまま枠を超えた（選び直し待ち）ときも返す", () => {
+    expect(recipesLeftOutOfMenu(shopSlotView("menu", inputs({ discovered: nine })), [ninth])).toEqual([ninth]);
+  });
+
+  it("枠に空きがある・フラグ OFF では何も返さない", () => {
+    expect(recipesLeftOutOfMenu(shopSlotView("menu", inputs({ discovered: eight })), [eight[7]])).toEqual([]);
+    expect(recipesLeftOutOfMenu(null, [ninth])).toEqual([]);
   });
 });

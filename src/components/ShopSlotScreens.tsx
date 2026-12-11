@@ -1,6 +1,7 @@
 import { getIngredient } from "../data/ingredients";
 import { getRecipe, type RecipeId } from "../data/recipes";
 import { activeShopCatalog, catalogChapterOf } from "../logic/progression/shopProgression";
+import { stageMenuHeading } from "../logic/progression/shopStageView";
 import type { DexState } from "../state/dex";
 import type { InventoryState } from "../state/inventory";
 import {
@@ -34,7 +35,7 @@ export function MenuSlotScreen({ view, dex, onConfirm, onClose }: CommonProps) {
       minSelected={1}
       items={ids.map((id) => {
         const recipe = getRecipe(id as RecipeId)!;
-        return { id, nameJa: recipe.nameJa, icon: <PizzaThumbnail recipe={recipe} /> };
+        return { id, nameJa: recipe.nameJa, noteJa: stageMenuHeading(chapterOf(id)), icon: <PizzaThumbnail recipe={recipe} /> };
       })}
       sorts={[
         { id: "made", labelJa: "よく作った順", orderedIds: menuIdsByTimesMade(ids, dex) },

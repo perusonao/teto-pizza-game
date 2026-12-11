@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { cartForShortages, marketCartTotal, marketOfferView, normalizeMarketCart, type MarketCart, type MarketCartLine, type MarketContext } from "../logic/marketCart";
 import { getIngredient } from "../data/ingredients";
+import { isOutsideSupply } from "../state/shopSlots";
 import type { DexState } from "../state/dex";
 import type { InventoryState } from "../state/inventory";
 import type { StarterStockMap } from "../state/starterPantry";
@@ -74,6 +75,11 @@ export function ShopScaleBody({
   const total = marketCartTotal(activeCart, ctx);
   const packCount = lines.reduce((n, l) => n + l.packs, 0);
   const highlightedNames = rows.filter((r) => highlightIngredientIds.includes(r.ingredient.id)).map((r) => r.ingredient.nameJa);
+  // 注文に要るのに仕入れ枠の外（市場の行が無い）の材料は、理由を一言添える。
+  const restriction = supply?.restrictionIds ?? null;
+  const outsideNames = highlightIngredientIds
+    .filter((id) => isOutsideSupply(id, restriction))
+    .map((id) => getIngredient(id)?.nameJa ?? id);
   const afterBalance = pitzBalance - total;
   const affordable = afterBalance >= 0;
   const boughtPacks = landed
@@ -141,6 +147,12 @@ export function ShopScaleBody({
         </p>
       )}
 
+      {pane === "MARKET" && outsideNames.length > 0 && (
+        <p className="shop-overlay__order-need" data-testid="shop-outside-supply">
+          {outsideNames.join("・")}は仕入れ枠の外だよ。「入れ替える」で選ぶと買えるよ
+        </p>
+      )}
+
       {pane === "MARKET" && shopStatus && shopStatus.nextFloor !== null && shopStatus.nextMaterialRank !== null && (
         <p className="shop-overlay__progress" data-shop-reputation-progress="true">
           {"\u{1F51C}"} 評判があと{shopStatus.nextFloor - shopStatus.reputation}で{shopStatus.nextMaterialRank.title}：新しい材料が入荷
@@ -177,6 +189,9 @@ export function ShopScaleBody({
             return !!ing && marketOfferView(ing, ctx) !== null;
           }}
           onBuyInMarket={buyInMarket}
+          {...(supply
+            ? { isOutsideSupply: (id: string) => isOutsideSupply(id, restriction), onEditSupply: supply.onEdit }
+            : {})}
         />
       )}
 
