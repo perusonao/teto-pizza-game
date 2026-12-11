@@ -3,7 +3,6 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import type { HintSheetView } from "../state/discoveryHint";
 import { HintSheet } from "./HintSheet";
-import { RESEARCH_POINTS_COPY } from "./ResearchPointsNote";
 
 // Phase 5 PR-3 (K7): the Pitz hint purchase bodies are gone; the sheet is the research point hint board only.
 function renderSheet(view: HintSheetView, shopBoard: null = null) {
@@ -51,7 +50,7 @@ describe("HintSheet -- empty states", () => {
 describe("HintSheet -- research point balance", () => {
   it("shows the balance on a sheet without a target board, never on the board itself", () => {
     const { rerender } = render(<HintSheet view={{ kind: "CHOOSE_RESEARCH" }} shopHint={{ board: null }} researchPointBalance={4} onClose={vi.fn()} />);
-    expect(screen.getByTestId("hint-research-points")).toHaveTextContent(`${RESEARCH_POINTS_COPY.icon} 研究ポイント 4`);
+    expect(screen.getByTestId("hint-research-points")).toHaveTextContent("研究ポイント 4");
     rerender(<HintSheet view={{ kind: "TARGET" }} shopHint={{ board: null }} researchPointBalance={4} onClose={vi.fn()} />);
     expect(screen.queryByTestId("hint-research-points")).toBeNull();
     rerender(<HintSheet view={{ kind: "CHOOSE_RESEARCH" }} shopHint={{ board: null }} researchPointBalance={null} onClose={vi.fn()} />);

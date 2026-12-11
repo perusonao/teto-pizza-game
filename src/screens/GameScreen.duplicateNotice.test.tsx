@@ -134,7 +134,7 @@ describe("the duplicate notice on the ORIGINAL RESULT", () => {
     let s = freeRound();
     for (let i = 0; i < 4; i += 1) s = playFreeRound(s, ORDINARY); // retryCount 3
     renderState(s);
-    const text = notice()!.textContent!;
+    const text = notice()!.textContent!.trim();
     expect(text).toBe(noticeOf(1));
     expect(text).not.toMatch(/×|回|retry|3/);
     expect(panelText()).not.toContain("×");
@@ -344,7 +344,7 @@ describe("accessibility and privacy", () => {
       expect(html, `recipe id ${r.id}`).not.toContain(`"${r.id}"`);
     }
     for (const word of ["distance", "candidate", "collision", "shipped:", "retryCount", "×", "target", "h5:", "cls:"]) expect(html, word).not.toContain(word);
-    expect(notice()!.textContent).toBe(noticeOf(1));
+    expect(notice()!.textContent?.trim()).toBe(noticeOf(1));
   });
 
   it("the P2 line is unchanged by the notice (same text and live region with and without a duplicate)", () => {

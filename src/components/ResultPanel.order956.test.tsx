@@ -128,7 +128,7 @@ describe("O-2 (§7.1 case X): the practice buttons", () => {
   it("order: 「次の注文へ」 alone on the first row, then 「同じピザを練習」 / 「ほかのピザを練習」 side by side; handlers unchanged", () => {
     const { onNextOrder, onRetrySameRecipe, onBackToPizzaSelect } = order();
     const bar = document.querySelector(".result-panel__actions") as HTMLElement;
-    expect([...bar.querySelectorAll("button")].map((b) => b.textContent)).toEqual([
+    expect([...bar.querySelectorAll("button")].map((b) => b.textContent?.trim())).toEqual([
       "次の注文へ",
       ORDER_RETRY_PRACTICE_LABEL_JA,
       ORDER_OTHER_PRACTICE_LABEL_JA,
@@ -136,7 +136,7 @@ describe("O-2 (§7.1 case X): the practice buttons", () => {
     expect(ORDER_RETRY_PRACTICE_LABEL_JA).toBe("同じピザを練習");
     expect(ORDER_OTHER_PRACTICE_LABEL_JA).toBe("ほかのピザを練習");
     const row = bar.querySelector(".result-panel__secondary-row") as HTMLElement;
-    expect([...row.querySelectorAll("button")].map((b) => b.textContent)).toEqual([ORDER_RETRY_PRACTICE_LABEL_JA, ORDER_OTHER_PRACTICE_LABEL_JA]);
+    expect([...row.querySelectorAll("button")].map((b) => b.textContent?.trim())).toEqual([ORDER_RETRY_PRACTICE_LABEL_JA, ORDER_OTHER_PRACTICE_LABEL_JA]);
     expect(within(bar).getByRole("button", { name: /次の注文へ/ })).toHaveClass("cta-button--primary");
     for (const b of row.querySelectorAll("button")) expect(b).toHaveClass("cta-button--secondary");
     fireEvent.click(within(bar).getByRole("button", { name: /次の注文へ/ }));
@@ -152,7 +152,7 @@ describe("O-2 (§7.1 case X): the practice buttons", () => {
   it("practice: no 「次の注文へ」; 「同じピザを練習」 (primary) over 「ほかのピザを練習」", () => {
     order({ practice: true, pitzCredit: null, efficiencyCredit: null, reputationGain: null });
     const bar = document.querySelector(".result-panel__actions") as HTMLElement;
-    expect([...bar.querySelectorAll("button")].map((b) => b.textContent)).toEqual([ORDER_RETRY_PRACTICE_LABEL_JA, ORDER_OTHER_PRACTICE_LABEL_JA]);
+    expect([...bar.querySelectorAll("button")].map((b) => b.textContent?.trim())).toEqual([ORDER_RETRY_PRACTICE_LABEL_JA, ORDER_OTHER_PRACTICE_LABEL_JA]);
     expect(within(bar).getByRole("button", { name: ORDER_RETRY_PRACTICE_LABEL_JA })).toHaveClass("cta-button--primary");
     expect(within(bar).getByRole("button", { name: ORDER_OTHER_PRACTICE_LABEL_JA })).toHaveClass("cta-button--secondary");
     expect(bar.querySelector(".result-panel__secondary-row")).toBeNull();

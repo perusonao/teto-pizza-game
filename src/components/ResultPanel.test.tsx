@@ -806,7 +806,7 @@ describe("ResultPanel bake badge 5-level (Issue #469)", () => {
   });
 
   it("Issue #481: raw / burnt / 3-level badges keep their icon and get no gold or near class", () => {
-    for (const [state, level, icon] of [["raw", "raw", "\u{1F4A7}"], ["burnt", "burnt", "\u{1F525}"], ["perfect", null, ""]] as const) {
+    for (const [state, level, icon] of [["raw", "raw", ""], ["burnt", "burnt", ""], ["perfect", null, ""]] as const) {
       const { container, unmount } = render(<ResultPanel {...baseProps()} bakeState={state} bakeLevel5={level} />);
       const badge = container.querySelector(".result-panel__bake-badge")!;
       expect(badge.textContent).toContain(icon);

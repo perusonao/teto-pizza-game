@@ -213,7 +213,7 @@ describe("the Dex: a stage not open yet says what opens it (PR #915 play check, 
   const labels = () =>
     screen.getAllByRole("tab").map((tab) => {
       fireEvent.click(tab);
-      return document.querySelector(".dex-overlay__chapter [data-testid='dex-stage-unlock']")?.textContent ?? null;
+      return document.querySelector(".dex-overlay__chapter [data-testid='dex-stage-unlock']")?.textContent?.trim() ?? null;
     });
 
   it("the labels come from the title ladder and the stage floors (駆け出し 15 is no stage)", () => {

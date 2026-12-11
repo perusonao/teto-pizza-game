@@ -135,7 +135,7 @@ describe("Dex generic pizza silhouette (#422 PR-A)", () => {
     for (const slot of lockedSlots().filter((s) => !s.hasAttribute("data-dex-aggregated"))) {
       expect(slot.querySelector(".dex-card__no")?.textContent).toMatch(/^No\.\d\d$/);
       expect(slot.querySelector(".dex-card__lock-label")?.textContent).toMatch(/？？？$/);
-      expect(Object.values(ANONYMOUS_LOCK_HINTS)).toContain(slot.querySelector(".dex-card__lock-hint")?.textContent);
+      expect(Object.values(ANONYMOUS_LOCK_HINTS).map((h) => h.replace(/^\p{Extended_Pictographic}\uFE0F?\s*/u, ""))).toContain(slot.querySelector(".dex-card__lock-hint")?.textContent?.trim());
     }
   });
 

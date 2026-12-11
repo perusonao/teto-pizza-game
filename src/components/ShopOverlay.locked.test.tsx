@@ -106,7 +106,7 @@ describe("anonymity", () => {
     expect(unique.size).toBe(1);
     // only enum-like data attribute on a slot
     for (const a of Array.from(section.querySelectorAll("*")).flatMap((e) => Array.from(e.attributes))) {
-      if (a.name.startsWith("data-")) expect(["data-shop-locked-section", "data-shop-state"]).toContain(a.name);
+      if (a.name.startsWith("data-")) expect(["data-shop-locked-section", "data-shop-state", "data-ui-icon"]).toContain(a.name);
     }
   });
 
