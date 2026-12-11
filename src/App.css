@@ -1782,6 +1782,9 @@
 }
 
 /* First-pizza bake assist (src/logic/bakeAssist.ts): on a save's first order only, while the needle is in the green window. */
+/* First-pizza bake assist: the button glows while the needle is in the good range. The pulse animates only the glow
+   (box-shadow), never transform/size, so the button's box holds still -- a moving box would also never count as
+   "stable" for a click that waits for it (e2e #1030 timed out on a scale pulse). */
 .cta-button--bake-now {
   box-shadow:
     0 0 0 3px #ffd54f,
@@ -1797,10 +1800,16 @@
 
 @keyframes bake-now-pulse {
   from {
-    transform: scale(1);
+    box-shadow:
+      0 0 0 3px #ffd54f,
+      0 0 10px 3px rgba(255, 193, 7, 0.55),
+      0 4px 12px rgba(179, 38, 10, 0.5);
   }
   to {
-    transform: scale(1.04);
+    box-shadow:
+      0 0 0 3px #ffd54f,
+      0 0 22px 9px rgba(255, 193, 7, 0.9),
+      0 4px 12px rgba(179, 38, 10, 0.5);
   }
 }
 
