@@ -1564,8 +1564,10 @@
 }
 
 /* Issue #944 Phase 5 (F-8): the FINISH tray's 「後乗せ」 mark on an ingredient the player already uncovered (bought hints) as placed
-   after the bake. A small corner tag, so the chip's size and its stock line are unchanged. */
-.ingredient-chip {
+   after the bake. A small corner tag, so the chip's size and its stock line are unchanged. Only the marked chip is positioned:
+   a positioned card paints over the earlier family filter row, and on the short screens the family chips' 44px target reaches
+   8px into the first card row, where the family chip must keep answering (cooking-tray-family-expanded, F1). */
+.ingredient-chip--known-late {
   position: relative;
 }
 
