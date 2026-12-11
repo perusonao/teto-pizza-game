@@ -3,7 +3,7 @@ import { getIngredient } from "../data/ingredients";
 import { searExperienceEnabled } from "../data/searExperienceGate";
 import { searFullMsOverride } from "../preview/searPreview";
 import { SEAR_DONE_MS, SEAR_GUARD_MS, searOfferedIngredient } from "../logic/sear/searOffer";
-import { searPillNeedsCorner } from "../logic/sear/searPillPlacement";
+import { searPillPlacement, type SearPillPlacement } from "../logic/sear/searPillPlacement";
 import { SEAR_FULL_MS, SEAR_IDLE, SEAR_LOOK_COPY, searAmountAt, searHoldReducer, searHoldingTitle, searLookOf } from "../logic/sear/searHold";
 import { SEAR_STAGE_LABEL_JA, SEAR_STAGES, searStageOf, type SearTarget } from "../logic/sear/searWindow";
 import { SEARED_PIECE_CLASS, sausageSearStyle } from "../logic/sear/sausageSear";
@@ -63,9 +63,12 @@ export function SearLayer(props: SearLayerProps) {
   return <SearOffer key={`${makingStepToken}:${resetToken}:${offered}`} {...props} offered={offered} />;
 }
 
-/** Whether the pill / done mark must use the stage's corner (see ../logic/sear/searPillPlacement.ts). Re-measured when the stage or the dough is resized. */
-function useSearCorner(anchor: RefObject<HTMLElement | null>, deps: readonly unknown[]): boolean {
-  const [corner, setCorner] = useState(false);
+/**
+ * Where the pill / done mark sit (see ../logic/sear/searPillPlacement.ts). Re-measured when the stage or the dough is resized or the dough changes shape
+ * (its class).
+ */
+function useSearPlacement(anchor: RefObject<HTMLElement | null>, deps: readonly unknown[]): SearPillPlacement {
+  const [placement, setPlacement] = useState<SearPillPlacement>("band");
   useLayoutEffect(() => {
     const el = anchor.current;
     const stage = el?.offsetParent as HTMLElement | null;
@@ -74,20 +77,29 @@ function useSearCorner(anchor: RefObject<HTMLElement | null>, deps: readonly unk
     const measure = () => {
       const s = stage.getBoundingClientRect();
       const d = dough.getBoundingClientRect();
-      setCorner(searPillNeedsCorner({ left: s.left, top: s.top, right: s.right, bottom: s.bottom }, { left: d.left, top: d.top, right: d.right, bottom: d.bottom }));
+      setPlacement(
+        searPillPlacement(
+          { left: s.left, top: s.top, right: s.right, bottom: s.bottom },
+          { left: d.left, top: d.top, right: d.right, bottom: d.bottom },
+          dough.classList.contains("pizza-dough--square-pan"),
+        ),
+      );
     };
     measure();
     const observer = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(measure);
     observer?.observe(stage);
     observer?.observe(dough);
+    const shape = typeof MutationObserver === "undefined" ? null : new MutationObserver(measure);
+    shape?.observe(dough, { attributes: true, attributeFilter: ["class"] });
     window.addEventListener("resize", measure);
     return () => {
       observer?.disconnect();
+      shape?.disconnect();
       window.removeEventListener("resize", measure);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, deps);
-  return corner;
+  return placement;
 }
 
 function SearOffer(props: SearLayerProps & { offered: string }) {
@@ -180,8 +192,8 @@ function SearOffer(props: SearLayerProps & { offered: string }) {
   }, [screen]);
 
   // The pill / done mark are the only things on the stage while the screen is closed; the screen itself covers the whole stage.
-  const corner = useSearCorner(anchorRef, [screen, seared]);
-  const placement = corner ? "corner" : undefined;
+  const where = useSearPlacement(anchorRef, [screen, seared]);
+  const placement = where === "band" ? undefined : where;
 
   const open = () => {
     dispatchHold({ type: "CANCEL" });

@@ -265,6 +265,16 @@ const MAIN_6B86798 = {
   }
 };
 
+/**
+ * Play-test fix (2026-12-11), deliberate and display-only: with less sauce than the bake check's floor
+ * (sauceEvaluation.ts `SAUCE_TOO_LITTLE_TO_JUDGE_RATIO`), 均一さ / ふち read "none" (－) instead of grading an empty
+ * field as ◎. Metrics, 広さ, the live message and Scoring 2.0 below still match main exactly.
+ */
+const PLAY_TEST_2026_12_11_TIERS: Partial<Record<keyof typeof MAIN_6B86798, { evennessTier: "none"; edgeTier: "none" }>> = {
+  SINGLE_TAP: { evennessTier: "none", edgeTier: "none" },
+  EMPTY: { evennessTier: "none", edgeTier: "none" },
+};
+
 const SETS: Record<string, readonly { x: number; y: number; amount: number }[]> = {
   ...STROKE_FIXTURES,
   IDEAL_FIXTURE: buildIdealSauceFixture(),
@@ -282,7 +292,10 @@ describe("scoring-side Sauce numbers are unchanged by the Slice 1 display rewrit
     const expected = MAIN_6B86798[name as keyof typeof MAIN_6B86798];
     const metrics = computeSauceMetrics(SETS[name]);
     expect(metrics).toEqual(expected.metrics);
-    expect(evaluateSauceForPlayer(metrics, reference!)).toEqual(expected.evaluation);
+    expect(evaluateSauceForPlayer(metrics, reference!)).toEqual({
+      ...expected.evaluation,
+      ...PLAY_TEST_2026_12_11_TIERS[name as keyof typeof MAIN_6B86798],
+    });
     expect(deriveSauceLiveMessage(metrics, reference!)).toBe(expected.live);
     expect(scoreSauceComponentV2(metrics, reference!)).toEqual(expected.v2);
   });

@@ -16,8 +16,17 @@
  */
 import { attemptFingerprintOfPizza } from "../logic/discovery/attemptFingerprint";
 import type { DiscoveryOutcome } from "../logic/discovery/matcher";
-import { recordAttempt, type ShownFeedback, type TrialNotebook } from "../logic/discovery/trialNotebook";
+import { lookupShownFeedback, recordAttempt, type ShownFeedback, type TrialNotebook } from "../logic/discovery/trialNotebook";
 import type { ResultNearMissInput } from "./resultNearMiss";
+
+/**
+ * Issue #944 Phase 4 (F-6, design §3.2 L2): the line the player was last shown for this same combination (the Attempt
+ * Fingerprint: the same ingredients on the same pan / dough), read from their own session Notebook before this attempt is
+ * recorded; `null` when untried, evicted or shown no line. What the line means is the line builder's (`isHowLayerLineFor`).
+ */
+export function lastShownLineOf(input: TrialRecordInput): ShownFeedback | null {
+  return lookupShownFeedback(input.trialNotebook, attemptFingerprintOfPizza(input.pizza));
+}
 
 /** What the RESULT may later say about this attempt. Never `retryCount`, never an internal outcome. */
 export type LastTrialAttempt = { kind: "NEW"; number: number } | { kind: "DUPLICATE"; number: number };

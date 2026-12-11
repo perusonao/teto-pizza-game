@@ -93,8 +93,8 @@ describe("topping over-cap (K = 3)", () => {
   it("shows the exact explanation and no topping chip; the panel shows for the explanation alone", () => {
     show({ rows: [], toppingOverCap: true });
     expect(panel()).not.toBeNull();
-    expect(RESEARCH_TOPPING_CAP_COPY).toBe("トッピングは一度に3種類まで調べられるよ");
-    expect(screen.getByText("トッピングは一度に3種類まで調べられるよ")).toBeInTheDocument();
+    expect(RESEARCH_TOPPING_CAP_COPY).toBe("まだ調べていないトッピングは、一度に3種類までなら ○× がわかるよ。");
+    expect(screen.getByText("まだ調べていないトッピングは、一度に3種類までなら ○× がわかるよ。")).toBeInTheDocument();
     expect(within(panel()!).queryAllByRole("listitem")).toHaveLength(0);
   });
   it("sauce / cheese rows stay visible next to the explanation", () => {

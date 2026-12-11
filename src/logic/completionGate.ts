@@ -16,7 +16,7 @@ import type { Recipe, RecipeRequirement } from "../data/recipes";
 import { getReferencePizza } from "../data/referencePizza";
 import type { PizzaState } from "../state/pizzaState";
 import { sauceOwnDeposits } from "../state/sauceLedger";
-import { COVERAGE_POOR_RATIO } from "./sauceEvaluation";
+import { SAUCE_TOO_LITTLE_TO_JUDGE_RATIO } from "./sauceEvaluation";
 import { effectivePanShape } from "./pan/effectivePan";
 import type { PanShape } from "./pan/panShape";
 import { sauceMetricsForPan, sauceTargetForPan } from "./pan/squareReference";
@@ -104,7 +104,7 @@ const PRIORITY_ORDER: readonly CompletionFailureReason[] = [
  * still read as a genuine (if bad) "poor" sauce stays a completable pizza for Scoring 2.0 to
  * grade, and only something meaningfully thinner than "poor" fails outright.
  */
-const SAUCE_MIN_RATIO = COVERAGE_POOR_RATIO / 2;
+const SAUCE_MIN_RATIO = SAUCE_TOO_LITTLE_TO_JUDGE_RATIO; // = COVERAGE_POOR_RATIO / 2, shared with the 均一さ/ふち "－" chips
 
 /**
  * Issue #482 (OD-CUT256-1 revised, OD-B1): how far outside a window counts as "acceptable but
@@ -202,6 +202,16 @@ function checkSauceQuantity(
   return isSauceBelowMinimum(own, reference.sauce, effectivePanShape(recipe, pizza))
     ? { reason: "INSUFFICIENT_SAUCE", ingredientId: sauceIngredientId }
     : null;
+}
+
+/**
+ * Play-test fix (2026-12-11): the SAUCE-step hint used to say "ソースが塗れたよ" as soon as the required sauce was merely
+ * present (one dab), while this gate then refused to bake for INSUFFICIENT_SAUCE. The hint asks this instead -- the very
+ * same `checkSauceQuantity` the gate runs (same floor, same empty-log exemption, same per-kind ledger, same pan) -- so the
+ * two can never disagree about whether the sauce is enough.
+ */
+export function isRequiredSauceTooThin(recipe: Recipe, pizza: PizzaState): boolean {
+  return checkSauceQuantity(recipe, pizza, safePizzaForCompletionCheck(pizza).sauceIds) !== null;
 }
 
 function checkBake(recipe: Recipe, pizza: PizzaState): CompletionFailureDetail | null {

@@ -186,7 +186,16 @@ interface ResultPanelProps {
    *  caller). Rendered as is, in the order given, and only on the Research ORIGINAL card; this component never judges
    *  membership or regenerates a known check-mark. `knownIngredientIds` (known before this attempt) only marks an
    *  already-used ingredient with a small ✓ in the used-ingredients list: ○ = learned now, ✓ = known before. Omitted / null / nothing to disclose renders nothing. */
-  researchRows?: { rows: readonly ResearchResultRow[]; toppingOverCap: boolean; knownIngredientIds?: readonly string[] } | null;
+  /** Issue #944 Phase 4 (L2): the fixed list of the ways of cooking the player can use (`howLayerMethodsLineJa`), shown
+   *  under L1 only when the rows say L2. Player state only; GameScreen passes it for a Free Cooking RESULT. */
+  howLayerMethodsJa?: string | null;
+  researchRows?: {
+    rows: readonly ResearchResultRow[];
+    toppingOverCap: boolean;
+    knownIngredientIds?: readonly string[];
+    /** Issue #944 Phase 3/4: show the L1 line (`state.lastResearchRows.howLayer`; 2 = L2). */
+    howLayer?: 1 | 2;
+  } | null;
   /** #346 S4: opens the 「📓 試作ノート」 sheet (GameScreen owns it) from the Research ORIGINAL result. */
   onOpenAttemptLog?: () => void;
   /** Ref for that button, so GameScreen can hand focus back when the sheet closes. */
@@ -300,6 +309,7 @@ export function ResultPanel({
   onShowHint,
   researchLabelJa = null,
   researchRows = null,
+  howLayerMethodsJa = null,
   onOpenAttemptLog,
   attemptLogEntryRef,
   postDiscovery = null,
@@ -326,14 +336,15 @@ export function ResultPanel({
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [originalHelpOpen]);
-  // #346 S4: with a valid Research Target no near/far line is ever shown (Research ORIGINAL contract).
+  // #346 S4: with a valid Research Target no near/far line is ever shown (Research ORIGINAL contract). Issue #944 Phase 3
+  // (Contract 2.2 §16) adds one exception, the fixed L1 line, rendered by the S2 shortcut row below -- never this `nearMiss`.
   const nearMiss = researchLabelJa !== null ? null : nearMissLine;
   // 229-C: a secondary row under the result itself -- the line (if any) and the hint CTA.
-  const hintRow = (line: ResultNearMissLine | null, withCta: boolean) =>
+  const hintRow = (line: Pick<ResultNearMissLine, "textJa"> | null, withCta: boolean, testId?: string) =>
     line || (withCta && onShowHint) ? (
       <div className="result-near-miss">
         {line && (
-          <p className="result-near-miss__text" aria-live="polite">
+          <p className={testId === "result-how-layer" ? "result-near-miss__text result-near-miss__text--how-layer" : "result-near-miss__text"} aria-live="polite" data-testid={testId}>
             {line.textJa}
           </p>
         )}
@@ -542,6 +553,12 @@ export function ResultPanel({
     // no near/far line, no count. Only the 研究中 context line and the research CTA row depend on the target.
     const research = freeCook && researchLabelJa !== null;
     const hasResearchRows = research && researchRows !== null && (researchRows.rows.length > 0 || researchRows.toppingOverCap);
+    // Issue #944 Phase 3 (Contract 2.2 §16 amends #346 S4 for this one line): with a target, L1 is the only line the
+    // shortcut row may carry. When it shows, the row is L1 + the hint CTA and only the execution advice (D) stays below
+    // it; the pan / sear notices step aside (one shortcut, design §3.5, F-6).
+    const howLayer = research && researchRows?.howLayer !== undefined;
+    // Phase 4 (L2, F-6): the second time on, one fixed line of the game's ways of cooking (player state only) joins L1.
+    const howLayerMethods = howLayer && researchRows?.howLayer === 2 ? howLayerMethodsJa : null;
 
     // Single IngredientGlyph render site shared by both S2 (freeCook) and the non-freeCook fallback.
     const usedIngredientsList =
@@ -650,12 +667,17 @@ export function ResultPanel({
           </section>
 
           {/* §3.2 #6: Shortcut / advice zone */}
-          {freeCook && hintRow(null, true)}
+          {freeCook && hintRow(howLayer ? { textJa: HOW_LAYER_LINE_JA } : null, true, howLayer ? "result-how-layer" : undefined)}
+          {howLayerMethods && (
+            <p className="original-pizza__advice original-pizza__how-methods" data-testid="result-how-layer-methods">
+              {howLayerMethods}
+            </p>
+          )}
           {/* Discovery 3.0 PR-1: a static, recipe-independent line about the player's own sauce. It never depends on
               `discovery` (the lead above and this card are byte-identical for every original outcome). */}
           {freeCook && executionAdviceJa && <p className="original-pizza__advice">{executionAdviceJa}</p>}
-          {freeCook && panShapeNoticeJa && <p className="original-pizza__advice original-pizza__pan-notice">{panShapeNoticeJa}</p>}
-          {freeCook && searNoticeJa && (
+          {freeCook && !howLayer && panShapeNoticeJa && <p className="original-pizza__advice original-pizza__pan-notice">{panShapeNoticeJa}</p>}
+          {freeCook && !howLayer && searNoticeJa && (
             <p className="original-pizza__advice original-pizza__sear-notice" data-testid="sear-trial-notice">
               {searNoticeJa}
             </p>
@@ -1939,8 +1961,14 @@ export function ResultPanel({
   );
 }
 
-/** Contract 2.1 §3: the one fixed explanation when 4+ unknown toppings were used (no individual topping row then). */
-export const RESEARCH_TOPPING_CAP_COPY = "トッピングは一度に3種類まで調べられるよ";
+/** Contract 2.1 §3: the one fixed explanation when 4+ unknown toppings were used (no individual topping row then). Issue #944
+ *  Phase 1b (F-5 = T-C, Owner 2026-12-10): worded as the next step (3 or fewer unknown toppings get ○×). The meaning of OD-RB-5
+ *  is unchanged and there is still no selection UI. */
+export const RESEARCH_TOPPING_CAP_COPY = "まだ調べていないトッピングは、一度に3種類までなら ○× がわかるよ。";
+
+/** Issue #944 Phase 3 (Contract 2.2 §16, Owner F-6 2026-12-10): the L1 line. One fixed string for every target and every
+ *  axis: it never names an axis, an ingredient, a count or a recipe (N-INV-6). */
+export const HOW_LAYER_LINE_JA = '\u{1F90F} 材料はそろっているみたい。違いは"作り方"のほうにありそう。';
 
 const RESEARCH_ROW_CATEGORIES: readonly { category: ResearchResultCategory; labelJa: string }[] = [
   { category: "sauce", labelJa: "ソース" },

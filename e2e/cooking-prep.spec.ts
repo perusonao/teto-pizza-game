@@ -3,11 +3,15 @@ import { completeDoughStep, tapDoughPercent } from "./gestures";
 import { base, HAND_ON_OWNED, SAVE_KEY } from "./support/familyTray";
 import { pickResearchTargetIfPrompted, startTargetlessFreeCook } from "./support/startFreeCook";
 import { reloadPage } from "./support/diag";
+import { clearanceToCircle } from "../src/logic/sear/searPillPlacement";
+import { PREP_BAND_CLEARANCE, clearanceToBox, prepPillNeedsCorner } from "../src/logic/prep/prepPillPlacement";
 
 /**
  * Cooking Prep Phase 1 PR-B + Phase 1B #696 (下ごしらえ「炒める」, now a timing game): the optional beef prep in the TOPPING step, on both authority viewports (390x844, 360x800).
  * Production is OFF; the Preview / DEV opt-in `?cookPrep=on` stands in for it, so this runs against the gate as shipped. Pill geometry is the Owner's S0b
- * decision: 44px high, centred, pill bottom = stage bottom - 18px, >= 16px above the family-chip row, never touching the dough.
+ * decision: 44px high, centred, pill bottom = stage bottom - 18px, >= 16px above the family-chip row, never touching the dough. When that band would touch
+ * the dough (a short stage: 360x800 in the shop model, where the menu-development card sits above the stage), the pill takes the stage's bottom-right
+ * corner instead (decided 2026-12-11, src/logic/prep/prepPillPlacement.ts), clear of the dough's own shape (the square pan takes its own 44x44 corner, 4px right / 6px up).
  * HV_SHOT_DIR (optional) writes the screenshots.
  */
 const SHOT_DIR = process.env.HV_SHOT_DIR;
@@ -67,6 +71,53 @@ const beefFill = (page: Page) =>
   });
 const beefPieces = (page: Page) => page.locator(".pizza-dough .pizza-topping--beef").count();
 const readSave = (page: Page) => page.evaluate((k) => JSON.parse(localStorage.getItem(k) ?? "null"), SAVE_KEY);
+
+/**
+ * Where the pill must be, from the live rects (the same rule as the game: src/logic/prep/prepPillPlacement.ts), and that it is exactly there.
+ * Band: 44px, >= 120 wide, centred, 18px above the stage bottom, >= 16px above the family chips, below the dough's box.
+ * Corner: >= 44 x 56, 8px in from the stage's right and bottom edges, clear of the dough's own shape (a circle; the box for the square pan).
+ */
+async function expectPrepPillPlacement(page: Page, shape: "round" | "oval" | "square") {
+  const p = (await rect(page, '[data-testid="cooking-prep-pill"]'))!;
+  const stage = (await rect(page, ".pizza-stage"))!;
+  const dough = (await rect(page, ".pizza-dough"))!;
+  const famTop = await page.evaluate(() => Math.min(...[...document.querySelectorAll(".prepare-dock .tray-family-chip")].map((e) => e.getBoundingClientRect().top)));
+  const vp = page.viewportSize()!;
+  const placement = await pill(page).getAttribute("data-placement");
+  const sBox = { left: stage.l, top: stage.t, right: stage.r, bottom: stage.b };
+  const dBox = { left: dough.l, top: dough.t, right: dough.r, bottom: dough.b };
+  const pBox = { left: p.l, top: p.t, right: p.r, bottom: p.b };
+  const corner = prepPillNeedsCorner(sBox, dBox);
+  const cornerName = shape === "square" ? "corner-square" : "corner";
+  expect(placement ?? "band", `placement (band gap ${(stage.b - 18 - 44 - dough.b).toFixed(1)}px)`).toBe(corner ? cornerName : "band");
+  if (corner && shape === "square") {
+    // the square pan's own corner: 44x44, 4px from the right, 6px up, clear of the pan's box and above the chips
+    expect(p.h, "square corner pill height").toBeGreaterThanOrEqual(44);
+    expect(p.w, "square corner pill width").toBeGreaterThanOrEqual(44);
+    expect(Math.abs(stage.r - 4 - p.r), "4px in from the stage's right edge").toBeLessThanOrEqual(0.5);
+    expect(Math.abs(stage.b - 6 - p.b), "6px up from the stage's bottom edge").toBeLessThanOrEqual(0.5);
+    expect(clearanceToBox(pBox, dBox), "clear of the square pan").toBeGreaterThan(0);
+    expect(famTop, "above the family chips").toBeGreaterThan(p.b);
+  } else if (corner) {
+    const gap = clearanceToCircle(pBox, { cx: (dough.l + dough.r) / 2, cy: (dough.t + dough.b) / 2, r: Math.min(dough.w, dough.h) / 2 });
+    expect(p.h, "corner pill height").toBeGreaterThanOrEqual(44);
+    expect(p.w, "corner pill width").toBeGreaterThanOrEqual(56);
+    expect(Math.abs(stage.r - 8 - p.r), "8px in from the stage's right edge").toBeLessThanOrEqual(0.5);
+    expect(Math.abs(stage.b - 8 - p.b), "8px in from the stage's bottom edge").toBeLessThanOrEqual(0.5);
+    expect(gap, "clear of the dough").toBeGreaterThan(0);
+    expect(famTop, "above the family chips").toBeGreaterThan(p.b);
+  } else {
+    expect(p.h, "pill height").toBeGreaterThanOrEqual(44);
+    expect(p.h, "pill height").toBeLessThanOrEqual(44.5);
+    expect(p.w, "pill width").toBeGreaterThanOrEqual(120);
+    expect(Math.abs((p.l + p.r) / 2 - (stage.l + stage.r) / 2), "centred").toBeLessThanOrEqual(1);
+    expect(Math.abs(stage.b - p.b - 18), "pill bottom = stage bottom - 18").toBeLessThanOrEqual(0.5);
+    expect(famTop - p.b, "gap to the family chips").toBeGreaterThanOrEqual(15.9);
+    expect(p.t - dough.b, "never overlaps the dough box").toBeGreaterThanOrEqual(PREP_BAND_CLEARANCE);
+  }
+  expect(p.l).toBeGreaterThanOrEqual(Math.max(0, stage.l));
+  expect(p.r).toBeLessThanOrEqual(Math.min(vp.width, stage.r));
+}
 
 async function noOverflow(page: Page) {
   const m = await page.evaluate(() => ({ sw: document.documentElement.scrollWidth, iw: innerWidth, sh: document.documentElement.scrollHeight, ih: innerHeight }));
@@ -146,20 +197,7 @@ test.describe("Cooking Prep: opt-in", () => {
     await select(page, "牛肉");
     await expect(pill(page)).toBeVisible();
     await expect(pill(page)).toHaveText("🍳 炒める");
-    const p = (await rect(page, '[data-testid="cooking-prep-pill"]'))!;
-    const stage = (await rect(page, ".pizza-stage"))!;
-    const dough = (await rect(page, ".pizza-dough"))!;
-    const famTop = await page.evaluate(() => Math.min(...[...document.querySelectorAll(".prepare-dock .tray-family-chip")].map((e) => e.getBoundingClientRect().top)));
-    const vp = page.viewportSize()!;
-    expect(p.h, "pill height").toBeGreaterThanOrEqual(44);
-    expect(p.h, "pill height").toBeLessThanOrEqual(44.5);
-    expect(p.w, "pill width").toBeGreaterThanOrEqual(120);
-    expect(Math.abs((p.l + p.r) / 2 - (stage.l + stage.r) / 2), "centred").toBeLessThanOrEqual(1);
-    expect(Math.abs(stage.b - p.b - 18), "pill bottom = stage bottom - 18").toBeLessThanOrEqual(0.5);
-    expect(famTop - p.b, "gap to the family chips").toBeGreaterThanOrEqual(15.9);
-    expect(p.t, "never overlaps the dough box").toBeGreaterThanOrEqual(dough.b);
-    expect(p.l).toBeGreaterThanOrEqual(0);
-    expect(p.r).toBeLessThanOrEqual(vp.width);
+    await expectPrepPillPlacement(page, "round");
     // the whole layout is exactly what it was without the pill
     expect(await rect(page, ".pizza-stage")).toEqual(before.stage);
     expect(await rect(page, ".prepare-dock")).toEqual(before.dock);
@@ -174,14 +212,8 @@ test.describe("Cooking Prep: opt-in", () => {
     await toTopping(page, "?cookPrep=on&doughSwitch=open", "oval");
     await select(page, "牛肉");
     await expect(pill(page)).toBeVisible();
-    const p = (await rect(page, '[data-testid="cooking-prep-pill"]'))!;
-    const stage = (await rect(page, ".pizza-stage"))!;
-    const dough = (await rect(page, ".pizza-dough"))!;
-    const famTop = await page.evaluate(() => Math.min(...[...document.querySelectorAll(".prepare-dock .tray-family-chip")].map((e) => e.getBoundingClientRect().top)));
     await expect(page.locator(".pizza-dough")).toHaveClass(/pizza-dough--oval/);
-    expect(Math.abs(stage.b - p.b - 18)).toBeLessThanOrEqual(0.5);
-    expect(famTop - p.b).toBeGreaterThanOrEqual(15.9);
-    expect(p.t).toBeGreaterThanOrEqual(dough.b);
+    await expectPrepPillPlacement(page, "oval");
     await shot(page, "2-pill-oval");
   });
 
@@ -191,13 +223,7 @@ test.describe("Cooking Prep: opt-in", () => {
     await select(page, "牛肉");
     await expect(pill(page)).toBeVisible();
     await expect(page.locator(".pizza-dough")).toHaveClass(/pizza-dough--square-pan/);
-    const p = (await rect(page, '[data-testid="cooking-prep-pill"]'))!;
-    const stage = (await rect(page, ".pizza-stage"))!;
-    const dough = (await rect(page, ".pizza-dough"))!;
-    const famTop = await page.evaluate(() => Math.min(...[...document.querySelectorAll(".prepare-dock .tray-family-chip")].map((e) => e.getBoundingClientRect().top)));
-    expect(Math.abs(stage.b - p.b - 18)).toBeLessThanOrEqual(0.5);
-    expect(famTop - p.b).toBeGreaterThanOrEqual(15.9);
-    expect(p.t).toBeGreaterThanOrEqual(dough.b);
+    await expectPrepPillPlacement(page, "square");
     await shot(page, "2b-pill-square");
   });
 

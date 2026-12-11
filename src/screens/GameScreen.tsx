@@ -1,4 +1,5 @@
 import { stageShopOf } from "../state/shopStage";
+import { canSearIngredient } from "../data/searIngredients";
 import { rankUpStatusOf } from "../state/rankUpState";
 import { resultRankUpLine } from "../state/rankUpView";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type MutableRefObject, type ReactNode } from "react";
@@ -9,7 +10,7 @@ import { useFreshPress } from "../components/useFreshPress";
 import { researchPointBalanceOf } from "../logic/progression/shopProgress";
 import type { ShopHintItemKind } from "../logic/progression/shopHints";
 import { shopHintBoardFor } from "../state/shopHintState";
-import { menuDevTargetView } from "../state/menuDevTargetView";
+import { knownLateIngredientIdsOf, menuDevTargetView } from "../state/menuDevTargetView";
 import { MenuDevTargetCard, ResearchTargetPicker } from "../components/MenuDevTargetCard";
 import type { FamilyFilter } from "../data/ingredientShelf";
 import { DialogueBox } from "../components/DialogueBox";
@@ -52,6 +53,7 @@ import { stageMenuHeading } from "../logic/progression/shopStageView";
 import { ReferencePreview } from "../components/ReferencePreview";
 import { PlayerReferencePreview } from "../components/PlayerReferencePreview";
 import { ReferenceThumbnail } from "../components/ReferenceThumbnail";
+import { isFirstOrderBakeAssist } from "../logic/bakeAssist";
 import { SauceMetricsPanel } from "../components/SauceMetricsPanel";
 import { ScoringV2DebugPanel } from "../components/ScoringV2DebugPanel";
 import { CutDebugPanel } from "../components/CutDebugPanel";
@@ -98,7 +100,8 @@ import { createLumpySquareDough } from "../logic/pan/squareDoughFixtures";
 import { wantsLumpySquareStart } from "../preview/panShapePreview";
 import { doughOutlineOf } from "../logic/dough/doughOutline";
 import { effectivePanShape } from "../logic/pan/effectivePan";
-import { panSwitchOffered, type PanChoice } from "../state/panSelection";
+import { isTrayAffordanceOpenNow, panSwitchOffered, type PanChoice } from "../state/panSelection";
+import { howLayerMethodsLineJa } from "../state/howLayerMethods";
 import { isDinnerRound } from "../state/roundKind";
 import { PanSwitch } from "../components/PanSwitch";
 import { DoughKindSwitch, DOUGH_CHIP_OTHER_JA } from "../components/DoughKindSwitch";
@@ -676,6 +679,9 @@ export function GameScreen({
   const roomyStage = state.phase === "BAKE" || (postBakeStepRendered && (!isFinishStep || menuDevTarget !== null));
   const finishTray = isFinishStep ? finishTrayIngredients(state.recipe, state.ownedIngredientIds) : [];
   const finishTrayCount = finishTray.length;
+  // Issue #944 Phase 5 (F-8): the research target's post-bake ingredients the player already uncovered (bought hints), marked in the
+  // FINISH tray -- the same disclosed `slot.late` the target card shows. Free Cooking with a target only.
+  const finishKnownLateIds = isFinishStep && state.freeCook ? knownLateIngredientIdsOf(shopHintBoardFor(state, state.researchTargetId)) : [];
   // Mayo squeeze (#708): the Stock Gate for the selected ingredient, so a squeeze press with no stock left is an ordinary tap (the refusal mark shows at
   // once; no line is drawn and then lost). Pre-bake only: FINISH keeps its own selection rule below and never squeezes.
   const roundStarterStock = activeStarterStockForRound(state.roundKind, state.shopGrowth, state.shopScaleEnabled);
@@ -1206,6 +1212,7 @@ export function GameScreen({
               starterStock={roundStarterStock}
               pizza={state.pizza}
               finish
+              knownLateIngredientIds={finishKnownLateIds}
               resetToken={pizzaResetToken}
               makingStepToken={state.makingStepToken}
               reservePagerRow={false}
@@ -1474,6 +1481,8 @@ export function GameScreen({
           // #481 / #520 (Owner): the JUST band is drawn in every round kind, FREE Cooking included (its window is the generic one).
           showJustBand
           paused={cookingInputPaused || Boolean(state.dinner?.abandonRequested)}
+          // Owner (2026-12-11): assist only a save's first pizza; never slow the bake for everyone.
+          firstOrderAssist={isFirstOrderBakeAssist(state)}
           onConfirm={onConfirmBake}
           onTick={onBakeTick}
         />
@@ -1578,6 +1587,15 @@ export function GameScreen({
           nearMiss={resultNearMiss(state)}
           researchLabelJa={researchResult?.label ?? null}
           researchRows={RESEARCH_IDENTIFY_ENABLED ? state.lastResearchRows : null}
+          howLayerMethodsJa={
+            state.freeCook && state.lastResearchRows?.howLayer === 2
+              ? howLayerMethodsLineJa({
+                  trayOpen: isTrayAffordanceOpenNow(state.dex, stageShopOf(state)),
+                  finishOpen: postBakeSteps(state.cookingProfile).includes("FINISH"),
+                  searOpen: state.ownedIngredientIds.some(canSearIngredient),
+                })
+              : null
+          }
           onOpenAttemptLog={() => setResultNotebookOpen(true)}
           attemptLogEntryRef={resultNotebookEntryRef}
           postDiscovery={

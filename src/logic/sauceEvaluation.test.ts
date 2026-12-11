@@ -82,4 +82,13 @@ describe("Sauce Human Feel Gate (Fix 2 brief section 6)", () => {
     expect(evaluateSauceForPlayer(metrics, REFERENCE!).coverageTier).toBe("poor");
     expect(deriveSauceLiveMessage(metrics, REFERENCE!)).not.toBe(SAUCE_LIVE_MESSAGE.good);
   });
+
+  it("play-test fix: an empty pizza or a single dab never shows 均一さ◎ / ふち◎ -- those chips wait for enough sauce", () => {
+    for (const deposits of [[], [{ x: 50, y: 50, amount: 0.02 }]]) {
+      const evaluation = evaluateSauceForPlayer(computeSauceMetrics(deposits), REFERENCE!);
+      expect(evaluation.evennessTier).toBe("none");
+      expect(evaluation.edgeTier).toBe("none");
+      expect(evaluation.coverageTier).toBe("poor");
+    }
+  });
 });

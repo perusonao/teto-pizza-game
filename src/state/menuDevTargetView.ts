@@ -268,3 +268,13 @@ export function menuDevTargetView(state: GameState): MenuDevTargetView | null {
     canChangeTarget: false,
   };
 }
+
+/**
+ * Issue #944 Phase 5 (Owner F-8, 2026-12-10, low priority): the ingredients the player has ALREADY uncovered as "placed after the
+ * bake" for this target -- a revealed slot and the bought METHOD hint, exactly the board's `slot.late` that the target card shows
+ * as 「（後乗せ）」. Read-only projection of disclosed hints: nothing new is revealed, an unrevealed slot never appears.
+ */
+export function knownLateIngredientIdsOf(board: ShopHintBoardView | null): string[] {
+  if (!board) return [];
+  return board.slots.filter((slot) => slot.ingredientId !== null && slot.late).map((slot) => slot.ingredientId as string);
+}
