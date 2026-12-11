@@ -9,7 +9,7 @@
 import { INGREDIENTS, getIngredient } from "../data/ingredients";
 import { findOrderForRecipe } from "../data/orders";
 import { RECIPES, getRecipe, type RecipeId } from "../data/recipes";
-import { materialShopState } from "../logic/materialShop";
+import { marketOfferView, type MarketContext } from "../logic/marketCart";
 import { activeProgressionModel, type MenuInputs } from "../logic/progression/progressionModel";
 import { shopScaleForRank, type ShopScale } from "../logic/progression/shopScale";
 import { getDexEntry, type DexState } from "./dex";
@@ -45,11 +45,13 @@ function menuCandidates(inputs: ShopSlotInputs): string[] {
 }
 
 function supplyCandidates(inputs: ShopSlotInputs): string[] {
-  return INGREDIENTS.filter((ingredient) => {
-    if (isStarterIngredient(ingredient)) return false;
-    const state = materialShopState(ingredient, inputs.ownedIngredientIds, inputs.unlockedForShopIngredientIds);
-    return state === "NEW" || state === "OWNED";
-  }).map((i) => i.id);
+  // 「市場に並ぶ」の判定は市場と同じもの（`starterForSale: false` でスターターは外れる、M-8）。
+  const ctx: MarketContext = {
+    ownedIngredientIds: inputs.ownedIngredientIds,
+    unlockedForShopIngredientIds: inputs.unlockedForShopIngredientIds,
+    starterForSale: false,
+  };
+  return INGREDIENTS.filter((ingredient) => marketOfferView(ingredient, ctx) !== null).map((i) => i.id);
 }
 
 /** 枠を当てはめないとき（フラグ OFF・`shopGrowth` なし）は `null`。 */

@@ -2258,28 +2258,30 @@ function baseGameReducer(state: GameState, action: GameAction, registrationModel
         orderBonusPitz +
         (regularCredit?.pitzTotal ?? 0);
       // 注文ボード: the served order's slot alone is refilled (the board reads this transition's stock, Pitz and menu).
-      const boardCtx =
+      const boardInputs =
         servedBoardOrderId && state.orderBoard
-          ? orderBoardContextOf(
-              {
-                dex,
-                shop,
-                ...(state.shopGrowth ? { shopGrowth: state.shopGrowth } : {}),
-                ownedIngredientIds: state.ownedIngredientIds,
-                unlockedForShopIngredientIds: entitlement.unlockedForShopIngredientIds,
-                inventory: state.inventory,
-                pitzBalance,
-                shopGrowth: state.shopGrowth,
-                shopScaleEnabled: state.shopScaleEnabled,
-                shopSetup: state.shopSetup,
-              },
-              state.recipe.id,
-            )
+          ? {
+              dex,
+              shop,
+              ownedIngredientIds: state.ownedIngredientIds,
+              unlockedForShopIngredientIds: entitlement.unlockedForShopIngredientIds,
+              inventory: state.inventory,
+              pitzBalance,
+              shopGrowth: state.shopGrowth,
+              shopScaleEnabled: state.shopScaleEnabled,
+              shopSetup: state.shopSetup,
+            }
           : null;
+      // 店の規模 P3（Q-9c）: この遷移でメニューが枠を超えた（選び直し待ち）なら、補充もほかの注文の書き換えもしない。
+      // 提供した注文だけを外し、残りは選んだあとの `OPEN_ORDER_BOARD` が埋める。
+      const menuPending = boardInputs !== null && shopSlotView("menu", boardInputs)?.needsSelection === true;
+      const boardCtx = boardInputs && !menuPending ? orderBoardContextOf(boardInputs, state.recipe.id) : null;
       const refilledBoard =
         boardCtx && servedBoardOrderId && state.orderBoard
           ? replaceServedOrder(state.orderBoard, servedBoardOrderId, boardCtx)
-          : state.orderBoard;
+          : menuPending && state.orderBoard
+            ? { ...state.orderBoard, orders: state.orderBoard.orders.filter((o) => o.id !== servedBoardOrderId) }
+            : state.orderBoard;
       // 常連 1.0 PR-2 (§6.4 / §7.1): one request draw per refill, on the slot just refilled (H-2); then any request whose card is
       // gone is ended (H-4).
       const refill =
@@ -2374,6 +2376,8 @@ function baseGameReducer(state: GameState, action: GameAction, registrationModel
       // 常連 1.0 PR-2 (design §3.4 案 B / §4.5 / §6.5): only while the regulars are on, never for the order being cooked.
       if (!state.regulars || !state.orderBoard || isDinnerRound(state)) return state;
       if (state.activeBoardOrder?.orderId === action.orderId) return state;
+      // 店の規模 P3（Q-9c）: メニューの選び直し待ちの間は、注文を入れ替えない。
+      if (shopSlotView("menu", state)?.needsSelection) return state;
       const entry = state.orderBoard.orders.find((o) => o.id === action.orderId);
       if (!entry) return state;
       const declined = applyDecline(state.regulars, entry.id);
