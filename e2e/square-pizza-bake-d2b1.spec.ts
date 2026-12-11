@@ -112,7 +112,8 @@ async function squareRoundToBake(page: Page) {
 }
 
 test.describe("D2-b1 square pan: bake overlays", () => {
-  test("char overlay and char spots take the pan's box and corner: they reach the four corners and stop at the pan's edge (screen pixels)", async ({ page }) => {
+  for (let rep = 0; rep < 8; rep += 1)
+  test(`DIAG${rep} char overlay and char spots take the pan's box and corner: they reach the four corners and stop at the pan's edge (screen pixels)`, async ({ page }) => {
     test.setTimeout(90_000);
     await squareRoundToBake(page);
     await page.clock.runFor(3300); // the one-way needle holds at 100: charred
@@ -139,6 +140,7 @@ test.describe("D2-b1 square pan: bake overlays", () => {
 
     // The message carries every corner's numbers (and the two RGB reads), so a failure on one engine shows the whole picture; the bound is unchanged.
     const bakedBy = corners.map((_, i) => distance(withOverlays[i], without[i]));
+    console.log(`DIAG ${test.info().project.name} ${rep} PIX ${JSON.stringify({ bakedBy, withOverlays, without })}`);
     corners.forEach((c, i) =>
       expect(bakedBy[i], `corner ${c} is baked (all four corners: ${JSON.stringify(bakedBy)}; with ${JSON.stringify(withOverlays[i])}, without ${JSON.stringify(without[i])})`).toBeGreaterThan(30),
     );
