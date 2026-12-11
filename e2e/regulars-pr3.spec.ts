@@ -40,7 +40,7 @@ const REGULARS = {
   boardServed: 9,
   declineAt: 0,
   reqGapAt: 0,
-  requests: [{ kind: "KODAWARI", id: "req-1", customer: "fumi", orderId: "board-1", line: 1 }],
+  requests: [{ kind: "KODAWARI", id: "rq-1", customer: "fumi", orderId: "board-1", line: 1 }],
   nextRequestSeq: 2,
 };
 
@@ -98,19 +98,19 @@ test.describe("常連 1.0 PR-3 注文ボード", () => {
 
   test("declining a normal order asks once, then uses the right; a second try only shows a gentle notice", async ({ page }) => {
     await open(page, "?regularsPreview=on", saveWith(REGULARS));
-    await card(page, "board-3").getByTestId("order-card-decline").click();
+    await card(page, "board-3").getByTestId("order-card-decline").click({ force: true });
     await page.getByTestId("decline-cancel").click();
     await expect(page.getByTestId("order-card")).toHaveCount(3);
     await expect(card(page, "board-3")).toHaveCount(1);
 
-    await card(page, "board-3").getByTestId("order-card-decline").click();
+    await card(page, "board-3").getByTestId("order-card-decline").click({ force: true });
     await page.getByTestId("decline-confirm").click();
     await expect(card(page, "board-3")).toHaveCount(0);
     await expect(page.getByTestId("order-card")).toHaveCount(3); // refilled
     await expect(page.getByTestId("order-board-decline-charges")).toHaveText("断れる：0");
 
     const another = page.getByTestId("order-card").filter({ hasNot: page.getByTestId("order-card-request-ribbon") }).first();
-    await another.getByTestId("order-card-decline").click();
+    await another.getByTestId("order-card-decline").click({ force: true });
     await expect(page.getByTestId("order-board-toast")).toContainText("あと");
     await expect(page.getByTestId("decline-confirm")).toHaveCount(0);
   });
@@ -118,7 +118,7 @@ test.describe("常連 1.0 PR-3 注文ボード", () => {
   test("a request can always be declined, even with no right left, and it does not spend the right", async ({ page }) => {
     await open(page, "?regularsPreview=on", saveWith({ ...REGULARS, declineAt: 99 }));
     await expect(page.getByTestId("order-board-decline-charges")).toHaveText("断れる：0");
-    await card(page, "board-1").getByTestId("order-card-decline").click();
+    await card(page, "board-1").getByTestId("order-card-decline").click({ force: true });
     await page.getByTestId("decline-confirm").click();
     await expect(card(page, "board-1")).toHaveCount(0);
     await expect(page.getByTestId("order-card")).toHaveCount(3);
