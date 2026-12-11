@@ -6,7 +6,9 @@ import { usesBoiledEggSlices } from "./eggPlacedData";
 import { BaconStrips } from "./BaconStrips";
 import { BasilLeafPair } from "./BasilLeafPair";
 import { CherryTomatoHalves } from "./CherryTomatoHalves";
+import { ArtichokeQuarters } from "./ArtichokeQuarters";
 import { CornKernels } from "./CornKernels";
+import { CreamCheeseDollops } from "./CreamCheeseDollops";
 import { EggplantGlyph } from "../eggplantGlyph/EggplantGlyph";
 import { EggSunnySideUp } from "./EggSunnySideUp";
 import { FontinaMelts } from "./FontinaMelts";
@@ -21,6 +23,7 @@ import { ParmigianoSprinkle } from "./ParmigianoSprinkle";
 import { PepperoniSlices } from "./PepperoniSlices";
 import { RosemaryScatter } from "./RosemaryScatter";
 import { SausagePlaced } from "./SausagePlaced";
+import { SpinachPlaced } from "./SpinachLeaves";
 import { TunaFlakes } from "./TunaFlakes";
 import { SPRINKLE_BOX_PX } from "./sprinkleLayout";
 
@@ -45,6 +48,7 @@ import { SPRINKLE_BOX_PX } from "./sprinkleLayout";
  * Pizza Bianca (Cycle 22) adds rosemary: flat-lying leafy sprig tips + 11 scattered pine-like needles (34% dough ratio, 180° deterministic rotation dispersion, 4-stage bakeHeat olive-oil sheen & crisped tips while preserving green herb identity, replacing the upright V-shaped selection icon + floating floor shadow on the pizza surface).
  * Quattro Formaggi (Cycle 23) adds gorgonzola (3 crumbled blue-veined chunks melting into a diffused slate-teal marbled cream pool, 22% raw -> ~25.5% baked) and fontina (2 supple golden-butter cut slices with pin-eyes melting into a scalloped butter-gold pool with toasted caramel blisters, 24% raw -> ~27.8% baked), both with 180° rotation dispersion and 4-stage bakeHeat progression.
  * Pesto Caprese (Cycle 24) adds fresh-tomato: two generous overlapping thick-cut vine/heirloom tomato slices (a broad organic 4-chamber round slice overlapping a plump 3-chamber half-moon slice, 29% dough ratio, 180° deterministic rotation dispersion, 4-stage bakeHeat juicy glaze, skin wrinkles, and delicate caramelized rim accents), replacing the small fixed-pixel yellow-chambered selection icon on the pizza surface.
+ * Spinach Artichoke (Cycle 25) adds cream-cheese (three soft ivory dollops with swirled peaks instead of the foil-wrapped block, 24% dough ratio), spinach (a clump of six wilted deep-green leaves instead of the bright stemmed bunch, 27%) and artichoke (two quartered hearts on their cut side instead of the upright bud, 25%), all with 180° rotation dispersion and 4-stage bakeHeat progression.
  */
 const PLACED_VISUALS: ReadonlyMap<string, ComponentType> = new Map<string, ComponentType>([
   ["parmigiano", ParmigianoSprinkle],
@@ -68,6 +72,9 @@ const PLACED_VISUALS: ReadonlyMap<string, ComponentType> = new Map<string, Compo
   ["gorgonzola", GorgonzolaChunks],
   ["fontina", FontinaMelts],
   ["fresh-tomato", FreshTomatoSlices],
+  ["cream-cheese", CreamCheeseDollops],
+  ["spinach", SpinachPlaced],
+  ["artichoke", ArtichokeQuarters],
 ]);
 
 /** The placed drawing for an ingredient id as an element, or `null` when none is registered (the caller then draws its usual representation). */
@@ -88,6 +95,9 @@ export function renderPlacedVisual(ingredientId: string, bakeHeat?: number, reci
   if (ingredientId === "gorgonzola") return createElement<{ bakeHeat?: number }>(GorgonzolaChunks, { bakeHeat });
   if (ingredientId === "fontina") return createElement<{ bakeHeat?: number }>(FontinaMelts, { bakeHeat });
   if (ingredientId === "fresh-tomato") return createElement<{ bakeHeat?: number }>(FreshTomatoSlices, { bakeHeat });
+  if (ingredientId === "cream-cheese") return createElement<{ bakeHeat?: number }>(CreamCheeseDollops, { bakeHeat });
+  if (ingredientId === "spinach") return createElement<{ bakeHeat?: number }>(SpinachPlaced, { bakeHeat });
+  if (ingredientId === "artichoke") return createElement<{ bakeHeat?: number }>(ArtichokeQuarters, { bakeHeat });
   const Visual = PLACED_VISUALS.get(ingredientId);
   return Visual ? createElement(Visual) : null;
 }
