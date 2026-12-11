@@ -2,6 +2,7 @@ import { expect, test, type Page } from "@playwright/test";
 import { BAKE_SPEED_PCT_PER_S } from "../src/logic/bakeProgress";
 import { SEAR_FULL_MS, SEAR_LOOK_COPY, searAmountAt, searLookOf } from "../src/logic/sear/searHold";
 import { SEAR_DONE_MS, SEAR_GUARD_MS } from "../src/logic/sear/searOffer";
+import { SEAR_BAND_CLEARANCE, clearanceToCircle, searPillNeedsCorner } from "../src/logic/sear/searPillPlacement";
 import { tapDoughPercent } from "./gestures";
 import { SAVE_KEY } from "./support/familyTray";
 
@@ -101,16 +102,36 @@ test.describe("Cooking Sear HV entry (?cookSearHv=1)", () => {
     await expect(page.locator("html")).toHaveAttribute("data-cook-sear-hv", "cook-sear-hv-v1");
     // (the pill is offered only while the sausage is the selected ingredient, so its presence is the selection check; the chip may sit on tray page 2)
     await expect(page.getByRole("button", { name: /焼く/ })).toBeEnabled(); // the sauce and the cheese are really on the pizza
-    // inside the stage band, clear of the dough
+    // Where the pill sits is decided from the live rects (../src/logic/sear/searPillPlacement.ts): the centred band under the dough when the stage has room for it,
+    // the stage's bottom-right corner when the band would touch the round dough. The shop model's Menu Development target card above the stage leaves 360x800
+    // WebKit without that room (the band would sit ~8px on the dough), so the corner is the right answer there; the same rule as cooking-sear.spec.ts.
     const g = await page.evaluate(() => {
       const r = (s: string) => document.querySelector(s)!.getBoundingClientRect();
       const s = r(".pizza-stage"), p = r(".cooking-sear-pill"), d = r(".pizza-dough");
-      return { stageB: s.bottom, pillB: p.bottom, pillT: p.top, pillH: p.height, doughB: d.bottom, iw: innerWidth, pl: p.left, pr: p.right };
+      const box = (b: DOMRect) => ({ left: b.left, top: b.top, right: b.right, bottom: b.bottom });
+      return { stage: box(s), dough: box(d), stageB: s.bottom, stageL: s.left, stageR: s.right, pillB: p.bottom, pillT: p.top, pillH: p.height, pillW: p.width, iw: innerWidth, pl: p.left, pr: p.right };
     });
-    expect(g.pillH).toBeGreaterThanOrEqual(44);
-    expect(Math.abs(g.stageB - 18 - g.pillB)).toBeLessThanOrEqual(1);
-    expect(g.pl).toBeGreaterThanOrEqual(0);
-    expect(g.pr).toBeLessThanOrEqual(g.iw);
+    const placement = await pill(page).getAttribute("data-placement");
+    expect(placement === "corner", "the placement the live stage and dough call for").toBe(searPillNeedsCorner(g.stage, g.dough));
+    const doughW = g.dough.right - g.dough.left;
+    const doughH = g.dough.bottom - g.dough.top;
+    const clearance = clearanceToCircle(
+      { left: g.pl, top: g.pillT, right: g.pr, bottom: g.pillB },
+      { cx: (g.dough.left + g.dough.right) / 2, cy: (g.dough.top + g.dough.bottom) / 2, r: Math.min(doughW, doughH) / 2 },
+    );
+    if (placement === "corner") {
+      expect(g.pillH).toBeGreaterThanOrEqual(52);
+      expect(g.pillW).toBeGreaterThanOrEqual(52);
+      expect(Math.abs(g.stageB - 8 - g.pillB)).toBeLessThanOrEqual(1);
+      expect(Math.abs(g.stageR - 8 - g.pr)).toBeLessThanOrEqual(1);
+      expect(clearance, "the corner pill is clear of the round dough").toBeGreaterThan(0);
+    } else {
+      expect(g.pillH).toBeGreaterThanOrEqual(44);
+      expect(Math.abs(g.stageB - 18 - g.pillB)).toBeLessThanOrEqual(1);
+      expect(clearance, "the band pill is clear of the round dough").toBeGreaterThanOrEqual(SEAR_BAND_CLEARANCE);
+    }
+    expect(g.pl).toBeGreaterThanOrEqual(Math.max(0, g.stageL));
+    expect(g.pr).toBeLessThanOrEqual(Math.min(g.iw, g.stageR));
     await shot(page, "hv-00-entry");
     // another page of the same origin still sees the device's own save, byte for byte
     const other = await context.newPage();
