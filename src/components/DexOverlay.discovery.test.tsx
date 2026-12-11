@@ -134,7 +134,11 @@ describe("W1-f Dex (shop stages)", () => {
             return scrubbed.includes(r.nameJa) || everything.includes(r.description);
           });
           expect(leaked, `${bought ? "B" : "A"} Dex ${n}`).toEqual([]);
-          expect(document.querySelectorAll(".dex-card--locked .dex-card__ingredient, .dex-card--locked svg")).toHaveLength(0);
+          // Owner decision on PR #1141 (2026-12-11): a locked card may show the generic, decorative UI icons (UiIcon: lock /
+          // bulb / cart ..., aria-hidden, the same on every locked card). It still shows no ingredient and no other SVG.
+          expect(document.querySelectorAll(".dex-card--locked .dex-card__ingredient")).toHaveLength(0);
+          const lockedSvgs = Array.from(document.querySelectorAll(".dex-card--locked svg"));
+          expect(lockedSvgs.filter((svg) => !svg.parentElement?.matches(".ui-icon[aria-hidden='true']"))).toHaveLength(0);
         });
         // every undiscovered slot of the menu is a locked card (one tab at a time, so the five tabs sum to the whole menu)
         expect(locked, `${bought ? "B" : "A"} Dex ${n}`).toBe(ADOPTED_IDS.length - n);

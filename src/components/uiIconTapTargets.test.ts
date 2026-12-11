@@ -83,6 +83,7 @@ describe("#1141 keyboard focus ring", () => {
     ".result-breakdown-open",
     ".score-breakdown-panel__details-btn",
     ".shop-overlay__inventory-button",
+    ".order-board__refill-wait-market",
   ];
 
   const start = appCss.indexOf(`\n${FOCUS_CONTROLS[0]}:focus-visible,`);

@@ -12691,7 +12691,8 @@ p.hint-sheet__step {
 .cooking-timing-summary__summary:focus-visible,
 .result-breakdown-open:focus-visible,
 .score-breakdown-panel__details-btn:focus-visible,
-.shop-overlay__inventory-button:focus-visible {
+.shop-overlay__inventory-button:focus-visible,
+.order-board__refill-wait-market:focus-visible {
   outline: 2px solid #6b4426;
   outline-offset: calc(2px - var(--tap-pad, 0px));
 }
