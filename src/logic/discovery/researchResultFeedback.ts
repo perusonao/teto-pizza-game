@@ -40,6 +40,24 @@ export interface ResearchRowsFeedbackInput {
   labelJa: string;
   /** `researchResultRows(...).rows`, in S1's order. */
   rows: readonly ResearchResultRow[];
+  /** Issue #944 Phase 3 (F-10): the RESULT showed the L1 line (`howLayerNearMiss`). Adds the fixed note, nothing else. */
+  howLayer?: boolean;
+}
+
+/**
+ * Issue #944 Phase 3 (F-10): the fixed note added to the line when the RESULT showed L1. Says only what L1 said (the
+ * ingredient kinds match): no axis, ingredient, count or recipe. With no row (a retry that judged nothing) the line is
+ * the label and this note.
+ */
+export const HOW_LAYER_NOTE_JA = "／材料はそろっている";
+
+/**
+ * Issue #944 Phase 4 (L2): whether `line` is a RESEARCH_ROWS line this builder made for `labelJa` with the L1 note, i.e. the
+ * player was shown L1 for this research label. Reads only the line itself.
+ */
+export function isHowLayerLineFor(labelJa: string, line: { kind: string; textJa: string } | null): boolean {
+  if (!line || line.kind !== RESEARCH_ROWS_KIND || !line.textJa.endsWith(HOW_LAYER_NOTE_JA) || labelJa.length === 0) return false;
+  return line.textJa === `${labelJa}${HOW_LAYER_NOTE_JA}` || line.textJa.startsWith(`${labelJa} `);
 }
 
 /**
@@ -68,7 +86,8 @@ export function researchRowsFeedback(input: ResearchRowsFeedbackInput): Research
     items.push(row.verdict === "POSITIVE" ? `${name}○` : `${name}×`);
     bucket.set(row.category, items);
   }
-  if (order.length === 0) return null;
+  const note = input.howLayer === true ? HOW_LAYER_NOTE_JA : "";
+  if (order.length === 0) return note ? { kind: RESEARCH_ROWS_KIND, textJa: `${input.labelJa}${note}` } : null;
   const build = (collapse: boolean): string => {
     const parts = order.map((category) => {
       // S1's order inside a category is preserved by building from the original row order below.
@@ -85,7 +104,7 @@ export function researchRowsFeedback(input: ResearchRowsFeedbackInput): Research
       if (collapse && collapsedNegatives > 0) items.push(`ほか${collapsedNegatives}件×`);
       return `${CATEGORY_LABEL_JA[category]}: ${items.join(" ")}`;
     });
-    return `${input.labelJa} ${parts.join(" ")}`;
+    return `${input.labelJa} ${parts.join(" ")}${note}`;
   };
   const full = build(false);
   return { kind: RESEARCH_ROWS_KIND, textJa: full.length <= RESEARCH_ROWS_MAX_TEXT ? full : build(true) };

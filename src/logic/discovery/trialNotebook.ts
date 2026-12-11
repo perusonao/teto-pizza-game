@@ -247,6 +247,17 @@ export function lookupAttempt(notebook: TrialNotebook, fingerprint: unknown): Lo
   return { kind: "TRIED", number: known.number, retryCount: known.retryCount, hasDetail: notebook.display.some((r) => r.fp === parsed.fp) };
 }
 
+/**
+ * Issue #944 Phase 4 (L2): the line the player was last shown for this combination (the display row's feedback), or `null`
+ * when the combination is untried, evicted from the display history, or was shown no line. Records nothing.
+ */
+export function lookupShownFeedback(notebook: TrialNotebook, fingerprint: unknown): ShownFeedback | null {
+  const parsed = parseFingerprint(fingerprint);
+  if (!parsed.ok) return null;
+  const row = notebook.display.find((r) => r.fp === parsed.fp);
+  return row?.feedback ? { kind: row.feedback.kind, textJa: row.feedback.textJa } : null;
+}
+
 /** The display history, newest activity first, as a screen may read it. */
 export function notebookView(notebook: TrialNotebook): TrialEntryView[] {
   const retries = new Map(notebook.identities.map((r) => [r.fp, r.retryCount]));

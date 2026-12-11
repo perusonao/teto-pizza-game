@@ -108,7 +108,7 @@ test("over-cap: 4 unknown toppings show the K=3 explanation and no topping chips
   await cook(page, [/ナス/, /パイナップル/, /コーン/, /^トマト×/]); // (potato is not reached at pesto-pollo's reputation: corn is the 4th unknown)
   const panel = page.getByTestId("research-rows");
   await expect(panel).toBeVisible();
-  await expect(panel).toContainText("トッピングは一度に3種類まで調べられるよ");
+  await expect(panel).toContainText("まだ調べていないトッピングは、一度に3種類までなら ○× がわかるよ。");
   await expect(panel.locator('[data-research-category="topping"] li')).toHaveCount(0);
   await expect(panel.locator('[data-research-category="sauce"]')).toBeVisible();
   await expectLayout(page, "over-cap");
