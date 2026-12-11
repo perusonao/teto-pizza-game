@@ -83,6 +83,6 @@ for (const square of [true]) {
     await page.waitForTimeout(2500);
     const video = page.video()!;
     await page.close();
-    if (!square) dump(`${tag}.webm`, readFileSync(await video.path()));
+    dump(`${tag}.webm`, readFileSync(await video.path()));
   });
 }
