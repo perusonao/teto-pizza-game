@@ -150,7 +150,7 @@ describe("free-cook tray paging never leaves a hidden selection active (PR #197 
     // Margherita exactly -- not an ORIGINAL "margherita + garlic".
     // W1-d: the banner's stamp and name are separate runs (same text content).
     // Phase 5 (Q11): under the shop model a developed recipe is a NEW MENU (the same banner, the shop stamp).
-    await screen.findByText("NEW MENU! ✨");
+    await screen.findByText("NEW MENU! ");
     const banner = document.querySelector(".discovered-banner--new-pizza");
     expect(banner?.querySelector(".discovered-banner__name")).toHaveTextContent(/^マルゲリータ$/);
     const save = JSON.parse(window.localStorage.getItem(SAVE_STORAGE_KEY)!);

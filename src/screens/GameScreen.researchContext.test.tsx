@@ -124,7 +124,7 @@ describe("Research context across the transitions of a Research round", () => {
     expect(out[0]).toBe("start ctx=true");
     expect(s.researchTargetId).toBe(T);
     expect(s.inventory["chicken"]).toBe(0); // the target's own ingredient is used up: not cookable any more
-    expect(hasContext(s)).toBe(true); // DOUGH of the retry still names the research (was: only 「🎨 レシピ発見の試作」)
+    expect(hasContext(s)).toBe(true); // DOUGH of the retry still names the research (was: only 「レシピ発見の試作」)
     expect(out.length).toBe(2);
   });
 
@@ -175,7 +175,7 @@ describe("Research UX Phase 1 in PREPARE", () => {
     expect(details.textContent).toContain("材料を足して試そう。焼くと使った材料の○×がわかるよ");
     expect(details.textContent).toContain("わかっていること：");
     expect(screen.getByRole("dialog").textContent).toContain("試作ノート"); // the way to the notebook is the sheet's own entry
-    expect(document.querySelector("[data-hint-research]")!.textContent).toContain("🔎 研究中 ？？？ピザ");
+    expect(document.querySelector("[data-hint-research]")!.textContent).toContain("研究中 ？？？ピザ");
     expect(screen.queryByTestId("research-context")).toBeNull();
     // static, no count / recipe / hidden wording
     expect(RESEARCH_UX_COPY.prepareGuidance).not.toMatch(/[0-9０-９]|種類|全部|残り|あと|ペスト|チキン|正解|なし/);
@@ -220,7 +220,7 @@ describe("Research UX Phase 1 in PREPARE", () => {
     const s = gameReducer(researchRound(), { type: "SHOW_HINT" });
     renderAt(s);
     const band = document.querySelector("[data-hint-research]");
-    expect(band?.textContent).toBe("🔎 研究中 ？？？ピザ（チキン）");
+    expect(band?.textContent).toBe("研究中 ？？？ピザ（チキン）");
     // The unlock ingredient (チキン) is the one public fact of the label (Research 2.0 OD-R2-4); nothing else may appear.
     expect(band?.textContent).not.toMatch(/ペスト|pesto|chicken|[0-9０-９]/);
   });

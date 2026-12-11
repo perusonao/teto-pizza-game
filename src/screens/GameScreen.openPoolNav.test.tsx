@@ -190,7 +190,7 @@ describe("IP-1 anti-oracle: the OPEN_POOL action UI does not depend on the candi
     // The shop sheet shows the player's own research-point balance (`hint-research-points`, the one number on it): it is the
     // player's currency, not pool information -- the same balance renders the same line whatever the pool (checked below).
     const balance = within(sheet).getByTestId("hint-research-points");
-    expect(balance.textContent).toBe(`🔬 研究ポイント ${researchPointBalanceOf(w.shop)}ピザ図鑑やヒント画面で、ヒントと交換できます`);
+    expect(balance.textContent).toBe(`研究ポイント ${researchPointBalanceOf(w.shop)}ピザ図鑑やヒント画面で、ヒントと交換できます`);
     const rest = sheet.cloneNode(true) as HTMLElement;
     rest.querySelector("[data-testid='hint-research-points']")!.remove();
     expect(rest.textContent).not.toMatch(/\d/);

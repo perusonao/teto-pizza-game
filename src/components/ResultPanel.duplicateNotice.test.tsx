@@ -34,7 +34,7 @@ const nearMiss = { kind: "ADD_ONE", textJa: "🤏 おしい！ 材料をあと1�
 describe("ResultPanel duplicate notice", () => {
   it("shows the notice with the stable number on a free-cook ORIGINAL card", () => {
     render(<ResultPanel {...base()} score={null} discovery={original} nearMiss={nearMiss} trialNoticeNumber={4} onShowHint={() => {}} />);
-    expect(document.querySelector(NOTICE)).toHaveTextContent("📓 前にも同じ材料の組み合わせで作ったよ（試作#4）");
+    expect(document.querySelector(NOTICE)).toHaveTextContent("前にも同じ材料の組み合わせで作ったよ（試作#4）");
   });
 
   it("shows nothing without a number (null / undefined / invalid)", () => {

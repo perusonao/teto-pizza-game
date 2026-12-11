@@ -30,7 +30,7 @@ import {
 afterEach(cleanup);
 
 const NOTICE = ".original-pizza__trial-notice";
-const noticeOf = (n: number) => `📓 前にも同じ材料の組み合わせで作ったよ（試作#${n}）`;
+const noticeOf = (n: number) => `前にも同じ材料の組み合わせで作ったよ（試作#${n}）`;
 
 function Screen({ state, dispatch }: { state: GameState; dispatch: Dispatch<GameAction> }) {
   return (
@@ -329,7 +329,7 @@ describe("accessibility and privacy", () => {
     expect(document.querySelectorAll("[aria-live]").length).toBe(liveWith);
   });
 
-  it("the meaning is in the text (📓 + words), not in a colour or an icon alone", () => {
+  it("the meaning is in the text (+ words), not in a colour or an icon alone", () => {
     renderState(playFreeRound(playFreeRound(freeRound(), ORDINARY), ORDINARY));
     expect(notice()!.textContent).toMatch(/前にも同じ材料の組み合わせで作ったよ（試作#1）/);
   });

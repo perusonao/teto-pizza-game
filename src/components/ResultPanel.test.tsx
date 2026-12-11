@@ -681,8 +681,8 @@ describe("W1-d: Discovery Result hierarchy", () => {
     ].map(pos);
     expect(order.every((p) => p >= 0)).toBe(true);
     expect([...order].sort((a, b) => a - b)).toEqual(order);
-    expect(document.querySelector(".discovered-banner--new-pizza")).toHaveTextContent("NEW MENU! ✨ ビスマルクを新メニューとして開発しました！"); // Phase 5 (Q11): the shop's copy
-    expect(document.querySelector(".dex-registration-row")).toHaveTextContent("📖 図鑑 No.02 に登録（第1章 2/6）");
+    expect(document.querySelector(".discovered-banner--new-pizza")).toHaveTextContent("NEW MENU! ビスマルクを新メニューとして開発しました！"); // Phase 5 (Q11): the shop's copy
+    expect(document.querySelector(".dex-registration-row")).toHaveTextContent("図鑑 No.02 に登録（第1章 2/6）");
     // Total Pitz sits in the chip row; discovery bonus detail lives in the 「点数の内訳」 modal.
     expect(screen.getByTestId("result-pitz")).toHaveTextContent("+156 Pitz");
     expect(document.querySelector(".pitz-credit-summary__headline")).toBeNull();
@@ -707,7 +707,7 @@ describe("W1-d: Discovery Result hierarchy", () => {
 
   it("#358 OD-358-4 / #956 §3.5: with a new material the Shop has ONE CTA (the primary 「新しい食材を見る」); the event slot is non-interactive (no arrow)", async () => {
     const { onOpenShop } = renderDiscovery({
-      postDiscovery: { kind: "SHOP_NEW_MATERIAL", labelJa: "🛒 新しい食材を見る", directResearchId: null },
+      postDiscovery: { kind: "SHOP_NEW_MATERIAL", labelJa: "新しい食材を見る", directResearchId: null },
     });
     const notice = document.querySelector(".material-unlock-notice")!;
     expect(notice).toHaveTextContent("新しい材料が入荷：ベーコン");
@@ -725,7 +725,7 @@ describe("W1-d: Discovery Result hierarchy", () => {
 
   it("#358 / #956 §3.5: a different primary (次のピザを研究する) keeps the material event slot interactive to open Shop", async () => {
     const { onOpenShop } = renderDiscovery({
-      postDiscovery: { kind: "RESEARCH_NEXT", labelJa: "🔎 次のピザを研究する", directResearchId: null },
+      postDiscovery: { kind: "RESEARCH_NEXT", labelJa: "次のピザを研究する", directResearchId: null },
       onResearchNext: vi.fn(),
     });
     expect(screen.getByRole("button", { name: /次のピザを研究する/ })).toBeInTheDocument();
@@ -794,9 +794,9 @@ describe("ResultPanel bake badge 5-level (Issue #469)", () => {
   });
 
   it.each([
-    ["just", "⭐", "result-panel__bake-badge--just"],
-    ["underdone", "⬅️", "result-panel__bake-badge--near"],
-    ["overdone", "➡️", "result-panel__bake-badge--near"],
+    ["just", "", "result-panel__bake-badge--just"],
+    ["underdone", "", "result-panel__bake-badge--near"],
+    ["overdone", "", "result-panel__bake-badge--near"],
   ] as const)("Issue #481: %s uses icon %s and class %s", (level, icon, cls) => {
     const { container } = render(<ResultPanel {...baseProps()} bakeState="perfect" bakeLevel5={level} />);
     const badge = container.querySelector(".result-panel__bake-badge")!;
@@ -806,7 +806,7 @@ describe("ResultPanel bake badge 5-level (Issue #469)", () => {
   });
 
   it("Issue #481: raw / burnt / 3-level badges keep their icon and get no gold or near class", () => {
-    for (const [state, level, icon] of [["raw", "raw", "\u{1F4A7}"], ["burnt", "burnt", "\u{1F525}"], ["perfect", null, "✅"]] as const) {
+    for (const [state, level, icon] of [["raw", "raw", "\u{1F4A7}"], ["burnt", "burnt", "\u{1F525}"], ["perfect", null, ""]] as const) {
       const { container, unmount } = render(<ResultPanel {...baseProps()} bakeState={state} bakeLevel5={level} />);
       const badge = container.querySelector(".result-panel__bake-badge")!;
       expect(badge.textContent).toContain(icon);

@@ -85,7 +85,7 @@ async function playMargherita(user: ReturnType<typeof userEvent.setup>) {
   // E5: a Free Cooking round (Production: FINISH on) identifies the pizza when 完成 is pressed on the FINISH step (nothing placed here).
   await user.click(await screen.findByRole("button", { name: "完成" }));
   // Phase 5 (Q11): the shop model's development success is NEW MENU (the same banner element).
-  await screen.findByText("NEW MENU! ✨");
+  await screen.findByText("NEW MENU! ");
 }
 
 function stored(): Record<string, unknown> {

@@ -49,8 +49,8 @@ describe("RESULT of a practice round (Q7)", () => {
     expect(screen.queryByTestId("result-reputation")).toBeNull();
     expect(screen.queryByRole("button", { name: /次の注文へ/ })).toBeNull();
     // Issue #956 PR-4 (O-2): the practice buttons are told apart by their verb.
-    expect(screen.getByRole("button", { name: "🔁 同じピザを練習" })).toHaveClass("cta-button--primary");
-    expect(screen.getByRole("button", { name: "📋 ほかのピザを練習" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "同じピザを練習" })).toHaveClass("cta-button--primary");
+    expect(screen.getByRole("button", { name: "ほかのピザを練習" })).toBeInTheDocument();
   });
 
   it("an order's RESULT has no practice line; its retry is labelled as practice", () => {
@@ -58,7 +58,7 @@ describe("RESULT of a practice round (Q7)", () => {
     expect(screen.queryByTestId("result-practice")).toBeNull();
     expect(screen.getByTestId("result-reputation")).toHaveTextContent("評判 +3");
     expect(screen.getByRole("button", { name: /次の注文へ/ })).toHaveClass("cta-button--primary");
-    expect(screen.getByRole("button", { name: "🔁 同じピザを練習" })).toHaveClass("cta-button--secondary");
+    expect(screen.getByRole("button", { name: "同じピザを練習" })).toHaveClass("cta-button--secondary");
   });
 });
 

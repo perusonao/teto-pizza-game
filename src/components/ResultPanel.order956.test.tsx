@@ -129,12 +129,12 @@ describe("O-2 (§7.1 case X): the practice buttons", () => {
     const { onNextOrder, onRetrySameRecipe, onBackToPizzaSelect } = order();
     const bar = document.querySelector(".result-panel__actions") as HTMLElement;
     expect([...bar.querySelectorAll("button")].map((b) => b.textContent)).toEqual([
-      "🧾 次の注文へ",
+      "次の注文へ",
       ORDER_RETRY_PRACTICE_LABEL_JA,
       ORDER_OTHER_PRACTICE_LABEL_JA,
     ]);
-    expect(ORDER_RETRY_PRACTICE_LABEL_JA).toBe("🔁 同じピザを練習");
-    expect(ORDER_OTHER_PRACTICE_LABEL_JA).toBe("📋 ほかのピザを練習");
+    expect(ORDER_RETRY_PRACTICE_LABEL_JA).toBe("同じピザを練習");
+    expect(ORDER_OTHER_PRACTICE_LABEL_JA).toBe("ほかのピザを練習");
     const row = bar.querySelector(".result-panel__secondary-row") as HTMLElement;
     expect([...row.querySelectorAll("button")].map((b) => b.textContent)).toEqual([ORDER_RETRY_PRACTICE_LABEL_JA, ORDER_OTHER_PRACTICE_LABEL_JA]);
     expect(within(bar).getByRole("button", { name: /次の注文へ/ })).toHaveClass("cta-button--primary");

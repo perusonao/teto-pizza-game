@@ -86,7 +86,7 @@ describe("LunchRushScreen (Issue #1070)", () => {
 
     // Heading & rule copy
     expect(
-      screen.getByRole("heading", { level: 1, name: /⏱ ランチラッシュ/ }),
+      screen.getByRole("heading", { level: 1, name: /ランチラッシュ/ }),
     ).toBeInTheDocument();
     expect(
       document.querySelector(".lunch-rush-screen__rule"),

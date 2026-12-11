@@ -153,7 +153,7 @@ describe("dispatch", () => {
 });
 
 describe("copy", () => {
-  it("no star-based material wording and no free-gift wording anywhere in the Shop (the 🔒 belongs to the anonymous LOCKED section only)", () => {
+  it("no star-based material wording and no free-gift wording anywhere in the Shop (the belongs to the anonymous LOCKED section only)", () => {
     const all = INGREDIENTS.filter((i) => i.unlockCondition).map((i) => i.id);
     renderShop({ dex: [], owned: all.slice(0, 5), unlocked: all.slice(5, 10), pitz: 0 });
     const text = document.body.textContent ?? "";
@@ -215,7 +215,7 @@ describe("W1-b: no undiscovered recipe name anywhere in the Shop", () => {
       const { onPurchase, rerender } = renderShop({ dex, owned: ownedBefore, unlocked, pitz: 9999 });
       assertNoUndiscoveredName(dex, `Dex ${n} (NEW rows)`);
       for (const newRow of Array.from(document.querySelectorAll<HTMLElement>('.shop-item[data-shop-state="NEW"]'))) {
-        expect(within(newRow).getByText("🎨 新しいピザのヒントになるかも")).toBeInTheDocument();
+        expect(within(newRow).getByText("新しいピザのヒントになるかも")).toBeInTheDocument();
       }
       const buy = document.querySelector<HTMLButtonElement>(".shop-item__buy-button");
       if (buy) {
@@ -245,7 +245,7 @@ describe("W1-b: no undiscovered recipe name anywhere in the Shop", () => {
     const egg = row("egg")!;
     expect(egg.dataset.shopState).toBe("NEW");
     expect(within(egg).getByText("NEW 入荷")).toBeInTheDocument();
-    expect(egg).toHaveTextContent(`初回 🪙 ${materialOffer(getIngredient("egg")!)!.packPrice} Pitz`);
+    expect(egg).toHaveTextContent(`初回 ${materialOffer(getIngredient("egg")!)!.packPrice} Pitz`);
     expect(egg).toHaveTextContent("在庫 0");
     expect(egg).not.toHaveTextContent("これを買うと");
   });

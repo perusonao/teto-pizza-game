@@ -35,8 +35,8 @@ function order(overrides: Partial<Parameters<typeof ResultPanel>[0]> = {}) {
   );
 }
 
-const READY: ResultRankUpLine = { kind: "READY", textJa: "🎉 職人に昇格できます！ ホームで拡張しよう（拡張費 800 Pitz）" };
-const REACHED: ResultRankUpLine = { kind: "REPUTATION_REACHED", textJa: "⭐ 評判が職人の目安に届きました（のこりの条件 2 つ・ホームで確認）" };
+const READY: ResultRankUpLine = { kind: "READY", textJa: "職人に昇格できます！ ホームで拡張しよう（拡張費 800 Pitz）" };
+const REACHED: ResultRankUpLine = { kind: "REPUTATION_REACHED", textJa: "評判が職人の目安に届きました（のこりの条件 2 つ・ホームで確認）" };
 
 describe("ResultPanel rank-up line", () => {
   it("READY / REPUTATION_REACHED take the event slot", () => {
