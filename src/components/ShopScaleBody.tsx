@@ -4,7 +4,9 @@ import { getIngredient } from "../data/ingredients";
 import type { DexState } from "../state/dex";
 import type { InventoryState } from "../state/inventory";
 import type { StarterStockMap } from "../state/starterPantry";
+import type { ShopReputationStatus } from "../logic/progression/shopStatus";
 import { MarketPane, marketRows } from "./MarketPane";
+import { ShopLockedSection } from "./ShopLockedSection";
 import { PantryPane } from "./PantryPane";
 
 /**
@@ -26,6 +28,10 @@ export interface ShopScaleBodyProps {
   highlightIngredientIds: readonly string[];
   /** カートの確定（`PURCHASE_CART`）。 */
   onPurchaseCart: (lines: readonly MarketCartLine[]) => void;
+  /** 従来の市場と同じ「次の入荷」の行（評判）。 */
+  shopStatus?: ShopReputationStatus | null;
+  /** 従来の市場と同じ未入荷スロットの数（名前は出さない、#422）。 */
+  lockedCount?: number;
 }
 
 interface PendingPurchase {
@@ -44,6 +50,8 @@ export function ShopScaleBody({
   nowMs,
   highlightIngredientIds,
   onPurchaseCart,
+  shopStatus = null,
+  lockedCount = 0,
 }: ShopScaleBodyProps) {
   const ctx: MarketContext = { ownedIngredientIds, unlockedForShopIngredientIds, starterForSale: true };
   const [pane, setPane] = useState<ShopScalePane>("MARKET");
@@ -57,6 +65,7 @@ export function ShopScaleBody({
   const lines = normalizeMarketCart(activeCart, ctx);
   const total = marketCartTotal(activeCart, ctx);
   const packCount = lines.reduce((n, l) => n + l.packs, 0);
+  const highlightedNames = rows.filter((r) => highlightIngredientIds.includes(r.ingredient.id)).map((r) => r.ingredient.nameJa);
   const afterBalance = pitzBalance - total;
   const affordable = afterBalance >= 0;
   const boughtPacks = landed
@@ -112,6 +121,18 @@ export function ShopScaleBody({
         ))}
       </div>
 
+      {pane === "MARKET" && highlightedNames.length > 0 && (
+        <p className="shop-overlay__order-need" data-testid="shop-order-need">
+          {"\u{1F9FE}"} 注文に必要な材料：{highlightedNames.join("・")}（カートに入れてあります）
+        </p>
+      )}
+
+      {pane === "MARKET" && shopStatus && shopStatus.nextFloor !== null && shopStatus.nextMaterialRank !== null && (
+        <p className="shop-overlay__progress" data-shop-reputation-progress="true">
+          {"\u{1F51C}"} 評判があと{shopStatus.nextFloor - shopStatus.reputation}で{shopStatus.nextMaterialRank.title}：新しい材料が入荷
+        </p>
+      )}
+
       {pane === "MARKET" && landed && pending && (
         <p className="shop-overlay__feedback market-toast" role="status" aria-live="polite" data-testid="market-toast">
           {"\u{1F4E6}"} {pending.lines.length}品を買いました（−{pending.total} Pitz／残り {pitzBalance} Pitz）
@@ -145,12 +166,14 @@ export function ShopScaleBody({
         />
       )}
 
+      {pane === "MARKET" && <ShopLockedSection count={lockedCount} />}
+
       {pane === "MARKET" && packCount > 0 && (
         <div className="market-cart-bar" data-testid="market-cart-bar" role="region" aria-label="カート">
           <div className="market-cart-bar__sum">
             <span className="market-cart-bar__count">{"\u{1F6D2}"} {packCount}パック</span>
             <span className="market-cart-bar__total" data-testid="market-cart-total">
-              合計 {total} Pitz → 残り {affordable ? afterBalance : 0} Pitz
+              合計 {total} Pitz{affordable ? ` → 残り ${afterBalance} Pitz` : ""}
             </span>
             {!affordable && (
               <span className="market-cart-bar__short" data-testid="market-cart-short">

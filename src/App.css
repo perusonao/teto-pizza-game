@@ -12307,14 +12307,15 @@ p.hint-sheet__step {
 
 .market-cart-bar {
   position: sticky;
-  bottom: 0;
+  /* the scroll body has 16px bottom padding; stick past it so no list rows peek out below the bar */
+  bottom: -16px;
   z-index: 3;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 10px;
-  margin: 0 -16px;
-  padding: 10px 16px;
+  margin: 0 -16px -16px;
+  padding: 10px 16px 26px;
   background: #fff8ea;
   border-top: 2px solid #f2b705;
   box-shadow: 0 -6px 10px -6px rgba(74, 46, 10, 0.3);

@@ -59,6 +59,8 @@ describe("ShopScaleBody: 市場カート（Q-7）", () => {
     expect(screen.queryByTestId("market-cart-bar")).toBeNull();
     expect(within(row("mozzarella")).getByTestId("market-starter-refill").textContent).toContain("満タン");
     expect(row("mozzarella").getAttribute("data-market-kind")).toBe("STARTER");
+    // the current market's anonymous 未入荷 slots are kept (#422): count only, never names
+    expect(document.querySelector('[data-shop-locked-section="true"]')).not.toBeNull();
   });
 
   it("adding to the cart does not buy; the bar shows total and balance after; 買う confirms once and toasts", async () => {

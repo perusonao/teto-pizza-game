@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { INGREDIENTS, type Ingredient } from "../data/ingredients";
+import { INGREDIENTS } from "../data/ingredients";
 import {
   familiesPresent,
   filterBySelection,
@@ -25,8 +25,7 @@ import {
   starterPackUnits,
   type StarterStockMap,
 } from "../state/starterPantry";
-import { IngredientGlyph } from "./IngredientGlyph";
-import { IngredientPieceVisual } from "./IngredientPieceVisual";
+import { InventoryCardGlyph } from "./InventoryOverlay";
 import { ShelfTabs } from "./ShelfTabs";
 
 /**
@@ -44,18 +43,6 @@ export interface PantryPaneProps {
   isBuyable: (ingredientId: string) => boolean;
   /** 「市場で買う」: その食材をカートに入れて市場タブへ切り替える。 */
   onBuyInMarket: (ingredientId: string) => void;
-}
-
-function CardGlyph({ ingredient }: { ingredient: Ingredient }) {
-  return ingredient.category === "cheese" && !ingredient.iconVisual && !ingredient.pieceVisual ? (
-    <span className="inventory-card__cheese-slot">
-      <IngredientPieceVisual ingredient={ingredient} surface="selection" />
-    </span>
-  ) : (
-    <span className="inventory-card__emoji">
-      <IngredientGlyph ingredient={ingredient} />
-    </span>
-  );
 }
 
 export function PantryPane({ dex, ownedIngredientIds, inventory, starterStock, nowMs, isBuyable, onBuyInMarket }: PantryPaneProps) {
@@ -136,7 +123,7 @@ export function PantryPane({ dex, ownedIngredientIds, inventory, starterStock, n
                   setShowRecipes(false);
                 }}
               >
-                <CardGlyph ingredient={ingredient} />
+                <InventoryCardGlyph ingredient={ingredient} />
                 <span className="inventory-card__name">{ingredient.nameJa}</span>
                 <span className={`inventory-card__stock${item.empty ? " inventory-card__stock--zero" : ""}`} data-testid="pantry-count">
                   {stock === "UNLIMITED" ? "∞" : ingredient.placement === "scatter" ? `${stock}個` : `${stock}回分`}
@@ -162,7 +149,7 @@ export function PantryPane({ dex, ownedIngredientIds, inventory, starterStock, n
         >
           <div className="pantry-menu" role="dialog" aria-modal="true" aria-label={`${menuItem.ingredient.nameJa}のメニュー`} data-testid="pantry-menu">
             <div className="pantry-menu__head">
-              <CardGlyph ingredient={menuItem.ingredient} />
+              <InventoryCardGlyph ingredient={menuItem.ingredient} />
               <div>
                 <p className="pantry-menu__name">{menuItem.ingredient.nameJa}</p>
                 <p className="pantry-menu__stock" data-testid="pantry-menu-stock">

@@ -224,6 +224,8 @@ export function ShopOverlay({
       nowMs={scale.nowMs}
       highlightIngredientIds={highlightIngredientIds}
       onPurchaseCart={scale.onPurchaseCart}
+      shopStatus={shopStatus}
+      lockedCount={lockedCount}
     />
   ) : null;
 
