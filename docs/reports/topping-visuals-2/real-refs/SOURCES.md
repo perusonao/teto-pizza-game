@@ -301,3 +301,27 @@ Saved under `docs/reports/screenshots/topping-visuals-2/cycle23-quattro-formaggi
 ## Cycle 24: ペストカプレーゼピザ (`pesto-caprese`)
 1. **`pesto-caprese-pizza.jpg`** — Subject: Top-down whole caprese-style pizza with a green pesto base, sliced fresh tomatoes, mozzarella rounds, and basil leaves. Used as the primary real-world proportion / balance / visual reference for `pesto-caprese`, mainly the fresh tomato slices. Source: To Taste — Caprese Pizza Recipe with Tomato, Pesto (https://totaste.com/recipe/caprese-pizza/) (image file: https://totaste.com/wp-content/uploads/2021/03/caprese-pizza.jpeg). License: internal verification reference only (not redistributed as a product asset). Stored resolution: 1080×720 JPEG
 
+
+## Cycle 26: フルイングリッシュピザ (`full-english-pizza`)
+
+All three are internal verification references only (never used as game assets).
+
+1. **`full-english-pizza-beans.jpg`**
+   - Subject: A full English breakfast pizza topped with baked beans in tomato sauce, browned sausage chunks, bacon, mushrooms and a fried egg. Primary reference for how baked beans sit on a pizza (a glossy heap of orange beans bound by sauce, each bean clearly oval).
+   - Source: [GoodTo — Full English breakfast pizza](https://www.goodto.com/recipes/full-english-breakfast-pizza) (image: `https://cdn.mos.cms.futurecdn.net/xctY6V8s7e2vtXLStejU3b-2560-80.jpg`)
+   - License: internal verification reference only (not openly licensed)
+   - Stored resolution: 960×629 JPEG
+
+2. **`full-english-breakfast-plate.jpg`**
+   - Subject: Top-down plate with baked beans, two sausages, two bacon rashers and two fried eggs. Reference for the relative size of the four ingredients and their colours.
+   - Source: [Wikimedia Commons — File:Full English breakfast at the Chalet Cafe, Cowfold, West Sussex, England.jpg](https://commons.wikimedia.org/wiki/File:Full_English_breakfast_at_the_Chalet_Cafe,_Cowfold,_West_Sussex,_England.jpg)
+   - Author: Acabashi
+   - License: [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)
+   - Stored resolution: 960×768 JPEG
+
+3. **`breakfast-pizza-egg-bacon.jpg`**
+   - Subject: Round breakfast pizza with fried eggs and bacon strips. Reference for egg and bacon size relative to the pizza diameter.
+   - Source: [Wikimedia Commons — File:Breakfast Pizza (3130276288).jpg](https://commons.wikimedia.org/wiki/File:Breakfast_Pizza_(3130276288).jpg)
+   - Author: Jamie from Toronto, ON
+   - License: [CC BY 2.0](https://creativecommons.org/licenses/by/2.0/)
+   - Stored resolution: 960×720 JPEG
