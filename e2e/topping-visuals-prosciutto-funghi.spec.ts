@@ -134,7 +134,9 @@ test.describe("Topping Visuals 2.0 (#824 Cycle 35 prosciutto-funghi): prosciutto
     // BAKE inside the prosciutto-funghi window (48-88) -> RESULT (no CUT step).
     await bakeToTarget(page, { start: 60, end: 76 });
     await page.waitForSelector(".result-panel");
+    await page.waitForTimeout(600);
     await shot(page, testInfo, "result");
+    console.log("RESULT-TEXT " + JSON.stringify(await page.locator(".result-panel").innerText()));
 
     await expect(placed).toHaveCount(3);
     await expect(placed.first()).not.toHaveAttribute("data-prosciutto-bake-state", "raw");
