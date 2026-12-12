@@ -1,4 +1,5 @@
 import { useEffect, useRef } from "react";
+import { t } from "../i18n";
 
 const FOCUSABLE =
   'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
@@ -23,12 +24,12 @@ function makeOutsideInert(el: HTMLElement): () => void {
 
 const LEAVE_HOME_CONFIRM_COPY = {
   unbaked: {
-    title: "ピザ作りを中断してホームに戻りますか？",
-    body: "作りかけのピザは失われます。",
+    title: t("leaveHome.abort.title"),
+    body: t("leaveHome.abort.body"),
   },
   baked: {
-    title: "ホームに戻りますか？",
-    body: "焼き上がったピザは、いまの状態でそのまま完成としてピザ図鑑に登録されます（残りの工程は行われません）。",
+    title: t("leaveHome.bake.title"),
+    body: t("leaveHome.bake.body"),
   },
 } as const;
 
@@ -120,10 +121,10 @@ export function LeaveHomeConfirmDialog({
             className="cta-button cta-button--primary"
             onClick={onContinue}
           >
-            続ける
+            {t("leaveHome.continue")}
           </button>
           <button type="button" className="secondary-button" onClick={onConfirm}>
-            ホームに戻る
+            {t("leaveHome.leave")}
           </button>
         </div>
       </div>

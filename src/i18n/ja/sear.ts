@@ -20,4 +20,17 @@ export const sear = {
   idleAria: "現在 {stageLabel}。スライダーや段階ボタン、または長押しで炙れます",
   tuneSeconds: "{n}秒設定",
   cancel: "やめる",
+  stage: {
+    light: "ほんのり",
+    golden: "こんがり",
+    well: "しっかり",
+    black: "まっくろ",
+  },
+  look: {
+    light: "ほんのり焼き目",
+    golden: "こんがり焼き目",
+    well: "しっかり焼き目",
+    black: "まっくろ焦げ目",
+  },
+  holdingTitle: "いま {look}… 離すと決まるよ",
 } as const;

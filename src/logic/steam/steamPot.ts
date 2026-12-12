@@ -1,3 +1,4 @@
+import { t } from "../../i18n";
 /**
  * Cooking Steam Phase 1 (Issue #726), S1: what the steam pot shows and keeps, shared by both operations (pure).
  *
@@ -65,16 +66,16 @@ export function steamLookOfAmount(amount: number): SteamLook {
 
 /** Words for the result. Descriptive, never a grade: there is no right one. */
 export const STEAM_LOOK_COPY: Record<SteamLook, string> = {
-  closed: "まだ閉じてる",
-  partial: "ちょっと開いた",
-  open: "ぱっくり開いた",
-  over: "くたっとしぼんだ",
+  closed: t("steam.look.closed"),
+  partial: t("steam.look.ajar"),
+  open: t("steam.look.open"),
+  over: t("steam.look.over"),
 };
 
 /** Short words while the pot is steaming (no gauge, no number, no time left). */
 export const STEAM_LOOK_LIVE: Record<SteamLook, string> = {
-  closed: "ふつふつ…",
-  partial: "ぽん、ぽん",
-  open: "ぱかっ",
-  over: "くたくた…",
+  closed: t("steam.sound.simmer"),
+  partial: t("steam.sound.pop"),
+  open: t("steam.sound.crack"),
+  over: t("steam.sound.limp"),
 };

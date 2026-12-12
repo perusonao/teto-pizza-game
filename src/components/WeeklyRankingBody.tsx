@@ -6,6 +6,7 @@ import {
   type WeeklyLeaderboardLoadState,
 } from "./weeklyRanking";
 import { IconText } from "./IconText";
+import { t } from "../i18n";
 
 interface WeeklyRankingBodyProps {
   state: WeeklyLeaderboardLoadState;
@@ -27,32 +28,32 @@ export function WeeklyRankingBody({
   return (
     <>
       {showWeekLabel && result?.status === "success" && (
-        <p className="ranking-overlay__week">今週 {formatWeekRangeLabel(result.weekRange)}</p>
+        <p className="ranking-overlay__week">{t("weeklyRanking.thisWeek")} {formatWeekRangeLabel(result.weekRange)}</p>
       )}
 
       {state.phase === "loading" && (
         <p className="ranking-overlay__status" role="status">
-          読み込み中...
+          {t("weeklyRanking.loading")}
         </p>
       )}
 
       {result?.status === "unavailable" && (
-        <p className="ranking-overlay__status">ランキング機能は準備中です。</p>
+        <p className="ranking-overlay__status">{t("weeklyRanking.unavailable")}</p>
       )}
 
       {result?.status === "error" && (
         <>
           <p className="ranking-overlay__status ranking-overlay__status--error" role="alert">
-            ランキングを読み込めませんでした。
+            {t("weeklyRanking.loadFailed")}
           </p>
           <button type="button" className="secondary-button" onClick={onRetry}>
-            再読み込み
+            {t("weeklyRanking.reload")}
           </button>
         </>
       )}
 
       {result?.status === "success" && result.top.length === 0 && (
-        <p className="ranking-overlay__status">まだ今週の記録がありません。</p>
+        <p className="ranking-overlay__status">{t("weeklyRanking.empty")}</p>
       )}
 
       {result?.status === "success" && result.top.length > 0 && (
@@ -76,7 +77,7 @@ export function WeeklyRankingBody({
                 </span>
               </div>
               <span className="ranking-overlay__score">{formatRankingScore(entry.score)}</span>
-              {entry.isCurrentUser && <span className="ranking-overlay__you-badge">あなた</span>}
+              {entry.isCurrentUser && <span className="ranking-overlay__you-badge">{t("weeklyRanking.you")}</span>}
             </li>
           ))}
         </ol>
@@ -84,7 +85,7 @@ export function WeeklyRankingBody({
 
       {result?.status === "success" && result.currentUserOutsideTop && (
         <div className="ranking-overlay__row ranking-overlay__row--you ranking-overlay__row--outside">
-          <span className="ranking-overlay__rank">{result.currentUserOutsideTop.rank}位</span>
+          <span className="ranking-overlay__rank">{result.currentUserOutsideTop.rank}{t("weeklyRanking.rankSuffix")}</span>
           <div className="ranking-overlay__identity">
             <span className="ranking-overlay__name" title={result.currentUserOutsideTop.displayName}>
               {result.currentUserOutsideTop.displayName}
@@ -96,7 +97,7 @@ export function WeeklyRankingBody({
           <span className="ranking-overlay__score">
             {formatRankingScore(result.currentUserOutsideTop.score)}
           </span>
-          <span className="ranking-overlay__you-badge">あなた</span>
+          <span className="ranking-overlay__you-badge">{t("weeklyRanking.you")}</span>
         </div>
       )}
     </>

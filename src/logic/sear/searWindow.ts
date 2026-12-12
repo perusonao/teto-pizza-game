@@ -1,3 +1,4 @@
+import { t } from "../../i18n";
 /**
  * Cooking Sear (Issue #941): the pure sear stage / window contract.
  *
@@ -36,19 +37,19 @@ export interface SearStageMeta {
 export const SAUSAGE_SEAR_WINDOW: SearTarget = { min: 0.3, max: 0.9 };
 
 export const SEAR_STAGES: readonly SearStageMeta[] = [
-  { stage: "raw", labelJa: "生", presetAmount: 0 },
-  { stage: "light", labelJa: "ほんのり", presetAmount: 0.2 },
-  { stage: "golden", labelJa: "こんがり", presetAmount: 0.5 },
-  { stage: "deep", labelJa: "しっかり", presetAmount: 0.75 },
-  { stage: "charred", labelJa: "まっくろ", presetAmount: 1 },
+  { stage: "raw", labelJa: t("sear.raw"), presetAmount: 0 },
+  { stage: "light", labelJa: t("sear.stage.light"), presetAmount: 0.2 },
+  { stage: "golden", labelJa: t("sear.stage.golden"), presetAmount: 0.5 },
+  { stage: "deep", labelJa: t("sear.stage.well"), presetAmount: 0.75 },
+  { stage: "charred", labelJa: t("sear.stage.black"), presetAmount: 1 },
 ];
 
 export const SEAR_STAGE_LABEL_JA: Readonly<Record<SearStage, string>> = {
-  raw: "生",
-  light: "ほんのり",
-  golden: "こんがり",
-  deep: "しっかり",
-  charred: "まっくろ",
+  raw: t("sear.raw"),
+  light: t("sear.stage.light"),
+  golden: t("sear.stage.golden"),
+  deep: t("sear.stage.well"),
+  charred: t("sear.stage.black"),
 };
 
 /** Classifies an optional sear amount (0..1) into the five player-facing stages. */

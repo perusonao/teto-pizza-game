@@ -1,4 +1,5 @@
 import type { BakeTarget } from "../data/recipes";
+import { t } from "../i18n";
 
 export type BakeState = "raw" | "perfect" | "burnt";
 
@@ -9,9 +10,9 @@ export function classifyBake(value: number, target: BakeTarget): BakeState {
 }
 
 export const BAKE_STATE_LABEL: Record<BakeState, string> = {
-  raw: "生焼け",
-  perfect: "いい焼き加減",
-  burnt: "焦げ",
+  raw: t("bake.underbaked"),
+  perfect: t("bake.good"),
+  burnt: t("bake.burnt"),
 };
 
 /**
@@ -59,9 +60,9 @@ export function isNearMiss(level: BakeLevel5 | null | undefined): boolean {
 }
 
 export const BAKE_LEVEL5_LABEL: Record<BakeLevel5, string> = {
-  raw: "生焼け",
-  underdone: "惜しい（焼き不足）",
-  just: "ジャスト",
-  overdone: "惜しい（焼きすぎ）",
-  burnt: "焦げ",
+  raw: t("bake.underbaked"),
+  underdone: t("bake.level.nearUnder"),
+  just: t("bake.level.just"),
+  overdone: t("bake.level.nearOver"),
+  burnt: t("bake.burnt"),
 };

@@ -73,6 +73,7 @@ import { parseAttributeFactId } from "./deductionRequest";
 import { legacyHintMapping } from "./hintFactMigration";
 import { isHintOnboardingFree } from "./hintPurchase";
 import { hintFactId, parseHintFactId, reservedIngredientId } from "./selectableHint";
+import { t } from "../../i18n";
 
 export type Hint5RungKind = "SAUCE" | "CHEESE" | "KEY_TOPPING" | "STRUCTURE" | "SUB_CLASS";
 
@@ -89,7 +90,7 @@ export const HINT5_RUNG_PRICE: Readonly<Record<Hint5RungKind, number>> = {
 export const HINT5_FIXED_RUNG_KINDS: readonly Hint5RungKind[] = ["SAUCE", "CHEESE", "KEY_TOPPING", "STRUCTURE"];
 
 /** The generic line after the last rung: the same text for every target (never a count). */
-export const HINT5_LADDER_COMPLETE_TEXT = "ここまでのヒントで、推理してみよう！";
+export const HINT5_LADDER_COMPLETE_TEXT = t("hint5.deduce");
 
 /** The Hint 5.0 fact kind for a sub-topping classification. */
 export type Hint5ClassFactId = `cls:${string}`;
@@ -477,15 +478,15 @@ export function circledOrdinal(n: number): string {
 }
 
 const RUNG_LABEL_JA: Readonly<Record<Exclude<Hint5RungKind, "SUB_CLASS">, string>> = {
-  SAUCE: "ソース",
-  CHEESE: "チーズ",
-  KEY_TOPPING: "キートッピング",
-  STRUCTURE: "構成（材料の数）",
+  SAUCE: t("hint5.rung.sauce"),
+  CHEESE: t("hint5.rung.cheese"),
+  KEY_TOPPING: t("hint5.rung.keyTopping"),
+  STRUCTURE: t("hint5.rung.structure"),
 };
 
 export function hint5RungLabelJa(rung: Pick<Hint5Rung, "index" | "kind" | "ordinal">): string {
-  const what = rung.kind === "SUB_CLASS" ? `サブトッピング${circledOrdinal(rung.ordinal ?? 0)}の分類` : RUNG_LABEL_JA[rung.kind];
-  return `ヒント${rung.index}: ${what}`;
+  const what = rung.kind === "SUB_CLASS" ? t("hint5.rung.subClass", { ordinal: circledOrdinal(rung.ordinal ?? 0) }) : RUNG_LABEL_JA[rung.kind];
+  return t("hint5.label", { index: rung.index, what });
 }
 
 /** The display of a family (OD-H5-C4 final). */
