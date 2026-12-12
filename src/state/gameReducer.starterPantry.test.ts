@@ -264,8 +264,9 @@ describe("P1-b reducer: mode-scoped starter consumption (F-7a / C-3), placement 
       ...lowGrowth,
       starterLedger: { "tomato-sauce": { in: 10, out: 10 }, mozzarella: { in: 30, out: 30 }, basil: { in: 20, out: 20 } },
     };
-    const drained = makeState({ shopScaleEnabled: true, shopGrowth: drainedGrowth, pitzBalance: 0 });
-    const boardAt0 = gameReducer(drained, { type: "OPEN_ORDER_BOARD", now: t0 });
+    // P3 (F-5): a board opened while nothing is makeable draws no new orders, so open it while stocked and drain afterwards.
+    const stockedBoard = gameReducer(base, { type: "OPEN_ORDER_BOARD", now: t0 });
+    const boardAt0: GameState = { ...stockedBoard, shopGrowth: drainedGrowth, pitzBalance: 0 };
     const blockedTake = gameReducer(boardAt0, { type: "TAKE_BOARD_ORDER", orderId: boardAt0.orderBoard!.orders[0].id, now: t0 });
     expect(blockedTake).toBe(boardAt0);
 

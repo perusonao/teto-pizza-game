@@ -13,7 +13,7 @@ import type { DexState } from "../state/dex";
 import { remainingStock, type InventoryState } from "../state/inventory";
 import type { StarterStockMap } from "../state/starterPantry";
 import type { MarketCartLine } from "../logic/marketCart";
-import { ShopScaleBody } from "./ShopScaleBody";
+import { ShopScaleBody, type ShopScaleBodyProps } from "./ShopScaleBody";
 import {
   MATERIAL_PACK_PIZZAS,
   materialOffer,
@@ -66,6 +66,8 @@ interface ShopOverlayProps {
     starterStock: StarterStockMap;
     nowMs: number;
     onPurchaseCart: (lines: readonly MarketCartLine[]) => void;
+    /** 店の規模 P3: 仕入れ枠。 */
+    supply?: ShopScaleBodyProps["supply"];
   };
 }
 
@@ -228,6 +230,7 @@ export function ShopOverlay({
       onPurchaseCart={scale.onPurchaseCart}
       shopStatus={shopStatus}
       lockedCount={lockedCount}
+      supply={scale.supply}
     />
   ) : null;
 

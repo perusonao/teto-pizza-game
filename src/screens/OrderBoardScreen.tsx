@@ -34,6 +34,8 @@ interface OrderBoardScreenProps {
   /** #1002 PR-C (design §6.2): only while the promotion is active -- the bar's wording follows the next expansion's conditions
    *  (same height). Absent: unchanged (N-5). */
   rankUp?: OrderBoardRankUpView | null;
+  /** 店の規模 P3（Q-9d）: 見出しの下の「メニューを入れ替える」。省略（OFF）なら出さず、空き枠の案内も従来のまま。 */
+  menuSlots?: { selected: number; slots: number; onEdit: () => void } | null;
   onTakeOrder: (orderId: string) => void;
   /** 不足材料を目立たせてショップを開く。 */
   onOpenShop: (ingredientIds: readonly string[]) => void;
@@ -121,7 +123,11 @@ function OrderCard({
           {!ready && (
             <p className="board-order-card__shortage-text">
               {feasibility.totalCost === null ? (
-                "まだお店に入荷していない材料があります"
+                feasibility.shortages.some((s) => s.outsideSupply) ? (
+                  "仕入れ枠にない材料があるよ。市場で入れ替えられるよ"
+                ) : (
+                  "まだお店に入荷していない材料があります"
+                )
               ) : (
                 <>
                   不足分の購入 合計 <strong>{feasibility.totalCost}</strong> Pitz
@@ -142,7 +148,7 @@ function OrderCard({
           <button type="button" className="cta-button cta-button--primary board-order-card__cta" onClick={onTakeOrder}>
             <UiIcon name="pizza" size="status" /> この注文を作る
           </button>
-        ) : feasibility.totalCost !== null && (
+        ) : (feasibility.totalCost !== null || feasibility.shortages.some((s) => s.outsideSupply)) && (
           <button type="button" className="cta-button cta-button--secondary board-order-card__cta" onClick={onOpenShop}>
             <UiIcon name="cart" size="status" /> お店で買う
           </button>
@@ -272,6 +278,7 @@ export function OrderBoardScreen({
   shopStatus = null,
   starterRefillWait = null,
   rankUp = null,
+  menuSlots = null,
   onTakeOrder,
   onOpenShop,
   onBack,
@@ -281,7 +288,8 @@ export function OrderBoardScreen({
     .map((o) => orderBoardCardView(o, inputs, recipeStageOf(o.recipeId)))
     .filter((c): c is OrderCardView => c !== null);
   // 注文が 1 件以上あるときだけ空き枠を出す（0 件は従来どおり何も出さない）。
-  const emptySlots = cards.length > 0 ? Math.max(0, ORDER_BOARD_SIZE - cards.length) : 0;
+  // 店の規模 ON では「メニューが少ない」以外（作れない）でも枠が空くので、空き枠の案内は出さない。
+  const emptySlots = !menuSlots && cards.length > 0 ? Math.max(0, ORDER_BOARD_SIZE - cards.length) : 0;
   return (
     <div className="order-board-screen" data-testid="order-board">
       <header className="app-header">
@@ -295,6 +303,16 @@ export function OrderBoardScreen({
       </header>
       <div className="order-board__body">
         <p className="order-board__lead">どの注文を受ける？ 材料がそろった注文から作れます</p>
+        {menuSlots && (
+          <button type="button" className="slot-edit-button" data-testid="order-board-edit-menu" onClick={menuSlots.onEdit}>
+            {"\u{1F4D6}"} メニュー {menuSlots.selected}/{menuSlots.slots}　入れ替える
+          </button>
+        )}
+        {menuSlots && cards.length === 0 && !waitNotice && (
+          <p className="order-board__lead" data-testid="order-board-no-orders" role="status">
+            いまは作れる注文がないみたい。市場で材料を買うか、メニューを見直してみてね
+          </p>
+        )}
         {waitNotice && (
           <section
             className={`order-board__refill-wait${waitNotice.blocked ? " order-board__refill-wait--blocked" : ""}`}
