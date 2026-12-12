@@ -3,6 +3,8 @@ import type { CutEvaluation } from "./cut/types";
 import type { PitzCredit } from "./pitzReward";
 import { EFFICIENCY_TIER_LABEL_JA, formatCookingTime, type CookingEfficiencyCredit } from "./efficiency";
 import { orderConditionLabelJa, type OrderCredit } from "../state/orderBoard";
+import type { AdvancedOrderCredit } from "../state/advancedOrders";
+import { advancedResultView } from "../state/advancedOrdersView";
 import type { ReputationGain } from "./progression/shopProgression";
 import type { StepTimingRow } from "./cookingTimingDisplay";
 import { STEP_LABEL } from "../data/makingStepLabels";
@@ -97,6 +99,10 @@ export interface ResultBreakdownInput {
   pitzCredit?: PitzCredit | null;
   efficiencyCredit?: CookingEfficiencyCredit | null;
   orderCredit?: OrderCredit | null;
+  /** 上級注文 1.0 PR-3（設計書 §9.4）: 上級の注文の精算（`state.lastAdvancedCredit`）。省略・`null` なら従来どおり（行も合計も増えない）。 */
+  advancedCredit?: AdvancedOrderCredit | null;
+  /** 上級ボーナスの行に書く、精算した★（`score.stars`）。 */
+  advancedStars?: number;
   reputationGain?: ReputationGain | null;
   /** Issue #956 PR-2: research points earned and balance after, moved from inline card into the modal's 報酬 section. */
   researchPointGain?: { readonly earned: number; readonly balanceAfter: number } | null;
@@ -218,7 +224,8 @@ export function resultTotalPitz(input: ResultBreakdownInput): number | null {
     pitzCredit.discoveryBonusPitz +
     (efficiencyCredit?.bonusPitz ?? 0) +
     (input.menuEntryBonusPitz ?? 0) +
-    orderBonusPitz
+    orderBonusPitz +
+    (input.advancedCredit?.bonusPitz ?? 0)
   );
 }
 
@@ -250,6 +257,8 @@ function rewardSection(input: ResultBreakdownInput): BreakdownSection | null {
   }
   const menuEntryBonusPitz = input.menuEntryBonusPitz ?? 0;
   const orderBonusPitz = orderCredit ? orderCredit.stageBonusPitz + orderCredit.conditionBonusPitz : 0;
+  const advancedBonusPitz = input.advancedCredit?.bonusPitz ?? 0;
+  const advancedView = advancedResultView(input.advancedCredit, input.advancedStars ?? 0);
   const rows: BreakdownRow[] = [
     { key: "base", labelJa: "基本報酬", valueJa: `${pitzCredit.baseReward} Pitz` },
     { key: "multiplier", labelJa: "出来栄え倍率", valueJa: `×${pitzCredit.multiplier.toFixed(2)}` },
@@ -300,11 +309,18 @@ function rewardSection(input: ResultBreakdownInput): BreakdownSection | null {
       ...(orderCredit.conditionMet ? {} : { noteJa: "未達でも基本報酬は入ります" }),
       testId: "pitz-row-condition",
     });
+  if (advancedView?.breakdownLabelJa && advancedView.breakdownValueJa)
+    rows.push({
+      key: "advanced",
+      labelJa: advancedView.breakdownLabelJa,
+      valueJa: advancedView.breakdownValueJa,
+      testId: "pitz-row-advanced",
+    });
   rows.push({ key: "total", labelJa: "合計", valueJa: `+${resultTotalPitz(input)} Pitz`, emphasis: true, testId: "pitz-row-total" });
   rows.push({
     key: "balance",
     labelJa: "所持Pitz",
-    valueJa: `${pitzCredit.balanceBefore} → ${pitzCredit.balanceAfter + (efficiencyCredit?.bonusPitz ?? 0) + menuEntryBonusPitz + orderBonusPitz}`,
+    valueJa: `${pitzCredit.balanceBefore} → ${pitzCredit.balanceAfter + (efficiencyCredit?.bonusPitz ?? 0) + menuEntryBonusPitz + orderBonusPitz + advancedBonusPitz}`,
     sub: true,
   });
   if (reputationRow) rows.push(reputationRow);

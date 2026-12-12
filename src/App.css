@@ -12944,3 +12944,47 @@ p.hint-sheet__step {
     font-size: 24px;
   }
 }
+
+/* 上級注文 1.0 PR-3（設計書 §9.4）: 結果画面の上級の行。条件の位置に 1 行（右端に「見本と比べる」）。未達でも赤字・警告色は使わない。 */
+.result-advanced-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin: 0;
+}
+
+.result-advanced-row__text {
+  margin: 0;
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.3;
+  background: #dfe4ff;
+  box-shadow: inset 0 0 0 1.5px #3f4f9f;
+  color: #2c3a7a;
+}
+
+.result-advanced-row--missed .result-advanced-row__text {
+  background: #eef0f6;
+  box-shadow: inset 0 0 0 1px #aab0cc;
+  color: #4d5577;
+  font-weight: 600;
+}
+
+.result-advanced-row__compare {
+  appearance: none;
+  flex: 0 0 auto;
+  border: 1px solid rgba(63, 79, 159, 0.5);
+  background: transparent;
+  color: #3f4f9f;
+  font: inherit;
+  font-size: 11px;
+  font-weight: 800;
+  line-height: 1.2;
+  padding: 3px 9px;
+  min-height: 24px;
+  border-radius: 999px;
+  cursor: pointer;
+}

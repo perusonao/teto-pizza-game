@@ -460,6 +460,9 @@ export function GameScreen({
   const [memorizedActive, setMemorizedActive] = useState<ActiveAdvancedOrder | null>(null);
   const memorizing = memoryRound && state.phase === "PREPARE" && memorizedActive !== state.activeAdvanced;
   const [memoryToastOpen, setMemoryToastOpen] = useState(false);
+  // 結果画面の「見本と比べる」（A-18）: 答え合わせとして見本ポップオーバーを開く（結果画面の高さは増えない。閉じるは通常の見本と同じ）。
+  const [compareOpen, setCompareOpen] = useState(false);
+  if (compareOpen && state.phase !== "RESULT") setCompareOpen(false);
   useEffect(() => {
     if (memorizing && !isReferencePopoverOpen) onReferencePopoverChange(true);
   }, [memorizing, isReferencePopoverOpen, onReferencePopoverChange]);
@@ -1643,6 +1646,8 @@ export function GameScreen({
           pitzCredit={state.lastPitzCredit}
           efficiencyCredit={state.lastEfficiencyCredit}
           orderCredit={state.lastOrderCredit}
+          advancedCredit={state.lastAdvancedCredit}
+          onCompareAdvancedReference={state.lastAdvancedCredit?.kind === "MEMORY" ? () => setCompareOpen(true) : null}
           regularResult={regularResultView}
           stepTimingRows={stepTimingRows(state.cookingProfile.steps, state.cookingTiming?.perStepElapsedMs)}
           materialUnlockNotice={state.lastMaterialUnlockNotice}
@@ -1715,6 +1720,22 @@ export function GameScreen({
           cookingTimeMs={state.cookingTiming?.completedMs ?? null}
         />
       )}
+
+      {/* 上級注文 1.0 PR-3（A-18）: 記憶注文の答え合わせ。結果画面の「見本と比べる」で、通常と同じ見本ポップオーバーを開く（閉じられる）。 */}
+      {compareOpen &&
+        state.lastAdvancedCredit?.kind === "MEMORY" &&
+        (referencePizza ? (
+          <ReferencePreview
+            reference={referencePizza}
+            recipeNameJa={state.recipe.nameJa}
+            pan={effectivePanShape(state.recipe, state.pizza)}
+            isOpen
+            onOpenChange={(open) => setCompareOpen(open)}
+            renderTrigger={false}
+          />
+        ) : (
+          <PlayerReferencePreview reference={playerReference} isOpen onOpenChange={(open) => setCompareOpen(open)} renderTrigger={false} />
+        ))}
 
       {isFreeResultScreen && resultNotebookOpen && researchResult && (
         <TrialNotebookSheet

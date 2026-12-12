@@ -4,6 +4,8 @@ import type { BakeLevel5, BakeState } from "../logic/bake";
 import type { PitzCredit } from "../logic/pitzReward";
 import { EFFICIENCY_TIER_LABEL_JA, formatCookingTime, type CookingEfficiencyCredit } from "../logic/efficiency";
 import { orderConditionLabelJa, type OrderCredit } from "../state/orderBoard";
+import type { AdvancedOrderCredit } from "../state/advancedOrders";
+import { ADVANCED_RESULT_COMPARE_JA, advancedResultView } from "../state/advancedOrdersView";
 import type { StepTimingRow } from "../logic/cookingTimingDisplay";
 import { MATERIAL_UNLOCK_NOTICE_LEAD_JA, type MaterialUnlockNotice } from "../state/materialEntitlement";
 import type { PizzaCompletionResult } from "../logic/completionGate";
@@ -139,6 +141,10 @@ interface ResultPanelProps {
   /** 注文ボード（shop の注文のみ、`state.lastOrderCredit`）: 段階係数の上乗せと、条件の達成／未達・条件ボーナス。`null` /
    *  省略なら何も描かない（legacy・練習・メニュー開発・ランチラッシュは従来どおり）。 */
   orderCredit?: OrderCredit | null;
+  /** 上級注文 1.0 PR-3（設計書 §9.4）: 上級の注文の精算（`state.lastAdvancedCredit`）。省略・`null` なら何も描かない（フラグ OFF・上級でない注文）。 */
+  advancedCredit?: AdvancedOrderCredit | null;
+  /** 記憶注文の答え合わせ: 「見本と比べる」を押したとき（見本ポップオーバーを開く）。省略なら出さない。 */
+  onCompareAdvancedReference?: (() => void) | null;
   /** 常連 1.0 PR-3（設計書 §5.3）: 客のひとこと・満足度の増減・節目・依頼の結果（`resultRegularView`）。`null` / 省略（フラグ OFF・ボード外のラウンド）なら
    *  何も描かない。注文結果（`result-service`）にだけ出る。 */
   regularResult?: ResultRegularView | null;
@@ -333,6 +339,8 @@ export function ResultPanel({
   pitzCredit,
   efficiencyCredit,
   orderCredit = null,
+  advancedCredit = null,
+  onCompareAdvancedReference = null,
   regularResult = null,
   stepTimingRows = [],
   materialUnlockNotice = null,
@@ -828,6 +836,8 @@ export function ResultPanel({
       pitzCredit,
       efficiencyCredit,
       orderCredit,
+      advancedCredit: practice ? null : advancedCredit,
+      advancedStars: score.stars,
       reputationGain: practice ? null : reputationGain,
       researchPointGain,
       researchPointNoteJa: RESEARCH_POINTS_COPY.usable,
@@ -844,6 +854,8 @@ export function ResultPanel({
     // Owner 2026-11-30: an order with a board condition says met / missed on the main screen too (a small chip; the
     // condition bonus row itself stays in the 内訳). No condition, practice, special order: no chip.
     const conditionChip = !practice && orderCredit?.condition ? orderCredit : null;
+    // 上級注文 1.0 PR-3（§9.4）: 上級の行は条件の位置に出す（上級の注文に条件は付かない）。内訳の行は `buildResultBreakdownSections` が出す。
+    const advancedView = advancedResultView(advancedCredit, score.stars);
 
     // §3.5: one event at most -- a promotion first, else a material arrival (legacy's discovery ladder).
     const showPromotionEvent = promotedRankLabelJa !== null;
@@ -901,6 +913,29 @@ export function ResultPanel({
               )}
             </div>
           )
+        )}
+
+        {!practice && advancedView && (
+          <div
+            className={`result-advanced-row result-advanced-row--${advancedView.met ? "met" : "missed"}`}
+            data-testid="result-advanced-row"
+            data-advanced-kind={advancedView.kind}
+            data-advanced-met={advancedView.met ? "true" : "false"}
+          >
+            <p className="result-advanced-row__text" data-testid="result-advanced-text">
+              <span aria-hidden="true">{"\u{1F393}"}</span> {advancedView.rowJa}
+            </p>
+            {advancedView.canCompare && onCompareAdvancedReference && (
+              <button
+                type="button"
+                className="result-advanced-row__compare"
+                data-testid="result-advanced-compare"
+                onClick={onCompareAdvancedReference}
+              >
+                {ADVANCED_RESULT_COMPARE_JA}
+              </button>
+            )}
+          </div>
         )}
 
         {!practice && regularResult && <ResultRegularLine view={regularResult} />}
@@ -1047,7 +1082,8 @@ export function ResultPanel({
   const primaryLeadsElsewhere =
     (postDiscovery?.kind === "RESEARCH_NEXT" && !!onResearchNext) ||
     (postDiscovery?.kind === "SHOP_NEW_MATERIAL" && !!onOpenShop);
-  const orderBonusPitz = orderCredit ? orderCredit.stageBonusPitz + orderCredit.conditionBonusPitz : 0;
+  const orderBonusPitz =
+    (orderCredit ? orderCredit.stageBonusPitz + orderCredit.conditionBonusPitz : 0) + (advancedCredit?.bonusPitz ?? 0);
   const totalPitz = pitzCredit
     ? pitzCredit.earnedPitz + pitzCredit.discoveryBonusPitz + (efficiencyCredit?.bonusPitz ?? 0) + menuEntryBonusPitz + orderBonusPitz
     : null;
