@@ -2226,6 +2226,8 @@ function App() {
               : null
           }
           regulars={state.regulars ?? null}
+          advancedOrders={state.advancedOrders ?? null}
+          onDowngradeAdvanced={(orderId) => dispatch({ type: "DOWNGRADE_ADVANCED_ORDER", orderId })}
           onDeclineOrder={(orderId) => dispatch({ type: "DECLINE_BOARD_ORDER", orderId })}
           onTakeOrder={handleTakeBoardOrder}
           onOpenShop={openShopForOrder}

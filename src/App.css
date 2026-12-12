@@ -12737,6 +12737,27 @@ p.hint-sheet__step {
   background: #ffe9a8;
 }
 
+/* 上級注文 1.0 PR-3（設計書 §9.1）: 上級のカード。常連リクエスト（金色の縁）と別の色（藍色）。リボンは枠線上に重ねて高さを足さない。
+   色だけに頼らずリボンの文字でも区別する。条件行を置き換えるので高さは通常のカードと同じ。 */
+.board-order-card--advanced {
+  border-color: #3f4f9f;
+  box-shadow: 0 3px 12px rgba(63, 79, 159, 0.3);
+  background: #f4f6ff;
+}
+
+.board-order-card__ribbon--advanced {
+  background: #3f4f9f;
+}
+
+.board-order-card__condition--advanced {
+  background: #dfe4ff;
+}
+
+.board-order-card__downgrade {
+  border-color: rgba(63, 79, 159, 0.5);
+  color: #3f4f9f;
+}
+
 .order-board__toast {
   position: fixed;
   z-index: 40;

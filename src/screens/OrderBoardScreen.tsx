@@ -23,6 +23,8 @@ import {
   type BoardDeclineView,
 } from "../state/regularsView";
 import type { RegularsSaveState } from "../state/save/regularsSave";
+import type { AdvancedOrdersSaveState } from "../state/save/advancedOrdersSave";
+import { ADVANCED_DOWNGRADE_LABEL_JA, advancedCardView, type AdvancedCardView } from "../state/advancedOrdersView";
 import type { StarterRefillWaitInfo } from "../state/starterPantry";
 import { STARTER_WAIT_PRESENTATION_VARIANT, starterWaitNoticeView } from "../logic/starterWaitPresentation";
 import { orderCustomerArtFor } from "./orderCustomerArt";
@@ -47,6 +49,11 @@ interface OrderBoardScreenProps {
   /** 常連 1.0 PR-3（設計書 §5.1・§5.2）: 常連が有効なとき（`state.regulars` がある）だけ渡す。ハートの段階・リクエストのカード・「断る」を
    *  出す。省略（フラグ OFF）なら従来どおり何も増えない。 */
   regulars?: RegularsSaveState | null;
+  /** 上級注文 1.0 PR-3（設計書 §9.1）: 上級が有効なとき（`state.advancedOrders` がある）だけ渡す。印のある注文のカードにリボン・上級の行・
+   *  「普通に作る」を出す。省略（フラグ OFF）なら従来どおり何も増えない。 */
+  advancedOrders?: AdvancedOrdersSaveState | null;
+  /** 「普通に作る」（印だけ外す。調理前・何回でも）。`advancedOrders` があるときだけ呼ばれる。 */
+  onDowngradeAdvanced?: (orderId: string) => void;
   /** 「断る」を確定したとき（確認ダイアログの後）。`regulars` があるときだけ呼ばれる。 */
   onDeclineOrder?: (orderId: string) => void;
   /** 店の規模 P3（Q-9d）: 見出しの下の「メニューを入れ替える」。省略（OFF）なら出さず、空き枠の案内も従来のまま。 */
@@ -84,38 +91,51 @@ function OrderCard({
   pitzBalance,
   regular,
   decline,
+  advanced,
   onTakeOrder,
   onOpenShop,
   onDecline,
+  onDowngrade,
 }: {
   card: OrderCardView;
   pitzBalance: number;
   /** 常連が有効なときだけ渡る。 */
   regular?: BoardCardRegularView | null;
   decline?: BoardDeclineView | null;
+  /** 上級が有効で、この注文に印があるときだけ渡る（リクエストのカードには渡さない: A-15 排他）。 */
+  advanced?: AdvancedCardView | null;
   onTakeOrder: () => void;
   onOpenShop: () => void;
   onDecline?: () => void;
+  onDowngrade?: () => void;
 }) {
   const { recipe, feasibility, order } = card;
   const isRequest = !!regular && regular.requestLine !== null;
+  // 上級（設計書 §9.1・A-14・A-15）: 条件行を上級の行に置き換える。常連リクエストとは排他（リクエストが先）。
+  const adv = !isRequest ? (advanced ?? null) : null;
   const declineOff = !!decline && !isRequest && !decline.canDeclineOrder;
   const stageTitle = rankAtFloor(REPUTATION_TABLE.chapterFloors[card.recipeStage - 1] ?? 0).title;
   const ready = feasibility.readiness === "READY";
   const customer = orderCustomerArtFor(recipe.id);
   return (
     <article
-      className={`board-order-card${ready ? "" : " board-order-card--short"}${isRequest ? " board-order-card--request" : ""}`}
+      className={`board-order-card${ready ? "" : " board-order-card--short"}${isRequest ? " board-order-card--request" : ""}${adv ? " board-order-card--advanced" : ""}`}
       data-testid="order-card"
       data-request={isRequest ? "true" : undefined}
+      data-advanced={adv ? adv.kind : undefined}
       data-order-id={order.id}
       data-recipe-id={recipe.id}
       data-readiness={feasibility.readiness}
-      aria-label={`${recipe.nameJa}の${isRequest ? "常連リクエスト" : "注文"}${ready ? "" : "、材料が足りません"}`}
+      aria-label={`${recipe.nameJa}の${isRequest ? "常連リクエスト" : adv ? `上級注文（${adv.ribbonJa}）` : "注文"}${ready ? "" : "、材料が足りません"}`}
     >
       {isRequest && (
         <span className="board-order-card__ribbon" data-testid="order-card-request-ribbon">
           常連リクエスト
+        </span>
+      )}
+      {adv && (
+        <span className="board-order-card__ribbon board-order-card__ribbon--advanced" data-testid="order-card-advanced-ribbon">
+          {adv.ribbonJa}
         </span>
       )}
       <div className="board-order-card__head">
@@ -124,7 +144,21 @@ function OrderCard({
           <p className="board-order-card__name">{recipe.nameJa}</p>
           <p className="board-order-card__stage">{stageTitle}のメニュー</p>
         </div>
-        {regular && decline && onDecline && (
+        {adv && onDowngrade ? (
+          // §9.1: 右上は「普通に作る」を優先する（1 枚に小さなボタンを 2 つ並べない）。「断る」は普通に戻した後のカードで使う。
+          <div className="board-order-card__side">
+            <button
+              type="button"
+              className="board-order-card__decline board-order-card__downgrade"
+              data-testid="order-card-downgrade"
+              onClick={onDowngrade}
+            >
+              {ADVANCED_DOWNGRADE_LABEL_JA}
+            </button>
+            {regular && <Hearts view={regular} />}
+          </div>
+        ) : (
+          regular && decline && onDecline && (
           <div className="board-order-card__side">
             <button
               type="button"
@@ -137,6 +171,7 @@ function OrderCard({
             </button>
             <Hearts view={regular} />
           </div>
+          )
         )}
       </div>
 
@@ -154,7 +189,7 @@ function OrderCard({
           </span>
         </div>
         <p className="board-order-card__line" data-testid="order-card-line">
-          「{isRequest && regular ? requestCardLineJa(regular.customerKey, regular.requestLine ?? 0, recipe.nameJa) : card.lineJa}」
+          「{isRequest && regular ? requestCardLineJa(regular.customerKey, regular.requestLine ?? 0, recipe.nameJa) : adv ? adv.customerLineJa : card.lineJa}」
         </p>
       </div>
 
@@ -181,7 +216,13 @@ function OrderCard({
           <span className="board-order-card__condition-bonus">（{requestRewardLabelJa(card.recipeStage)}）</span>
         </p>
       )}
-      {card.conditionLabelJa && !isRequest && (
+      {adv && (
+        <p className="board-order-card__condition board-order-card__condition--advanced" data-testid="order-card-advanced-rule">
+          {"\u{1F393}"} {adv.ruleJa}
+          <span className="board-order-card__condition-bonus">（{adv.bonusHintJa}）</span>
+        </p>
+      )}
+      {card.conditionLabelJa && !isRequest && !adv && (
         <p className="board-order-card__condition" data-testid="order-card-condition">
           {"\u{1F3AF}"} 条件：{card.conditionLabelJa}
           <span className="board-order-card__condition-bonus">（達成で +{card.conditionBonusPitz} Pitz・評判 +1）</span>
@@ -349,6 +390,8 @@ export function OrderBoardScreen({
   starterRefillWait = null,
   rankUp = null,
   regulars = null,
+  advancedOrders = null,
+  onDowngradeAdvanced,
   onDeclineOrder,
   menuSlots = null,
   onTakeOrder,
@@ -448,6 +491,8 @@ export function OrderBoardScreen({
               pitzBalance={inputs.pitzBalance}
               regular={regularViews.get(card.order.id) ?? null}
               decline={declineView}
+              advanced={advancedCardView(advancedOrders, card.order.id, card.recipeStage)}
+              onDowngrade={onDowngradeAdvanced ? () => onDowngradeAdvanced(card.order.id) : undefined}
               onTakeOrder={() => onTakeOrder(card.order.id)}
               onOpenShop={() => onOpenShop(card.feasibility.shortages.map((s) => s.ingredientId))}
               onDecline={onDeclineOrder ? () => requestDecline(card) : undefined}
