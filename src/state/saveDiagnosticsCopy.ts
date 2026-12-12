@@ -1,56 +1,59 @@
+import { t, type MessageKey } from "../i18n";
 import type { M2DiagnosticsReports, M2ReadReports, SaveAttemptRecord, SaveAttemptStep } from "./saveDiagnostics";
 import type { ShopGrowthSubKeyReports } from "./save/shopGrowthSave";
 
-const STEP: Record<SaveAttemptStep, string> = {
-  bake: "焼成",
-  "post-bake": "仕上げ",
-  leave: "ホームへ戻る",
-  "dinner-clear": "特別注文",
-  "home-menu": "ホームの精算",
-  acknowledge: "完了の確認",
-  "shop-expansion": "店の拡張",
-  "weekly-reward": "ランキング報酬",
-  "auto-save": "自動保存",
-  "storage-event": "別タブの変更検知",
+// The wording lives in `src/i18n/ja/save.ts` (#1176); these tables only map the record ids to dictionary keys.
+const STEP: Record<SaveAttemptStep, MessageKey> = {
+  bake: "save.diag.step.bake",
+  "post-bake": "save.diag.step.postBake",
+  leave: "save.diag.step.leave",
+  "dinner-clear": "save.diag.step.dinnerClear",
+  "home-menu": "save.diag.step.homeMenu",
+  acknowledge: "save.diag.step.acknowledge",
+  "shop-expansion": "save.diag.step.shopExpansion",
+  "weekly-reward": "save.diag.step.weeklyReward",
+  "auto-save": "save.diag.step.autoSave",
+  "storage-event": "save.diag.step.storageEvent",
 };
 
-const REASON: Record<string, string> = {
-  "stale-save": "保存先が想定と異なる",
-  "load-failed": "起動時に読み込めなかった",
-  "storage-error": "保存先を読めない",
-  "unknown-schema": "新しい版のデータ",
-  "quarantine-failed": "退避に失敗",
-  "quarantine-too-large": "退避するには大きすぎる",
-  "save-too-large": "保存データが大きすぎる",
-  quota: "保存領域がいっぱい",
-  unavailable: "書き込めない",
-  dropped: "書いた内容が残らなかった",
-  mismatch: "保存内容が食い違った",
-  oversize: "記録が大きすぎる",
-  occupied: "前回の記録が残っている",
-  "records-refused": "記録を保存できない",
+const REASON: Record<string, MessageKey> = {
+  "stale-save": "save.diag.reason.staleSave",
+  "load-failed": "save.diag.reason.loadFailed",
+  "storage-error": "save.diag.reason.storageError",
+  "unknown-schema": "save.diag.reason.unknownSchema",
+  "quarantine-failed": "save.diag.reason.quarantineFailed",
+  "quarantine-too-large": "save.diag.reason.quarantineTooLarge",
+  "save-too-large": "save.diag.reason.saveTooLarge",
+  quota: "save.diag.reason.quota",
+  unavailable: "save.diag.reason.unavailable",
+  dropped: "save.diag.reason.dropped",
+  mismatch: "save.diag.reason.mismatch",
+  oversize: "save.diag.reason.oversize",
+  occupied: "save.diag.reason.occupied",
+  "records-refused": "save.diag.reason.recordsRefused",
 };
 
 /** One line for the settings list. Only step / outcome / reason / ids / phase / length: never save text. */
 export function describeSaveAttempt(a: SaveAttemptRecord): string {
-  const result = a.outcome === "ok" ? "成功" : `失敗（${a.reason ? (REASON[a.reason] ?? a.reason) : "不明"}）`;
-  const parts = [`#${a.seq}`, STEP[a.step], result, `画面:${a.phase}`];
-  if (a.roundId) parts.push(`調理ID:${a.roundId}`);
-  parts.push(a.length === null ? "書込なし" : `${a.length}文字`);
+  const reason = a.reason ? (REASON[a.reason] ? t(REASON[a.reason]) : a.reason) : t("save.diag.attempt.reasonUnknown");
+  const result = a.outcome === "ok" ? t("save.diag.attempt.ok") : t("save.diag.attempt.failed", { reason });
+  const parts = [`#${a.seq}`, t(STEP[a.step]), result, t("save.diag.attempt.phase", { phase: a.phase })];
+  if (a.roundId) parts.push(t("save.diag.attempt.roundId", { roundId: a.roundId }));
+  parts.push(a.length === null ? t("save.diag.attempt.noWrite") : t("save.diag.attempt.length", { n: a.length }));
   return parts.join(" / ");
 }
 
-const M2_ITEM: Record<keyof M2ReadReports, string> = {
-  regulars: "常連",
-  shopGrowth: "店の成長",
-  shopSetup: "メニュー・仕入れの選択",
-  advancedOrders: "上級注文",
+const M2_ITEM: Record<keyof M2ReadReports, MessageKey> = {
+  regulars: "save.diag.m2Item.regulars",
+  shopGrowth: "save.diag.m2Item.shopGrowth",
+  shopSetup: "save.diag.m2Item.shopSetup",
+  advancedOrders: "save.diag.m2Item.advancedOrders",
 };
 
-const SHOP_GROWTH_SUB_KEY: Record<keyof ShopGrowthSubKeyReports, string> = {
-  starterLedger: "スターター在庫台帳",
-  starterRefill: "スターター自動補充",
-  grants: "支給台帳",
+const SHOP_GROWTH_SUB_KEY: Record<keyof ShopGrowthSubKeyReports, MessageKey> = {
+  starterLedger: "save.diag.shopGrowthSubKey.starterLedger",
+  starterRefill: "save.diag.shopGrowthSubKey.starterRefill",
+  grants: "save.diag.shopGrowthSubKey.grants",
 };
 
 /**
@@ -69,15 +72,15 @@ export function describeM2ReadReports(
     const result =
       report.status === "read"
         ? report.droppedEntries > 0
-          ? `読み込み済み（壊れた ${report.droppedEntries} 件を除外）`
-          : "読み込み済み"
+          ? t("save.diag.report.readDropped", { n: report.droppedEntries })
+          : t("save.diag.report.read")
         : report.status === "newer-version"
-          ? "新しい版のデータ（読まずに保持）"
-          : "読めない形式（無いものとして扱う）";
-    lines.push(`${M2_ITEM[key]}：${result}`);
+          ? t("save.diag.report.newerVersion")
+          : t("save.diag.report.unreadable");
+    lines.push(t("save.diag.report.line", { item: t(M2_ITEM[key]), result }));
   }
   // #1002 §8.6: only a save that has entered the promotion (the cutover mark) gets the line, so nothing changes before then (N-5).
-  if (reports.shopGrowthPromotionCutover) lines.push("昇格の仕組み：新（拡張で昇格）");
+  if (reports.shopGrowthPromotionCutover) lines.push(t("save.diag.report.promotionNew"));
   if (shopGrowthSubKeys) {
     for (const key of Object.keys(SHOP_GROWTH_SUB_KEY) as (keyof ShopGrowthSubKeyReports)[]) {
       const report = shopGrowthSubKeys[key];
@@ -85,10 +88,10 @@ export function describeM2ReadReports(
       const result =
         report.status === "read"
           ? report.droppedEntries > 0
-            ? `読み込み済み（壊れた ${report.droppedEntries} 件を除外）`
-            : "読み込み済み"
-          : "壊れた値を除外";
-      lines.push(`${SHOP_GROWTH_SUB_KEY[key]}：${result}`);
+            ? t("save.diag.report.readDropped", { n: report.droppedEntries })
+            : t("save.diag.report.read")
+          : t("save.diag.report.droppedValue");
+      lines.push(t("save.diag.report.line", { item: t(SHOP_GROWTH_SUB_KEY[key]), result }));
     }
   }
   return lines;

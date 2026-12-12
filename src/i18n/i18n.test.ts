@@ -1,0 +1,38 @@
+import { readFileSync } from "node:fs";
+import { describe, expect, it } from "vitest";
+import { allMessages, t } from ".";
+
+describe("i18n dictionary (#1176)", () => {
+  const all = allMessages();
+
+  it("has no empty text", () => {
+    expect(all.length).toBeGreaterThan(0);
+    for (const [key, text] of all) expect(text.trim(), key).not.toBe("");
+  });
+
+  it("t() returns the dictionary text unchanged when there are no params", () => {
+    expect(t("save.diag.step.bake")).toBe("焼成");
+  });
+
+  it("t() replaces {name} placeholders and keeps unknown ones visible", () => {
+    expect(t("save.diag.attempt.length", { n: 12 })).toBe("12文字");
+    expect(t("save.diag.attempt.length", {})).toBe("{n}文字");
+  });
+
+  it("every placeholder in the dictionary is a plain {word}", () => {
+    for (const [key, text] of all) {
+      const braces = text.match(/[{}]/g) ?? [];
+      const wellFormed = text.match(/\{\w+\}/g) ?? [];
+      expect(braces.length, key).toBe(wellFormed.length * 2);
+    }
+  });
+
+  // Ratchet: files whose text has moved to the dictionary must not grow Japanese literals again. Add a file here when its stage lands.
+  it.each(["src/state/saveNoticeCopy.ts", "src/state/saveDiagnosticsCopy.ts"])("%s holds no Japanese string literal", (file) => {
+    const code = readFileSync(file, "utf-8")
+      .split("\n")
+      .filter((line) => !/^\s*(\/\/|\/\*|\*)/.test(line));
+    const offenders = code.filter((line) => /[\u3040-\u30ff\u4e00-\u9fff]/.test(line));
+    expect(offenders).toEqual([]);
+  });
+});
