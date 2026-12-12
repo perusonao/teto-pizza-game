@@ -195,6 +195,24 @@ describe("renderPizzaVisualPieces (the shared Reference boundary)", () => {
     expect(container.textContent).not.toContain("\u{1F365}");
   });
 
+  it("renders the veggie-supreme-pizza reference with placed green pepper rings at 30% of the dough and distinct rotations", () => {
+    const { container } = render(
+      <div>
+        {renderPizzaVisualPieces({
+          recipeId: "veggie-supreme-pizza",
+          pieceGroups: [{ ingredientId: "green-pepper", positions: [{ x: 22, y: 63 }, { x: 25, y: 36 }] }],
+          wrapperClassName: (id) => `reference-piece reference-piece--${id}`,
+        })}
+      </div>,
+    );
+    const wrappers = [...container.querySelectorAll<HTMLElement>(".reference-piece--green-pepper")];
+    expect(wrappers.map((w) => w.style.width)).toEqual(["30%", "30%"]);
+    expect(wrappers.map((w) => w.style.getPropertyValue("--green-pepper-glyph-width"))).toEqual(["100%", "100%"]);
+    expect(container.querySelectorAll('svg[data-green-pepper-placed="true"]')).toHaveLength(2);
+    expect(container.querySelectorAll(".ingredient-glyph--green-pepper-strips")).toHaveLength(0);
+    expect(new Set(wrappers.map((w) => w.style.transform)).size).toBe(2);
+  });
+
   it("is unchanged for an ingredient with no placed drawing (mozzarella, cucumber)", () => {
     const { container } = render(
       <div>
