@@ -7,6 +7,7 @@ import { usesBoiledEggSlices } from "./eggPlacedData";
 import { BaconStrips } from "./BaconStrips";
 import { BasilLeafPair } from "./BasilLeafPair";
 import { CherryTomatoHalves } from "./CherryTomatoHalves";
+import { ClamPlaced } from "./ClamPlaced";
 import { ArtichokeQuarters } from "./ArtichokeQuarters";
 import { CornKernels } from "./CornKernels";
 import { CreamCheeseDollops } from "./CreamCheeseDollops";
@@ -20,6 +21,7 @@ import { HamSlices } from "./HamSlices";
 import { MushroomSlices } from "./MushroomSlices";
 import { OnionSlices } from "./OnionSlices";
 import { OreganoScatter } from "./OreganoScatter";
+import { ParsleyScatter } from "./ParsleyScatter";
 import { ParmigianoSprinkle } from "./ParmigianoSprinkle";
 import { PepperoniSlices } from "./PepperoniSlices";
 import { RosemaryScatter } from "./RosemaryScatter";
@@ -53,6 +55,7 @@ import { SPRINKLE_BOX_PX } from "./sprinkleLayout";
  * Spinach Artichoke (Cycle 25) adds cream-cheese (three soft ivory dollops with swirled peaks instead of the foil-wrapped block, 24% dough ratio), spinach (a clump of six wilted deep-green leaves instead of the bright stemmed bunch, 27%) and artichoke (two quartered hearts on their cut side instead of the upright bud, 25%), all with 180° rotation dispersion and 4-stage bakeHeat progression.
  * Full English Pizza (Cycle 26) adds baked-beans: one glossy spoonful of twelve pale-orange beans in tomato sauce (30% dough ratio, 180° rotation dispersion, 4-stage bakeHeat reduction & toasted skins) instead of the dark kidney-bean 🫘 emoji.
  * Pesto Gamberi (Cycle 28) adds shrimp: two peeled tail-on shrimp curled into a loose C (coral back, pearly belly, segment seams, red fan tail; 30% dough ratio, 180° rotation dispersion, 4-stage bakeHeat from translucent grey-pink to opaque coral) instead of the small `shrimp-curl` selection icon at the default glyph size; keeps `data-ingredient-visual="shrimp-curl"` for stage lookups.
+ * Vongole (Cycle 30) adds clam (two opened asari in the half shell: patterned brown rim, glossy white inside stained violet at the edge, ivory mantle with a frilled edge and a tan-orange foot; 28% dough ratio, 180° rotation dispersion, 4-stage bakeHeat from translucent grey-beige to opaque ivory/orange, shrinking in the shell) instead of the closed `clam-valve` selection icon at the default glyph size, keeping `data-ingredient-visual="clam-valve"`; and parsley (a loose pinch of chopped flat-leaf parsley: toothed torn leaf pieces with pale midribs, chopped bits, specks and short stems; 34% like the other herb scatters, 180° rotation dispersion, 4-stage bakeHeat that deepens the green, adds sheen and crisps a few edges while staying green) instead of the ☘️ emoji.
  */
 const PLACED_VISUALS: ReadonlyMap<string, ComponentType> = new Map<string, ComponentType>([
   ["parmigiano", ParmigianoSprinkle],
@@ -81,6 +84,8 @@ const PLACED_VISUALS: ReadonlyMap<string, ComponentType> = new Map<string, Compo
   ["artichoke", ArtichokeQuarters],
   ["baked-beans", BakedBeans],
   ["shrimp", ShrimpPlaced],
+  ["clam", ClamPlaced],
+  ["parsley", ParsleyScatter],
 ]);
 
 /** The placed drawing for an ingredient id as an element, or `null` when none is registered (the caller then draws its usual representation). */
@@ -106,6 +111,8 @@ export function renderPlacedVisual(ingredientId: string, bakeHeat?: number, reci
   if (ingredientId === "artichoke") return createElement<{ bakeHeat?: number }>(ArtichokeQuarters, { bakeHeat });
   if (ingredientId === "baked-beans") return createElement<{ bakeHeat?: number }>(BakedBeans, { bakeHeat });
   if (ingredientId === "shrimp") return createElement<{ bakeHeat?: number }>(ShrimpPlaced, { bakeHeat });
+  if (ingredientId === "clam") return createElement<{ bakeHeat?: number }>(ClamPlaced, { bakeHeat });
+  if (ingredientId === "parsley") return createElement<{ bakeHeat?: number }>(ParsleyScatter, { bakeHeat });
   const Visual = PLACED_VISUALS.get(ingredientId);
   return Visual ? createElement(Visual) : null;
 }

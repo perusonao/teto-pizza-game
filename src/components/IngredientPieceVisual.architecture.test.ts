@@ -55,7 +55,7 @@ describe("IngredientPieceVisual call sites", () => {
 
 describe("placedVisuals boundary", () => {
   it("registers the placed visuals separately from catalogue visual keys", () => {
-    expect(placedVisualIds()).toEqual(["parmigiano", "eggplant", "egg", "mushroom", "bacon", "basil", "pepperoni", "garlic", "oregano", "onion", "sausage", "ham", "corn", "anchovy", "cherry-tomato", "tuna", "black-olive", "rosemary", "gorgonzola", "fontina", "fresh-tomato", "cream-cheese", "spinach", "artichoke", "baked-beans", "shrimp"]);
+    expect(placedVisualIds()).toEqual(["parmigiano", "eggplant", "egg", "mushroom", "bacon", "basil", "pepperoni", "garlic", "oregano", "onion", "sausage", "ham", "corn", "anchovy", "cherry-tomato", "tuna", "black-olive", "rosemary", "gorgonzola", "fontina", "fresh-tomato", "cream-cheese", "spinach", "artichoke", "baked-beans", "shrimp", "clam", "parsley"]);
     expect(getIngredient("eggplant")?.pieceVisual).toBeUndefined();
     expect(getIngredient("mushroom")?.pieceVisual).toBeUndefined();
     expect(getIngredient("bacon")?.pieceVisual).toBeUndefined();
@@ -96,6 +96,9 @@ describe("placedVisuals boundary", () => {
     expect(getIngredient("baked-beans")?.iconVisual).toBeUndefined();
     // Cycle 28: the selection icon stays the peeled shrimp-curl (tray / Shop / Dex unchanged).
     expect(getIngredient("shrimp")?.pieceVisual).toBe("shrimp-curl");
+    // Cycle 30: the clam keeps its closed clam-valve selection icon; parsley keeps its emoji (no pieceVisual).
+    expect(getIngredient("clam")?.pieceVisual).toBe("clam-valve");
+    expect(getIngredient("parsley")?.pieceVisual).toBeUndefined();
   });
 
   it("the placed drawings are self-contained and name no other cooking method", () => {
