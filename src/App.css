@@ -12660,3 +12660,226 @@ p.hint-sheet__step {
   display: block;
   overflow: visible;
 }
+
+/*
+ * 常連 1.0 PR-3（設計書 §5.1・§5.2）: 注文ボードのハート・リクエストのカード・「断る」。
+ * 3 枚 1 画面（#950・#975・#980）を保つため、どれもカードの高さを増やさない（見出し行の右側・枠線上のリボン・画面に重ねるダイアログ）。
+ * `regulars` が無い（フラグ OFF）ときは、この要素自体が描かれないので、既存の見た目は 1px も変わらない。
+ */
+.order-board__lead--regulars {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 6px;
+  white-space: nowrap;
+}
+
+.order-board__decline-charges {
+  flex-shrink: 0;
+  font-size: 11px;
+  font-weight: 800;
+  color: #7a4d28;
+  background: #fff1c9;
+  border-radius: 999px;
+  padding: 0 7px;
+}
+
+.board-order-card {
+  position: relative;
+}
+
+.board-order-card__head .board-order-card__title {
+  flex: 1 1 auto;
+}
+
+.board-order-card__side {
+  flex: 0 0 auto;
+  margin-left: auto;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 3px;
+}
+
+.board-order-card__decline {
+  appearance: none;
+  border: 1px solid rgba(107, 66, 38, 0.35);
+  background: transparent;
+  color: #7a4d28;
+  font: inherit;
+  font-size: 11px;
+  font-weight: 800;
+  line-height: 1.2;
+  padding: 2px 9px;
+  min-height: 24px;
+  border-radius: 999px;
+  cursor: pointer;
+}
+
+.board-order-card__decline--off {
+  opacity: 0.45;
+}
+
+.board-order-card__hearts {
+  font-size: 11px;
+  line-height: 1.1;
+  letter-spacing: 0.05em;
+  font-weight: 800;
+  color: #d4533f;
+  white-space: nowrap;
+}
+
+.board-order-card__hearts-empty {
+  color: rgba(212, 83, 63, 0.5);
+}
+
+.board-order-card__hearts--first {
+  color: #7a4d28;
+  letter-spacing: 0;
+  font-size: 10px;
+}
+
+.board-order-card--request {
+  border-color: #d9a21b;
+  box-shadow: 0 3px 12px rgba(217, 162, 27, 0.35);
+  background: #fffbea;
+}
+
+.board-order-card__ribbon {
+  position: absolute;
+  z-index: 2;
+  top: -9px;
+  left: 14px;
+  padding: 0 9px;
+  border-radius: 999px;
+  background: #d9a21b;
+  color: #fff;
+  font-size: 10.5px;
+  font-weight: 800;
+  line-height: 1.5;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.board-order-card__condition--request {
+  background: #ffe9a8;
+}
+
+.order-board__toast {
+  position: fixed;
+  z-index: 40;
+  left: 50%;
+  bottom: calc(76px + env(safe-area-inset-bottom, 0px));
+  transform: translateX(-50%);
+  margin: 0;
+  max-width: calc(100% - 32px);
+  padding: 8px 14px;
+  border-radius: 12px;
+  background: rgba(60, 38, 22, 0.92);
+  color: #fff;
+  font-size: 12.5px;
+  font-weight: 700;
+  line-height: 1.35;
+  text-align: center;
+}
+
+.order-board__dialog-backdrop {
+  position: fixed;
+  z-index: 50;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  background: rgba(60, 38, 22, 0.45);
+}
+
+.order-board__dialog {
+  width: min(320px, 100%);
+  padding: 16px;
+  border-radius: 16px;
+  background: #fffdf7;
+  border: 2px solid var(--teto-action-order);
+  color: var(--teto-ink-brown);
+}
+
+.order-board__dialog-text {
+  margin: 0 0 12px;
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.45;
+}
+
+.order-board__dialog-actions {
+  display: flex;
+  gap: 8px;
+  justify-content: flex-end;
+}
+
+/* 結果画面の客のひとこと行（常連 1.0 PR-3、設計書 §5.3）。1 行（折り返しても 2 行まで）で、内訳パネルの上の余白に収める。 */
+.result-regular {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  padding: 4px 8px;
+  border-radius: 12px;
+  background: #fff7e6;
+  border: 1px solid #f0cfa0;
+  color: var(--teto-ink-brown);
+}
+
+.result-regular__avatar {
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  object-fit: cover;
+  flex-shrink: 0;
+  border: 2px solid #f0cfa0;
+  background: #fff3dc;
+}
+
+.result-regular__text {
+  margin: 0;
+  min-width: 0;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.3;
+}
+
+.result-regular__sat {
+  margin-left: 4px;
+  white-space: nowrap;
+  font-weight: 800;
+  color: #d4533f;
+}
+
+.result-regular__sat--down {
+  color: #8a7a6a;
+}
+
+.result-regular__sub {
+  display: block;
+  font-size: 10.5px;
+  font-weight: 600;
+  color: #7a4d28;
+}
+
+.result-regular-milestone {
+  margin: 0;
+  padding: 4px 10px;
+  border-radius: 12px;
+  background: #fff1c9;
+  border: 1.5px solid #d9a21b;
+  color: #7a4b00;
+  font-size: 12px;
+  font-weight: 800;
+  line-height: 1.35;
+  text-align: center;
+}
+
+.result-regular-milestone__line {
+  display: block;
+  font-weight: 600;
+  font-size: 11px;
+}
