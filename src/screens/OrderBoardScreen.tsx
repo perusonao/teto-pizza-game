@@ -220,7 +220,7 @@ function OrderCard({
       )}
       {adv && (
         <p className="board-order-card__condition board-order-card__condition--advanced" data-testid="order-card-advanced-rule">
-          {"\u{1F393}"} {adv.ruleJa}
+          <span className="board-order-card__advanced-mark" aria-hidden="true">{"\u{1F393}"}</span> {adv.ruleJa}
           <span className="board-order-card__condition-bonus">（{adv.bonusHintJa}）</span>
         </p>
       )}

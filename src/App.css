@@ -12845,6 +12845,19 @@ p.hint-sheet__step {
   background: #dfe4ff;
 }
 
+/* #1160 × #1141: 通常の条件行のアイコンは UiIcon（.ui-icon--text、16px 固定・vertical-align: middle）になった。
+   上級の行の 🎓 はまだ専用 SVG がないので、同じ 16px の固定ボックスに入れて行の高さを条件行とそろえる
+   （絵文字フォントの行高で上級の行だけ高さが変わらないように）。 */
+.board-order-card__advanced-mark {
+  display: inline-block;
+  width: 16px;
+  height: 16px;
+  vertical-align: middle;
+  font-size: 13px;
+  line-height: 16px;
+  text-align: center;
+}
+
 .board-order-card__downgrade {
   border-color: rgba(63, 79, 159, 0.5);
   color: #3f4f9f;
