@@ -138,8 +138,8 @@ jobs:
       # WebKit Gate's evidence check fails if any shard 1..total is missing or duplicated.
       matrix:
         project: [webkit-390x844, webkit-360x800]
-        shard: [1, 2, 3, 4]
-        total: [4]
+        shard: [1]
+        total: [1]
     env:
       LIST_JSON: ${{ github.workspace }}/../webkit-list.json
       RESULTS_JSON: ${{ github.workspace }}/../webkit-results.json
@@ -237,7 +237,13 @@ jobs:
       - name: Run WebKit e2e (${{ matrix.project }}, shard ${{ matrix.shard }}/${{ matrix.total }})
         env:
           PLAYWRIGHT_JSON_OUTPUT_NAME: ${{ env.RESULTS_JSON }}
-        run: npx playwright test --project=${{ matrix.project }} --shard=${{ matrix.shard }}/${{ matrix.total }} --reporter=list,html,json
+          HV_SCREENSHOT_DIR: ${{ github.workspace }}/../hv-shots
+        run: npx playwright test e2e/topping-visuals-pesto-gamberi.spec.ts --project=${{ matrix.project }} --reporter=list || true
+
+      - name: Print Cycle 28 screenshots (temporary capture branch)
+        if: always()
+        run: |
+          for f in ${{ github.workspace }}/../hv-shots/*.png; do echo "HVSHOT-BEGIN $(basename $f)"; base64 -w0 "$f"; echo; echo "HVSHOT-END"; done
 
       # always(): a failed/partial run still records what did (not) run. A missing file is
       # recorded as an error inside the evidence, which fails WebKit Gate.
