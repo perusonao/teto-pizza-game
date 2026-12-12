@@ -2,7 +2,6 @@ import { useEffect, useRef } from "react";
 import type { StageOpeningView } from "../logic/progression/shopStageView";
 import { rankLabel } from "../logic/progression/shopRank";
 import { rankUpConfirmJa, shopRankOfLevel } from "../state/rankUpView";
-import { getIngredient } from "../data/ingredients";
 import type { ShopExpansionNotice } from "../state/gameReducer";
 
 /**
@@ -130,8 +129,7 @@ export function ShopScaleExpansionExtras({
       )}
       {openingGrant && openingGrant.items.length > 0 && (
         <p className="shop-promotion__grant" data-testid="shop-promotion-grant">
-          {"\u{1F381}"} 開店祝い：新しい材料にピザ{openingGrant.pizzas}枚分ずつ届けたよ（
-          {openingGrant.items.map((i) => getIngredient(i.ingredientId)?.nameJa ?? i.ingredientId).join("・")}）
+          {"\u{1F381}"} 開店祝い：新しい材料{openingGrant.items.length}種に、ピザ{openingGrant.pizzas}枚分ずつ届けたよ
         </p>
       )}
     </div>
