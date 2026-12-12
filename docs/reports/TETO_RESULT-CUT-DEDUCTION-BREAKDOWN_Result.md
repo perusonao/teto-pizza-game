@@ -14,6 +14,10 @@ Display-only fix. Scoring logic (`withCutDeductionV3`, `computeCutDeductionV3`, 
 - `resultBreakdownSections.ts`: `ResultScoringV3` also reads `cut`; when `cut.applied`, `scoringV3Bars` appends a 「カット減点」 row (`deduction: true`, `−N`, 0 for a clean cut); the CUT section note becomes 「※カットの出来で総合から N 点引かれています」 (or the clean-cut wording). Not applied (Scoring 2.0 rounds, not cut) keeps the old rows and note.
 - `ScoreBreakdownPanel` renders the deduction row (red fill, `−N`); `ResultPanel`'s CUT summary uses the same note.
 
+## Layout budget (found by CI, fixed)
+
+The first version added the sixth row at the default 5px row gap and measured **182px** against the `<= 172px` always-visible-panel contract (`e2e/issue-956-pr4-order-result.spec.ts`, WebKit shards 3/4 and 4/4 failed on it; the same CI run also failed `result-1screen-2.0` Scenario C on the old 「別の評価」 note). These were deterministic, not the #394 intermittent signature, so no re-run was made. Fix: when a deduction row is present the panel tightens its row gap (2px) and the deduction row's min-height (14px); measured 162-167px (<= 172, kept). The two e2e specs were updated only where they encode the intentionally changed display (sixth row / note wording); the 172px and one-screen limits are unchanged.
+
 ## Tests
 
 - `resultBreakdownSections.v3.test.ts`: real `withCutDeductionV3` output -> rows (axes minus deduction) equal the headline total; clean cut; not-cut / v2 unchanged; display cap pinned to `CUT_DEDUCTION_CAP`.

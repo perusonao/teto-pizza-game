@@ -63,6 +63,7 @@ export function ScoreBreakdownPanel({
   const titleId = useId();
   if (bars.length === 0) return null;
   const hasPoints = bars.some((bar) => bar.maxPoints !== undefined);
+  const hasDeduction = bars.some((bar) => bar.deduction);
   const subtitleJa =
     subtitleProp !== undefined ? subtitleProp : hasPoints ? SCORE_BREAKDOWN_PANEL_SUBTITLE_V3_JA : SCORE_BREAKDOWN_PANEL_SUBTITLE_V2_JA;
 
@@ -70,7 +71,7 @@ export function ScoreBreakdownPanel({
 
   return (
     <section
-      className={`score-breakdown-panel${className ? ` ${className}` : ""}`}
+      className={`score-breakdown-panel${hasDeduction ? " score-breakdown-panel--deduction" : ""}${className ? ` ${className}` : ""}`}
       aria-labelledby={titleId}
       data-testid="score-breakdown-panel"
     >
