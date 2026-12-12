@@ -1,0 +1,91 @@
+import "@testing-library/jest-dom/vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { STARTER_INGREDIENT_IDS } from "../data/ingredients";
+import type { RecipeId } from "../data/recipes";
+import { OrderBoardScreen } from "../screens/OrderBoardScreen";
+import { RegularsBookScreen } from "../screens/RegularsBookScreen";
+import type { OrderBoard, OrderBoardInputs } from "../state/orderBoard";
+import { regularsBookView } from "../state/regularsBook";
+import { EMPTY_REGULARS_SAVE, type RegularsSaveState } from "../state/save/regularsSave";
+
+afterEach(cleanup);
+
+const REGULARS: RegularsSaveState = {
+  ...EMPTY_REGULARS_SAVE,
+  byCustomer: { fumi: { sat: 45, served: 6, ms: [1, 2], req: 1, reqAt: 0 }, sota: { sat: 16, served: 3, ms: [1], req: 0, reqAt: 0 } },
+};
+const view = (stage: number, menu: string[] = ["margherita"]) => regularsBookView(REGULARS, { playerStage: stage, menuRecipeIds: menu });
+
+describe("RegularsBookScreen", () => {
+  it("lists ten cells; stage-1 shop: three met, seven silhouettes with the stage hint and no name", () => {
+    render(<RegularsBookScreen view={view(1)} pitzBalance={200} onBack={vi.fn()} />);
+    const cells = screen.getAllByTestId("regulars-book-cell");
+    expect(cells).toHaveLength(10);
+    expect(cells.filter((c) => c.dataset.met === "true")).toHaveLength(3);
+    const locked = cells.filter((c) => c.dataset.met === "false");
+    expect(locked).toHaveLength(7);
+    for (const c of locked) {
+      expect(within(c).getByText("？？？")).toBeInTheDocument();
+      expect(c.tagName).not.toBe("BUTTON"); // a silhouette cannot be opened
+    }
+    expect(screen.getByText("有名店で会える")).toBeInTheDocument();
+    expect(screen.getByText("伝説の店で会える")).toBeInTheDocument();
+    expect(screen.queryByText("ゲンさん")).toBeNull();
+    expect(screen.queryByText("マルコ")).toBeNull();
+  });
+
+  it("a met cell shows the name, hearts, level and distance to the next milestone", () => {
+    render(<RegularsBookScreen view={view(1)} pitzBalance={200} onBack={vi.fn()} />);
+    const fumi = screen.getAllByTestId("regulars-book-cell").find((c) => c.dataset.customerKey === "fumi")!;
+    expect(within(fumi).getByText("フミさん")).toBeInTheDocument();
+    expect(within(fumi).getByTestId("regulars-book-hearts")).toHaveAttribute("data-hearts", "2");
+    expect(within(fumi).getByTestId("regulars-book-level")).toHaveTextContent("常連");
+    expect(within(fumi).getByTestId("regulars-book-next")).toHaveTextContent("お得意さままで あと 35");
+  });
+
+  it("tapping a met regular opens the detail sheet (taste, satisfaction, recipe icons); × closes it", () => {
+    render(<RegularsBookScreen view={view(1)} pitzBalance={200} onBack={vi.fn()} />);
+    fireEvent.click(screen.getAllByTestId("regulars-book-cell").find((c) => c.dataset.customerKey === "fumi")!);
+    const sheet = screen.getByTestId("regulars-book-detail");
+    expect(within(sheet).getByRole("heading", { name: "フミさん" })).toBeInTheDocument();
+    expect(within(sheet).getByTestId("regulars-book-taste")).toHaveTextContent("あっさり");
+    expect(within(sheet).getByTestId("regulars-book-satisfaction")).toHaveTextContent("45");
+    expect(within(sheet).getByText(/依頼成功 1 回/)).toBeInTheDocument();
+    const recipes = within(sheet).getAllByTestId("regulars-book-recipe");
+    expect(recipes.filter((r) => r.dataset.inMenu === "true")).toHaveLength(1);
+    expect(recipes.filter((r) => r.dataset.inMenu === "false").length).toBe(recipes.length - 1);
+    fireEvent.click(within(sheet).getByRole("button", { name: "閉じる" }));
+    expect(screen.queryByTestId("regulars-book-detail")).toBeNull();
+  });
+
+  it("tapping the backdrop closes the sheet; back calls onBack", () => {
+    const onBack = vi.fn();
+    render(<RegularsBookScreen view={view(5)} pitzBalance={200} onBack={onBack} />);
+    fireEvent.click(screen.getAllByTestId("regulars-book-cell")[0]);
+    fireEvent.click(screen.getByTestId("regulars-book-detail-backdrop"));
+    expect(screen.queryByTestId("regulars-book-detail")).toBeNull();
+    fireEvent.click(screen.getByTestId("regulars-book-back"));
+    expect(onBack).toHaveBeenCalledOnce();
+  });
+});
+
+describe("注文ボードの入口", () => {
+  const BOARD: OrderBoard = { orders: [{ id: "board-1", recipeId: "margherita" as RecipeId, condition: null }], nextSeq: 2 };
+  const INPUTS: OrderBoardInputs = { dex: [], ownedIngredientIds: STARTER_INGREDIENT_IDS, unlockedForShopIngredientIds: [], inventory: {}, pitzBalance: 70 };
+
+  it("without regularsBook (flag OFF) there is no entrance", () => {
+    render(<OrderBoardScreen board={BOARD} inputs={INPUTS} onTakeOrder={vi.fn()} onOpenShop={vi.fn()} onBack={vi.fn()} />);
+    expect(screen.queryByTestId("order-board-open-book")).toBeNull();
+  });
+
+  it("with regularsBook the header button opens the book and its back button returns to the board", () => {
+    render(<OrderBoardScreen board={BOARD} inputs={INPUTS} regulars={REGULARS} regularsBook={view(1)} onTakeOrder={vi.fn()} onOpenShop={vi.fn()} onBack={vi.fn()} />);
+    fireEvent.click(screen.getByTestId("order-board-open-book"));
+    expect(screen.getByTestId("regulars-book")).toBeInTheDocument();
+    expect(screen.queryByTestId("order-board")).toBeNull();
+    fireEvent.click(screen.getByTestId("regulars-book-back"));
+    expect(screen.getByTestId("order-board")).toBeInTheDocument();
+    expect(screen.queryByTestId("regulars-book")).toBeNull();
+  });
+});

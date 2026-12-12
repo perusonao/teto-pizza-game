@@ -38,3 +38,32 @@ export function regularsPreviewOptedIn(): boolean {
   }
   return false;
 }
+
+// ---------------------------------------------------------------------------------------------
+// 常連 1.0 PR-4（設計書 §6.6-5）: 検証用プリセット
+// ---------------------------------------------------------------------------------------------
+
+/**
+ *   ?regularsPreview=on&regularsPreset=<名前>   常連の状態を、そのページ読み込みの間だけプリセットで置き換える
+ *
+ * `regularsPreview=on` が前提（Preview／DEV ビルドのみ）。名前が無い・未知・重複指定は何もしない（プリセット無し）。
+ * 置き換えるのはメモリ上の状態だけで、保存はふつうの保存の流れに任せる（Preview／DEV の確認用なので、本番のセーブには届かない）。
+ * 本番ビルドでは `regularsPreviewOptedIn()` が静的に false なので、この分岐とクエリ名ごとバンドルから除去される。
+ */
+export const REGULARS_PRESET_PARAM = "regularsPreset";
+
+/** クエリ文字列から、ちょうど 1 回指定されたプリセット名を返す（無ければ null）。 */
+export function resolveRegularsPresetName(search: unknown): string | null {
+  if (typeof search !== "string") return null;
+  const all = new URLSearchParams(search).getAll(REGULARS_PRESET_PARAM);
+  return all.length === 1 && all[0] !== "" ? all[0] : null;
+}
+
+/** Preview／DEV で `?regularsPreview=on&regularsPreset=<名前>` が指定されていればその名前、でなければ null（本番ビルドでは静的に null）。 */
+export function regularsPresetNameFromLocation(): string | null {
+  if (import.meta.env.DEV || import.meta.env.VITE_PREVIEW_MODE) {
+    if (!regularsPreviewOptedIn()) return null;
+    return resolveRegularsPresetName(typeof window === "undefined" ? "" : window.location.search);
+  }
+  return null;
+}

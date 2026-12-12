@@ -13094,3 +13094,317 @@ p.hint-sheet__step {
   cursor: pointer;
   white-space: nowrap;
 }
+
+/* ---------- 常連帳（常連 1.0 PR-4、設計書 §5.4）: 10 人を 2 列 × 5 行でスクロールなしに収める ---------- */
+.order-board__header-end {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.order-board__book-button {
+  min-height: 32px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 1.5px solid rgba(255, 249, 236, 0.6);
+  background: rgba(255, 249, 236, 0.16);
+  color: #fff9ec;
+  font-size: 12px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.regulars-book {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+  background: linear-gradient(180deg, #fffaf2 0%, var(--teto-ground-cream) 100%);
+}
+
+.regulars-book__grid {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-rows: repeat(5, minmax(0, 1fr));
+  gap: 8px;
+  padding: 8px 14px 12px;
+}
+
+.regulars-book__cell {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr);
+  grid-template-rows: auto auto auto;
+  align-content: center;
+  align-items: center;
+  column-gap: 8px;
+  row-gap: 3px;
+  min-height: 0;
+  padding: 6px 8px;
+  border-radius: 14px;
+  border: 2px solid rgba(196, 127, 41, 0.5);
+  background: #fffdf7;
+  color: var(--teto-ink-brown);
+  text-align: left;
+  font: inherit;
+  overflow: hidden;
+}
+
+button.regulars-book__cell {
+  cursor: pointer;
+}
+
+.regulars-book__cell--locked {
+  border-style: dashed;
+  border-color: rgba(122, 77, 40, 0.3);
+  background: rgba(255, 253, 247, 0.6);
+  grid-template-rows: auto auto;
+}
+
+.regulars-book__avatar {
+  grid-row: 1 / span 2;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  object-fit: cover;
+  background: #f3e4cc;
+}
+
+.regulars-book__avatar--silhouette {
+  filter: brightness(0);
+  opacity: 0.3;
+}
+
+.regulars-book__cell-main {
+  min-width: 0;
+}
+
+.regulars-book__name {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 800;
+  line-height: 1.2;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.regulars-book__hearts {
+  display: block;
+  font-size: 12px;
+  line-height: 1.1;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  color: #d4533f;
+  white-space: nowrap;
+}
+
+.regulars-book__hearts-empty {
+  color: rgba(212, 83, 63, 0.5);
+}
+
+.regulars-book__level {
+  margin: 0;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1.2;
+  color: #7a4d28;
+}
+
+.regulars-book__hint {
+  margin: 0;
+  grid-column: 2;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1.25;
+  color: #7a4d28;
+}
+
+.regulars-book__bar {
+  grid-column: 1 / -1;
+  height: 6px;
+  border-radius: 999px;
+  background: rgba(122, 77, 40, 0.15);
+  overflow: hidden;
+}
+
+.regulars-book__bar-fill {
+  height: 100%;
+  border-radius: inherit;
+  background: #d4533f;
+}
+
+.regulars-book__next {
+  grid-column: 1 / -1;
+  margin: 0;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1.2;
+  color: #7a4d28;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.regulars-book__backdrop {
+  position: fixed;
+  z-index: 50;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  background: rgba(60, 38, 22, 0.45);
+}
+
+.regulars-book__sheet {
+  position: relative;
+  width: min(360px, 100%);
+  max-height: 100%;
+  overflow: hidden;
+  padding: 14px 14px 16px;
+  border-radius: 16px;
+  background: #fffdf7;
+  border: 2px solid var(--teto-action-order);
+  color: var(--teto-ink-brown);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.regulars-book__sheet-close {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+}
+
+.regulars-book__sheet-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding-right: 40px;
+}
+
+.regulars-book__sheet-avatar {
+  width: 84px;
+  height: 84px;
+  border-radius: 50%;
+  object-fit: cover;
+  background: #f3e4cc;
+  flex-shrink: 0;
+}
+
+.regulars-book__sheet-name {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 800;
+  line-height: 1.2;
+}
+
+.regulars-book__taste {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.4;
+}
+
+.regulars-book__sat {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.regulars-book__sat-line,
+.regulars-book__sat-next {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.35;
+}
+
+.regulars-book__sat-sub {
+  font-size: 11px;
+  color: #7a4d28;
+}
+
+.regulars-book__recipes {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.regulars-book__recipe {
+  width: 40px;
+  height: 40px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 10px;
+  background: #fff7e6;
+  border: 1.5px solid rgba(196, 127, 41, 0.45);
+}
+
+.regulars-book__recipe .pizza-thumbnail {
+  width: 34px;
+  height: 34px;
+  --thumb-piece-scale: 0.2;
+}
+
+.regulars-book__recipe--unknown {
+  background: rgba(122, 77, 40, 0.08);
+  border-style: dashed;
+  color: #7a4d28;
+  font-weight: 800;
+}
+
+/* 常連帳の入口がある見出しは、狭い幅（360）でも 1 行に収める（ボード本体の高さを変えない）。 */
+@media (max-width: 380px) {
+  .app-header--with-book {
+    flex-wrap: nowrap;
+    gap: 4px;
+    padding-left: 10px;
+    padding-right: 10px;
+  }
+  .app-header--with-book .app-header__title {
+    font-size: 15px;
+    white-space: nowrap;
+  }
+  .app-header--with-book .order-board__book-label {
+    display: none;
+  }
+  .app-header--with-book .order-board__book-button {
+    min-width: 36px;
+    padding: 4px 8px;
+  }
+  .app-header--with-book .app-header__home-button {
+    padding-left: 8px;
+    padding-right: 8px;
+    white-space: nowrap;
+  }
+  .app-header--with-book .order-board__balance {
+    padding: 5px 8px;
+  }
+}
+
+.regulars-book__avatar {
+  width: 52px;
+  height: 52px;
+}
+.regulars-book__cell {
+  grid-template-columns: 52px minmax(0, 1fr);
+}
+
+/* シルエットのヒント（「小さな店で会える」）は折り返さないよう、アバターの下の全幅の行に置く。 */
+.regulars-book__cell--locked .regulars-book__avatar {
+  grid-row: 1;
+}
+.regulars-book__cell--locked .regulars-book__hint {
+  grid-column: 1 / -1;
+  text-align: center;
+  white-space: nowrap;
+  font-size: 12px;
+}

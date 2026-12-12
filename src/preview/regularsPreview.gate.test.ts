@@ -2,7 +2,8 @@
 import path from "node:path";
 import { build } from "vite";
 import { afterAll, describe, expect, it } from "vitest";
-import { REGULARS_PREVIEW_ON_VALUE, REGULARS_PREVIEW_PARAM } from "./regularsPreview";
+import { REGULARS_PRESET_PARAM, REGULARS_PREVIEW_ON_VALUE, REGULARS_PREVIEW_PARAM } from "./regularsPreview";
+import { REGULARS_PRESET_NAMES } from "./regularsPresets";
 
 /**
  * 常連 1.0 PR-3（設計書 §6.6-5）:
@@ -39,6 +40,10 @@ async function bundleText(previewMode: boolean): Promise<string> {
 
 const QUOTED_REGULARS_PARAM = new RegExp(`["'\`]${REGULARS_PREVIEW_PARAM}["'\`]`);
 
+const QUOTED_PRESET_PARAM = new RegExp(`["'\`]${REGULARS_PRESET_PARAM}["'\`]`);
+/** PR-4: a preset's name is a distinctive string literal; it must not be in the production bundle either. */
+const quotedPresetName = (name: string) => new RegExp(`["'\`]${name}["'\`]`);
+
 let production = "";
 let preview = "";
 afterAll(() => {
@@ -61,6 +66,13 @@ describe("Regulars Preview opt-in isolation (real vite builds)", () => {
     ).toBe(false);
   }, 240_000);
 
+  it("PR-4: the production bundle also drops the verification presets (query name and every preset name)", () => {
+    expect(QUOTED_PRESET_PARAM.test(production), `production bundle contains quoted ${REGULARS_PRESET_PARAM}`).toBe(false);
+    for (const name of REGULARS_PRESET_NAMES) {
+      expect(quotedPresetName(name).test(production), `production bundle contains preset ${name}`).toBe(false);
+    }
+  });
+
   it("the scan can see it: a Preview bundle carries the quoted regularsPreview query literal (positive control)", async () => {
     preview = await bundleText(true);
     expect(
@@ -68,4 +80,11 @@ describe("Regulars Preview opt-in isolation (real vite builds)", () => {
       `Preview bundle is missing quoted ${REGULARS_PREVIEW_PARAM} query literal`,
     ).toBe(true);
   }, 240_000);
+
+  it("PR-4 positive control: the Preview bundle carries the preset query name and every preset name", () => {
+    expect(QUOTED_PRESET_PARAM.test(preview), `Preview bundle is missing quoted ${REGULARS_PRESET_PARAM}`).toBe(true);
+    for (const name of REGULARS_PRESET_NAMES) {
+      expect(quotedPresetName(name).test(preview), `Preview bundle is missing preset ${name}`).toBe(true);
+    }
+  });
 });
