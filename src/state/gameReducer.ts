@@ -2,12 +2,14 @@ import type { RegularsSaveState } from "./save/regularsSave";
 import type { AdvancedOrdersSaveState } from "./save/advancedOrdersSave";
 import {
   downgradeAdvancedOrder,
+  presetAdvancedOrder,
   noteAdvancedGateFailure,
   pruneOrphanAdvancedMarks,
   settleAdvancedServe,
   startAdvancedRound,
   type ActiveAdvancedOrder,
   type AdvancedOrderCredit,
+  type AdvancedOrderKind,
 } from "./advancedOrders";
 import { applyAdvancedOnBoardChange } from "./advancedOrdersBoard";
 import { applyDecline, applyRegularService, type RegularServiceCredit } from "./regulars";
@@ -671,6 +673,9 @@ export type GameAction =
   /** 上級注文 1.0 PR-2（設計書 §4.4 A・A-6）: 上級の印だけを外して普通の注文に戻す（同じレシピ・同じ枠・条件なし。リロールではない）。
    *  調理を始める前だけ・何回でも。上級が無効（`advancedOrders` 無し）・印が無い注文・調理中の注文なら何もしない。 */
   | { type: "DOWNGRADE_ADVANCED_ORDER"; orderId: string }
+  /** 上級注文 1.0 PR-5（§6.5-6）: 検証用プリセット（Preview／DEV の `?advancedOrder=memory|bake` からだけ送る）。ボードの注文 1 枚をその種類の上級にする。
+   *  上級が無効（`advancedOrders` 無し）・ボード無し・特別注文中・対象が無ければ何もしない。 */
+  | { type: "PRESET_ADVANCED_ORDER"; kind: AdvancedOrderKind }
   /** HOME menu entries whose balance, reputation and paid ledger have been written and verified. */
   | { type: "APPLY_HOME_MENU_SETTLEMENT"; progress: Pick<GameState, "shop" | "pitzBalance" | "unlockedForShopIngredientIds"> }
   // Cooking Time CT1: `now` is optional so every pre-existing call site (production and the
@@ -2515,6 +2520,13 @@ function baseGameReducer(state: GameState, action: GameAction, registrationModel
         regulars: declinedRegulars,
         ...(advanced ? { advancedOrders: advanced.advancedOrders } : {}),
       };
+    }
+
+    case "PRESET_ADVANCED_ORDER": {
+      if (!state.advancedOrders || !state.orderBoard || isDinnerRound(state)) return state;
+      const preset = presetAdvancedOrder(state.advancedOrders, state.orderBoard, action.kind, state.activeBoardOrder?.orderId ?? null);
+      if (!preset) return state;
+      return { ...state, orderBoard: preset.board, advancedOrders: preset.state };
     }
 
     case "DOWNGRADE_ADVANCED_ORDER": {

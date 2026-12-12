@@ -147,6 +147,8 @@ interface ResultPanelProps {
   orderCredit?: OrderCredit | null;
   /** 上級注文 1.0 PR-3（設計書 §9.4）: 上級の注文の精算（`state.lastAdvancedCredit`）。省略・`null` なら何も描かない（フラグ OFF・上級でない注文）。 */
   advancedCredit?: AdvancedOrderCredit | null;
+  /** 上級注文 1.0 PR-5（§9.5）: 焼き上級の失敗カードに出すてっちゃんの一言（無ければ出さない）。 */
+  advancedFailedTetoJa?: string | null;
   /** 記憶注文の答え合わせ: 「見本と比べる」を押したとき（見本ポップオーバーを開く）。省略なら出さない。 */
   onCompareAdvancedReference?: (() => void) | null;
   /** 常連 1.0 PR-3（設計書 §5.3）: 客のひとこと・満足度の増減・節目・依頼の結果（`resultRegularView`）。`null` / 省略（フラグ OFF・ボード外のラウンド）なら
@@ -344,6 +346,7 @@ export function ResultPanel({
   efficiencyCredit,
   orderCredit = null,
   advancedCredit = null,
+  advancedFailedTetoJa = null,
   onCompareAdvancedReference = null,
   regularResult = null,
   stepTimingRows = [],
@@ -584,6 +587,11 @@ export function ResultPanel({
           <p className="result-panel__failed-reason" role="alert">
             {failureMessage}
           </p>
+          {advancedFailedTetoJa && (
+            <p className="result-panel__failed-teto" data-testid="advanced-failed-teto">
+              {advancedFailedTetoJa}
+            </p>
+          )}
           {bakeState && (
             <BakeBadge bakeState={bakeState} level={bakeLevel5} />
           )}
@@ -881,7 +889,7 @@ export function ResultPanel({
     return (
       <div className={panelClasses} data-testid="result-service">
         <TechniqueReveal techniqueIds={techniqueReveal} />
-        <ResultTetoLine textJa={headingJa} />
+        <ResultTetoLine textJa={advancedView?.tetoLineJa ?? headingJa} />
         <ResultStarsScore stars={score.stars} total={score.total} />
 
         {practice ? (

@@ -5,6 +5,8 @@
 export interface MemorizeConfig {
   /** 見出しの上の 1 行（「記憶注文：この見本は調理中は見られないよ」）。 */
   noteJa: string;
+  /** てっちゃんの一言（§9.5「記憶注文の開始」。PR-5 で配線。小さく 1 行）。無ければ出さない。 */
+  tetoJa?: string;
   startLabelJa: string;
   onStart: () => void;
 }
@@ -13,6 +15,11 @@ export function MemorizeNote({ config }: { config: MemorizeConfig }) {
   return (
     <p className="reference-preview__memorize-note" data-testid="memorize-note">
       {config.noteJa}
+      {config.tetoJa && (
+        <span className="reference-preview__memorize-teto" data-testid="memorize-teto">
+          {config.tetoJa}
+        </span>
+      )}
     </p>
   );
 }
