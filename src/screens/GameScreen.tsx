@@ -462,7 +462,7 @@ export function GameScreen({
   const [memoryToastOpen, setMemoryToastOpen] = useState(false);
   // 結果画面の「見本と比べる」（A-18）: 答え合わせとして見本ポップオーバーを開く（結果画面の高さは増えない。閉じるは通常の見本と同じ）。
   const [compareOpen, setCompareOpen] = useState(false);
-  if (compareOpen && state.phase !== "RESULT") setCompareOpen(false);
+  if (compareOpen && state.phase !== "RESULT" && state.phase !== "DISCOVERED") setCompareOpen(false);
   useEffect(() => {
     if (memorizing && !isReferencePopoverOpen) onReferencePopoverChange(true);
   }, [memorizing, isReferencePopoverOpen, onReferencePopoverChange]);
