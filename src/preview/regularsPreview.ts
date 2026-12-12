@@ -67,3 +67,33 @@ export function regularsPresetNameFromLocation(): string | null {
   }
   return null;
 }
+
+// ---------------------------------------------------------------------------------------------
+// 常連 1.0 PR-5（設計書 §6.6-5）: 検証用プリセット「リクエストをいま 1 件出す」
+// ---------------------------------------------------------------------------------------------
+
+/**
+ *   ?regularsPreview=on&regularsPreset=fumi-38&regularsRequest=now   注文ボードを開いたとき、ページ読み込みごとに 1 回だけ、
+ *                                                                  ボードの 1 枚を、いま出せる常連のリクエストにする
+ *
+ * `regularsPreview=on` が前提（Preview／DEV ビルドのみ）。値は `now` だけ（他の値・重複指定は何もしない）。確率・全体の間隔は見ず、
+ * 常連ごとの待ち・節目 1 以上・担当レシピがメニューにある、は守る（`../state/regularsBoard.ts` の `presetRegularRequest`）。
+ * 本番ビルドでは `regularsPreviewOptedIn()` が静的に false なので、この分岐とクエリ名ごとバンドルから除去される。
+ */
+export const REGULARS_REQUEST_PRESET_PARAM = "regularsRequest";
+export const REGULARS_REQUEST_PRESET_NOW_VALUE = "now";
+
+export function resolveRegularsRequestPreset(search: unknown): boolean {
+  if (typeof search !== "string") return false;
+  const all = new URLSearchParams(search).getAll(REGULARS_REQUEST_PRESET_PARAM);
+  return all.length === 1 && all[0] === REGULARS_REQUEST_PRESET_NOW_VALUE;
+}
+
+/** Preview／DEV で `?regularsPreview=on&regularsRequest=now` が指定されていれば true（本番ビルドでは静的に false）。 */
+export function regularsRequestPresetFromLocation(): boolean {
+  if (import.meta.env.DEV || import.meta.env.VITE_PREVIEW_MODE) {
+    if (!regularsPreviewOptedIn()) return false;
+    return resolveRegularsRequestPreset(typeof window === "undefined" ? "" : window.location.search);
+  }
+  return false;
+}

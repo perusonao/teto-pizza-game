@@ -22,6 +22,7 @@ import {
   type BoardCardRegularView,
   type BoardDeclineView,
 } from "../state/regularsView";
+import { RegularsDebugPanel } from "../components/RegularsDebugPanel";
 import type { RegularsSaveState } from "../state/save/regularsSave";
 import { AdvancedOrdersDebugPanel } from "../components/AdvancedOrdersDebugPanel";
 import type { AdvancedOrdersSaveState } from "../state/save/advancedOrdersSave";
@@ -535,6 +536,7 @@ export function OrderBoardScreen({
         </div>
       </div>
       {shopStatus && <OrderBoardRankBar shopStatus={shopStatus} rankUp={rankUp} />}
+      <RegularsDebugPanel regulars={regulars} />
       <AdvancedOrdersDebugPanel advancedOrders={advancedOrders} />
       {notice !== null && (
         <p className="order-board__toast" data-testid="order-board-toast" role="status">
