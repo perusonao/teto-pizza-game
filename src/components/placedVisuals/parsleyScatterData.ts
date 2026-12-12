@@ -28,15 +28,16 @@ export const PARSLEY_ROTATION_RANGE_DEGREES = 180;
 
 /** Silhouettes centred on (0, 0) at scale 1. */
 export const PARSLEY_SHAPES: Readonly<Record<ParsleyShape, string>> = {
-  // A torn flat-leaf piece with three rounded teeth and a notch.
-  leaf: "M -3.2 1.6 L -2.4 -0.6 L -3 -2 L -1.2 -1.6 L -0.4 -3.2 L 0.8 -1.7 L 2.6 -2.4 L 2.2 -0.4 L 3.4 0.6 L 1.4 1.4 L 0.4 2.8 L -0.8 1.6 Z",
-  chunk: "M -1.8 -1.2 L 0.6 -1.9 L 2 -0.4 L 1.3 1.6 L -0.9 1.8 L -2.1 0.3 Z",
-  fleck: "M -1.1 -0.6 L 0.4 -1.1 L 1.2 0.1 L 0.2 1 L -1 0.6 Z",
+  // A torn flat-leaf piece: rounded scalloped lobes, not spiky points.
+  leaf: "M -3 1.8 Q -3.6 0 -2.4 -0.8 Q -2.8 -2.1 -1.2 -2.2 Q -0.8 -3.4 0.6 -2.6 Q 1.8 -3 2.6 -1.8 Q 3.4 -0.9 2.8 0.2 Q 3.2 1.3 2 1.8 Q 1 2.8 -0.2 2.2 Q -1.6 2.8 -3 1.8 Z",
+  // A chopped bit with a torn, uneven edge.
+  chunk: "M -1.8 -0.8 Q -1.2 -2 0.4 -1.7 Q 2 -1.2 1.8 0.3 Q 1.2 0.6 1.4 1.3 Q 0.6 1.9 -0.4 1.5 Q -1.6 1.7 -2 0.6 Q -2.3 -0.2 -1.8 -0.8 Z",
+  fleck: "M -1 -0.5 Q 0 -1.3 1.1 -0.4 Q 1 0.8 0 1 Q -1.2 0.7 -1 -0.5 Z",
   stem: "M -2.2 -0.35 L 2.2 -0.45 L 2.3 0.3 L -2.1 0.4 Z",
 };
 
 /** The pale midrib across a torn leaf piece. */
-export const PARSLEY_MIDRIB_D = "M -2.2 1 L 0.2 -0.4 L 1.8 -1.2";
+export const PARSLEY_MIDRIB_D = "M -2.2 1.4 Q 0 0.2 1.8 -1.4";
 
 /** Furthest point of any silhouette from its centre (unscaled). */
 export const PARSLEY_SHAPE_REACH = 3.65;

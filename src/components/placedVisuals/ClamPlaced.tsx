@@ -16,6 +16,7 @@
  * references and `DOUGH_SCALED_GLYPHS` on PizzaStage), aria-hidden, no id / defs / gradients.
  */
 import {
+  CLAM_HINGE_D,
   CLAM_MEAT,
   CLAM_NACRE_CORE,
   CLAM_NACRE_SCALE,
@@ -34,8 +35,8 @@ function HalfShell({ clam, bakeState }: { clam: ClamPlacement; bakeState: ClamBa
   return (
     <g data-clam={clam.id} transform={`translate(${clam.cx} ${clam.cy}) rotate(${clam.angle}) scale(${clam.scale})`}>
       <path d={CLAM_VALVE_D} transform="translate(0.8 1.5)" fill={p.shadow} opacity={p.shadowOpacity} />
-      <path data-clam-part="shell" d={CLAM_VALVE_D} fill={p.shellOuter} stroke={p.shellOutline} strokeWidth="0.9" strokeLinejoin="round" />
-      <path d={CLAM_VALVE_D} fill="none" stroke={p.shellPattern} strokeWidth="1.3" strokeDasharray={CLAM_RIM_DASH} opacity="0.7" transform="scale(0.93)" />
+      <path data-clam-part="shell" d={CLAM_VALVE_D} fill={p.shellOuter} stroke={p.shellOutline} strokeWidth="0.7" strokeLinejoin="round" />
+      <path d={CLAM_VALVE_D} fill="none" stroke={p.shellPattern} strokeWidth="0.9" strokeDasharray={CLAM_RIM_DASH} opacity="0.55" transform="scale(0.93)" />
       <path data-clam-part="nacre-stain" d={CLAM_VALVE_D} fill={p.nacreStain} transform={`scale(${CLAM_NACRE_SCALE})`} />
       <path
         data-clam-part="nacre"
@@ -43,15 +44,17 @@ function HalfShell({ clam, bakeState }: { clam: ClamPlacement; bakeState: ClamBa
         fill={p.nacre}
         transform={`translate(${CLAM_NACRE_CORE.dx} ${CLAM_NACRE_CORE.dy}) scale(${CLAM_NACRE_CORE.scale})`}
       />
+      <path data-clam-part="hinge" d={CLAM_HINGE_D} fill="none" stroke={p.shellPattern} strokeWidth="1.4" strokeLinecap="round" opacity="0.8" />
       <g data-clam-part="meat" transform={`scale(${p.meatScale})`}>
         <path data-clam-part="mantle" d={m.mantleD} fill={p.mantle} fillOpacity={p.mantleOpacity} stroke={p.fringe} strokeWidth="0.6" strokeOpacity="0.6" />
-        <path data-clam-part="fringe" d={m.fringeD} fill="none" stroke={p.fringe} strokeWidth="1.1" strokeLinecap="round" strokeDasharray="1.6 0.8" />
+        <path data-clam-part="fringe" d={m.fringeD} fill="none" stroke={p.fringe} strokeWidth="1.3" strokeLinecap="round" strokeDasharray="1.2 0.6" />
+        <path d={m.innerFringeD} fill="none" stroke={p.fringe} strokeWidth="0.7" strokeLinecap="round" strokeDasharray="0.9 0.7" opacity="0.6" />
         <path data-clam-part="foot" d={m.footD} fill={p.foot} />
         <path d={m.siphonD} fill={p.siphon} />
         {p.singeOpacity > 0 && (
           <path data-clam-part="singe" d={m.mantleD} fill="none" stroke={p.singe} strokeWidth="1.6" opacity={p.singeOpacity} />
         )}
-        <path d={m.glossD} fill="none" stroke={p.gloss} strokeWidth="1.2" strokeLinecap="round" opacity={p.glossOpacity} />
+        <path d={m.glossD} fill="none" stroke={p.gloss} strokeWidth="1.5" strokeLinecap="round" opacity={p.glossOpacity} />
       </g>
     </g>
   );
