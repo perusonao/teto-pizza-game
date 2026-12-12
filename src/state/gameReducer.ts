@@ -16,6 +16,8 @@ import type { ShopGrowthSaveState } from "./save/shopGrowthSave";
 import { isShopPromotionActive, recordLunchRushServed, recordServedOrderRecipe } from "./save/shopGrowthRecords";
 import { rankUpReadyAfter, type RankUpReadyNotice } from "./rankUpState";
 import { stageCapOf, stageShopOf } from "./shopStage";
+import { applyOpeningGrant, midStageArrivalIds, MID_STAGE_GRANT_ID, OPENING_GRANT_PIZZAS, rankGrantId, type OpeningGrantNotice } from "./shopScaleGrants";
+import { shopScaleForRank } from "../logic/progression/shopScale";
 import { expandShopGrowth, recordKakedashi } from "./save/shopExpansion";
 import type { ShopSetupSaveState } from "./save/shopSetupSave";
 import {
@@ -293,6 +295,10 @@ export interface ShopExpansionNotice {
   reputationGained: number;
   /** Materials that arrived with the opened stages. */
   newMaterialIds: readonly string[];
+  /** 店の規模 P4（§4.2 (a)）: 開店祝い（材料 1 種につきピザ 3 枚分）。`shopScaleEnabled` が OFF のときは付かない。 */
+  openingGrant?: OpeningGrantNotice;
+  /** 店の規模 P4（§3.1・§4.9 (3)）: 拡張で増えた枠（前→後）。`shopScaleEnabled` が OFF のときは付かない。 */
+  slotGain?: { menu: { from: number; to: number }; supply: { from: number; to: number } };
 }
 
 export interface GameState {
@@ -583,6 +589,8 @@ export interface GameState {
    *  that joined the menu with their bonus, the materials that arrived). HOME's promotion modal shows it once and dismisses it
    *  (`DISMISS_SHOP_EXPANSION`). Session-only, never saved; absent / `null` when there is nothing to show. */
   lastShopExpansion?: ShopExpansionNotice | null;
+  /** 店の規模 P4（C-5）: 評判 275 の途中入荷で渡した開店祝い。結果画面の入荷のお知らせに添える。新しいラウンドで消える。保存しない。 */
+  lastMidStageGrant?: OpeningGrantNotice | null;
   /** #1002 PR-B (design §5.1 / §6.4): set by the transition in which every condition of the next rank became met (RESULT's "you can
    *  be promoted" line). Session-only, never saved; absent while the promotion is off (./rankUpState.ts). */
   lastRankUpReady?: RankUpReadyNotice | null;
@@ -1028,6 +1036,7 @@ function buildOrderState(
     placement: null,
     lastPitzCredit: null,
     lastMaterialUnlockNotice: null,
+    lastMidStageGrant: null,
     missionMaterialUnlockIds: isMissionRound ? carry.missionMaterialUnlockIds : [],
     lastEfficiencyCredit: null,
     lastReputationGain: null,
@@ -2883,10 +2892,25 @@ function baseGameReducer(state: GameState, action: GameAction, registrationModel
       const bonusPitz = settlement.enteredRecipeIds.length * PITZ_FIRST_DISCOVERY_BONUS;
       const promoted: GameState = { ...state, shop: settlement.shop, shopGrowth: expanded.growth };
       const entitlement = activeProgressionModel().resolveEntitlement(promoted);
+      // 店の規模 P4（§4.2 (a)・C-5）: 開いた材料に開店祝い。同じ遷移・同じ 1 回の書き込みで、台帳 `grants` に一度きりで載せる。
+      // 評判がすでに 275 に届いていて途中入荷分も同時に開いたときは、`mid-275` も同じ支給で済ませる。
+      const mids = midStageArrivalIds();
+      const grant = state.shopScaleEnabled
+        ? applyOpeningGrant({
+            grantIds: [rankGrantId(action.targetRank), ...(entitlement.newlyUnlockedMaterialIds.some((id) => mids.has(id)) ? [MID_STAGE_GRANT_ID] : [])],
+            materialIds: entitlement.newlyUnlockedMaterialIds,
+            inventory: state.inventory,
+            ownedIngredientIds: state.ownedIngredientIds,
+            shopGrowth: expanded.growth,
+          })
+        : null;
+      const scaleBefore = shopScaleForRank(state.shopGrowth.rank);
+      const scaleAfter = shopScaleForRank(expanded.growth.rank);
       const stageBefore = Math.min(state.shop.reputation, capBefore);
       const stageAfter = Math.min(settlement.shop.reputation, capAfter);
       return {
         ...promoted,
+        ...(grant ? { shopGrowth: grant.shopGrowth, inventory: grant.inventory, ownedIngredientIds: grant.ownedIngredientIds } : {}),
         pitzBalance: state.pitzBalance - expanded.fee + bonusPitz,
         unlockedForShopIngredientIds: entitlement.unlockedForShopIngredientIds,
         lastShopExpansion: {
@@ -2904,6 +2928,15 @@ function baseGameReducer(state: GameState, action: GameAction, registrationModel
           bonusPitz,
           reputationGained: settlement.reputationGained,
           newMaterialIds: entitlement.newlyUnlockedMaterialIds,
+          ...(grant ? { openingGrant: { pizzas: OPENING_GRANT_PIZZAS, items: grant.items } } : {}),
+          ...(grant
+            ? {
+                slotGain: {
+                  menu: { from: scaleBefore.menuSlots, to: scaleAfter.menuSlots },
+                  supply: { from: scaleBefore.supplySlots, to: scaleAfter.supplySlots },
+                },
+              }
+            : {}),
         },
       };
     }
@@ -3539,7 +3572,36 @@ function withKakedashi(state: GameState): GameState {
 
 export function gameReducer(state: GameState, action: GameAction): GameState {
   const next = withRankUpReady(state, withAdvancedGateFailure(state, withKakedashi(reduceGame(state, action))));
-  return action.type === "ADOPT_STATE" ? next : withShopSlotAutoAdd(state, next);
+  return action.type === "ADOPT_STATE" ? next : withShopSlotAutoAdd(state, withMidStageGrant(state, next));
+}
+
+/**
+ * 店の規模 P4（C-5）: 評判 275 で入荷する有名店の後半の材料に、入荷した時点で開店祝いを渡す（一度きり、台帳 `mid-275`）。
+ * 入荷は店の段階の読み（保存したランクで頭打ち）から決まるので、「達人に昇格済み かつ 評判 275」は既存の仕組みのまま。
+ * 既に入荷済みのセーブ（この遷移で新しく開いた材料が無い）には渡さない。拡張と同時に開いたときは `EXPAND_SHOP` が渡して台帳に載せる。
+ */
+export function withMidStageGrant(before: GameState, after: GameState): GameState {
+  if (after === before || !after.shopScaleEnabled || !after.shopGrowth) return after;
+  if (after.unlockedForShopIngredientIds === before.unlockedForShopIngredientIds) return after;
+  if (after.shopGrowth.grants?.includes(MID_STAGE_GRANT_ID)) return after;
+  const mids = midStageArrivalIds();
+  const had = new Set(before.unlockedForShopIngredientIds);
+  const arrived = after.unlockedForShopIngredientIds.filter((id) => !had.has(id) && mids.has(id));
+  if (arrived.length === 0) return after;
+  const grant = applyOpeningGrant({
+    grantIds: [MID_STAGE_GRANT_ID],
+    materialIds: arrived,
+    inventory: after.inventory,
+    ownedIngredientIds: after.ownedIngredientIds,
+    shopGrowth: after.shopGrowth,
+  });
+  return {
+    ...after,
+    shopGrowth: grant.shopGrowth,
+    inventory: grant.inventory,
+    ownedIngredientIds: grant.ownedIngredientIds,
+    lastMidStageGrant: { pizzas: OPENING_GRANT_PIZZAS, items: grant.items },
+  };
 }
 
 /**

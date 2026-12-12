@@ -105,6 +105,8 @@ interface ResultPanelProps {
    *  Shop. Transient (reset every fresh round), never re-shown on reload/replay. Replaces EP4's
    *  retired Starter Grant notice: nothing is given for free -- the material is now buyable. */
   materialUnlockNotice?: MaterialUnlockNotice | null;
+  /** 店の規模 P4（C-5）: 評判 275 の途中入荷で開店祝いを渡したときの「ピザ◯枚分」。入荷のお知らせに一言添える。 */
+  materialGrantPizzas?: number | null;
   /** Opens the Shop overlay from the NEW MATERIAL notice (App.tsx's own `setShopOpen`, the same
    *  global overlay HOME opens). The notice renders no CTA when this is absent. */
   onOpenShop?: () => void;
@@ -338,6 +340,7 @@ export function ResultPanel({
   regularResult = null,
   stepTimingRows = [],
   materialUnlockNotice = null,
+  materialGrantPizzas = null,
   onOpenShop,
   cutEvaluation,
   freeCook = false,
@@ -944,6 +947,12 @@ export function ResultPanel({
                   {i < materialUnlockNotice.namesJa.length - 1 ? "・" : ""}
                 </span>
               ))}
+              {materialGrantPizzas !== null && materialGrantPizzas > 0 && (
+                <span className="material-unlock-notice__grant" data-testid="material-unlock-grant">
+                  {" "}
+                  開店祝いにピザ{materialGrantPizzas}枚分を届けたよ
+                </span>
+              )}
             </p>
             {onOpenShop && (
               <button type="button" className="material-unlock-notice__cta" onClick={onOpenShop}>

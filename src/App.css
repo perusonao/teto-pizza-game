@@ -12302,6 +12302,34 @@ p.hint-sheet__step {
   width: 100%;
 }
 
+/* 店の規模 P4: 拡張の知らせの「枠が増えた」「開店祝い」 */
+.shop-promotion__scale {
+  margin: 0 0 12px;
+  text-align: left;
+}
+
+.shop-promotion__scale .result-stage-opening {
+  margin: 0 0 8px;
+}
+
+.shop-promotion__review {
+  margin-left: 8px;
+  min-height: 32px;
+  padding: 4px 12px;
+  border: 1px solid #d9b26a;
+  border-radius: 999px;
+  background: #fff7e0;
+  color: #4a2e0a;
+  font-size: 12.5px;
+  font-weight: 700;
+}
+
+.shop-promotion__grant {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.45;
+}
+
 /* ---------- P2 (R-1 案A 仮置き): 注文ボードの補充待ちから市場への導線 ---------- */
 .order-board__refill-wait-market {
   align-self: flex-start;

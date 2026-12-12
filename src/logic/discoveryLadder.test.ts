@@ -489,6 +489,9 @@ describe("runtime wiring boundary (I4b-3/4)", () => {
       // charges by (read-only, no numbers of its own), so the card's total and the Shop's prices can never disagree.
       "../state/orderBoard.ts",
       "../state/recipeChapters.ts",
+      // 店の規模＋食材庫・在庫ライン P4 (§4.2 (a) / Q-2a): the opening gift (pizzas-worth N=3 of each newly opened material) is
+      // `N/10` of the same `packQuantity` the Shop sells, read-only, so the gift and the market pack can never drift apart.
+      "../state/shopScaleGrants.ts",
       // 店の規模＋食材庫・在庫ライン P1-b (Q-2b / Q-16b): starter pack size (10 × k) reads the same `packQuantity`
       // authority as `materialShop` (read-only, no duplicated numbers), so initial grant / auto-refill cap and Shop stay aligned.
       "../state/starterPantry.ts",

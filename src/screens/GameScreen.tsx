@@ -1559,6 +1559,7 @@ export function GameScreen({
           regularResult={regularResultView}
           stepTimingRows={stepTimingRows(state.cookingProfile.steps, state.cookingTiming?.perStepElapsedMs)}
           materialUnlockNotice={state.lastMaterialUnlockNotice}
+          materialGrantPizzas={state.lastMidStageGrant?.pizzas ?? null}
           onOpenShop={onOpenShop}
           onSwapMenu={onSwapMenu}
           cutEvaluation={state.cutState.evaluation}
