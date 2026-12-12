@@ -162,4 +162,12 @@ describe("Mission Detail", () => {
     fireEvent.click(screen.getByRole("button", { name: /ホーム/ }));
     expect(onBack).toHaveBeenCalled();
   });
+
+  it("Issue #1174: the ホーム button renders the icon + label, never the JSX source as text", () => {
+    renderScreen(DM_A_IDS, {});
+    const home = screen.getByRole("button", { name: /ホーム/ });
+    expect(home.textContent).not.toMatch(/[<>$]|UiIcon/);
+    expect(home.textContent?.trim()).toBe("ホーム");
+    expect(home.querySelector("svg")).not.toBeNull();
+  });
 });

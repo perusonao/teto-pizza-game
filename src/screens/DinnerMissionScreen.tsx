@@ -69,7 +69,7 @@ export function DinnerMissionScreen({
           className="app-header__home-button"
           onClick={detailId ? () => setDetailId(null) : onBack}
         >
-          {detailId ? "← もどる" : `$<UiIcon name="home" size="text" /> ホーム`}
+          {detailId ? "← もどる" : <><UiIcon name="home" size="text" /> ホーム</>}
         </button>
         <h1 className="app-header__title"><UiIcon name="moon" size="status" /> 特別注文</h1>
       </header>
