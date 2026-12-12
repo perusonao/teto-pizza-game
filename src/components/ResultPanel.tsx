@@ -28,7 +28,7 @@ import type { ReputationGain } from "../logic/progression/shopProgression";
 import type { ResearchPointGain } from "../state/gameReducer";
 import { RESEARCH_POINTS_COPY, ResearchPointsResultLine } from "./ResearchPointsNote";
 import { SHOP_RANKS, nextRankAbove, rankForReputation, rankLabel, type ShopRank } from "../logic/progression/shopRank";
-import { buildResultBreakdownSections, ingredientFeedbackScore, type ResultScoringV3, orderStageBonusLabelJa, resultTotalPitz } from "../logic/resultBreakdownSections";
+import { appliedCutDeductionPoints, buildResultBreakdownSections, cutDeductionNoteJa, ingredientFeedbackScore, type ResultScoringV3, orderStageBonusLabelJa, resultTotalPitz } from "../logic/resultBreakdownSections";
 import { BakeBadge, ResultBadges, ResultStarsScore, ResultTetoLine, ScoreBreakdownButton } from "./ResultSummaryParts";
 import { ScoreBreakdownModal } from "./ScoreBreakdownModal";
 import { ScoreBreakdownPanel } from "./ScoreBreakdownPanel";
@@ -387,6 +387,8 @@ export function ResultPanel({
   cookingTimeMs = null,
 }: ResultPanelProps) {
   useRevealOpenedResultDetail();
+  // Scoring 3.0 (O-10): the CUT deduction already inside `score.total`, or null when CUT is not part of the total.
+  const cutDeductedPoints = appliedCutDeductionPoints(scoringV3);
   const [discoveryModalOpen, setDiscoveryModalOpen] = useState(false);
   const [originalHelpOpen, setOriginalHelpOpen] = useState(false);
   const discoveryDetailsBtnRef = useRef<HTMLButtonElement>(null);
@@ -1971,7 +1973,9 @@ export function ResultPanel({
                 "総合59点") never reads as a bug -- CUT is still its own standalone evaluation
                 (design doc §14 Option D), not yet folded into `score.total`. Copy-only, no
                 score/star/weight change. */}
-            <p className="cut-evaluation-summary__note">※総合スコアとは別の評価です</p>
+            <p className="cut-evaluation-summary__note">
+              {cutDeductedPoints === null ? "※総合スコアとは別の評価です" : cutDeductionNoteJa(cutDeductedPoints)}
+            </p>
             <dl className="cut-evaluation-summary__details">
               <div className="cut-evaluation-summary__row">
                 <dt>均等さ</dt>

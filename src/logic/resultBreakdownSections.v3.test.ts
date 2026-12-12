@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { buildResultBreakdownSections, displayAxisPoints, scoringV3Bars, V3_DISPLAY_WEIGHTS } from "./resultBreakdownSections";
+import {
+  buildResultBreakdownSections, CUT_DEDUCTION_DISPLAY_CAP, CUT_SEPARATE_NOTE_JA, cutDeductionNoteJa, displayAxisPoints, scoringV3Bars, V3_DISPLAY_WEIGHTS,
+} from "./resultBreakdownSections";
+import { toScoreBreakdownV3, withCutDeductionV3 } from "./scoringV3";
+import { CUT_DEDUCTION_CAP } from "./scoringV3/constants";
+import type { CutEvaluation } from "./cut/types";
 import type { ScoringV3Result } from "./scoringV3/types";
 import { SCORING_V3_AXES, SCORING_V3_WEIGHT_PROFILES } from "./scoringV3/constants";
 import type { ScoreBreakdown } from "./scoring";
@@ -79,5 +84,71 @@ describe("the display weights follow Scoring 3.0", () => {
     for (const id of ["STANDARD", "NO_SAUCE"] as const) {
       for (const axis of SCORING_V3_AXES) expect(V3_DISPLAY_WEIGHTS[id][axis]).toBe(SCORING_V3_WEIGHT_PROFILES[id][axis]);
     }
+  });
+});
+
+// Test-play regression: after CUT the 総合 rows listed only the five axes (summing to the pre-CUT base) while the headline was the
+// CUT-deducted total, and the CUT section said 「総合スコアとは別の評価」. Reproduced with real `withCutDeductionV3` output.
+describe("CUT deduction is shown in the 総合 breakdown and the rows add up to the total", () => {
+  const AXIS_POINTS = { dough: 13.5, sauce: 22.5, count: 18, layout: 18, bake: 20 }; // sums to 92
+  const CUT_EVAL = (o: Partial<CutEvaluation> = {}): CutEvaluation => ({
+    requestedSliceCount: 8, completedCutCount: 4, actualPieceCount: 8, pieceAreas: [], countCorrectness: 1, completeness: 1,
+    centerAccuracy: 0.8, uniformity: 0.85, cutScore: 100, ...o,
+  });
+  const round = (): ScoringV3Result => ({
+    ...v3("STANDARD", AXIS_POINTS),
+    baseScore: 92,
+    totalScore: 92,
+    axes: {
+      dough: { available: true, unit: 0.9 }, sauce: { available: true, unit: 0.9 }, count: { available: true, unit: 0.9 },
+      layout: { available: true, unit: 0.9 }, bake: { available: true, unit: 1, bakeState: null },
+    } as unknown as ScoringV3Result["axes"],
+    cut: { applied: false, breakdown: {} as never, points: 0 },
+  });
+  const sections = (cut: CutEvaluation | null) => {
+    const result = withCutDeductionV3(round(), cut);
+    const score = toScoreBreakdownV3(result, null);
+    return { result, score, built: buildResultBreakdownSections({ score, sauceScore: 90, scoringV3: result, cutEvaluation: cut }) };
+  };
+  const sum = (bars: readonly { points?: number; deduction?: boolean }[]) =>
+    bars.reduce((acc, b) => acc + (b.deduction ? -(b.points ?? 0) : (b.points ?? 0)), 0);
+
+  it("pins the display cap to the scoring cap", () => {
+    expect(CUT_DEDUCTION_DISPLAY_CAP).toBe(CUT_DEDUCTION_CAP);
+  });
+
+  it("a deducted cut adds a 「カット減点」 row and the rows sum to the headline total", () => {
+    const { result, score, built } = sections(CUT_EVAL({ countCorrectness: 0.7, completeness: 0.8, centerAccuracy: 0.5, uniformity: 0.5 }));
+    expect(result.cut.points).toBeGreaterThan(0);
+    const total = built.find((s) => s.id === "total")!;
+    const row = total.bars!.find((b) => b.key === "cutDeduction")!;
+    expect(row).toMatchObject({ labelJa: "カット減点", points: result.cut.points, maxPoints: 10, deduction: true });
+    expect(total.bars!.map((b) => b.key)).toEqual(["dough", "sauce", "count", "layout", "bake", "cutDeduction"]);
+    expect(total.headlineJa).toBe(`${Math.round(score.total)}点`);
+    expect(Math.round(sum(total.bars!))).toBe(Math.round(score.total));
+  });
+
+  it("the CUT section states the deduction instead of 「別の評価」", () => {
+    const { result, built } = sections(CUT_EVAL({ uniformity: 0.5 }));
+    const notes = built.find((s) => s.id === "cut")!.notesJa!;
+    expect(notes[0]).toBe(cutDeductionNoteJa(result.cut.points));
+    expect(notes).not.toContain(CUT_SEPARATE_NOTE_JA);
+    expect(notes[0]).toContain(`${result.cut.points}点`);
+  });
+
+  it("a clean cut (0 points) still lists the row, as 0, and says nothing was deducted", () => {
+    const { score, built } = sections(CUT_EVAL());
+    const total = built.find((s) => s.id === "total")!;
+    expect(total.bars!.find((b) => b.key === "cutDeduction")).toMatchObject({ points: 0, deduction: true });
+    expect(Math.round(sum(total.bars!))).toBe(Math.round(score.total));
+    expect(built.find((s) => s.id === "cut")!.notesJa![0]).toBe(cutDeductionNoteJa(0));
+  });
+
+  it("no CUT deduction row and the old note when CUT is not in the total (not cut, Scoring 2.0 rounds)", () => {
+    const notCut = sections(null);
+    expect(notCut.built.find((s) => s.id === "total")!.bars!.some((b) => b.key === "cutDeduction")).toBe(false);
+    const noV3 = buildResultBreakdownSections({ score: SCORE, sauceScore: 50, cutEvaluation: CUT_EVAL() });
+    expect(noV3.find((s) => s.id === "cut")!.notesJa![0]).toBe(CUT_SEPARATE_NOTE_JA);
+    expect(noV3.find((s) => s.id === "total")!.bars!.some((b) => b.key === "cutDeduction")).toBe(false);
   });
 });

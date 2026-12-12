@@ -30,6 +30,11 @@ export interface BreakdownBar {
   /** Scoring 3.0 (#1128): the axis's earned points, shown as 「points / maxPoints」 instead of `value`. */
   readonly points?: number;
   readonly maxPoints?: number;
+  /**
+   * Scoring 3.0 CUT deduction row (O-10): `points` is the amount the total lost (shown 「−N」, 0 = a clean cut) and `maxPoints` the
+   * cap, so the fill reads as "how much of the allowance was used". Present only after CUT was confirmed.
+   */
+  readonly deduction?: boolean;
 }
 
 export interface BreakdownRow {
@@ -80,6 +85,12 @@ export function orderStageBonusLabelJa(recipeStage: number, stageMultiplier: num
   return `${orderStageTitleJa(recipeStage)}のメニュー ×${stageMultiplier.toFixed(2)}`;
 }
 
+/** Scoring 3.0 (O-10): the deduction is part of 総合, so the CUT section says so instead of 「別の評価」. */
+export const CUT_DEDUCTED_LABEL_JA = "カット減点";
+export function cutDeductionNoteJa(points: number): string {
+  return points > 0 ? `※カットの出来で総合から${points}点引かれています` : "※カットは丁寧だったので、総合から引かれた点はありません";
+}
+
 /** Shown when a CUT step row is listed: the 調理時間 total excludes it. */
 export const CUT_TIME_EXCLUDED_NOTE_JA = "※「調理時間」にカットの時間は含みません";
 
@@ -126,7 +137,18 @@ export interface ResultScoringV3 {
   readonly available: boolean;
   readonly weightProfile: "STANDARD" | "NO_SAUCE" | null;
   readonly axisPoints: Readonly<Record<V3Axis, number>> | null;
+  /** The CUT deduction already applied to the total (`ScoringV3Result.cut`); absent / `applied: false` = CUT is not in the total. */
+  readonly cut?: { readonly applied: boolean; readonly points: number } | null;
 }
+
+/** The applied CUT deduction in points (0..CUT_DEDUCTION_CAP), or `null` when the round's total does not include CUT. */
+export function appliedCutDeductionPoints(result: ResultScoringV3 | null | undefined): number | null {
+  if (!result || !result.available || !result.cut || !result.cut.applied) return null;
+  const points = result.cut.points;
+  return Number.isFinite(points) && points >= 0 ? points : null;
+}
+/** Equal to `CUT_DEDUCTION_CAP` (scoringV3/constants.ts; pinned by resultBreakdownSections.v3.test.ts). */
+export const CUT_DEDUCTION_DISPLAY_CAP = 10;
 const V3_AXES: readonly V3Axis[] = ["dough", "sauce", "count", "layout", "bake"];
 export const V3_DISPLAY_WEIGHTS: Readonly<Record<"STANDARD" | "NO_SAUCE", Readonly<Record<V3Axis, number>>>> = {
   STANDARD: { dough: 15, sauce: 25, count: 20, layout: 20, bake: 20 },
@@ -162,6 +184,18 @@ export function scoringV3Bars(result: ResultScoringV3 | null | undefined): Break
     const points = displayAxisPoints(result.axisPoints[axis], max);
     bars.push({ key: axis, labelJa: V3_AXIS_LABEL_JA[axis], value: Math.round((points / max) * 100), points, maxPoints: max });
   }
+  // The axes sum to `baseScore`; the total is `baseScore - cut.points`, so the deduction must be listed or the rows do not add up.
+  const cutPoints = appliedCutDeductionPoints(result);
+  if (cutPoints !== null) {
+    bars.push({
+      key: "cutDeduction",
+      labelJa: CUT_DEDUCTED_LABEL_JA,
+      value: Math.min(100, Math.round((cutPoints / CUT_DEDUCTION_DISPLAY_CAP) * 100)),
+      points: cutPoints,
+      maxPoints: CUT_DEDUCTION_DISPLAY_CAP,
+      deduction: true,
+    });
+  }
   return bars;
 }
 
@@ -192,7 +226,7 @@ function totalSection(input: ResultBreakdownInput): BreakdownSection | null {
   };
 }
 
-function cutSection(cut: CutEvaluation | null | undefined): BreakdownSection | null {
+function cutSection(cut: CutEvaluation | null | undefined, deductedPoints: number | null): BreakdownSection | null {
   if (!cut) return null;
   // Issue #1036: put the actual slice count first and mark the 0-100 countCorrectness score with 「点」,
   // avoiding nested parentheses and preventing a low score like 「17（1等分（目標 6等分））」 from reading as "17 pieces".
@@ -210,7 +244,7 @@ function cutSection(cut: CutEvaluation | null | undefined): BreakdownSection | n
       { key: "center", labelJa: "中心", valueJa: String(pct(cut.centerAccuracy)) },
       { key: "completeness", labelJa: "切り分け", valueJa: String(pct(cut.completeness)) },
     ],
-    notesJa: [CUT_SEPARATE_NOTE_JA, CUT_REFERENCE_NOTE_JA],
+    notesJa: [deductedPoints === null ? CUT_SEPARATE_NOTE_JA : cutDeductionNoteJa(deductedPoints), CUT_REFERENCE_NOTE_JA],
   };
 }
 
@@ -331,7 +365,7 @@ function rewardSection(input: ResultBreakdownInput): BreakdownSection | null {
 
 /** The modal's sections in display order; a section with nothing to show is left out. */
 export function buildResultBreakdownSections(input: ResultBreakdownInput): BreakdownSection[] {
-  return [totalSection(input), cutSection(input.cutEvaluation), rewardSection(input)].filter(
+  return [totalSection(input), cutSection(input.cutEvaluation, appliedCutDeductionPoints(input.scoringV3)), rewardSection(input)].filter(
     (s): s is BreakdownSection => s !== null,
   );
 }

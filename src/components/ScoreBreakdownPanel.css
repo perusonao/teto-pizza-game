@@ -196,3 +196,12 @@
     padding-top: 3px;
   }
 }
+
+/* Scoring 3.0 CUT deduction row (O-10): a deduction, so a red tone and a minus sign instead of the earned-points fill. */
+.score-breakdown-panel__row--deduction .score-breakdown-panel__fill {
+  background: linear-gradient(90deg, #e57373, #c62828);
+}
+
+.score-breakdown-panel__row--deduction .score-breakdown-panel__value {
+  color: #b71c1c;
+}

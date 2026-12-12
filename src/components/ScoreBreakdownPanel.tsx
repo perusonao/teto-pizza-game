@@ -99,9 +99,19 @@ export function ScoreBreakdownPanel({
         {bars.map((bar) => {
           const icon = SCORE_BREAKDOWN_AXIS_ICONS[bar.key];
           const scoreValue = clampComponentScore(bar.value);
-          const shownJa = bar.maxPoints !== undefined ? `${bar.points}/${bar.maxPoints}` : String(scoreValue);
+          const shownJa = bar.deduction
+            ? bar.points
+              ? `−${bar.points}`
+              : "0"
+            : bar.maxPoints !== undefined
+              ? `${bar.points}/${bar.maxPoints}`
+              : String(scoreValue);
           return (
-            <li key={bar.key} className="score-breakdown-panel__row" data-bar={bar.key}>
+            <li
+              key={bar.key}
+              className={`score-breakdown-panel__row${bar.deduction ? " score-breakdown-panel__row--deduction" : ""}`}
+              data-bar={bar.key}
+            >
               <span className="score-breakdown-panel__label">
                 {icon && (
                   <span className="score-breakdown-panel__icon" aria-hidden="true">
