@@ -28,3 +28,21 @@ describe("computeGuideOpacity", () => {
     expect(computeGuideOpacity(mid)).toBeCloseTo(0.5);
   });
 });
+
+import { computeAdvancedBakeZoneOpacity } from "./bakeGuideFade";
+
+describe("computeAdvancedBakeZoneOpacity (焼き上級 PR-4)", () => {
+  it("1 until 0.6s, linear to 0 at 1.2s, 0 after; non-finite input stays visible", () => {
+    expect(computeAdvancedBakeZoneOpacity(0)).toBe(1);
+    expect(computeAdvancedBakeZoneOpacity(0.6)).toBe(1);
+    expect(computeAdvancedBakeZoneOpacity(0.9)).toBeCloseTo(0.5, 10);
+    expect(computeAdvancedBakeZoneOpacity(1.2)).toBe(0);
+    expect(computeAdvancedBakeZoneOpacity(3)).toBe(0);
+    expect(computeAdvancedBakeZoneOpacity(Number.NaN)).toBe(1);
+  });
+  it("the CUT guide curve is unchanged (3.6s -> 7.2s)", () => {
+    expect(computeGuideOpacity(3.6)).toBe(1);
+    expect(computeGuideOpacity(5.4)).toBeCloseTo(0.5, 10);
+    expect(computeGuideOpacity(7.2)).toBe(0);
+  });
+});

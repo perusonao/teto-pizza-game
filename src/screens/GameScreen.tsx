@@ -95,6 +95,8 @@ import {
   MEMORY_NAME_MARK_JA,
   MEMORY_PREVIEW_NOTE_JA,
   MEMORY_PREVIEW_START_JA,
+  BAKE_TETO_START_JA,
+  isBakeAdvancedRound,
   isMemoryRound,
 } from "../state/advancedOrdersView";
 import { discoveredRecipeIds } from "../state/dex";
@@ -458,6 +460,7 @@ export function GameScreen({
   // 押したら、そのラウンドの焼きの確定まで見本・ミニ見本の内容・トレイの `×N` を隠す。時間制限なし（見本を開いている間は調理の時計も止まる）。
   // 「覚えた」印はこのラウンドの `activeAdvanced`（注文を選ぶたびに新しい）で持つ。中断して同じ注文を選び直すと、もう一度覚える画面から始まる。
   const memoryRound = isMemoryRound(state.activeAdvanced) && !state.freeCook && state.dinner === null;
+  const bakeAdvancedRound = isBakeAdvancedRound(state.activeAdvanced) && !state.freeCook && state.dinner === null;
   const [memorizedActive, setMemorizedActive] = useState<ActiveAdvancedOrder | null>(null);
   const memorizing = memoryRound && state.phase === "PREPARE" && memorizedActive !== state.activeAdvanced;
   const [memoryToastOpen, setMemoryToastOpen] = useState(false);
@@ -1136,7 +1139,7 @@ export function GameScreen({
                 state.recipe.nameJa
               )}
             </span>
-            <span className="order-card__hint">{buildTetoBakeLine(state.recipe).textJa}</span>
+            <span className="order-card__hint">{bakeAdvancedRound ? BAKE_TETO_START_JA : buildTetoBakeLine(state.recipe).textJa}</span>
           </div>
         </div>
       )}
@@ -1586,6 +1589,8 @@ export function GameScreen({
           paused={cookingInputPaused || Boolean(state.dinner?.abandonRequested)}
           // Owner (2026-12-11): assist only a save's first pizza; never slow the bake for everyone.
           firstOrderAssist={isFirstOrderBakeAssist(state)}
+          // 上級注文 1.0 PR-4（焼き上級）: ボードの焼き上級だけ。ゾーンが途中で消える。
+          advancedBake={bakeAdvancedRound}
           onConfirm={onConfirmBake}
           onTick={onBakeTick}
         />
