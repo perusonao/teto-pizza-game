@@ -4,7 +4,7 @@
  *
  * Replaces the selection icon (`BellPepperQuarter`: one small red quarter pepper with a green stem, about 3% of the dough on the pizza). On a pizza, bell pepper is cut into thin STRIPS:
  * a glossy red skin on the outside, a pale orange-yellow cut flesh edge on the inside of the arch, and no stem. One placement is a loose pile of four curved strips lying at different
- * angles, each about 5 cm long and 1 cm wide (17% x 3% of the dough on a 30 cm pizza), so they read as paprika and not as a tomato or a chilli.
+ * angles, each about 4.5 cm long and 1.4 cm wide (16% x 4% of the dough on a 30 cm pizza), so they read as paprika and not as a tomato or a chilli.
  *
  * Scaled via `BELL_PEPPER_GLYPH_DIAMETER_RATIO` (30% of the dough diameter in PREPARE, BAKE and RESULT and in every reference view), dispersed over +/-180 degrees by `stablePieceRotation`
  * with `BELL_PEPPER_ROTATION_RANGE_DEGREES`, bake-heat responsive (`raw` -> `warming` -> `roasted` -> `charred`): the red deepens and wrinkles into blisters, the gloss fades to a
@@ -42,10 +42,10 @@ export interface BellPepperStrip {
 
 /** Back to front. Four strips, crossing loosely like a small pile. */
 export const BELL_PEPPER_STRIPS: readonly BellPepperStrip[] = [
-  { id: "s1", cx: 31, cy: 19, angle: -26, len: 38, bow: 3.4, half: 3.3 },
-  { id: "s2", cx: 36, cy: 31, angle: 14, len: 36, bow: -3.2, half: 3.4 },
-  { id: "s3", cx: 27, cy: 42, angle: 38, len: 34, bow: 3, half: 3.1 },
-  { id: "s4", cx: 37, cy: 48, angle: -12, len: 32, bow: -2.6, half: 3 },
+  { id: "s1", cx: 31, cy: 19, angle: -26, len: 34, bow: 2.6, half: 4.4 },
+  { id: "s2", cx: 36, cy: 31, angle: 14, len: 32, bow: -2.4, half: 4.5 },
+  { id: "s3", cx: 27, cy: 43, angle: 38, len: 30, bow: 2.4, half: 4.2 },
+  { id: "s4", cx: 37, cy: 49, angle: -12, len: 28, bow: -2, half: 4.1 },
 ];
 
 const STEPS = 14;
@@ -78,7 +78,6 @@ export function bellPepperStripGeometry(strip: BellPepperStrip): BellPepperStrip
   const { len, bow, half } = strip;
   const top: string[] = [];
   const bottom: string[] = [];
-  const flesh: string[] = [];
   for (let i = 0; i <= STEPS; i += 1) {
     const t = i / STEPS;
     const x = -len / 2 + len * t;
@@ -96,7 +95,7 @@ export function bellPepperStripGeometry(strip: BellPepperStrip): BellPepperStrip
     const x = -len / 2 + len * t;
     const c = arch(x, len, bow);
     const w = halfWidth(t, half);
-    fleshTop.push(`${r1(x)} ${r1(c + w * 0.34)}`);
+    fleshTop.push(`${r1(x)} ${r1(c + w * 0.4)}`);
     fleshBottom.push(`${r1(x)} ${r1(c + w * 0.98)}`);
   }
   const fleshD = `M${fleshTop.join(" L")} L${[...fleshBottom].reverse().join(" L")}Z`;
