@@ -1,0 +1,48 @@
+import { afterEach, describe, expect, it } from "vitest";
+import { isRegularsEnabled, REGULARS_ENABLED } from "../state/regularsFlag";
+import {
+  REGULARS_PREVIEW_ON_VALUE,
+  REGULARS_PREVIEW_PARAM,
+  regularsPreviewOptedIn,
+  resetRegularsPreviewForTest,
+  resolveRegularsPreviewOptIn,
+} from "./regularsPreview";
+
+const INITIAL_URL = window.location.href;
+
+afterEach(() => {
+  window.history.replaceState(null, "", INITIAL_URL);
+  resetRegularsPreviewForTest();
+});
+
+describe("resolveRegularsPreviewOptIn (常連 1.0 PR-3)", () => {
+  it("is on only for exactly one ?regularsPreview=on", () => {
+    expect(REGULARS_PREVIEW_PARAM).toBe("regularsPreview");
+    expect(REGULARS_PREVIEW_ON_VALUE).toBe("on");
+    expect(resolveRegularsPreviewOptIn("?regularsPreview=on")).toBe(true);
+    expect(resolveRegularsPreviewOptIn("?a=1&regularsPreview=on&b=2")).toBe(true);
+  });
+
+  it("is off for any other value, repeat, casing mismatch, or non-string", () => {
+    for (const q of ["", "?regularsPreview=", "?regularsPreview=1", "?regularsPreview=ON", "?regularspreview=on", "?regularsPreview=on&regularsPreview=on"]) {
+      expect(resolveRegularsPreviewOptIn(q)).toBe(false);
+    }
+    expect(resolveRegularsPreviewOptIn(undefined)).toBe(false);
+    expect(resolveRegularsPreviewOptIn(null)).toBe(false);
+  });
+});
+
+describe("regularsPreviewOptedIn / isRegularsEnabled (DEV build)", () => {
+  it("keeps the production flag OFF and follows the query only for the page load", () => {
+    expect(REGULARS_ENABLED).toBe(false);
+    expect(isRegularsEnabled()).toBe(false);
+    window.history.replaceState(null, "", "?regularsPreview=on");
+    resetRegularsPreviewForTest();
+    expect(regularsPreviewOptedIn()).toBe(true);
+    expect(isRegularsEnabled()).toBe(true);
+    window.history.replaceState(null, "", INITIAL_URL); // cached for the page load
+    expect(isRegularsEnabled()).toBe(true);
+    resetRegularsPreviewForTest();
+    expect(isRegularsEnabled()).toBe(false);
+  });
+});
