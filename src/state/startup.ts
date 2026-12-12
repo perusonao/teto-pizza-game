@@ -13,6 +13,8 @@ import { EMPTY_REGULARS_SAVE, type RegularsSaveState } from "./save/regularsSave
 import { isRegularsEnabled } from "./regularsFlag";
 import { regularsPresetNameFromLocation } from "../preview/regularsPreview";
 import { regularsPresetByName } from "../preview/regularsPresets";
+import { EMPTY_ADVANCED_ORDERS_SAVE, type AdvancedOrdersSaveState } from "./save/advancedOrdersSave";
+import { isAdvancedOrdersEnabled } from "./advancedOrdersFlag";
 import { isShopScaleEnabled } from "./shopScaleFlag";
 import { applyStarterAutoRefill, applyStarterInitialGrant } from "./starterPantry";
 import type { HeldPendingRoundReason, PendingRound } from "./pendingRound";
@@ -38,6 +40,8 @@ export interface StartupOptions {
   regularsEnabled?: boolean;
   /** Override for tests; defaults to the Preview/DEV `?regularsPreset=<name>` (常連 1.0 PR-4; always `null` in production). */
   regularsPresetName?: string | null;
+  /** Override for tests; defaults to `isAdvancedOrdersEnabled()` (上級注文 1.0: `false` in production until PR-5's decision). */
+  advancedOrdersEnabled?: boolean;
 }
 
 /**
@@ -58,9 +62,24 @@ export function startupRegulars(
   return stored ?? EMPTY_REGULARS_SAVE;
 }
 
+/**
+ * 上級注文 1.0 PR-2: the advanced-order marks and counts the game holds -- only while `ADVANCED_ORDERS_ENABLED` is on. The stored
+ * value, or the empty state when there is none or it cannot be read (fail-soft, like `startupRegulars`). A newer build's value is
+ * never overwritten, so the game holds none and the advanced orders stay off for this session.
+ */
+export function startupAdvancedOrders(
+  stored: AdvancedOrdersSaveState | undefined,
+  status: M2ItemReadReport["status"],
+  enabled: boolean,
+): AdvancedOrdersSaveState | undefined {
+  if (!enabled || status === "newer-version") return undefined;
+  return stored ?? EMPTY_ADVANCED_ORDERS_SAVE;
+}
+
 export function buildStartup(storage?: StorageLike | null, options: StartupOptions = {}): Startup {
   const shopScaleEnabled = options.shopScaleEnabled ?? isShopScaleEnabled();
   const regularsEnabled = options.regularsEnabled ?? isRegularsEnabled();
+  const advancedOrdersEnabled = options.advancedOrdersEnabled ?? isAdvancedOrdersEnabled();
   const now = options.now ?? Date.now();
   // PR-3 (#560, N1): the startup load -- it also tells the write gate what this page loaded (see state/saveSession.ts).
   // R8: the same read also yields the round journal found in the save.
@@ -145,6 +164,8 @@ export function buildStartup(storage?: StorageLike | null, options: StartupOptio
     ),
     // 店の規模 P3: the stored slot selections, held only while the shop scale is on.
     shopScaleEnabled ? save.shopSetup : undefined,
+    // 上級注文 1.0 PR-2: held only while the advanced orders are on (OFF: nothing reads or writes `advancedOrders`).
+    startupAdvancedOrders(save.advancedOrders, m2Reports.advancedOrders.status, advancedOrdersEnabled),
   );
   if (pendingRound.kind === "held") {
     return { state: initial, settled: null, held: pendingRound.reason, starterInitialGrantNotice };
