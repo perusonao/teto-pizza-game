@@ -34,7 +34,7 @@
 |---|---|---|
 | 型 | `npx tsc -b` | エラーなし |
 | lint | `npx oxlint` | 新規の警告なし |
-| 全体 | `npx vitest run` | FULL_VITEST_RESULT |
+| 全体 | `npx vitest run` | 840 files passed / 3 skipped、14418 tests passed（19 skipped・2 todo は既存）。初回の全体実行で 2 件失敗: `App.allOwnedTray`（5 秒のタイムアウト。E2E・試算を同時に走らせた負荷）と `AdvancedOrdersDebugPanel`（実行中に作り替えた直後の古い状態）。2 件とも単独で再実行して passed（コード・期待値の変更なし） |
 | E2E 追加 | `e2e/advanced-orders-pr5.spec.ts`（chromium 390×844・360×800） | **14 passed** |
 | E2E 回帰 | `advanced-orders-pr3`・`-pr4`・`order-board`・`viewport-1screen`・`bake-free-just-520`・`cut-skip-failed-bake`（同 2 プロジェクト。PR-5 追加分を含めて計 108 件） | **108 passed** |
 
