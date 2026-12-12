@@ -160,6 +160,23 @@ describe("renderPizzaVisualPieces (the shared Reference boundary)", () => {
     }
   });
 
+  it("renders the ratatouille reference with placed eggplant rounds at 30% of the dough and distinct rotations", () => {
+    const { container } = render(
+      <div>
+        {renderPizzaVisualPieces({
+          recipeId: "ratatouille-pizza",
+          pieceGroups: [{ ingredientId: "eggplant", positions: [{ x: 50, y: 24 }, { x: 38, y: 79 }] }],
+          wrapperClassName: (id) => `reference-piece reference-piece--${id}`,
+        })}
+      </div>,
+    );
+    const wrappers = [...container.querySelectorAll<HTMLElement>(".reference-piece--eggplant")];
+    expect(wrappers.map((w) => w.style.width)).toEqual(["30%", "30%"]);
+    expect(wrappers.map((w) => w.style.getPropertyValue("--eggplant-glyph-width"))).toEqual(["100%", "100%"]);
+    expect(container.querySelectorAll('svg[data-eggplant-placed="true"]')).toHaveLength(2);
+    expect(new Set(wrappers.map((w) => w.style.transform)).size).toBe(2);
+  });
+
   it("is unchanged for an ingredient with no placed drawing (mozzarella, cucumber)", () => {
     const { container } = render(
       <div>
