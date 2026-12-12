@@ -65,7 +65,7 @@
 |---|---|---|
 | 型 | `npx tsc -b` | エラーなし |
 | lint | `npx oxlint` | 新規の警告なし |
-| 全体 | `npx vitest run` | FULL_VITEST_RESULT |
+| 全体 | `npx vitest run` | 841 files passed / 3 skipped、14412 tests passed（19 skipped・2 todo は既存。フラグ OFF） |
 | E2E 追加 | `e2e/regulars-pr5.spec.ts`（chromium 390×844・360×800） | **8 passed** |
 
 追加したテスト:
