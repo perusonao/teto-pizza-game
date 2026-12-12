@@ -129,7 +129,7 @@ export function ShopScaleExpansionExtras({
       )}
       {openingGrant && openingGrant.items.length > 0 && (
         <p className="shop-promotion__grant" data-testid="shop-promotion-grant">
-          {"\u{1F381}"} 開店祝い：新しい材料{openingGrant.items.length}種に、ピザ{openingGrant.pizzas}枚分ずつ届けたよ
+          {"\u2728"} 開店祝い：新しい材料{openingGrant.items.length}種に、ピザ{openingGrant.pizzas}枚分ずつ届けたよ
         </p>
       )}
     </div>
