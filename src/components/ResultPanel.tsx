@@ -569,7 +569,7 @@ export function ResultPanel({
                   aria-haspopup="dialog"
                   onClick={onOpenAttemptLog}
                 >
-                  <UiIcon name="notebook" size="status" /> {t("result.action.trialNotebook")}
+                  <UiIcon name="notebook" size="status" /> {t("result.action.trialLog")}
                 </button>
                 <button
                   type="button"
@@ -795,7 +795,7 @@ export function ResultPanel({
                   aria-haspopup="dialog"
                   onClick={onOpenAttemptLog}
                 >
-                  <UiIcon name="notebook" size="status" /> {t("result.action.trialNotebook")}
+                  <UiIcon name="notebook" size="status" /> {t("result.action.trialLog")}
                 </button>
                 <button
                   type="button"
