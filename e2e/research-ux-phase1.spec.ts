@@ -106,7 +106,7 @@ async function expectPrepareFits(page: Page, where: string, expectedGuidance: st
 
   await hintButton(page).click();
   const sheet = page.getByRole("dialog", { name: /ヒント/ });
-  await expect(sheet.locator("[data-hint-research]")).toContainText("🔎 研究中 ？？？ピザ");
+  await expect(sheet.locator("[data-hint-research]")).toContainText("研究中 ？？？ピザ");
   await expect(sheet.locator("[data-hint-research-details]")).toContainText(expectedGuidance);
   const entry = sheet.getByRole("button", { name: /試作ノートを見る/ });
   await expectInViewport(page, sheet.locator("[data-hint-research]"), `${where} research lead`);
@@ -128,7 +128,7 @@ test("Research UX Phase 1: PREPARE guidance / notebook / hint label -> RESULT no
   // The Hint sheet leads with the research context (label, what is known, the fixed ○× sentence) and no oracle
   await hintButton(page).click();
   const dialog = page.getByRole("dialog", { name: /ヒント/ });
-  await expect(dialog.locator("[data-hint-research]")).toContainText("🔎 研究中 ？？？ピザ");
+  await expect(dialog.locator("[data-hint-research]")).toContainText("研究中 ？？？ピザ");
   expect(await dialog.locator("[data-hint-research], [data-hint-research-details]").allInnerTexts().then((t) => t.join(" "))).not.toMatch(ORACLE);
   await expectNoOverflow(page, "hint sheet");
   const hintBox = (await dialog.boundingBox())!;

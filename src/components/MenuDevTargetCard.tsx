@@ -19,6 +19,8 @@ import { IngredientGlyph } from "./IngredientGlyph";
 import { ModalCloseButton } from "./ModalSheet";
 import { ResearchLabel } from "./ResearchLabel";
 import { RESEARCH_POINTS_COPY } from "./ResearchPointsNote";
+import { UiIcon } from "./UiIcon";
+import { IconText } from "./IconText";
 
 const EMPTY_CARD_COPY: Record<MenuDevEmptyKind, { titleJa: string; chipJa: string }> = {
   SHOP_NEW: {
@@ -73,7 +75,7 @@ function MenuDevSilhouette({ complete = false, compact = false }: { complete?: b
           fill={complete ? "#b45309" : "#facc15"}
           letterSpacing={complete ? "0" : "0.5"}
         >
-          {complete ? "\u{1F3C6}" : "???"}
+          {complete ? <UiIcon name="trophy" size="button" /> : "???"}
         </text>
         {!complete && (
           <>
@@ -106,7 +108,7 @@ function ConditionChipItem({ chip }: { chip: MenuDevConditionChip }) {
         </span>
       ) : chip.icon ? (
         <span className="dev-target-chip__icon" aria-hidden="true">
-          {chip.icon}
+          <IconText text={chip.icon} />
         </span>
       ) : null}
       <span className="dev-target-chip__label">{chip.labelJa}</span>
@@ -167,7 +169,7 @@ export function MenuDevTargetCard({
               aria-label={`${RESEARCH_POINTS_COPY.label} ${researchPointBalance}`}
             >
               <span className="dev-target-card__rp-icon" aria-hidden="true">
-                {RESEARCH_POINTS_COPY.icon}
+                <IconText text={RESEARCH_POINTS_COPY.icon} />
               </span>
               <span className="dev-target-card__rp-label">{RESEARCH_POINTS_COPY.label}</span>
               <strong className="dev-target-card__rp-value">{researchPointBalance}</strong>
@@ -187,21 +189,21 @@ export function MenuDevTargetCard({
               </ul>
               {status.stockShortage && (
                 <span className="dev-target-chip dev-target-chip--warn" data-testid="dev-target-shortage">
-                  {"\u{1F4E6}"} 材料不足（市場で補充しよう）
+                  <UiIcon name="box" size="text" /> 材料不足（市場で補充しよう）
                 </span>
               )}
             </div>
           ) : status.kind === "TARGET" ? (
             <p className="dev-target-card__prompt" data-testid="dev-target-empty-chips">
-              {status.stockShortage
+              <IconText text={status.stockShortage
                 ? "\u{1F4E6} 材料不足のため○×判定なし（市場で補充しよう）"
-                : "\u{1F4A1} 「ヒント」で条件をひらけるよ"}
+                : "\u{1F4A1} 「ヒント」で条件をひらけるよ"} />
             </p>
           ) : status.kind === "NEEDS_SELECTION" ? (
             <p className="dev-target-card__prompt">開発するレシピを選んでから試作しよう</p>
           ) : (
             <p className="dev-target-card__prompt" data-testid="dev-target-empty-status">
-              {EMPTY_CARD_COPY[status.emptyKind].chipJa}
+              <IconText text={EMPTY_CARD_COPY[status.emptyKind].chipJa} />
             </p>
           )}
         </div>
@@ -276,14 +278,14 @@ export function ResearchTargetPicker({
         <div className="research-picker__header">
           <div className="research-picker__header-main">
             <h2 id={titleId} className="research-picker__title">
-              <span aria-hidden="true">{"\u{1F9EA}"}</span> 開発するレシピを選ぼう
+              <UiIcon name="flask" size="text" /> 開発するレシピを選ぼう
             </h2>
             <span
               className="dev-target-card__rp research-picker__rp"
               aria-label={`${RESEARCH_POINTS_COPY.label} ${view.researchPointBalance}`}
             >
               <span className="dev-target-card__rp-icon" aria-hidden="true">
-                {RESEARCH_POINTS_COPY.icon}
+                <IconText text={RESEARCH_POINTS_COPY.icon} />
               </span>
               <span className="dev-target-card__rp-label">{RESEARCH_POINTS_COPY.label}</span>
               <strong className="dev-target-card__rp-value">{view.researchPointBalance}</strong>
@@ -332,7 +334,7 @@ export function ResearchTargetPicker({
                               </span>
                             ) : chip.icon ? (
                               <span className="dev-target-chip__icon" aria-hidden="true">
-                                {chip.icon}
+                                <IconText text={chip.icon} />
                               </span>
                             ) : null}
                             <span className="dev-target-chip__label">{chip.labelJa}</span>

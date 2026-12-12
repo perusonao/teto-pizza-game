@@ -2407,6 +2407,20 @@ function App() {
           )}
           bonusPitz={state.lastShopExpansion.bonusPitz}
           reputationGained={state.lastShopExpansion.reputationGained}
+          scale={state.lastShopExpansion}
+          onReview={(kind) => {
+            // 店の規模 P4（§4.9 (3)）: 拡張の知らせの「見直す」。RESULT の入れ替えと同じく、移動先で選択画面を開く。
+            dispatch({ type: "DISMISS_SHOP_EXPANSION" });
+            if (kind === "menu") {
+              dispatch({ type: "OPEN_ORDER_BOARD", now: Date.now() });
+              pushNav({ screen: "ORDER_BOARD", overlay: null });
+              setSlotEditorScreen("ORDER_BOARD");
+            } else {
+              pushNav({ screen: "SHOP", overlay: null });
+              setSlotEditorScreen("SHOP");
+            }
+            setSlotEditor(kind);
+          }}
           onClose={() => dispatch({ type: "DISMISS_SHOP_EXPANSION" })}
         />
       )}

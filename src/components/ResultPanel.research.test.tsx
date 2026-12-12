@@ -53,7 +53,7 @@ afterEach(() => cleanup());
 describe("Research ORIGINAL copy", () => {
   it("heading + lead are the Research contract, and the context names the anonymous target", () => {
     original(ORDINARY);
-    expect(screen.getByText("🧪 試作の結果")).toBeInTheDocument();
+    expect(screen.getByText("試作の結果")).toBeInTheDocument();
     expect(screen.getByText(RESEARCH_ORIGINAL_LEAD_COPY)).toBeInTheDocument();
     expect(RESEARCH_ORIGINAL_LEAD_COPY).toBe("まだ新しいレシピは見つかっていません");
     expect(screen.getByText(/研究中 ？？？ピザ ①/)).toBeInTheDocument();
@@ -104,7 +104,7 @@ describe("Research ORIGINAL copy", () => {
 
   it("#346 S0: without a Research Target the card is the same Recipe Discovery ORIGINAL contract (no research context)", () => {
     original(ORDINARY, { researchLabelJa: null });
-    expect(screen.getByText(/🧪 試作の結果/)).toBeInTheDocument();
+    expect(screen.getByText(/試作の結果/)).toBeInTheDocument();
     expect(screen.queryByText(/オリジナルピザ完成！/)).toBeNull();
     expect(screen.getByText(RESEARCH_ORIGINAL_LEAD_COPY)).toBeInTheDocument();
     expect(document.querySelector("[data-research-context]")).toBeNull();
@@ -153,18 +153,18 @@ describe("post-discovery primary CTA on a NEW_DISCOVERY result", () => {
 
   it("F: research remains -> 「次のピザを研究する」 starts the one entry (or returns to the Dex for 2+)", () => {
     const one = discovered(postDiscoveryPrimary({ researchableEntryIds: ["e1"], newMaterialAvailable: true }));
-    fireEvent.click(screen.getByRole("button", { name: "🔎 次のピザを研究する" }));
+    fireEvent.click(screen.getByRole("button", { name: "次のピザを研究する" }));
     expect(one.onResearchNext).toHaveBeenCalledWith("e1");
     // Issue #956 O-4: the Dex link is the registration row itself (1 tap away, not a second primary).
     expect(screen.getByTestId("dex-registration-row").tagName).toBe("BUTTON");
     const many = discovered(postDiscoveryPrimary({ researchableEntryIds: ["e1", "e2"], newMaterialAvailable: false }));
-    fireEvent.click(screen.getByRole("button", { name: "🔎 次のピザを選んで研究する" }));
+    fireEvent.click(screen.getByRole("button", { name: "次のピザを選んで研究する" }));
     expect(many.onResearchNext).toHaveBeenCalledWith(null);
   });
 
   it("G: no research, new material -> 「新しい食材を見る」 opens the Shop", () => {
     const cb = discovered(postDiscoveryPrimary({ researchableEntryIds: [], newMaterialAvailable: true }));
-    fireEvent.click(screen.getByRole("button", { name: "🛒 新しい食材を見る" }));
+    fireEvent.click(screen.getByRole("button", { name: "新しい食材を見る" }));
     expect(cb.onOpenShop).toHaveBeenCalledTimes(1);
   });
 

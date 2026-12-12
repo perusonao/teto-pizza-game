@@ -1,5 +1,6 @@
 import { MATERIAL_UNLOCK_NOTICE_LEAD_JA, type MaterialUnlockNotice } from "../state/materialEntitlement";
 import type { MissionResultStats } from "../logic/missionResultStats";
+import { UiIcon } from "./UiIcon";
 
 interface MissionResultOverlayProps {
   /** Batch 6 PR-3 (OD-B6-PR3-1): the materials this run's serves newly unlocked (a star gate crossed), or
@@ -78,7 +79,7 @@ export function MissionResultOverlay({
               `.mission-result__row`s, to keep this compact on a 360x800 viewport (task's own
               "don't turn RESULT into a dense dashboard" instruction). */}
           <p className="mission-result__row mission-result__row--attempts">
-            {"\u{1F355}"} <strong>{stats.attempts}</strong>枚挑戦
+            <UiIcon name="pizza" size="text" /> <strong>{stats.attempts}</strong>枚挑戦
           </p>
           <div className="mission-result__attempt-grid">
             <span className="mission-result__attempt-chip mission-result__attempt-chip--success">
@@ -92,21 +93,21 @@ export function MissionResultOverlay({
             </span>
           </div>
           <p className="mission-result__row">
-            {"⭐"} 平均 <strong>{Math.round(averageQuality)}</strong>点
+            <UiIcon name="star" size="text" /> 平均 <strong>{Math.round(averageQuality)}</strong>点
           </p>
           <p className="mission-result__row">
-            {"🏆"} 最高 <strong>{Math.round(bestQuality)}</strong>点
+            <UiIcon name="trophy" size="text" /> 最高 <strong>{Math.round(bestQuality)}</strong>点
           </p>
           <p className="mission-result__row mission-result__row--score">
-            {"🎯"} スコア <strong>{score}</strong>
+            <UiIcon name="target" size="text" /> スコア <strong>{score}</strong>
             {isNewBest && <span className="mission-result__new-best">ベスト更新！</span>}
           </p>
           <p className="mission-result__row mission-result__row--pitz">
-            {"\u{1FA99}"} <strong>+{pitzReward} Pitz</strong>
+            <UiIcon name="coin" size="text" /> <strong>+{pitzReward} Pitz</strong>
           </p>
         </div>
         <p className="mission-result__balance">
-          現在残高: {"\u{1FA99}"} {pitzBalance} Pitz
+          現在残高: <UiIcon name="coin" size="text" /> {pitzBalance} Pitz
         </p>
         {materialUnlockNotice && (
           <div className="material-unlock-notice material-unlock-notice--mission" aria-live="polite">
@@ -122,7 +123,7 @@ export function MissionResultOverlay({
           </div>
         )}
         <button type="button" className="secondary-button mission-result__ranking-link" onClick={onShowRanking}>
-          {"\u{1F3C6}"} ランキングを見る
+          <UiIcon name="trophy" size="status" /> ランキングを見る
         </button>
         <div className="action-row action-row--column">
           <button
@@ -135,7 +136,7 @@ export function MissionResultOverlay({
             もう一度
           </button>
           {retryBlocked && (
-            <p className="mission-result__retry-blocked">{"\u{1F6D2}"} お店で材料を補充すると再挑戦できます</p>
+            <p className="mission-result__retry-blocked"><UiIcon name="cart" size="text" /> お店で材料を補充すると再挑戦できます</p>
           )}
           {/* Gameplay UX Phase 2 (Issue #157): ピザ作りへ/🏠ホームへ paired side-by-side
               (`.mission-result__nav-row`, `.home-cta-row`'s own flex:1-pair pattern) instead of
@@ -146,7 +147,7 @@ export function MissionResultOverlay({
               ピザ作りへ
             </button>
             <button type="button" className="secondary-button mission-result__nav-button" onClick={onGoHome}>
-              {"\u{1F3E0}"} ホームへ
+              <UiIcon name="home" size="status" /> ホームへ
             </button>
           </div>
         </div>

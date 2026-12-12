@@ -12,6 +12,7 @@ import { buildPieceCountLabels, renderPizzaVisualPieces } from "./PizzaVisualPie
 import { useModalEscape } from "./modalDismiss";
 import { ModalCloseButton } from "./ModalSheet";
 import { MemorizeNote, MemorizeStartButton, type MemorizeConfig } from "./MemorizePreviewParts";
+import { UiIcon } from "./UiIcon";
 
 interface PlayerReferencePreviewProps {
   reference: PlayerPizzaReference;
@@ -78,7 +79,7 @@ export function PlayerReferencePreview({
           onClick={() => onOpenChange(true)}
           aria-haspopup="dialog"
         >
-          {"\u{1F4D0}"} 見本
+          <UiIcon name="ruler" size="text" /> 見本
         </button>
       )}
 

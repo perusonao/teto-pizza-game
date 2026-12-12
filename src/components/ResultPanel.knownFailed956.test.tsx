@@ -142,8 +142,8 @@ describe("Issue #956: ALREADY_DISCOVERED (既知) result screen", () => {
     expect([...positions].sort((a, b) => a - b)).toEqual(positions);
 
     const header = screen.getByTestId("result-known");
-    expect(header).toHaveTextContent("📖 マルゲリータができた！（メニューにあります）");
-    expect(header).toHaveTextContent("🌟 NEW BEST!");
+    expect(header).toHaveTextContent("マルゲリータができた！（メニューにあります）");
+    expect(header).toHaveTextContent("NEW BEST!");
 
     // No Teto heading, no bake badge, no inline <details>
     expect(screen.queryByText("いいできばえだね！")).toBeNull();

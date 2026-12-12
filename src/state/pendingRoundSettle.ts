@@ -16,7 +16,7 @@ import { FREE_COOK_RECIPE } from "../data/freeCook";
 import { getRecipe, type RecipeId } from "../data/recipes";
 import { activeProgressionModel } from "../logic/progression/progressionModel";
 import { finalizeRound } from "./finalizeRound";
-import { gameReducer, registerRoundResult, unmatchedFreeCookPatch, type GameState } from "./gameReducer";
+import { gameReducer, registerRoundResult, unmatchedFreeCookPatch, withMidStageGrant, type GameState } from "./gameReducer";
 import {
   pizzaFromJournal,
   settledPendingRound,
@@ -103,12 +103,17 @@ export function settlePendingRound(base: GameState, round: PendingRound): Settle
   // The stock was consumed (and saved) when the bake was confirmed: keep it exactly, whatever the re-scoring consumed.
   scored = { ...scored, inventory: base.inventory };
 
-  const registered = registerRoundResult(scored, progression);
+  // 店の規模 P4 (C-5): a journal settled after a reload / when leaving for HOME can be the order that brings the reputation to 275,
+  // so it goes through the same opening-gift step as the reducer (`gameReducer`'s wrapper is bypassed by `registerRoundResult`).
+  const registered = withMidStageGrant(scored, registerRoundResult(scored, progression));
   const summary = summarize(base, finalized.kind === "UNMATCHED_FREE_COOK", registered);
   if (round.finishPending && !round.finished) summary.unfinishedFinish = true;
   if (round.practice && summary.outcome === "REGISTERED") summary.practice = true;
   // The inventory is kept again on the way out; `PLAY_AGAIN` carries the progression into a fresh round.
-  const next = gameReducer({ ...registered, inventory: base.inventory }, { type: "PLAY_AGAIN" });
+  // The gift (if any) is added on top of the kept stock, not lost to it.
+  const keptInventory = { ...base.inventory };
+  for (const item of registered.lastMidStageGrant?.items ?? []) keptInventory[item.ingredientId] = (keptInventory[item.ingredientId] ?? 0) + item.units;
+  const next = gameReducer({ ...registered, inventory: keptInventory }, { type: "PLAY_AGAIN" });
   return { state: next, settled: settledPendingRound(round, summary) };
 }
 

@@ -68,7 +68,7 @@ describe("flag OFF / not offered: nothing is rendered", () => {
 describe("the pill", () => {
   it("shows for beef, opens the pan only when released on it, and not from a press that began elsewhere", () => {
     setup();
-    expect(pill()).toHaveTextContent("🍳 炒める");
+    expect(pill()).toHaveTextContent("炒める");
     fireEvent.pointerUp(pill(), { clientX: 0, clientY: 0 }); // no pointerdown on the pill first
     expect(screen.queryByTestId("cooking-prep-pan")).toBeNull();
     fireEvent.pointerDown(pill());

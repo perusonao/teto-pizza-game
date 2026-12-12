@@ -145,7 +145,7 @@ test.describe("Discovery 3.0 PR-1: the INCOMPLETE_MATCH oracle is closed", () =>
     // 3. both are recorded: a first attempt shows no notice, the retry shows its stable number
     expect(exact1.notice).toBeNull();
     expect(other1.notice).toBeNull();
-    expect(exact2.notice).toBe("📓 前にも同じ材料の組み合わせで作ったよ（試作#1）");
+    expect(exact2.notice).toBe("前にも同じ材料の組み合わせで作ったよ（試作#1）");
     expect(other2.notice).toBe(exact2.notice);
     // 4. the recipe-independent advice is the same, and a static line
     expect(exact1.advice).toBe("ソースが少なめかも。もう少し広く塗ってみよう。");

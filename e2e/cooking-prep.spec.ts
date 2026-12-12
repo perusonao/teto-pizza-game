@@ -196,7 +196,7 @@ test.describe("Cooking Prep: opt-in", () => {
     const before = { stage: await rect(page, ".pizza-stage"), dock: await rect(page, ".prepare-dock"), bar: await rect(page, ".prepare-bake-bar"), dough: await rect(page, ".pizza-dough") };
     await select(page, "牛肉");
     await expect(pill(page)).toBeVisible();
-    await expect(pill(page)).toHaveText("🍳 炒める");
+    await expect(pill(page)).toHaveText("炒める");
     await expectPrepPillPlacement(page, "round");
     // the whole layout is exactly what it was without the pill
     expect(await rect(page, ".pizza-stage")).toEqual(before.stage);

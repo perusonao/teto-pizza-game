@@ -378,7 +378,7 @@ test.describe("注文ボード (shop model)", () => {
       expect(stars, "the helper's margherita is ★3").toBe(3);
       const chip = page.getByTestId("result-condition-chip");
       await expect(chip).toBeVisible();
-      await expect(chip).toHaveText(met ? "🎯 条件達成" : "🎯 条件 未達");
+      await expect(chip).toHaveText(met ? "条件達成" : "条件 未達");
       await expect(chip).toHaveAttribute("data-condition-met", String(met));
       // Inside the first viewport, above the fixed CTA bar; the result still fits without scrolling.
       const box = await chip.boundingBox();

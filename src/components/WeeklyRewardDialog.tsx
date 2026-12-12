@@ -2,6 +2,8 @@ import { useEffect, useRef } from "react";
 import { weeklyPeriodRange } from "../shared/lunchRushWeeklyRewards";
 import type { WeeklyRewardDialogState } from "../state/useWeeklyRewardClaim";
 import { formatWeekRangeLabel, rankLabel } from "./weeklyRanking";
+import { UiIcon } from "./UiIcon";
+import { IconText } from "./IconText";
 
 /**
  * Lunch Rush weekly ranking rewards (Issue #1080 P3, design §3.6 A): 「先週のランチラッシュ結果」 -- one screen, no scrolling, one
@@ -16,7 +18,7 @@ export function WeeklyRewardDialog({ credited, totalPitz, onClose }: WeeklyRewar
     <div className="settings-reset-confirm weekly-reward" data-testid="weekly-reward-dialog" data-modal-kind="info">
       <div className="settings-reset-confirm__panel weekly-reward__panel" role="dialog" aria-modal="true" aria-labelledby="weekly-reward-title">
         <h2 id="weekly-reward-title" className="settings-reset-confirm__title weekly-reward__title">
-          {"\u{1F3C6}"} 先週のランチラッシュ結果
+          <UiIcon name="trophy" size="text" /> 先週のランチラッシュ結果
         </h2>
         <ul className="weekly-reward__rows">
           {credited.map((reward) => {
@@ -24,7 +26,7 @@ export function WeeklyRewardDialog({ credited, totalPitz, onClose }: WeeklyRewar
             return (
               <li key={reward.periodId} className="weekly-reward__row" data-period-id={reward.periodId}>
                 <span className="weekly-reward__week">{range ? formatWeekRangeLabel(range) : reward.periodId}</span>
-                <span className="weekly-reward__rank">{reward.rank <= 3 ? `${rankLabel(reward.rank)} ${reward.rank}位` : `${reward.rank}位`}</span>
+                <span className="weekly-reward__rank">{reward.rank <= 3 ? <><IconText text={rankLabel(reward.rank)} size="status" /> {reward.rank}位</> : `${reward.rank}位`}</span>
                 <strong className="weekly-reward__pitz">+{reward.pitz} Pitz</strong>
               </li>
             );
