@@ -58,6 +58,27 @@ describe("renderPizzaVisualPieces (the shared Reference boundary)", () => {
     expect(container.querySelector(`svg[data-ingredient-visual="${glyph}"]`)).toBeInTheDocument();
   });
 
+  it.each([
+    ["new-haven-apizza", "clam", 'svg[data-clam-shucked="true"]', 28, "--clam-glyph-width"],
+    ["vongole", "clam", 'svg[data-clam-placed="true"]', 28, "--clam-glyph-width"],
+    ["new-haven-apizza", "garlic", 'svg[data-ingredient-visual="garlic-minced"]', 23, "--garlic-glyph-width"],
+    ["grandma-pizza", "garlic", 'svg[data-ingredient-visual="garlic-slices"]', 23, "--garlic-glyph-width"],
+  ])("Cycle 32: %s draws its %s preparation in the reference", (recipeId, ingredientId, selector, width, widthVar) => {
+    const { container } = render(
+      <div>
+        {renderPizzaVisualPieces({
+          recipeId,
+          pieceGroups: [{ ingredientId, positions: [{ x: 40, y: 45 }, { x: 60, y: 55 }] }],
+          wrapperClassName: () => "reference-piece",
+        })}
+      </div>,
+    );
+    const wrapper = container.querySelector<HTMLElement>(".reference-piece");
+    expect(parseFloat(wrapper?.style.width ?? "")).toBeCloseTo(width, 6);
+    expect(wrapper?.style.getPropertyValue(widthVar)).toBe("100%");
+    expect(container.querySelectorAll(selector)).toHaveLength(2);
+  });
+
   it("renders fresh-tomato with placed FreshTomatoSlices (64x64, 29% dough ratio, distinct rotations)", () => {
     const { container } = render(
       <div>

@@ -16,6 +16,8 @@ import { EggSunnySideUp } from "./EggSunnySideUp";
 import { FontinaMelts } from "./FontinaMelts";
 import { FreshTomatoSlices } from "./FreshTomatoSlices";
 import { GarlicSlices } from "./GarlicSlices";
+import { MincedGarlic } from "./MincedGarlic";
+import { usesMincedGarlic } from "./mincedGarlicData";
 import { GorgonzolaChunks } from "./GorgonzolaChunks";
 import { HamSlices } from "./HamSlices";
 import { MushroomSlices } from "./MushroomSlices";
@@ -27,6 +29,8 @@ import { PepperoniSlices } from "./PepperoniSlices";
 import { RosemaryScatter } from "./RosemaryScatter";
 import { SausagePlaced } from "./SausagePlaced";
 import { ShrimpPlaced } from "./ShrimpPlaced";
+import { ShuckedClams } from "./ShuckedClams";
+import { usesShuckedClams } from "./shuckedClamData";
 import { SpinachPlaced } from "./SpinachLeaves";
 import { TunaFlakes } from "./TunaFlakes";
 import { SPRINKLE_BOX_PX } from "./sprinkleLayout";
@@ -56,6 +60,7 @@ import { SPRINKLE_BOX_PX } from "./sprinkleLayout";
  * Full English Pizza (Cycle 26) adds baked-beans: one glossy spoonful of twelve pale-orange beans in tomato sauce (30% dough ratio, 180° rotation dispersion, 4-stage bakeHeat reduction & toasted skins) instead of the dark kidney-bean 🫘 emoji.
  * Pesto Gamberi (Cycle 28) adds shrimp: two peeled tail-on shrimp curled into a loose C (coral back, pearly belly, segment seams, red fan tail; 30% dough ratio, 180° rotation dispersion, 4-stage bakeHeat from translucent grey-pink to opaque coral) instead of the small `shrimp-curl` selection icon at the default glyph size; keeps `data-ingredient-visual="shrimp-curl"` for stage lookups.
  * Vongole (Cycle 30) adds clam (two opened asari in the half shell: patterned brown rim, glossy white inside stained violet at the edge, ivory mantle with a frilled edge and a tan-orange foot; 28% dough ratio, 180° rotation dispersion, 4-stage bakeHeat from translucent grey-beige to opaque ivory/orange, shrinking in the shell) instead of the closed `clam-valve` selection icon at the default glyph size, keeping `data-ingredient-visual="clam-valve"`; and parsley (a loose pinch of chopped flat-leaf parsley: toothed torn leaf pieces with pale midribs, chopped bits, specks and short stems; 34% like the other herb scatters, 180° rotation dispersion, 4-stage bakeHeat that deepens the green, adds sheen and crisps a few edges while staying green) instead of the ☘️ emoji.
+ * New Haven apizza (Cycle 32) adds recipe-specific preparations, chosen by `recipeId` like the Portuguesa's boiled egg: freshly shucked clam meat out of the shell (`ShuckedClams`: three plump meats with a frilled margin, tan-orange foot and cream adductor knobs plus two chopped bits; the clam's 28% box, keeps `data-ingredient-visual="clam-valve"`) and minced garlic (`MincedGarlic`: a pinch of 22 small bits, about 3-6 mm; the garlic's 23% box), both with 4-stage bakeHeat. Every other recipe keeps the half-shell clams and the garlic slices.
  */
 const PLACED_VISUALS: ReadonlyMap<string, ComponentType> = new Map<string, ComponentType>([
   ["parmigiano", ParmigianoSprinkle],
@@ -94,6 +99,7 @@ export function renderPlacedVisual(ingredientId: string, bakeHeat?: number, reci
   if (ingredientId === "egg") return createElement<{ bakeHeat?: number }>(EggSunnySideUp, { bakeHeat });
   if (ingredientId === "bacon") return createElement<{ bakeHeat?: number }>(BaconStrips, { bakeHeat });
   if (ingredientId === "pepperoni") return createElement<{ bakeHeat?: number }>(PepperoniSlices, { bakeHeat });
+  if (ingredientId === "garlic" && usesMincedGarlic(recipeId)) return createElement<{ bakeHeat?: number }>(MincedGarlic, { bakeHeat });
   if (ingredientId === "garlic") return createElement<{ bakeHeat?: number }>(GarlicSlices, { bakeHeat });
   if (ingredientId === "onion") return createElement<{ bakeHeat?: number }>(OnionSlices, { bakeHeat });
   if (ingredientId === "sausage") return createElement<{ bakeHeat?: number }>(SausagePlaced, { bakeHeat });
@@ -111,6 +117,7 @@ export function renderPlacedVisual(ingredientId: string, bakeHeat?: number, reci
   if (ingredientId === "artichoke") return createElement<{ bakeHeat?: number }>(ArtichokeQuarters, { bakeHeat });
   if (ingredientId === "baked-beans") return createElement<{ bakeHeat?: number }>(BakedBeans, { bakeHeat });
   if (ingredientId === "shrimp") return createElement<{ bakeHeat?: number }>(ShrimpPlaced, { bakeHeat });
+  if (ingredientId === "clam" && usesShuckedClams(recipeId)) return createElement<{ bakeHeat?: number }>(ShuckedClams, { bakeHeat });
   if (ingredientId === "clam") return createElement<{ bakeHeat?: number }>(ClamPlaced, { bakeHeat });
   if (ingredientId === "parsley") return createElement<{ bakeHeat?: number }>(ParsleyScatter, { bakeHeat });
   const Visual = PLACED_VISUALS.get(ingredientId);
