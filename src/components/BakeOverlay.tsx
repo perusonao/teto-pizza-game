@@ -7,6 +7,8 @@ import {
 import { BAKE_ASSET_WAIT_MAX_MS, shouldWaitForBakeImage } from "../logic/bakeAssetPreload";
 import { justBand } from "../logic/bake";
 import { FIRST_ORDER_BAKE_NOW_CAPTION, isInBakeWindow } from "../logic/bakeAssist";
+import { computeAdvancedBakeZoneOpacity } from "../logic/bakeGuideFade";
+import { BAKE_ADVANCED_CAPTION_JA, BAKE_ADVANCED_MARK_JA } from "../state/advancedOrdersView";
 import tetoImg from "../assets/characters/teto.webp";
 import { UiIcon } from "./UiIcon";
 
@@ -23,6 +25,9 @@ interface BakeOverlayProps {
   /** First-pizza bake assist (../logic/bakeAssist.ts): while the needle is inside the green window the caption says 「今だよ！」 and
    *  「取り出す！」 glows. Speed, window and scoring are unchanged. Default off (every round but a save's first order). */
   firstOrderAssist?: boolean;
+  /** 上級注文 1.0 PR-4（焼き上級、設計書 §5.2）: ゾーン（生焼け・適正・ジャスト・焦げ）が焼きの時計で約 0.6 秒から薄くなり約 1.2 秒で消える。
+   *  針・ピザの色・時間・窓・採点は変えない。「目安なし」の印を出し、最初の 1 枚の「今だよ！」は出さない。既定 off（通常の注文は常時表示）。 */
+  advancedBake?: boolean;
   onConfirm: (value: number) => void | boolean;
   onTick?: (value: number) => void;
 }
@@ -61,6 +66,7 @@ export function BakeOverlay({
   showJustBand = false,
   paused = false,
   firstOrderAssist = false,
+  advancedBake = false,
   onConfirm,
   onTick,
 }: BakeOverlayProps) {
@@ -158,7 +164,8 @@ export function BakeOverlay({
 
   const position = bakePositionAt(elapsed);
   const just = justBand({ start: targetStart, end: targetEnd });
-  const assistNow = firstOrderAssist && isInBakeWindow(position, targetStart, targetEnd);
+  const zoneOpacity = advancedBake ? computeAdvancedBakeZoneOpacity(elapsed) : 1;
+  const assistNow = firstOrderAssist && !advancedBake && isInBakeWindow(position, targetStart, targetEnd);
 
   // W1 I5b-4b: 「取り出す！」 sits in the same in-flow bottom CTA bar as PREPARE's 「焼く！」 and
   // CUT's 「切り終わる」 (`.prepare-bake-bar`), not inside this in-flow overlay under the pizza --
@@ -185,12 +192,22 @@ export function BakeOverlay({
               className={`bake-oven__caption${assistNow ? " bake-oven__caption--now" : ""}`}
               data-bake-assist={firstOrderAssist ? (assistNow ? "now" : "wait") : undefined}
             >
-              {assistNow ? FIRST_ORDER_BAKE_NOW_CAPTION : CAPTION}
+              {assistNow ? FIRST_ORDER_BAKE_NOW_CAPTION : advancedBake ? BAKE_ADVANCED_CAPTION_JA : CAPTION}
             </p>
+            {advancedBake && (
+              <span className="bake-oven__advanced-mark" data-testid="bake-advanced-mark">
+                {BAKE_ADVANCED_MARK_JA}
+              </span>
+            )}
           </div>
         </div>
         <div className="bake-gauge" aria-hidden="true">
-          <div className="bake-gauge__zones">
+          <div
+            className="bake-gauge__zones"
+            data-testid="bake-gauge-zones"
+            data-advanced-bake={advancedBake ? "true" : undefined}
+            style={advancedBake ? { opacity: zoneOpacity } : undefined}
+          >
             <div className="bake-gauge__zone bake-gauge__zone--raw" style={{ width: `${targetStart}%` }} />
             <div
               className="bake-gauge__target"

@@ -48,6 +48,12 @@ export const MEMORY_MINI_REFERENCE_TOAST_JA = "記憶注文だよ。さっきの
 /** 注文カードのレシピ名の横の小さな印（§9.2）。 */
 export const MEMORY_NAME_MARK_JA = "記憶";
 
+/** 焼き上級の焼き画面（§9.3）。「目安なし」の印は既存のキャプション行に入れる（行は増やさない）。キャプションは状態を言わない（#419）。 */
+export const BAKE_ADVANCED_MARK_JA = "目安なし";
+export const BAKE_ADVANCED_CAPTION_JA = "ピザの色をよく見て焼き上げよう！";
+export const BAKE_TETO_START_JA = "今日は目安なしで焼いてみよう。ピザの色をよく見てね";
+export const BAKE_TETO_FAILED_JA = "焼き加減、むずかしかったね。色が変わるところを見ながら、もう一回やってみよう";
+
 /** 結果画面（§9.4）。 */
 export const ADVANCED_RESULT_COMPARE_JA = "見本と比べる";
 export const MEMORY_RESULT_TETO_MET_JA = "ちゃんと覚えてたね。見本とよく似てるよ";
@@ -147,6 +153,10 @@ export function advancedResultView(credit: AdvancedOrderCredit | null | undefine
  * 進行中のラウンドが記憶注文か（見本・ミニ見本・トレイの `×N` を隠す条件）。ボードの注文として始めた記憶注文だけ（`activeAdvanced`）。
  * 特別注文・練習・メニュー開発・自由調理には `activeAdvanced` が付かないので、ここでは種類だけ見る。
  */
+export function isBakeAdvancedRound(active: { kind: AdvancedOrderKind } | null | undefined): boolean {
+  return !!active && active.kind === "BAKE";
+}
+
 export function isMemoryRound(active: { kind: AdvancedOrderKind } | null | undefined): boolean {
   return !!active && active.kind === "MEMORY";
 }

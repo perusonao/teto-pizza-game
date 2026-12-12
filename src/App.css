@@ -1979,6 +1979,20 @@
   inset: 0;
 }
 
+/* 上級注文 1.0 PR-4（焼き上級）: 「目安なし」の印。既存のキャプション行の中（行は増やさない）。 */
+.bake-oven__advanced-mark {
+  flex: 0 0 auto;
+  margin-left: 6px;
+  padding: 0 7px;
+  border-radius: 999px;
+  background: #3f4f9f;
+  color: #fff;
+  font-size: 10px;
+  font-weight: 800;
+  line-height: 1.6;
+  white-space: nowrap;
+}
+
 .bake-gauge__target {
   position: absolute;
   top: 0;
