@@ -24,7 +24,7 @@
 |---|---|---|
 | 型 | `npx tsc -b` | エラーなし |
 | lint | `npx oxlint` | 新規の警告なし（既存の警告のみ） |
-| 全体 | `npx vitest run` | FULL_VITEST_RESULT |
+| 全体 | `npx vitest run` | **837 files passed / 3 skipped、14372 tests passed**（19 skipped・2 todo は既存） |
 | 単体 追加分 | `BakeOverlay.advanced`（6）・`bakeGuideFade`（追加分）・`GameScreen.bakeAdvanced`（2） | passed |
 | E2E 追加 | `e2e/advanced-orders-pr4.spec.ts`（chromium 390×844・360×800） | **8 passed** |
 | E2E 回帰 | `advanced-orders-pr3`・`order-board`・`viewport-1screen`（同 2 プロジェクト） | **78 passed**（追加の PR-4 分を含む） |
