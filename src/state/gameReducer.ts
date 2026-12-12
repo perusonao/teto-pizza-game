@@ -2,12 +2,14 @@ import type { RegularsSaveState } from "./save/regularsSave";
 import type { AdvancedOrdersSaveState } from "./save/advancedOrdersSave";
 import {
   downgradeAdvancedOrder,
+  presetAdvancedOrder,
   noteAdvancedGateFailure,
   pruneOrphanAdvancedMarks,
   settleAdvancedServe,
   startAdvancedRound,
   type ActiveAdvancedOrder,
   type AdvancedOrderCredit,
+  type AdvancedOrderKind,
 } from "./advancedOrders";
 import { applyAdvancedOnBoardChange } from "./advancedOrdersBoard";
 import { applyDecline, applyRegularService, type RegularServiceCredit } from "./regulars";
@@ -674,6 +676,9 @@ export type GameAction =
   /** 常連 1.0 PR-5（設計書 §6.6-5）: 検証用プリセット（Preview／DEV の `?regularsRequest=now` からだけ送る）。ボードの 1 枚を、いま出せる常連のリクエストにする。
    *  常連が無効（`regulars` 無し）・ボード無し・特別注文中・候補が無ければ何もしない。 */
   | { type: "PRESET_REGULAR_REQUEST" }
+  /** 上級注文 1.0 PR-5（§6.5-6）: 検証用プリセット（Preview／DEV の `?advancedOrder=memory|bake` からだけ送る）。ボードの注文 1 枚をその種類の上級にする。
+   *  上級が無効（`advancedOrders` 無し）・ボード無し・特別注文中・対象が無ければ何もしない。 */
+  | { type: "PRESET_ADVANCED_ORDER"; kind: AdvancedOrderKind }
   /** HOME menu entries whose balance, reputation and paid ledger have been written and verified. */
   | { type: "APPLY_HOME_MENU_SETTLEMENT"; progress: Pick<GameState, "shop" | "pitzBalance" | "unlockedForShopIngredientIds"> }
   // Cooking Time CT1: `now` is optional so every pre-existing call site (production and the
@@ -2535,6 +2540,13 @@ function baseGameReducer(state: GameState, action: GameAction, registrationModel
         ? pruneOrphanAdvancedMarks(state.advancedOrders, placed.board.orders.map((o) => o.id))
         : undefined;
       return { ...state, orderBoard: placed.board, regulars: placed.regulars, ...(advancedOrders ? { advancedOrders } : {}) };
+    }
+
+    case "PRESET_ADVANCED_ORDER": {
+      if (!state.advancedOrders || !state.orderBoard || isDinnerRound(state)) return state;
+      const preset = presetAdvancedOrder(state.advancedOrders, state.orderBoard, action.kind, state.activeBoardOrder?.orderId ?? null);
+      if (!preset) return state;
+      return { ...state, orderBoard: preset.board, advancedOrders: preset.state };
     }
 
     case "DOWNGRADE_ADVANCED_ORDER": {

@@ -2,7 +2,7 @@
 import path from "node:path";
 import { build } from "vite";
 import { afterAll, describe, expect, it } from "vitest";
-import { ADVANCED_ORDERS_PREVIEW_ON_VALUE, ADVANCED_ORDERS_PREVIEW_PARAM } from "./advancedOrdersPreview";
+import { ADVANCED_ORDERS_PREVIEW_ON_VALUE, ADVANCED_ORDERS_PREVIEW_PARAM, ADVANCED_ORDER_PRESET_PARAM } from "./advancedOrdersPreview";
 
 /**
  * 上級注文 1.0 PR-3:
@@ -39,6 +39,8 @@ async function bundleText(previewMode: boolean): Promise<string> {
 
 const QUOTED_ADVANCED_PARAM = new RegExp(`["'\`]${ADVANCED_ORDERS_PREVIEW_PARAM}["'\`]`);
 
+const QUOTED_PRESET_PARAM = new RegExp(`["'\`]${ADVANCED_ORDER_PRESET_PARAM}["'\`]`);
+
 let production = "";
 let preview = "";
 afterAll(() => {
@@ -59,6 +61,10 @@ describe("AdvancedOrders Preview opt-in isolation (real vite builds)", () => {
       QUOTED_ADVANCED_PARAM.test(production),
       `production bundle contains quoted ${ADVANCED_ORDERS_PREVIEW_PARAM} query literal`,
     ).toBe(false);
+    // PR-5: the preset query (`?advancedOrder=memory|bake`) goes with it.
+    expect(QUOTED_PRESET_PARAM.test(production), `production bundle contains quoted ${ADVANCED_ORDER_PRESET_PARAM} query literal`).toBe(false);
+    // PR-5: the stats debug panel's `?debug=1` table is gone too.
+    expect(production.includes("上級注文 stats（開発用）")).toBe(false);
   }, 240_000);
 
   it("the scan can see it: a Preview bundle carries the quoted advancedOrdersPreview query literal (positive control)", async () => {
@@ -67,5 +73,7 @@ describe("AdvancedOrders Preview opt-in isolation (real vite builds)", () => {
       QUOTED_ADVANCED_PARAM.test(preview),
       `Preview bundle is missing quoted ${ADVANCED_ORDERS_PREVIEW_PARAM} query literal`,
     ).toBe(true);
+    expect(QUOTED_PRESET_PARAM.test(preview), `Preview bundle is missing quoted ${ADVANCED_ORDER_PRESET_PARAM} query literal`).toBe(true);
+    expect(preview.includes("上級注文 stats（開発用）")).toBe(true);
   }, 240_000);
 });

@@ -13006,6 +13006,22 @@ p.hint-sheet__step {
   color: #3f4f9f;
 }
 
+.reference-preview__memorize-teto {
+  margin: -2px 0 4px;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.3;
+  color: #5a5f7a;
+}
+
+.result-panel__failed-teto {
+  margin: 4px 0 0;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.35;
+  color: #5a5f7a;
+}
+
 .reference-preview__memorize-start {
   width: 100%;
   margin-top: 12px;
@@ -13421,6 +13437,34 @@ button.regulars-book__cell {
   text-align: center;
   white-space: nowrap;
   font-size: 12px;
+}
+
+/* 上級注文 1.0 PR-5: stats のデバッグ表示（Preview／DEV の `?debug=1` のときだけ描かれる。本番では出ない）。 */
+.advanced-debug-panel {
+  margin: 8px 16px 0;
+  padding: 8px 12px;
+  background: #eef2f7;
+  border-radius: 12px;
+  font-size: 11px;
+  color: #38506b;
+}
+
+.advanced-debug-panel__heading {
+  margin: 0 0 4px;
+  font-weight: 700;
+}
+
+.advanced-debug-panel__table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: center;
+}
+
+.advanced-debug-panel__rates {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 4px 0 0;
 }
 
 /* 常連 1.0 PR-5: 常連 stats のデバッグ表示（Preview／DEV の `?debug=1` のときだけ描かれる。本番では出ない）。 */

@@ -38,3 +38,36 @@ export function advancedOrdersPreviewOptedIn(): boolean {
   }
   return false;
 }
+
+// ---------------------------------------------------------------------------------------------
+// 上級注文 1.0 PR-5（設計書 §6.5-6）: 検証用プリセット「次の注文を記憶注文／焼き上級にする」
+// ---------------------------------------------------------------------------------------------
+
+/**
+ *   ?advancedOrdersPreview=on&advancedOrder=memory|bake   注文ボードを開いたとき、そのページ読み込みの間に 1 回だけ、
+ *                                                        ボードの注文 1 枚をその種類の上級にする
+ *
+ * `advancedOrdersPreview=on` が前提（Preview／DEV ビルドのみ）。値が `memory`／`bake` 以外・重複指定は何もしない。
+ * 解放の段階（一人前）に関係なく付く（HV と実機プレイで短時間に体験するため）。本番ビルドでは `advancedOrdersPreviewOptedIn()` が静的に false なので、
+ * この分岐とクエリ名ごとバンドルから除去される（`./advancedOrdersPreview.gate.test.ts`）。
+ */
+export const ADVANCED_ORDER_PRESET_PARAM = "advancedOrder";
+
+export type AdvancedOrderPresetKind = "MEMORY" | "BAKE";
+
+/** クエリ文字列から、ちょうど 1 回指定されたプリセットの種類を返す（無ければ null）。 */
+export function resolveAdvancedOrderPresetKind(search: unknown): AdvancedOrderPresetKind | null {
+  if (typeof search !== "string") return null;
+  const all = new URLSearchParams(search).getAll(ADVANCED_ORDER_PRESET_PARAM);
+  if (all.length !== 1) return null;
+  return all[0] === "memory" ? "MEMORY" : all[0] === "bake" ? "BAKE" : null;
+}
+
+/** Preview／DEV で `?advancedOrdersPreview=on&advancedOrder=memory|bake` が指定されていればその種類、でなければ null（本番ビルドでは静的に null）。 */
+export function advancedOrderPresetKindFromLocation(): AdvancedOrderPresetKind | null {
+  if (import.meta.env.DEV || import.meta.env.VITE_PREVIEW_MODE) {
+    if (!advancedOrdersPreviewOptedIn()) return null;
+    return resolveAdvancedOrderPresetKind(typeof window === "undefined" ? "" : window.location.search);
+  }
+  return null;
+}

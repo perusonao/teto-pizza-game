@@ -1,4 +1,5 @@
 import { regularsRequestPresetFromLocation } from "./preview/regularsPreview";
+import { advancedOrderPresetKindFromLocation } from "./preview/advancedOrdersPreview";
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from "react";
 import { HomeScreen } from "./screens/HomeScreen";
 import { HomeTabBar } from "./screens/HomeTabBar";
@@ -270,6 +271,16 @@ function App() {
     regularsRequestPresetDoneRef.current = true;
     if (regularsRequestPresetFromLocation()) dispatch({ type: "PRESET_REGULAR_REQUEST" });
   }, [state.orderBoard, state.regulars]);
+  // 上級注文 1.0 PR-5（§6.5-6）: Preview／DEV の `?advancedOrdersPreview=on&advancedOrder=memory|bake`。注文ボードができたら 1 回だけ、
+  // ボードの注文 1 枚をその種類の上級にする。本番ビルドでは `advancedOrderPresetKindFromLocation()` が静的に null（この分岐ごと除去される）。
+  const advancedPresetDoneRef = useRef(false);
+  useEffect(() => {
+    if (!(import.meta.env.DEV || import.meta.env.VITE_PREVIEW_MODE)) return;
+    if (advancedPresetDoneRef.current || !state.orderBoard || !state.advancedOrders) return;
+    const kind = advancedOrderPresetKindFromLocation();
+    advancedPresetDoneRef.current = true;
+    if (kind) dispatch({ type: "PRESET_ADVANCED_ORDER", kind });
+  }, [state.orderBoard, state.advancedOrders]);
   // R8 (#617): the round journal's notices. `settledRound` = a round completed for the player, held until they confirm it.
   const [settledRound, setSettledRound] = useState<PendingRound | null>(startup.settled);
   // P1-1 (#664): the kept journal's reason; becomes null only when the player discards it (./state/heldJournalDiscard.ts).

@@ -56,6 +56,7 @@ import { PlayerReferencePreview } from "../components/PlayerReferencePreview";
 import { ReferenceThumbnail } from "../components/ReferenceThumbnail";
 import { isFirstOrderBakeAssist } from "../logic/bakeAssist";
 import { SauceMetricsPanel } from "../components/SauceMetricsPanel";
+import { AdvancedOrdersDebugPanel } from "../components/AdvancedOrdersDebugPanel";
 import { ScoringV2DebugPanel } from "../components/ScoringV2DebugPanel";
 import { CutDebugPanel } from "../components/CutDebugPanel";
 import { HintSheet } from "../components/HintSheet";
@@ -96,6 +97,8 @@ import {
   MEMORY_PREVIEW_NOTE_JA,
   MEMORY_PREVIEW_START_JA,
   BAKE_TETO_START_JA,
+  BAKE_TETO_FAILED_JA,
+  MEMORY_TETO_START_JA,
   isBakeAdvancedRound,
   isMemoryRound,
 } from "../state/advancedOrdersView";
@@ -478,6 +481,7 @@ export function GameScreen({
   const memorizeConfig = memorizing
     ? {
         noteJa: MEMORY_PREVIEW_NOTE_JA,
+        tetoJa: MEMORY_TETO_START_JA,
         startLabelJa: MEMORY_PREVIEW_START_JA,
         onStart: () => {
           setMemorizedActive(state.activeAdvanced);
@@ -1654,6 +1658,7 @@ export function GameScreen({
           efficiencyCredit={state.lastEfficiencyCredit}
           orderCredit={state.lastOrderCredit}
           advancedCredit={state.lastAdvancedCredit}
+          advancedFailedTetoJa={bakeAdvancedRound && state.completion?.status === "FAILED" ? BAKE_TETO_FAILED_JA : null}
           onCompareAdvancedReference={state.lastAdvancedCredit?.kind === "MEMORY" ? () => setCompareOpen(true) : null}
           regularResult={regularResultView}
           stepTimingRows={stepTimingRows(state.cookingProfile.steps, state.cookingTiming?.perStepElapsedMs)}
@@ -1766,6 +1771,8 @@ export function GameScreen({
       {(isFreeResultScreen || (state.phase === "RESULT" && isMissionPlaying)) && (
         <ScoringV2DebugPanel result={state.scoringV2Result} />
       )}
+      {/* 上級注文 1.0 PR-5（§6.5-3）: stats の一覧（Preview／DEV の `?debug=1` のときだけ。フラグ OFF では `advancedOrders` が無く何も出ない）。 */}
+      {isFreeResultScreen && <AdvancedOrdersDebugPanel advancedOrders={state.advancedOrders} />}
 
       {/* Pizza Cutting 1.0 Phase 3 (design doc §18): CUT's own Preview-only debug panel,
           same gating condition/contract as ScoringV2DebugPanel above -- `evaluation` is `null`
