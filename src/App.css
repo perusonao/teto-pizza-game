@@ -13121,3 +13121,51 @@ button.regulars-book__cell {
   color: #7a4d28;
   font-weight: 800;
 }
+
+/* 常連帳の入口がある見出しは、狭い幅（360）でも 1 行に収める（ボード本体の高さを変えない）。 */
+@media (max-width: 380px) {
+  .app-header--with-book {
+    flex-wrap: nowrap;
+    gap: 4px;
+    padding-left: 10px;
+    padding-right: 10px;
+  }
+  .app-header--with-book .app-header__title {
+    font-size: 15px;
+    white-space: nowrap;
+  }
+  .app-header--with-book .order-board__book-label {
+    display: none;
+  }
+  .app-header--with-book .order-board__book-button {
+    min-width: 36px;
+    padding: 4px 8px;
+  }
+  .app-header--with-book .app-header__home-button {
+    padding-left: 8px;
+    padding-right: 8px;
+    white-space: nowrap;
+  }
+  .app-header--with-book .order-board__balance {
+    padding: 5px 8px;
+  }
+}
+
+.regulars-book__avatar {
+  width: 52px;
+  height: 52px;
+}
+.regulars-book__cell {
+  grid-template-columns: 52px minmax(0, 1fr);
+}
+
+/* シルエットのヒント（「小さな店で会える」）は折り返さないよう、アバターの下の全幅の行に置く。 */
+.regulars-book__cell--locked .regulars-book__avatar {
+  grid-row: 1;
+}
+.regulars-book__cell--locked .regulars-book__hint {
+  grid-column: 1 / -1;
+  text-align: center;
+  white-space: nowrap;
+  font-size: 12px;
+}

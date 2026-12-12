@@ -397,15 +397,19 @@ export function OrderBoardScreen({
   }
   return (
     <div className="order-board-screen" data-testid="order-board">
-      <header className="app-header">
+      <header className={`app-header${regularsBook ? " app-header--with-book" : ""}`}>
         <button type="button" className="app-header__home-button" onClick={onBack}>
           {"\u{1F3E0}"} ホーム
         </button>
         <h1 className="app-header__title">{"\u{1F9FE}"} 注文ボード</h1>
         <span className="order-board__header-end">
           {regularsBook && (
-            <button type="button" className="order-board__book-button" data-testid="order-board-open-book" onClick={() => setBookOpen(true)}>
-              {"\u{1F4D6}"} 常連帳
+            <button type="button" className="order-board__book-button" data-testid="order-board-open-book" aria-label="常連帳" onClick={() => setBookOpen(true)}>
+              <span aria-hidden="true">{"\u{1F4D6}"}</span>
+              <span className="order-board__book-label" aria-hidden="true">
+                {" "}
+                常連帳
+              </span>
             </button>
           )}
           <span className="order-board__balance">
