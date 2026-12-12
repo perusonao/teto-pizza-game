@@ -14,6 +14,7 @@ import { buildIdealSquareSauceFixture, sauceTargetForPan } from "../logic/pan/sq
 import { useModalEscape } from "./modalDismiss";
 import { ModalCloseButton } from "./ModalSheet";
 import "./square/squarePanStage.css";
+import { UiIcon } from "./UiIcon";
 
 interface ReferencePreviewProps {
   reference: ReferencePizza;
@@ -87,7 +88,7 @@ export function ReferencePreview({
           onClick={() => onOpenChange(true)}
           aria-haspopup="dialog"
         >
-          {"\u{1F4D0}"} 見本
+          <UiIcon name="ruler" size="text" /> 見本
         </button>
       )}
 

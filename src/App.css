@@ -2368,8 +2368,13 @@
 
 .result-near-miss__cta {
   flex: none;
-  min-height: 36px;
+  /* #1141: 44px tap target, same visible pill -- see `--tap-pad` at the .ui-icon rules. */
+  --tap-pad: 4px;
+  min-height: 44px;
   border: none;
+  border-block: var(--tap-pad) solid transparent;
+  background-clip: padding-box;
+  margin-block: calc(-1 * var(--tap-pad));
   border-radius: 999px;
   padding: 6px 14px;
   background: #ffe7b0;
@@ -2416,14 +2421,19 @@
 
 .material-unlock-notice__cta {
   flex: 0 0 auto;
+  /* #1141: 44px tap target, same visible pill -- see `--tap-pad` at the .ui-icon rules. */
+  --tap-pad: 4px;
+  min-height: 44px;
   border: none;
+  border-block: var(--tap-pad) solid transparent;
+  background-clip: padding-box;
+  margin-block: calc(-1 * var(--tap-pad));
   background: #f2b705;
   color: #4a2e0a;
   font-weight: 800;
   font-size: 12px;
   border-radius: 999px;
   padding: 6px 12px;
-  min-height: 36px;
   white-space: nowrap;
 }
 
@@ -4822,14 +4832,19 @@
 }
 
 .reference-preview__button {
+  /* #1141: 44px tap target, same visible pill -- see `--tap-pad` at the .ui-icon rules. */
+  --tap-pad: 4px;
+  min-height: 44px;
   border: none;
+  border-block: var(--tap-pad) solid transparent;
+  background-clip: padding-box;
+  margin-block: calc(-1 * var(--tap-pad));
   background: #f5ecd8;
   color: #6b4226;
   font-weight: 700;
   font-size: 13px;
   border-radius: 999px;
   padding: 8px 16px;
-  min-height: 36px;
 }
 
 .reference-preview__backdrop {
@@ -5408,10 +5423,15 @@
 }
 
 .dex-card__tag-cta {
-  margin-top: 6px;
-  min-height: 36px;
+  /* #1141: 44px tap target, same visible pill -- see `--tap-pad` at the .ui-icon rules. */
+  --tap-pad: 4px;
+  min-height: 44px;
+  border: none;
+  border-block: var(--tap-pad) solid transparent;
+  background-clip: padding-box;
+  margin-top: calc(6px - var(--tap-pad));
+  margin-bottom: calc(-1 * var(--tap-pad));
   padding: 6px 12px;
-  border: 0;
   border-radius: 999px;
   background: #e4572e;
   color: #fff;
@@ -5423,6 +5443,7 @@
 /* #422 PR-A: a CTA inside a locked slot (hint / free cook / shop) is a 44x44 target; the Research
    card's CTAs (not locked slots) keep their size. */
 .dex-card--locked .dex-card__tag-cta {
+  --tap-pad: 0px; /* already a 44px pill: no extra hit band */
   min-width: 44px;
   min-height: 44px;
 }
@@ -9936,13 +9957,18 @@ p.hint-sheet__step {
 }
 
 .result-breakdown-open {
+  /* #1141: 44px tap target, same visible pill -- see `--tap-pad` at the .ui-icon rules. */
+  --tap-pad: 4px;
+  min-height: 44px;
   border: none;
+  border-block: var(--tap-pad) solid transparent;
+  background-clip: padding-box;
+  margin-block: calc(-1 * var(--tap-pad));
   background: transparent;
   color: #8a6a44;
   font-size: 13px;
   font-weight: 700;
   padding: 6px 12px;
-  min-height: 36px;
   text-decoration: underline;
   text-underline-offset: 3px;
   cursor: pointer;
@@ -12656,9 +12682,47 @@ p.hint-sheet__step {
   height: 20px;
 }
 
+.ui-icon--text {
+  width: 16px;
+  height: 16px;
+}
+
 .ui-icon > svg {
   display: block;
   overflow: visible;
+}
+
+/* PR #1141 (Issue #1134 rollout): tap targets and keyboard focus for the controls that now carry a UiIcon / IconText.
+
+   Tap targets: the CTAs that were 36px (.result-near-miss__cta, .material-unlock-notice__cta, .reference-preview__button,
+   .dex-card__tag-cta, .result-breakdown-open) are 44px boxes. The pill the player sees keeps its old height: the extra
+   `--tap-pad` above and below is a transparent border (the background is clipped to the padding box) and an equal negative
+   margin gives it back to the layout, so no 1-screen RESULT / Dex layout moves. A compact tier with a smaller pill raises
+   `--tap-pad` instead of lowering min-height, so the hit area stays 44px everywhere.
+
+   Focus: a keyboard focus ring (never shown for touch / mouse) in the icon ink colour, 2px outside the visible pill. */
+.cta-button:focus-visible,
+.secondary-button:focus-visible,
+.app-header__home-button:focus-visible,
+.dex-card__tag-cta:focus-visible,
+.dex-card__shop-hint-summary:focus-visible,
+.dex-overlay__close:focus-visible,
+.dex-overlay__practice-link:focus-visible,
+.dinner-chip:focus-visible,
+.dinner-mission-card:focus-visible,
+.hint-sheet__notebook-entry:focus-visible,
+.reference-preview__button:focus-visible,
+.result-near-miss__cta:focus-visible,
+.material-unlock-notice__cta:focus-visible,
+.dex-registration-row__cta:focus-visible,
+.cut-evaluation-summary__summary:focus-visible,
+.cooking-timing-summary__summary:focus-visible,
+.result-breakdown-open:focus-visible,
+.score-breakdown-panel__details-btn:focus-visible,
+.shop-overlay__inventory-button:focus-visible,
+.order-board__refill-wait-market:focus-visible {
+  outline: 2px solid #6b4426;
+  outline-offset: calc(2px - var(--tap-pad, 0px));
 }
 
 /*

@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import { CHANGELOG, type ChangelogEntry } from "../data/changelog";
 import { isBackdropTap, useModalEscape } from "./modalDismiss";
 import { ModalCloseButton } from "./ModalSheet";
+import { UiIcon } from "./UiIcon";
 
 /**
  * 更新情報 screen / overlay (Issue #1038):
@@ -48,7 +49,7 @@ export function ChangelogOverlay({
     return (
       <div className="tab-screen changelog-screen changelog-overlay__panel" data-testid="changelog-screen">
         <header className="tab-screen__header dex-overlay__header">
-          <h1 className="tab-screen__title">{"\u{1F4E3}"} 更新情報</h1>
+          <h1 className="tab-screen__title"><UiIcon name="megaphone" size="status" /> 更新情報</h1>
         </header>
         <div className="tab-screen__body dex-overlay__body">{list}</div>
         {tabBar}
@@ -66,7 +67,7 @@ export function ChangelogOverlay({
     >
       <div className="dex-overlay__panel changelog-overlay__panel" role="dialog" aria-modal="true" aria-label="更新情報">
         <div className="dex-overlay__header">
-          <h2>{"\u{1F4E3}"} 更新情報</h2>
+          <h2><UiIcon name="megaphone" size="status" /> 更新情報</h2>
           <ModalCloseButton className="dex-overlay__close dex-overlay__close--tap44" onClick={onClose} />
         </div>
         <div className="dex-overlay__body">{list}</div>

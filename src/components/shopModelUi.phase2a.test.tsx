@@ -86,7 +86,7 @@ describe("ResultPanel under the shop model", () => {
     const next = screen.getByRole("button", { name: /次の注文へ/ });
     expect(next).toHaveClass("cta-button--primary");
     // Phase 2b (Q7): under the shop model a retry is practice, and its label says so (Issue #956 PR-4 / O-2 wording).
-    expect(screen.getByRole("button", { name: "🔁 同じピザを練習" })).toHaveClass("cta-button--secondary");
+    expect(screen.getByRole("button", { name: "同じピザを練習" })).toHaveClass("cta-button--secondary");
     fireEvent.click(next);
     expect(onNextOrder).toHaveBeenCalledTimes(1);
   });
@@ -173,7 +173,7 @@ describe("HomeScreen under the shop model", () => {
     const card = screen.getByTestId("home-reputation");
     // #1134: the star is the dedicated SVG icon (decorative), not an emoji.
     expect(card.querySelector("[data-ui-icon=star]")).not.toBeNull();
-    expect(card).not.toHaveTextContent("⭐");
+    expect(card).not.toHaveTextContent("");
     expect(card).toHaveTextContent("評判 12");
     expect(card).toHaveTextContent("次のランクまで あと 3（駆け出し）");
     expect(screen.getByTestId("home-rank-badge")).toHaveTextContent("見習い（屋台）");

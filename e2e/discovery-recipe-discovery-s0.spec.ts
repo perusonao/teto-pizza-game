@@ -112,7 +112,7 @@ test("HOME -> メニュー開発 -> cooking -> ORIGINAL RESULT (no Research Targ
 
   const result = page.locator(".result-panel--original");
   await expect(result).toBeVisible();
-  await expect(result).toContainText("🧪 試作の結果");
+  await expect(result).toContainText("試作の結果");
   await expect(result).toContainText("まだ新しいレシピは見つかっていません");
   await expect(result.locator("[data-research-context]")).toHaveCount(0);
   await expect(page.locator(".result-near-miss__text")).toHaveCount(0);

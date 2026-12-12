@@ -26,6 +26,8 @@ import type { RegularsSaveState } from "../state/save/regularsSave";
 import type { StarterRefillWaitInfo } from "../state/starterPantry";
 import { STARTER_WAIT_PRESENTATION_VARIANT, starterWaitNoticeView } from "../logic/starterWaitPresentation";
 import { orderCustomerArtFor } from "./orderCustomerArt";
+import { UiIcon } from "../components/UiIcon";
+import { IconText } from "../components/IconText";
 
 /**
  * 注文ボード（shop モードのみ。Owner 決定 2026-11-29、設計 docs/design/TETO_ORDER-BOARD_1.0_DESIGN_2026-11-29.md）。
@@ -183,7 +185,7 @@ function OrderCard({
       )}
       {card.conditionLabelJa && !isRequest && (
         <p className="board-order-card__condition" data-testid="order-card-condition">
-          {"\u{1F3AF}"} 条件：{card.conditionLabelJa}
+          <UiIcon name="target" size="text" /> 条件：{card.conditionLabelJa}
           <span className="board-order-card__condition-bonus">（達成で +{card.conditionBonusPitz} Pitz・評判 +1）</span>
         </p>
       )}
@@ -211,16 +213,16 @@ function OrderCard({
             </p>
           )}
           <p className="board-order-card__reward" data-testid="order-card-reward">
-            {"\u{1FA99}"} 報酬 約 <strong>{card.rewardEstimatePitz}</strong> Pitz
+            <UiIcon name="coin" size="text" /> 報酬 約 <strong>{card.rewardEstimatePitz}</strong> Pitz
           </p>
         </div>
         {ready ? (
           <button type="button" className="cta-button cta-button--primary board-order-card__cta" onClick={onTakeOrder}>
-            {"\u{1F355}"} {isRequest ? "依頼を受けて作る" : "この注文を作る"}
+            <UiIcon name="pizza" size="status" /> {isRequest ? "依頼を受けて作る" : "この注文を作る"}
           </button>
         ) : (feasibility.totalCost !== null || feasibility.shortages.some((s) => s.outsideSupply)) && (
           <button type="button" className="cta-button cta-button--secondary board-order-card__cta" onClick={onOpenShop}>
-            {"\u{1F6D2}"} お店で買う
+            <UiIcon name="cart" size="status" /> お店で買う
           </button>
         )}
       </div>
@@ -271,7 +273,7 @@ function OrderBoardRankBar({ shopStatus, rankUp }: { shopStatus: ShopReputationS
         <div className="order-board__rank-fill" style={{ width: `${percent}%` }} />
       </div>
       <div className="order-board__rank-right">
-        <span aria-hidden="true">{"\u{2B50}"}</span>{" "}
+        <UiIcon name="star" size="text" />{" "}
         {nextRank ? `${rank.title} → ${nextRank.title}` : rank.title}
       </div>
     </footer>
@@ -288,7 +290,7 @@ function OrderBoardRankUpBar({ view }: { view: OrderBoardRankUpView }) {
         </span>
         <div className="order-board__rank-remaining">
           <strong className="order-board__rank-remaining-value order-board__rank-up-text" data-testid="order-board-rank-up-text">
-            {view.textJa}
+            <IconText text={view.textJa} />
           </strong>
         </div>
       </div>
@@ -303,7 +305,7 @@ function OrderBoardRankUpBar({ view }: { view: OrderBoardRankUpView }) {
         <div className="order-board__rank-fill" style={{ width: `${view.percent}%` }} />
       </div>
       <div className="order-board__rank-right">
-        <span aria-hidden="true">{"\u{2B50}"}</span> {view.rightJa}
+        <UiIcon name="star" size="text" /> {view.rightJa}
       </div>
     </footer>
   );
@@ -318,7 +320,7 @@ function OrderBoardEmptySlot({ index, total }: { index: number; total: number })
   return (
     <div className="board-empty-slot" data-testid="order-board-empty-slot" aria-label="空いている注文枠">
       <span className="board-empty-slot__icon" aria-hidden="true">
-        {devHint ? "\u{1F4A1}" : "\u{1F4CB}"}
+        <UiIcon name={devHint ? "bulb" : "menu"} size="button" />
       </span>
       {devHint ? (
         <>
@@ -333,7 +335,7 @@ function OrderBoardEmptySlot({ index, total }: { index: number; total: number })
           </p>
           {total === 1 && (
             <p className="board-empty-slot__text board-empty-slot__text--sub">
-              {"\u{1F4A1}"} メニュー開発でメニューを増やそう
+              <UiIcon name="bulb" size="text" /> メニュー開発でメニューを増やそう
             </p>
           )}
         </>
@@ -389,11 +391,11 @@ export function OrderBoardScreen({
     <div className="order-board-screen" data-testid="order-board">
       <header className="app-header">
         <button type="button" className="app-header__home-button" onClick={onBack}>
-          {"\u{1F3E0}"} ホーム
+          <UiIcon name="home" size="status" /> ホーム
         </button>
-        <h1 className="app-header__title">{"\u{1F9FE}"} 注文ボード</h1>
+        <h1 className="app-header__title"><UiIcon name="receipt" size="status" /> 注文ボード</h1>
         <span className="order-board__balance">
-          {"\u{1FA99}"} {inputs.pitzBalance}
+          <UiIcon name="coin" size="text" /> {inputs.pitzBalance}
         </span>
       </header>
       <div className="order-board__body">
@@ -425,15 +427,21 @@ export function OrderBoardScreen({
             data-wait-presentation={STARTER_WAIT_PRESENTATION_VARIANT}
             role="status"
           >
-            {waitNotice.title && <p className="order-board__refill-wait-title">{waitNotice.title}</p>}
-            <p className="order-board__refill-wait-text">{waitNotice.text}</p>
+            {waitNotice.title && (
+              <p className="order-board__refill-wait-title">
+                <IconText text={waitNotice.title} />
+              </p>
+            )}
+            <p className="order-board__refill-wait-text">
+              <IconText text={waitNotice.text} />
+            </p>
             <button
               type="button"
               className="order-board__refill-wait-market"
               data-testid="starter-refill-wait-market"
               onClick={() => onOpenShop(waitNotice.marketIngredientIds)}
             >
-              {waitNotice.marketLinkLabel}
+              <IconText text={waitNotice.marketLinkLabel} />
             </button>
           </section>
         )}

@@ -73,7 +73,10 @@ test.describe("Issue #1070: Lunch Rush integrated dedicated screen", () => {
     await expect(screen.getByRole("button", { name: /ランキングを見る/ })).toHaveCount(0);
 
     // Required content present (including one of the 3 verbatim Yui & Teto banter pairs)
-    await expect(screen.getByRole("heading", { level: 1, name: /⏱ ランチラッシュ/ })).toBeVisible();
+    // The ⏱ in the title is an SVG icon since PR #1141 (aria-hidden), so the heading's name is the text alone.
+    const title = screen.getByRole("heading", { level: 1, name: /ランチラッシュ/ });
+    await expect(title).toBeVisible();
+    await expect(title.locator('.ui-icon[data-ui-icon="stopwatch"][aria-hidden="true"]')).toHaveCount(1);
     const dialogue = screen.getByTestId("lunch-rush-dialogue");
     await expect(dialogue).toBeVisible();
     await expect(dialogue.locator(".dialogue-box__name")).toHaveText(["ユイ", "てっちゃん"]);

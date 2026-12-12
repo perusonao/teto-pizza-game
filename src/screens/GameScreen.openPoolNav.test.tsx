@@ -123,7 +123,7 @@ describe("IP-1 OPEN_POOL action UI (Dex 12, pool 3)", () => {
     openHint();
     const sheet = hintDialog()!;
     expect(within(sheet).getByRole("button", { name: /試作ノートを見る/ })).toBeInTheDocument(); // header entry kept
-    expect(sheet).toHaveTextContent(OPEN_POOL_ACTIONS.notebook);
+    expect(sheet).toHaveTextContent(OPEN_POOL_ACTIONS.notebook.replace(/^\p{Extended_Pictographic}\uFE0F?\s*/u, ""));
     expect(within(sheet).queryByRole("button", { name: /食材庫/ })).toBeNull();
     expect(sheet.textContent).not.toContain("食材庫");
     const actions = sheet.querySelector("[data-open-pool-actions]")!;
@@ -190,7 +190,7 @@ describe("IP-1 anti-oracle: the OPEN_POOL action UI does not depend on the candi
     // The shop sheet shows the player's own research-point balance (`hint-research-points`, the one number on it): it is the
     // player's currency, not pool information -- the same balance renders the same line whatever the pool (checked below).
     const balance = within(sheet).getByTestId("hint-research-points");
-    expect(balance.textContent).toBe(`🔬 研究ポイント ${researchPointBalanceOf(w.shop)}ピザ図鑑やヒント画面で、ヒントと交換できます`);
+    expect(balance.textContent?.trim()).toBe(`研究ポイント ${researchPointBalanceOf(w.shop)}ピザ図鑑やヒント画面で、ヒントと交換できます`);
     const rest = sheet.cloneNode(true) as HTMLElement;
     rest.querySelector("[data-testid='hint-research-points']")!.remove();
     expect(rest.textContent).not.toMatch(/\d/);

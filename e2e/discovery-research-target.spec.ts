@@ -60,7 +60,7 @@ test("A. single entry (pesto-pollo): select -> research context -> Hint opens on
   const lead = page.getByRole("dialog", { name: /ヒント/ });
   const ctx = lead.locator("[data-hint-research]");
   const known = lead.locator("[data-hint-research-details]");
-  await expect(ctx).toContainText("🔎 研究中");
+  await expect(ctx).toContainText("研究中");
   await expect(ctx).toContainText("？？？ピザ");
   await expect(known).toContainText("✓ チキン");
   await expect(ctx).not.toContainText(/全部で|残り|あと|No\./);

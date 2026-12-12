@@ -69,12 +69,12 @@ test.describe("Scenario A: FREE / Margherita / CUT -- first-view Tier 1 content,
     await withinFirstView(".result-badges", "焼き加減・調理時間");
     await withinFirstView('[data-testid="score-breakdown-panel"]', "点数の内訳");
     await withinFirstView(".result-panel__actions", "primary CTA");
-    for (const name of ["次の注文へ", "🔁 同じピザを練習", "📋 ほかのピザを練習"]) {
+    for (const name of ["次の注文へ", "同じピザを練習", "ほかのピザを練習"]) {
       const box = await page.getByRole("button", { name }).boundingBox();
       expect(box!.y + box!.height, `${name} fits the first viewport`).toBeLessThanOrEqual(vh + 1);
     }
 
-    const cta = page.getByRole("button", { name: "🔁 同じピザを練習" });
+    const cta = page.getByRole("button", { name: "同じピザを練習" });
     await expect(cta).toBeVisible();
   });
 });
@@ -91,7 +91,7 @@ test.describe("Scenario B: 360x800 -- heavy RESULT (Capricciosa, CUT + max toppi
     expect(doc.docScrollHeight, "page itself must never scroll").toBeLessThanOrEqual(doc.innerHeight);
 
     // Primary CTA usable (visible + clickable) without any scroll.
-    const cta = page.getByRole("button", { name: "🔁 同じピザを練習" });
+    const cta = page.getByRole("button", { name: "同じピザを練習" });
     await expect(cta).toBeVisible();
     const ctaBox = await cta.boundingBox();
     expect(ctaBox).not.toBeNull();
@@ -161,7 +161,7 @@ test.describe("Scenario C: 点数の内訳 -- score/CUT/reward detail all presen
     expect(Math.round(ctaAfter!.y)).toBe(Math.round(ctaBefore!.y));
     expect((await gameScreenOverflow(page)).overflow).toBeLessThanOrEqual(0);
 
-    const onBackButton = page.getByRole("button", { name: "📋 ほかのピザを練習" });
+    const onBackButton = page.getByRole("button", { name: "ほかのピザを練習" });
     await expect(onBackButton).toBeVisible();
     await onBackButton.click();
     await expect(page.locator(".pizza-select-screen")).toBeVisible();
@@ -198,7 +198,7 @@ test.describe("Scenario E: Dynamic Steps regression (PR #179) through RESULT 1-S
     await expect(page.locator(".pizza-stage--result")).toBeVisible();
     const overflow = await gameScreenOverflow(page);
     expect(overflow.overflow).toBeLessThanOrEqual(0);
-    await expect(page.getByRole("button", { name: "🔁 同じピザを練習" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "同じピザを練習" })).toBeVisible();
   });
 
   // quattro-formaggi (the repo's own no-TOPMING-step fixture, PR #179) already has dedicated

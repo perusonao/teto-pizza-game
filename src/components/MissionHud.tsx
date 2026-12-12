@@ -1,3 +1,4 @@
+import { UiIcon } from "./UiIcon";
 interface MissionHudProps {
   remainingSeconds: number;
   servedCount: number;
@@ -21,9 +22,9 @@ export function MissionHud({ remainingSeconds, servedCount }: MissionHudProps) {
   return (
     <div className={`mission-hud ${isUrgent ? "mission-hud--urgent" : ""}`}>
       <span className="mission-hud__timer">
-        {"⏱"} {formatClock(remainingSeconds)}
+        <UiIcon name="stopwatch" size="text" /> {formatClock(remainingSeconds)}
       </span>
-      <span className="mission-hud__served">{"\u{1F355}"} {servedCount}</span>
+      <span className="mission-hud__served"><UiIcon name="pizza" size="text" /> {servedCount}</span>
     </div>
   );
 }

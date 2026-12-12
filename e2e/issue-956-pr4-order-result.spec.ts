@@ -223,7 +223,7 @@ test.describe("Issue #956 PR-4: order result screen", () => {
     await expectOrderScreenOnly(page);
 
     // O-2 (case X): 次の注文へ on its own row, then the two practice buttons side by side, told apart by verb.
-    expect(m.actionButtonLabels).toEqual(["🧾 次の注文へ", "🔁 同じピザを練習", "📋 ほかのピザを練習"]);
+    expect(m.actionButtonLabels).toEqual(["次の注文へ", "同じピザを練習", "ほかのピザを練習"]);
     expect(m.actionButtonRows).toBe(2);
     await expect(page.getByRole("button", { name: /練習でもう一度つくる/ })).toHaveCount(0);
     await expect(page.getByRole("button", { name: /メニューから選んで練習する/ })).toHaveCount(0);
@@ -245,7 +245,7 @@ test.describe("Issue #956 PR-4: order result screen", () => {
     await hold(page, 800);
 
     // 「ほかのピザを練習」 still goes to the menu selection (behaviour unchanged).
-    await page.getByRole("button", { name: "📋 ほかのピザを練習" }).click();
+    await page.getByRole("button", { name: "ほかのピザを練習" }).click();
     await expect(page.locator(".pizza-select-screen")).toBeVisible();
     await hold(page, 1200);
   });
@@ -274,7 +274,7 @@ test.describe("Issue #956 PR-4: order result screen", () => {
     test.setTimeout(200_000);
     const vp = testInfo.project.name.replace("iphone-", "");
     await serveMargheritaOrder(page, shopSave());
-    const retry = STRICT ? page.getByRole("button", { name: "🔁 同じピザを練習" }) : page.getByRole("button", { name: "練習でもう一度つくる" });
+    const retry = STRICT ? page.getByRole("button", { name: "同じピザを練習" }) : page.getByRole("button", { name: "練習でもう一度つくる" });
     await retry.click();
     await page.waitForSelector(".pizza-stage");
     await cookMargherita(page);
@@ -290,7 +290,7 @@ test.describe("Issue #956 PR-4: order result screen", () => {
     await expect(page.getByTestId("result-practice")).toBeVisible();
     await expect(page.getByTestId("result-chips")).toHaveCount(0);
     // A practice result offers no next order: the same two practice buttons, as the S1 two-CTA bar (primary over secondary).
-    expect(m.actionButtonLabels).toEqual(["🔁 同じピザを練習", "📋 ほかのピザを練習"]);
+    expect(m.actionButtonLabels).toEqual(["同じピザを練習", "ほかのピザを練習"]);
     expect(m.actionButtonRows).toBe(2);
   });
 
