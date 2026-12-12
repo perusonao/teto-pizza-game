@@ -1,0 +1,43 @@
+/** Shop hint board (#1176 stage 5). Text moved verbatim from `ShopHintBoard.tsx`. */
+export const shopHint = {
+  title: "わかっていること",
+  row: {
+    dough: "生地の形",
+    method: "調理法",
+    sauce: "ソース",
+    ingredients: "チーズ・トッピング",
+  },
+  dough: {
+    round: "まるい生地",
+    square: "四角い天板",
+  },
+  method: {
+    plain: "ふつうに焼く",
+    specialDough: "特別な生地で焼く",
+    late: "後乗せ",
+    sear: "炙り",
+  },
+  none: "なし",
+  unknown: "手がかり",
+  free: "はじめてのピザはヒント無料！",
+  complete: "ぜんぶわかった！あとは作ってみよう。",
+  short: "研究ポイントが足りません",
+  shortMore: "試作すると、研究ポイントがたまります。",
+  buy: {
+    ingredient: "材料を1つ見る",
+    sauce: "ソースを見る",
+    dough: "生地の形を見る",
+    method: "調理法を見る",
+    count: "個数の目安を見る",
+  },
+  lateNote: "＋{late}（焼いたあとにのせる材料 {lateCount}種）",
+  searNote: "＋{sear}（焼く前に炙る材料 {searCount}種）",
+  slotsHeading: "{label}（{n}種）",
+  totalKinds: "ソースを入れて、全部で {n} 種類の材料を使う",
+  nextHint: "（次のヒント {price}）",
+  points: "{n}点",
+  freeWord: "無料",
+  shortLine: "{short}（あと {remaining}点）。{more}",
+  unknownCount: "？×{counts}",
+  separator: "・",
+} as const;
