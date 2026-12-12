@@ -110,6 +110,9 @@ import {
 import { activeProgressionModel } from "./logic/progression/progressionModel";
 import { shopReputationStatus } from "./logic/progression/shopStatus";
 import { stageShopOf } from "./state/shopStage";
+import { completeReputationTable } from "./logic/progression/progressionModel";
+import { regularsBookView } from "./state/regularsBook";
+import { chapterForReputation } from "./logic/progression/shopProgression";
 import { rankUpStatusOf } from "./state/rankUpState";
 import { homeRankUpView, orderBoardRankUpView, type HomeRankUpView } from "./state/rankUpView";
 import { runShopExpansion } from "./state/shopExpansionCommit";
@@ -2224,6 +2227,14 @@ function App() {
               : null
           }
           regulars={state.regulars ?? null}
+          regularsBook={
+            state.regulars
+              ? regularsBookView(state.regulars, {
+                  playerStage: chapterForReputation(stageShopOf(state).reputation, completeReputationTable().chapterFloors),
+                  menuRecipeIds: state.dex.filter((e) => e.discovered).map((e) => e.recipeId),
+                })
+              : null
+          }
           onDeclineOrder={(orderId) => dispatch({ type: "DECLINE_BOARD_ORDER", orderId })}
           onTakeOrder={handleTakeBoardOrder}
           onOpenShop={openShopForOrder}
