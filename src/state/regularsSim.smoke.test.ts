@@ -17,6 +17,7 @@ describe("tools/sim/regulars-sim.mjs", () => {
     for (const profile of ["標準", "苦手", "上手"]) expect(out).toContain(`| ${profile}（`);
     for (const milestone of ["顔なじみ", "常連", "お得意さま", "大ファン"]) expect(out).toContain(milestone);
     for (const regular of ["フミさん", "ソウタ", "ゲンさん"]) expect(out).toContain(regular);
+    expect(out).toContain("| リクエスト（標準・regulars あり。発生の確率 0.2・条件の付与率 0.4）");
     expect(out).not.toMatch(/NaN|undefined/);
   }, 130_000);
 
@@ -24,4 +25,10 @@ describe("tools/sim/regulars-sim.mjs", () => {
     const run = () => execFileSync("node", ["tools/sim/regulars-sim.mjs", "--runs", "3", "--orders", "80", "--seed", "7"], { cwd: root, encoding: "utf8", timeout: 120_000 });
     expect(run()).toBe(run());
   }, 250_000);
+
+  it("PR-5: --request-chance / --condition-rate override the what-if and show up in the request table header", () => {
+    const out = execFileSync("node", ["tools/sim/regulars-sim.mjs", "--runs", "3", "--orders", "80", "--seed", "1", "--request-chance", "0.5", "--condition-rate", "0.1"], { cwd: root, encoding: "utf8", timeout: 120_000 });
+    expect(out).toContain("発生の確率 0.5・条件の付与率 0.1");
+    expect(out).not.toMatch(/NaN|undefined/);
+  }, 130_000);
 });

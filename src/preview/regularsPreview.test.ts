@@ -3,9 +3,12 @@ import { isRegularsEnabled, REGULARS_ENABLED } from "../state/regularsFlag";
 import {
   REGULARS_PREVIEW_ON_VALUE,
   REGULARS_PREVIEW_PARAM,
+  REGULARS_REQUEST_PRESET_PARAM,
   regularsPreviewOptedIn,
+  regularsRequestPresetFromLocation,
   resetRegularsPreviewForTest,
   resolveRegularsPreviewOptIn,
+  resolveRegularsRequestPreset,
 } from "./regularsPreview";
 
 const INITIAL_URL = window.location.href;
@@ -44,5 +47,25 @@ describe("regularsPreviewOptedIn / isRegularsEnabled (DEV build)", () => {
     expect(isRegularsEnabled()).toBe(true);
     resetRegularsPreviewForTest();
     expect(isRegularsEnabled()).toBe(false);
+  });
+});
+
+describe("resolveRegularsRequestPreset (常連 1.0 PR-5)", () => {
+  it("is on only for exactly one ?regularsRequest=now", () => {
+    expect(REGULARS_REQUEST_PRESET_PARAM).toBe("regularsRequest");
+    expect(resolveRegularsRequestPreset("?regularsPreview=on&regularsRequest=now")).toBe(true);
+    for (const q of ["", "?regularsRequest=", "?regularsRequest=NOW", "?regularsRequest=1", "?regularsRequest=now&regularsRequest=now", "?regularsrequest=now"]) {
+      expect(resolveRegularsRequestPreset(q)).toBe(false);
+    }
+    expect(resolveRegularsRequestPreset(undefined)).toBe(false);
+  });
+
+  it("needs the opt-in: without ?regularsPreview=on the location preset is false", () => {
+    window.history.replaceState(null, "", "/?regularsRequest=now");
+    resetRegularsPreviewForTest();
+    expect(regularsRequestPresetFromLocation()).toBe(false);
+    window.history.replaceState(null, "", "/?regularsPreview=on&regularsRequest=now");
+    resetRegularsPreviewForTest();
+    expect(regularsRequestPresetFromLocation()).toBe(true);
   });
 });
