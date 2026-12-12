@@ -108,6 +108,7 @@ import { SHRIMP_GLYPH_DIAMETER_RATIO, SHRIMP_ROTATION_RANGE_DEGREES } from "./pl
 import { CLAM_GLYPH_DIAMETER_RATIO, CLAM_ROTATION_RANGE_DEGREES } from "./placedVisuals/clamPlacedData";
 import { ZUCCHINI_GLYPH_DIAMETER_RATIO, ZUCCHINI_ROTATION_RANGE_DEGREES } from "./placedVisuals/zucchiniCoinsData";
 import { BELL_PEPPER_GLYPH_DIAMETER_RATIO, BELL_PEPPER_ROTATION_RANGE_DEGREES } from "./placedVisuals/bellPepperStripsData";
+import { EGGPLANT_GLYPH_DIAMETER_RATIO, EGGPLANT_ROTATION_RANGE_DEGREES } from "./placedVisuals/eggplantRoundsData";
 import { PARSLEY_GLYPH_DIAMETER_RATIO, PARSLEY_ROTATION_RANGE_DEGREES } from "./placedVisuals/parsleyScatterData";
 import { pizzaIngredientListItems } from "./pizzaIngredientList";
 import { UiIcon } from "./UiIcon";
@@ -143,7 +144,7 @@ const DOUGH_SCALED_GLYPHS: ReadonlyMap<string, number> = new Map([
   ["parsley", PARSLEY_GLYPH_DIAMETER_RATIO],
   ["zucchini", ZUCCHINI_GLYPH_DIAMETER_RATIO],
   ["bell-pepper", BELL_PEPPER_GLYPH_DIAMETER_RATIO],
-  ["eggplant", 0.2 * (64 / 42.4)], // The larger slice (with outline) spans 42.4 viewBox units.
+  ["eggplant", EGGPLANT_GLYPH_DIAMETER_RATIO], // The front slice (with its edge) spans about 42.5 viewBox units, so it stays about 20% of the pizza.
 ]);
 
 function doughScaledGlyph(ingredientId: string, resultCompact: boolean): number | undefined {
@@ -1638,6 +1639,9 @@ export function PizzaStage({
               ...(ingredient.id === "bell-pepper" ? {
                 "--bell-pepper-rotation": `${stablePieceRotation(t.ingredientId, t.x, t.y, BELL_PEPPER_ROTATION_RANGE_DEGREES)}deg`,
               } : {}),
+              ...(ingredient.id === "eggplant" ? {
+                "--eggplant-rotation": `${stablePieceRotation(t.ingredientId, t.x, t.y, EGGPLANT_ROTATION_RANGE_DEGREES)}deg`,
+              } : {}),
               ...(ingredient.id === "oregano" ? {
                 "--oregano-rotation": `${stablePieceRotation(t.ingredientId, t.x, t.y, OREGANO_ROTATION_RANGE_DEGREES)}deg`,
               } : {}),
@@ -1697,6 +1701,7 @@ export function PizzaStage({
                     ingredient.id === "parsley" ||
                     ingredient.id === "zucchini" ||
                     ingredient.id === "bell-pepper" ||
+                    ingredient.id === "eggplant" ||
                     ingredient.id === "oregano"
                       ? bakeHeat
                       : undefined

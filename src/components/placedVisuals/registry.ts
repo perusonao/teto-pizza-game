@@ -12,7 +12,7 @@ import { ClamPlaced } from "./ClamPlaced";
 import { ArtichokeQuarters } from "./ArtichokeQuarters";
 import { CornKernels } from "./CornKernels";
 import { CreamCheeseDollops } from "./CreamCheeseDollops";
-import { EggplantGlyph } from "../eggplantGlyph/EggplantGlyph";
+import { EggplantRounds } from "./EggplantRounds";
 import { EggSunnySideUp } from "./EggSunnySideUp";
 import { FontinaMelts } from "./FontinaMelts";
 import { FreshTomatoSlices } from "./FreshTomatoSlices";
@@ -65,10 +65,11 @@ import { SPRINKLE_BOX_PX } from "./sprinkleLayout";
  * Vongole (Cycle 30) adds clam (two opened asari in the half shell: patterned brown rim, glossy white inside stained violet at the edge, ivory mantle with a frilled edge and a tan-orange foot; 28% dough ratio, 180° rotation dispersion, 4-stage bakeHeat from translucent grey-beige to opaque ivory/orange, shrinking in the shell) instead of the closed `clam-valve` selection icon at the default glyph size, keeping `data-ingredient-visual="clam-valve"`; and parsley (a loose pinch of chopped flat-leaf parsley: toothed torn leaf pieces with pale midribs, chopped bits, specks and short stems; 34% like the other herb scatters, 180° rotation dispersion, 4-stage bakeHeat that deepens the green, adds sheen and crisps a few edges while staying green) instead of the ☘️ emoji.
  * Chilean Napolitana (Cycle 31) refreshes oregano: a pinch of crumbled dried oregano at near-real flake size (crumbs and curled leaf pieces 4-6 mm, flecks, specks and stalk bits on a 30 cm pizza; denser in the middle, feathered at the edge; 34% box unchanged) with 180° rotation dispersion (`--oregano-rotation`) and 4-stage bakeHeat (raw -> warmed with an oil glint -> toasted with browned crumb edges -> charred), replacing Cycle 8's fixed 28-flake drawing that had no bake or per-piece rotation; keeps `data-ingredient-visual="oregano-scatter"`.
  * Pesto Vegetariana (Cycle 33) adds zucchini (a loose shingle of three thin coins: dark-green skin ring, pale cream-green flesh, a faint seed ring; about 4 cm each, 30% dough ratio, 180° rotation dispersion, 4-stage bakeHeat from glassy flesh to a browned rim and golden spots) instead of the whole-cucumber 🥒 emoji at the default glyph size; and bell-pepper (a loose pile of four curved red strips, glossy skin outside and a pale cut-flesh edge inside, each about 4.5 x 1.4 cm; 30% dough ratio, 180° rotation dispersion, 4-stage bakeHeat blistering and charring the tips) instead of the small stemmed quarter of the selection icon, keeping `data-ingredient-visual="bell-pepper-quarter"`. Eggplant (PR-P0) and mozzarella are verified, not changed.
+ * Ratatouille (Cycle 34) refreshes eggplant: two overlapping round slices of a globe eggplant at real proportions (`EggplantRounds`: a thin glossy deep-purple skin of about 1-2 mm with a faint green-white layer under it, pale cream spongy flesh with faint lines and a loose zone of small tan seeds; the front slice about 6 cm, 20% of the dough as before, the back one about 5.4 cm; the pair 30%), with 180° rotation dispersion (`--eggplant-rotation`), the reference views sized like the pizza (30%, they had drawn it at the default glyph size), and 4-stage bakeHeat (raw matte -> glossy golden flesh -> browned rim and caramel spots with a dulled, wrinkled skin -> charred edges; the slices shrink a little), replacing the PR-P0 icon drawing (`EggplantGlyph`: a skin ring a fifth of the radius with a heavy outline, the same stamp everywhere, only the generic roast filter in the oven). Keeps `data-ingredient-visual="eggplant-slices"`; `EggplantGlyph` and its palette are left as they were, and eggplant still has no `pieceVisual`.
  */
 const PLACED_VISUALS: ReadonlyMap<string, ComponentType> = new Map<string, ComponentType>([
   ["parmigiano", ParmigianoSprinkle],
-  ["eggplant", EggplantGlyph],
+  ["eggplant", EggplantRounds],
   ["egg", EggSunnySideUp],
   ["mushroom", MushroomSlices],
   ["bacon", BaconStrips],
@@ -129,6 +130,7 @@ export function renderPlacedVisual(ingredientId: string, bakeHeat?: number, reci
   if (ingredientId === "zucchini") return createElement<{ bakeHeat?: number }>(ZucchiniCoins, { bakeHeat });
   if (ingredientId === "bell-pepper") return createElement<{ bakeHeat?: number }>(BellPepperStrips, { bakeHeat });
   if (ingredientId === "oregano") return createElement<{ bakeHeat?: number }>(OreganoScatter, { bakeHeat });
+  if (ingredientId === "eggplant") return createElement<{ bakeHeat?: number }>(EggplantRounds, { bakeHeat });
   const Visual = PLACED_VISUALS.get(ingredientId);
   return Visual ? createElement(Visual) : null;
 }

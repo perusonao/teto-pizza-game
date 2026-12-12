@@ -12,6 +12,7 @@ import { toppingFootprintRadiusPercent } from "../logic/cut/toppingFootprint";
 import { toppingRankScale } from "../data/toppingSizeClass";
 import { resetPreviewResultScaleForTest, RESULT_TOPPING_SCALE } from "../preview/resultScalePreview";
 import { PizzaStage } from "./PizzaStage";
+import { eggplantFrontSliceDiameter } from "./placedVisuals/eggplantRoundsData";
 
 /**
  * #514: the RESULT-only topping scale (production 0.75; `?resultScale=` in Preview / DEV compares others) shrinks the toppings drawn on the RESULT's pizza AND the S3 footprint that
@@ -220,8 +221,9 @@ it("scales placed eggplant to the dough diameter and carries the larger drawing 
 
   const sliceDiameter = (container: HTMLElement) => {
     const wrapper = container.querySelector<HTMLElement>('[data-topping-id="eggplant-1"] .ingredient-piece-visual__emoji')!;
-    const skin = wrapper.querySelectorAll('[data-part="skin"]')[1];
-    return parseFloat(wrapper.style.fontSize) * (2 * Number(skin.getAttribute("r")) + Number(skin.getAttribute("stroke-width"))) / 64;
+    // Cycle 34: the front slice of EggplantRounds is the larger one; its outline plus edge stroke spans eggplantFrontSliceDiameter() viewBox units.
+    expect(wrapper.querySelector('svg[data-eggplant-placed="true"]')).not.toBeNull();
+    return (parseFloat(wrapper.style.fontSize) * eggplantFrontSliceDiameter()) / 64;
   };
 
   atDoughWidth(290);
