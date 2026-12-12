@@ -1,4 +1,15 @@
 import type { RegularsSaveState } from "./save/regularsSave";
+import type { AdvancedOrdersSaveState } from "./save/advancedOrdersSave";
+import {
+  downgradeAdvancedOrder,
+  noteAdvancedGateFailure,
+  pruneOrphanAdvancedMarks,
+  settleAdvancedServe,
+  startAdvancedRound,
+  type ActiveAdvancedOrder,
+  type AdvancedOrderCredit,
+} from "./advancedOrders";
+import { applyAdvancedOnBoardChange } from "./advancedOrdersBoard";
 import { applyDecline, applyRegularService, type RegularServiceCredit } from "./regulars";
 import { drawRequestOnRefill, reconcileRequestsWithBoard } from "./regularsBoard";
 import type { ShopGrowthSaveState } from "./save/shopGrowthSave";
@@ -516,6 +527,12 @@ export interface GameState {
    *  this reducer: REGISTER_TO_DEX settles a served board order (satisfaction, milestones, the request), every refill draws a
    *  request, DECLINE_BOARD_ORDER declines. Unset (the flag off) = today's behaviour exactly. */
   regulars?: RegularsSaveState;
+  /** 上級注文 1.0 PR-2: `advancedOrders` is set at startup only while `ADVANCED_ORDERS_ENABLED` is on (./advancedOrdersFlag.ts; the
+   *  stored value, or the empty state; unset for a newer build's value) and carried through every round. Its presence is what turns
+   *  the advanced orders on in this reducer: every board refill / fill draws the advanced mark, DOWNGRADE_ADVANCED_ORDER takes it
+   *  off, TAKE_BOARD_ORDER starts an advanced round, REGISTER_TO_DEX pays the bonus, a gate failure is counted. Unset (the flag off)
+   *  = today's behaviour exactly. */
+  advancedOrders?: AdvancedOrdersSaveState;
   /** M2-2: set at startup (the stored value, or the §6 migration seed from the reputation; unset only for a newer build's
    *  value) and carried through every round (`ProgressionCarry`). REGISTER_TO_DEX records a served normal order, and
    *  CLAIM_MISSION_REWARD a Lunch Rush's serve count (./save/shopGrowthRecords.ts). M2-3: EXPAND_SHOP pays the fee and promotes
@@ -540,6 +557,11 @@ export interface GameState {
   /** 常連 1.0 PR-2（設計書 §4.4）: ボードから選んで提供した注文の常連の精算（満足度の増減・届いた節目・リクエストの結果）。
    *  RESULT（PR-3）が表示する。常連が無効（`regulars` 無し）・ボード外のラウンドは `null`。新しいラウンドごとにリセット。保存しない。 */
   lastRegularCredit: RegularServiceCredit | null;
+  /** 上級注文 1.0 PR-2（設計書 §10.2）: 進行中のラウンドが上級の注文なら、その注文と種類（調理の開始時に印から読む）。それ以外は `null`。
+   *  新しいラウンドごとにリセット。保存しない。R8 ジャーナルから完了したラウンドは `activeBoardOrder` と同じく常に `null`。 */
+  activeAdvanced: ActiveAdvancedOrder | null;
+  /** 上級注文 1.0 PR-2（§6.2・§9.4）: 上級の注文を提供した精算（達成・ボーナス）。RESULT（PR-3）が表示する。上級でないラウンドは `null`。保存しない。 */
+  lastAdvancedCredit: AdvancedOrderCredit | null;
   /** B案 Phase 3b (shop model only): this round's pizza is an exact match for an adopted recipe whose stage is not open yet --
    *  identified (判明), recorded in the Dex, kept off the menu until the stage opens. `firstTime` = identified by this round.
    *  `null` otherwise and for every fresh round; never saved (the ledger is `shop.awaitingMenuRecipeIds`). */
@@ -628,6 +650,9 @@ export type GameAction =
   /** 常連 1.0 PR-2（設計書 §3.4 案 B・§4.5）: ボードの注文を 1 件断る。リクエストはいつでも、通常の注文は断る権利があるときだけ。
    *  断った枠だけを補充し（補充時のリクエスト抽選・詰み防止つき）、満足度・評判は変えない。常連が無効（`regulars` 無し）なら何もしない。 */
   | { type: "DECLINE_BOARD_ORDER"; orderId: string }
+  /** 上級注文 1.0 PR-2（設計書 §4.4 A・A-6）: 上級の印だけを外して普通の注文に戻す（同じレシピ・同じ枠・条件なし。リロールではない）。
+   *  調理を始める前だけ・何回でも。上級が無効（`advancedOrders` 無し）・印が無い注文・調理中の注文なら何もしない。 */
+  | { type: "DOWNGRADE_ADVANCED_ORDER"; orderId: string }
   /** HOME menu entries whose balance, reputation and paid ledger have been written and verified. */
   | { type: "APPLY_HOME_MENU_SETTLEMENT"; progress: Pick<GameState, "shop" | "pitzBalance" | "unlockedForShopIngredientIds"> }
   // Cooking Time CT1: `now` is optional so every pre-existing call site (production and the
@@ -878,6 +903,8 @@ interface ProgressionCarry {
   weeklyRewards?: WeeklyRewardsSaveState;
   /** 常連 1.0 PR-2: survives every round transition like the Dex (absent while the regulars are off). */
   regulars?: RegularsSaveState;
+  /** 上級注文 1.0 PR-2: survives every round transition like the Dex (absent while the advanced orders are off). */
+  advancedOrders?: AdvancedOrdersSaveState;
   shopScaleEnabled: boolean;
   lastStarterRefillSlot: number | null;
   lastStarterRefillNotice: readonly string[] | null;
@@ -993,6 +1020,8 @@ function buildOrderState(
     activeBoardOrder: null,
     lastOrderCredit: null,
     lastRegularCredit: null,
+    activeAdvanced: null,
+    lastAdvancedCredit: null,
     lastIdentifiedAwaiting: null,
     lastMenuEntries: null,
     lastResearchPointGain: null,
@@ -1186,6 +1215,8 @@ export function createInitialGameState(
   lastStarterRefillSlot: number | null = null,
   /** 常連 1.0 PR-2: only while `REGULARS_ENABLED` is on (see `GameState.regulars`). */
   regulars?: RegularsSaveState,
+  /** 上級注文 1.0 PR-2: only while `ADVANCED_ORDERS_ENABLED` is on (see `GameState.advancedOrders`). */
+  advancedOrders?: AdvancedOrdersSaveState,
 ): GameState {
   return nextOrderState(
     {
@@ -1211,6 +1242,7 @@ export function createInitialGameState(
       ...(shopGrowth ? { shopGrowth } : {}),
       ...(weeklyRewards ? { weeklyRewards } : {}),
       ...(regulars ? { regulars } : {}),
+      ...(advancedOrders ? { advancedOrders } : {}),
       shopScaleEnabled,
       lastStarterRefillSlot,
       lastStarterRefillNotice: null,
@@ -2128,6 +2160,20 @@ function baseGameReducer(state: GameState, action: GameAction, registrationModel
       // 注文ボード: the board order this round served (`null` for the first guided order, practice, Lunch Rush, menu development
       // and an R8 journal completion, which never has `activeBoardOrder`).
       const servedBoardOrderId = serviceOrder ? (state.activeBoardOrder?.orderId ?? null) : null;
+      // 上級注文 1.0 PR-2 (design §6.2 / §6.3): a served advanced board order pays its bonus once (★3+; below that it settles as a
+      // normal order, no penalty). Only while the advanced orders are on and only for the order this round started from the board's
+      // mark (`activeAdvanced`); an R8 journal completion never has one. Settled BEFORE the regulars (its achievement is their
+      // `conditionMet`, A-16) and the reputation / Pitz below.
+      const advancedSettle =
+        state.advancedOrders &&
+        state.activeAdvanced &&
+        servedBoardOrderId &&
+        state.activeAdvanced.orderId === servedBoardOrderId &&
+        evaluatedOrderCredit &&
+        !guidedIdOnly
+          ? settleAdvancedServe(state.advancedOrders, { active: state.activeAdvanced, stars: quality.stars, recipeStage: orderRecipeStage })
+          : null;
+      const advancedCredit = advancedSettle?.credit ?? null;
       // 常連 1.0 PR-2 (design §4.3 / §4.4): only an order the player chose from the board moves the regulars, and only while they
       // are on (`regulars` held). Settled BEFORE the reputation and Pitz, so the milestone / request reputation goes through the
       // same `addReputation` (promotion and materials in this same transition) and the Pitz into this same balance.
@@ -2138,7 +2184,7 @@ function baseGameReducer(state: GameState, action: GameAction, registrationModel
               recipeId: state.recipe.id,
               recipeStage: orderRecipeStage,
               stars: quality.stars,
-              conditionMet: evaluatedOrderCredit.conditionMet === true,
+              conditionMet: evaluatedOrderCredit.conditionMet === true || advancedCredit?.satisfactionConditionMet === true,
             })
           : null;
       const regularCredit = regularService?.credit ?? null;
@@ -2154,7 +2200,8 @@ function baseGameReducer(state: GameState, action: GameAction, registrationModel
             (!state.freeCook && !guidedIdOnly
               ? orderReputationGain(quality, reputationTable) +
                 (orderCreditBase?.conditionReputation ?? 0) +
-                (regularCredit?.reputationTotal ?? 0)
+                (regularCredit?.reputationTotal ?? 0) +
+                (advancedCredit?.reputation ?? 0)
               : 0) +
               (wasNewDiscovery ? reputationTable.menuDevelopmentBonus : 0),
             reputationTable,
@@ -2235,7 +2282,8 @@ function baseGameReducer(state: GameState, action: GameAction, registrationModel
         (lastEfficiencyCredit?.bonusPitz ?? 0) +
         menuEntryBonusPitz +
         orderBonusPitz +
-        (regularCredit?.pitzTotal ?? 0);
+        (regularCredit?.pitzTotal ?? 0) +
+        (advancedCredit?.bonusPitz ?? 0);
       // 注文ボード: the served order's slot alone is refilled (the board reads this transition's stock, Pitz and menu).
       const boardCtx =
         servedBoardOrderId && state.orderBoard
@@ -2274,6 +2322,27 @@ function baseGameReducer(state: GameState, action: GameAction, registrationModel
       const regulars = refill
         ? reconcileRequestsWithBoard(refill.regulars, refill.board, null)
         : (regularService?.state ?? state.regulars);
+      // 上級注文 1.0 PR-2 (§4.1 / §7.3): after the request draw, the refilled slot may be marked advanced (never a request slot or the
+      // guarantee's forced slot); the served order's mark is gone with the card. Without a refill (R8 journal completion, ...) the
+      // marks only follow the board.
+      const advancedBoard =
+        state.advancedOrders && orderBoard
+          ? boardCtx && state.orderBoard
+            ? applyAdvancedOnBoardChange({
+                advancedOrders: advancedSettle?.state ?? state.advancedOrders,
+                boardBefore: state.orderBoard,
+                boardAfter: orderBoard,
+                ctx: boardCtx,
+                regulars,
+              })
+            : {
+                advancedOrders: pruneOrphanAdvancedMarks(
+                  advancedSettle?.state ?? state.advancedOrders,
+                  orderBoard.orders.map((o) => o.id),
+                ),
+                board: orderBoard,
+              }
+          : null;
       // M2-2 (M2 design §4.3, M-9): a normal order served -- a board order, the first guided order, or one the R8 journal completed
       // (it runs this same case) -- records its recipe. Practice, Lunch Rush, menu development are not
       // `serviceOrder`; a FAILED pizza never gets here; the unreachable off-menu backstop (`guidedIdOnly`, no reputation) is left
@@ -2300,9 +2369,12 @@ function baseGameReducer(state: GameState, action: GameAction, registrationModel
         lastEfficiencyCredit,
         lastOrderCredit,
         lastRegularCredit: regularCredit,
-        orderBoard,
+        lastAdvancedCredit: advancedCredit,
+        orderBoard: advancedBoard ? advancedBoard.board : orderBoard,
         activeBoardOrder: servedBoardOrderId ? null : state.activeBoardOrder,
+        activeAdvanced: servedBoardOrderId ? null : state.activeAdvanced,
         ...(regulars ? { regulars } : {}),
+        ...(advancedBoard ? { advancedOrders: advancedBoard.advancedOrders } : {}),
         shop,
         ...(shopGrowth ? { shopGrowth } : {}),
         lastReputationGain: reputationGain,
@@ -2342,8 +2414,26 @@ function baseGameReducer(state: GameState, action: GameAction, registrationModel
       const orderBoard = ensured.board;
       // 常連 1.0 PR-2: a request whose card the guarantee replaced did not happen (H-3); one whose card is otherwise gone ended (H-4).
       const regulars = base.regulars ? reconcileRequestsWithBoard(base.regulars, orderBoard, ensured.forcedOutOrderId) : undefined;
-      if (orderBoard === base.orderBoard && regulars === base.regulars) return base;
-      return { ...base, orderBoard, ...(regulars ? { regulars } : {}) };
+      // 上級注文 1.0 PR-2 (§4.1): the slots this opening filled are drawn like a refill (after the requests); a mark whose card is
+      // gone is dropped (§10.2).
+      const advanced = base.advancedOrders
+        ? applyAdvancedOnBoardChange({
+            advancedOrders: base.advancedOrders,
+            boardBefore: base.orderBoard,
+            boardAfter: orderBoard,
+            ctx,
+            regulars,
+          })
+        : null;
+      if (orderBoard === base.orderBoard && regulars === base.regulars && (!advanced || advanced.advancedOrders === base.advancedOrders)) {
+        return base;
+      }
+      return {
+        ...base,
+        orderBoard: advanced ? advanced.board : orderBoard,
+        ...(regulars ? { regulars } : {}),
+        ...(advanced ? { advancedOrders: advanced.advancedOrders } : {}),
+      };
     }
 
     case "DECLINE_BOARD_ORDER": {
@@ -2366,7 +2456,34 @@ function baseGameReducer(state: GameState, action: GameAction, registrationModel
         replacedOrderId: entry.id,
         ctx,
       });
-      return { ...state, orderBoard: drawn.board, regulars: reconcileRequestsWithBoard(drawn.regulars, drawn.board, null) };
+      const declinedRegulars = reconcileRequestsWithBoard(drawn.regulars, drawn.board, null);
+      // 上級注文 1.0 PR-2 (§7.3): the declined card's mark goes with it; the refilled slot is drawn after the request.
+      const advanced = state.advancedOrders
+        ? applyAdvancedOnBoardChange({
+            advancedOrders: state.advancedOrders,
+            boardBefore: state.orderBoard,
+            boardAfter: drawn.board,
+            ctx,
+            regulars: declinedRegulars,
+          })
+        : null;
+      return {
+        ...state,
+        orderBoard: advanced ? advanced.board : drawn.board,
+        regulars: declinedRegulars,
+        ...(advanced ? { advancedOrders: advanced.advancedOrders } : {}),
+      };
+    }
+
+    case "DOWNGRADE_ADVANCED_ORDER": {
+      // 上級注文 1.0 PR-2 (design §4.4 A / A-6): only while the advanced orders are on, only before cooking (never the order being
+      // cooked), only a card that has the mark. The recipe, the slot and the id stay (no reroll); no condition is added.
+      if (!state.advancedOrders || !state.orderBoard || isDinnerRound(state)) return state;
+      if (state.activeBoardOrder?.orderId === action.orderId) return state;
+      if (!state.orderBoard.orders.some((o) => o.id === action.orderId)) return state;
+      const downgraded = downgradeAdvancedOrder(state.advancedOrders, action.orderId);
+      if (downgraded.kind === null) return state;
+      return { ...state, advancedOrders: downgraded.state };
     }
 
     case "TAKE_BOARD_ORDER": {
@@ -2380,7 +2497,16 @@ function baseGameReducer(state: GameState, action: GameAction, registrationModel
       const order = findOrderForRecipe(entry.recipeId);
       if (!order) return state;
       const round = buildOrderState(order, carryOf(state), false);
-      return startPreparing({ ...round, activeBoardOrder: { orderId: entry.id, condition: entry.condition } }, action.now);
+      // 上級注文 1.0 PR-2 (§10.2): an advanced card starts an advanced round (`taken` counted; the round's one-off `activeAdvanced`).
+      const advancedStart = state.advancedOrders ? startAdvancedRound(state.advancedOrders, entry.id) : null;
+      return startPreparing(
+        {
+          ...round,
+          activeBoardOrder: { orderId: entry.id, condition: entry.condition },
+          ...(advancedStart ? { activeAdvanced: advancedStart.active, advancedOrders: advancedStart.state } : {}),
+        },
+        action.now,
+      );
     }
 
     case "PLAY_AGAIN":
@@ -2945,6 +3071,7 @@ function carryOf(state: GameState): ProgressionCarry {
     ...(state.shopGrowth ? { shopGrowth: state.shopGrowth } : {}),
     ...(state.weeklyRewards ? { weeklyRewards: state.weeklyRewards } : {}),
     ...(state.regulars ? { regulars: state.regulars } : {}),
+    ...(state.advancedOrders ? { advancedOrders: state.advancedOrders } : {}),
     shopScaleEnabled: state.shopScaleEnabled,
     lastStarterRefillSlot: state.lastStarterRefillSlot,
     lastStarterRefillNotice: state.lastStarterRefillNotice,
@@ -3063,6 +3190,7 @@ const DINNER_BLOCKED_ACTIONS: ReadonlySet<GameAction["type"]> = new Set<GameActi
   "OPEN_ORDER_BOARD",
   "TAKE_BOARD_ORDER",
   "DECLINE_BOARD_ORDER",
+  "DOWNGRADE_ADVANCED_ORDER",
   "SELECT_RECIPE",
   "START_FREE_COOK",
   "SELECT_RESEARCH_TARGET",
@@ -3363,7 +3491,18 @@ function withKakedashi(state: GameState): GameState {
 }
 
 export function gameReducer(state: GameState, action: GameAction): GameState {
-  return withRankUpReady(state, withKakedashi(reduceGame(state, action)));
+  return withRankUpReady(state, withAdvancedGateFailure(state, withKakedashi(reduceGame(state, action))));
+}
+
+/**
+ * 上級注文 1.0 PR-2 (§5.2.4・A-11): an advanced round whose pizza just failed the Completion Gate counts `stats.failed` once (the
+ * step that sets the FAILED verdict). The mark stays on the card (the card stays on the board, like any failed order). Nothing
+ * while the advanced orders are off, or for a round that is not advanced.
+ */
+function withAdvancedGateFailure(before: GameState, after: GameState): GameState {
+  if (after === before || !after.advancedOrders || !after.activeAdvanced) return after;
+  if (after.completion?.status !== "FAILED" || before.completion?.status === "FAILED") return after;
+  return { ...after, advancedOrders: noteAdvancedGateFailure(after.advancedOrders, after.activeAdvanced) };
 }
 
 /** #1002 PR-B: `lastRankUpReady` (./rankUpState.ts). Nothing while the promotion is off (N-5), or when the state did not change. */

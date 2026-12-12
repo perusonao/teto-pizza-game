@@ -603,6 +603,8 @@ function App() {
     state.weeklyRewards,
     // 常連 1.0 PR-2: the regulars (satisfaction, clocks, requests) -- changed by DECLINE_BOARD_ORDER without any other saved field.
     state.regulars,
+    // 上級注文 1.0 PR-2: the advanced marks/counts -- changed by DOWNGRADE_ADVANCED_ORDER / the board refill without any other saved field.
+    state.advancedOrders,
     // 注文ボード: saved so a reload restores the same board (no manual reroll).
     state.orderBoard,
     state.unservedConsumption,
