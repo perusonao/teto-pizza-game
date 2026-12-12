@@ -18,7 +18,7 @@
 - 隠す対象は設計書 §5.1.2 の表どおり。ヒント行・ソースの目安リング・焼きのゾーン・ボードの材料チップは残す。
 - BAKE（焼き上級）の印はボードのカードにはリボン・行・「普通に作る」を出すが、調理画面は通常のまま（PR-4 の範囲）。
 
-## テストと実行結果（2026-12-12、Linux コンテナ、Node は CI 同等）
+## テストと実行結果（2026-12-12、Linux コンテナ）
 
 | 種別 | コマンド | 結果 |
 |---|---|---|
@@ -31,7 +31,7 @@
 | 本番ビルド除去 | `advancedOrdersPreview.gate.test.ts`（実際の vite build ×2） | passed |
 
 追加したテスト:
-- `src/state/advancedOrdersView.test.ts`（9）— 表示値・最低ボーナスが `evaluateAdvancedCredit` と一致・未知の種類は出さない
+- `src/state/advancedOrdersView.test.ts`（7）— 表示値・最低ボーナスが `evaluateAdvancedCredit` と一致・未知の種類は出さない
 - `src/screens/OrderBoardScreen.advancedOrders.test.tsx`（6）— フラグ OFF 不変・リボン・行の置き換え・普通に作る・断るとの排他
 - `src/screens/GameScreen.memoryRound.test.tsx`（6）— 自動で開く・閉じられない・隠れる・「？」・在庫 0 の灰色・通常／BAKE は不変
 - `src/components/ReferencePreview.memorize.test.tsx`（2）・`ResultPanel.advancedOrders.test.tsx`（7）
@@ -48,7 +48,7 @@
 
 Download: セッション内直接提出（リポジトリには commit しない。`artifacts/review/` は gitignore）。
 
-Video Verification: PASS（ffprobe: h264・390×844・35.8 秒・586 KB。再生を最後まで確認、ビューポート全体が記録され、対象操作が映っている）
+Video Verification: PASS（ffprobe: h264・390×844・35.8 秒・586 KB。抜き出した 2 フレーム（覚える画面・調理中のトースト）と追加のスクリーンショットで、ビューポート全体の記録と対象操作を確認。最初から最後までの通し再生は人の目では未確認）
 
 動画で確認できること:
 - 注文ボードの上級カード（リボン・上級の行・「普通に作る」）→ 「この注文を作る」
