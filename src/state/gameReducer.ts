@@ -11,7 +11,7 @@ import {
 } from "./advancedOrders";
 import { applyAdvancedOnBoardChange } from "./advancedOrdersBoard";
 import { applyDecline, applyRegularService, type RegularServiceCredit } from "./regulars";
-import { drawRequestOnRefill, reconcileRequestsWithBoard } from "./regularsBoard";
+import { drawRequestOnRefill, presetRegularRequest, reconcileRequestsWithBoard } from "./regularsBoard";
 import type { ShopGrowthSaveState } from "./save/shopGrowthSave";
 import { isShopPromotionActive, recordLunchRushServed, recordServedOrderRecipe } from "./save/shopGrowthRecords";
 import { rankUpReadyAfter, type RankUpReadyNotice } from "./rankUpState";
@@ -671,6 +671,9 @@ export type GameAction =
   /** 上級注文 1.0 PR-2（設計書 §4.4 A・A-6）: 上級の印だけを外して普通の注文に戻す（同じレシピ・同じ枠・条件なし。リロールではない）。
    *  調理を始める前だけ・何回でも。上級が無効（`advancedOrders` 無し）・印が無い注文・調理中の注文なら何もしない。 */
   | { type: "DOWNGRADE_ADVANCED_ORDER"; orderId: string }
+  /** 常連 1.0 PR-5（設計書 §6.6-5）: 検証用プリセット（Preview／DEV の `?regularsRequest=now` からだけ送る）。ボードの 1 枚を、いま出せる常連のリクエストにする。
+   *  常連が無効（`regulars` 無し）・ボード無し・特別注文中・候補が無ければ何もしない。 */
+  | { type: "PRESET_REGULAR_REQUEST" }
   /** HOME menu entries whose balance, reputation and paid ledger have been written and verified. */
   | { type: "APPLY_HOME_MENU_SETTLEMENT"; progress: Pick<GameState, "shop" | "pitzBalance" | "unlockedForShopIngredientIds"> }
   // Cooking Time CT1: `now` is optional so every pre-existing call site (production and the
@@ -2515,6 +2518,23 @@ function baseGameReducer(state: GameState, action: GameAction, registrationModel
         regulars: declinedRegulars,
         ...(advanced ? { advancedOrders: advanced.advancedOrders } : {}),
       };
+    }
+
+    case "PRESET_REGULAR_REQUEST": {
+      if (!state.regulars || !state.orderBoard || isDinnerRound(state)) return state;
+      if (shopSlotView("menu", state)?.needsSelection) return state;
+      const placed = presetRegularRequest({
+        regulars: state.regulars,
+        board: state.orderBoard,
+        ctx: orderBoardContextOf(state, null),
+        exceptOrderId: state.activeBoardOrder?.orderId ?? null,
+      });
+      if (!placed) return state;
+      // 差し替えた枠に上級の印があれば外す（ボードに無い注文の印の掃除と同じ。リクエストと上級は排他、§4.5）。
+      const advancedOrders = state.advancedOrders
+        ? pruneOrphanAdvancedMarks(state.advancedOrders, placed.board.orders.map((o) => o.id))
+        : undefined;
+      return { ...state, orderBoard: placed.board, regulars: placed.regulars, ...(advancedOrders ? { advancedOrders } : {}) };
     }
 
     case "DOWNGRADE_ADVANCED_ORDER": {

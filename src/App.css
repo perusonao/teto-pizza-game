@@ -13422,3 +13422,32 @@ button.regulars-book__cell {
   white-space: nowrap;
   font-size: 12px;
 }
+
+/* 常連 1.0 PR-5: 常連 stats のデバッグ表示（Preview／DEV の `?debug=1` のときだけ描かれる。本番では出ない）。 */
+.regulars-debug-panel {
+  margin: 8px 16px 0;
+  padding: 8px 12px;
+  background: #eef2f7;
+  border-radius: 12px;
+  font-size: 10px;
+  color: #38506b;
+}
+
+.regulars-debug-panel__heading {
+  margin: 0 0 2px;
+  font-weight: 700;
+}
+
+.regulars-debug-panel__globals {
+  margin: 0 0 4px;
+}
+
+.regulars-debug-panel__table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: center;
+}
+
+.regulars-debug-panel__table th:first-child {
+  text-align: left;
+}

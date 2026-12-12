@@ -57,6 +57,50 @@ function refilledSlotOf(boardBefore: OrderBoard, boardAfter: OrderBoard, replace
   return boardAfter.orders.find((o) => !beforeIds.has(o.id))?.id ?? null;
 }
 
+/** リクエストの対象にできるメニューのレシピ: 注文が引けるもの（注文文がある）。店の規模 P3（F-5）: 作れないレシピは出さない。 */
+function requestMenuRecipeIds(ctx: OrderBoardContext): string[] {
+  return ctx.menuRecipeIds.filter(
+    (id) =>
+      getRecipe(id as RecipeId) &&
+      findOrderForRecipe(id as RecipeId) &&
+      (!ctx.executableDrawsOnly || isOrderExecutable(id, ctx.inputs)),
+  );
+}
+
+/**
+ * 検証用プリセット（常連 1.0 PR-5・Preview／DEV のみ。§6.6-5）: ボードの 1 枚を、いま出せる常連のリクエストにする。
+ * 抽選（確率・全体の間隔）は見ない（HV で短時間に見るため）。常連ごとの待ち（`reqAt`）・節目 1 以上・メニューに担当レシピがある、は守る。
+ * すでにリクエストがボードにある・候補がいなければ `null`（何も変えない）。調理中の注文（`exceptOrderId`）は差し替えない。
+ * 後ろの枠から試し、最初に置けた枠で確定する（強制枠に差し替えられて置けない枠は飛ばす）。乱数は読まない（先頭の候補・先頭のレシピ）。
+ */
+export function presetRegularRequest(input: {
+  regulars: RegularsSaveState;
+  board: OrderBoard;
+  ctx: OrderBoardContext;
+  exceptOrderId?: string | null;
+}): { regulars: RegularsSaveState; board: OrderBoard } | null {
+  const { regulars, board, ctx } = input;
+  if (activeKodawariRequests(regulars).length > 0) return null;
+  const menuRecipeIds = requestMenuRecipeIds(ctx);
+  const first = () => 0;
+  for (const slot of [...board.orders].reverse()) {
+    if (slot.id === input.exceptOrderId) continue;
+    const boardRecipeIds = board.orders.filter((o) => o.id !== slot.id).map((o) => o.recipeId as string);
+    const candidate = pickRequestCandidate(requestCandidates(regulars, { menuRecipeIds, boardRecipeIds }), first);
+    if (!candidate) continue;
+    const recipeId = candidate.recipeIds[0];
+    const recipe = getRecipe(recipeId);
+    if (!recipe) continue;
+    const condition = drawRequestCondition(recipe, ctx.playerStage, first);
+    const placed = replaceSlotWithOrder(board, slot.id, { recipeId, condition }, { ...ctx, rng: first });
+    if (placed.orderId === null) continue;
+    const started = startKodawariRequest(regulars, { customerKey: candidate.customerKey, orderId: placed.orderId, line: requestLineForSeq(regulars.nextRequestSeq) });
+    if (!started) continue;
+    return { regulars: started.state, board: placed.board };
+  }
+  return null;
+}
+
 /**
  * 補充 1 回ぶんのリクエストの抽選（§6.4。補充のたびに 1 回だけ）。出せる状態（同時に最大 1 件・全体の間隔）で、確率に当たり、
  * 候補の常連がいれば、補充した枠をその常連の担当レシピのリクエストに差し替える（H-1・H-2）。差し替えた枠が詰み防止の強制枠で
@@ -77,12 +121,7 @@ export function drawRequestOnRefill(input: RefillRequestInput): { regulars: Regu
   if (ctx.lastServedRecipeId) boardRecipeIds.push(ctx.lastServedRecipeId);
   // 注文が引けるレシピ（注文文がある）だけ。ボードの抽選と同じ範囲。
   // 店の規模 P3（F-5）: 作れないレシピのリクエストは出さない。
-  const menuRecipeIds = ctx.menuRecipeIds.filter(
-    (id) =>
-      getRecipe(id as RecipeId) &&
-      findOrderForRecipe(id as RecipeId) &&
-      (!ctx.executableDrawsOnly || isOrderExecutable(id, ctx.inputs)),
-  );
+  const menuRecipeIds = requestMenuRecipeIds(ctx);
   const candidate = pickRequestCandidate(requestCandidates(regulars, { menuRecipeIds, boardRecipeIds }), rng);
   if (!candidate) return unchanged;
   // H-1: その常連の候補レシピから一様に 1 つ。
