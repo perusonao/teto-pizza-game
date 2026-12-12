@@ -54,6 +54,14 @@ describe("i18n dictionary (#1176)", () => {
     "src/components/ShopOverlay.tsx",
     "src/components/PantryPane.tsx",
     "src/components/SauceMetricsPanel.tsx",
+    "src/components/SearLayer.tsx",
+    "src/state/rankUpView.ts",
+    "src/components/MarketPane.tsx",
+    "src/components/ShopPromotionDialogs.tsx",
+    "src/components/ShopScaleBody.tsx",
+    "src/components/ShopSlotScreens.tsx",
+    "src/components/HintSheet.tsx",
+    "src/components/trialNotebookCopy.ts",
   ])("%s holds no Japanese string literal", (file) => {
     // Comments are not screen text: drop `//`, `/* */` (also JSX `{/* */}`, including multi-line ones) before looking for Japanese.
     const code = readFileSync(file, "utf-8")

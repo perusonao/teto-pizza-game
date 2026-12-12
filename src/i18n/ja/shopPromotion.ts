@@ -1,0 +1,23 @@
+/** Shop promotion / expansion dialogs (#1176 stage 5). Text moved verbatim from `ShopPromotionDialogs.tsx`. */
+export const shopPromotion = {
+  newRecipesLead: "新しいメニューを開発できるようになった：",
+  itemCount: "{n}品",
+  waitingLead: "／あと",
+  waitingTail: "は材料の入荷待ち",
+  waitingArrival: "（評判{reputations}で入荷）",
+  materialsArrived: "新しい材料が入荷：{names}",
+  entered: "お店が大きくなって、メニューに追加：{names}",
+  enteredBonus: "（メニュー開発ボーナス +{pitz} Pitz・評判 +{reputation}）",
+  separator: "・",
+  expandTitle: "お店を拡張する",
+  cancel: "やめる",
+  processing: "処理中…",
+  promote: "昇格する",
+  menuLead: "メニューが",
+  menuFromTo: "{from}品 → {to}品",
+  suffix: "に！",
+  review: "見直す",
+  supplyLead: "仕入れが",
+  supplyFromTo: "{from}種 → {to}種",
+  grant: "開店祝い：新しい材料{kinds}種に、ピザ{pizzas}枚分ずつ届けたよ",
+} as const;
