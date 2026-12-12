@@ -8,6 +8,8 @@ import { EMPTY_SHOP_PROGRESS } from "../logic/progression/shopProgress";
 import type { DexEntry } from "./dex";
 import { createInitialGameState, gameReducer, type GameState } from "./gameReducer";
 import { DEFAULT_SHOP_GROWTH_SAVE, type ShopGrowthSaveState } from "./save/shopGrowthSave";
+import { settlePendingRound } from "./pendingRoundSettle";
+import { fugazzaAtBake } from "./testSupport/r8Harness";
 import { MID_STAGE_GRANT_ID, OPENING_GRANT_PIZZAS, applyOpeningGrant, midStageArrivalIds, openingGrantUnits, rankGrantId } from "./shopScaleGrants";
 
 /**
@@ -17,9 +19,9 @@ import { MID_STAGE_GRANT_ID, OPENING_GRANT_PIZZAS, applyOpeningGrant, midStageAr
 
 const MID_IDS = MATERIAL_MID_STAGE_ARRIVALS.flatMap((a) => a.ingredientIds);
 
-function fresh(opts: { rank: number; reputation: number; pitz?: number; scale: boolean; grants?: string[]; owned?: readonly string[] }): GameState {
+function fresh(opts: { dexIds?: string[]; rank: number; reputation: number; pitz?: number; scale: boolean; grants?: string[]; owned?: readonly string[] }): GameState {
   const growth: ShopGrowthSaveState = { ...DEFAULT_SHOP_GROWTH_SAVE, rank: opts.rank, ...(opts.grants ? { grants: opts.grants } : {}) };
-  const dex: DexEntry[] = [{ recipeId: "margherita", discovered: true, bestScore: 10, bestStars: 1, timesMade: 1 }];
+  const dex: DexEntry[] = (opts.dexIds ?? ["margherita"]).map((recipeId) => ({ recipeId, discovered: true, bestScore: 10, bestStars: 1, timesMade: 1 })) as DexEntry[];
   const shop = { ...EMPTY_SHOP_PROGRESS, reputation: opts.reputation };
   const owned = opts.owned ?? STARTER_INGREDIENT_IDS;
   const unlocked = activeProgressionModel().resolveEntitlement({
@@ -163,5 +165,22 @@ describe("P4 評判 275 の途中入荷（C-5）", () => {
     const after = expand(fresh({ rank: 4, reputation: 300, scale: false, pitz: 5000 }), 5);
     expect(after.shopGrowth?.grants).toBeUndefined();
     expect(after.lastMidStageGrant ?? null).toBeNull();
+  });
+
+  it("R8 のジャーナル精算（再読み込み・ホームへ戻る）で 275 に届いた場合も渡し、在庫に残る", () => {
+    const base = fresh({ rank: 5, reputation: 274, scale: true, dexIds: ["margherita", "fugazza"] });
+    const atBake = fugazzaAtBake({ onion: 20 }, { base: { ...base, ownedIngredientIds: [...base.ownedIngredientIds, "onion"] } });
+    const baked = gameReducer(atBake, { type: "CONFIRM_BAKE", value: 70, roundId: "round-1", now: 5 });
+    const settled = settlePendingRound(baked, baked.pendingRound!)!.state;
+    expect(settled.shop.reputation).toBeGreaterThanOrEqual(275);
+    expect(settled.shopGrowth?.grants).toContain(MID_STAGE_GRANT_ID);
+    const mids = MID_IDS.filter((id) => (settled.inventory[id] ?? 0) > 0);
+    expect(mids.length).toBeGreaterThan(0);
+    for (const id of mids) {
+      expect(settled.inventory[id]).toBe(openingGrantUnits(id));
+      expect(settled.ownedIngredientIds).toContain(id);
+    }
+    // 既存の在庫（焼成で消費済みの玉ねぎ）は、そのまま保たれる。
+    expect(settled.inventory.onion).toBe(baked.inventory.onion);
   });
 });

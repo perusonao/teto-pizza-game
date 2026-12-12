@@ -3580,7 +3580,7 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
  * 入荷は店の段階の読み（保存したランクで頭打ち）から決まるので、「達人に昇格済み かつ 評判 275」は既存の仕組みのまま。
  * 既に入荷済みのセーブ（この遷移で新しく開いた材料が無い）には渡さない。拡張と同時に開いたときは `EXPAND_SHOP` が渡して台帳に載せる。
  */
-function withMidStageGrant(before: GameState, after: GameState): GameState {
+export function withMidStageGrant(before: GameState, after: GameState): GameState {
   if (after === before || !after.shopScaleEnabled || !after.shopGrowth) return after;
   if (after.unlockedForShopIngredientIds === before.unlockedForShopIngredientIds) return after;
   if (after.shopGrowth.grants?.includes(MID_STAGE_GRANT_ID)) return after;
