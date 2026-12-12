@@ -53,6 +53,8 @@ export function progressionSnapshotOf(state: GameState, pendingRound: PendingRou
     // M2 (§4): merged into the stored values on write. Absent (every state in M2-1: the game does not hold them yet) leaves the
     // stored values as they are.
     ...(state.regulars ? { regulars: state.regulars } : {}),
+    // 上級注文 1.0 PR-2: merged on write (`onBoard` latest wins, counts max); absent (the flag off) leaves the stored value as it is.
+    ...(state.advancedOrders ? { advancedOrders: state.advancedOrders } : {}),
     ...(state.shopGrowth ? { shopGrowth: state.shopGrowth } : {}),
     ...(state.shopSetup ? { shopSetup: state.shopSetup } : {}),
     // Issue #1080 P2: merged on write (markers union, `checkedThrough` max); absent leaves the stored value as it is.
