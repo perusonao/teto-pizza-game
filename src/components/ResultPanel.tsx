@@ -284,7 +284,8 @@ function MenuSwapButton({ onClick }: { onClick: () => void }) {
  * Rendered below the always-present `PizzaStage` hero (GameScreen.tsx), so the player's own
  * completed pizza is already the first thing on screen before any of this.
  */
-/** 常連 1.0 PR-3（設計書 §5.3）: 客のひとこと 1 行 ＋ 満足度の増減。依頼だったときは結果（成功・未達）を添える。下がっても警告色にしない。 */
+/** 常連 1.0 PR-3（設計書 §5.3）: 客のひとこと 1 行 ＋ 満足度の増減。依頼だったときは結果（成功・未達）を添える。下がっても警告色にしない。
+ *  PR-5（Owner 判断 A 案）: 結果画面の 1 画面契約のため、全体で 2 行に収める（1 行目: ひとこと（はみ出しは省略）、2 行目: ♥ の増減と「あと N」・依頼の結果）。 */
 function ResultRegularLine({ view }: { view: ResultRegularView }) {
   const sat =
     view.change > 0 ? (
@@ -300,7 +301,10 @@ function ResultRegularLine({ view }: { view: ResultRegularView }) {
     <div className="result-regular" data-testid="result-regular" data-customer-key={view.customerKey}>
       <img className="result-regular__avatar" src={ORDER_CUSTOMER_PORTRAITS[view.customerKey]} alt="" aria-hidden="true" />
       <p className="result-regular__text" data-testid="result-regular-text">
-        {view.nameJa}「{view.lineJa}」{sat}
+        <span className="result-regular__quote" title={`${view.nameJa}「${view.lineJa}」`}>
+          {view.nameJa}「{view.lineJa}」
+        </span>
+        {sat}
         {view.request && (
           <span className="result-regular__sub" data-testid="result-regular-request" data-request-met={view.request.met ? "true" : "false"}>
             {view.request.met ? "⭐ 依頼成功！" : "依頼：未達（基本報酬は入りました）"}
