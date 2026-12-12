@@ -26,6 +26,8 @@ import { PEPPERONI_GLYPH_DIAMETER_RATIO } from "./placedVisuals/pepperoniSlicesD
 import { ROSEMARY_GLYPH_DIAMETER_RATIO, rosemaryPlacementRotation } from "./placedVisuals/rosemaryScatterData";
 import { BAKED_BEANS_GLYPH_DIAMETER_RATIO, BAKED_BEANS_ROTATION_RANGE_DEGREES } from "./placedVisuals/bakedBeansData";
 import { SHRIMP_GLYPH_DIAMETER_RATIO, SHRIMP_ROTATION_RANGE_DEGREES } from "./placedVisuals/shrimpPlacedData";
+import { CLAM_GLYPH_DIAMETER_RATIO, CLAM_ROTATION_RANGE_DEGREES } from "./placedVisuals/clamPlacedData";
+import { PARSLEY_GLYPH_DIAMETER_RATIO, PARSLEY_ROTATION_RANGE_DEGREES } from "./placedVisuals/parsleyScatterData";
 
 export interface PizzaVisualPieceGroup {
   ingredientId: string;
@@ -120,7 +122,11 @@ export function renderPizzaVisualPieces({
                                     ? BAKED_BEANS_ROTATION_RANGE_DEGREES
                                     : ingredient.id === "shrimp"
                                       ? SHRIMP_ROTATION_RANGE_DEGREES
-                                      : undefined,
+                                      : ingredient.id === "clam"
+                                        ? CLAM_ROTATION_RANGE_DEGREES
+                                        : ingredient.id === "parsley"
+                                          ? PARSLEY_ROTATION_RANGE_DEGREES
+                                          : undefined,
                     );
       return (
         <span
@@ -218,6 +224,14 @@ export function renderPizzaVisualPieces({
               ...(ingredient.id === "shrimp" ? {
                 width: `${SHRIMP_GLYPH_DIAMETER_RATIO * 100}%`,
                 "--shrimp-glyph-width": "100%",
+              } : {}),
+              ...(ingredient.id === "clam" ? {
+                width: `${CLAM_GLYPH_DIAMETER_RATIO * 100}%`,
+                "--clam-glyph-width": "100%",
+              } : {}),
+              ...(ingredient.id === "parsley" ? {
+                width: `${PARSLEY_GLYPH_DIAMETER_RATIO * 100}%`,
+                "--parsley-glyph-width": "100%",
               } : {}),
               ...(ingredient.id === "tuna" ? {
                 width: `${TUNA_GLYPH_DIAMETER_RATIO * 100}%`,

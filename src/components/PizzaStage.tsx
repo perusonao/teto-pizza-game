@@ -105,6 +105,8 @@ import { PEPPERONI_GLYPH_DIAMETER_RATIO } from "./placedVisuals/pepperoniSlicesD
 import { ROSEMARY_GLYPH_DIAMETER_RATIO, rosemaryPlacementRotation } from "./placedVisuals/rosemaryScatterData";
 import { BAKED_BEANS_GLYPH_DIAMETER_RATIO, BAKED_BEANS_ROTATION_RANGE_DEGREES } from "./placedVisuals/bakedBeansData";
 import { SHRIMP_GLYPH_DIAMETER_RATIO, SHRIMP_ROTATION_RANGE_DEGREES } from "./placedVisuals/shrimpPlacedData";
+import { CLAM_GLYPH_DIAMETER_RATIO, CLAM_ROTATION_RANGE_DEGREES } from "./placedVisuals/clamPlacedData";
+import { PARSLEY_GLYPH_DIAMETER_RATIO, PARSLEY_ROTATION_RANGE_DEGREES } from "./placedVisuals/parsleyScatterData";
 import { pizzaIngredientListItems } from "./pizzaIngredientList";
 import { UiIcon } from "./UiIcon";
 
@@ -135,6 +137,8 @@ const DOUGH_SCALED_GLYPHS: ReadonlyMap<string, number> = new Map([
   ["artichoke", ARTICHOKE_GLYPH_DIAMETER_RATIO],
   ["baked-beans", BAKED_BEANS_GLYPH_DIAMETER_RATIO],
   ["shrimp", SHRIMP_GLYPH_DIAMETER_RATIO],
+  ["clam", CLAM_GLYPH_DIAMETER_RATIO],
+  ["parsley", PARSLEY_GLYPH_DIAMETER_RATIO],
   ["eggplant", 0.2 * (64 / 42.4)], // The larger slice (with outline) spans 42.4 viewBox units.
 ]);
 
@@ -1618,6 +1622,12 @@ export function PizzaStage({
               ...(ingredient.id === "shrimp" ? {
                 "--shrimp-rotation": `${stablePieceRotation(t.ingredientId, t.x, t.y, SHRIMP_ROTATION_RANGE_DEGREES)}deg`,
               } : {}),
+              ...(ingredient.id === "clam" ? {
+                "--clam-rotation": `${stablePieceRotation(t.ingredientId, t.x, t.y, CLAM_ROTATION_RANGE_DEGREES)}deg`,
+              } : {}),
+              ...(ingredient.id === "parsley" ? {
+                "--parsley-rotation": `${stablePieceRotation(t.ingredientId, t.x, t.y, PARSLEY_ROTATION_RANGE_DEGREES)}deg`,
+              } : {}),
               ...(ingredient.id === "fresh-tomato" ? {
                 "--fresh-tomato-rotation": `${freshTomatoPlacementRotation(t.x, t.y)}deg`,
               } : {}),
@@ -1669,7 +1679,9 @@ export function PizzaStage({
                     ingredient.id === "spinach" ||
                     ingredient.id === "artichoke" ||
                     ingredient.id === "baked-beans" ||
-                    ingredient.id === "shrimp"
+                    ingredient.id === "shrimp" ||
+                    ingredient.id === "clam" ||
+                    ingredient.id === "parsley"
                       ? bakeHeat
                       : undefined
                   }

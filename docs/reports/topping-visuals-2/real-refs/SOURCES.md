@@ -384,3 +384,14 @@ Text-only references this cycle: Wikimedia Commons and the recipe sites' image h
    - Read for: pesto base with shrimp and fresh tomato; shrimp are cut in half lengthwise "so they are not so big on the pizza", so each piece shows a curled C with a flat cut face.
 2. **Garlic shrimp pizza (Tasting Table)** — https://www.tastingtable.com/2314855/garlic-shrimp-pizza-recipe/
    - Read for: 16/20-count (large) shrimp, peeled, deveined and halved, put on raw and baked until pink and opaque; a 14-inch pizza. A 16/20 shrimp curls to roughly 4-5 cm, about one sixth of a 30 cm pizza, which sets the 30% glyph box (one curl is about 17% of the dough diameter, two curls per glyph).
+
+## Cycle 30: ヴォンゴレピザ (`vongole`)
+
+Text-only references this cycle: no photo is stored. The pages below were read for the facts the drawings are built on. Internal verification references only (never used as game assets).
+
+1. **Clams, Chilies and Parsley Pizza (Franny's, Food Network)** — https://www.foodnetwork.com/recipes/clams-chilies-and-parsley-pizza-recipe-2121024.amp
+   - Read for: Manila clams opened in wine, then about a dozen clams scattered over a 12-inch pizza; chopped parsley scattered after it comes out of the oven. Sets the clam count per pie and the parsley as a loose chopped scatter, not a sprig.
+2. **Manila clams (CooksInfo)** — https://www.cooksinfo.com/manila-clams
+   - Read for: market sizes, small about 3.2 cm, medium 3.8-4.5 cm, large 4.5-5.7 cm long; long, flat shells. A medium clam on a 30 cm pizza is about 13.5% of the diameter, which sets the 28% glyph box (two half shells per glyph).
+3. **Manila Clam (Fisheries and Oceans Canada)** — https://www.dfo-mpo.gc.ca/species-especes/profiles-profils/manila-clam-palourde-japonaise-eng.html
+   - Read for: outer shell white, yellow, brown or grey with stripes; the inside "glossy white or yellow with a purple stain towards the outside", which sets the half shell's white inside with a violet margin.
