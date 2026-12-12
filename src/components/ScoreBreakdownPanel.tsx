@@ -1,6 +1,7 @@
 import { useId, type Ref } from "react";
 import type { BreakdownBar } from "../logic/resultBreakdownSections";
 import "./ScoreBreakdownPanel.css";
+import { UiIcon } from "./UiIcon";
 
 /**
  * Issue #956 (PR-1): reusable always-visible 「点数の内訳」 panel for result screens.
@@ -89,7 +90,7 @@ export function ScoreBreakdownPanel({
             onClick={onOpenDetails}
             data-testid="score-breakdown-panel-details-btn"
           >
-            <span aria-hidden="true">{"\u{1F4CA}"}</span> {SCORE_BREAKDOWN_PANEL_DETAILS_LABEL_JA}
+            <UiIcon name="chart" size="text" /> {SCORE_BREAKDOWN_PANEL_DETAILS_LABEL_JA}
           </button>
         )}
       </div>

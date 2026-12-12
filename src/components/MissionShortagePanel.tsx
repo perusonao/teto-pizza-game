@@ -1,6 +1,7 @@
 import { getIngredient } from "../data/ingredients";
 import type { IngredientShortage } from "../state/recipeDiscoveryState";
 import { IngredientGlyph } from "./IngredientGlyph";
+import { UiIcon } from "./UiIcon";
 
 interface MissionShortagePanelProps {
   /** `recipeStockShortage(state.recipe, state)` -- never empty while this panel is shown. */
@@ -19,7 +20,7 @@ export function MissionShortagePanel({ shortages, onSkip }: MissionShortagePanel
   return (
     <section className="mission-shortage-panel" aria-labelledby="mission-shortage-title">
       <h2 id="mission-shortage-title" className="mission-shortage-panel__title">
-        {"⚠️"} 材料が足りません
+        <UiIcon name="warning" size="text" /> 材料が足りません
       </h2>
       <ul className="mission-shortage-panel__list" aria-label="足りない材料">
         {shortages.map(({ ingredientId, need, have }) => {

@@ -30,6 +30,7 @@ import { AnonymousLockFrame } from "./AnonymousLockFrame";
 import { ANONYMOUS_LOCK_HINTS } from "./anonymousLockHints";
 import { isBackdropTap, useModalEscape } from "./modalDismiss";
 import { ModalCloseButton } from "./ModalSheet";
+import { UiIcon } from "./UiIcon";
 
 interface DexOverlayProps {
   dex: DexState;
@@ -85,7 +86,7 @@ function ShopHintFold({ board, onBuy }: { board: ShopHintBoardView; onBuy: (kind
   return (
     <details className="dex-card__shop-hint" data-testid="dex-shop-hint">
       <summary className="dex-card__shop-hint-summary">
-        {"\u{1F52C}"} ヒント{known > 0 ? `（わかったこと ${known}）` : ""}
+        <UiIcon name="microscope" size="text" /> ヒント{known > 0 ? `（わかったこと ${known}）` : ""}
       </summary>
       <ShopHintBoard board={board} onBuy={onBuy} headingLevel="h4" />
     </details>
@@ -138,7 +139,7 @@ function ResearchEntryCard({
           onClick={onResearch}
           aria-label={`${view.label}を研究する`}
         >
-          🔎 このピザを研究する
+          <UiIcon name="search" size="status" /> このピザを研究する
         </button>
       )}
       {stockBlocked && (
@@ -153,7 +154,7 @@ function ResearchEntryCard({
               onClick={onOpenShop}
               aria-label={`${view.label}の材料を市場で買う`}
             >
-              {"\u{1F6D2}"} {"市場で買う"}
+              <UiIcon name="cart" size="text" /> {"市場で買う"}
             </button>
           )}
         </>
@@ -205,7 +206,7 @@ function UndiscoveredSlot({
       )}
       {state === "DISCOVERABLE" && onShowHint ? (
         <button type="button" className="dex-card__tag-cta dex-card__tag-cta--hint" onClick={onShowHint}>
-          {"\u{1F4A1}"} ヒントを見る
+          <UiIcon name="bulb" size="status" /> ヒントを見る
         </button>
       ) : (
         tag &&
@@ -344,7 +345,7 @@ export function DexOverlay({
     );
     const awaitingLine = awaitingChapter !== null && (
       <p className="dex-card__identified-line">
-        {"\u{1F3EA}"} {identifiedAwaitingDexLine(awaitingChapter)}
+        <UiIcon name="shop" size="text" /> {identifiedAwaitingDexLine(awaitingChapter)}
       </p>
     );
     return (
@@ -412,7 +413,7 @@ export function DexOverlay({
             {headingText}
             {unlockLabel && (
               <span className="dex-overlay__chapter-unlock" data-testid="dex-stage-unlock">
-                {"\u{1F512}"} {unlockLabel}
+                <UiIcon name="lock" size="text" /> {unlockLabel}
               </span>
             )}
           </span>
@@ -449,22 +450,22 @@ export function DexOverlay({
           <div className={`dex-overlay__progress ${isComplete ? "dex-overlay__progress--complete" : ""}`}>
             <div className="dex-overlay__progress-row">
               <p className="dex-overlay__progress-count">
-                {isComplete ? `🏆 ${total} / ${total}` : `🍕 メニュー ${discoveredCount} / ${total}`}
+                {isComplete ? <><UiIcon name="trophy" size="text" /> {total} / {total}</> : <><UiIcon name="pizza" size="text" /> メニュー {discoveredCount} / {total}</>}
               </p>
               <p className="dex-overlay__progress-sub">
                 {isComplete ? "コンプリート！" : `あと${total - discoveredCount}種類！`}
               </p>
             </div>
-            <p className="dex-overlay__mastery-total">{"⭐"} 合計★ {mastery}</p>
+            <p className="dex-overlay__mastery-total"><UiIcon name="star" size="text" /> 合計★ {mastery}</p>
           </div>
           {onStartPractice && (
             <button type="button" className="dex-overlay__practice-link" onClick={onStartPractice}>
-              {"\u{1F355}"} メニューから選んで練習する
+              <UiIcon name="pizza" size="status" /> メニューから選んで練習する
             </button>
           )}
           {techniqueViews.length > 0 && (
             <section className="dex-overlay__techniques" data-dex-techniques="">
-              <h3 className="dex-overlay__chapter-title">{"\u{1F373}"} 調理法</h3>
+              <h3 className="dex-overlay__chapter-title"><UiIcon name="pan" size="status" /> 調理法</h3>
               <div className="dex-overlay__list">
                 {techniqueViews.map((view) =>
                   view.state === "DISCOVERED" ? (
@@ -474,7 +475,7 @@ export function DexOverlay({
                     </div>
                   ) : (
                     <div key={view.id} className="dex-card dex-card--technique dex-card--locked" data-technique-state="RIDDLE">
-                      <span className="dex-card__lock-icon">🔒</span>
+                      <span className="dex-card__lock-icon"><UiIcon name="lock" size="button" /></span>
                       <div className="dex-card__lock-text">
                         <p className="dex-card__lock-label">？？？</p>
                         <p className="dex-card__lock-hint">{view.riddleJa}</p>
@@ -487,7 +488,7 @@ export function DexOverlay({
           )}
           {researchEntries.length > 0 && (
             <section className="dex-overlay__research">
-              <h3 className="dex-overlay__chapter-title">🔎 研究中のピザ</h3>
+              <h3 className="dex-overlay__chapter-title"><UiIcon name="search" size="status" /> 研究中のピザ</h3>
               <div className="dex-overlay__list">
                 {researchEntries.map((view) => {
                   const researchRecipe = getRecipe(view.recipeId as RecipeId);
@@ -540,7 +541,7 @@ export function DexOverlay({
                   >
                     <span className="dex-overlay__tab-title">{stageTitle(chapter.chapter)}</span>
                     <span className="dex-overlay__tab-meta">
-                      {locked ? "\u{1F512}" : ""}
+                      {locked ? <UiIcon name="lock" size="text" /> : null}
                       {progress.discovered}/{progress.total}
                       {cleared ? " ✓" : ""}
                     </span>

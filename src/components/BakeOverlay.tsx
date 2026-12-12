@@ -8,6 +8,7 @@ import { BAKE_ASSET_WAIT_MAX_MS, shouldWaitForBakeImage } from "../logic/bakeAss
 import { justBand } from "../logic/bake";
 import { FIRST_ORDER_BAKE_NOW_CAPTION, isInBakeWindow } from "../logic/bakeAssist";
 import tetoImg from "../assets/characters/teto.webp";
+import { UiIcon } from "./UiIcon";
 
 interface BakeOverlayProps {
   targetStart: number;
@@ -167,7 +168,7 @@ export function BakeOverlay({
     <>
       <div className="bake-overlay">
         <div className="bake-oven">
-          <span className="bake-oven__flame">{"\u{1F525}"}</span>
+          <span className="bake-oven__flame"><UiIcon name="flame" size="text" /></span>
           <div className="bake-oven__caption-row">
             <img
               ref={avatarImgRef}

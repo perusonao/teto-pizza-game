@@ -113,7 +113,7 @@ for (const research of [false, true]) {
     await expect(failed).toBeVisible();
     const hint = failed.getByRole("button", { name: /ヒントを見る/ });
     await expect(hint).toHaveCount(1);
-    await expect(hint).toHaveText(/💡 ヒントを見る/);
+    await expect(hint).toHaveText(/ヒントを見る/);
     const g = await geometry(page);
     expect(g.pageScroll, "page scroll").toBeLessThanOrEqual(0);
     expect(g.hOverflow, "horizontal overflow").toBeLessThanOrEqual(0);

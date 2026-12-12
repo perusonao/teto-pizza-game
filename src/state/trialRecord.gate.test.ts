@@ -157,7 +157,8 @@ describe("what must stay out", () => {
 
   it("the P2 line is untouched by the notice; the panel never sees the notebook, only a number", () => {
     const panel = sources["/src/components/ResultPanel.tsx"];
-    expect(panel).not.toMatch(/notebook|lastTrialAttempt|retryCount/i);
+    // PR #1141: the only "notebook" in the panel is the decorative icon name (`<UiIcon name="notebook" />`), not the data.
+    expect(panel.replace(/name="notebook"/g, "")).not.toMatch(/notebook|lastTrialAttempt|retryCount/i);
     expect(sources["/src/screens/GameScreen.tsx"]).toMatch(/nearMiss=\{resultNearMiss\(state\)\}/);
   });
 
@@ -187,7 +188,7 @@ describe("what must stay out", () => {
     const original = panel.slice(panel.indexOf("if (!score) {"), panel.indexOf("const freeCookMatch"));
     // Issue #944 Phase 3: the shortcut row may carry the L1 line (research target only); its position is unchanged.
     const hint = original.indexOf("{freeCook && hintRow(howLayer ? { textJa: HOW_LAYER_LINE_JA } : null, true,");
-    const notice = original.indexOf('<p className="original-pizza__trial-notice">{trialNoticeText}</p>');
+    const notice = original.indexOf('<p className="original-pizza__trial-notice"><IconText text={trialNoticeText} /></p>');
     const note = original.indexOf('<p className="original-pizza__note">');
     expect(hint).toBeGreaterThan(-1);
     expect(notice).toBeGreaterThan(hint);

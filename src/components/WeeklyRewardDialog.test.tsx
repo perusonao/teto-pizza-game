@@ -22,7 +22,7 @@ describe("WeeklyRewardDialog", () => {
     const rows = screen.getAllByRole("listitem");
     expect(rows.map((row) => row.getAttribute("data-period-id"))).toEqual(["weekly_2027-W05", "weekly_2027-W04"]);
     expect(rows[0].textContent).toContain("2/01〜07");
-    expect(rows[0].textContent).toContain("🥇 1位");
+    expect(rows[0].textContent).toContain("1位");
     expect(rows[0].textContent).toContain("+500 Pitz");
     expect(rows[1].textContent).toContain("4位");
     expect(screen.getByTestId("weekly-reward-total").textContent).toContain("+600");

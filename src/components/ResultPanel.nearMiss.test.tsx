@@ -156,7 +156,7 @@ describe("anti-spoiler", () => {
         expect(text).not.toContain(ing.nameJa);
         expect(html).not.toContain(ing.id);
       }
-      expect(html).not.toMatch(/data-(?!testid)/);
+      expect(html).not.toMatch(/data-(?!testid|ui-icon=)/);
       cleanup();
     }
   });

@@ -33,7 +33,7 @@ test("research section: anonymous cards, no overflow, formal Dex intact", async 
   const section = page.locator(".dex-overlay__research");
   await expect(section).toHaveCount(1);
   await section.scrollIntoViewIfNeeded();
-  await expect(section).toContainText("🔎 研究中のピザ");
+  await expect(section).toContainText("研究中のピザ");
   const titles = await section.locator(".dex-research-card h3").allTextContents();
   expect(titles.length).toBeGreaterThanOrEqual(2);
   // Research 2.0 (D+ Cohort Letter): entries of different cohorts are told apart by their unlock fact, only the

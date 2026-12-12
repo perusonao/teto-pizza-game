@@ -111,7 +111,7 @@ describe("ResultPanel in a free-cook round", () => {
     const banners = document.querySelectorAll(".discovered-banner--new-pizza");
     expect(banners).toHaveLength(1);
     // Phase 5 (Q11, Issue #901): the shop model's discovery is a new menu (development).
-    expect(banners[0]).toHaveTextContent("NEW MENU! ✨ マルゲリータを新メニューとして開発しました！");
+    expect(banners[0]).toHaveTextContent("NEW MENU! マルゲリータを新メニューとして開発しました！");
   });
 
   it("KNOWN: names the recipe as already discovered, with no discovery banner", () => {
@@ -138,7 +138,7 @@ describe("ResultPanel in a free-cook round", () => {
         usedIngredientIds={["tomato-sauce", "mozzarella"]}
       />,
     );
-    expect(screen.getByText(/🧪 試作の結果/)).toBeInTheDocument();
+    expect(screen.getByText(/試作の結果/)).toBeInTheDocument();
     expect(screen.queryByText(/オリジナルピザ完成！/)).toBeNull();
     expect(screen.getByText("まだ新しいレシピは見つかっていません")).toBeInTheDocument();
     expect(screen.getByRole("list", { name: "使った材料" })).toHaveTextContent("モッツァレラ");

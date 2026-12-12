@@ -30,7 +30,7 @@ const CHOSEN = "？？？ピザ A（たまねぎ）";
 
 const bar = (page: Page) => page.locator(".prepare-bake-bar");
 const hintButton = (page: Page) => page.getByTestId("dev-target-card").getByTestId("hint-button");
-const hintSheet = (page: Page) => page.getByRole("dialog", { name: /^💡 ヒント/ });
+const hintSheet = (page: Page) => page.getByRole("dialog", { name: /^ヒント/ });
 const notebook = (page: Page) => page.getByRole("dialog", { name: /試作ノート/ });
 
 async function capture(page: Page, name: string, projectName: string) {

@@ -89,7 +89,7 @@ test.describe("Issue #215 Completion Gate partial-quantity", () => {
     const save = await page.evaluate(() => JSON.parse(localStorage.getItem("teto-pizza-save-v1")!));
     expect(save.dex.find((e: { recipeId: string }) => e.recipeId === "margherita").timesMade).toBe(2);
 
-    await page.getByRole("button", { name: "🔁 同じピザを練習" }).click();
+    await page.getByRole("button", { name: "同じピザを練習" }).click();
     await playMargherita(page, 0);
     await expect(page.locator(".result-panel__failed-reason")).toHaveText("モッツァレラが入っていません");
     await expect(page.locator(".result-panel__quantity-note")).toHaveCount(0);

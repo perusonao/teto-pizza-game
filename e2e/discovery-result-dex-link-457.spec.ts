@@ -65,7 +65,7 @@ test.describe("#457 discovery result -> Dex link", () => {
 
     // Issue #956 PR-2: primary CTA sits in the bottom bar (.result-panel__actions); the whole Dex registration row opens the Dex; no 「もう一度試す」 (O-4).
     const actions = page.locator(".result-panel__actions");
-    const shop = actions.getByRole("button", { name: "🛒 新しい食材を見る" });
+    const shop = actions.getByRole("button", { name: "新しい食材を見る" });
     const dexLink = page.getByTestId("dex-registration-row");
     await expect(shop).toHaveClass(/cta-button--primary/);
     await expect(dexLink).toBeVisible();

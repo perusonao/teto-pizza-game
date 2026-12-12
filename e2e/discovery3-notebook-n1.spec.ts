@@ -117,7 +117,7 @@ async function cookCalabresa(page: Page, oregano: number, from: "HOME" | "RESULT
 }
 
 const hintButton = (page: Page) => page.getByTestId("dev-target-card").getByTestId("hint-button");
-const hintSheet = (page: Page) => page.getByRole("dialog", { name: /^💡 ヒント/ });
+const hintSheet = (page: Page) => page.getByRole("dialog", { name: /^ヒント/ });
 const notebook = (page: Page) => page.getByRole("dialog", { name: /試作ノート/ });
 const openNotebookFromHint = async (page: Page) => {
   await hintButton(page).click();

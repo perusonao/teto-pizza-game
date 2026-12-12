@@ -2,6 +2,7 @@ import { isBackdropTap, useModalEscape } from "./modalDismiss";
 import { ModalCloseButton } from "./ModalSheet";
 import { useWeeklyLeaderboard } from "./weeklyRanking";
 import { WeeklyRankingBody } from "./WeeklyRankingBody";
+import { UiIcon } from "./UiIcon";
 
 interface WeeklyRankingOverlayProps {
   onClose: () => void;
@@ -33,7 +34,7 @@ export function WeeklyRankingOverlay({ onClose }: WeeklyRankingOverlayProps) {
     >
       <div className="dex-overlay__panel ranking-overlay__panel" role="dialog" aria-modal="true" aria-label="週間ランキング">
         <div className="dex-overlay__header">
-          <h2>{"\u{1F3C6}"} 週間ランキング</h2>
+          <h2><UiIcon name="trophy" size="status" /> 週間ランキング</h2>
           <ModalCloseButton className="dex-overlay__close dex-overlay__close--tap44" onClick={onClose} />
         </div>
 

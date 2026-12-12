@@ -7,6 +7,8 @@ import { NOTEBOOK_COPY } from "./trialNotebookCopy";
 import { ResearchLabel } from "./ResearchLabel";
 import { ResearchBoardPanel } from "./ResearchBoardPanel";
 import type { ResearchBoard } from "../logic/discovery/researchBoard";
+import { UiIcon } from "./UiIcon";
+import { IconText } from "./IconText";
 
 /**
  * Discovery 3.0 Notebook N1: the read-only 試作ノート, opened from the Hint sheet and closed back onto it.
@@ -130,7 +132,7 @@ export function TrialNotebookSheet({
       >
         <div className="hint-sheet__header">
           <h2 id={titleId} className="hint-sheet__title">
-            {NOTEBOOK_COPY.title}
+            <IconText text={NOTEBOOK_COPY.title} size="status" />
           </h2>
           <button ref={backRef} type="button" className="hint-sheet__close trial-notebook__back" onClick={onBack}>
             {"\u{2190}"} {backLabel}
@@ -138,7 +140,7 @@ export function TrialNotebookSheet({
         </div>
         {researchLabelJa && (
           <p className="trial-notebook__research" data-trial-research="">
-            {NOTEBOOK_COPY.researchContext}：{"\u{1F50E}"} <ResearchLabel labelJa={researchLabelJa} />
+            {NOTEBOOK_COPY.researchContext}：<UiIcon name="search" size="text" /> <ResearchLabel labelJa={researchLabelJa} />
           </p>
         )}
         {researchBoard && <ResearchBoardPanel board={researchBoard} />}
@@ -175,7 +177,7 @@ export function TrialNotebookSheet({
                       </span>
                     </div>
                     {diff && <DiffBlock diff={diff} />}
-                    {retry && <p className="trial-notebook__retry">{"\u{1F501}"} {retry}</p>}
+                    {retry && <p className="trial-notebook__retry"><UiIcon name="retry" size="text" /> {retry}</p>}
                     {entry.feedback && <p className="trial-notebook__feedback">{entry.feedback.textJa}</p>}
                   </li>
                 );
