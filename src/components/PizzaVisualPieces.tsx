@@ -30,6 +30,7 @@ import { CLAM_GLYPH_DIAMETER_RATIO, CLAM_ROTATION_RANGE_DEGREES } from "./placed
 import { ZUCCHINI_GLYPH_DIAMETER_RATIO, ZUCCHINI_ROTATION_RANGE_DEGREES } from "./placedVisuals/zucchiniCoinsData";
 import { BELL_PEPPER_GLYPH_DIAMETER_RATIO, BELL_PEPPER_ROTATION_RANGE_DEGREES } from "./placedVisuals/bellPepperStripsData";
 import { EGGPLANT_GLYPH_DIAMETER_RATIO, EGGPLANT_ROTATION_RANGE_DEGREES } from "./placedVisuals/eggplantRoundsData";
+import { PROSCIUTTO_GLYPH_DIAMETER_RATIO, PROSCIUTTO_ROTATION_RANGE_DEGREES } from "./placedVisuals/prosciuttoFoldsData";
 import { PARSLEY_GLYPH_DIAMETER_RATIO, PARSLEY_ROTATION_RANGE_DEGREES } from "./placedVisuals/parsleyScatterData";
 
 export interface PizzaVisualPieceGroup {
@@ -137,7 +138,9 @@ export function renderPizzaVisualPieces({
                                                 ? BELL_PEPPER_ROTATION_RANGE_DEGREES
                                                 : ingredient.id === "eggplant"
                                                   ? EGGPLANT_ROTATION_RANGE_DEGREES
-                                                  : undefined,
+                                                  : ingredient.id === "prosciutto-crudo"
+                                                    ? PROSCIUTTO_ROTATION_RANGE_DEGREES
+                                                    : undefined,
                     );
       return (
         <span
@@ -251,6 +254,10 @@ export function renderPizzaVisualPieces({
               ...(ingredient.id === "eggplant" ? {
                 width: `${EGGPLANT_GLYPH_DIAMETER_RATIO * 100}%`,
                 "--eggplant-glyph-width": "100%",
+              } : {}),
+              ...(ingredient.id === "prosciutto-crudo" ? {
+                width: `${PROSCIUTTO_GLYPH_DIAMETER_RATIO * 100}%`,
+                "--prosciutto-glyph-width": "100%",
               } : {}),
               ...(ingredient.id === "parsley" ? {
                 width: `${PARSLEY_GLYPH_DIAMETER_RATIO * 100}%`,
