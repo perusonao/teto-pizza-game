@@ -177,6 +177,24 @@ describe("renderPizzaVisualPieces (the shared Reference boundary)", () => {
     expect(new Set(wrappers.map((w) => w.style.transform)).size).toBe(2);
   });
 
+  it("renders the prosciutto-funghi reference with placed prosciutto folds at 32% of the dough and distinct rotations", () => {
+    const { container } = render(
+      <div>
+        {renderPizzaVisualPieces({
+          recipeId: "prosciutto-funghi",
+          pieceGroups: [{ ingredientId: "prosciutto-crudo", positions: [{ x: 76, y: 63 }, { x: 25, y: 36 }, { x: 58, y: 79 }] }],
+          wrapperClassName: (id) => `reference-piece reference-piece--${id}`,
+        })}
+      </div>,
+    );
+    const wrappers = [...container.querySelectorAll<HTMLElement>(".reference-piece--prosciutto-crudo")];
+    expect(wrappers.map((w) => w.style.width)).toEqual(["32%", "32%", "32%"]);
+    expect(wrappers.map((w) => w.style.getPropertyValue("--prosciutto-glyph-width"))).toEqual(["100%", "100%", "100%"]);
+    expect(container.querySelectorAll('svg[data-prosciutto-placed="true"]')).toHaveLength(3);
+    expect(new Set(wrappers.map((w) => w.style.transform)).size).toBe(3);
+    expect(container.textContent).not.toContain("\u{1F365}");
+  });
+
   it("is unchanged for an ingredient with no placed drawing (mozzarella, cucumber)", () => {
     const { container } = render(
       <div>

@@ -27,6 +27,7 @@ import { OreganoScatter } from "./OreganoScatter";
 import { ParsleyScatter } from "./ParsleyScatter";
 import { ParmigianoSprinkle } from "./ParmigianoSprinkle";
 import { PepperoniSlices } from "./PepperoniSlices";
+import { ProsciuttoFolds } from "./ProsciuttoFolds";
 import { RosemaryScatter } from "./RosemaryScatter";
 import { SausagePlaced } from "./SausagePlaced";
 import { ShrimpPlaced } from "./ShrimpPlaced";
@@ -66,6 +67,7 @@ import { SPRINKLE_BOX_PX } from "./sprinkleLayout";
  * Chilean Napolitana (Cycle 31) refreshes oregano: a pinch of crumbled dried oregano at near-real flake size (crumbs and curled leaf pieces 4-6 mm, flecks, specks and stalk bits on a 30 cm pizza; denser in the middle, feathered at the edge; 34% box unchanged) with 180° rotation dispersion (`--oregano-rotation`) and 4-stage bakeHeat (raw -> warmed with an oil glint -> toasted with browned crumb edges -> charred), replacing Cycle 8's fixed 28-flake drawing that had no bake or per-piece rotation; keeps `data-ingredient-visual="oregano-scatter"`.
  * Pesto Vegetariana (Cycle 33) adds zucchini (a loose shingle of three thin coins: dark-green skin ring, pale cream-green flesh, a faint seed ring; about 4 cm each, 30% dough ratio, 180° rotation dispersion, 4-stage bakeHeat from glassy flesh to a browned rim and golden spots) instead of the whole-cucumber 🥒 emoji at the default glyph size; and bell-pepper (a loose pile of four curved red strips, glossy skin outside and a pale cut-flesh edge inside, each about 4.5 x 1.4 cm; 30% dough ratio, 180° rotation dispersion, 4-stage bakeHeat blistering and charring the tips) instead of the small stemmed quarter of the selection icon, keeping `data-ingredient-visual="bell-pepper-quarter"`. Eggplant (PR-P0) and mozzarella are verified, not changed.
  * Ratatouille (Cycle 34) refreshes eggplant: two overlapping round slices of a globe eggplant at real proportions (`EggplantRounds`: a thin glossy deep-purple skin of about 1-2 mm with a faint green-white layer under it, pale cream spongy flesh with faint lines and a loose zone of small tan seeds; the front slice about 6 cm, 20% of the dough as before, the back one about 5.4 cm; the pair 30%), with 180° rotation dispersion (`--eggplant-rotation`), the reference views sized like the pizza (30%, they had drawn it at the default glyph size), and 4-stage bakeHeat (raw matte -> glossy golden flesh -> browned rim and caramel spots with a dulled, wrinkled skin -> charred edges; the slices shrink a little), replacing the PR-P0 icon drawing (`EggplantGlyph`: a skin ring a fifth of the radius with a heavy outline, the same stamp everywhere, only the generic roast filter in the oven). Keeps `data-ingredient-visual="eggplant-slices"`; `EggplantGlyph` and its palette are left as they were, and eggplant still has no `pieceVisual`.
+ * Prosciutto Funghi (Cycle 35) adds prosciutto-crudo: one paper-thin slice of dry-cured ham draped in three soft folds along an S-shaped spine (`ProsciuttoFolds`: a deep rose lean, lighter and translucent at the thin edges, a creamy fat ribbon along the outside of each fold, faint marbling, muscle seams, soft pleats and shadowed creases; about 8.5 x 5 cm on a 30 cm pizza, 32% dough ratio), with 180° rotation dispersion (`--prosciutto-rotation`), the reference views sized like the pizza, and 4-stage bakeHeat (raw -> glossy translucent fat -> brick-red lean with crisped, browned, curled edges and golden fat -> charred tips; the slice shrinks a little), instead of the pink-swirl fish-cake emoji (🍥) it showed on the pizza. `ingredients.ts` is untouched (no `pieceVisual`), so the tray chip, Shop and Dex keep the emoji. Mushroom (PR #1000) and mozzarella are verified, not changed.
  */
 const PLACED_VISUALS: ReadonlyMap<string, ComponentType> = new Map<string, ComponentType>([
   ["parmigiano", ParmigianoSprinkle],
@@ -98,6 +100,7 @@ const PLACED_VISUALS: ReadonlyMap<string, ComponentType> = new Map<string, Compo
   ["parsley", ParsleyScatter],
   ["zucchini", ZucchiniCoins],
   ["bell-pepper", BellPepperStrips],
+  ["prosciutto-crudo", ProsciuttoFolds],
 ]);
 
 /** The placed drawing for an ingredient id as an element, or `null` when none is registered (the caller then draws its usual representation). */
@@ -131,6 +134,7 @@ export function renderPlacedVisual(ingredientId: string, bakeHeat?: number, reci
   if (ingredientId === "bell-pepper") return createElement<{ bakeHeat?: number }>(BellPepperStrips, { bakeHeat });
   if (ingredientId === "oregano") return createElement<{ bakeHeat?: number }>(OreganoScatter, { bakeHeat });
   if (ingredientId === "eggplant") return createElement<{ bakeHeat?: number }>(EggplantRounds, { bakeHeat });
+  if (ingredientId === "prosciutto-crudo") return createElement<{ bakeHeat?: number }>(ProsciuttoFolds, { bakeHeat });
   const Visual = PLACED_VISUALS.get(ingredientId);
   return Visual ? createElement(Visual) : null;
 }
