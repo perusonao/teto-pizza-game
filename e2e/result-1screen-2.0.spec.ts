@@ -139,7 +139,8 @@ test.describe("Scenario C: 点数の内訳 -- score/CUT/reward detail all presen
     await expect(dialog.locator('[data-breakdown-section="total"]')).toHaveCount(0);
     const cut = dialog.locator('[data-breakdown-section="cut"]');
     for (const label of ["ピースの数", "均等さ", "中心", "切り分け"]) await expect(cut.getByText(label, { exact: true })).toBeVisible();
-    await expect(cut.getByText("※総合スコアとは別の評価です")).toBeVisible();
+    // Scoring 3.0: the CUT deduction is part of 総合 (PR #1171), so the note says how many points were taken, not 「別の評価」.
+    await expect(cut.getByText(/^※カットの出来で総合から\d+点引かれています$|^※カットは丁寧だったので/)).toBeVisible();
     await expect(cut.getByText("切り分けの上手さの参考スコア。ピースが均等なほど高くなります")).toBeVisible();
     const reward = dialog.locator('[data-breakdown-section="reward"]');
     await reward.scrollIntoViewIfNeeded();

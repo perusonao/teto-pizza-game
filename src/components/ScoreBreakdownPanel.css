@@ -196,3 +196,22 @@
     padding-top: 3px;
   }
 }
+
+/* Scoring 3.0 CUT deduction row (O-10): a deduction, so a red tone and a minus sign instead of the earned-points fill. */
+.score-breakdown-panel__row--deduction .score-breakdown-panel__fill {
+  background: linear-gradient(90deg, #e57373, #c62828);
+}
+
+.score-breakdown-panel__row--deduction .score-breakdown-panel__value {
+  color: #b71c1c;
+}
+
+/* A sixth (deduction) row must not push the always-visible panel past the 1-screen budget (<= 172px, e2e/issue-956-pr4): tighter
+   row gap and a shorter deduction row. Four classes so the discovery / identified overrides (ResultDiscovery.css) cannot undo it. */
+.result-panel .score-breakdown-panel.score-breakdown-panel--deduction .score-breakdown-panel__rows {
+  gap: 2px;
+}
+
+.result-panel .score-breakdown-panel.score-breakdown-panel--deduction .score-breakdown-panel__row--deduction {
+  min-height: 14px;
+}
