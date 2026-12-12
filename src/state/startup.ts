@@ -11,6 +11,8 @@ import { startupShopGrowth } from "./save/shopGrowthRecords";
 import type { M2ItemReadReport } from "./save/m2SaveCommon";
 import { EMPTY_REGULARS_SAVE, type RegularsSaveState } from "./save/regularsSave";
 import { isRegularsEnabled } from "./regularsFlag";
+import { regularsPresetNameFromLocation } from "../preview/regularsPreview";
+import { regularsPresetByName } from "../preview/regularsPresets";
 import { EMPTY_ADVANCED_ORDERS_SAVE, type AdvancedOrdersSaveState } from "./save/advancedOrdersSave";
 import { isAdvancedOrdersEnabled } from "./advancedOrdersFlag";
 import { isShopScaleEnabled } from "./shopScaleFlag";
@@ -36,6 +38,8 @@ export interface StartupOptions {
   now?: number;
   /** Override for tests; defaults to `isRegularsEnabled()` (常連 1.0: `false` in production until PR-4's decision). */
   regularsEnabled?: boolean;
+  /** Override for tests; defaults to the Preview/DEV `?regularsPreset=<name>` (常連 1.0 PR-4; always `null` in production). */
+  regularsPresetName?: string | null;
   /** Override for tests; defaults to `isAdvancedOrdersEnabled()` (上級注文 1.0: `false` in production until PR-5's decision). */
   advancedOrdersEnabled?: boolean;
 }
@@ -49,8 +53,12 @@ export function startupRegulars(
   stored: RegularsSaveState | undefined,
   status: M2ItemReadReport["status"],
   enabled: boolean,
+  /** 常連 1.0 PR-4: a verification preset's state (Preview/DEV only; built by the caller inside the build-time guard so the preset
+   *  data never reaches the production bundle). Replaces the held state in memory for this page load. */
+  preset: RegularsSaveState | null = null,
 ): RegularsSaveState | undefined {
   if (!enabled || status === "newer-version") return undefined;
+  if (preset) return preset;
   return stored ?? EMPTY_REGULARS_SAVE;
 }
 
@@ -146,7 +154,14 @@ export function buildStartup(storage?: StorageLike | null, options: StartupOptio
     shopScaleEnabled,
     lastStarterRefillSlot,
     // 常連 1.0 PR-2: held only while the regulars are on (OFF: nothing reads or writes `regulars`, today's behaviour).
-    startupRegulars(save.regulars, m2Reports.regulars.status, regularsEnabled),
+    startupRegulars(
+      save.regulars,
+      m2Reports.regulars.status,
+      regularsEnabled,
+      import.meta.env.DEV || import.meta.env.VITE_PREVIEW_MODE
+        ? regularsPresetByName(options.regularsPresetName ?? regularsPresetNameFromLocation())
+        : null,
+    ),
     // 店の規模 P3: the stored slot selections, held only while the shop scale is on.
     shopScaleEnabled ? save.shopSetup : undefined,
     // 上級注文 1.0 PR-2: held only while the advanced orders are on (OFF: nothing reads or writes `advancedOrders`).

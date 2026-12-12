@@ -25,7 +25,10 @@ import {
 import type { RegularsSaveState } from "../state/save/regularsSave";
 import type { StarterRefillWaitInfo } from "../state/starterPantry";
 import { STARTER_WAIT_PRESENTATION_VARIANT, starterWaitNoticeView } from "../logic/starterWaitPresentation";
+import type { RegularsBookView } from "../state/regularsBook";
 import { orderCustomerArtFor } from "./orderCustomerArt";
+import { RegularsBookScreen } from "./RegularsBookScreen";
+import { DeclineConfirmDialog } from "./DeclineConfirmDialog";
 import { UiIcon } from "../components/UiIcon";
 import { IconText } from "../components/IconText";
 
@@ -49,6 +52,9 @@ interface OrderBoardScreenProps {
   /** 常連 1.0 PR-3（設計書 §5.1・§5.2）: 常連が有効なとき（`state.regulars` がある）だけ渡す。ハートの段階・リクエストのカード・「断る」を
    *  出す。省略（フラグ OFF）なら従来どおり何も増えない。 */
   regulars?: RegularsSaveState | null;
+  /** 常連 1.0 PR-4（設計書 §5.4・D-9）: 常連帳。渡されたとき（常連が有効）だけ、見出しに「常連帳」ボタンを出し、押すと常連帳（1 画面）に切り替える。
+   *  省略（フラグ OFF）なら従来どおり何も増えない。 */
+  regularsBook?: RegularsBookView | null;
   /** 「断る」を確定したとき（確認ダイアログの後）。`regulars` があるときだけ呼ばれる。 */
   onDeclineOrder?: (orderId: string) => void;
   /** 店の規模 P3（Q-9d）: 見出しの下の「メニューを入れ替える」。省略（OFF）なら出さず、空き枠の案内も従来のまま。 */
@@ -351,6 +357,7 @@ export function OrderBoardScreen({
   starterRefillWait = null,
   rankUp = null,
   regulars = null,
+  regularsBook = null,
   onDeclineOrder,
   menuSlots = null,
   onTakeOrder,
@@ -360,6 +367,7 @@ export function OrderBoardScreen({
   // 常連 1.0 PR-3: 「断る」の確認ダイアログ（D-20）と、権利が無いときの案内（トースト）。どちらも画面の高さを変えない（重ねて出す）。
   const [declineTargetId, setDeclineTargetId] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  const [bookOpen, setBookOpen] = useState(false);
   useEffect(() => {
     if (notice === null) return undefined;
     const t = window.setTimeout(() => setNotice(null), 3200);
@@ -387,15 +395,29 @@ export function OrderBoardScreen({
   };
   // 店の規模 ON では「メニューが少ない」以外（作れない）でも枠が空くので、空き枠の案内は出さない。
   const emptySlots = !menuSlots && cards.length > 0 ? Math.max(0, ORDER_BOARD_SIZE - cards.length) : 0;
+  if (bookOpen && regularsBook) {
+    return <RegularsBookScreen view={regularsBook} pitzBalance={inputs.pitzBalance} onBack={() => setBookOpen(false)} />;
+  }
   return (
     <div className="order-board-screen" data-testid="order-board">
-      <header className="app-header">
+      <header className={`app-header${regularsBook ? " app-header--with-book" : ""}`}>
         <button type="button" className="app-header__home-button" onClick={onBack}>
           <UiIcon name="home" size="status" /> ホーム
         </button>
         <h1 className="app-header__title"><UiIcon name="receipt" size="status" /> 注文ボード</h1>
-        <span className="order-board__balance">
-          <UiIcon name="coin" size="text" /> {inputs.pitzBalance}
+        <span className="order-board__header-end">
+          {regularsBook && (
+            <button type="button" className="order-board__book-button" data-testid="order-board-open-book" aria-label="常連帳" onClick={() => setBookOpen(true)}>
+              <span aria-hidden="true">{"\u{1F4D6}"}</span>
+              <span className="order-board__book-label" aria-hidden="true">
+                {" "}
+                常連帳
+              </span>
+            </button>
+          )}
+          <span className="order-board__balance">
+            <UiIcon name="coin" size="text" /> {inputs.pitzBalance}
+          </span>
         </span>
       </header>
       <div className="order-board__body">
@@ -473,33 +495,18 @@ export function OrderBoardScreen({
         </p>
       )}
       {declineTarget && onDeclineOrder && (
-        <div className="order-board__dialog-backdrop" data-testid="decline-dialog-backdrop">
-          <div className="order-board__dialog" role="dialog" aria-modal="true" aria-label="注文を断る確認" data-testid="decline-dialog">
-            <p className="order-board__dialog-text">
-              {declineConfirmMessageJa({
-                isRequest: !!declineTargetRegular && declineTargetRegular.requestLine !== null,
-                customerNameJa: orderCustomerArtFor(declineTarget.recipe.id).nameJa,
-              })}
-            </p>
-            <div className="order-board__dialog-actions">
-              <button type="button" className="cta-button cta-button--secondary" data-testid="decline-cancel" onClick={() => setDeclineTargetId(null)}>
-                やめる
-              </button>
-              <button
-                type="button"
-                className="cta-button cta-button--primary"
-                data-testid="decline-confirm"
-                onClick={() => {
-                  const id = declineTarget.order.id;
-                  setDeclineTargetId(null);
-                  onDeclineOrder(id);
-                }}
-              >
-                断る
-              </button>
-            </div>
-          </div>
-        </div>
+        <DeclineConfirmDialog
+          messageJa={declineConfirmMessageJa({
+            isRequest: !!declineTargetRegular && declineTargetRegular.requestLine !== null,
+            customerNameJa: orderCustomerArtFor(declineTarget.recipe.id).nameJa,
+          })}
+          onCancel={() => setDeclineTargetId(null)}
+          onConfirm={() => {
+            const id = declineTarget.order.id;
+            setDeclineTargetId(null);
+            onDeclineOrder(id);
+          }}
+        />
       )}
     </div>
   );
