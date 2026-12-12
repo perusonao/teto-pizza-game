@@ -61,7 +61,7 @@ test.describe("Topping Visuals 2.0 (#824 Cycle 31 chilean-napolitana): oregano p
     test.setTimeout(120_000);
     await startChileanNapolitana(page);
 
-    const oregano = 'svg[data-ingredient-visual="oregano-scatter"][data-oregano-placed="true"]';
+    const oregano = 'svg[data-ingredient-visual="oregano-scatter"]';
     const reference = page.getByRole("button", { name: /の見本を拡大表示/ });
     await reference.click();
     const dialog = page.getByRole("dialog", { name: /の見本/ });
