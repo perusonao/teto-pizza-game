@@ -136,6 +136,30 @@ describe("renderPizzaVisualPieces (the shared Reference boundary)", () => {
     }
   });
 
+  it("renders the pesto-vegetariana reference with placed zucchini (30%) / bell-pepper (30%) and distinct rotations", () => {
+    const { container } = render(
+      <div>
+        {renderPizzaVisualPieces({
+          recipeId: "pesto-vegetariana",
+          pieceGroups: [
+            { ingredientId: "zucchini", positions: [{ x: 76, y: 63 }, { x: 25, y: 36 }] },
+            { ingredientId: "bell-pepper", positions: [{ x: 58, y: 79 }, { x: 50, y: 52 }] },
+          ],
+          wrapperClassName: (id) => `reference-piece reference-piece--${id}`,
+        })}
+      </div>,
+    );
+    const widthOf = (id: string) => [...container.querySelectorAll<HTMLElement>(`.reference-piece--${id}`)].map((w) => w.style.width);
+    expect(widthOf("zucchini")).toEqual(["30%", "30%"]);
+    expect(widthOf("bell-pepper")).toEqual(["30%", "30%"]);
+    expect(container.querySelectorAll('svg[data-zucchini-placed="true"]')).toHaveLength(2);
+    expect(container.querySelectorAll('svg[data-bell-pepper-placed="true"]')).toHaveLength(2);
+    for (const id of ["zucchini", "bell-pepper"]) {
+      const transforms = [...container.querySelectorAll<HTMLElement>(`.reference-piece--${id}`)].map((w) => w.style.transform);
+      expect(new Set(transforms).size).toBe(2);
+    }
+  });
+
   it("is unchanged for an ingredient with no placed drawing (mozzarella, cucumber)", () => {
     const { container } = render(
       <div>

@@ -18,6 +18,7 @@ const ROWS: [id: string, placedClass: string, placedFlag: string][] = [
   ["spinach", "ingredient-glyph--spinach-placed", "data-spinach-placed"],
   ["artichoke", "ingredient-glyph--artichoke-quarters", "data-artichoke-placed"],
   ["fresh-tomato", "ingredient-glyph--fresh-tomato-slices", "data-fresh-tomato-placed"],
+  ["bell-pepper", "ingredient-glyph--bell-pepper-strips", "data-bell-pepper-placed"],
 ];
 
 describe("placed drawings keep the catalogue visual key", () => {

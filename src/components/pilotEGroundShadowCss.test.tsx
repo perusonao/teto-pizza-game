@@ -42,8 +42,9 @@ describe("Pilot E ground shadow (#720)", () => {
   });
 
   it("a placed piece draws the glyph inside the scoped wrapper; the bare glyph (tray / Dex / Shop) is not inside it", () => {
-    const placed = render(<IngredientPieceVisual ingredient={getIngredient("bell-pepper")!} />);
-    expect(placed.container.querySelector(".ingredient-piece-visual__emoji .ingredient-glyph--bell-pepper-quarter")).not.toBeNull();
+    // Cycle 33 (#824): the placed bell pepper is now its own strips drawing (no baked ellipse), so the wrapper check runs on green-pepper; the bell pepper's bare selection glyph still keeps its ellipse.
+    const placed = render(<IngredientPieceVisual ingredient={getIngredient("green-pepper")!} />);
+    expect(placed.container.querySelector(".ingredient-piece-visual__emoji .ingredient-glyph--green-pepper-strips")).not.toBeNull();
     cleanup();
     const bare = render(<IngredientGlyph ingredient={getIngredient("bell-pepper")!} />);
     expect(bare.container.querySelector(".ingredient-piece-visual__emoji")).toBeNull();
