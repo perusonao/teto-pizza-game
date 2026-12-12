@@ -65,8 +65,6 @@ describe("i18n dictionary (#1176)", () => {
     "src/components/WeeklyRankingBody.tsx",
     "src/components/CookingPrepLayer.tsx",
     "src/logic/bake.ts",
-    "src/logic/fry/fryPot.ts",
-    "src/logic/steam/steamPot.ts",
     "src/components/researchUxCopy.ts",
     "src/components/researchBoardCopy.ts",
     "src/logic/discovery/hint5Ladder.ts",

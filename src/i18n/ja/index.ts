@@ -4,7 +4,6 @@ import { cookingPrep } from "./cookingPrep";
 import { dex } from "./dex";
 import { dinner } from "./dinner";
 import { dough2 } from "./dough2";
-import { fry } from "./fry";
 import { hint5 } from "./hint5";
 import { hintSheet } from "./hintSheet";
 import { home } from "./home";
@@ -33,9 +32,8 @@ import { shopHint } from "./shopHint";
 import { shopPromotion } from "./shopPromotion";
 import { shopScale } from "./shopScale";
 import { shopSlots } from "./shopSlots";
-import { steam } from "./steam";
 import { trialLog } from "./trialLog";
 import { weeklyRanking } from "./weeklyRanking";
 
 /** The Japanese dictionary (the only locale; #1176). Add one file per area and list it here. */
-export const ja = { advancedOrders, bake, cookingPrep, dex, dinner, dough2, fry, hint5, hintSheet, home, leaveHome, lunchRush, market, menuDev, missionResult, missionServe, orderBoard, pantry, pizzaSelect, playerReference, rankUp, regularsBook, research, result, resultSummary, roundNotice, sauceMetrics, save, sear, settings, shop, shopHint, shopPromotion, shopScale, shopSlots, steam, trialLog, weeklyRanking } as const;
+export const ja = { advancedOrders, bake, cookingPrep, dex, dinner, dough2, hint5, hintSheet, home, leaveHome, lunchRush, market, menuDev, missionResult, missionServe, orderBoard, pantry, pizzaSelect, playerReference, rankUp, regularsBook, research, result, resultSummary, roundNotice, sauceMetrics, save, sear, settings, shop, shopHint, shopPromotion, shopScale, shopSlots, trialLog, weeklyRanking } as const;

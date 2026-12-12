@@ -1,4 +1,3 @@
-import { t } from "../../i18n";
 /**
  * Cooking Fry Phase 1 (Issue #749), F1: what the oil pan shows and keeps, shared by both operations (pure).
  *
@@ -91,16 +90,16 @@ export const FRY_BUBBLES: Record<FryBubbleStage, { size: number; rate: number }>
 
 /** Words for the result. Descriptive, never a grade: there is no right one. */
 export const FRY_LOOK_COPY: Record<FryLook, string> = {
-  raw: t("fry.look.raw"),
-  crisp: t("fry.look.crisp"),
-  over: t("fry.look.over"),
+  raw: "まだ生っぽい",
+  crisp: "カリッと揚がった",
+  over: "揚げすぎて濃い色になった",
 };
 
 /** Short words while the piece is in the oil (an onomatopoeia per stage; no gauge, no number, no time left). */
 export const FRY_STAGE_LIVE: Record<FryBubbleStage, string> = {
-  big: t("fry.sound.loud"),
-  medium: t("fry.sound.mid"),
-  fine: t("fry.sound.bubbles"),
-  calm: t("fry.sound.faint"),
-  still: t("fry.sound.silent"),
+  big: "ジュワワワッ！",
+  medium: "ジュワ…",
+  fine: "ぷつぷつ",
+  calm: "ぷち…",
+  still: "シーン…",
 };
