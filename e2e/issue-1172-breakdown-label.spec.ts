@@ -1,3 +1,4 @@
+import { mkdirSync } from "node:fs";
 import { test, expect } from "@playwright/test";
 import { playFullMargheritaRound, startFreshMargherita } from "./gestures";
 
@@ -15,6 +16,14 @@ test("結果画面の内訳ラベルが全文表示される（見切れ・省�
 
   const panel = page.locator(".result-panel").getByTestId("score-breakdown-panel");
   await expect(panel).toBeVisible();
+
+  // Human Verification evidence: `HV_SCREENSHOT_DIR=<dir> HV_TAG=before|after` saves the full result screen per viewport.
+  const dir = process.env.HV_SCREENSHOT_DIR;
+  if (dir) {
+    mkdirSync(dir, { recursive: true });
+    const vp0 = page.viewportSize()!;
+    await page.screenshot({ path: `${dir}/${process.env.HV_TAG ?? "after"}-${vp0.width}x${vp0.height}.png` });
+  }
 
   const metrics = await panel.locator(".score-breakdown-panel__label").evaluateAll((labels) =>
     labels.map((label) => {
