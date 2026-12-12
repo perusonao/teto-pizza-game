@@ -41,6 +41,7 @@ const FULL = { "tomato-sauce": { in: 10, out: 4 }, mozzarella: { in: 30, out: 28
 test("market cart -> confirm once -> toast; pantry sort + reverse lookup + back to the market cart", async ({ page }) => {
   await openApp(page, saveWith(FULL, 200), "?shopScale=on");
   await page.getByRole("button", { name: /市場/ }).first().click();
+  await page.getByTestId("slot-picker-confirm").click(); // P3: the first market open asks for the supply slots; decide with the preselected set
   await expect(page.getByTestId("shop-pane-tab-market")).toHaveAttribute("aria-selected", "true");
 
   await page.locator('[data-ingredient-id="mozzarella"] button[aria-label*="増やす"]').click();
@@ -69,6 +70,7 @@ test("order board starter wait (R-1 案A, provisional) links to the market with 
   await page.getByRole("button", { name: /注文を受ける/ }).click();
   await expect(page.getByTestId("starter-refill-wait")).toContainText("でスターター食材が届きます");
   await page.getByTestId("starter-refill-wait-market").click();
+  await page.getByTestId("slot-picker-confirm").click(); // P3: the first market open asks for the supply slots
   await expect(page.getByTestId("market-pane")).toBeVisible();
   await expect(page.locator('[data-ingredient-id="mozzarella"]')).toHaveAttribute("data-in-cart", "1");
   await expect(page.getByTestId("market-cart-short")).toBeVisible(); // 10 Pitz cannot pay for the 3 packs: 買う stays disabled

@@ -43,9 +43,23 @@ export interface PantryPaneProps {
   isBuyable: (ingredientId: string) => boolean;
   /** 「市場で買う」: その食材をカートに入れて市場タブへ切り替える。 */
   onBuyInMarket: (ingredientId: string) => void;
+  /** 店の規模 P3（M-7）: 仕入れ枠の外の食材（在庫は使える・市場では買えない）。省略 = 印を出さない。 */
+  isOutsideSupply?: (ingredientId: string) => boolean;
+  /** 仕入れ枠の外の食材のメニューから、仕入れ枠の入れ替えを開く。 */
+  onEditSupply?: () => void;
 }
 
-export function PantryPane({ dex, ownedIngredientIds, inventory, starterStock, nowMs, isBuyable, onBuyInMarket }: PantryPaneProps) {
+export function PantryPane({
+  dex,
+  ownedIngredientIds,
+  inventory,
+  starterStock,
+  nowMs,
+  isBuyable,
+  onBuyInMarket,
+  isOutsideSupply,
+  onEditSupply,
+}: PantryPaneProps) {
   const [sort, setSort] = useState<PantrySortMode>("SHELF");
   const [selection, setSelection] = useState<ShelfSelection>(SELECTION_ALL);
   const [menuId, setMenuId] = useState<string | null>(null);
@@ -110,6 +124,7 @@ export function PantryPane({ dex, ownedIngredientIds, inventory, starterStock, n
           {visible.map((item) => {
             const { ingredient, stock } = item;
             const stockNum = stock === "UNLIMITED" ? 0 : stock;
+            const outside = isOutsideSupply?.(ingredient.id) ?? false;
             return (
               <button
                 key={ingredient.id}
@@ -117,7 +132,8 @@ export function PantryPane({ dex, ownedIngredientIds, inventory, starterStock, n
                 className={`inventory-card pantry-card${item.empty ? " pantry-card--zero" : ""}${item.low ? " pantry-card--low" : ""}`}
                 data-ingredient-id={ingredient.id}
                 data-stock-state={item.empty ? "EMPTY" : item.low ? "LOW" : "OK"}
-                aria-label={`${ingredient.nameJa}（${stock === "UNLIMITED" ? "無限" : pantryStockLabelJa(ingredient, stockNum)}）`}
+                data-outside-supply={outside ? "true" : undefined}
+                aria-label={`${ingredient.nameJa}（${stock === "UNLIMITED" ? "無限" : pantryStockLabelJa(ingredient, stockNum)}${outside ? "・仕入れ枠外" : ""}）`}
                 onClick={() => {
                   setMenuId(ingredient.id);
                   setShowRecipes(false);
@@ -134,6 +150,7 @@ export function PantryPane({ dex, ownedIngredientIds, inventory, starterStock, n
                 {(item.empty || item.low) && (
                   <span className="pantry-card__hint">{item.empty ? "在庫なし" : "残りわずか"}</span>
                 )}
+                {outside && <span className="pantry-card__outside">仕入れ枠外</span>}
               </button>
             );
           })}
@@ -161,6 +178,23 @@ export function PantryPane({ dex, ownedIngredientIds, inventory, starterStock, n
             </div>
             {!showRecipes && (
               <div className="pantry-menu__actions">
+                {isOutsideSupply?.(menuItem.ingredient.id) && (
+                  <>
+                    <p className="pantry-menu__empty" data-testid="pantry-menu-outside">
+                      いまは仕入れ枠の外だよ。残っている分はそのまま使えるよ
+                    </p>
+                    {onEditSupply && (
+                      <button
+                        type="button"
+                        className="pantry-menu__btn pantry-menu__btn--primary"
+                        data-testid="pantry-menu-edit-supply"
+                        onClick={onEditSupply}
+                      >
+                        {"\u{1F69A}"} 仕入れ枠を入れ替える
+                      </button>
+                    )}
+                  </>
+                )}
                 <button
                   type="button"
                   className="pantry-menu__btn"

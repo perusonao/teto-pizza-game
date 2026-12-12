@@ -89,6 +89,8 @@ export interface OrderBoardInputs {
   pitzBalance: number;
   /** P1-b: when provided (`SHOP_SCALE_ENABLED`), starters are checked as finite (30 Pitz/pack). Omitted = unlimited. */
   starterStock?: StarterStockMap;
+  /** 店の規模 P3: 仕入れ枠。指定されたとき、ここに無い非スターター食材は市場で買えない。省略 = 絞らない。 */
+  supplyIngredientIds?: readonly string[];
 }
 
 /** 不足材料 1 つ。`price` は 1 パック（未所持なら初回、所持なら補充）の値段。お店で買えないなら `null`。 */
@@ -97,6 +99,8 @@ export interface OrderShortage {
   need: number;
   have: number;
   price: number | null;
+  /** 店の規模 P3: 仕入れ枠の外なので買えない（`price` は `null`）。 */
+  outsideSupply?: true;
 }
 
 export type OrderReadiness =
@@ -138,6 +142,9 @@ export function orderFeasibility(recipe: Recipe, inputs: OrderBoardInputs): Orde
     }
     const offer = materialOffer(ingredient);
     if (!offer || offer.packQuantity <= 0) return { ingredientId, need, have, price: null };
+    if (inputs.supplyIngredientIds && !inputs.supplyIngredientIds.includes(ingredientId)) {
+      return { ingredientId, need, have, price: null, outsideSupply: true as const };
+    }
     const state = materialShopState(ingredient, inputs.ownedIngredientIds, inputs.unlockedForShopIngredientIds);
     if (state === "OWNED") {
       const packs = Math.ceil((need - have) / offer.packQuantity);
@@ -290,6 +297,8 @@ export interface OrderBoardContext {
   /** 直前に提供したレシピ（補充の抽選から外す）。 */
   lastServedRecipeId?: string | null;
   rng?: () => number;
+  /** 店の規模 P3（F-5・§3.3）: 新しい注文は、いま作れる（`isOrderExecutable`）レシピからだけ引く。並んでいる注文は残す。 */
+  executableDrawsOnly?: boolean;
 }
 
 export const EMPTY_ORDER_BOARD: OrderBoard = Object.freeze({ orders: Object.freeze([]) as readonly BoardOrder[], nextSeq: 1 });
@@ -297,6 +306,11 @@ export const EMPTY_ORDER_BOARD: OrderBoard = Object.freeze({ orders: Object.free
 /** 注文が引ける（注文文がある・レシピが存在する）メニューだけ。 */
 function orderableMenu(menuRecipeIds: readonly string[]): RecipeId[] {
   return menuRecipeIds.filter((id) => getRecipe(id as RecipeId) && findOrderForRecipe(id as RecipeId)) as RecipeId[];
+}
+
+/** 新しい注文の抽選に出せるか（F-5）。`executableDrawsOnly` でなければ全部。 */
+function isDrawable(recipeId: string, ctx: OrderBoardContext): boolean {
+  return !ctx.executableDrawsOnly || isOrderExecutable(recipeId, ctx.inputs);
 }
 
 function makeOrder(board: OrderBoard, recipeId: RecipeId, ctx: OrderBoardContext): { board: OrderBoard; order: BoardOrder } {
@@ -329,7 +343,7 @@ function fillEmptySlots(board: OrderBoard, ctx: OrderBoardContext): OrderBoard {
   let next = board;
   while (next.orders.length < target) {
     const onBoard = new Set(next.orders.map((o) => o.recipeId as string));
-    const fresh = menu.filter((id) => !onBoard.has(id));
+    const fresh = menu.filter((id) => !onBoard.has(id) && isDrawable(id, ctx));
     if (fresh.length === 0) break;
     const withoutLast = fresh.filter((id) => id !== ctx.lastServedRecipeId);
     const made = makeOrder(next, pick(withoutLast.length > 0 ? withoutLast : fresh, rng), { ...ctx, rng });
@@ -414,7 +428,7 @@ export function replaceServedOrder(board: OrderBoard, servedOrderId: string, ctx
   const rng = ctx.rng ?? Math.random;
   const menu = orderableMenu(ctx.menuRecipeIds);
   const others = new Set(board.orders.filter((_, i) => i !== index).map((o) => o.recipeId as string));
-  const fresh = menu.filter((id) => !others.has(id));
+  const fresh = menu.filter((id) => !others.has(id) && isDrawable(id, ctx));
   const withoutLast = fresh.filter((id) => id !== ctx.lastServedRecipeId);
   const pool = withoutLast.length > 0 ? withoutLast : fresh;
   if (pool.length === 0) {

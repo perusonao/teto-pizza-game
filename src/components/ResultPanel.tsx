@@ -146,6 +146,8 @@ interface ResultPanelProps {
   /** B案 Phase 3b (shop model only): identified recipes that joined the menu now (`state.lastMenuEntries`); their Pitz bonus is part
    *  of the Pitz total and balance shown here. */
   menuEntries?: MenuEntryNotice | null;
+  /** 店の規模 P3（§4.9）: 新しいレシピがメニュー枠に入りきらなかったときの入れ替え入口。省略（フラグ OFF）なら出さない。 */
+  onSwapMenu?: (() => void) | null;
   /** #1002 (design §6.4): the order result's rank-up line (`resultRankUpLine`). READY / REPUTATION_REACHED take the event slot
    *  when no promotion / material event does; REMAINING adds no row (the order result shows no countdown). */
   rankUpLine?: ResultRankUpLine | null;
@@ -245,6 +247,15 @@ const FEEDBACK_ROWS: Array<{ key: string; label: string; value: (score: ScoreBre
   { key: "bake", label: "焼き", value: (score) => score.bakeScore },
 ];
 
+/** 店の規模 P3: 1 行だけの入れ替え入口（結果画面は 1 画面に収める）。 */
+function MenuSwapButton({ onClick }: { onClick: () => void }) {
+  return (
+    <button type="button" className="slot-edit-button result-menu-swap" data-testid="result-menu-swap" onClick={onClick}>
+      {"\u{1F4D6}"} 新しいピザもメニューに入れる？　入れ替える
+    </button>
+  );
+}
+
 /**
  * RESULT 2.0 Slice 1: the merged RESULT+DISCOVERED screen for a FREE round (Lunch Rush is
  * unaffected -- see MissionServePanel/MissionResultOverlay). Used to be two components
@@ -284,6 +295,7 @@ export function ResultPanel({
   researchPointGain = null,
   identifiedAwaiting = null,
   menuEntries = null,
+  onSwapMenu = null,
   rankUpLine = null,
   onNextOrder: onNextOrderProp,
   practice = false,
@@ -894,6 +906,8 @@ export function ResultPanel({
           </div>
         )}
 
+        {onSwapMenu && <MenuSwapButton onClick={onSwapMenu} />}
+
         {/* O-8: the 4-axis panel is always on screen (PR-1 ScoreBreakdownPanel, Scoring 2.0 display per §6.2 / O-10). */}
         {totalBreakdown?.bars && totalBreakdown.bars.length > 0 ? (
           <ScoreBreakdownPanel
@@ -1164,6 +1178,8 @@ export function ResultPanel({
               </span>
             </div>
           ))}
+
+        {onSwapMenu && <MenuSwapButton onClick={onSwapMenu} />}
 
         {/* P1: Always-visible 4-axis breakdown panel (PR-1 ScoreBreakdownPanel, reused directly). */}
         {totalBreakdown?.bars && totalBreakdown.bars.length > 0 && (
