@@ -12829,6 +12829,40 @@ p.hint-sheet__step {
   background: #ffe9a8;
 }
 
+/* 上級注文 1.0 PR-3（設計書 §9.1）: 上級のカード。常連リクエスト（金色の縁）と別の色（藍色）。リボンは枠線上に重ねて高さを足さない。
+   色だけに頼らずリボンの文字でも区別する。条件行を置き換えるので高さは通常のカードと同じ。 */
+.board-order-card--advanced {
+  border-color: #3f4f9f;
+  box-shadow: 0 3px 12px rgba(63, 79, 159, 0.3);
+  background: #f4f6ff;
+}
+
+.board-order-card__ribbon--advanced {
+  background: #3f4f9f;
+}
+
+.board-order-card__condition--advanced {
+  background: #dfe4ff;
+}
+
+/* #1160 × #1141: 通常の条件行のアイコンは UiIcon（.ui-icon--text、16px 固定・vertical-align: middle）になった。
+   上級の行の 🎓 はまだ専用 SVG がないので、同じ 16px の固定ボックスに入れて行の高さを条件行とそろえる
+   （絵文字フォントの行高で上級の行だけ高さが変わらないように）。 */
+.board-order-card__advanced-mark {
+  display: inline-block;
+  width: 16px;
+  height: 16px;
+  vertical-align: middle;
+  font-size: 13px;
+  line-height: 16px;
+  text-align: center;
+}
+
+.board-order-card__downgrade {
+  border-color: rgba(63, 79, 159, 0.5);
+  color: #3f4f9f;
+}
+
 .order-board__toast {
   position: fixed;
   z-index: 40;
@@ -12946,6 +12980,119 @@ p.hint-sheet__step {
   display: block;
   font-weight: 600;
   font-size: 11px;
+}
+
+/* 上級注文 1.0 PR-3（記憶注文・設計書 §9.2）: 「覚える」画面の注意書き・開始ボタン、調理中の「？」の札・「記憶」の印・トースト。
+   どれも既存の行・ボタンの高さの中に収め、調理画面の 1 画面を保つ。 */
+.reference-preview__memorize-note {
+  margin: 0 0 4px;
+  font-size: 11px;
+  font-weight: 800;
+  line-height: 1.3;
+  color: #3f4f9f;
+}
+
+.reference-preview__memorize-start {
+  width: 100%;
+  margin-top: 12px;
+}
+
+.mini-reference__thumb--memory {
+  width: 48px;
+  height: 48px;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 28px;
+  font-weight: 900;
+  color: #3f4f9f;
+  background: #dfe4ff;
+  border-radius: 10px;
+}
+
+.order-card__memory-mark {
+  display: inline-block;
+  margin-left: 6px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: #3f4f9f;
+  color: #fff;
+  font-size: 10px;
+  font-weight: 800;
+  line-height: 1.5;
+  vertical-align: middle;
+}
+
+.memory-toast {
+  position: fixed;
+  z-index: 40;
+  left: 50%;
+  bottom: calc(96px + env(safe-area-inset-bottom, 0px));
+  transform: translateX(-50%);
+  margin: 0;
+  max-width: calc(100% - 32px);
+  padding: 8px 14px;
+  border-radius: 12px;
+  background: rgba(60, 38, 22, 0.92);
+  color: #fff;
+  font-size: 12.5px;
+  font-weight: 700;
+  line-height: 1.35;
+  text-align: center;
+}
+
+@media (max-height: 760px) {
+  .game-screen--cooking .mini-reference__thumb--memory {
+    width: 40px;
+    height: 40px;
+    font-size: 24px;
+  }
+}
+
+/* 上級注文 1.0 PR-3（設計書 §9.4）: 結果画面の上級の行。条件の位置に 1 行（右端に「見本と比べる」）。未達でも赤字・警告色は使わない。 */
+.result-advanced-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin: 0;
+}
+
+.result-advanced-row__text {
+  margin: 0;
+  padding: 3px 9px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1.3;
+  background: #dfe4ff;
+  box-shadow: inset 0 0 0 1.5px #3f4f9f;
+  color: #2c3a7a;
+}
+
+.result-advanced-row--missed .result-advanced-row__text {
+  background: #eef0f6;
+  box-shadow: inset 0 0 0 1px #aab0cc;
+  color: #4d5577;
+  font-weight: 600;
+}
+
+.result-advanced-row__compare {
+  appearance: none;
+  flex: 0 0 auto;
+  border: 1px solid rgba(63, 79, 159, 0.5);
+  background: transparent;
+  color: #3f4f9f;
+  font: inherit;
+  font-size: 11px;
+  font-weight: 800;
+  line-height: 1.2;
+  padding: 3px 9px;
+  min-height: 24px;
+  border-radius: 999px;
+  cursor: pointer;
+  white-space: nowrap;
 }
 
 /* ---------- 常連帳（常連 1.0 PR-4、設計書 §5.4）: 10 人を 2 列 × 5 行でスクロールなしに収める ---------- */

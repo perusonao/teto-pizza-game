@@ -1,3 +1,5 @@
+import { advancedOrdersPreviewOptedIn } from "../preview/advancedOrdersPreview";
+
 /**
  * 上級注文 1.0（docs/design/TETO_ADVANCED-ORDERS_1.0_DESIGN_2026-12-11.md §11・A-19）の単一の本番機能フラグ。
  *
@@ -6,11 +8,15 @@
  *
  * 種類ごとのフラグは持たない（A-19）。片方だけを有効にするときは ./advancedOrdersTuning.ts の `ADVANCED_KIND_WEIGHTS` の片方を 0 にする。
  *
- * PR-1 時点では、ゲーム（reducer・画面）はまだこのフラグも ./advancedOrders.ts も読まない（接続は PR-2 以降）。
+ * PR-2 でボードの補充・精算の配線、PR-3 で記憶注文の画面（`state.advancedOrders` があるときだけ描く）まで入った。
  */
 export const ADVANCED_ORDERS_ENABLED = false;
 
-/** 実行時の有効判定。Preview／DEV の確認スイッチ（`?advancedOrder=memory|bake`）は PR-5 で足す（PR-1 では定数をそのまま返す）。 */
+/**
+ * 実行時の有効判定。本番ビルドでは `ADVANCED_ORDERS_ENABLED`（OFF）をそのまま返す。
+ * PR-3 から、Preview／DEV ビルド限定の確認スイッチ `?advancedOrdersPreview=on`（../preview/advancedOrdersPreview.ts）で、そのページ読み込みの間だけ
+ * ON にできる（記憶注文の画面の HV・E2E 用。ストレージへは保存しない。本番ビルドではこの分岐ごと除去される）。種類を選ぶ形（`?advancedOrder=memory|bake`）は PR-5。
+ */
 export function isAdvancedOrdersEnabled(): boolean {
-  return ADVANCED_ORDERS_ENABLED;
+  return ADVANCED_ORDERS_ENABLED || advancedOrdersPreviewOptedIn();
 }

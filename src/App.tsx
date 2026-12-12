@@ -2229,6 +2229,8 @@ function App() {
               : null
           }
           regulars={state.regulars ?? null}
+          advancedOrders={state.advancedOrders ?? null}
+          onDowngradeAdvanced={(orderId) => dispatch({ type: "DOWNGRADE_ADVANCED_ORDER", orderId })}
           regularsBook={
             state.regulars
               ? regularsBookView(state.regulars, {

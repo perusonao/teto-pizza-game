@@ -88,6 +88,15 @@ import {
 } from "../data/dialogue";
 import { getIngredient, MAX_INGREDIENT_PALETTE_SLOTS, type Ingredient, type IngredientCategory } from "../data/ingredients";
 import type { GameState } from "../state/gameReducer";
+import type { ActiveAdvancedOrder } from "../state/advancedOrders";
+import {
+  MEMORY_MINI_REFERENCE_LABEL_JA,
+  MEMORY_MINI_REFERENCE_TOAST_JA,
+  MEMORY_NAME_MARK_JA,
+  MEMORY_PREVIEW_NOTE_JA,
+  MEMORY_PREVIEW_START_JA,
+  isMemoryRound,
+} from "../state/advancedOrdersView";
 import { discoveredRecipeIds } from "../state/dex";
 import { canStartLunchRush, remainingSeconds, type MissionState } from "../mission/lunchRush";
 import { averageQualityScore, missionScore } from "../logic/missionScoring";
@@ -444,6 +453,35 @@ export function GameScreen({
   useEffect(() => {
     if (state.phase === "PREPARE") preloadBakeAssets();
   }, [state.phase]);
+
+  // 上級注文 1.0 PR-3（記憶注文・設計書 §5.1.3 A・§9.2）: ボードの記憶注文だけ。調理開始（PREPARE の最初）に見本を自動で開き、「覚えたら始める」を
+  // 押したら、そのラウンドの焼きの確定まで見本・ミニ見本の内容・トレイの `×N` を隠す。時間制限なし（見本を開いている間は調理の時計も止まる）。
+  // 「覚えた」印はこのラウンドの `activeAdvanced`（注文を選ぶたびに新しい）で持つ。中断して同じ注文を選び直すと、もう一度覚える画面から始まる。
+  const memoryRound = isMemoryRound(state.activeAdvanced) && !state.freeCook && state.dinner === null;
+  const [memorizedActive, setMemorizedActive] = useState<ActiveAdvancedOrder | null>(null);
+  const memorizing = memoryRound && state.phase === "PREPARE" && memorizedActive !== state.activeAdvanced;
+  const [memoryToastOpen, setMemoryToastOpen] = useState(false);
+  // 結果画面の「見本と比べる」（A-18）: 答え合わせとして見本ポップオーバーを開く（結果画面の高さは増えない。閉じるは通常の見本と同じ）。
+  const [compareOpen, setCompareOpen] = useState(false);
+  if (compareOpen && state.phase !== "RESULT" && state.phase !== "DISCOVERED") setCompareOpen(false);
+  useEffect(() => {
+    if (memorizing && !isReferencePopoverOpen) onReferencePopoverChange(true);
+  }, [memorizing, isReferencePopoverOpen, onReferencePopoverChange]);
+  useEffect(() => {
+    if (!memoryToastOpen) return undefined;
+    const t = window.setTimeout(() => setMemoryToastOpen(false), 2600);
+    return () => window.clearTimeout(t);
+  }, [memoryToastOpen]);
+  const memorizeConfig = memorizing
+    ? {
+        noteJa: MEMORY_PREVIEW_NOTE_JA,
+        startLabelJa: MEMORY_PREVIEW_START_JA,
+        onStart: () => {
+          setMemorizedActive(state.activeAdvanced);
+          onReferencePopoverChange(false);
+        },
+      }
+    : undefined;
 
   // Issue #967 + #900: voluntary target switcher modal opened via the Target Card's 「変更」 button.
   const [targetPickerOpen, setTargetPickerOpen] = useState(false);
@@ -982,7 +1020,14 @@ export function GameScreen({
       {state.phase === "PREPARE" && !state.freeCook && state.dinner === null && (
         <div className="order-card">
           <div className="order-card__text">
-            <span className="order-card__recipe-name">{state.recipe.nameJa}</span>
+            <span className="order-card__recipe-name">
+              {state.recipe.nameJa}
+              {memoryRound && (
+                <span className="order-card__memory-mark" data-testid="order-card-memory-mark">
+                  {MEMORY_NAME_MARK_JA}
+                </span>
+              )}
+            </span>
             <span className="order-card__hint" data-testid="order-card-hint">
               {orderCardHintText(state, state.hint, squareDoughRound)}
             </span>
@@ -992,45 +1037,90 @@ export function GameScreen({
               </span>
             )}
           </div>
-          <button
-            type="button"
-            className="mini-reference"
-            onClick={() => onReferencePopoverChange(true)}
-            aria-haspopup="dialog"
-            aria-label={`${state.recipe.nameJa}の見本を拡大表示`}
-          >
-            {/* Issue #159 P0 (bullet 5): the mini thumbnail and the popover it opens below both
-                read from `activeReference` -- the exact same resolved value, not two independent
-                recomputations -- so they can never show a different piece count/composition for
-                the same recipe (see ReferenceThumbnail.tsx's own header comment). */}
-            <span className="mini-reference__thumb" aria-hidden="true">
-              <ReferenceThumbnail
-                recipeId={referencePizza?.recipeId ?? playerReference.recipeId}
-                sauceIngredientId={
-                  referencePizza ? (referencePizza.sauce?.ingredientId ?? null) : playerReference.sauceIngredientId
-                }
-                pieceGroups={referencePizza ? referencePizza.pieceGroups : playerReference.pieceGroups}
-                oval={effectivePanShape(state.recipe, state.pizza) !== "square" && doughOutlineOf(state.pizza, state.recipe) === "oval"}
-              />
-            </span>
-            <span className="mini-reference__label">見本</span>
-          </button>
-          {referencePizza ? (
-            <ReferencePreview
-              reference={referencePizza}
-              recipeNameJa={state.recipe.nameJa}
-              pan={effectivePanShape(state.recipe, state.pizza)}
-              isOpen={isReferencePopoverOpen}
-              onOpenChange={onReferencePopoverChange}
-              renderTrigger={false}
-            />
+          {memoryRound ? (
+            <>
+              {/* 記憶注文: ミニ見本は「？」の札に置き換える（個数が読めない）。タップすると 1 行トースト（見本は開かない）。 */}
+              <button
+                type="button"
+                className="mini-reference mini-reference--memory"
+                data-testid="mini-reference-memory"
+                onClick={() => setMemoryToastOpen(true)}
+                aria-label="記憶注文：見本は調理中は見られません"
+              >
+                <span className="mini-reference__thumb mini-reference__thumb--memory" aria-hidden="true">
+                  {MEMORY_MINI_REFERENCE_LABEL_JA}
+                </span>
+                <span className="mini-reference__label">見本</span>
+              </button>
+              {memorizing &&
+                (referencePizza ? (
+                  <ReferencePreview
+                    reference={referencePizza}
+                    recipeNameJa={state.recipe.nameJa}
+                    pan={effectivePanShape(state.recipe, state.pizza)}
+                    isOpen={isReferencePopoverOpen}
+                    onOpenChange={onReferencePopoverChange}
+                    renderTrigger={false}
+                    memorize={memorizeConfig}
+                  />
+                ) : (
+                  <PlayerReferencePreview
+                    reference={playerReference}
+                    isOpen={isReferencePopoverOpen}
+                    onOpenChange={onReferencePopoverChange}
+                    renderTrigger={false}
+                    memorize={memorizeConfig}
+                  />
+                ))}
+              {memoryToastOpen && (
+                <p className="memory-toast" data-testid="memory-toast" role="status">
+                  {MEMORY_MINI_REFERENCE_TOAST_JA}
+                </p>
+              )}
+            </>
           ) : (
-            <PlayerReferencePreview
-              reference={playerReference}
-              isOpen={isReferencePopoverOpen}
-              onOpenChange={onReferencePopoverChange}
-              renderTrigger={false}
-            />
+            <>
+              <button
+                type="button"
+                className="mini-reference"
+                onClick={() => onReferencePopoverChange(true)}
+                aria-haspopup="dialog"
+                aria-label={`${state.recipe.nameJa}の見本を拡大表示`}
+              >
+                {/* Issue #159 P0 (bullet 5): the mini thumbnail and the popover it opens below both
+                    read from `activeReference` -- the exact same resolved value, not two independent
+                    recomputations -- so they can never show a different piece count/composition for
+                    the same recipe (see ReferenceThumbnail.tsx's own header comment). */}
+                <span className="mini-reference__thumb" aria-hidden="true">
+                  <ReferenceThumbnail
+                    recipeId={referencePizza?.recipeId ?? playerReference.recipeId}
+                    sauceIngredientId={
+                      referencePizza ? (referencePizza.sauce?.ingredientId ?? null) : playerReference.sauceIngredientId
+                    }
+                    pieceGroups={referencePizza ? referencePizza.pieceGroups : playerReference.pieceGroups}
+                    oval={effectivePanShape(state.recipe, state.pizza) !== "square" && doughOutlineOf(state.pizza, state.recipe) === "oval"}
+                  />
+                </span>
+                <span className="mini-reference__label">見本</span>
+              </button>
+              {referencePizza ? (
+                <ReferencePreview
+                  reference={referencePizza}
+                  recipeNameJa={state.recipe.nameJa}
+                  pan={effectivePanShape(state.recipe, state.pizza)}
+                  isOpen={isReferencePopoverOpen}
+                  onOpenChange={onReferencePopoverChange}
+                  renderTrigger={false}
+                />
+              ) : (
+                <PlayerReferencePreview
+                  reference={playerReference}
+                  isOpen={isReferencePopoverOpen}
+                  onOpenChange={onReferencePopoverChange}
+                  renderTrigger={false}
+                />
+              )}
+            </>
           )}
         </div>
       )}
@@ -1374,6 +1464,7 @@ export function GameScreen({
                 handIds={trayHand?.ids ?? null}
                 familyRef={trayFamilyRef}
                 familyPlacement={familyAbove ? "above" : "inline"}
+                hideStockCount={memoryRound}
               />
             )}
           </div>
@@ -1557,6 +1648,8 @@ export function GameScreen({
           pitzCredit={state.lastPitzCredit}
           efficiencyCredit={state.lastEfficiencyCredit}
           orderCredit={state.lastOrderCredit}
+          advancedCredit={state.lastAdvancedCredit}
+          onCompareAdvancedReference={state.lastAdvancedCredit?.kind === "MEMORY" ? () => setCompareOpen(true) : null}
           regularResult={regularResultView}
           stepTimingRows={stepTimingRows(state.cookingProfile.steps, state.cookingTiming?.perStepElapsedMs)}
           materialUnlockNotice={state.lastMaterialUnlockNotice}
@@ -1630,6 +1723,22 @@ export function GameScreen({
           cookingTimeMs={state.cookingTiming?.completedMs ?? null}
         />
       )}
+
+      {/* 上級注文 1.0 PR-3（A-18）: 記憶注文の答え合わせ。結果画面の「見本と比べる」で、通常と同じ見本ポップオーバーを開く（閉じられる）。 */}
+      {compareOpen &&
+        state.lastAdvancedCredit?.kind === "MEMORY" &&
+        (referencePizza ? (
+          <ReferencePreview
+            reference={referencePizza}
+            recipeNameJa={state.recipe.nameJa}
+            pan={effectivePanShape(state.recipe, state.pizza)}
+            isOpen
+            onOpenChange={(open) => setCompareOpen(open)}
+            renderTrigger={false}
+          />
+        ) : (
+          <PlayerReferencePreview reference={playerReference} isOpen onOpenChange={(open) => setCompareOpen(open)} renderTrigger={false} />
+        ))}
 
       {isFreeResultScreen && resultNotebookOpen && researchResult && (
         <TrialNotebookSheet
