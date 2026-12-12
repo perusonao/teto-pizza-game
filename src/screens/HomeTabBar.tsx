@@ -1,3 +1,4 @@
+import { t } from "../i18n";
 import { UiIcon } from "../components/UiIcon";
 import type { HomeTab } from "../state/appNavigation";
 
@@ -22,7 +23,7 @@ export function HomeTabBar({
   onOpenSettings,
 }: HomeTabBarProps) {
   return (
-    <nav className="home-tab-bar" aria-label="ホームのタブ" data-testid="home-tab-bar" data-active-tab={activeTab}>
+    <nav className="home-tab-bar" aria-label={t("home.tabBar.aria")} data-testid="home-tab-bar" data-active-tab={activeTab}>
       <button
         type="button"
         className={`home-tab-bar__tab${activeTab === "HOME" ? " home-tab-bar__tab--current" : ""}`}
@@ -32,13 +33,13 @@ export function HomeTabBar({
         <span className="home-tab-bar__icon" aria-hidden="true">
           <UiIcon name="home" size="button" />
         </span>
-        <span className="home-tab-bar__label">ホーム</span>
+        <span className="home-tab-bar__label">{t("home.tabBar.home")}</span>
       </button>
       {onOpenChangelog && (
         <button
           type="button"
           className={`home-tab-bar__tab${activeTab === "CHANGELOG" ? " home-tab-bar__tab--current" : ""}`}
-          aria-label="通知（更新情報）"
+          aria-label={t("home.tabBar.changelogAria")}
           aria-current={activeTab === "CHANGELOG" ? "page" : undefined}
           onClick={onOpenChangelog}
         >
@@ -46,14 +47,14 @@ export function HomeTabBar({
             <UiIcon name="bell" size="button" />
           </span>
           <span className="home-tab-bar__label" aria-hidden="true">
-            通知
+            {t("home.tabBar.changelog")}
           </span>
         </button>
       )}
       <button
         type="button"
         className={`home-tab-bar__tab${activeTab === "SHOP" ? " home-tab-bar__tab--current" : ""}`}
-        aria-label="市場"
+        aria-label={t("home.tabBar.market")}
         aria-current={activeTab === "SHOP" ? "page" : undefined}
         onClick={onOpenShop}
       >
@@ -61,13 +62,13 @@ export function HomeTabBar({
           <UiIcon name="bag" size="button" />
         </span>
         <span className="home-tab-bar__label" aria-hidden="true">
-          市場
+          {t("home.tabBar.market")}
         </span>
       </button>
       <button
         type="button"
         className={`home-tab-bar__tab${activeTab === "SETTINGS" ? " home-tab-bar__tab--current" : ""}`}
-        aria-label="設定"
+        aria-label={t("home.tabBar.settings")}
         aria-current={activeTab === "SETTINGS" ? "page" : undefined}
         onClick={onOpenSettings}
       >
@@ -75,7 +76,7 @@ export function HomeTabBar({
           <UiIcon name="gear" size="button" />
         </span>
         <span className="home-tab-bar__label" aria-hidden="true">
-          設定
+          {t("home.tabBar.settings")}
         </span>
       </button>
     </nav>

@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { t } from "../i18n";
 import { ModalCloseButton } from "../components/ModalSheet";
 import { PizzaThumbnail } from "../components/PizzaThumbnail";
 import { getRecipe, type RecipeId } from "../data/recipes";
@@ -21,7 +22,7 @@ interface RegularsBookScreenProps {
 
 function HeartsRow({ hearts }: { hearts: number }) {
   return (
-    <span className="regulars-book__hearts" data-testid="regulars-book-hearts" data-hearts={hearts} aria-label={`なじみ度 ${hearts} / ${MILESTONES.length}`}>
+    <span className="regulars-book__hearts" data-testid="regulars-book-hearts" data-hearts={hearts} aria-label={t("regularsBook.heartsAria", { n: hearts, max: MILESTONES.length })}>
       <span aria-hidden="true">{"♥".repeat(hearts)}</span>
       <span aria-hidden="true" className="regulars-book__hearts-empty">
         {"♡".repeat(MILESTONES.length - hearts)}
@@ -32,7 +33,7 @@ function HeartsRow({ hearts }: { hearts: number }) {
 
 function ProgressBar({ entry }: { entry: RegularsBookEntry }) {
   return (
-    <div className="regulars-book__bar" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={entry.progressPercent} aria-label="次の節目までの進捗">
+    <div className="regulars-book__bar" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={entry.progressPercent} aria-label={t("regularsBook.progressAria")}>
       <div className="regulars-book__bar-fill" style={{ width: `${entry.progressPercent}%` }} />
     </div>
   );
@@ -41,9 +42,9 @@ function ProgressBar({ entry }: { entry: RegularsBookEntry }) {
 function RegularCell({ entry, onOpen }: { entry: RegularsBookEntry; onOpen: () => void }) {
   if (!entry.met) {
     return (
-      <div className="regulars-book__cell regulars-book__cell--locked" data-testid="regulars-book-cell" data-customer-key={entry.key} data-met="false" aria-label={`まだ会えていない常連、${entry.lockedHintJa}`}>
+      <div className="regulars-book__cell regulars-book__cell--locked" data-testid="regulars-book-cell" data-customer-key={entry.key} data-met="false" aria-label={t("regularsBook.lockedAria", { hint: entry.lockedHintJa ?? "" })}>
         <img className="regulars-book__avatar regulars-book__avatar--silhouette" src={ORDER_CUSTOMER_PORTRAITS[entry.key]} alt="" aria-hidden="true" />
-        <p className="regulars-book__name">？？？</p>
+        <p className="regulars-book__name">{t("regularsBook.lockedName")}</p>
         <p className="regulars-book__hint" data-testid="regulars-book-locked-hint">
           {entry.lockedHintJa}
         </p>
@@ -62,7 +63,7 @@ function RegularCell({ entry, onOpen }: { entry: RegularsBookEntry; onOpen: () =
       </div>
       <ProgressBar entry={entry} />
       <p className="regulars-book__next" data-testid="regulars-book-next">
-        {entry.next ? `${entry.next.nameJa}まで あと ${entry.next.remaining}` : "最高の節目"}
+        {entry.next ? t("regularsBook.next", { name: entry.next.nameJa, remaining: entry.next.remaining }) : t("regularsBook.nextMax")}
       </p>
     </button>
   );
@@ -75,7 +76,7 @@ function DetailSheet({ entry, onClose }: { entry: RegularsBookEntry; onClose: ()
         className="regulars-book__sheet"
         role="dialog"
         aria-modal="true"
-        aria-label={`${entry.nameJa}の詳細`}
+        aria-label={t("regularsBook.detailAria", { name: entry.nameJa })}
         data-testid="regulars-book-detail"
         data-customer-key={entry.key}
         onClick={(e) => e.stopPropagation()}
@@ -90,21 +91,26 @@ function DetailSheet({ entry, onClose }: { entry: RegularsBookEntry; onClose: ()
           </div>
         </div>
         <p className="regulars-book__taste" data-testid="regulars-book-taste">
-          好み：{entry.tasteJa}
+          {t("regularsBook.taste", { taste: entry.tasteJa })}
         </p>
         <div className="regulars-book__sat">
           <p className="regulars-book__sat-line">
-            満足度 <strong data-testid="regulars-book-satisfaction">{entry.satisfaction}</strong>
-            <span className="regulars-book__sat-sub">　提供 {entry.served} 回・依頼成功 {entry.requestsCompleted} 回</span>
+            {t("regularsBook.satisfaction")} <strong data-testid="regulars-book-satisfaction">{entry.satisfaction}</strong>
+            <span className="regulars-book__sat-sub">{t("regularsBook.served", { served: entry.served, done: entry.requestsCompleted })}</span>
           </p>
           <ProgressBar entry={entry} />
           <p className="regulars-book__sat-next" data-testid="regulars-book-detail-next">
             {entry.next
-              ? `次の節目「${entry.next.nameJa}」まであと ${entry.next.remaining}（評判 +${entry.next.reputation}${entry.next.pitz > 0 ? `・${entry.next.pitz} Pitz` : ""}）`
-              : "すべての節目に届いています"}
+              ? t("regularsBook.detailNext", {
+                  name: entry.next.nameJa,
+                  remaining: entry.next.remaining,
+                  reputation: entry.next.reputation,
+                  pitz: entry.next.pitz > 0 ? t("regularsBook.detailNextPitz", { pitz: entry.next.pitz }) : "",
+                })
+              : t("regularsBook.detailMax")}
           </p>
         </div>
-        <ul className="regulars-book__recipes" aria-label="担当レシピ">
+        <ul className="regulars-book__recipes" aria-label={t("regularsBook.recipesAria")}>
           {entry.recipes.map((r) => {
             const recipe = r.inMenu ? getRecipe(r.recipeId as RecipeId) : undefined;
             return (
@@ -113,10 +119,10 @@ function DetailSheet({ entry, onClose }: { entry: RegularsBookEntry; onClose: ()
                 className={`regulars-book__recipe${recipe ? "" : " regulars-book__recipe--unknown"}`}
                 data-testid="regulars-book-recipe"
                 data-in-menu={recipe ? "true" : "false"}
-                title={recipe ? recipe.nameJa : "まだメニューにない"}
+                title={recipe ? recipe.nameJa : t("regularsBook.recipeUnknownTitle")}
               >
                 {recipe ? <PizzaThumbnail recipe={recipe} /> : <span aria-hidden="true">？</span>}
-                <span className="sr-only">{recipe ? recipe.nameJa : "まだメニューにないレシピ"}</span>
+                <span className="sr-only">{recipe ? recipe.nameJa : t("regularsBook.recipeUnknownSr")}</span>
               </li>
             );
           })}
@@ -133,9 +139,9 @@ export function RegularsBookScreen({ view, pitzBalance, onBack }: RegularsBookSc
     <div className="regulars-book" data-testid="regulars-book">
       <header className="app-header">
         <button type="button" className="app-header__home-button" data-testid="regulars-book-back" onClick={onBack}>
-          ← 戻る
+          {t("regularsBook.back")}
         </button>
-        <h1 className="app-header__title">{"\u{1F4D6}"} 常連帳</h1>
+        <h1 className="app-header__title">{t("regularsBook.title")}</h1>
         <span className="order-board__balance">
           {"\u{1FA99}"} {pitzBalance}
         </span>

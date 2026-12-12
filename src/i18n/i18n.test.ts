@@ -28,10 +28,23 @@ describe("i18n dictionary (#1176)", () => {
   });
 
   // Ratchet: files whose text has moved to the dictionary must not grow Japanese literals again. Add a file here when its stage lands.
-  it.each(["src/state/saveNoticeCopy.ts", "src/state/saveDiagnosticsCopy.ts"])("%s holds no Japanese string literal", (file) => {
+  it.each([
+    "src/state/saveNoticeCopy.ts",
+    "src/state/saveDiagnosticsCopy.ts",
+    "src/screens/HomeScreen.tsx",
+    "src/screens/HomeTabBar.tsx",
+    "src/screens/OrderBoardScreen.tsx",
+    "src/screens/DeclineConfirmDialog.tsx",
+    "src/screens/PizzaSelectScreen.tsx",
+    "src/screens/LunchRushScreen.tsx",
+    "src/screens/RegularsBookScreen.tsx",
+  ])("%s holds no Japanese string literal", (file) => {
+    // Comments are not screen text: drop `//`, `/* */` (also JSX `{/* */}`, including multi-line ones) before looking for Japanese.
     const code = readFileSync(file, "utf-8")
+      .replace(/\{\/\*[\s\S]*?\*\/\}/g, "")
+      .replace(/\/\*[\s\S]*?\*\//g, "")
       .split("\n")
-      .filter((line) => !/^\s*(\/\/|\/\*|\*)/.test(line));
+      .filter((line) => !/^\s*\/\//.test(line));
     const offenders = code.filter((line) => /[\u3040-\u30ff\u4e00-\u9fff]/.test(line));
     expect(offenders).toEqual([]);
   });

@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { t } from "../i18n";
 import { DialogueBox } from "../components/DialogueBox";
 import {
   extractCurrentUserWeeklyBest,
@@ -27,7 +28,7 @@ export interface LunchRushScreenProps {
  *  there; a dev-only shortened `?missionDuration=` override (see App.tsx) can be any number
  *  of seconds though, so this falls back to seconds instead of a misleading rounded "N分". */
 function formatDuration(durationSeconds: number): string {
-  return durationSeconds % 60 === 0 ? `${durationSeconds / 60}分` : `${durationSeconds}秒`;
+  return durationSeconds % 60 === 0 ? t("lunchRush.minutes", { n: durationSeconds / 60 }) : t("lunchRush.seconds", { n: durationSeconds });
 }
 
 /**
@@ -60,31 +61,31 @@ export function LunchRushScreen({
   const rewardLine = buildWeeklyRewardLine(result);
   const duration = formatDuration(durationSeconds);
 
-  const missionBestText = missionBest > 0 ? formatRankingScore(missionBest) : "未記録";
+  const missionBestText = missionBest > 0 ? formatRankingScore(missionBest) : t("lunchRush.none");
   const weeklyBestText =
     leaderboardState.phase === "loading"
-      ? "読み込み中..."
+      ? t("lunchRush.loading")
       : result?.status === "success"
         ? weeklyBest
           ? formatRankingScore(weeklyBest.score)
-          : "未記録"
+          : t("lunchRush.none")
         : "—";
 
   const blockedMessage =
     blockReason === "locked"
-      ? `\u{1F512} まずメニューを1品開発しよう`
-      : `\u{1F6D2} 作れるレシピがありません（市場で材料を補充してから挑戦しよう）`;
+      ? t("lunchRush.blockedLocked")
+      : t("lunchRush.blockedNoRecipe");
 
   return (
     <div className="lunch-rush-screen" data-testid="lunch-rush-screen">
       <header className="app-header lunch-rush-screen__header">
         <button type="button" className="app-header__home-button" onClick={onBack}>
-          <UiIcon name="home" size="status" /> ホーム
+          <UiIcon name="home" size="status" /> {t("lunchRush.home")}
         </button>
-        <h1 className="app-header__title"><UiIcon name="stopwatch" size="status" /> ランチラッシュ</h1>
+        <h1 className="app-header__title"><UiIcon name="stopwatch" size="status" /> {t("lunchRush.title")}</h1>
       </header>
 
-      <section className="lunch-rush-screen__hero" aria-label="ランチラッシュ概要">
+      <section className="lunch-rush-screen__hero" aria-label={t("lunchRush.overviewAria")}>
         <div
           className="lunch-rush-screen__dialogue"
           data-testid="lunch-rush-dialogue"
@@ -95,13 +96,13 @@ export function LunchRushScreen({
         </div>
 
         <p className="lunch-rush-screen__rule">
-          <span className="lunch-rush-screen__rule-clause">制限時間{duration}以内に、</span>
-          <span className="lunch-rush-screen__rule-clause">できるだけ多くのピザを提供しよう！</span>
+          <span className="lunch-rush-screen__rule-clause">{t("lunchRush.ruleTime", { duration })}</span>
+          <span className="lunch-rush-screen__rule-clause">{t("lunchRush.ruleGoal")}</span>
         </p>
 
         <div className="lunch-rush-screen__best-grid" data-testid="lunch-rush-my-best">
           <div className="lunch-rush-screen__best-card" data-testid="lunch-rush-mission-best">
-            <span className="lunch-rush-screen__best-label">ミッション BEST</span>
+            <span className="lunch-rush-screen__best-label">{t("lunchRush.missionBest")}</span>
             <strong
               className={
                 missionBest > 0
@@ -113,7 +114,7 @@ export function LunchRushScreen({
             </strong>
           </div>
           <div className="lunch-rush-screen__best-card" data-testid="lunch-rush-weekly-best">
-            <span className="lunch-rush-screen__best-label">今週のベスト</span>
+            <span className="lunch-rush-screen__best-label">{t("lunchRush.weeklyBest")}</span>
             <strong
               className={
                 weeklyBest
@@ -123,7 +124,7 @@ export function LunchRushScreen({
             >
               {weeklyBestText}
               {weeklyBest && (
-                <span className="lunch-rush-screen__best-rank">{weeklyBest.rank}位</span>
+                <span className="lunch-rush-screen__best-rank">{t("lunchRush.rank", { rank: weeklyBest.rank })}</span>
               )}
             </strong>
           </div>
@@ -146,7 +147,7 @@ export function LunchRushScreen({
           disabled={!canStart}
           aria-disabled={!canStart}
         >
-          スタート
+          {t("lunchRush.start")}
         </button>
 
         {!canStart && (
@@ -156,12 +157,12 @@ export function LunchRushScreen({
         )}
       </section>
 
-      <section className="lunch-rush-screen__ranking" aria-label="週間ランキング">
+      <section className="lunch-rush-screen__ranking" aria-label={t("lunchRush.rankingAria")}>
         <div className="lunch-rush-screen__ranking-header">
-          <h2 className="lunch-rush-screen__ranking-title"><UiIcon name="trophy" size="status" /> 週間ランキング</h2>
+          <h2 className="lunch-rush-screen__ranking-title"><UiIcon name="trophy" size="status" /> {t("lunchRush.rankingTitle")}</h2>
           {result?.status === "success" && (
             <span className="ranking-overlay__week lunch-rush-screen__week">
-              今週 {formatWeekRangeLabel(result.weekRange)}
+              {t("lunchRush.week", { label: formatWeekRangeLabel(result.weekRange) })}
             </span>
           )}
         </div>

@@ -1,4 +1,5 @@
 import { useState, type CSSProperties } from "react";
+import { t } from "../i18n";
 import type { ShopProgressState } from "../logic/progression/shopProgress";
 import type { Recipe, RecipeId } from "../data/recipes";
 import { dexRecipes } from "../state/recipeChapters";
@@ -50,8 +51,10 @@ interface PizzaSelectScreenProps {
 }
 
 function cardAriaLabel(card: DiscoveredRecipeCard): string {
-  const status = card.unrated ? "まだ注文で評価されていません" : `最高評価${card.bestStars}つ星、BEST ${Math.round(card.bestScore)}`;
-  return `${card.recipe.nameJa}、${status}${card.cookable ? "" : "、材料が足りません"}`;
+  const label = card.unrated
+    ? t("pizzaSelect.card.ariaUnrated", { name: card.recipe.nameJa })
+    : t("pizzaSelect.card.ariaRated", { name: card.recipe.nameJa, stars: card.bestStars, score: Math.round(card.bestScore) });
+  return `${label}${card.cookable ? "" : t("pizzaSelect.card.ariaShortSuffix")}`;
 }
 
 /** Shared between the compact grid card and the focused detail panel. */
@@ -60,7 +63,7 @@ function CardStatusContent({ card }: { card: DiscoveredRecipeCard }) {
     <>
       <div className="pizza-select-card__mastery">
         {card.unrated ? (
-          <span className="pizza-select-card__unrated">★ —（注文で評価）</span>
+          <span className="pizza-select-card__unrated">{t("pizzaSelect.card.unrated")}</span>
         ) : (
           <>
             <span className="pizza-select-card__stars">{starLabel(card.bestStars)}</span>
@@ -68,7 +71,7 @@ function CardStatusContent({ card }: { card: DiscoveredRecipeCard }) {
           </>
         )}
       </div>
-      {!card.cookable && <p className="pizza-select-card__unlock-hint"><UiIcon name="shop" size="text" /> 材料が足りません</p>}
+      {!card.cookable && <p className="pizza-select-card__unlock-hint"><UiIcon name="shop" size="text" /> {t("pizzaSelect.card.short")}</p>}
     </>
   );
 }
@@ -108,10 +111,10 @@ function PromptCard({
   const toShop = prompt.kind === "SHOP";
   const message =
     prompt.kind === "FIRST_DISCOVERY"
-      ? "まずはメニュー開発で1枚目のピザを見つけよう！"
+      ? t("pizzaSelect.prompt.firstDiscovery")
       : prompt.kind === "DISCOVERABLE"
-        ? "まだ開発していないメニューが、今の材料で作れるかも！"
-        : "お店に新しい材料が入荷しているよ！";
+        ? t("pizzaSelect.prompt.discoverable")
+        : t("pizzaSelect.prompt.shop");
   return (
     <div className={`pizza-select-prompt${toShop ? " pizza-select-prompt--shop" : ""}`}>
       <p className="pizza-select-prompt__message">
@@ -122,7 +125,7 @@ function PromptCard({
         className="cta-button cta-button--primary pizza-select-prompt__cta"
         onClick={toShop ? onOpenShop : onGoFreeCook}
       >
-        {toShop ? <><UiIcon name="cart" size="status" /> お店を見る</> : <><UiIcon name="palette" size="status" /> {"メニュー開発へ"}</>}
+        {toShop ? <><UiIcon name="cart" size="status" /> {t("pizzaSelect.prompt.toShop")}</> : <><UiIcon name="palette" size="status" /> {t("pizzaSelect.prompt.toFreeCook")}</>}
       </button>
     </div>
   );
@@ -145,9 +148,9 @@ function RecipeDetail({
         type="button"
         className="pizza-select-back-button"
         onClick={onBackToGrid}
-        aria-label="レシピ一覧に戻る"
+        aria-label={t("pizzaSelect.detail.backAria")}
       >
-        {"←"} 一覧へ戻る
+        {"←"} {t("pizzaSelect.detail.back")}
       </button>
 
       <div
@@ -160,7 +163,7 @@ function RecipeDetail({
         <CardStatusContent card={card} />
         {!card.cookable && onOpenShop && (
           <button type="button" className="cta-button cta-button--secondary pizza-select-detail__shop" onClick={onOpenShop}>
-            <UiIcon name="cart" size="status" /> お店で補充する
+            <UiIcon name="cart" size="status" /> {t("pizzaSelect.detail.restock")}
           </button>
         )}
       </div>
@@ -174,7 +177,7 @@ function RecipeDetail({
           if (card.cookable) onSelectRecipe();
         }}
       >
-        <UiIcon name="pizza" size="text" /> このピザを作る！
+        <UiIcon name="pizza" size="text" /> {t("pizzaSelect.detail.cook")}
       </button>
     </div>
   );
@@ -206,14 +209,14 @@ export function PizzaSelectScreen({
     <div className="pizza-select-screen">
       <header className="app-header">
         <button type="button" className="app-header__home-button" onClick={onBack}>
-          <UiIcon name="home" size="status" /> ホーム
+          <UiIcon name="home" size="status" /> {t("pizzaSelect.home")}
         </button>
-        <h1 className="app-header__title">{"練習するピザを選ぼう！"}</h1>
+        <h1 className="app-header__title">{t("pizzaSelect.title")}</h1>
       </header>
 
       {/* B案 Phase 2b (shop model only, design §6 Q7): a pizza picked here is practice -- no Pitz, no reputation. */}
       <p className="pizza-select-practice-note" data-testid="pizza-select-practice-note">
-        <UiIcon name="chef" size="text" /> ここで作るピザは練習です（Pitz・評判は入りません）
+        <UiIcon name="chef" size="text" /> {t("pizzaSelect.practiceNote")}
       </p>
 
       <div className="pizza-select-body" style={selected ? { display: "none" } : undefined}>
