@@ -29,7 +29,10 @@ export const CLAM_ROTATION_RANGE_DEGREES = 180;
  * about 1.4 times as long as it is tall.
  */
 export const CLAM_VALVE_D =
-  "M -4 -11.5 C 2 -12.2 11 -8.4 14.6 -1.2 C 16.2 4.2 11.2 10.4 3 11.2 C -6 11.8 -13.6 8 -15.2 1 C -15.8 -5 -10.2 -11 -4 -11.5 Z";
+  "M -5 -12.4 C -2 -12.6 8 -9.6 13.6 -3 C 16.6 1.2 13.4 9 4.6 10.8 C -4.6 12.4 -13.2 9.4 -15 2.4 C -16.2 -3.4 -11.6 -9 -7.4 -11 C -6.6 -11.4 -5.8 -12.4 -5 -12.4 Z";
+
+/** The dark hinge ligament running back from the beak along the top edge. */
+export const CLAM_HINGE_D = "M -5.4 -11.2 Q -0.6 -11.2 4.4 -8.8";
 
 /** Extent of one valve around its own origin, before placement scale. */
 export const CLAM_VALVE_REACH = 18;
@@ -47,22 +50,25 @@ export interface ClamMeatGeometry {
   readonly fringeD: string;
   /** The tan-orange foot folded across the body. */
   readonly footD: string;
-  /** Dark siphon tips at the back end. */
+  /** A second, inner fringe line: the mantle edge is a double frill. */
+  readonly innerFringeD: string;
+  /** Twin siphon tubes at the back end. */
   readonly siphonD: string;
   /** Wet highlight on the meat. */
   readonly glossD: string;
 }
 
 export const CLAM_MEAT: ClamMeatGeometry = {
-  mantleD: "M -9 1.4 C -9.6 -4.6 -3.6 -7.6 2.6 -7 C 8.6 -6.4 11.6 -2.2 10.6 2.6 C 9.6 7 3.8 8.4 -1.6 8 C -6.2 7.6 -8.6 5.2 -9 1.4 Z",
-  fringeD: "M -8.6 3.4 Q -7.4 6.4 -4.6 7.2 Q -1.4 8.6 1.6 7.8 Q 5 8 7.4 6 Q 10 4.4 10.2 1.6",
-  footD: "M -5.4 0.6 C -4.6 -3.4 0.4 -4.8 4 -3.4 C 6.6 -2.4 6.8 0.4 4.6 1.8 C 1.6 3.6 -3 3.6 -5.4 0.6 Z",
-  siphonD: "M 9.4 -1.6 Q 11.4 -1.2 11.6 0.6 Q 10.4 0.4 9.6 0.8 Z",
-  glossD: "M -3.4 -4.4 Q 0.4 -5.8 4.2 -4.6",
+  mantleD: "M -10.4 0.8 C -11 -4.8 -5.2 -8.4 0.4 -8.2 C 5.4 -8 10.6 -5.6 11.4 -0.6 C 12 4.2 8.6 7.8 2.6 8.4 C -3.4 9 -9.8 6.6 -10.4 0.8 Z",
+  fringeD: "M -10 2.6 Q -8.6 6.6 -4.6 7.8 Q -0.6 9 3.2 8 Q 7.8 7.2 10 4.2 Q 11.6 1.8 11.2 -1.4",
+  innerFringeD: "M -8.4 2.8 Q -6.8 5.6 -3.6 6.4 Q 0 7.2 3.4 6.4 Q 6.8 5.6 8.6 3.2",
+  footD: "M -6.8 -1.6 C -5 -5.4 1.4 -6.2 5.2 -3.6 C 6.8 -2.4 6 -0.6 4 -0.8 C 0.8 -1.4 -2.6 -0.4 -4.6 1.4 C -6.2 2.6 -7.6 0.4 -6.8 -1.6 Z",
+  siphonD: "M 9.6 -2.8 Q 12.2 -3 12.4 -1.4 Q 11 -1.2 9.8 -1 Z M 9.8 0 Q 12.2 0.2 12.2 1.8 Q 10.8 1.6 9.6 1.4 Z",
+  glossD: "M -6.6 -3.6 Q -2.6 -7 3.4 -6.6",
 };
 
 /** Speckled outer-shell pattern along the rim: dashes of the darker pattern colour. */
-export const CLAM_RIM_DASH = "1.3 1.7";
+export const CLAM_RIM_DASH = "0.8 1.4 1.6 1";
 
 export interface ClamPlacement {
   readonly id: string;
@@ -110,13 +116,13 @@ export const CLAM_PALETTE: Record<ClamBakeState, ClamPalette> = {
   raw: {
     shellOuter: "#b49a76",
     shellPattern: "#5f4a33",
-    shellOutline: "#3f2f1e",
+    shellOutline: "#5a4430",
     nacreStain: "#9d86ad",
     nacre: "#f2efe9",
-    mantle: "#d5c5b4",
-    mantleOpacity: 0.88,
-    fringe: "#8a7562",
-    foot: "#cf9b74",
+    mantle: "#dcc9ae",
+    mantleOpacity: 0.92,
+    fringe: "#6f5644",
+    foot: "#d29464",
     siphon: "#6a5446",
     gloss: "#ffffff",
     glossOpacity: 0.75,
@@ -129,12 +135,12 @@ export const CLAM_PALETTE: Record<ClamBakeState, ClamPalette> = {
   warmed: {
     shellOuter: "#ae9370",
     shellPattern: "#5a452f",
-    shellOutline: "#3f2f1e",
+    shellOutline: "#5a4430",
     nacreStain: "#9a7fa6",
     nacre: "#f4eee4",
     mantle: "#e6d4bc",
     mantleOpacity: 0.95,
-    fringe: "#8c6f55",
+    fringe: "#6f5340",
     foot: "#dc9a64",
     siphon: "#6a4c3a",
     gloss: "#ffffff",
@@ -148,12 +154,12 @@ export const CLAM_PALETTE: Record<ClamBakeState, ClamPalette> = {
   cooked: {
     shellOuter: "#a88a63",
     shellPattern: "#55402a",
-    shellOutline: "#3a2a1a",
+    shellOutline: "#533e2a",
     nacreStain: "#94789c",
     nacre: "#f6ecdc",
     mantle: "#f2e0c2",
     mantleOpacity: 1,
-    fringe: "#8f6a48",
+    fringe: "#704e33",
     foot: "#e2914f",
     siphon: "#664530",
     gloss: "#ffffff",

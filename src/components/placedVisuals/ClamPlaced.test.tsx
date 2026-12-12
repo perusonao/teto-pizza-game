@@ -30,7 +30,7 @@ describe("ClamPlaced (#824 Cycle 30)", () => {
     // The catalogue pieceVisual name stays on the placed art so stage lookups by pieceVisual still match.
     expect(svg.getAttribute("data-ingredient-visual")).toBe("clam-valve");
     expect(svg.querySelectorAll("[data-clam]")).toHaveLength(2);
-    for (const part of ["shell", "nacre-stain", "nacre", "mantle", "fringe", "foot"]) {
+    for (const part of ["shell", "hinge", "nacre-stain", "nacre", "mantle", "fringe", "foot"]) {
       expect(svg.querySelectorAll(`[data-clam-part="${part}"]`)).toHaveLength(2);
     }
     expect(container.innerHTML).not.toMatch(/\sid=|url\(#|<defs|Gradient/);

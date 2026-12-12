@@ -118,7 +118,7 @@ test.describe("Topping Visuals 2.0 (#824 Cycle 30 vongole): clam and parsley pla
     const placedParsley = page.locator(`.pizza-topping--parsley ${parsley}`);
     await expect(placedParsley).toHaveCount(2);
     await expect(placedParsley.first()).toHaveAttribute("data-parsley-state", "raw");
-    await expect(page.locator(".pizza-topping--parsley")).not.toContainText("☘");
+    await expect(page.locator(".pizza-topping--parsley", { hasText: "☘" })).toHaveCount(0);
     const parsleyTransforms = await placedParsley.evaluateAll((svgs) => svgs.map((svg) => getComputedStyle(svg).transform));
     expect(new Set(parsleyTransforms).size).toBe(2);
 
