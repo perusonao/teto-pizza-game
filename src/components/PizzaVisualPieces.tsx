@@ -21,7 +21,7 @@ import { SPINACH_GLYPH_DIAMETER_RATIO, spinachPlacementRotation } from "./placed
 import { ARTICHOKE_GLYPH_DIAMETER_RATIO, artichokePlacementRotation } from "./placedVisuals/artichokeQuartersData";
 import { HAM_GLYPH_DIAMETER_RATIO } from "./placedVisuals/hamSlicesData";
 import { MUSHROOM_GLYPH_DIAMETER_RATIO } from "./placedVisuals/mushroomSlicesData";
-import { OREGANO_GLYPH_DIAMETER_RATIO } from "./placedVisuals/oreganoScatterData";
+import { OREGANO_GLYPH_DIAMETER_RATIO, OREGANO_ROTATION_RANGE_DEGREES } from "./placedVisuals/oreganoScatterData";
 import { PEPPERONI_GLYPH_DIAMETER_RATIO } from "./placedVisuals/pepperoniSlicesData";
 import { ROSEMARY_GLYPH_DIAMETER_RATIO, rosemaryPlacementRotation } from "./placedVisuals/rosemaryScatterData";
 import { BAKED_BEANS_GLYPH_DIAMETER_RATIO, BAKED_BEANS_ROTATION_RANGE_DEGREES } from "./placedVisuals/bakedBeansData";
@@ -126,7 +126,9 @@ export function renderPizzaVisualPieces({
                                         ? CLAM_ROTATION_RANGE_DEGREES
                                         : ingredient.id === "parsley"
                                           ? PARSLEY_ROTATION_RANGE_DEGREES
-                                          : undefined,
+                                          : ingredient.id === "oregano"
+                                            ? OREGANO_ROTATION_RANGE_DEGREES
+                                            : undefined,
                     );
       return (
         <span

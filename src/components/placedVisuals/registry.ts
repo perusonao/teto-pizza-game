@@ -56,6 +56,7 @@ import { SPRINKLE_BOX_PX } from "./sprinkleLayout";
  * Full English Pizza (Cycle 26) adds baked-beans: one glossy spoonful of twelve pale-orange beans in tomato sauce (30% dough ratio, 180° rotation dispersion, 4-stage bakeHeat reduction & toasted skins) instead of the dark kidney-bean 🫘 emoji.
  * Pesto Gamberi (Cycle 28) adds shrimp: two peeled tail-on shrimp curled into a loose C (coral back, pearly belly, segment seams, red fan tail; 30% dough ratio, 180° rotation dispersion, 4-stage bakeHeat from translucent grey-pink to opaque coral) instead of the small `shrimp-curl` selection icon at the default glyph size; keeps `data-ingredient-visual="shrimp-curl"` for stage lookups.
  * Vongole (Cycle 30) adds clam (two opened asari in the half shell: patterned brown rim, glossy white inside stained violet at the edge, ivory mantle with a frilled edge and a tan-orange foot; 28% dough ratio, 180° rotation dispersion, 4-stage bakeHeat from translucent grey-beige to opaque ivory/orange, shrinking in the shell) instead of the closed `clam-valve` selection icon at the default glyph size, keeping `data-ingredient-visual="clam-valve"`; and parsley (a loose pinch of chopped flat-leaf parsley: toothed torn leaf pieces with pale midribs, chopped bits, specks and short stems; 34% like the other herb scatters, 180° rotation dispersion, 4-stage bakeHeat that deepens the green, adds sheen and crisps a few edges while staying green) instead of the ☘️ emoji.
+ * Chilean Napolitana (Cycle 31) refreshes oregano: a pinch of crumbled dried oregano at near-real flake size (crumbs and curled leaf pieces 4-6 mm, flecks, specks and stalk bits on a 30 cm pizza; denser in the middle, feathered at the edge; 34% box unchanged) with 180° rotation dispersion (`--oregano-rotation`) and 4-stage bakeHeat (raw -> warmed with an oil glint -> toasted with browned crumb edges -> charred), replacing Cycle 8's fixed 28-flake drawing that had no bake or per-piece rotation; keeps `data-ingredient-visual="oregano-scatter"`.
  */
 const PLACED_VISUALS: ReadonlyMap<string, ComponentType> = new Map<string, ComponentType>([
   ["parmigiano", ParmigianoSprinkle],
@@ -113,6 +114,7 @@ export function renderPlacedVisual(ingredientId: string, bakeHeat?: number, reci
   if (ingredientId === "shrimp") return createElement<{ bakeHeat?: number }>(ShrimpPlaced, { bakeHeat });
   if (ingredientId === "clam") return createElement<{ bakeHeat?: number }>(ClamPlaced, { bakeHeat });
   if (ingredientId === "parsley") return createElement<{ bakeHeat?: number }>(ParsleyScatter, { bakeHeat });
+  if (ingredientId === "oregano") return createElement<{ bakeHeat?: number }>(OreganoScatter, { bakeHeat });
   const Visual = PLACED_VISUALS.get(ingredientId);
   return Visual ? createElement(Visual) : null;
 }
