@@ -17,6 +17,7 @@ import {
 import { isBackdropTap, useModalEscape } from "./modalDismiss";
 import { ModalCloseButton } from "./ModalSheet";
 import { SaveTransferSection, type ImportSaveOutcome } from "./SaveTransferSection";
+import { UiIcon } from "./UiIcon";
 
 /**
  * Settings screen / overlay (Issue #89 Reset 1A; Player Profile 1.0 Phase 1A, Issue #129;
@@ -517,7 +518,7 @@ export function SettingsOverlay({
     return (
       <div className="tab-screen settings-screen settings-overlay__panel" data-testid="settings-screen">
         <header className="tab-screen__header dex-overlay__header">
-          <h1 className="tab-screen__title">{"⚙️"} 設定</h1>
+          <h1 className="tab-screen__title"><UiIcon name="gear" size="status" /> 設定</h1>
         </header>
         <div className="tab-screen__body dex-overlay__body">{bodyContent}</div>
         {tabBar}
@@ -536,7 +537,7 @@ export function SettingsOverlay({
     >
       <div className="dex-overlay__panel settings-overlay__panel" role="dialog" aria-modal="true" aria-label="設定">
         <div className="dex-overlay__header">
-          <h2>{"⚙️"} 設定</h2>
+          <h2><UiIcon name="gear" size="status" /> 設定</h2>
           <ModalCloseButton className="dex-overlay__close dex-overlay__close--tap44" onClick={onClose} />
         </div>
 

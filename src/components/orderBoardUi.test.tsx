@@ -108,7 +108,7 @@ describe("OrderBoardScreen", () => {
       const img = c.querySelector<HTMLImageElement>(".board-order-card__avatar");
       expect(img).not.toBeNull();
       expect(img).toHaveAttribute("aria-hidden", "true");
-      expect(within(c).getByTestId("order-card-reward")).toHaveTextContent(/^🪙 報酬 約 100 Pitz$/);
+      expect(within(c).getByTestId("order-card-reward")).toHaveTextContent(/^報酬 約 100 Pitz$/);
     }
   });
 
@@ -288,7 +288,7 @@ describe("ResultPanel: 条件の達成／未達と条件ボーナスの行", () 
     result(credit({}));
     expect(screen.getByTestId("result-pitz")).toHaveTextContent("+146 Pitz"); // 100 + 6 + 10 + 30
     // Owner 2026-11-30: the main screen says the condition was met (a small chip).
-    expect(screen.getByTestId("result-condition-chip")).toHaveTextContent("🎯 条件達成");
+    expect(screen.getByTestId("result-condition-chip")).toHaveTextContent("条件達成");
     expect(screen.getByTestId("result-condition-chip")).toHaveAttribute("data-condition-met", "true");
     const dialog = openBreakdown();
     expect(within(dialog).getByTestId("pitz-row-stage")).toHaveTextContent("一人前のメニュー ×1.10+10 Pitz");
@@ -302,7 +302,7 @@ describe("ResultPanel: 条件の達成／未達と条件ボーナスの行", () 
   it("未達: 基本報酬は入ったことを示し、条件ボーナスは +0", () => {
     result(credit({ conditionMet: false, conditionBonusPitz: 0, conditionReputation: 0 }));
     // Owner 2026-11-30: a missed condition is a muted chip on the main screen.
-    expect(screen.getByTestId("result-condition-chip")).toHaveTextContent("🎯 条件 未達");
+    expect(screen.getByTestId("result-condition-chip")).toHaveTextContent("条件 未達");
     expect(screen.getByTestId("result-condition-chip")).toHaveAttribute("data-condition-met", "false");
     expect(screen.getByTestId("result-condition-chip")).toHaveClass("result-chip--condition-missed");
     const row = within(openBreakdown()).getByTestId("pitz-row-condition");

@@ -4,6 +4,7 @@
  * the callers pass `null` there.
  */
 import type { ResearchPointGain } from "../state/gameReducer";
+import { IconText } from "./IconText";
 
 export const RESEARCH_POINTS_COPY = {
   /** The name, with its icon (HOME pill, RESULT, the hint sheet). */
@@ -18,7 +19,7 @@ export function ResearchPointsResultLine({ gain }: { gain: ResearchPointGain }) 
   return (
     <div className="result-research-points" data-testid="result-research-points" aria-live="polite">
       <p className="result-research-points__gain">
-        {RESEARCH_POINTS_COPY.icon} {RESEARCH_POINTS_COPY.label} <strong>+{gain.earned}</strong>
+        <IconText text={RESEARCH_POINTS_COPY.icon} /> {RESEARCH_POINTS_COPY.label} <strong>+{gain.earned}</strong>
         <span className="result-research-points__total">（所持 {gain.balanceAfter}）</span>
       </p>
       <p className="result-research-points__note">{RESEARCH_POINTS_COPY.usable}</p>
@@ -31,7 +32,7 @@ export function ResearchPointsHintBalance({ balance }: { balance: number }) {
   return (
     <div className="hint-sheet__research-points" data-testid="hint-research-points">
       <p className="hint-sheet__research-points-balance">
-        {RESEARCH_POINTS_COPY.icon} {RESEARCH_POINTS_COPY.label} <strong>{balance}</strong>
+        <IconText text={RESEARCH_POINTS_COPY.icon} /> {RESEARCH_POINTS_COPY.label} <strong>{balance}</strong>
       </p>
       <p className="hint-sheet__research-points-note">{RESEARCH_POINTS_COPY.usable}</p>
     </div>

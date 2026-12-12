@@ -288,7 +288,7 @@ test.describe("Issue #956: ALREADY_DISCOVERED (既知) & FAILED (失敗) result 
     const panel = page.locator(".result-panel--known");
     await expect(panel).toBeVisible();
     await expect(page.locator(".result-panel--discovery")).toHaveCount(0);
-    await expect(panel.locator(".free-cook-known")).toHaveText("📖 マルゲリータができた！（メニューにあります）");
+    await expect(panel.locator(".free-cook-known")).toHaveText("マルゲリータができた！（メニューにあります）");
     await expect(panel.locator(".discovered-banner--best")).toHaveCount(0);
     await expect(page.getByTestId("result-pitz")).toContainText("Pitz");
     await expect(page.getByTestId("result-research-points")).toContainText("研究 +1");
@@ -330,7 +330,7 @@ test.describe("Issue #956: ALREADY_DISCOVERED (既知) & FAILED (失敗) result 
 
     const panel = page.locator(".result-panel--known");
     await expect(panel).toBeVisible();
-    await expect(panel.locator(".free-cook-known")).toHaveText("📖 マルゲリータができた！（メニューにあります）");
+    await expect(panel.locator(".free-cook-known")).toHaveText("マルゲリータができた！（メニューにあります）");
     await expect(panel.locator(".discovered-banner--best")).toHaveCount(0);
     await expect(page.getByTestId("score-breakdown-panel-notes")).toBeVisible();
   });

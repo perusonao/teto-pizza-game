@@ -71,7 +71,7 @@ function renderS1(overrides: Partial<Parameters<typeof ResultPanel>[0]> = {}) {
       reputationGain={{ gained: 3, before: 5, after: 8, chapterBefore: 1, chapterAfter: 1, nextFloor: 40 }}
       researchPointGain={{ earned: 1, stage: 1, balanceAfter: 4 }}
       dexRegistration={{ slot: 3, chapterTitleJa: "一人前のメニュー", discovered: 4, total: 12 }}
-      postDiscovery={{ kind: "RESEARCH_NEXT", labelJa: "🔎 次のピザを研究する", directResearchId: "funghi" }}
+      postDiscovery={{ kind: "RESEARCH_NEXT", labelJa: "次のピザを研究する", directResearchId: "funghi" }}
       {...callbacks}
       {...overrides}
     />,
@@ -100,7 +100,7 @@ describe("Issue #956 PR-2: S1 NEW MENU hierarchy & content", () => {
 
     // P0 Hero blessing
     expect(panel.querySelector(".discovered-banner--new-pizza")).toHaveTextContent(
-      "NEW MENU! ✨ ビスマルクを新メニューとして開発しました！",
+      "NEW MENU! ビスマルクを新メニューとして開発しました！",
     );
     // No Teto heading, no bake badge, no cooking-time chip (O-7), no next-rank line, no inline <details>
     expect(screen.queryByText("いいできばえだね！")).toBeNull();
@@ -152,7 +152,7 @@ describe("Issue #956 PR-2: S1 NEW MENU hierarchy & content", () => {
     expect(screen.getByTestId("score-breakdown-value-ingredients")).toBeInTheDocument();
   });
 
-  it("opens ScoreBreakdownModal from 「📊 くわしく」 without duplicating 総合, and moves reward/timing/research details inside", async () => {
+  it("opens ScoreBreakdownModal from 「くわしく」 without duplicating 総合, and moves reward/timing/research details inside", async () => {
     renderS1();
     const detailsBtn = screen.getByTestId("score-breakdown-panel-details-btn");
     fireEvent.click(detailsBtn);
@@ -207,7 +207,7 @@ describe("Issue #956 PR-2: Event slot (§3.5)", () => {
   it("material arrival without promotion opens Shop on tap unless primary CTA is already SHOP_NEW_MATERIAL", () => {
     const first = renderS1({
       materialUnlockNotice: buildMaterialUnlockNotice(["bacon"]),
-      postDiscovery: { kind: "RESEARCH_NEXT", labelJa: "🔎 次のピザを研究する", directResearchId: "funghi" },
+      postDiscovery: { kind: "RESEARCH_NEXT", labelJa: "次のピザを研究する", directResearchId: "funghi" },
     });
     const slot1 = screen.getByTestId("result-event-slot");
     expect(slot1.tagName).toBe("BUTTON");
@@ -218,7 +218,7 @@ describe("Issue #956 PR-2: Event slot (§3.5)", () => {
 
     const second = renderS1({
       materialUnlockNotice: buildMaterialUnlockNotice(["bacon"]),
-      postDiscovery: { kind: "SHOP_NEW_MATERIAL", labelJa: "🛒 新しい食材を見る", directResearchId: null },
+      postDiscovery: { kind: "SHOP_NEW_MATERIAL", labelJa: "新しい食材を見る", directResearchId: null },
     });
     const slot2 = screen.getByTestId("result-event-slot");
     expect(slot2.tagName).toBe("DIV");
@@ -231,9 +231,9 @@ describe("Issue #956 PR-2: Event slot (§3.5)", () => {
 describe("Issue #956 PR-2: Bottom CTAs (§7.2, O-4)", () => {
   it("never renders 「もう一度試す」 on S1 across all postDiscovery states", () => {
     const cases: Parameters<typeof ResultPanel>[0]["postDiscovery"][] = [
-      { kind: "RESEARCH_NEXT", labelJa: "🔎 次のピザを研究する", directResearchId: "funghi" },
-      { kind: "SHOP_NEW_MATERIAL", labelJa: "🛒 新しい食材を見る", directResearchId: null },
-      { kind: "DEX", labelJa: "📖 ピザ図鑑を見る", directResearchId: null },
+      { kind: "RESEARCH_NEXT", labelJa: "次のピザを研究する", directResearchId: "funghi" },
+      { kind: "SHOP_NEW_MATERIAL", labelJa: "新しい食材を見る", directResearchId: null },
+      { kind: "DEX", labelJa: "ピザ図鑑を見る", directResearchId: null },
       null,
     ];
     for (const postDiscovery of cases) {
@@ -243,10 +243,10 @@ describe("Issue #956 PR-2: Bottom CTAs (§7.2, O-4)", () => {
       fireEvent.click(backBtn);
       expect(onBackToPizzaSelect).toHaveBeenCalledTimes(1);
       if (postDiscovery?.kind === "RESEARCH_NEXT") {
-        fireEvent.click(screen.getByRole("button", { name: "🔎 次のピザを研究する" }));
+        fireEvent.click(screen.getByRole("button", { name: "次のピザを研究する" }));
         expect(onResearchNext).toHaveBeenCalledWith("funghi");
       } else if (postDiscovery?.kind === "SHOP_NEW_MATERIAL") {
-        fireEvent.click(screen.getByRole("button", { name: "🛒 新しい食材を見る" }));
+        fireEvent.click(screen.getByRole("button", { name: "新しい食材を見る" }));
         expect(onOpenShop).toHaveBeenCalledTimes(1);
       }
       unmount();

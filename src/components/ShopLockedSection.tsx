@@ -1,5 +1,6 @@
 import { AnonymousLockFrame } from "./AnonymousLockFrame";
 import { ANONYMOUS_LOCK_HINTS } from "./anonymousLockHints";
+import { UiIcon } from "./UiIcon";
 
 /**
  * #422 PR-B (OD-DISPLAY-1): the Shop's LOCKED section -- one anonymous slot per material that is not
@@ -14,7 +15,7 @@ export function ShopLockedSection({ count }: { count: number }) {
   if (!Number.isInteger(count) || count <= 0) return null;
   return (
     <section className="shop-locked" data-shop-locked-section="true" aria-label="未入荷の材料">
-      <h3 className="shop-locked__title">{"\u{1F512}"} 未入荷の材料</h3>
+      <h3 className="shop-locked__title"><UiIcon name="lock" size="status" /> 未入荷の材料</h3>
       <div className="shop-locked__grid" role="list">
         {Array.from({ length: count }, (_, index) => (
           <div key={index} role="listitem" className="shop-locked__cell">

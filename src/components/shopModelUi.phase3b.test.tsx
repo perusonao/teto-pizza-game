@@ -213,7 +213,7 @@ describe("the Dex: a stage not open yet says what opens it (PR #915 play check, 
   const labels = () =>
     screen.getAllByRole("tab").map((tab) => {
       fireEvent.click(tab);
-      return document.querySelector(".dex-overlay__chapter [data-testid='dex-stage-unlock']")?.textContent ?? null;
+      return document.querySelector(".dex-overlay__chapter [data-testid='dex-stage-unlock']")?.textContent?.trim() ?? null;
     });
 
   it("the labels come from the title ladder and the stage floors (駆け出し 15 is no stage)", () => {
@@ -229,7 +229,7 @@ describe("the Dex: a stage not open yet says what opens it (PR #915 play check, 
 
   it("reputation 45: stages 3-5 carry their condition in the heading; the open stages 1-2 carry none", () => {
     render(<DexOverlay dex={dexOf("margherita")} shop={shopAt(45)} newlyDiscoveredId={null} newBestRecipeId={null} onClose={vi.fn()} />);
-    expect(labels()).toEqual([null, null, "🔒 職人で解放", "🔒 達人で解放", "🔒 匠で解放"]);
+    expect(labels()).toEqual([null, null, "職人で解放", "達人で解放", "匠で解放"]);
     fireEvent.click(screen.getAllByRole("tab")[2]);
     const heading = document.querySelector(".dex-overlay__chapter .dex-overlay__chapter-title")!;
     expect(heading).toHaveTextContent("職人で解放");
@@ -240,7 +240,7 @@ describe("the Dex: a stage not open yet says what opens it (PR #915 play check, 
 
   it("a new shop (reputation 0): every stage but the first; at 340 none", () => {
     render(<DexOverlay dex={dexOf("margherita")} shop={shopAt(0)} newlyDiscoveredId={null} newBestRecipeId={null} onClose={vi.fn()} />);
-    expect(labels()).toEqual([null, "🔒 一人前で解放", "🔒 職人で解放", "🔒 達人で解放", "🔒 匠で解放"]);
+    expect(labels()).toEqual([null, "一人前で解放", "職人で解放", "達人で解放", "匠で解放"]);
     cleanup();
     render(<DexOverlay dex={dexOf("margherita")} shop={shopAt(340)} newlyDiscoveredId={null} newBestRecipeId={null} onClose={vi.fn()} />);
     expect(labels()).toEqual([null, null, null, null, null]);
@@ -248,7 +248,7 @@ describe("the Dex: a stage not open yet says what opens it (PR #915 play check, 
 
   it("the boundary: 39 still shows stage 2's condition, 40 does not", () => {
     render(<DexOverlay dex={dexOf("margherita")} shop={shopAt(39)} newlyDiscoveredId={null} newBestRecipeId={null} onClose={vi.fn()} />);
-    expect(labels()[1]).toBe("🔒 一人前で解放");
+    expect(labels()[1]).toBe("一人前で解放");
     cleanup();
     render(<DexOverlay dex={dexOf("margherita")} shop={shopAt(40)} newlyDiscoveredId={null} newBestRecipeId={null} onClose={vi.fn()} />);
     expect(labels()[1]).toBeNull();

@@ -7,6 +7,7 @@ import type { InventoryState } from "../state/inventory";
 import { buildPizzaSelectView, type DiscoveredRecipeCard, type PizzaSelectPrompt } from "../state/pizzaSelect";
 import { starLabel } from "../logic/scoring";
 import { PizzaThumbnail } from "../components/PizzaThumbnail";
+import { UiIcon } from "../components/UiIcon";
 
 /**
  * Pizza Select (Issue #39 PS1/PS2; sectioned browse grid + focused detail by Recipe Select 2.0A --
@@ -67,7 +68,7 @@ function CardStatusContent({ card }: { card: DiscoveredRecipeCard }) {
           </>
         )}
       </div>
-      {!card.cookable && <p className="pizza-select-card__unlock-hint">{"\u{1F3EA}"} 材料が足りません</p>}
+      {!card.cookable && <p className="pizza-select-card__unlock-hint"><UiIcon name="shop" size="text" /> 材料が足りません</p>}
     </>
   );
 }
@@ -114,14 +115,14 @@ function PromptCard({
   return (
     <div className={`pizza-select-prompt${toShop ? " pizza-select-prompt--shop" : ""}`}>
       <p className="pizza-select-prompt__message">
-        {toShop ? "\u{1F3EA}" : "\u{1F3A8}"} {message}
+        <UiIcon name={toShop ? "shop" : "palette"} size="status" /> {message}
       </p>
       <button
         type="button"
         className="cta-button cta-button--primary pizza-select-prompt__cta"
         onClick={toShop ? onOpenShop : onGoFreeCook}
       >
-        {toShop ? <>{"\u{1F6D2}"} お店を見る</> : <>{"\u{1F3A8}"} {"メニュー開発へ"}</>}
+        {toShop ? <><UiIcon name="cart" size="status" /> お店を見る</> : <><UiIcon name="palette" size="status" /> {"メニュー開発へ"}</>}
       </button>
     </div>
   );
@@ -159,7 +160,7 @@ function RecipeDetail({
         <CardStatusContent card={card} />
         {!card.cookable && onOpenShop && (
           <button type="button" className="cta-button cta-button--secondary pizza-select-detail__shop" onClick={onOpenShop}>
-            {"\u{1F6D2}"} お店で補充する
+            <UiIcon name="cart" size="status" /> お店で補充する
           </button>
         )}
       </div>
@@ -173,7 +174,7 @@ function RecipeDetail({
           if (card.cookable) onSelectRecipe();
         }}
       >
-        {"\u{1F355}"} このピザを作る！
+        <UiIcon name="pizza" size="text" /> このピザを作る！
       </button>
     </div>
   );
@@ -205,14 +206,14 @@ export function PizzaSelectScreen({
     <div className="pizza-select-screen">
       <header className="app-header">
         <button type="button" className="app-header__home-button" onClick={onBack}>
-          {"\u{1F3E0}"} ホーム
+          <UiIcon name="home" size="status" /> ホーム
         </button>
         <h1 className="app-header__title">{"練習するピザを選ぼう！"}</h1>
       </header>
 
       {/* B案 Phase 2b (shop model only, design §6 Q7): a pizza picked here is practice -- no Pitz, no reputation. */}
       <p className="pizza-select-practice-note" data-testid="pizza-select-practice-note">
-        {"\u{1F9D1}\u{200D}\u{1F373}"} ここで作るピザは練習です（Pitz・評判は入りません）
+        <UiIcon name="chef" size="text" /> ここで作るピザは練習です（Pitz・評判は入りません）
       </p>
 
       <div className="pizza-select-body" style={selected ? { display: "none" } : undefined}>

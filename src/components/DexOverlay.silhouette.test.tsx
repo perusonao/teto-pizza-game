@@ -111,8 +111,13 @@ describe("Dex generic pizza silhouette (#422 PR-A)", () => {
       ];
       for (const slot of await acrossStages(lockedSlots)) {
         for (const el of [slot, ...Array.from(slot.querySelectorAll("*"))]) {
+          // Owner decision on PR #1141 (2026-12-11): a locked slot may show the generic UiIcon (aria-hidden `.ui-icon` span whose
+          // only extra attribute is its fixed icon name). The SVG geometry inside it is static, the same on every slot.
+          if (el.parentElement?.closest(".ui-icon")) continue;
+          const isUiIcon = el.matches(".ui-icon[aria-hidden='true']");
           for (const name of el.getAttributeNames()) {
-            expect(allowedNames.has(name), `${name} on a locked slot (Dex ${n})`).toBe(true);
+            const allowed = allowedNames.has(name) || (isUiIcon && name === "data-ui-icon");
+            expect(allowed, `${name} on a locked slot (Dex ${n})`).toBe(true);
             if (name === "class") continue;
             const value = el.getAttribute(name) ?? "";
             expect(secrets.filter((s) => value.includes(s)), `${name}="${value}"`).toEqual([]);
@@ -130,7 +135,7 @@ describe("Dex generic pizza silhouette (#422 PR-A)", () => {
     for (const slot of lockedSlots().filter((s) => !s.hasAttribute("data-dex-aggregated"))) {
       expect(slot.querySelector(".dex-card__no")?.textContent).toMatch(/^No\.\d\d$/);
       expect(slot.querySelector(".dex-card__lock-label")?.textContent).toMatch(/？？？$/);
-      expect(Object.values(ANONYMOUS_LOCK_HINTS)).toContain(slot.querySelector(".dex-card__lock-hint")?.textContent);
+      expect(Object.values(ANONYMOUS_LOCK_HINTS).map((h) => h.replace(/^\p{Extended_Pictographic}\uFE0F?\s*/u, ""))).toContain(slot.querySelector(".dex-card__lock-hint")?.textContent?.trim());
     }
   });
 

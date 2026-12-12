@@ -26,9 +26,42 @@ export type UiIconName =
   | "home"
   | "bell"
   | "bag"
-  | "gear";
+  | "gear"
+  | "lock"
+  | "book"
+  | "notebook"
+  | "search"
+  | "flame"
+  | "basket"
+  | "trophy"
+  | "bulb"
+  | "flask"
+  | "sparkle"
+  | "pan"
+  | "box"
+  | "warning"
+  | "target"
+  | "scissors"
+  | "shop"
+  | "chart"
+  | "check"
+  | "ruler"
+  | "retry"
+  | "smoke"
+  | "megaphone"
+  | "ban"
+  | "clock"
+  | "chef"
+  | "drop"
+  | "arrowLeft"
+  | "arrowRight"
+  | "soon"
+  | "medal1"
+  | "medal2"
+  | "medal3";
 
-export type UiIconSize = "button" | "status";
+/** "text" (16px) is for icons inside compact chips / running labels where 20px would push the row taller. */
+export type UiIconSize = "button" | "status" | "text";
 
 const INK = "#6b4426";
 const LINE = { stroke: INK, strokeWidth: 1.5, strokeLinejoin: "round", strokeLinecap: "round" } as const;
@@ -176,6 +209,226 @@ const GLYPHS: Record<UiIconName, ReactNode> = {
       </g>
       <circle cx="12" cy="12" r="7" fill="#e0bd84" {...LINE} />
       <circle cx="12" cy="12" r="2.7" fill="#fff1d0" {...LINE} />
+    </>
+  ),
+  lock: (
+    <>
+      <path d="M8.2 10.4 V7.8 A3.8 3.8 0 0 1 15.8 7.8 V10.4" fill="none" {...LINE} strokeWidth={1.8} />
+      <rect x="5.2" y="10.4" width="13.6" height="10.4" rx="2.2" fill="#e8b86a" {...LINE} />
+      <circle cx="12" cy="14.6" r="1.4" fill={INK} />
+      <path d="M12 15.4 V18" stroke={INK} strokeWidth={1.5} strokeLinecap="round" />
+      <path d="M7.4 12.6 H10" stroke={WASH} strokeWidth={1.2} strokeLinecap="round" opacity={0.75} />
+    </>
+  ),
+  book: (
+    <>
+      <path d="M3.4 5.4 Q8 3.8 12 6 Q16 3.8 20.6 5.4 V19 Q16 17.6 12 19.8 Q8 17.6 3.4 19 Z" fill="#fff1d0" {...LINE} />
+      <path d="M12 6 V19.8" stroke={INK} strokeWidth={1.3} strokeLinecap="round" />
+      <path d="M6 8.4 Q8.2 8 10 8.8 M6 11.6 Q8.2 11.2 10 12 M14 8.8 Q15.8 8 18 8.4 M14 12 Q15.8 11.2 18 11.6" stroke="#c98a50" strokeWidth={1.2} strokeLinecap="round" fill="none" />
+    </>
+  ),
+  notebook: (
+    <>
+      <rect x="5.4" y="3" width="13.6" height="18" rx="2" fill="#e8a04a" {...LINE} />
+      <rect x="9" y="3" width="10" height="18" rx="2" fill="#fff1d0" {...LINE} />
+      <path d="M11.6 8 H16.4 M11.6 11.4 H16.4 M11.6 14.8 H14.6" stroke="#c98a50" strokeWidth={1.3} strokeLinecap="round" fill="none" />
+      <path d="M5.4 7 H8 M5.4 12 H8 M5.4 17 H8" stroke={INK} strokeWidth={1.4} strokeLinecap="round" />
+    </>
+  ),
+  search: (
+    <>
+      <circle cx="10.2" cy="10.2" r="6.2" fill="#e6f3f8" {...LINE} />
+      <path d="M14.8 14.8 L20.6 20.6" stroke={INK} strokeWidth={2.4} strokeLinecap="round" />
+      <path d="M7 8.8 Q7.8 7 9.6 6.6" stroke={WASH} strokeWidth={1.3} strokeLinecap="round" fill="none" />
+    </>
+  ),
+  flame: (
+    <>
+      <path d="M12 2.8 C13.4 6 17.8 8.4 17.8 14 A5.8 5.8 0 0 1 6.2 14 C6.2 11.6 7.4 10.4 8.4 9 C8.8 10.2 9.4 10.8 10 11 C9.6 8 10.6 5 12 2.8 Z" fill="#ef7b3a" {...LINE} />
+      <path d="M12 12.6 C13.6 14.2 14.4 15 14.4 16.4 A2.4 2.4 0 0 1 9.6 16.4 C9.6 15 11 14.2 12 12.6 Z" fill="#f7c948" {...LINE} strokeWidth={1.1} />
+    </>
+  ),
+  basket: (
+    <>
+      <path d="M7.6 9.6 Q8.6 3.6 12 3.6 Q15.4 3.6 16.4 9.6" fill="none" {...LINE} strokeWidth={1.6} />
+      <path d="M3.4 9.6 H20.6 L18.6 20.4 H5.4 Z" fill="#e0b46a" {...LINE} />
+      <path d="M8 12 L8.8 18 M12 12 V18 M16 12 L15.2 18" stroke="#a8693a" strokeWidth={1.2} strokeLinecap="round" />
+    </>
+  ),
+  trophy: (
+    <>
+      <path d="M7 3.6 H17 V9.4 A5 5 0 0 1 7 9.4 Z" fill="#f7c948" {...LINE} />
+      <path d="M7 5.4 H4.2 Q4.2 10 8 10.8 M17 5.4 H19.8 Q19.8 10 16 10.8" fill="none" {...LINE} strokeWidth={1.4} />
+      <path d="M12 14.4 V17.4" stroke={INK} strokeWidth={1.8} strokeLinecap="round" />
+      <rect x="7.6" y="17.4" width="8.8" height="3.4" rx="1.2" fill="#c98a50" {...LINE} />
+      <path d="M9.4 5.8 V9" stroke={WASH} strokeWidth={1.3} strokeLinecap="round" opacity={0.75} />
+    </>
+  ),
+  bulb: (
+    <>
+      <path d="M12 2.8 A6.4 6.4 0 0 0 8.4 14.4 C9.2 15.2 9.4 15.8 9.4 16.6 H14.6 C14.6 15.8 14.8 15.2 15.6 14.4 A6.4 6.4 0 0 0 12 2.8 Z" fill="#f9dc7a" {...LINE} />
+      <rect x="9.4" y="16.6" width="5.2" height="3.6" rx="1" fill="#c98a50" {...LINE} strokeWidth={1.2} />
+      <path d="M8.6 8.4 Q9.2 6 11.4 5.2" stroke={WASH} strokeWidth={1.3} strokeLinecap="round" opacity={0.8} fill="none" />
+    </>
+  ),
+  flask: (
+    <>
+      <path d="M9.6 3.2 H14.4 M10.4 3.2 V9.4 L4.8 18.4 A2 2 0 0 0 6.5 21 H17.5 A2 2 0 0 0 19.2 18.4 L13.6 9.4 V3.2" fill="#e6f3f8" {...LINE} />
+      <path d="M7.6 15.2 H16.4 L18.4 18.6 A1.2 1.2 0 0 1 17.4 20.4 H6.6 A1.2 1.2 0 0 1 5.6 18.6 Z" fill="#8fbf6a" {...LINE} strokeWidth={1.1} />
+      <circle cx="11" cy="17.6" r="0.8" fill={WASH} />
+    </>
+  ),
+  sparkle: (
+    <>
+      <path d="M11 3.6 Q11.8 9.4 17.4 10.2 Q11.8 11 11 16.8 Q10.2 11 4.6 10.2 Q10.2 9.4 11 3.6 Z" fill="#f7c948" {...LINE} />
+      <path d="M18 14.6 Q18.4 17.4 21 17.8 Q18.4 18.2 18 21 Q17.6 18.2 15 17.8 Q17.6 17.4 18 14.6 Z" fill="#f9dc7a" {...LINE} strokeWidth={1.1} />
+    </>
+  ),
+  pan: (
+    <>
+      <path d="M3.4 9.6 H16.6 V15 A5 5 0 0 1 11.6 20 H8.4 A5 5 0 0 1 3.4 15 Z" fill="#8a7a6a" {...LINE} />
+      <path d="M16.6 11.2 H21 A1.2 1.2 0 0 1 21 13.6 H16.6" fill="#c98a50" {...LINE} />
+      <path d="M6 12 H14" stroke={WASH} strokeWidth={1.3} strokeLinecap="round" opacity={0.6} />
+      <path d="M7 3.6 Q8 5 7 6.4 M11 3.6 Q12 5 11 6.4" stroke="#c98a50" strokeWidth={1.3} strokeLinecap="round" fill="none" />
+    </>
+  ),
+  box: (
+    <>
+      <path d="M3.6 8 L12 4 L20.4 8 V17 L12 21 L3.6 17 Z" fill="#e0b46a" {...LINE} />
+      <path d="M3.6 8 L12 12 L20.4 8 M12 12 V21" fill="none" {...LINE} strokeWidth={1.3} />
+      <path d="M7.4 6 L15.8 10" stroke="#fff1d0" strokeWidth={1.8} strokeLinecap="round" opacity={0.7} />
+    </>
+  ),
+  warning: (
+    <>
+      <path d="M12 3.4 L21.4 19.8 H2.6 Z" fill="#f7c948" {...LINE} />
+      <path d="M12 9.4 V14.2" stroke={INK} strokeWidth={1.9} strokeLinecap="round" />
+      <circle cx="12" cy="17" r="1.1" fill={INK} />
+    </>
+  ),
+  target: (
+    <>
+      <circle cx="12" cy="12" r="9" fill="#fff1d0" {...LINE} />
+      <circle cx="12" cy="12" r="5.8" fill="#d95b43" {...LINE} strokeWidth={1.2} />
+      <circle cx="12" cy="12" r="2.6" fill="#fff1d0" {...LINE} strokeWidth={1.2} />
+      <path d="M12 12 L19.4 4.6" stroke={INK} strokeWidth={1.6} strokeLinecap="round" />
+    </>
+  ),
+  scissors: (
+    <>
+      <path d="M8.4 14.6 L19.6 4.4 M15.6 14.6 L4.4 4.4" stroke={INK} strokeWidth={2} strokeLinecap="round" fill="none" />
+      <circle cx="7.4" cy="17.6" r="3" fill="#f4a340" {...LINE} />
+      <circle cx="16.6" cy="17.6" r="3" fill="#f4a340" {...LINE} />
+    </>
+  ),
+  shop: (
+    <>
+      <path d="M4.6 10 V20.4 H19.4 V10" fill="#fbd779" {...LINE} />
+      <path d="M3 5 H21 L22 9.6 Q19.4 11.4 17 9.8 Q14.6 11.4 12 9.8 Q9.4 11.4 7 9.8 Q4.6 11.4 2 9.6 Z" fill="#d95b43" {...LINE} />
+      <rect x="9.8" y="13.6" width="4.4" height="6.8" rx="0.8" fill="#a8693a" {...LINE} strokeWidth={1.2} />
+    </>
+  ),
+  chart: (
+    <>
+      <rect x="3.6" y="3.4" width="16.8" height="17.2" rx="2" fill="#fff7e6" {...LINE} />
+      <rect x="6.6" y="12" width="2.8" height="5.6" fill="#8fcbe4" {...LINE} strokeWidth={1.1} />
+      <rect x="10.6" y="8" width="2.8" height="9.6" fill="#f4a340" {...LINE} strokeWidth={1.1} />
+      <rect x="14.6" y="10.4" width="2.8" height="7.2" fill="#8fbf6a" {...LINE} strokeWidth={1.1} />
+    </>
+  ),
+  check: (
+    <>
+      <circle cx="12" cy="12" r="9" fill="#a9d484" {...LINE} />
+      <path d="M7.6 12.4 L10.7 15.4 L16.6 8.8" stroke={INK} strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" fill="none" />
+    </>
+  ),
+  ruler: (
+    <>
+      <path d="M3.4 15.6 L15.6 3.4 L20.6 8.4 L8.4 20.6 Z" fill="#f9dc7a" {...LINE} />
+      <path d="M6.6 14 L8.6 16 M9.4 11.2 L11.4 13.2 M12.2 8.4 L14.2 10.4 M15 5.8 L17 7.8" stroke={INK} strokeWidth={1.3} strokeLinecap="round" />
+    </>
+  ),
+  retry: (
+    <>
+      <path d="M19.4 12 A7.4 7.4 0 1 1 16.4 6.2" fill="none" {...LINE} strokeWidth={2} />
+      <path d="M12.6 4.6 L17.4 5.6 L16 10.4 Z" fill="#d95b43" {...LINE} strokeWidth={1.2} />
+    </>
+  ),
+  smoke: (
+    <>
+      <path d="M5 17.4 A3.6 3.6 0 0 1 6.4 10.6 A4.6 4.6 0 0 1 14.8 8.8 A3.8 3.8 0 0 1 18.8 14.8 A2.6 2.6 0 0 1 17.6 17.4 Z" fill="#f1ece4" {...LINE} />
+      <path d="M8 20.6 Q9 19.4 8 18.6 M12 20.6 Q13 19.4 12 18.6 M16 20.6 Q17 19.4 16 18.6" stroke="#c9b9a6" strokeWidth={1.3} strokeLinecap="round" fill="none" />
+    </>
+  ),
+  megaphone: (
+    <>
+      <path d="M4.2 9.6 H8.4 L17.6 4.6 V18.6 L8.4 14.2 H4.2 Z" fill="#f4a340" {...LINE} />
+      <path d="M8 14.4 L9.2 19.4 H12 L11 15.6" fill="#c98a50" {...LINE} strokeWidth={1.2} />
+      <path d="M20 9 Q21.4 11.6 20 14.2" stroke={INK} strokeWidth={1.5} strokeLinecap="round" fill="none" />
+    </>
+  ),
+  ban: (
+    <>
+      <circle cx="12" cy="12" r="8.6" fill="#fff1d0" {...LINE} stroke="#d95b43" strokeWidth={2.2} />
+      <path d="M6.2 6.2 L17.8 17.8" stroke="#d95b43" strokeWidth={2.2} strokeLinecap="round" />
+    </>
+  ),
+  clock: (
+    <>
+      <circle cx="12" cy="12" r="9" fill="#fff1d0" {...LINE} />
+      <path d="M12 6.6 V12 L15.6 14" stroke={INK} strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" fill="none" />
+    </>
+  ),
+  chef: (
+    <>
+      <path d="M7 10.4 A3.4 3.4 0 0 1 8 4 A4 4 0 0 1 16 4 A3.4 3.4 0 0 1 17 10.4 V11.6 H7 Z" fill="#ffffff" {...LINE} />
+      <circle cx="12" cy="15.6" r="4.6" fill="#f6d1a4" {...LINE} />
+      <circle cx="10.2" cy="15.2" r="0.7" fill={INK} />
+      <circle cx="13.8" cy="15.2" r="0.7" fill={INK} />
+      <path d="M10.6 17.4 Q12 18.4 13.4 17.4" stroke={INK} strokeWidth={1.1} strokeLinecap="round" fill="none" />
+    </>
+  ),
+  drop: (
+    <>
+      <path d="M12 3 C15 7.6 18 10.4 18 14.4 A6 6 0 0 1 6 14.4 C6 10.4 9 7.6 12 3 Z" fill="#8fcbe4" {...LINE} />
+      <path d="M9 13.6 Q9.2 11.8 10.4 10.6" stroke={WASH} strokeWidth={1.3} strokeLinecap="round" opacity={0.85} fill="none" />
+    </>
+  ),
+  arrowLeft: (
+    <>
+      <path d="M20 12 H5.6 M11 5.8 L4.8 12 L11 18.2" stroke={INK} strokeWidth={2.4} strokeLinecap="round" strokeLinejoin="round" fill="none" />
+    </>
+  ),
+  arrowRight: (
+    <>
+      <path d="M4 12 H18.4 M13 5.8 L19.2 12 L13 18.2" stroke={INK} strokeWidth={2.4} strokeLinecap="round" strokeLinejoin="round" fill="none" />
+    </>
+  ),
+  soon: (
+    <>
+      <rect x="3.4" y="6.4" width="17.2" height="11.2" rx="2.4" fill="#fff1d0" {...LINE} />
+      <path d="M8 12 H15.6 M12.4 8.8 L15.8 12 L12.4 15.2" stroke={INK} strokeWidth={1.7} strokeLinecap="round" strokeLinejoin="round" fill="none" />
+    </>
+  ),
+  medal1: (
+    <>
+      <path d="M8 3 L11 10 M16 3 L13 10" stroke="#d95b43" strokeWidth={2.2} strokeLinecap="round" />
+      <circle cx="12" cy="15" r="6.2" fill="#f7c948" {...LINE} />
+      <path d="M10.6 13.2 L12.4 12.2 V17.8" stroke={INK} strokeWidth={1.7} strokeLinecap="round" strokeLinejoin="round" fill="none" />
+    </>
+  ),
+  medal2: (
+    <>
+      <path d="M8 3 L11 10 M16 3 L13 10" stroke="#5f8fb4" strokeWidth={2.2} strokeLinecap="round" />
+      <circle cx="12" cy="15" r="6.2" fill="#d6d6d6" {...LINE} />
+      <path d="M9.8 13 Q10.6 11.8 12 11.8 Q13.8 11.8 13.8 13.4 Q13.8 14.4 12 15.6 L9.8 17.8 H14.2" stroke={INK} strokeWidth={1.5} strokeLinecap="round" strokeLinejoin="round" fill="none" />
+    </>
+  ),
+  medal3: (
+    <>
+      <path d="M8 3 L11 10 M16 3 L13 10" stroke="#8fbf6a" strokeWidth={2.2} strokeLinecap="round" />
+      <circle cx="12" cy="15" r="6.2" fill="#d99a62" {...LINE} />
+      <path d="M9.8 12.2 H14 L11.8 14.6 Q14.4 14.6 14.4 16.4 Q14.4 18 12 18 Q10.4 18 9.8 17" stroke={INK} strokeWidth={1.5} strokeLinecap="round" strokeLinejoin="round" fill="none" />
     </>
   ),
 };

@@ -136,7 +136,7 @@ describe("Issue #956 PR-3: S2 (未発見・試作の結果)", () => {
     expect(positions.every((i) => i >= 0)).toBe(true);
     expect([...positions].sort((a, b) => a - b)).toEqual(positions);
 
-    expect(panel.querySelector(".result-s2-header")).toHaveTextContent("🧪 試作の結果");
+    expect(panel.querySelector(".result-s2-header")).toHaveTextContent("試作の結果");
     expect(panel.querySelector("[data-research-context]")).toHaveTextContent("研究中 ？？？ピザ（たまご）");
     expect(panel.querySelector(".original-pizza__lead")).toHaveTextContent(RESEARCH_ORIGINAL_LEAD_COPY);
     expect(panel.querySelector("[data-testid='score-breakdown-panel']")).toBeNull();
@@ -238,7 +238,7 @@ describe("Issue #956 PR-3: S3 (判明・identifiedAwaiting)", () => {
     expect([...positions].sort((a, b) => a - b)).toEqual(positions);
 
     const header = screen.getByTestId("result-identified");
-    expect(header).toHaveTextContent("🔍 ミートラヴァーズのレシピが判明した！");
+    expect(header).toHaveTextContent("ミートラヴァーズのレシピが判明した！");
     expect(header).toHaveTextContent("小さな店になったらメニューに載せよう！");
     expect(header.textContent).not.toContain("仕込みも設備も");
 
@@ -271,11 +271,11 @@ describe("Issue #956 PR-3: S3 (判明・identifiedAwaiting)", () => {
     expect(screen.getByTestId("result-research-points")).toHaveTextContent("研究 +2");
   });
 
-  it("uses 📖 図鑑を見る primary on first time and レシピを選んで作る primary on repeat, with もう一度試す secondary", () => {
+  it("uses 図鑑を見る primary on first time and レシピを選んで作る primary on repeat, with もう一度試す secondary", () => {
     const first = renderS3();
     const p1 = document.querySelector(".result-panel__actions .cta-button--primary") as HTMLButtonElement;
     const s1 = document.querySelector(".result-panel__actions .cta-button--secondary") as HTMLButtonElement;
-    expect(p1).toHaveTextContent("📖 図鑑を見る");
+    expect(p1).toHaveTextContent("図鑑を見る");
     expect(s1).toHaveTextContent("もう一度試す");
     fireEvent.click(p1);
     fireEvent.click(s1);

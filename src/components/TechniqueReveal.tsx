@@ -1,4 +1,5 @@
 import { TECHNIQUES, type TechniqueId } from "../data/techniques";
+import { UiIcon } from "./UiIcon";
 
 /**
  * Cooking Techniques 1.0 TQ-1D: the RESULT's technique stage (SSOT P5: ① Technique, then ② Recipe).
@@ -11,7 +12,7 @@ export function TechniqueReveal({ techniqueIds }: { techniqueIds: readonly Techn
   if (techniques.length === 0) return null;
   return (
     <div className="technique-reveal" role="status" aria-live="polite" data-technique-reveal="">
-      <p className="technique-reveal__stamp">{"\u{1F373}"} 新しい調理法を発見！</p>
+      <p className="technique-reveal__stamp"><UiIcon name="pan" size="text" /> 新しい調理法を発見！</p>
       {techniques.map((t) => (
         <p key={t.id} className="technique-reveal__name" data-technique-name="">
           「{t.nameJa}」

@@ -82,11 +82,12 @@ describe("W1-f Dex (shop stages)", () => {
     expect(chapterTitles()[0]).toBe(`${stageMenuHeading(1)}${STAGE_IDS[0].length}/${STAGE_IDS[0].length} ✓`);
   });
 
-  it("tags: 🎨 for DISCOVERABLE (-> menu development), 🏪 for Shop-gated (-> market), plain ？？？ otherwise", async () => {
+  it("tags: palette icon for DISCOVERABLE (-> menu development), cart icon for Shop-gated (-> market), plain ？？？ otherwise", async () => {
     // Margherita discovered, egg arrived but not bought: bismarck is Shop-gated.
     const shop = renderDex({ dex: discoveredDex(["margherita"]), unlocked: ["egg"] });
     const shopSlot = document.querySelector<HTMLElement>('[data-dex-state="KNOWN_BUT_MISSING_MATERIAL"]')!;
-    expect(shopSlot).toHaveTextContent("🛒 市場で買うと作れるかも");
+    expect(shopSlot).toHaveTextContent("市場で買うと作れるかも");
+    expect(shopSlot.querySelector(".ui-icon")).not.toBeNull();
     await userEvent.click(within(shopSlot).getByRole("button", { name: "市場で買う" }));
     expect(shop.onOpenShop).toHaveBeenCalledTimes(1);
     expect(document.querySelectorAll('[data-dex-state="KNOWN_BUT_MISSING_MATERIAL"]')).toHaveLength(1);
@@ -95,7 +96,7 @@ describe("W1-f Dex (shop stages)", () => {
     // Egg bought with stock: bismarck is DISCOVERABLE.
     const free = renderDex({ dex: discoveredDex(["margherita"]), owned: ["egg"], unlocked: ["egg"], inventory: { egg: 10 } });
     const freeSlot = document.querySelector<HTMLElement>('[data-dex-state="DISCOVERABLE"]')!;
-    expect(freeSlot).toHaveTextContent("🎨");
+    expect(freeSlot.querySelector(".ui-icon")).not.toBeNull();
     await userEvent.click(within(freeSlot).getByRole("button", { name: "メニュー開発へ" }));
     expect(free.onGoFreeCook).toHaveBeenCalledTimes(1);
     const slots = STAGE_IDS[0].length;
@@ -134,7 +135,11 @@ describe("W1-f Dex (shop stages)", () => {
             return scrubbed.includes(r.nameJa) || everything.includes(r.description);
           });
           expect(leaked, `${bought ? "B" : "A"} Dex ${n}`).toEqual([]);
-          expect(document.querySelectorAll(".dex-card--locked .dex-card__ingredient, .dex-card--locked svg")).toHaveLength(0);
+          // Owner decision on PR #1141 (2026-12-11): a locked card may show the generic, decorative UI icons (UiIcon: lock /
+          // bulb / cart ..., aria-hidden, the same on every locked card). It still shows no ingredient and no other SVG.
+          expect(document.querySelectorAll(".dex-card--locked .dex-card__ingredient")).toHaveLength(0);
+          const lockedSvgs = Array.from(document.querySelectorAll(".dex-card--locked svg"));
+          expect(lockedSvgs.filter((svg) => !svg.parentElement?.matches(".ui-icon[aria-hidden='true']"))).toHaveLength(0);
         });
         // every undiscovered slot of the menu is a locked card (one tab at a time, so the five tabs sum to the whole menu)
         expect(locked, `${bought ? "B" : "A"} Dex ${n}`).toBe(ADOPTED_IDS.length - n);

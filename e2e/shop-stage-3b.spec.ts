@@ -186,7 +186,7 @@ test.describe("B案 Phase 3b: a recipe waits for its stage (shop model)", () => 
     if (STRICT) {
       // PR #915 play check: at 39 stage 2's heading says what opens it.
       const stage2 = page.locator(".dex-overlay__chapter .dex-overlay__chapter-title");
-      await expect(stage2).toContainText("🔒 一人前で解放");
+      await expect(stage2).toContainText("一人前で解放");
       await stage2.scrollIntoViewIfNeeded();
       await noOverflow(page, "Dex stage 2 heading");
       await capture(page, "08-dex-stage-unlock-label");

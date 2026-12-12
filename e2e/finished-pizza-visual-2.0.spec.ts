@@ -121,7 +121,7 @@ test.describe("Scenario A: 390x844 Margherita IDEAL -> CUT -> RESULT", () => {
     // RESULT 1-Screen 2.0 (PR #181) / Timing Transparency (PR #185) regressions; P10: the cooking time is the chip beside
     // the bake badge and the CUT evaluation is the カット section of the 「点数の内訳」.
     await expect(page.locator(".result-panel__actions")).toBeVisible();
-    await expect(page.getByRole("button", { name: "🔁 同じピザを練習" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "同じピザを練習" })).toBeVisible();
     await expect(page.getByTestId("result-cooking-time")).toBeVisible();
     await expect(breakdownSection(await openScoreBreakdown(page), "cut")).toBeVisible();
   });
@@ -257,7 +257,7 @@ test.describe("Scenario D: 360x800 heavy recipe (Capricciosa) -> RESULT -- visua
     const mushroomFilter = await toppingFilter(page, "mushroom");
     expect(mushroomFilter).toContain("drop-shadow(");
 
-    await expect(page.getByRole("button", { name: "🔁 同じピザを練習" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "同じピザを練習" })).toBeVisible();
     await expect(page.getByTestId("result-cooking-time")).toBeVisible();
   });
 });

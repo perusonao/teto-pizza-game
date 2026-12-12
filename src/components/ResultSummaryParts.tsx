@@ -4,6 +4,8 @@ import { BAKE_LEVEL5_LABEL, BAKE_STATE_LABEL, isNearMiss, type BakeLevel5, type 
 import { formatCookingTime } from "../logic/efficiency";
 import type { BreakdownSection } from "../logic/resultBreakdownSections";
 import { ScoreBreakdownModal } from "./ScoreBreakdownModal";
+import { UiIcon } from "./UiIcon";
+import { IconText } from "./IconText";
 
 /**
  * P10: the pieces the order / practice result (ResultPanel) and the special-order result (DinnerAttemptResultPanel) share,
@@ -34,7 +36,7 @@ export function BakeBadgeText({ bakeState, level }: { bakeState: BakeState; leve
   const icon = (level && BAKE_LEVEL5_ICON[level]) ?? BAKE_STATE_ICON[bakeState];
   return (
     <>
-      <span aria-hidden="true">{icon}</span> 焼き加減: {level ? BAKE_LEVEL5_LABEL[level] : BAKE_STATE_LABEL[bakeState]}
+      <IconText text={icon} /> 焼き加減: {level ? BAKE_LEVEL5_LABEL[level] : BAKE_STATE_LABEL[bakeState]}
     </>
   );
 }
@@ -95,7 +97,7 @@ export function ResultBadges({
       )}
       {hasTime && (
         <p className="result-chip result-chip--time" data-testid="result-cooking-time">
-          <span aria-hidden="true">{"⏱️"}</span> 調理時間 {formatCookingTime(cookingTimeMs)}
+          <UiIcon name="stopwatch" size="text" /> 調理時間 {formatCookingTime(cookingTimeMs)}
         </p>
       )}
     </div>
@@ -120,7 +122,7 @@ export function ScoreBreakdownButton({ sections }: { sections: readonly Breakdow
         aria-haspopup="dialog"
         onClick={() => setOpen(true)}
       >
-        <span aria-hidden="true">{"\u{1F4CA}"}</span> 点数の内訳
+        <UiIcon name="chart" size="text" /> 点数の内訳
       </button>
       {open && <ScoreBreakdownModal sections={sections} onClose={close} />}
     </>

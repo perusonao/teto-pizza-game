@@ -79,7 +79,7 @@ describe("DinnerTargetRow: the 🔍 見本 mark (OD-DUI-1a)", () => {
     const lenses = screen.getAllByTestId("dinner-chip-lens");
     expect(lenses).toHaveLength(4);
     for (const lens of lenses) {
-      expect(lens).toHaveTextContent("🔍");
+      expect(lens.querySelector(".ui-icon")).not.toBeNull();
       expect(lens.closest("[aria-hidden='true']")).not.toBeNull();
     }
     expect(screen.getByRole("button", { name: "ビスマルクの見本を見る" })).toBeInTheDocument();

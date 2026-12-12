@@ -53,11 +53,11 @@ const targetlessOriginal = (discovery: DiscoveryOutcome, over: Record<string, un
 afterEach(() => cleanup());
 
 describe("C1: the FAILED card's hint row", () => {
-  it("targetless FAILED: one 「💡 ヒントを見る」 button that runs the existing hint handler once", () => {
+  it("targetless FAILED: one 「ヒントを見る」 button that runs the existing hint handler once", () => {
     const c = card();
     const buttons = screen.getAllByRole("button", { name: HINT });
     expect(buttons).toHaveLength(1);
-    expect(buttons[0]).toHaveTextContent("💡 ヒントを見る");
+    expect(buttons[0]).toHaveTextContent("ヒントを見る");
     fireEvent.click(buttons[0]);
     expect(c.onShowHint).toHaveBeenCalledTimes(1);
     expect(c.onRetrySameRecipe).not.toHaveBeenCalled();

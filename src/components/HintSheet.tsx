@@ -11,6 +11,8 @@ import type { ResearchBoard } from "../logic/discovery/researchBoard";
 import { maskRecipeDescriptionForBoard } from "../logic/dexDescriptionMask";
 import { ModalCloseButton } from "./ModalSheet";
 import { ResearchContextLine } from "./ResearchLabel";
+import { UiIcon } from "./UiIcon";
+import { IconText } from "./IconText";
 
 /**
  * The hint bottom sheet (a research round's PREPARE).
@@ -121,11 +123,11 @@ export function HintSheet({
         >
         <div className="hint-sheet__header">
           <h2 id={titleId} className="hint-sheet__title">
-            {"\u{1F4A1}"} ヒント
+            <UiIcon name="bulb" size="text" /> ヒント
           </h2>
           <div className="hint-sheet__header-actions">
             <button ref={notebookEntryRef} type="button" className="hint-sheet__notebook-entry" aria-haspopup="dialog" onClick={() => setNotebookOpen(true)}>
-              {"\u{1F4D3}"} 試作ノートを見る
+              <UiIcon name="notebook" size="status" /> 試作ノートを見る
             </button>
             <ModalCloseButton buttonRef={closeRef} className="hint-sheet__close" onClick={onClose} />
           </div>
@@ -144,7 +146,7 @@ export function HintSheet({
         )}
         {!researchLabelJa && freeCookNote && view.kind !== "CHOOSE_RESEARCH" && (
           <div className="hint-sheet__research-details" data-hint-free-note="">
-            <p className="hint-sheet__research">{freeCookNote.titleJa}</p>
+            <p className="hint-sheet__research"><IconText text={freeCookNote.titleJa} /></p>
             <p className="hint-sheet__note-line">{freeCookNote.bodyJa}</p>
           </div>
         )}
@@ -175,7 +177,7 @@ export function HintSheet({
           )
         ) : (
           <div className="hint-sheet__empty" {...(view.kind === "CHOOSE_RESEARCH" ? { "data-choose-research": true } : {})}>
-            <p className="hint-sheet__empty-title">{view.kind === "CHOOSE_RESEARCH" ? CHOOSE_RESEARCH_COPY.title : EMPTY_COPY[view.kind].title}</p>
+            <p className="hint-sheet__empty-title"><IconText text={view.kind === "CHOOSE_RESEARCH" ? CHOOSE_RESEARCH_COPY.title : EMPTY_COPY[view.kind].title} /></p>
             <p className="hint-sheet__empty-body">{view.kind === "CHOOSE_RESEARCH" ? CHOOSE_RESEARCH_COPY.body : EMPTY_COPY[view.kind].body}</p>
             {view.kind === "CHOOSE_RESEARCH" && onChooseResearch && (
               <div className="hint-sheet__open-pool-actions">
@@ -186,7 +188,7 @@ export function HintSheet({
             )}
             {(view.kind === "OPEN_POOL" || view.kind === "CHOOSE_RESEARCH") && (
               <div className="hint-sheet__open-pool-actions" data-open-pool-actions>
-                <p className="hint-sheet__empty-body">{OPEN_POOL_ACTIONS.notebook}</p>
+                <p className="hint-sheet__empty-body"><IconText text={OPEN_POOL_ACTIONS.notebook} /></p>
               </div>
             )}
           </div>
