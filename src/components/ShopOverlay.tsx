@@ -28,6 +28,7 @@ import { ShelfTabs } from "./ShelfTabs";
 import { ShopLockedSection } from "./ShopLockedSection";
 import { UiIcon } from "./UiIcon";
 import { IconText } from "./IconText";
+import { t } from "../i18n";
 
 interface ShopOverlayProps {
   dex: DexState;
@@ -122,15 +123,15 @@ function lockedMaterialCount(
  *  simply 10 pizzas' worth (1 use per pizza). */
 function packLabelJa(ingredient: Ingredient, offer: MaterialOffer): string {
   return ingredient.placement === "scatter"
-    ? `${MATERIAL_PACK_PIZZAS}ピザ分（${offer.packQuantity}個）`
-    : `${MATERIAL_PACK_PIZZAS}ピザ分`;
+    ? t("shop.pack.scatter", { pizzas: MATERIAL_PACK_PIZZAS, quantity: offer.packQuantity })
+    : t("shop.pack.plain", { pizzas: MATERIAL_PACK_PIZZAS });
 }
 
 /** Progression 2.0 W1 Discovery 2.0 (W1-b, OD-DISC-3): a NEW material's row never names the
  *  recipe it completes -- a recipe's name is revealed only at the moment it is discovered. The row
  *  says only that the material may lead somewhere new (L1). `recipesUnlockedByIngredient`
  *  (../state/progression.ts) is no longer read by the Shop. */
-export const SHOP_NEW_MATERIAL_HINT_JA = "\u{1F3A8} 新しいピザのヒントになるかも";
+export const SHOP_NEW_MATERIAL_HINT_JA = t("shop.newHint");
 
 /** Local, presentational purchase/refill feedback. Captured when the button is tapped and shown
  *  only once the reducer's result has actually landed (owned / stock increased), so a rejected
@@ -242,7 +243,7 @@ export function ShopOverlay({
             </p>
             {onOpenInventory && (
               <button type="button" className="shop-overlay__inventory-button" onClick={onOpenInventory}>
-                <UiIcon name="basket" size="status" /> 持っている材料
+                <UiIcon name="basket" size="status" /> {t("shop.owned")}
               </button>
             )}
           </div>
@@ -251,13 +252,13 @@ export function ShopOverlay({
             <p className="shop-overlay__feedback" aria-live="polite">
               {feedback.kind === "PURCHASE" ? (
                 <>
-                  <UiIcon name="box" size="text" /> {feedback.ingredientNameJa}を買いました！（{feedback.quantityLabelJa}）
+                  <UiIcon name="box" size="text" /> {t("shop.bought", { name: feedback.ingredientNameJa, quantity: feedback.quantityLabelJa })}
                   <br />
-                  <UiIcon name="pan" size="text" /> {"メニュー開発で使ってみよう"}
+                  <UiIcon name="pan" size="text" /> {t("shop.tryInMenuDev")}
                 </>
               ) : (
                 <>
-                  <UiIcon name="box" size="text" /> {feedback.ingredientNameJa}を補充しました！（{feedback.quantityLabelJa}）
+                  <UiIcon name="box" size="text" /> {t("shop.restocked", { name: feedback.ingredientNameJa, quantity: feedback.quantityLabelJa })}
                 </>
               )}
             </p>
@@ -265,20 +266,20 @@ export function ShopOverlay({
 
           {highlightedNames.length > 0 && (
             <p className="shop-overlay__order-need" data-testid="shop-order-need">
-              <UiIcon name="receipt" size="text" /> 注文に必要な材料：{highlightedNames.join("・")}
+              <UiIcon name="receipt" size="text" /> {t("shop.orderNeed", { names: highlightedNames.join(t("shop.separator")) })}
             </p>
           )}
 
           {shopStatus && shopStatus.nextFloor !== null && shopStatus.nextMaterialRank !== null && (
             // B案 Phase 2b: named by the title the next materials open with (駆け出し opens none, so it is skipped).
             <p className="shop-overlay__progress" data-shop-reputation-progress="true">
-              <UiIcon name="soon" size="text" /> 評判があと{shopStatus.nextFloor - shopStatus.reputation}で{shopStatus.nextMaterialRank.title}：新しい材料が入荷
+              <UiIcon name="soon" size="text" /> {t("shop.reputationProgress", { remaining: shopStatus.nextFloor - shopStatus.reputation, title: shopStatus.nextMaterialRank.title })}
             </p>
           )}
 
           {rows.length === 0 && (
             <p className="shop-overlay__empty">
-              評判が上がると、材料が入荷します
+              {t("shop.reputationHint")}
             </p>
           )}
 
@@ -295,7 +296,7 @@ export function ShopOverlay({
               />
 
               {visibleRows.length === 0 && (
-                <p className="shop-overlay__empty">このカテゴリで買える材料はまだありません</p>
+                <p className="shop-overlay__empty">{t("shop.emptyCategory")}</p>
               )}
 
               {visibleRows.length > 0 && (
@@ -324,11 +325,11 @@ export function ShopOverlay({
                               <IngredientGlyph ingredient={ingredient} />
                             </span>
                             <span className="shop-item__name">{ingredient.nameJa}</span>
-                            {orderNeed && <span className="shop-item__badge shop-item__badge--order">注文に必要</span>}
-                            {state === "NEW" && <span className="shop-item__badge">NEW 入荷</span>}
-                            {outOfStock && <span className="shop-item__badge shop-item__badge--empty">在庫なし</span>}
+                            {orderNeed && <span className="shop-item__badge shop-item__badge--order">{t("shop.badge.orderNeed")}</span>}
+                            {state === "NEW" && <span className="shop-item__badge">{t("shop.badge.new")}</span>}
+                            {outOfStock && <span className="shop-item__badge shop-item__badge--empty">{t("shop.badge.outOfStock")}</span>}
                           </div>
-                          <span className="shop-item__stock">在庫 {remainingStock(ingredient, inventory)}</span>
+                          <span className="shop-item__stock">{t("shop.stock")} {remainingStock(ingredient, inventory)}</span>
                         </div>
                         <FamilyTag ingredientId={ingredient.id} className="shop-item__family" />
                         <div className="shop-item__row">
@@ -339,7 +340,7 @@ export function ShopOverlay({
                           </span>
                           <div className="shop-item__buy">
                             <span className="shop-item__price">
-                              {state === "NEW" ? "初回" : "補充"} <UiIcon name="coin" size="text" /> {price} Pitz
+                              {state === "NEW" ? t("shop.first") : t("shop.restock")} <UiIcon name="coin" size="text" /> {price} Pitz
                             </span>
                             {state === "NEW" ? (
                               <button
@@ -348,7 +349,7 @@ export function ShopOverlay({
                                 disabled={shortfall > 0}
                                 onClick={() => handleBuy(row)}
                               >
-                                買う
+                                {t("shop.buy")}
                               </button>
                             ) : (
                               <button
@@ -357,13 +358,13 @@ export function ShopOverlay({
                                 disabled={shortfall > 0}
                                 onClick={() => handleRefill(row)}
                               >
-                                補充する
+                                {t("shop.restockButton")}
                               </button>
                             )}
                           </div>
                         </div>
                         {shortfall > 0 && (
-                          <p className="shop-item__shortfall">あと {shortfall} Pitz たりません</p>
+                          <p className="shop-item__shortfall">{t("shop.shortfall", { n: shortfall })}</p>
                         )}
                         {state === "NEW" && <p className="shop-item__unlocks"><IconText text={SHOP_NEW_MATERIAL_HINT_JA} /></p>}
                       </div>
@@ -396,7 +397,7 @@ export function ShopOverlay({
               {"\u2190"} {backAction.label}
             </button>
           )}
-          <h1 className="tab-screen__title"><UiIcon name="cart" size="status" /> 市場</h1>
+          <h1 className="tab-screen__title"><UiIcon name="cart" size="status" /> {t("shop.title")}</h1>
         </header>
         <div className="tab-screen__body dex-overlay__body shop-overlay__body">{bodyContent}</div>
         {tabBar}
@@ -412,9 +413,9 @@ export function ShopOverlay({
         if (isBackdropTap(event)) onClose();
       }}
     >
-      <div className="dex-overlay__panel shop-overlay__panel" role="dialog" aria-modal="true" aria-label="市場">
+      <div className="dex-overlay__panel shop-overlay__panel" role="dialog" aria-modal="true" aria-label={t("shop.title")}>
         <div className="dex-overlay__header">
-          <h2><UiIcon name="cart" size="status" /> 市場</h2>
+          <h2><UiIcon name="cart" size="status" /> {t("shop.title")}</h2>
           <ModalCloseButton className="dex-overlay__close dex-overlay__close--tap44" onClick={onClose} />
         </div>
         <div className="dex-overlay__body shop-overlay__body">{bodyContent}</div>

@@ -27,6 +27,7 @@ import {
 } from "../state/starterPantry";
 import { InventoryCardGlyph } from "./InventoryOverlay";
 import { ShelfTabs } from "./ShelfTabs";
+import { t } from "../i18n";
 
 /**
  * 食材庫タブ（店の規模 ON、設計書 §4.5 案 B）: 所持食材のグリッド（アイコン＋名前＋個数、0 個はグレー）・並び替え 2 種・
@@ -91,11 +92,11 @@ export function PantryPane({
     <div className="pantry-pane" data-testid="pantry-pane">
       <p className="pantry-pane__summary" data-testid="pantry-refill-line">
         {starterBelowCap && msToRefill !== null
-          ? `\u{23F0} スターター食材は満タンまで ${formatStarterRefillCountdownJa(msToRefill)}`
-          : "\u{2705} スターター食材は満タン（3時間ごとに自動補充）"}
+          ? t("pantry.refillCountdown", { countdown: formatStarterRefillCountdownJa(msToRefill) })
+          : t("pantry.starterFull")}
       </p>
 
-      <div className="pantry-pane__sort" role="group" aria-label="並び替え">
+      <div className="pantry-pane__sort" role="group" aria-label={t("pantry.sortAria")}>
         {(Object.keys(PANTRY_SORT_LABELS_JA) as PantrySortMode[]).map((mode) => (
           <button
             key={mode}
@@ -118,7 +119,7 @@ export function PantryPane({
       />
 
       {visible.length === 0 ? (
-        <p className="inventory-overlay__empty">まだこのカテゴリの材料を持っていません</p>
+        <p className="inventory-overlay__empty">{t("pantry.empty")}</p>
       ) : (
         <div className="inventory-grid pantry-grid" data-testid="pantry-grid">
           {visible.map((item) => {
@@ -133,7 +134,7 @@ export function PantryPane({
                 data-ingredient-id={ingredient.id}
                 data-stock-state={item.empty ? "EMPTY" : item.low ? "LOW" : "OK"}
                 data-outside-supply={outside ? "true" : undefined}
-                aria-label={`${ingredient.nameJa}（${stock === "UNLIMITED" ? "無限" : pantryStockLabelJa(ingredient, stockNum)}${outside ? "・仕入れ枠外" : ""}）`}
+                aria-label={t("pantry.cardAria", { name: ingredient.nameJa, stock: stock === "UNLIMITED" ? t("pantry.unlimited") : pantryStockLabelJa(ingredient, stockNum), outside: outside ? t("pantry.outsideSuffix") : "" })}
                 onClick={() => {
                   setMenuId(ingredient.id);
                   setShowRecipes(false);
@@ -142,15 +143,15 @@ export function PantryPane({
                 <InventoryCardGlyph ingredient={ingredient} />
                 <span className="inventory-card__name">{ingredient.nameJa}</span>
                 <span className={`inventory-card__stock${item.empty ? " inventory-card__stock--zero" : ""}`} data-testid="pantry-count">
-                  {stock === "UNLIMITED" ? "∞" : ingredient.placement === "scatter" ? `${stock}個` : `${stock}回分`}
+                  {stock === "UNLIMITED" ? "∞" : ingredient.placement === "scatter" ? t("pantry.stockCount", { stock }) : t("pantry.stockUses", { stock })}
                 </span>
                 {stock !== "UNLIMITED" && (
-                  <span className="pantry-card__pizzas">ピザ{item.pizzas}枚分</span>
+                  <span className="pantry-card__pizzas">{t("pantry.pizzasLeft", { n: item.pizzas ?? "" })}</span>
                 )}
                 {(item.empty || item.low) && (
-                  <span className="pantry-card__hint">{item.empty ? "在庫なし" : "残りわずか"}</span>
+                  <span className="pantry-card__hint">{item.empty ? t("pantry.outOfStock") : t("pantry.low")}</span>
                 )}
-                {outside && <span className="pantry-card__outside">仕入れ枠外</span>}
+                {outside && <span className="pantry-card__outside">{t("pantry.outside")}</span>}
               </button>
             );
           })}
@@ -164,14 +165,14 @@ export function PantryPane({
             if (e.target === e.currentTarget) closeMenu();
           }}
         >
-          <div className="pantry-menu" role="dialog" aria-modal="true" aria-label={`${menuItem.ingredient.nameJa}のメニュー`} data-testid="pantry-menu">
+          <div className="pantry-menu" role="dialog" aria-modal="true" aria-label={t("pantry.menuOf", { nameJa: menuItem.ingredient.nameJa })} data-testid="pantry-menu">
             <div className="pantry-menu__head">
               <InventoryCardGlyph ingredient={menuItem.ingredient} />
               <div>
                 <p className="pantry-menu__name">{menuItem.ingredient.nameJa}</p>
                 <p className="pantry-menu__stock" data-testid="pantry-menu-stock">
                   {menuItem.stock === "UNLIMITED"
-                    ? "無限"
+                    ? t("pantry.unlimited")
                     : pantryStockLabelJa(menuItem.ingredient, menuItem.stock)}
                 </p>
               </div>
@@ -181,7 +182,7 @@ export function PantryPane({
                 {isOutsideSupply?.(menuItem.ingredient.id) && (
                   <>
                     <p className="pantry-menu__empty" data-testid="pantry-menu-outside">
-                      いまは仕入れ枠の外だよ。残っている分はそのまま使えるよ
+                      {t("pantry.outsideNote")}
                     </p>
                     {onEditSupply && (
                       <button
@@ -190,7 +191,7 @@ export function PantryPane({
                         data-testid="pantry-menu-edit-supply"
                         onClick={onEditSupply}
                       >
-                        {"\u{1F69A}"} 仕入れ枠を入れ替える
+                        {"\u{1F69A}"} {t("pantry.swapSlots")}
                       </button>
                     )}
                   </>
@@ -201,7 +202,7 @@ export function PantryPane({
                   data-testid="pantry-menu-recipes"
                   onClick={() => setShowRecipes(true)}
                 >
-                  {"\u{1F4D6}"} 使えるメニューを見る
+                  {"\u{1F4D6}"} {t("pantry.viewMenus")}
                 </button>
                 {isBuyable(menuItem.ingredient.id) && (
                   <button
@@ -214,11 +215,11 @@ export function PantryPane({
                       onBuyInMarket(id);
                     }}
                   >
-                    {"\u{1F6D2}"} 市場で買う
+                    {"\u{1F6D2}"} {t("pantry.buy")}
                   </button>
                 )}
                 <button type="button" className="pantry-menu__btn" onClick={closeMenu}>
-                  閉じる
+                  {t("pantry.close")}
                 </button>
               </div>
             )}
@@ -255,21 +256,21 @@ function RecipeUses({
   return (
     <div className="pantry-menu__recipes" data-testid="pantry-recipe-list">
       {uses.length === 0 ? (
-        <p className="pantry-menu__empty">この食材を使う、発見済みのメニューはまだありません</p>
+        <p className="pantry-menu__empty">{t("pantry.noMenus")}</p>
       ) : (
         <ul className="pantry-menu__list">
           {uses.map((u) => (
             <li key={u.recipe.id} className="pantry-menu__recipe" data-recipe-id={u.recipe.id}>
               <span className="pantry-menu__recipe-name">{u.recipe.nameJa}</span>
               <span className={`pantry-menu__recipe-left${u.pizzasLeft <= 0 ? " pantry-menu__recipe-left--zero" : ""}`}>
-                {u.pizzasLeft <= 0 ? "材料がたりない" : `あと${u.pizzasLeft}枚`}
+                {u.pizzasLeft <= 0 ? t("pantry.notEnough") : t("pantry.pizzasRemaining", { pizzasLeft: u.pizzasLeft })}
               </span>
             </li>
           ))}
         </ul>
       )}
       <button type="button" className="pantry-menu__btn" onClick={onBack}>
-        もどる
+        {t("pantry.back")}
       </button>
     </div>
   );
