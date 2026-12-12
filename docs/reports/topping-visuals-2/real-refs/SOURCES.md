@@ -375,3 +375,12 @@ All three are internal verification references only (never used as game assets).
    - Author: Michele Frazier from USA
    - License: [CC BY 2.0](https://creativecommons.org/licenses/by/2.0/)
    - Stored resolution: 960×769 JPEG
+
+## Cycle 28: ペストガンベリピザ (`pesto-gamberi`)
+
+Text-only references this cycle: Wikimedia Commons and the recipe sites' image hosts were not reachable from the environment that made this cycle, so no photo is stored. The two pages below were read for the facts the drawing is built on. Internal verification references only (never used as game assets).
+
+1. **Brad's Corner: Fresh Pesto and Shrimp Pizza (Pizza Quest with Peter Reinhart, Forno Bravo)** — https://www.fornobravo.com/pizzaquest/recipes/fresh-pesto-shrimp-pizza/
+   - Read for: pesto base with shrimp and fresh tomato; shrimp are cut in half lengthwise "so they are not so big on the pizza", so each piece shows a curled C with a flat cut face.
+2. **Garlic shrimp pizza (Tasting Table)** — https://www.tastingtable.com/2314855/garlic-shrimp-pizza-recipe/
+   - Read for: 16/20-count (large) shrimp, peeled, deveined and halved, put on raw and baked until pink and opaque; a 14-inch pizza. A 16/20 shrimp curls to roughly 4-5 cm, about one sixth of a 30 cm pizza, which sets the 30% glyph box (one curl is about 17% of the dough diameter, two curls per glyph).
