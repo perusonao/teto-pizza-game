@@ -25,6 +25,7 @@ import { OREGANO_GLYPH_DIAMETER_RATIO } from "./placedVisuals/oreganoScatterData
 import { PEPPERONI_GLYPH_DIAMETER_RATIO } from "./placedVisuals/pepperoniSlicesData";
 import { ROSEMARY_GLYPH_DIAMETER_RATIO, rosemaryPlacementRotation } from "./placedVisuals/rosemaryScatterData";
 import { BAKED_BEANS_GLYPH_DIAMETER_RATIO, BAKED_BEANS_ROTATION_RANGE_DEGREES } from "./placedVisuals/bakedBeansData";
+import { SHRIMP_GLYPH_DIAMETER_RATIO, SHRIMP_ROTATION_RANGE_DEGREES } from "./placedVisuals/shrimpPlacedData";
 
 export interface PizzaVisualPieceGroup {
   ingredientId: string;
@@ -117,7 +118,9 @@ export function renderPizzaVisualPieces({
                                   ? SAUSAGE_ROTATION_RANGE_DEGREES
                                   : ingredient.id === "baked-beans"
                                     ? BAKED_BEANS_ROTATION_RANGE_DEGREES
-                                    : undefined,
+                                    : ingredient.id === "shrimp"
+                                      ? SHRIMP_ROTATION_RANGE_DEGREES
+                                      : undefined,
                     );
       return (
         <span
@@ -211,6 +214,10 @@ export function renderPizzaVisualPieces({
               ...(ingredient.id === "baked-beans" ? {
                 width: `${BAKED_BEANS_GLYPH_DIAMETER_RATIO * 100}%`,
                 "--baked-beans-glyph-width": "100%",
+              } : {}),
+              ...(ingredient.id === "shrimp" ? {
+                width: `${SHRIMP_GLYPH_DIAMETER_RATIO * 100}%`,
+                "--shrimp-glyph-width": "100%",
               } : {}),
               ...(ingredient.id === "tuna" ? {
                 width: `${TUNA_GLYPH_DIAMETER_RATIO * 100}%`,
