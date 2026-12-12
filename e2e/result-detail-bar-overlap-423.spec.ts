@@ -37,7 +37,8 @@ async function expectActionBarUsable(page: Page, label: string) {
       buttons: btns.map((b) => {
         const r = b.getBoundingClientRect();
         const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
-        return { text: b.textContent, top: r.top, bottom: r.bottom, tappable: hit === b || b.contains(hit) };
+        // The labels start with an SVG icon (PR #1141), so the text after it carries a leading space.
+        return { text: b.textContent?.trim(), top: r.top, bottom: r.bottom, tappable: hit === b || b.contains(hit) };
       }),
     };
   });
