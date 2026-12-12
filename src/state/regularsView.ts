@@ -110,11 +110,17 @@ export interface ResultRegularView {
 
 /**
  * 結果画面の 1 行・節目・依頼の表示用の値。`credit` はそのラウンドの `lastRegularCredit`、`stars` はそのラウンドの★、
- * `servedAfter` は提供後のその常連の提供回数（文面の巡回に使う）。
+ * `servedAfter` は提供後のその常連の提供回数（文面の巡回に使う）、`reachedLevels` は提供後のその常連の節目の台帳（`ms`）。
  */
-export function resultRegularView(credit: RegularServiceCredit, stars: number, servedAfter: number): ResultRegularView {
-  // 次の節目: 提供後の満足度がまだ届いていない最初の節目。
-  const upcoming = MILESTONES.find((m) => credit.after < m.at) ?? null;
+export function resultRegularView(
+  credit: RegularServiceCredit,
+  stars: number,
+  servedAfter: number,
+  reachedLevels: readonly number[],
+): ResultRegularView {
+  // 次の節目: 台帳にまだ無い最初の節目（#1152 Codex 指摘）。満足度が閾値を割っても届いた節目は下がらず（`regularHeartLevel`）、
+  // 二度と払われない（`newlyReachedMilestones`）ので、届いた節目を「次」として出さない。全部届いていれば null。
+  const upcoming = MILESTONES.find((m) => !reachedLevels.includes(m.level)) ?? null;
   return {
     customerKey: credit.customerKey,
     nameJa: ORDER_CUSTOMERS.find((c) => c.key === credit.customerKey)?.nameJa ?? "",

@@ -28,6 +28,7 @@ import { STARTER_WAIT_PRESENTATION_VARIANT, starterWaitNoticeView } from "../log
 import type { RegularsBookView } from "../state/regularsBook";
 import { orderCustomerArtFor } from "./orderCustomerArt";
 import { RegularsBookScreen } from "./RegularsBookScreen";
+import { DeclineConfirmDialog } from "./DeclineConfirmDialog";
 
 /**
  * 注文ボード（shop モードのみ。Owner 決定 2026-11-29、設計 docs/design/TETO_ORDER-BOARD_1.0_DESIGN_2026-11-29.md）。
@@ -486,33 +487,18 @@ export function OrderBoardScreen({
         </p>
       )}
       {declineTarget && onDeclineOrder && (
-        <div className="order-board__dialog-backdrop" data-testid="decline-dialog-backdrop">
-          <div className="order-board__dialog" role="dialog" aria-modal="true" aria-label="注文を断る確認" data-testid="decline-dialog">
-            <p className="order-board__dialog-text">
-              {declineConfirmMessageJa({
-                isRequest: !!declineTargetRegular && declineTargetRegular.requestLine !== null,
-                customerNameJa: orderCustomerArtFor(declineTarget.recipe.id).nameJa,
-              })}
-            </p>
-            <div className="order-board__dialog-actions">
-              <button type="button" className="cta-button cta-button--secondary" data-testid="decline-cancel" onClick={() => setDeclineTargetId(null)}>
-                やめる
-              </button>
-              <button
-                type="button"
-                className="cta-button cta-button--primary"
-                data-testid="decline-confirm"
-                onClick={() => {
-                  const id = declineTarget.order.id;
-                  setDeclineTargetId(null);
-                  onDeclineOrder(id);
-                }}
-              >
-                断る
-              </button>
-            </div>
-          </div>
-        </div>
+        <DeclineConfirmDialog
+          messageJa={declineConfirmMessageJa({
+            isRequest: !!declineTargetRegular && declineTargetRegular.requestLine !== null,
+            customerNameJa: orderCustomerArtFor(declineTarget.recipe.id).nameJa,
+          })}
+          onCancel={() => setDeclineTargetId(null)}
+          onConfirm={() => {
+            const id = declineTarget.order.id;
+            setDeclineTargetId(null);
+            onDeclineOrder(id);
+          }}
+        />
       )}
     </div>
   );

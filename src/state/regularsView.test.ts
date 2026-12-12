@@ -80,7 +80,7 @@ describe("decline view and messages", () => {
 
 describe("resultRegularView", () => {
   it("builds the line, change and next milestone", () => {
-    const v = resultRegularView(credit(), 4, 1);
+    const v = resultRegularView(credit(), 4, 1, []);
     expect(v.customerKey).toBe(KEY);
     expect(v.nameJa).not.toBe("");
     expect(REGULAR_PROFILES[KEY].reactionLinesJa.high).toContain(v.lineJa);
@@ -90,7 +90,7 @@ describe("resultRegularView", () => {
     expect(v.request).toBeNull();
   });
   it("reports a negative change and a request result", () => {
-    const v = resultRegularView(credit({ before: 10, after: 8, delta: -2, request: { met: false, reputation: 0, pitz: 0 } }), 1, 0);
+    const v = resultRegularView(credit({ before: 10, after: 8, delta: -2, request: { met: false, reputation: 0, pitz: 0 } }), 1, 0, []);
     expect(v.change).toBe(-2);
     expect(v.request).toEqual({ met: false });
   });
@@ -99,10 +99,19 @@ describe("resultRegularView", () => {
       credit({ before: 125, after: 130, delta: 5, milestones: [{ level: 4, reputation: 10, pitz: 300 }] }),
       5,
       9,
+      [1, 2, 3, 4],
     );
     expect(v.untilNext).toBeNull();
     expect(v.milestones).toHaveLength(1);
     expect(v.milestones[0]).toMatchObject({ level: 4, nameJa: "大ファン", reputation: 10, pitz: 300 });
     expect(v.milestones[0].lineJa).toBe(REGULAR_PROFILES[KEY].milestoneLinesJa[3]);
+  });
+  it("never shows a milestone already reached as the next one when satisfaction drops below it (#1152 Codex)", () => {
+    // 節目 1（at 15）に届いたあと、低い★で 14 に下がった: 次は節目 2（常連）で、節目 1 を再び目標にしない。
+    const v = resultRegularView(credit({ before: 16, after: 14, delta: -2 }), 1, 3, [1]);
+    expect(v.untilNext).toEqual({ nameJa: MILESTONES[1].nameJa, remaining: MILESTONES[1].at - 14 });
+    // 大ファンまで届いた常連が閾値を割っても、次の節目は無い。
+    const fan = resultRegularView(credit({ before: 131, after: 128, delta: -3 }), 1, 20, [1, 2, 3, 4]);
+    expect(fan.untilNext).toBeNull();
   });
 });

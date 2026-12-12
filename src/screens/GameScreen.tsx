@@ -793,6 +793,7 @@ export function GameScreen({
           state.lastRegularCredit,
           state.score.stars,
           state.regulars?.byCustomer[state.lastRegularCredit.customerKey]?.served ?? 0,
+          state.regulars?.byCustomer[state.lastRegularCredit.customerKey]?.ms ?? [],
         )
       : null;
   const resultBakeLevel5 =
