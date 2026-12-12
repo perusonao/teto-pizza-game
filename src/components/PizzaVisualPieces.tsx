@@ -27,6 +27,8 @@ import { ROSEMARY_GLYPH_DIAMETER_RATIO, rosemaryPlacementRotation } from "./plac
 import { BAKED_BEANS_GLYPH_DIAMETER_RATIO, BAKED_BEANS_ROTATION_RANGE_DEGREES } from "./placedVisuals/bakedBeansData";
 import { SHRIMP_GLYPH_DIAMETER_RATIO, SHRIMP_ROTATION_RANGE_DEGREES } from "./placedVisuals/shrimpPlacedData";
 import { CLAM_GLYPH_DIAMETER_RATIO, CLAM_ROTATION_RANGE_DEGREES } from "./placedVisuals/clamPlacedData";
+import { ZUCCHINI_GLYPH_DIAMETER_RATIO, ZUCCHINI_ROTATION_RANGE_DEGREES } from "./placedVisuals/zucchiniCoinsData";
+import { BELL_PEPPER_GLYPH_DIAMETER_RATIO, BELL_PEPPER_ROTATION_RANGE_DEGREES } from "./placedVisuals/bellPepperStripsData";
 import { PARSLEY_GLYPH_DIAMETER_RATIO, PARSLEY_ROTATION_RANGE_DEGREES } from "./placedVisuals/parsleyScatterData";
 
 export interface PizzaVisualPieceGroup {
@@ -128,7 +130,11 @@ export function renderPizzaVisualPieces({
                                           ? PARSLEY_ROTATION_RANGE_DEGREES
                                           : ingredient.id === "oregano"
                                             ? OREGANO_ROTATION_RANGE_DEGREES
-                                            : undefined,
+                                            : ingredient.id === "zucchini"
+                                              ? ZUCCHINI_ROTATION_RANGE_DEGREES
+                                              : ingredient.id === "bell-pepper"
+                                                ? BELL_PEPPER_ROTATION_RANGE_DEGREES
+                                                : undefined,
                     );
       return (
         <span
@@ -230,6 +236,14 @@ export function renderPizzaVisualPieces({
               ...(ingredient.id === "clam" ? {
                 width: `${CLAM_GLYPH_DIAMETER_RATIO * 100}%`,
                 "--clam-glyph-width": "100%",
+              } : {}),
+              ...(ingredient.id === "zucchini" ? {
+                width: `${ZUCCHINI_GLYPH_DIAMETER_RATIO * 100}%`,
+                "--zucchini-glyph-width": "100%",
+              } : {}),
+              ...(ingredient.id === "bell-pepper" ? {
+                width: `${BELL_PEPPER_GLYPH_DIAMETER_RATIO * 100}%`,
+                "--bell-pepper-glyph-width": "100%",
               } : {}),
               ...(ingredient.id === "parsley" ? {
                 width: `${PARSLEY_GLYPH_DIAMETER_RATIO * 100}%`,

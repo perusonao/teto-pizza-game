@@ -1331,7 +1331,9 @@ describe("Pilot E: green-pepper / bell-pepper / pineapple dedicated art (product
 
   it.each(CASES)("$id draws an SVG on the glyph and on the placed piece (64x64, no id / gradient / defs) and never prints its emoji", ({ id, visual }) => {
     const ingredient = getIngredient(id)!;
-    for (const node of [<IngredientGlyph key="g" ingredient={ingredient} />, <IngredientPieceVisual key="p" ingredient={ingredient} />]) {
+    // Cycle 33 (#824): on the pizza the bell pepper is drawn by the placed strips (placedVisuals/BellPepperStrips.test.tsx); its selection icon, checked here, is unchanged.
+    const piece = <IngredientPieceVisual key="p" ingredient={ingredient} surface={id === "bell-pepper" ? "selection" : "placed"} />;
+    for (const node of [<IngredientGlyph key="g" ingredient={ingredient} />, piece]) {
       const { container, unmount } = render(<span>{node}</span>);
       const svg = container.querySelector(`svg[data-ingredient-visual="${visual}"]`);
       expect(svg).not.toBeNull();
