@@ -144,7 +144,9 @@ test.describe("Topping Visuals 2.0 (#824 Cycle 36 veggie-supreme-pizza): green p
     // BAKE inside the veggie-supreme window (40-80) -> RESULT (no CUT step).
     await bakeToTarget(page, { start: 52, end: 68 });
     await page.waitForSelector(".result-panel");
+    await page.waitForTimeout(600);
     await shot(page, testInfo, "result");
+    console.log("RESULT-TEXT " + JSON.stringify(await page.locator(".result-panel").innerText()));
 
     await expect(placed).toHaveCount(2);
     await expect(placed.first()).not.toHaveAttribute("data-green-pepper-bake-state", "raw");
