@@ -74,7 +74,7 @@ test.describe("Topping Visuals 2.0 (#824 Cycle 34 ratatouille-pizza): eggplant r
     const refRatio = await dialog
       .locator(".reference-mini-pizza__topping--eggplant")
       .first()
-      .evaluate((el) => el.getBoundingClientRect().width / el.closest(".reference-mini-pizza, .player-reference-mini-pizza")!.getBoundingClientRect().width);
+      .evaluate((el) => (el as HTMLElement).offsetWidth / el.closest(".reference-mini-pizza, .player-reference-mini-pizza")!.clientWidth);
     expect(refRatio).toBeGreaterThan(0.25);
     expect(refRatio).toBeLessThan(0.35);
     const refTransforms = await dialog.locator(".reference-mini-pizza__topping--eggplant").evaluateAll((els) => els.map((el) => getComputedStyle(el).transform));
