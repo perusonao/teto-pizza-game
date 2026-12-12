@@ -23,6 +23,7 @@ import {
   type BoardDeclineView,
 } from "../state/regularsView";
 import type { RegularsSaveState } from "../state/save/regularsSave";
+import { AdvancedOrdersDebugPanel } from "../components/AdvancedOrdersDebugPanel";
 import type { AdvancedOrdersSaveState } from "../state/save/advancedOrdersSave";
 import { ADVANCED_DOWNGRADE_LABEL_JA, advancedCardView, type AdvancedCardView } from "../state/advancedOrdersView";
 import type { StarterRefillWaitInfo } from "../state/starterPantry";
@@ -534,6 +535,7 @@ export function OrderBoardScreen({
         </div>
       </div>
       {shopStatus && <OrderBoardRankBar shopStatus={shopStatus} rankUp={rankUp} />}
+      <AdvancedOrdersDebugPanel advancedOrders={advancedOrders} />
       {notice !== null && (
         <p className="order-board__toast" data-testid="order-board-toast" role="status">
           {notice}

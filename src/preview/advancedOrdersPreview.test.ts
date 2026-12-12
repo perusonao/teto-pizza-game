@@ -3,8 +3,11 @@ import { isAdvancedOrdersEnabled, ADVANCED_ORDERS_ENABLED } from "../state/advan
 import {
   ADVANCED_ORDERS_PREVIEW_ON_VALUE,
   ADVANCED_ORDERS_PREVIEW_PARAM,
+  ADVANCED_ORDER_PRESET_PARAM,
+  advancedOrderPresetKindFromLocation,
   advancedOrdersPreviewOptedIn,
   resetAdvancedOrdersPreviewForTest,
+  resolveAdvancedOrderPresetKind,
   resolveAdvancedOrdersPreviewOptIn,
 } from "./advancedOrdersPreview";
 
@@ -44,5 +47,29 @@ describe("advancedOrdersPreviewOptedIn / isAdvancedOrdersEnabled (DEV build)", (
     expect(isAdvancedOrdersEnabled()).toBe(true);
     resetAdvancedOrdersPreviewForTest();
     expect(isAdvancedOrdersEnabled()).toBe(false);
+  });
+});
+
+describe("resolveAdvancedOrderPresetKind (上級注文 1.0 PR-5)", () => {
+  it("reads exactly one ?advancedOrder=memory|bake", () => {
+    expect(ADVANCED_ORDER_PRESET_PARAM).toBe("advancedOrder");
+    expect(resolveAdvancedOrderPresetKind("?advancedOrder=memory")).toBe("MEMORY");
+    expect(resolveAdvancedOrderPresetKind("?advancedOrdersPreview=on&advancedOrder=bake")).toBe("BAKE");
+  });
+
+  it("is null for any other value, repeat, casing mismatch, or non-string", () => {
+    for (const q of ["", "?advancedOrder=", "?advancedOrder=both", "?advancedOrder=MEMORY", "?advancedOrder=memory&advancedOrder=bake", "?advancedorder=memory"]) {
+      expect(resolveAdvancedOrderPresetKind(q)).toBeNull();
+    }
+    expect(resolveAdvancedOrderPresetKind(undefined)).toBeNull();
+  });
+
+  it("needs the opt-in: without ?advancedOrdersPreview=on the location preset is null", () => {
+    window.history.replaceState(null, "", "/?advancedOrder=memory");
+    resetAdvancedOrdersPreviewForTest();
+    expect(advancedOrderPresetKindFromLocation()).toBeNull();
+    window.history.replaceState(null, "", "/?advancedOrdersPreview=on&advancedOrder=memory");
+    resetAdvancedOrdersPreviewForTest();
+    expect(advancedOrderPresetKindFromLocation()).toBe("MEMORY");
   });
 });

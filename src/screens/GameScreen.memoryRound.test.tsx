@@ -12,6 +12,7 @@ import {
   MEMORY_MINI_REFERENCE_TOAST_JA,
   MEMORY_PREVIEW_NOTE_JA,
   MEMORY_PREVIEW_START_JA,
+  MEMORY_TETO_START_JA,
 } from "../state/advancedOrdersView";
 
 /**
@@ -103,6 +104,7 @@ describe("記憶注文の調理画面（PR-3）", () => {
     render(<Harness initial={round("MEMORY")} />);
     expect(previewPanel()).not.toBeNull();
     expect(screen.getByTestId("memorize-note").textContent).toBe(MEMORY_PREVIEW_NOTE_JA);
+    expect(screen.getByTestId("memorize-teto").textContent).toBe(MEMORY_TETO_START_JA);
     expect(screen.getByTestId("memorize-start").textContent).toBe(MEMORY_PREVIEW_START_JA);
     // 閉じるボタンは無い。背景タップ・Esc でも閉じない（時間制限は無いが、始めるまでは見ている）。
     expect(screen.queryByRole("button", { name: /閉じる/ })).toBeNull();
