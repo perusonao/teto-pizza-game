@@ -12876,3 +12876,71 @@ p.hint-sheet__step {
   font-weight: 600;
   font-size: 11px;
 }
+
+/* 上級注文 1.0 PR-3（記憶注文・設計書 §9.2）: 「覚える」画面の注意書き・開始ボタン、調理中の「？」の札・「記憶」の印・トースト。
+   どれも既存の行・ボタンの高さの中に収め、調理画面の 1 画面を保つ。 */
+.reference-preview__memorize-note {
+  margin: 0 0 4px;
+  font-size: 11px;
+  font-weight: 800;
+  line-height: 1.3;
+  color: #3f4f9f;
+}
+
+.reference-preview__memorize-start {
+  width: 100%;
+  margin-top: 12px;
+}
+
+.mini-reference__thumb--memory {
+  width: 48px;
+  height: 48px;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 28px;
+  font-weight: 900;
+  color: #3f4f9f;
+  background: #dfe4ff;
+  border-radius: 10px;
+}
+
+.order-card__memory-mark {
+  display: inline-block;
+  margin-left: 6px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: #3f4f9f;
+  color: #fff;
+  font-size: 10px;
+  font-weight: 800;
+  line-height: 1.5;
+  vertical-align: middle;
+}
+
+.memory-toast {
+  position: fixed;
+  z-index: 40;
+  left: 50%;
+  bottom: calc(96px + env(safe-area-inset-bottom, 0px));
+  transform: translateX(-50%);
+  margin: 0;
+  max-width: calc(100% - 32px);
+  padding: 8px 14px;
+  border-radius: 12px;
+  background: rgba(60, 38, 22, 0.92);
+  color: #fff;
+  font-size: 12.5px;
+  font-weight: 700;
+  line-height: 1.35;
+  text-align: center;
+}
+
+@media (max-height: 760px) {
+  .game-screen--cooking .mini-reference__thumb--memory {
+    width: 40px;
+    height: 40px;
+    font-size: 24px;
+  }
+}

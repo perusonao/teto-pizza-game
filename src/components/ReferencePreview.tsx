@@ -13,6 +13,7 @@ import type { PanShape } from "../logic/pan/panShape";
 import { buildIdealSquareSauceFixture, sauceTargetForPan } from "../logic/pan/squareReference";
 import { useModalEscape } from "./modalDismiss";
 import { ModalCloseButton } from "./ModalSheet";
+import { MemorizeNote, MemorizeStartButton, type MemorizeConfig } from "./MemorizePreviewParts";
 import "./square/squarePanStage.css";
 
 interface ReferencePreviewProps {
@@ -32,6 +33,9 @@ interface ReferencePreviewProps {
    *  panel itself. Defaults to true (unchanged existing behavior) so every pre-existing
    *  caller/test that doesn't pass this prop keeps rendering its own inline 見本 button. */
   renderTrigger?: boolean;
+  /** 上級注文 1.0 PR-3（記憶注文・設計書 §9.2）: 指定すると「覚える」画面になる。閉じるボタン・背景タップ・Esc では閉じず、
+   *  「覚えたら始める」を押したときだけ `onStart` を呼ぶ（時間制限なし）。省略は従来どおり。 */
+  memorize?: MemorizeConfig;
   /** Square Dough E-1: the pan the round is cooked on, so the sample and its targets match what Scoring 2.0 now measures. Absent / `"round"` is unchanged. */
   pan?: PanShape;
 }
@@ -68,9 +72,10 @@ export function ReferencePreview({
   isOpen,
   onOpenChange,
   renderTrigger = true,
+  memorize,
   pan = "round",
 }: ReferencePreviewProps) {
-  useModalEscape(() => onOpenChange(false), isOpen);
+  useModalEscape(() => onOpenChange(false), isOpen && !memorize);
   // TQ-1D: a recipe made without a sauce (`reference.sauce === null`) shows no sauce caption, bars or heatmap.
   const referenceSauce = reference.sauce ? sauceTargetForPan(pan, reference.sauce) : null;
   const sauceIngredient = referenceSauce ? getIngredient(referenceSauce.ingredientId) : undefined;
@@ -96,7 +101,8 @@ export function ReferencePreview({
           className="reference-preview__backdrop"
           role="presentation"
           data-modal-kind="info"
-          onClick={() => onOpenChange(false)}
+          data-memorize={memorize ? "true" : undefined}
+          onClick={memorize ? undefined : () => onOpenChange(false)}
         >
           <div
             className="reference-preview__panel"
@@ -105,9 +111,10 @@ export function ReferencePreview({
             aria-label={`${recipeNameJa}の見本`}
             onClick={(event) => event.stopPropagation()}
           >
+            {memorize && <MemorizeNote config={memorize} />}
             <div className="reference-preview__header">
               <h2>{recipeNameJa} 見本</h2>
-              <ModalCloseButton className="reference-preview__close" onClick={() => onOpenChange(false)} />
+              {!memorize && <ModalCloseButton className="reference-preview__close" onClick={() => onOpenChange(false)} />}
             </div>
 
             <div className={`reference-mini-pizza${pan === "square" ? " reference-mini-pizza--square" : ""}${oval ? " reference-mini-pizza--oval" : ""}`} aria-hidden="true">
@@ -164,6 +171,7 @@ export function ReferencePreview({
                 </div>
               </>
             )}
+            {memorize && <MemorizeStartButton config={memorize} />}
           </div>
         </div>
       )}

@@ -42,6 +42,9 @@ type UnlimitedStockDisplay = "symbol" | "hidden" | "label";
 const UNLIMITED_STOCK_DISPLAY: UnlimitedStockDisplay = "symbol";
 
 interface IngredientTrayProps {
+  /** 上級注文 1.0 PR-3（記憶注文・P2）: true のあいだ、チップの在庫バッジ `×N`（有限在庫の数字）を出さない。在庫 0 で押せない灰色の見た目は
+   *  そのまま残す（置けない理由が分からなくなるため。ゲートの正しさに関わる）。常備／∞ の表示と FINISH の「あと a/b」は変えない。 */
+  hideStockCount?: boolean;
   activeCategory: IngredientCategory;
   /** Issue #86: the making-step tab strip (MakingStepTabs.tsx, rendered by GameScreen) is now
    *  the tray's own former `category-tabs` -- no in-tray control drives a category switch any
@@ -176,6 +179,7 @@ export function IngredientTray({
   handIds = null,
   familyRef,
   familyPlacement = "inline",
+  hideStockCount = false,
 }: IngredientTrayProps) {
   // Issue #159 P0 (Cooking UI 1-Screen Polish): the tray previously split owned ingredients into
   // "Recommended" (this round's own recipe requirements) and "Other" (every remaining owned
@@ -586,6 +590,7 @@ export function IngredientTray({
   // (`×${stock}`) is identical across every branch -- only the UNLIMITED case varies.
   function renderStockBadge(stock: ReturnType<typeof remainingStock>) {
     if (stock !== "UNLIMITED") {
+      if (hideStockCount) return null;
       return <span className="ingredient-chip__stock">{`×${stock}`}</span>;
     }
     if (UNLIMITED_STOCK_DISPLAY === "hidden") return null;
