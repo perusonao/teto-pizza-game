@@ -133,3 +133,31 @@ describe("上級ボーナスの内訳・合計 (PR-3)", () => {
     }
   });
 });
+
+describe("ResultPanel: てっちゃんの一言（PR-5・§9.5）", () => {
+  it("MEMORY met / missed: the answer-check line replaces the one-line verdict under the pizza", () => {
+    result({ advancedCredit: evaluateAdvancedCredit({ kind: "MEMORY", stars: 4, recipeStage: 2 }), onCompareAdvancedReference: vi.fn() });
+    expect(screen.getByText("ちゃんと覚えてたね。見本とよく似てるよ")).toBeInTheDocument();
+    expect(screen.queryByText("よし、完璧に焼けた！")).toBeNull();
+    cleanup();
+    result({ score: SCORE2, advancedCredit: evaluateAdvancedCredit({ kind: "MEMORY", stars: 2, recipeStage: 2 }), onCompareAdvancedReference: vi.fn() });
+    expect(screen.getByText("おしいね。もう一度見本を見て、次はいっしょに思い出そう")).toBeInTheDocument();
+  });
+
+  it("BAKE and normal rounds keep the ordinary verdict line", () => {
+    result({ advancedCredit: evaluateAdvancedCredit({ kind: "BAKE", stars: 4, recipeStage: 2 }) });
+    expect(screen.getByText("よし、完璧に焼けた！")).toBeInTheDocument();
+    cleanup();
+    result();
+    expect(screen.getByText("よし、完璧に焼けた！")).toBeInTheDocument();
+  });
+
+  it("a FAILED BAKE-advanced card shows the gentle failure line; without it nothing extra renders", () => {
+    const failed = { status: "FAILED", reason: "UNDERBAKED", failures: [{ reason: "UNDERBAKED" }] } as never;
+    result({ completion: failed, score: null, advancedFailedTetoJa: "焼き加減、むずかしかったね。色が変わるところを見ながら、もう一回やってみよう" });
+    expect(screen.getByTestId("advanced-failed-teto")).toHaveTextContent("焼き加減、むずかしかったね");
+    cleanup();
+    result({ completion: failed, score: null });
+    expect(screen.queryByTestId("advanced-failed-teto")).toBeNull();
+  });
+});

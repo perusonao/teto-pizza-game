@@ -37,3 +37,8 @@ export function advancedStatsRows(state: AdvancedOrdersSaveState): AdvancedStats
 export function formatRate(rate: number | null): string {
   return rate === null ? "-" : `${Math.round(rate * 100)}%`;
 }
+
+/** `?debug=1` が付いているか（stats のデバッグ表示を出す条件。Preview／DEV の `ScoringV2DebugPanel` と同じ）。 */
+export function isAdvancedDebugQueryOn(search: string): boolean {
+  return new URLSearchParams(search).get("debug") === "1";
+}

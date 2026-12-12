@@ -1772,7 +1772,7 @@ export function GameScreen({
         <ScoringV2DebugPanel result={state.scoringV2Result} />
       )}
       {/* 上級注文 1.0 PR-5（§6.5-3）: stats の一覧（Preview／DEV の `?debug=1` のときだけ。フラグ OFF では `advancedOrders` が無く何も出ない）。 */}
-      {state.phase === "RESULT" && <AdvancedOrdersDebugPanel advancedOrders={state.advancedOrders} />}
+      {isFreeResultScreen && <AdvancedOrdersDebugPanel advancedOrders={state.advancedOrders} />}
 
       {/* Pizza Cutting 1.0 Phase 3 (design doc §18): CUT's own Preview-only debug panel,
           same gating condition/contract as ScoringV2DebugPanel above -- `evaluation` is `null`

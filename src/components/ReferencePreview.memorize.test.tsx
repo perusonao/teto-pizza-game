@@ -24,6 +24,15 @@ describe("ReferencePreview memorize mode", () => {
     expect(m.onStart).toHaveBeenCalledTimes(1);
   });
 
+  it("PR-5: the Teto line shows under the note only when given", () => {
+    const withTeto = { ...memorize(), tetoJa: "見本はいったんしまっておくね。いまのうちに、よく見て覚えておこう" };
+    render(<ReferencePreview reference={REF} recipeNameJa="マルゲリータ" isOpen onOpenChange={vi.fn()} renderTrigger={false} memorize={withTeto} />);
+    expect(screen.getByTestId("memorize-teto")).toHaveTextContent("見本はいったんしまっておくね");
+    cleanup();
+    render(<ReferencePreview reference={REF} recipeNameJa="マルゲリータ" isOpen onOpenChange={vi.fn()} renderTrigger={false} memorize={memorize()} />);
+    expect(screen.queryByTestId("memorize-teto")).toBeNull();
+  });
+
   it("without memorize it behaves as before: close button, backdrop and Escape close it; no start button", () => {
     const onOpenChange = vi.fn();
     render(<ReferencePreview reference={REF} recipeNameJa="マルゲリータ" isOpen onOpenChange={onOpenChange} renderTrigger={false} />);

@@ -13,14 +13,16 @@ export interface MemorizeConfig {
 
 export function MemorizeNote({ config }: { config: MemorizeConfig }) {
   return (
-    <p className="reference-preview__memorize-note" data-testid="memorize-note">
-      {config.noteJa}
+    <>
+      <p className="reference-preview__memorize-note" data-testid="memorize-note">
+        {config.noteJa}
+      </p>
       {config.tetoJa && (
-        <span className="reference-preview__memorize-teto" data-testid="memorize-teto">
+        <p className="reference-preview__memorize-teto" data-testid="memorize-teto">
           {config.tetoJa}
-        </span>
+        </p>
       )}
-    </p>
+    </>
   );
 }
 

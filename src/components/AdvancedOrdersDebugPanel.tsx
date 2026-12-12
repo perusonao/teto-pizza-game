@@ -1,4 +1,4 @@
-import { advancedStatsRows, formatRate } from "../state/advancedOrdersStats";
+import { advancedStatsRows, formatRate, isAdvancedDebugQueryOn } from "../state/advancedOrdersStats";
 import type { AdvancedOrdersSaveState } from "../state/save/advancedOrdersSave";
 
 /**
@@ -6,10 +6,6 @@ import type { AdvancedOrdersSaveState } from "../state/save/advancedOrdersSave";
  * Preview／DEV ビルドで URL に `?debug=1` があるときだけ出る（`ScoringV2DebugPanel` と同じ作り）。本番ビルドでは
  * `import.meta.env.DEV || VITE_PREVIEW_MODE` が静的に false なので、描画ごと除去される。`advancedOrders` が無い（フラグ OFF）なら何も出さない。
  */
-export function isAdvancedDebugQueryOn(search: string): boolean {
-  return new URLSearchParams(search).get("debug") === "1";
-}
-
 export function AdvancedOrdersDebugPanel({ advancedOrders }: { advancedOrders: AdvancedOrdersSaveState | null | undefined }) {
   if (!(import.meta.env.DEV || import.meta.env.VITE_PREVIEW_MODE)) return null;
   if (!advancedOrders) return null;
