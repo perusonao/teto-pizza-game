@@ -12,6 +12,7 @@ import { HomeTabBar } from "./HomeTabBar";
 import { shopHeroArtFor } from "./shopHeroArt";
 import { pickHomeTetoVariant } from "./homeTetoVariants";
 import type { HomeRankUpView } from "../state/rankUpView";
+import { t } from "../i18n";
 
 /**
  * HOME screen (Issue #24, Issue #39 PS3, Phase 4 UI P5, Issue #959). The app's landing screen and navigation hub under the
@@ -117,7 +118,7 @@ export function HomeScreen({
       className="home-hero__variant"
       data-testid="home-hero-teto"
       src={tetoVariant}
-      alt="てっちゃん"
+      alt={t("home.teto.alt")}
     />
   );
 
@@ -128,7 +129,7 @@ export function HomeScreen({
           <span className="home-sign__icon" aria-hidden="true">
             <UiIcon name="pizza" size="status" />
           </span>
-          てっちゃんのピザ屋さん
+          {t("home.title")}
         </h1>
       </header>
 
@@ -141,10 +142,16 @@ export function HomeScreen({
       <section
         className="home-status home-reputation"
         data-testid="home-reputation"
-        aria-label={`評判 ${shopStatus.reputation}、${rankLabel(shownRank)}${
+        aria-label={
           // #1002 PR-D: with the rank-up card the title is the saved rank and there is no countdown (the card says what is left).
-          !rankUp && shopStatus.nextRank !== null ? `、次のランクまであと${shopStatus.nextRank.floor - shopStatus.reputation}` : ""
-        }`}
+          !rankUp && shopStatus.nextRank !== null
+            ? t("home.status.sectionAriaNext", {
+                reputation: shopStatus.reputation,
+                rank: rankLabel(shownRank),
+                remaining: shopStatus.nextRank.floor - shopStatus.reputation,
+              })
+            : t("home.status.sectionAria", { reputation: shopStatus.reputation, rank: rankLabel(shownRank) })
+        }
       >
         {/* Issue #959 + #966: unified status card — top 1-row KPIs (評判 ★+number, Pitz, メニュー -> Dex)
             and a consolidated rank & research band underneath so rank title and next-rank countdown stay together. */}
@@ -155,11 +162,11 @@ export function HomeScreen({
                 <span className="home-status__star" aria-hidden="true">
                   <UiIcon name="star" size="status" />
                 </span>{" "}
-                <span className="home-status__rep-label">評判</span>{" "}
+                <span className="home-status__rep-label">{t("home.status.reputation")}</span>{" "}
                 <strong>{shopStatus.reputation}</strong>
               </span>
             </div>
-            <div className="home-status__pitz" data-testid="home-info-pitz" aria-label={`Pitz残高 ${pitzBalance}`}>
+            <div className="home-status__pitz" data-testid="home-info-pitz" aria-label={t("home.status.pitzAria", { balance: pitzBalance })}>
               <span className="home-status__icon" aria-hidden="true">
                 <UiIcon name="coin" size="status" />
               </span>{" "}
@@ -172,17 +179,17 @@ export function HomeScreen({
                 type="button"
                 className="home-status__dex-button"
                 onClick={onOpenDex}
-                aria-label={`ピザ図鑑を開く（メニュー ${discoveredCount}/${totalRecipes}${dexHasNew ? "、NEW" : ""}）`}
+                aria-label={t(dexHasNew ? "home.status.dexOpenAriaNew" : "home.status.dexOpenAria", { found: discoveredCount, total: totalRecipes })}
               >
                 <span className="home-status__menu-top">
                   <span className="home-status__icon" aria-hidden="true">
                     <UiIcon name="menu" size="status" />
                   </span>{" "}
-                  <span className="home-status__menu-label">メニュー</span>
+                  <span className="home-status__menu-label">{t("home.status.menu")}</span>
                 </span>{" "}
                 <strong
                   className="home-status__menu-count"
-                  aria-label={`ピザ図鑑 メニュー ${discoveredCount} / ${totalRecipes}`}
+                  aria-label={t("home.status.menuCountAria", { found: discoveredCount, total: totalRecipes })}
                 >
                   {discoveredCount}/{totalRecipes}
                 </strong>
@@ -211,19 +218,19 @@ export function HomeScreen({
               <span
                 className="home-status__rp-pill"
                 data-testid="home-research-points"
-                aria-label={`${RESEARCH_POINTS_COPY.label} ${researchPointBalance}（${RESEARCH_POINTS_COPY.usable}）`}
+                aria-label={t("home.status.researchAria", { label: RESEARCH_POINTS_COPY.label, balance: researchPointBalance, usable: RESEARCH_POINTS_COPY.usable })}
                 title={RESEARCH_POINTS_COPY.usable}
               >
                 <span className="home-status__rp-icon" aria-hidden="true">
                   <UiIcon name="microscope" size="status" />
                 </span>{" "}
-                <span className="home-status__rp-label">研究</span>{" "}
+                <span className="home-status__rp-label">{t("home.status.research")}</span>{" "}
                 <strong className="home-status__rp-value">{researchPointBalance}</strong>
               </span>
             </div>
             {rankUp === "NEWER_VERSION" ? (
               <p className="home-status__next home-rank-up__newer" data-testid="home-rank-up-newer">
-                新しいバージョンで保存されたデータです
+                {t("home.rank.newerVersion")}
               </p>
             ) : rankUpView ? (
               <HomeRankUpPanel view={rankUpView} reputation={shopStatus.reputation} onRankUp={onRankUp} />
@@ -231,14 +238,14 @@ export function HomeScreen({
               <p className="home-status__next home-reputation__next" data-testid="home-rank-next">
                 {shopStatus.nextRank !== null ? (
                   <>
-                    <span className="home-status__next-prefix">次のランクまで</span>{" "}
+                    <span className="home-status__next-prefix">{t("home.rank.nextPrefix")}</span>{" "}
                     <strong className="home-status__next-remaining">
-                      あと {shopStatus.nextRank.floor - shopStatus.reputation}
+                      {t("home.rank.remaining", { n: shopStatus.nextRank.floor - shopStatus.reputation })}
                     </strong>
-                    <span className="home-status__next-title">（{shopStatus.nextRank.title}）</span>
+                    <span className="home-status__next-title">{t("home.rank.nextTitle", { title: shopStatus.nextRank.title })}</span>
                   </>
                 ) : (
-                  <strong className="home-status__next-max">最高ランク</strong>
+                  <strong className="home-status__next-max">{t("home.rank.max")}</strong>
                 )}
               </p>
             )}
@@ -254,7 +261,7 @@ export function HomeScreen({
           data-testid="home-hero-shop"
           data-shop-hero={stageHeroArt.key}
           src={stageHeroArt.src}
-          alt={`てっちゃんの${stageHeroArt.stage}`}
+          alt={t("home.hero.shopAlt", { stage: stageHeroArt.stage })}
         />
         {tetoLayer}
       </section>
@@ -265,7 +272,7 @@ export function HomeScreen({
       <div className="home-cta-row home-cta-row--grid" data-testid="home-actions">
         <button type="button" className="cta-button cta-button--primary cta-button--home home-action--order" onClick={onTakeOrder}>
           <span className="home-action__icon" aria-hidden="true"><UiIcon name="receipt" size="button" /></span>{" "}
-          <span className="home-action__label">注文を受ける</span>
+          <span className="home-action__label">{t("home.action.order")}</span>
         </button>
         {onStartFreeCook && (
           <button
@@ -278,7 +285,7 @@ export function HomeScreen({
             onClick={onStartFreeCook}
           >
             <span className="home-action__icon" aria-hidden="true"><UiIcon name="palette" size="button" /></span>{" "}
-            <span className="home-action__label">メニュー開発</span>
+            <span className="home-action__label">{t("home.action.menuDev")}</span>
           </button>
         )}
         <button
@@ -288,7 +295,7 @@ export function HomeScreen({
           data-testid="home-action-shop"
         >
           <span className="home-action__icon" aria-hidden="true"><UiIcon name="cart" size="button" /></span>{" "}
-          <span className="home-action__label">市場</span>
+          <span className="home-action__label">{t("home.action.market")}</span>
         </button>
         <button
           type="button"
@@ -298,30 +305,26 @@ export function HomeScreen({
           aria-disabled={lunchRushLocked || lunchRushNoCookable}
         >
           <span className="home-action__icon" aria-hidden="true"><UiIcon name="stopwatch" size="button" /></span>{" "}
-          <span className="home-action__label">ランチラッシュ</span>
+          <span className="home-action__label">{t("home.action.lunchRush")}</span>
         </button>
         {lunchRushLocked && (
-          <p className="home-lunch-rush-hint">
-            {"\u{1F512}"} まずメニューを1品開発しよう
-          </p>
+          <p className="home-lunch-rush-hint">{t("home.lunchRush.locked")}</p>
         )}
         {!lunchRushLocked && lunchRushNoCookable && (
-          <p className="home-lunch-rush-hint home-lunch-rush-hint--no-stock">
-            {"\u{1F6D2}"} 材料不足でランチラッシュできません
-          </p>
+          <p className="home-lunch-rush-hint home-lunch-rush-hint--no-stock">{t("home.lunchRush.noStock")}</p>
         )}
       </div>
 
-      <section className="home-menu" aria-label="メニュー">
+      <section className="home-menu" aria-label={t("home.menuSection")}>
         {/* Dinner Mission DM-3 (Issue #242): a wide card below the 2x2 actions. Shown even with nothing unlocked -- it says so. */}
         {onOpenDinner && (
           <button type="button" className="home-menu__card home-menu__card--wide home-menu__card--dinner" onClick={onOpenDinner}>
             <span className="home-menu__icon" aria-hidden="true"><UiIcon name="moon" size="button" /></span>
-            <span className="home-menu__label">特別注文</span>
+            <span className="home-menu__label">{t("home.dinner.label")}</span>
             <span className="home-menu__sub">
               {dinnerUnlockedCount > 0
-                ? `時間内に指定のピザを全部作ろう！（解放 ${dinnerUnlockedCount}）`
-                : "時間内に指定のピザを全部作ろう！ メニュー開発で解放"}
+                ? t("home.dinner.subUnlocked", { count: dinnerUnlockedCount })
+                : t("home.dinner.subLocked")}
             </span>
           </button>
         )}
@@ -350,8 +353,8 @@ function HomeRankUpPanel({ view, reputation, onRankUp }: { view: HomeRankUpView;
   if (view.kind === "AUTO") {
     return (
       <p className="home-status__next home-reputation__next" data-testid="home-rank-next">
-        <span className="home-status__next-prefix">{view.next.title}の評判まで</span>{" "}
-        <strong className="home-status__next-remaining">あと {view.remaining}</strong>
+        <span className="home-status__next-prefix">{t("home.rank.untilTitle", { title: view.next.title })}</span>{" "}
+        <strong className="home-status__next-remaining">{t("home.rank.remaining", { n: view.remaining })}</strong>
       </p>
     );
   }
@@ -366,13 +369,13 @@ function HomeRankUpPanel({ view, reputation, onRankUp }: { view: HomeRankUpView;
           aria-valuemin={0}
           aria-valuemax={100}
           aria-valuenow={bar.percent}
-          aria-label={`評判 ${reputation}/${bar.to}`}
+          aria-label={t("home.rank.reputationBarAria", { reputation, to: bar.to })}
         >
           <span className="home-rank-up__fill" style={{ width: `${bar.percent}%` }} />
         </span>
         <span className="home-rank-up__rep" data-testid="home-rank-up-reputation">
           {reputation}/{bar.to}
-          {bar.met && <span className="home-rank-up__check" aria-label="達成">{" \u{2713}"}</span>}
+          {bar.met && <span className="home-rank-up__check" aria-label={t("home.rank.metAria")}>{" \u{2713}"}</span>}
         </span>
       </div>
       {button ? (

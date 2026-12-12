@@ -1,0 +1,21 @@
+/** Regulars book screen (#1176 stage 4). Text moved verbatim from `RegularsBookScreen.tsx`. */
+export const regularsBook = {
+  back: "← 戻る",
+  title: "\u{1F4D6} 常連帳",
+  heartsAria: "なじみ度 {n} / {max}",
+  progressAria: "次の節目までの進捗",
+  lockedAria: "まだ会えていない常連、{hint}",
+  lockedName: "？？？",
+  next: "{name}まで あと {remaining}",
+  nextMax: "最高の節目",
+  detailAria: "{name}の詳細",
+  taste: "好み：{taste}",
+  satisfaction: "満足度",
+  served: "　提供 {served} 回・依頼成功 {done} 回",
+  detailNext: "次の節目「{name}」まであと {remaining}（評判 +{reputation}{pitz}）",
+  detailNextPitz: "・{pitz} Pitz",
+  detailMax: "すべての節目に届いています",
+  recipesAria: "担当レシピ",
+  recipeUnknownTitle: "まだメニューにない",
+  recipeUnknownSr: "まだメニューにないレシピ",
+} as const;

@@ -1,0 +1,52 @@
+/** HOME screen and its bottom tab bar (#1176 stage 4). Text moved verbatim from `HomeScreen.tsx` / `HomeTabBar.tsx`. */
+export const home = {
+  title: "てっちゃんのピザ屋さん",
+  teto: { alt: "てっちゃん" },
+  status: {
+    reputation: "評判",
+    sectionAria: "評判 {reputation}、{rank}",
+    sectionAriaNext: "評判 {reputation}、{rank}、次のランクまであと{remaining}",
+    pitzAria: "Pitz残高 {balance}",
+    research: "研究",
+    researchAria: "{label} {balance}（{usable}）",
+    menu: "メニュー",
+    menuCountAria: "ピザ図鑑 メニュー {found} / {total}",
+    dexOpenAria: "ピザ図鑑を開く（メニュー {found}/{total}）",
+    dexOpenAriaNew: "ピザ図鑑を開く（メニュー {found}/{total}、NEW）",
+  },
+  rank: {
+    newerVersion: "新しいバージョンで保存されたデータです",
+    nextPrefix: "次のランクまで",
+    remaining: "あと {n}",
+    nextTitle: "（{title}）",
+    max: "最高ランク",
+    untilTitle: "{title}の評判まで",
+    reputationBarAria: "評判 {reputation}/{to}",
+    metAria: "達成",
+  },
+  hero: { shopAlt: "てっちゃんの{stage}" },
+  action: {
+    order: "注文を受ける",
+    menuDev: "メニュー開発",
+    market: "市場",
+    lunchRush: "ランチラッシュ",
+  },
+  lunchRush: {
+    locked: "\u{1F512} まずメニューを1品開発しよう",
+    noStock: "\u{1F6D2} 材料不足でランチラッシュできません",
+  },
+  menuSection: "メニュー",
+  dinner: {
+    label: "特別注文",
+    subUnlocked: "時間内に指定のピザを全部作ろう！（解放 {count}）",
+    subLocked: "時間内に指定のピザを全部作ろう！ メニュー開発で解放",
+  },
+  tabBar: {
+    aria: "ホームのタブ",
+    home: "ホーム",
+    changelog: "通知",
+    changelogAria: "通知（更新情報）",
+    market: "市場",
+    settings: "設定",
+  },
+} as const;

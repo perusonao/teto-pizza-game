@@ -1,4 +1,5 @@
 import { useEffect, useRef } from "react";
+import { t } from "../i18n";
 
 const FOCUSABLE =
   'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
@@ -83,14 +84,14 @@ export function DeclineConfirmDialog({
 
   return (
     <div ref={rootRef} className="order-board__dialog-backdrop" data-testid="decline-dialog-backdrop">
-      <div ref={panelRef} className="order-board__dialog" role="dialog" aria-modal="true" aria-label="注文を断る確認" data-testid="decline-dialog">
+      <div ref={panelRef} className="order-board__dialog" role="dialog" aria-modal="true" aria-label={t("orderBoard.decline.aria")} data-testid="decline-dialog">
         <p className="order-board__dialog-text">{messageJa}</p>
         <div className="order-board__dialog-actions">
           <button ref={cancelRef} type="button" className="cta-button cta-button--secondary" data-testid="decline-cancel" onClick={onCancel}>
-            やめる
+            {t("orderBoard.decline.cancel")}
           </button>
           <button type="button" className="cta-button cta-button--primary" data-testid="decline-confirm" onClick={onConfirm}>
-            断る
+            {t("orderBoard.decline.confirm")}
           </button>
         </div>
       </div>
