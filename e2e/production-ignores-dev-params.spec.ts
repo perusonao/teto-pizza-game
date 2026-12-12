@@ -116,6 +116,10 @@ test("production: ?dev=state is inert, no preset or backup key exists, and an un
     await page.goto(url);
     await page.waitForSelector(".app-frame");
     await expect.poll(() => stored(page, PROD_KEY)).not.toBe(PROD_SAVE_UNREADABLE);
+    // The first save quarantines the unreadable text, then HOME's notice is re-read from storage on the next render: it
+    // turns from "corrupt" (will back up on the next save) into "backup-kept". Reading the screen right after the storage
+    // write could catch either (WebKit, intermittently), so wait for the settled notice before comparing the two loads.
+    await expect(page.locator('[data-save-notice="backup-kept"]')).toBeVisible();
     return { home: await page.locator(".app-frame").innerText(), storage: await storage(page) };
   };
   const control = await load(`${servers.origin}${PROD_BASE}`);

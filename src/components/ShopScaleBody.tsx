@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { cartForShortages, marketCartTotal, marketOfferView, normalizeMarketCart, type MarketCart, type MarketCartLine, type MarketContext } from "../logic/marketCart";
 import { getIngredient } from "../data/ingredients";
+import { isOutsideSupply } from "../state/shopSlots";
 import type { DexState } from "../state/dex";
 import type { InventoryState } from "../state/inventory";
 import type { StarterStockMap } from "../state/starterPantry";
@@ -32,6 +33,8 @@ export interface ShopScaleBodyProps {
   shopStatus?: ShopReputationStatus | null;
   /** 従来の市場と同じ未入荷スロットの数（名前は出さない、#422）。 */
   lockedCount?: number;
+  /** 店の規模 P3: 仕入れ枠（M-7: 市場に並ぶのはここの材料だけ）と、市場タブの見出しの入れ替え入口（Q-9d）。 */
+  supply?: { restrictionIds: readonly string[] | null; selected: number; slots: number; onEdit: () => void } | null;
 }
 
 interface PendingPurchase {
@@ -52,8 +55,14 @@ export function ShopScaleBody({
   onPurchaseCart,
   shopStatus = null,
   lockedCount = 0,
+  supply = null,
 }: ShopScaleBodyProps) {
-  const ctx: MarketContext = { ownedIngredientIds, unlockedForShopIngredientIds, starterForSale: true };
+  const ctx: MarketContext = {
+    ownedIngredientIds,
+    unlockedForShopIngredientIds,
+    starterForSale: true,
+    ...(supply?.restrictionIds ? { supplyIngredientIds: supply.restrictionIds } : {}),
+  };
   const [pane, setPane] = useState<ShopScalePane>("MARKET");
   const [cart, setCart] = useState<MarketCart>(() => cartForShortages(highlightIngredientIds, ctx));
   const [pending, setPending] = useState<PendingPurchase | null>(null);
@@ -66,6 +75,11 @@ export function ShopScaleBody({
   const total = marketCartTotal(activeCart, ctx);
   const packCount = lines.reduce((n, l) => n + l.packs, 0);
   const highlightedNames = rows.filter((r) => highlightIngredientIds.includes(r.ingredient.id)).map((r) => r.ingredient.nameJa);
+  // 注文に要るのに仕入れ枠の外（市場の行が無い）の材料は、理由を一言添える。
+  const restriction = supply?.restrictionIds ?? null;
+  const outsideNames = highlightIngredientIds
+    .filter((id) => isOutsideSupply(id, restriction))
+    .map((id) => getIngredient(id)?.nameJa ?? id);
   const afterBalance = pitzBalance - total;
   const affordable = afterBalance >= 0;
   const boughtPacks = landed
@@ -121,9 +135,21 @@ export function ShopScaleBody({
         ))}
       </div>
 
+      {pane === "MARKET" && supply && (
+        <button type="button" className="slot-edit-button" data-testid="market-edit-supply" onClick={supply.onEdit}>
+          {"\u{1F69A}"} 仕入れ枠 {supply.selected}/{supply.slots}　入れ替える
+        </button>
+      )}
+
       {pane === "MARKET" && highlightedNames.length > 0 && (
         <p className="shop-overlay__order-need" data-testid="shop-order-need">
           {"\u{1F9FE}"} 注文に必要な材料：{highlightedNames.join("・")}（カートに入れてあります）
+        </p>
+      )}
+
+      {pane === "MARKET" && outsideNames.length > 0 && (
+        <p className="shop-overlay__order-need" data-testid="shop-outside-supply">
+          {outsideNames.join("・")}は仕入れ枠の外だよ。「入れ替える」で選ぶと買えるよ
         </p>
       )}
 
@@ -163,6 +189,9 @@ export function ShopScaleBody({
             return !!ing && marketOfferView(ing, ctx) !== null;
           }}
           onBuyInMarket={buyInMarket}
+          {...(supply
+            ? { isOutsideSupply: (id: string) => isOutsideSupply(id, restriction), onEditSupply: supply.onEdit }
+            : {})}
         />
       )}
 

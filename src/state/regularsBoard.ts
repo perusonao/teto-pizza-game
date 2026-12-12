@@ -14,7 +14,7 @@
  */
 import { findOrderForRecipe } from "../data/orders";
 import { getRecipe, type RecipeId } from "../data/recipes";
-import { replaceSlotWithOrder, type OrderBoard, type OrderBoardContext } from "./orderBoard";
+import { isOrderExecutable, replaceSlotWithOrder, type OrderBoard, type OrderBoardContext } from "./orderBoard";
 import {
   activeKodawariRequests,
   canStartRequest,
@@ -73,7 +73,13 @@ export function drawRequestOnRefill(input: RefillRequestInput): { regulars: Regu
   const boardRecipeIds = boardAfter.orders.filter((o) => o.id !== slotId).map((o) => o.recipeId as string);
   if (ctx.lastServedRecipeId) boardRecipeIds.push(ctx.lastServedRecipeId);
   // 注文が引けるレシピ（注文文がある）だけ。ボードの抽選と同じ範囲。
-  const menuRecipeIds = ctx.menuRecipeIds.filter((id) => getRecipe(id as RecipeId) && findOrderForRecipe(id as RecipeId));
+  // 店の規模 P3（F-5）: 作れないレシピのリクエストは出さない。
+  const menuRecipeIds = ctx.menuRecipeIds.filter(
+    (id) =>
+      getRecipe(id as RecipeId) &&
+      findOrderForRecipe(id as RecipeId) &&
+      (!ctx.executableDrawsOnly || isOrderExecutable(id, ctx.inputs)),
+  );
   const candidate = pickRequestCandidate(requestCandidates(regulars, { menuRecipeIds, boardRecipeIds }), rng);
   if (!candidate) return unchanged;
   // H-1: その常連の候補レシピから一様に 1 つ。

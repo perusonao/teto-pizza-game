@@ -54,6 +54,35 @@ async function screenPixels(page: Page, points: ReadonlyArray<readonly [number, 
 
 const distance = (a: number[], b: number[]) => Math.abs(a[0] - b[0]) + Math.abs(a[1] - b[1]) + Math.abs(a[2] - b[2]);
 
+/**
+ * The same reads as `screenPixels`, from a frame painted after the page's last change: no finite CSS animation or transition is still running in the dough, and two
+ * screenshots in a row agree. WebKit on CI sometimes took the first shot after BAKE from an older frame -- the DOM already said `--burnt` and char 0.85, yet the shot
+ * was lighter everywhere, the off-pan border included (diagnostic run 48767859233: the first of six repeats on 390x844 failed with exactly main's numbers,
+ * [11,33,8,5]; the other five read [59,85,50,53]; the "without" read, taken right after a style change, was the same in all six). The bound is unchanged.
+ */
+async function settledScreenPixels(page: Page, points: ReadonlyArray<readonly [number, number]>) {
+  await expect
+    .poll(
+      () =>
+        page.evaluate(() =>
+          document
+            .querySelector(".pizza-dough")!
+            .getAnimations({ subtree: true })
+            .filter((a) => (a.playState === "running" || a.pending) && a.effect?.getComputedTiming().iterations !== Infinity).length, // the charred smoke loops forever
+        ),
+      { message: "no animation or transition still running in the dough", timeout: 5_000 },
+    )
+    .toBe(0);
+  let previous = JSON.stringify(await screenPixels(page, points));
+  for (let i = 0; i < 10; i += 1) {
+    await settle(100);
+    const current = await screenPixels(page, points);
+    if (JSON.stringify(current) === previous) return current;
+    previous = JSON.stringify(current);
+  }
+  throw new Error("the screen never settled: two screenshots in a row kept differing");
+}
+
 async function setOverlaysVisible(page: Page, visible: boolean) {
   await page.evaluate((show) => {
     let style = document.getElementById("d2b1-hide") as HTMLStyleElement | null;
@@ -100,10 +129,12 @@ test.describe("D2-b1 square pan: bake overlays", () => {
 
     const corners: Array<[number, number]> = [[8, 8], [92, 8], [92, 92], [8, 92]];
     const outside: Array<[number, number]> = [[2.5, 2.5], [97.5, 2.5], [97.5, 97.5], [2.5, 97.5], [2.5, 50], [97.5, 50], [50, 97.5]];
-    await setOverlaysVisible(page, true);
-    const withOverlays = await screenPixels(page, [...corners, ...outside]);
+    // Hide and show the overlays once before the first read: a style change makes WebKit paint a new frame (see settledScreenPixels).
     await setOverlaysVisible(page, false);
-    const without = await screenPixels(page, [...corners, ...outside]);
+    await setOverlaysVisible(page, true);
+    const withOverlays = await settledScreenPixels(page, [...corners, ...outside]);
+    await setOverlaysVisible(page, false);
+    const without = await settledScreenPixels(page, [...corners, ...outside]);
     await setOverlaysVisible(page, true);
 
     // The message carries every corner's numbers (and the two RGB reads), so a failure on one engine shows the whole picture; the bound is unchanged.

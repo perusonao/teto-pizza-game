@@ -182,6 +182,8 @@ describe("Inventory Screen (read-only stock view)", () => {
     try {
       render(<App />);
       await openShopFromHome(user);
+      // P3: the first market open asks which materials to stock (supply slots); decide with the preselected set.
+      await user.click(await screen.findByTestId("slot-picker-confirm"));
       expect(screen.queryByRole("button", { name: /持っている材料/ })).not.toBeInTheDocument();
       await user.click(screen.getByTestId("shop-pane-tab-pantry"));
       const grid = screen.getByTestId("pantry-grid");

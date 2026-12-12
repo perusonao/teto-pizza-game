@@ -147,6 +147,8 @@ export function buildStartup(storage?: StorageLike | null, options: StartupOptio
     lastStarterRefillSlot,
     // 常連 1.0 PR-2: held only while the regulars are on (OFF: nothing reads or writes `regulars`, today's behaviour).
     startupRegulars(save.regulars, m2Reports.regulars.status, regularsEnabled),
+    // 店の規模 P3: the stored slot selections, held only while the shop scale is on.
+    shopScaleEnabled ? save.shopSetup : undefined,
     // 上級注文 1.0 PR-2: held only while the advanced orders are on (OFF: nothing reads or writes `advancedOrders`).
     startupAdvancedOrders(save.advancedOrders, m2Reports.advancedOrders.status, advancedOrdersEnabled),
   );

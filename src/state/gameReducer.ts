@@ -18,6 +18,15 @@ import { rankUpReadyAfter, type RankUpReadyNotice } from "./rankUpState";
 import { stageCapOf, stageShopOf } from "./shopStage";
 import { expandShopGrowth, recordKakedashi } from "./save/shopExpansion";
 import type { ShopSetupSaveState } from "./save/shopSetupSave";
+import {
+  autoAddNewCandidates,
+  boardMenuSelection,
+  decideShopSelection,
+  isOutsideSupply,
+  shopSlotView,
+  supplyRestriction,
+  type ShopSlotKind,
+} from "./shopSlots";
 import type { WeeklyRewardsSaveState } from "./save/weeklyRewardsSave";
 import { settleWeeklyRewards, type WeeklyRewardsServerAnswer } from "./save/weeklyRewardsSettle";
 import { findOrderForRecipe, getNextFreeOrder, type NextFreeOrderOptions, type Order } from "../data/orders";
@@ -521,7 +530,8 @@ export interface GameState {
   orderBoard: OrderBoard | null;
   /** M2 セーブ形式（docs/design/TETO_SAVE-FORMAT_M2_DESIGN_2026-12-07.md §4）: the three M2 save items, once the game holds
    *  them. When set, `progressionSnapshotOf` passes them to the save, which merges them; when unset, every write leaves the
-   *  stored value exactly as it is. `shopSetup`: nothing sets it yet (M2-3 / shop scale).
+   *  stored value exactly as it is. `shopSetup`: held only while `shopScaleEnabled` (the stored value; SET_SHOP_SELECTION and
+   *  the M-6 auto-add change it).
    *  常連 1.0 PR-2: `regulars` is set at startup only while `REGULARS_ENABLED` is on (./regularsFlag.ts; the stored value, or the
    *  empty state; unset for a newer build's value) and carried through every round. Its presence is what turns the regulars on in
    *  this reducer: REGISTER_TO_DEX settles a served board order (satisfaction, milestones, the request), every refill draws a
@@ -812,6 +822,8 @@ export type GameAction =
   /** P2 (設計書 §4.7 Q-7): 市場のカートの確定。全行を 1 回の取引で買う（1 行でも失敗したら state は変わらない）。
    *  `shopScaleEnabled` が OFF のときは何もしない（現行の 1 品ずつの購入のまま）。 */
   | { type: "PURCHASE_CART"; lines: readonly { ingredientId: string; packs: number }[] }
+  /** 店の規模 P3（§4.9）: メニュー枠／仕入れ枠の選択を決める。`shopScaleEnabled` が OFF なら何もしない。 */
+  | { type: "SET_SHOP_SELECTION"; kind: ShopSlotKind; ids: readonly string[] }
   /** P1-b (§4.13): checks the 3-hour JST boundary and tops up starters up to 1 pack when `shopScaleEnabled`. */
   | { type: "CHECK_STARTER_REFILL"; now: number }
   /** P1-b: dismisses the in-session auto-refill toast/notice. */
@@ -901,6 +913,8 @@ interface ProgressionCarry {
   /** M2-2: the shop growth records survive every round transition like the Dex (absent only for a newer build's value). */
   shopGrowth?: ShopGrowthSaveState;
   weeklyRewards?: WeeklyRewardsSaveState;
+  /** 店の規模 P3: メニュー枠・仕入れ枠の選択（フラグ OFF では持たない）。 */
+  shopSetup?: ShopSetupSaveState;
   /** 常連 1.0 PR-2: survives every round transition like the Dex (absent while the regulars are off). */
   regulars?: RegularsSaveState;
   /** 上級注文 1.0 PR-2: survives every round transition like the Dex (absent while the advanced orders are off). */
@@ -1088,14 +1102,23 @@ function orderBoardContextOf(
     | "pitzBalance"
     | "shopGrowth"
     | "shopScaleEnabled"
+    | "shopSetup"
   >,
   lastServedRecipeId: string | null,
 ): OrderBoardContext {
   const table = completeReputationTable();
   const starterStock = orderStarterStockOf(inputs);
+  // 店の規模 P3: 抽選元は「メニュー枠の中で、いま作れる」レシピ。OFF は現行どおりメニュー全体。
+  const menuSelection = boardMenuSelection(inputs);
+  const supply = supplyRestriction(inputs);
   return {
-    menuRecipeIds: activeProgressionModel().menuRecipeIds(inputs),
-    inputs: starterStock === undefined ? inputs : { ...inputs, starterStock },
+    menuRecipeIds: menuSelection ?? activeProgressionModel().menuRecipeIds(inputs),
+    inputs: {
+      ...inputs,
+      ...(starterStock === undefined ? {} : { starterStock }),
+      ...(supply === null ? {} : { supplyIngredientIds: supply }),
+    },
+    ...(inputs.shopScaleEnabled ? { executableDrawsOnly: true } : {}),
     // #1002 (R-6): the board's stage follows the saved rank once the promotion is active (the reputation itself while off).
     playerStage: chapterForReputation(stageShopOf(inputs).reputation, table.chapterFloors),
     lastServedRecipeId,
@@ -1215,6 +1238,8 @@ export function createInitialGameState(
   lastStarterRefillSlot: number | null = null,
   /** 常連 1.0 PR-2: only while `REGULARS_ENABLED` is on (see `GameState.regulars`). */
   regulars?: RegularsSaveState,
+  /** 店の規模 P3: only while `shopScaleEnabled` (see `GameState.shopSetup`). */
+  shopSetup?: ShopSetupSaveState,
   /** 上級注文 1.0 PR-2: only while `ADVANCED_ORDERS_ENABLED` is on (see `GameState.advancedOrders`). */
   advancedOrders?: AdvancedOrdersSaveState,
 ): GameState {
@@ -1242,6 +1267,7 @@ export function createInitialGameState(
       ...(shopGrowth ? { shopGrowth } : {}),
       ...(weeklyRewards ? { weeklyRewards } : {}),
       ...(regulars ? { regulars } : {}),
+      ...(shopSetup ? { shopSetup } : {}),
       ...(advancedOrders ? { advancedOrders } : {}),
       shopScaleEnabled,
       lastStarterRefillSlot,
@@ -2285,27 +2311,30 @@ function baseGameReducer(state: GameState, action: GameAction, registrationModel
         (regularCredit?.pitzTotal ?? 0) +
         (advancedCredit?.bonusPitz ?? 0);
       // 注文ボード: the served order's slot alone is refilled (the board reads this transition's stock, Pitz and menu).
-      const boardCtx =
+      const boardInputs =
         servedBoardOrderId && state.orderBoard
-          ? orderBoardContextOf(
-              {
-                dex,
-                shop,
-                ...(state.shopGrowth ? { shopGrowth: state.shopGrowth } : {}),
-                ownedIngredientIds: state.ownedIngredientIds,
-                unlockedForShopIngredientIds: entitlement.unlockedForShopIngredientIds,
-                inventory: state.inventory,
-                pitzBalance,
-                shopGrowth: state.shopGrowth,
-                shopScaleEnabled: state.shopScaleEnabled,
-              },
-              state.recipe.id,
-            )
+          ? {
+              dex,
+              shop,
+              ownedIngredientIds: state.ownedIngredientIds,
+              unlockedForShopIngredientIds: entitlement.unlockedForShopIngredientIds,
+              inventory: state.inventory,
+              pitzBalance,
+              shopGrowth: state.shopGrowth,
+              shopScaleEnabled: state.shopScaleEnabled,
+              shopSetup: state.shopSetup,
+            }
           : null;
+      // 店の規模 P3（Q-9c）: この遷移でメニューが枠を超えた（選び直し待ち）なら、補充もほかの注文の書き換えもしない。
+      // 提供した注文だけを外し、残りは選んだあとの `OPEN_ORDER_BOARD` が埋める。
+      const menuPending = boardInputs !== null && shopSlotView("menu", boardInputs)?.needsSelection === true;
+      const boardCtx = boardInputs && !menuPending ? orderBoardContextOf(boardInputs, state.recipe.id) : null;
       const refilledBoard =
         boardCtx && servedBoardOrderId && state.orderBoard
           ? replaceServedOrder(state.orderBoard, servedBoardOrderId, boardCtx)
-          : state.orderBoard;
+          : menuPending && state.orderBoard
+            ? { ...state.orderBoard, orders: state.orderBoard.orders.filter((o) => o.id !== servedBoardOrderId) }
+            : state.orderBoard;
       // 常連 1.0 PR-2 (§6.4 / §7.1): one request draw per refill, on the slot just refilled (H-2); then any request whose card is
       // gone is ended (H-4).
       const refill =
@@ -2407,6 +2436,8 @@ function baseGameReducer(state: GameState, action: GameAction, registrationModel
           };
         }
       }
+      // 店の規模 P3（Q-9c）: メニューを決めるまで注文は出さない（並んでいた注文も書き換えない）。
+      if (shopSlotView("menu", base)?.needsSelection) return base;
       // "Just served" only when this round is a served order sitting at DISCOVERED (the idle ORDER round a page load builds is not).
       const justServed = base.phase === "DISCOVERED" && base.roundKind === "GUIDED" && !base.isMissionRound ? base.recipe.id : null;
       const ctx = orderBoardContextOf(base, justServed);
@@ -2440,6 +2471,8 @@ function baseGameReducer(state: GameState, action: GameAction, registrationModel
       // 常連 1.0 PR-2 (design §3.4 案 B / §4.5 / §6.5): only while the regulars are on, never for the order being cooked.
       if (!state.regulars || !state.orderBoard || isDinnerRound(state)) return state;
       if (state.activeBoardOrder?.orderId === action.orderId) return state;
+      // 店の規模 P3（Q-9c）: メニューの選び直し待ちの間は、注文を入れ替えない。
+      if (shopSlotView("menu", state)?.needsSelection) return state;
       const entry = state.orderBoard.orders.find((o) => o.id === action.orderId);
       if (!entry) return state;
       const declined = applyDecline(state.regulars, entry.id);
@@ -2494,6 +2527,9 @@ function baseGameReducer(state: GameState, action: GameAction, registrationModel
       const starterStock = orderStarterStockOf(state);
       const checkInputs = starterStock === undefined ? state : { ...state, starterStock };
       if (!entry || !canStartGuidedRound(entry.recipeId, checkInputs)) return state;
+      // 店の規模 P3: メニュー枠から外したレシピの注文は受けられない。
+      const menuSelection = boardMenuSelection(state);
+      if (menuSelection && !menuSelection.includes(entry.recipeId)) return state;
       const order = findOrderForRecipe(entry.recipeId);
       if (!order) return state;
       const round = buildOrderState(order, carryOf(state), false);
@@ -2691,7 +2727,7 @@ function baseGameReducer(state: GameState, action: GameAction, registrationModel
     // dispatch sees the material OWNED and is rejected (ALREADY_OWNED): no double purchase.
     case "PURCHASE_INGREDIENT": {
       const ingredient = getIngredient(action.ingredientId);
-      if (!ingredient) return state;
+      if (!ingredient || isOutsideSupply(ingredient.id, supplyRestriction(state))) return state;
       const result = purchaseFirstPack({
         ingredient,
         ownedIngredientIds: state.ownedIngredientIds,
@@ -2722,7 +2758,7 @@ function baseGameReducer(state: GameState, action: GameAction, registrationModel
     // purchase) or fails on insufficient funds -- it can never apply the first tap's charge twice.
     case "RESTOCK_INGREDIENT": {
       const ingredient = getIngredient(action.ingredientId);
-      if (!ingredient) return state;
+      if (!ingredient || isOutsideSupply(ingredient.id, supplyRestriction(state))) return state;
       // P1-b (Q-4a / §6.2): when `shopScaleEnabled`, starter packs (30 Pitz / 10 pizzas) credit `shopGrowth.starterLedger.in`
       // directly in the same atomic step, never touching `inventory`.
       if (state.shopScaleEnabled && isStarterIngredient(ingredient)) {
@@ -2757,6 +2793,9 @@ function baseGameReducer(state: GameState, action: GameAction, registrationModel
     // ownership and the starter ledger land together or not at all. Only with `shopScaleEnabled` (OFF: no-op).
     case "PURCHASE_CART": {
       if (!state.shopScaleEnabled) return state;
+      const supply = supplyRestriction(state);
+      // 仕入れ枠の外の行が 1 つでもあれば、カート全体を受け付けない（確定は全部か無しか）。
+      if (action.lines.some((l) => isOutsideSupply(l.ingredientId, supply))) return state;
       const result = applyMarketCart({
         lines: action.lines,
         ownedIngredientIds: state.ownedIngredientIds,
@@ -2774,6 +2813,12 @@ function baseGameReducer(state: GameState, action: GameAction, registrationModel
         ...(result.nextShopGrowth !== undefined ? { shopGrowth: result.nextShopGrowth } : {}),
         pitzBalance: result.nextPitzBalance,
       };
+    }
+
+    case "SET_SHOP_SELECTION": {
+      if (state.dinner !== null || state.isMissionRound) return state;
+      const shopSetup = decideShopSelection(action.kind, action.ids, state);
+      return shopSetup ? { ...state, shopSetup } : state;
     }
 
     case "CHECK_STARTER_REFILL": {
@@ -3070,6 +3115,7 @@ function carryOf(state: GameState): ProgressionCarry {
     orderBoard: state.orderBoard,
     ...(state.shopGrowth ? { shopGrowth: state.shopGrowth } : {}),
     ...(state.weeklyRewards ? { weeklyRewards: state.weeklyRewards } : {}),
+    ...(state.shopSetup ? { shopSetup: state.shopSetup } : {}),
     ...(state.regulars ? { regulars: state.regulars } : {}),
     ...(state.advancedOrders ? { advancedOrders: state.advancedOrders } : {}),
     shopScaleEnabled: state.shopScaleEnabled,
@@ -3203,6 +3249,7 @@ const DINNER_BLOCKED_ACTIONS: ReadonlySet<GameAction["type"]> = new Set<GameActi
   "PURCHASE_INGREDIENT",
   "RESTOCK_INGREDIENT",
   "PURCHASE_CART",
+  "SET_SHOP_SELECTION",
   "SHOW_HINT",
   "CLAIM_MISSION_REWARD",
 ]);
@@ -3491,7 +3538,8 @@ function withKakedashi(state: GameState): GameState {
 }
 
 export function gameReducer(state: GameState, action: GameAction): GameState {
-  return withRankUpReady(state, withAdvancedGateFailure(state, withKakedashi(reduceGame(state, action))));
+  const next = withRankUpReady(state, withAdvancedGateFailure(state, withKakedashi(reduceGame(state, action))));
+  return action.type === "ADOPT_STATE" ? next : withShopSlotAutoAdd(state, next);
 }
 
 /**
@@ -3503,6 +3551,22 @@ function withAdvancedGateFailure(before: GameState, after: GameState): GameState
   if (after === before || !after.advancedOrders || !after.activeAdvanced) return after;
   if (after.completion?.status !== "FAILED" || before.completion?.status === "FAILED") return after;
   return { ...after, advancedOrders: noteAdvancedGateFailure(after.advancedOrders, after.activeAdvanced) };
+}
+
+/** 店の規模 P3（M-6）: 新しく増えたレシピ・食材は、空き枠があれば同じ遷移で選択に入れる。 */
+function withShopSlotAutoAdd(before: GameState, after: GameState): GameState {
+  if (!after.shopScaleEnabled || !after.shopSetup) return after;
+  if (
+    before.dex === after.dex &&
+    before.shop === after.shop &&
+    before.shopGrowth === after.shopGrowth &&
+    before.unlockedForShopIngredientIds === after.unlockedForShopIngredientIds &&
+    before.ownedIngredientIds === after.ownedIngredientIds
+  ) {
+    return after;
+  }
+  const shopSetup = autoAddNewCandidates(before, after);
+  return shopSetup === after.shopSetup ? after : { ...after, shopSetup };
 }
 
 /** #1002 PR-B: `lastRankUpReady` (./rankUpState.ts). Nothing while the promotion is off (N-5), or when the state did not change. */
