@@ -62,6 +62,8 @@ describe("DinnerTargetRow (R27: a reference tap is not a selection)", () => {
   it("a tap only asks to open that target's reference -- completed targets too, nothing else happens", () => {
     const onOpenReference = vi.fn();
     render(<DinnerTargetRow run={run({ completedRecipeIds: ["margherita"] })} now={T0} onOpenReference={onOpenReference} />);
+    fireEvent.click(screen.getByText("ビスマルク"));
+    expect(onOpenReference).not.toHaveBeenCalled();
     fireEvent.click(screen.getByTestId("dinner-chip-bismarck"));
     fireEvent.click(screen.getByTestId("dinner-chip-margherita"));
     expect(onOpenReference.mock.calls).toEqual([["bismarck"], ["margherita"]]);
