@@ -9223,8 +9223,9 @@ p.hint-sheet__step {
   min-height: 0;
   overflow-y: auto;
   -webkit-overflow-scrolling: touch;
-  gap: 8px;
-  padding: 8px 14px 10px;
+  /* 常連・店の規模 ON で材料チップが 2 行になっても、390×844 で 3 枚がスクロールなしに収まる余白（旧 gap 8px / 10px）。 */
+  gap: 6px;
+  padding: 6px 14px 8px;
 }
 
 .order-board__lead {
@@ -9272,7 +9273,7 @@ p.hint-sheet__step {
   flex-direction: column;
   flex: 1 1 auto;
   min-height: 0;
-  gap: 10px;
+  gap: 7px;
 }
 
 .board-order-card {
