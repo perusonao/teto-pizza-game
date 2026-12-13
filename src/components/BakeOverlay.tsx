@@ -10,6 +10,7 @@ import { FIRST_ORDER_BAKE_NOW_CAPTION, isInBakeWindow } from "../logic/bakeAssis
 import { computeAdvancedBakeZoneOpacity } from "../logic/bakeGuideFade";
 import { BAKE_ADVANCED_CAPTION_JA, BAKE_ADVANCED_MARK_JA } from "../state/advancedOrdersView";
 import tetoImg from "../assets/characters/teto.webp";
+import { t } from "../i18n";
 import { UiIcon } from "./UiIcon";
 
 interface BakeOverlayProps {
@@ -34,7 +35,7 @@ interface BakeOverlayProps {
 
 /** Issue #419: the caption never reflects raw / perfect / burnt -- the player judges by the look of
  *  the pizza. (Replaces the state-revealing M3A captions and the post-fade neutral swap.) */
-const CAPTION = "緑のゾーンで焼き上げよう！";
+const CAPTION = t("commonUi.bake.caption");
 
 /**
  * Issue #419 (Bake Human Feel): the needle moves one way only, 0 -> 100 over `BAKE_DURATION_S`,
@@ -181,7 +182,7 @@ export function BakeOverlay({
               ref={avatarImgRef}
               className="bake-oven__caption-avatar"
               src={tetoImg}
-              alt="てっちゃん"
+              alt={t("commonUi.bake.tetoAlt")}
               width={22}
               height={22}
               decoding="async"
@@ -236,7 +237,7 @@ export function BakeOverlay({
             if (onConfirm(positionRef.current) === false) heldRef.current = true;
           }}
         >
-          取り出す！
+          {t("commonUi.bake.takeOut")}
         </button>
       </div>
     </>

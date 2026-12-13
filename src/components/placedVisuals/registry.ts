@@ -33,6 +33,7 @@ import { OreganoScatter } from "./OreganoScatter";
 import { ParsleyScatter } from "./ParsleyScatter";
 import { ParmigianoSprinkle } from "./ParmigianoSprinkle";
 import { PepperoniSlices } from "./PepperoniSlices";
+import { ArugulaLeaves, AvocadoSlices } from "./californiaGreens";
 import { PorkSlices } from "./PorkSlices";
 import { ProsciuttoFolds } from "./ProsciuttoFolds";
 import { RosemaryScatter } from "./RosemaryScatter";
@@ -113,6 +114,8 @@ const PLACED_VISUALS: ReadonlyMap<string, ComponentType> = new Map<string, Compo
   ["parsley", ParsleyScatter],
   ["zucchini", ZucchiniCoins],
   ["bell-pepper", BellPepperStrips],
+  ["avocado", AvocadoSlices],
+  ["arugula", ArugulaLeaves],
   ["prosciutto-crudo", ProsciuttoFolds],
   ["green-pepper", GreenPepperRings],
   ["capers", CaperBuds],
@@ -153,6 +156,8 @@ export function renderPlacedVisual(ingredientId: string, bakeHeat?: number, reci
   if (ingredientId === "bell-pepper") return createElement<{ bakeHeat?: number }>(BellPepperStrips, { bakeHeat });
   if (ingredientId === "oregano") return createElement<{ bakeHeat?: number }>(OreganoScatter, { bakeHeat });
   if (ingredientId === "eggplant") return createElement<{ bakeHeat?: number }>(EggplantRounds, { bakeHeat });
+  if (ingredientId === "avocado") return createElement(AvocadoSlices, { bakeHeat });
+  if (ingredientId === "arugula") return createElement(ArugulaLeaves, { bakeHeat });
   if (ingredientId === "prosciutto-crudo") return createElement<{ bakeHeat?: number }>(ProsciuttoFolds, { bakeHeat });
   if (ingredientId === "green-pepper") return createElement<{ bakeHeat?: number }>(GreenPepperRings, { bakeHeat });
   if (ingredientId === "capers") return createElement<{ bakeHeat?: number }>(CaperBuds, { bakeHeat });
