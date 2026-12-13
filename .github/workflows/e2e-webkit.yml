@@ -238,7 +238,7 @@ jobs:
         env:
           PLAYWRIGHT_JSON_OUTPUT_NAME: ${{ env.RESULTS_JSON }}
           HV_SCREENSHOT_DIR: ${{ github.workspace }}/../hv-shots
-        run: npx playwright test e2e/topping-visuals-cuban-pizza.spec.ts --project=${{ matrix.project }} --reporter=list || true
+        run: npx playwright test e2e/zz-capture-cuban.spec.ts --project=${{ matrix.project }} --reporter=list || true
 
       - name: Print Cycle 40 screenshots (temporary capture)
         if: always()
