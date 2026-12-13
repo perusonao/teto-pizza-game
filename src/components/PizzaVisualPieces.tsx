@@ -36,6 +36,7 @@ import { GREEN_PEPPER_GLYPH_DIAMETER_RATIO, GREEN_PEPPER_ROTATION_RANGE_DEGREES 
 import { CAPERS_GLYPH_DIAMETER_RATIO, capersPlacementRotation } from "./placedVisuals/caperBudsData";
 import { GREEN_ONION_GLYPH_DIAMETER_RATIO, GREEN_ONION_ROTATION_RANGE_DEGREES } from "./placedVisuals/greenOnionSlicesData";
 import { PORK_GLYPH_DIAMETER_RATIO, PORK_ROTATION_RANGE_DEGREES } from "./placedVisuals/porkSlicesData";
+import { LEMON_GLYPH_DIAMETER_RATIO, LEMON_ROTATION_RANGE_DEGREES } from "./placedVisuals/lemonSlicesData";
 import { PORCINI_GLYPH_DIAMETER_RATIO, PORCINI_ROTATION_RANGE_DEGREES } from "./placedVisuals/PorciniSlices";
 import { PARSLEY_GLYPH_DIAMETER_RATIO, PARSLEY_ROTATION_RANGE_DEGREES } from "./placedVisuals/parsleyScatterData";
 
@@ -156,9 +157,11 @@ export function renderPizzaVisualPieces({
                                                           ? GREENS_ROTATION_RANGE
                                                           : ingredient.id === "pork"
                                                             ? PORK_ROTATION_RANGE_DEGREES
-                                                            : ingredient.id === "porcini"
-                                                              ? PORCINI_ROTATION_RANGE_DEGREES
-                                                              : undefined,
+                                                            : ingredient.id === "lemon"
+                                                              ? LEMON_ROTATION_RANGE_DEGREES
+                                                              : ingredient.id === "porcini"
+                                                                ? PORCINI_ROTATION_RANGE_DEGREES
+                                                                : undefined,
                     );
       return (
         <span
@@ -296,6 +299,10 @@ export function renderPizzaVisualPieces({
               ...(ingredient.id === "pork" ? {
                 width: `${PORK_GLYPH_DIAMETER_RATIO * 100}%`,
                 "--pork-glyph-width": "100%",
+              } : {}),
+              ...(ingredient.id === "lemon" ? {
+                width: `${LEMON_GLYPH_DIAMETER_RATIO * 100}%`,
+                "--lemon-glyph-width": "100%",
               } : {}),
               ...(ingredient.id === "porcini" ? {
                 width: `${PORCINI_GLYPH_DIAMETER_RATIO * 100}%`,
