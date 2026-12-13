@@ -139,6 +139,7 @@ test.describe("Topping Visuals 2.0 (#824 Cycle 38 sichuan-eggplant-pizza): green
     await bakeToTarget(page, { start: 56, end: 78 });
     await page.waitForSelector(".result-panel");
     await shot(page, testInfo, "result");
+    console.log("RESULT-TEXT " + JSON.stringify(await page.locator(".result-panel").innerText()));
 
     await expect(placed).toHaveCount(2);
     await expect(placed.first()).not.toHaveAttribute("data-green-onion-bake-state", "raw");
