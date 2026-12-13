@@ -10,6 +10,7 @@ import { BaconLardons } from "./BaconLardons";
 import { usesBaconLardons } from "./baconLardonsData";
 import { BasilLeafPair } from "./BasilLeafPair";
 import { CaperBuds } from "./CaperBuds";
+import { ChickenChunks } from "./ChickenChunks";
 import { CherryTomatoHalves } from "./CherryTomatoHalves";
 import { ClamPlaced } from "./ClamPlaced";
 import { ArtichokeQuarters } from "./ArtichokeQuarters";
@@ -75,6 +76,7 @@ import { SPRINKLE_BOX_PX } from "./sprinkleLayout";
  * Veggie Supreme (Cycle 36) adds green-pepper: three thin crosswise ring slices of a Japanese green pepper lying loosely over each other (`GreenPepperRings`: a lobed outline with three or four soft bulges, a wall about 3.5 mm thick with a thin glossy dark-green skin outside and a paler green cut face, a hollow middle where the sauce and cheese show through, small whitish pith ridges where the lobes meet; each ring about 4.2-4.6 cm across on a 30 cm pizza, 30% dough ratio), with 180° rotation dispersion (`--green-pepper-rotation`), the reference views sized like the pizza, and 4-stage bakeHeat (raw -> glossy -> duller olive green with browned blister spots -> dark scorch marks; the rings shrink a little), instead of the thick-walled selection rings (`GreenPepperStrips`) at the default glyph size. Keeps `data-ingredient-visual="green-pepper-strips"`; `ingredients.ts` and the selection icon are untouched. Black olive (Cycle 16), fresh tomato (Cycle 24), mushroom (PR #1000), onion (Cycle 9) and mozzarella are verified, not changed.
  * Flammkuchen (Cycle 37) adds a recipe-specific preparation, chosen by `recipeId` like the New Haven clams: the tarte flambée's smoked bacon lardons (`BaconLardons`: seven short batons per piece, about 2-2.6 cm long and 6-7.5 mm thick on a 30 cm pizza, each showing a rosy lean band and a creamy fat band along its length over a darker cut side; the bacon's 27% box and 180° rotation, keeps `data-ingredient-visual="bacon-strips"`) with 4-stage bakeHeat (raw pink and white -> glossy -> mahogany lean, translucent golden fat, browned crisp edges and a little rendered fat on the sauce -> dark). Every other recipe keeps the bacon strips.
  * Puttanesca (Cycle 29) adds capers: a natural hand-scattered pinch of seven pickled caper buds (`CaperBuds`: three organic silhouettes `teardrop` / `plump` / `splitTip` in muted olive-khaki green with overlapping folded sepal creases, pale cream rutin/brine speckles, soft dome highlights and close contact shadows; 24% dough ratio, individual buds ~10.5-12.5 mm on a 30 cm pizza), with 180° deterministic rotation dispersion (`--capers-rotation` / `capersPlacementRotation`), the reference views sized like the pizza, and 4-stage bakeHeat (`raw` -> `warming` -> `roasted` -> `charred`: oil sheen, deeper brownish-olive roast, crisped tip accents, slight heat shrinkage), instead of the small fixed-pixel selection icon (`CaperCluster`) scaled down by `sizeClass: xs`. Keeps `data-ingredient-visual="caper-cluster"`; `ingredients.ts` and the selection icon are untouched. Anchovy (Cycle 13), black olive (Cycle 16) and garlic (Cycle 8 / 21) are verified, not changed.
+ * Curry Pizza (Cycle 39) adds chicken: a loose handful of three boneless, bite-sized cut pieces of cooked chicken (`ChickenChunks`: blocky chunks with softened corners and a slightly uneven outline, a paler cut top with faint muscle-grain lines, a darker side where each piece stands off the pizza and a small wet highlight; each about 2.4-3.2 cm across on a 30 cm pizza, 30% dough ratio), with 180° rotation dispersion (`--chicken-rotation`), the reference views sized like the pizza, and 4-stage bakeHeat (raw pink-beige -> cream-white -> golden-brown with browned edges and roast patches (the JUST bake) -> dark charred crust; the chunks shrink a little), instead of the bone-in drumstick emoji (🍗) it showed on the pizza. `ingredients.ts` is untouched (no `pieceVisual`), so the tray chip, Shop and Dex keep the emoji. Onion (Cycle 9) and mozzarella are verified, not changed.
  */
 const PLACED_VISUALS: ReadonlyMap<string, ComponentType> = new Map<string, ComponentType>([
   ["parmigiano", ParmigianoSprinkle],
@@ -110,6 +112,7 @@ const PLACED_VISUALS: ReadonlyMap<string, ComponentType> = new Map<string, Compo
   ["prosciutto-crudo", ProsciuttoFolds],
   ["green-pepper", GreenPepperRings],
   ["capers", CaperBuds],
+  ["chicken", ChickenChunks],
 ]);
 
 /** The placed drawing for an ingredient id as an element, or `null` when none is registered (the caller then draws its usual representation). */
@@ -145,6 +148,7 @@ export function renderPlacedVisual(ingredientId: string, bakeHeat?: number, reci
   if (ingredientId === "oregano") return createElement<{ bakeHeat?: number }>(OreganoScatter, { bakeHeat });
   if (ingredientId === "eggplant") return createElement<{ bakeHeat?: number }>(EggplantRounds, { bakeHeat });
   if (ingredientId === "prosciutto-crudo") return createElement<{ bakeHeat?: number }>(ProsciuttoFolds, { bakeHeat });
+  if (ingredientId === "chicken") return createElement<{ bakeHeat?: number }>(ChickenChunks, { bakeHeat });
   if (ingredientId === "green-pepper") return createElement<{ bakeHeat?: number }>(GreenPepperRings, { bakeHeat });
   if (ingredientId === "capers") return createElement<{ bakeHeat?: number }>(CaperBuds, { bakeHeat });
   const Visual = PLACED_VISUALS.get(ingredientId);

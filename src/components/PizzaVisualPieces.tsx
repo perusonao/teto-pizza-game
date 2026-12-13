@@ -32,6 +32,7 @@ import { BELL_PEPPER_GLYPH_DIAMETER_RATIO, BELL_PEPPER_ROTATION_RANGE_DEGREES } 
 import { EGGPLANT_GLYPH_DIAMETER_RATIO, EGGPLANT_ROTATION_RANGE_DEGREES } from "./placedVisuals/eggplantRoundsData";
 import { PROSCIUTTO_GLYPH_DIAMETER_RATIO, PROSCIUTTO_ROTATION_RANGE_DEGREES } from "./placedVisuals/prosciuttoFoldsData";
 import { GREEN_PEPPER_GLYPH_DIAMETER_RATIO, GREEN_PEPPER_ROTATION_RANGE_DEGREES } from "./placedVisuals/greenPepperRingsData";
+import { CHICKEN_GLYPH_DIAMETER_RATIO, CHICKEN_ROTATION_RANGE_DEGREES } from "./placedVisuals/chickenChunksData";
 import { CAPERS_GLYPH_DIAMETER_RATIO, capersPlacementRotation } from "./placedVisuals/caperBudsData";
 import { PARSLEY_GLYPH_DIAMETER_RATIO, PARSLEY_ROTATION_RANGE_DEGREES } from "./placedVisuals/parsleyScatterData";
 
@@ -146,7 +147,9 @@ export function renderPizzaVisualPieces({
                                                     ? PROSCIUTTO_ROTATION_RANGE_DEGREES
                                                     : ingredient.id === "green-pepper"
                                                       ? GREEN_PEPPER_ROTATION_RANGE_DEGREES
-                                                      : undefined,
+                                                      : ingredient.id === "chicken"
+                                                        ? CHICKEN_ROTATION_RANGE_DEGREES
+                                                        : undefined,
                     );
       return (
         <span
@@ -268,6 +271,10 @@ export function renderPizzaVisualPieces({
               ...(ingredient.id === "green-pepper" ? {
                 width: `${GREEN_PEPPER_GLYPH_DIAMETER_RATIO * 100}%`,
                 "--green-pepper-glyph-width": "100%",
+              } : {}),
+              ...(ingredient.id === "chicken" ? {
+                width: `${CHICKEN_GLYPH_DIAMETER_RATIO * 100}%`,
+                "--chicken-glyph-width": "100%",
               } : {}),
               ...(ingredient.id === "capers" ? {
                 width: `${CAPERS_GLYPH_DIAMETER_RATIO * 100}%`,
