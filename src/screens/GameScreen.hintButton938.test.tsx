@@ -263,13 +263,16 @@ describe("Issue #938: FINISH follows the same rule", () => {
     return state;
   }
 
-  it("a late ingredient still missing: enabled; a press shows the count, then disabled", () => {
+  it("FINISH: a second hint press explains why there is no new hint", () => {
     render(<Harness initial={atFinish()} />);
     expect(screen.getByTestId("finish-hint")).toHaveTextContent("パセリを仕上げにのせよう！");
     expect(hintButton()).toBeEnabled();
     fireEvent.click(hintButton());
     expect(screen.getByTestId("finish-hint")).toHaveTextContent("パセリをあと2個、仕上げにのせてね。");
     expectInert();
+    fireEvent.click(hintButton());
+    expect(screen.getByTestId("hint-no-new-note")).toHaveTextContent(HINT_NO_NEW_JA);
+    expect(screen.getByTestId("finish-hint")).toHaveTextContent("パセリをあと2個、仕上げにのせてね。");
   });
 
   it("every late ingredient placed: the explicit line reads the same, so disabled", () => {
