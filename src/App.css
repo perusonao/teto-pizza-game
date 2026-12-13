@@ -9231,8 +9231,9 @@ p.hint-sheet__step {
   min-height: 0;
   overflow-y: auto;
   -webkit-overflow-scrolling: touch;
-  gap: 8px;
-  padding: 8px 14px 10px;
+  /* 常連・店の規模 ON で材料チップが 2 行になっても、390×844 で 3 枚がスクロールなしに収まる余白（旧 gap 8px / 10px）。 */
+  gap: 6px;
+  padding: 6px 14px 8px;
 }
 
 .order-board__lead {
@@ -9280,7 +9281,7 @@ p.hint-sheet__step {
   flex-direction: column;
   flex: 1 1 auto;
   min-height: 0;
-  gap: 10px;
+  gap: 7px;
 }
 
 .board-order-card {
@@ -12969,7 +12970,7 @@ p.hint-sheet__step {
   align-items: center;
   gap: 8px;
   margin: 0;
-  padding: 2px 8px;
+  padding: 1px 8px;
   border-radius: 12px;
   background: #fff7e6;
   border: 1px solid #f0cfa0;
@@ -12977,8 +12978,9 @@ p.hint-sheet__step {
 }
 
 .result-regular__avatar {
-  width: 30px;
-  height: 30px;
+  /* 360×800 でも結果画面が 1 画面に収まるよう小さめ（旧 30px。ON 後に増えた行の高さを詰める）。 */
+  width: 26px;
+  height: 26px;
   border-radius: 50%;
   object-fit: cover;
   flex-shrink: 0;
@@ -12991,7 +12993,7 @@ p.hint-sheet__step {
   min-width: 0;
   font-size: 12px;
   font-weight: 700;
-  line-height: 1.2;
+  line-height: 1.12;
 }
 
 .result-regular__text {
@@ -13025,6 +13027,23 @@ p.hint-sheet__step {
   font-size: 10.5px;
   font-weight: 600;
   color: #7a4d28;
+}
+
+/* 常連の行が増えた結果画面（常連 1.0 の本番 ON、Owner 決定 2026-12-13）を、360×800 など高さ 810px 以下でも 1 画面に収める。
+   行そのものを削らず、結果パネルの行間と常連の行の余白だけを詰める。 */
+@media (max-height: 810px) {
+  .result-panel {
+    gap: 4px;
+  }
+
+  .result-regular {
+    padding: 0 8px;
+  }
+
+  .result-regular__avatar {
+    width: 24px;
+    height: 24px;
+  }
 }
 
 .result-regular-milestone {

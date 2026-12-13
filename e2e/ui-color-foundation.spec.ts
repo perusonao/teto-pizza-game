@@ -1,6 +1,13 @@
 import { mkdirSync } from "node:fs";
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import { startBoardOrder } from "./support/orderBoard";
+import { withPlayedShop } from "./support/playedShop";
+import { pinLegacyShop } from "./support/legacyShop";
+
+// 店の規模が本番 ON になった後も、旧ショップ画面・無限スターターを前提にしたこの spec は旧経路（?shopScale=off）で動かす。期待値は変えない。
+test.beforeEach(async ({ page }) => {
+  await pinLegacyShop(page);
+});
 
 const evidenceDir = process.env.HV_SCREENSHOT_DIR;
 const recordVideo = Boolean(process.env.HV_VIDEO);
@@ -23,7 +30,7 @@ async function open(page: Page) {
   await page.evaluate((save) => {
     localStorage.clear();
     localStorage.setItem("teto-pizza-save-v1", JSON.stringify(save));
-  }, SAVE);
+  }, withPlayedShop(SAVE, { setup: false }));
   await page.goto("/");
   await expect(page.locator(".home-screen")).toBeVisible();
 }

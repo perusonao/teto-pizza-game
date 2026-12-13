@@ -2,6 +2,11 @@ import { describe, expect, it, vi } from "vitest";
 import { gameReducer } from "../../state/gameReducer";
 import { normalised, placeSausageAndBake, toStep } from "./searFixtures";
 
+
+// 2026-12-13: 常連／店の規模は本番 ON。このテストは旧（OFF）経路の回帰として、両フラグを OFF に固定する。
+vi.mock("../../state/shopScaleFlag", () => import("../../test/legacyShopScaleOff"));
+vi.mock("../../state/regularsFlag", () => import("../../test/legacyRegularsOff"));
+
 /** Cooking Sear Phase 1 (#724): SEAR_INGREDIENT with the experience gate OPEN. The production switch is pinned in ./searIngredient.flagOn.test.ts. */
 const gate = vi.hoisted(() => ({ open: true }));
 vi.mock("../../data/searExperienceGate", () => ({ SEAR_EXPERIENCE_PRODUCTION: false, searExperienceEnabled: () => gate.open }));

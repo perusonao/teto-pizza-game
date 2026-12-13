@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { createInitialGameState, gameReducer, type GameAction, type GameState } from "./gameReducer";
 import { INGREDIENTS } from "../data/ingredients";
 import type { DexEntry, DexState } from "./dex";
@@ -6,6 +6,11 @@ import type { InventoryState } from "./inventory";
 import { createGuidedInitialState } from "./testSupport/guidedRound";
 import { canUndoPlacement, undoablePlacementIndex } from "./undoPlacement";
 import { getDinnerMission } from "../mission/dinner/dinnerMission";
+
+
+// 2026-12-13: 常連／店の規模は本番 ON。このテストは旧（OFF）経路の回帰として、両フラグを OFF に固定する。
+vi.mock("./shopScaleFlag", () => import("../test/legacyShopScaleOff"));
+vi.mock("./regularsFlag", () => import("../test/legacyRegularsOff"));
 
 /**
  * Cooking Steps 2.0 Phase 1 (Issue #449, parent #270): UNDO_LAST_PLACEMENT.

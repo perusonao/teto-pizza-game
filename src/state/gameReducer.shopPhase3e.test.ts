@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { INGREDIENTS } from "../data/ingredients";
 import { MENU_CATALOG } from "../data/menuCatalog";
 import { buildIdealSauceFixture, getReferencePizza } from "../data/referencePizza";
@@ -23,6 +23,11 @@ import { setShopPromotionOverride } from "./save/shopGrowthRecords";
 import { buildStartup } from "./startup";
 import { faultyStorage } from "./testSupport/faultyStorage";
 import { memoryStorage } from "./testSupport/memoryStorage";
+
+
+// 2026-12-13: 常連／店の規模は本番 ON。このテストは旧（OFF）経路の回帰として、両フラグを OFF に固定する。
+vi.mock("./shopScaleFlag", () => import("../test/legacyShopScaleOff"));
+vi.mock("./regularsFlag", () => import("../test/legacyRegularsOff"));
 
 const ingredients = INGREDIENTS.map((i) => i.id);
 const inventory = Object.fromEntries(ingredients.map((id) => [id, 30]));

@@ -1,10 +1,15 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { createInitialGameState, gameReducer, type GameState } from "./gameReducer";
 import { EMPTY_DEX, registerScoreToDex } from "./dex";
 import { getRecipe } from "../data/recipes";
 import { calculatePitzReward } from "../logic/pitzReward";
 import { loadSave, persistProgress, type StorageLike } from "./persistence";
 import { walkPostBakeToResult } from "./testSupport/postBakeFlow";
+
+
+// 2026-12-13: 常連／店の規模は本番 ON。このテストは旧（OFF）経路の回帰として、両フラグを OFF に固定する。
+vi.mock("./shopScaleFlag", () => import("../test/legacyShopScaleOff"));
+vi.mock("./regularsFlag", () => import("../test/legacyRegularsOff"));
 
 const MARGHERITA_DISCOVERED_DEX = registerScoreToDex(EMPTY_DEX, "margherita", {
   total: 80,

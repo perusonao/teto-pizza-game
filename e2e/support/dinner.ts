@@ -1,6 +1,7 @@
 import { expect, type Page } from "@playwright/test";
 import { completeDoughStep, cutThreeLines, enterBakePaused, landNeedleAndTakeOut, paintSauceRing, tapDoughPercent } from "../gestures";
 import { chipOnTray } from "./handPick";
+import { withPlayedShop } from "./playedShop";
 
 /**
  * Dinner Mission DM-3 (Issue #242, ported from PR #243) / DM-3R-2 (Issue #250) E2E support: seeded
@@ -20,7 +21,8 @@ const FINITE = [
 export const DM_A = ["margherita", "bismarck", "breakfast-pizza", "funghi"] as const;
 
 export function dinnerSave(discovered: readonly string[], inventory: Record<string, number> = {}) {
-  return {
+  // 常連・店の規模の本番 ON 後の既存プレイヤーの保存形（スターター配布済み。枠は自動）。
+  return withPlayedShop({
     schemaVersion: 2,
     dex: discovered.map((recipeId) => ({ recipeId, discovered: true, bestScore: 70, bestStars: 3, timesMade: 1 })),
     pitzBalance: 500,
@@ -29,7 +31,7 @@ export function dinnerSave(discovered: readonly string[], inventory: Record<stri
     inventory: { ...Object.fromEntries(FINITE.map((m) => [m, 30])), ...inventory },
     starterGrantClaimedRecipeIds: [],
     unlockedForShopIngredientIds: FINITE,
-  };
+  }, { setup: false });
 }
 
 export async function openWithSave(page: Page, save: unknown, query = "") {

@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { withPlayedShop } from "./support/playedShop";
 
 /**
  * Phase 4 UI P5 (Owner requirement 2026-12-01): the shop-model HOME -- 看板・情報カード・ヒーロー・2x2・特別注文カード・タブバー --
@@ -55,7 +56,8 @@ async function openHome(page: Page, save: object | null): Promise<void> {
       localStorage.clear();
       if (value) localStorage.setItem(key, value);
     },
-    [SAVE_KEY, save ? JSON.stringify(save) : ""] as const,
+    // 常連・店の規模の本番 ON 後の既存プレイヤーの保存形（初回お知らせは出ない）。新規（null）はそのまま。
+    [SAVE_KEY, save ? JSON.stringify(withPlayedShop(save as Parameters<typeof withPlayedShop>[0], { setup: false })) : ""] as const,
   );
   await page.goto("/");
   await expect(page.getByTestId("home-tab-bar")).toBeVisible();

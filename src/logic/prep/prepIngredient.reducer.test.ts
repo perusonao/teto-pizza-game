@@ -3,6 +3,11 @@ import { gameReducer } from "../../state/gameReducer";
 import { buildPendingRound, pizzaFromJournal } from "../../state/pendingRound";
 import { normalised, placeBeefAndBake, toStep } from "./prepFixtures";
 
+
+// 2026-12-13: 常連／店の規模は本番 ON。このテストは旧（OFF）経路の回帰として、両フラグを OFF に固定する。
+vi.mock("../../state/shopScaleFlag", () => import("../../test/legacyShopScaleOff"));
+vi.mock("../../state/regularsFlag", () => import("../../test/legacyRegularsOff"));
+
 /**
  * Cooking Prep Phase 1 PR-A S2: PREP_INGREDIENT with the experience gate OPEN (the Preview opt-in state). The production-OFF half is
  * ./prepIngredient.flagOff.test.ts. Spec AC-2 .. AC-5, AC-7, AC-19, §3.3, §8.1.

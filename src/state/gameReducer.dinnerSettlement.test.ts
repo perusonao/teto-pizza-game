@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { INGREDIENTS } from "../data/ingredients";
 import { buildIdealSauceFixture, getReferencePizza } from "../data/referencePizza";
 import { getRecipe, type RecipeId } from "../data/recipes";
@@ -20,6 +20,11 @@ import type { InventoryState } from "./inventory";
 import { loadSave, persistProgress, SAVE_STORAGE_KEY, type ProgressionSnapshot, type StorageLike } from "./persistence";
 import { shopAt } from "../logic/testSupport/shopReach";
 import { createEmptyPizza, type PizzaState } from "./pizzaState";
+
+
+// 2026-12-13: 常連／店の規模は本番 ON。このテストは旧（OFF）経路の回帰として、両フラグを OFF に固定する。
+vi.mock("./shopScaleFlag", () => import("../test/legacyShopScaleOff"));
+vi.mock("./regularsFlag", () => import("../test/legacyRegularsOff"));
 
 /**
  * Dinner Mission DM-4-3 (runtime settlement wiring): the CLEAR transition settles through the DM-4-1

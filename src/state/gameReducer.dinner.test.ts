@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { INGREDIENTS } from "../data/ingredients";
 import { buildIdealSauceFixture, getReferencePizza } from "../data/referencePizza";
 import { getRecipe, type RecipeId } from "../data/recipes";
@@ -20,6 +20,11 @@ import { SHOP_DINNER_MINIMUM_STARS, SHOP_DINNER_TIME_LIMIT_SECONDS } from "../mi
 import { loadSave, persistProgress, type StorageLike } from "./persistence";
 import { createEmptyPizza, type PizzaState } from "./pizzaState";
 import { completionPolicyForRound, isDinnerRound, isFreeCookingRound, isGuidedRound, isLunchRushRound } from "./roundKind";
+
+
+// 2026-12-13: 常連／店の規模は本番 ON。このテストは旧（OFF）経路の回帰として、両フラグを OFF に固定する。
+vi.mock("./shopScaleFlag", () => import("../test/legacyShopScaleOff"));
+vi.mock("./regularsFlag", () => import("../test/legacyRegularsOff"));
 
 /**
  * Dinner Mission DM-3R-2 (Issue #250): the recipe-free, result-detection Dinner runtime through the

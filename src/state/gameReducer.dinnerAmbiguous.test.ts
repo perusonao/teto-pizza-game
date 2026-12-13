@@ -1,6 +1,11 @@
 import { describe, expect, it, vi } from "vitest";
 import type { DexEntry } from "./dex";
 
+
+// 2026-12-13: 常連／店の規模は本番 ON。このテストは旧（OFF）経路の回帰として、両フラグを OFF に固定する。
+vi.mock("./shopScaleFlag", () => import("../test/legacyShopScaleOff"));
+vi.mock("./regularsFlag", () => import("../test/legacyRegularsOff"));
+
 /**
  * Dinner Mission DM-3R-2 (Issue #250), R14: the runtime's safe fallback when a composition is
  * AMBIGUOUS. The shipped catalog has no collision (DM-3R-1 test 32), so this suite injects one --

@@ -3,7 +3,7 @@ import { test, expect, type Page } from "@playwright/test";
 
 /**
  * 店の規模 P4（docs/design/TETO_SHOP-SCALE-AND-PANTRY_DESIGN-DRAFT_2026-12-09.md §3.1・§4.2 (a)・§4.9 (3)・C-5）:
- * 拡張（昇格）の開店祝いと枠の増加の知らせ、「見直す」から選択画面。`?shopScale=on`（Preview/DEV 限定）でだけ有効。OFF は現行どおり。
+ * 拡張（昇格）の開店祝いと枠の増加の知らせ、「見直す」から選択画面。本番で ON（Owner 決定 2026-12-13）。`?shopScale=on` は今は不要（付けても同じ）。
  *
  * セーブは #1002 のプリセット `ichininmae-ready`（駆け出し・一人前の条件そろい・Pitz 1,000）。
  * Env: `HV_SCREENSHOT_DIR=<dir>` で PNG を保存、`HV_VIDEO=1` で 390x844 の動画（人が読める間を置く）。
@@ -83,17 +83,12 @@ test.describe("店の規模 P4: 拡張", () => {
     expect(reloaded.grants?.filter((g: string) => g === "rank-3")).toHaveLength(1);
   });
 
-  test("OFF（現行）: 昇格の知らせに枠も開店祝いも出ず、台帳・在庫も増えない", async ({ page }) => {
+  test("本番の既定（クエリなし）: 店の規模は ON — 昇格の知らせに枠の増加が出る（Owner 決定 2026-12-13）", async ({ page }) => {
     test.setTimeout(120_000);
     await seed(page);
     await page.goto("./");
     await expandFromHome(page);
-    await expect(page.getByTestId("shop-promotion-scale")).toHaveCount(0);
-    await capture(page, "01-off-promotion");
-    await hold(page, 2400);
-    const after = await saved(page);
-    expect(after.rank).toBe(3);
-    expect(after.grants).toBeNull();
-    expect(Object.keys(after.inventory)).toEqual([]);
+    await expect(page.getByTestId("shop-promotion-scale")).toBeVisible();
+    await expect(page.getByTestId("shop-promotion-slots")).toContainText("8品 → 16品");
   });
 });

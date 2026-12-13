@@ -6,6 +6,11 @@ import { toStep } from "../logic/prep/prepFixtures";
 import { BEEF_COOKED_COLORS } from "../logic/prep/beefDoneness";
 import { PizzaStage } from "./PizzaStage";
 
+
+// 2026-12-13: 常連／店の規模は本番 ON。このテストは旧（OFF）経路の回帰として、両フラグを OFF に固定する。
+vi.mock("../state/shopScaleFlag", () => import("../test/legacyShopScaleOff"));
+vi.mock("../state/regularsFlag", () => import("../test/legacyRegularsOff"));
+
 /** Cooking Prep Phase 1 PR-B S3: PizzaStage draws a prepped ingredient's placed pieces in the prepped look, and everything else exactly as before. */
 function withBeefAndMozzarella(): GameState {
   let s = toStep("GUIDED", "TOPPING");

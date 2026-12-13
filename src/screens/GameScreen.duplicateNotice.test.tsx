@@ -1,6 +1,6 @@
 import "@testing-library/jest-dom/vitest";
 import { useReducer, useState, type Dispatch } from "react";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { act, cleanup, render } from "@testing-library/react";
 import { GameScreen } from "./GameScreen";
 import { createInitialGameState, gameReducer, type GameAction, type GameState } from "../state/gameReducer";
@@ -21,6 +21,11 @@ import {
   playFreeRound,
   register,
 } from "../state/testSupport/trialNotebookFlow";
+
+
+// 2026-12-13: 常連／店の規模は本番 ON。このテストは旧（OFF）経路の回帰として、両フラグを OFF に固定する。
+vi.mock("../state/shopScaleFlag", () => import("../test/legacyShopScaleOff"));
+vi.mock("../state/regularsFlag", () => import("../test/legacyRegularsOff"));
 
 /**
  * P3-3b: the RESULT duplicate notice through the real GameScreen + ResultPanel, on states produced by the real reducer

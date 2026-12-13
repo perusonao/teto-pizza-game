@@ -1,6 +1,12 @@
 import { test, expect, type Page } from "@playwright/test";
 import { shopResearchScene } from "../src/logic/testSupport/shopResearchScene";
 import { openShopScene } from "./support/shopResearchSave";
+import { pinLegacyShop } from "./support/legacyShop";
+
+// 店の規模が本番 ON になった後も、旧ショップ画面・無限スターターを前提にしたこの spec は旧経路（?shopScale=off）で動かす。期待値は変えない。
+test.beforeEach(async ({ page }) => {
+  await pinLegacyShop(page);
+});
 
 /**
  * #378 Option 1: a registered Research Entry blocked only by stock shows the fixed notice + Shop CTA; the Shop marks

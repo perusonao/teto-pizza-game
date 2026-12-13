@@ -2,6 +2,11 @@ import { describe, expect, it, vi } from "vitest";
 import { gameReducer } from "../../state/gameReducer";
 import { toStep } from "./steamFixtures";
 
+
+// 2026-12-13: 常連／店の規模は本番 ON。このテストは旧（OFF）経路の回帰として、両フラグを OFF に固定する。
+vi.mock("../../state/shopScaleFlag", () => import("../../test/legacyShopScaleOff"));
+vi.mock("../../state/regularsFlag", () => import("../../test/legacyRegularsOff"));
+
 /**
  * Cooking Steam Phase 1 (#726, S2): the steam next to the other two treatments. The steam gate is opened by a mock; the sear runs on its REAL gate (ON in
  * production since #727); the 炒める prep stays OFF (its real gate). The three keep separate keys, separate guards and separate targets.

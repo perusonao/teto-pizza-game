@@ -2,7 +2,7 @@ import { test, expect, type Page } from "@playwright/test";
 
 /**
  * 店の規模＋食材庫 P2（docs/design/TETO_SHOP-SCALE-AND-PANTRY_DESIGN-DRAFT_2026-12-09.md §4.5・§4.7）: 市場｜食材庫タブ・カート購入・
- * 食材庫の並び替え／逆引き・注文ボードの補充待ちからの市場導線。`?shopScale=on`（Preview/DEV 限定）でだけ有効。OFF は現行の画面のまま。
+ * 食材庫の並び替え／逆引き・注文ボードの補充待ちからの市場導線。本番で ON（Owner 決定 2026-12-13）。`?shopScale=on` は今は不要（付けても同じ）。
  */
 
 const SAVE_KEY = "teto-pizza-save-v1";
@@ -77,9 +77,10 @@ test("order board starter wait (R-1 案A, provisional) links to the market with 
   await expect(page.getByTestId("market-cart-buy")).toBeDisabled();
 });
 
-test("flag OFF keeps the current market screen (no pane tabs, 持っている材料 button)", async ({ page }) => {
+test("production default (no query): the shop scale is ON -- the first market open asks for the supply slots, no 持っている材料 button (Owner 2026-12-13)", async ({ page }) => {
   await openApp(page, saveWith(FULL, 200), "");
   await page.getByRole("button", { name: /市場/ }).first().click();
-  await expect(page.getByTestId("shop-pane-tab-market")).toHaveCount(0);
-  await expect(page.getByRole("button", { name: /持っている材料/ })).toBeVisible();
+  await page.getByTestId("slot-picker-confirm").click();
+  await expect(page.getByTestId("shop-pane-tab-market")).toBeVisible();
+  await expect(page.getByRole("button", { name: /持っている材料/ })).toHaveCount(0);
 });

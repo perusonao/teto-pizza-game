@@ -1,6 +1,13 @@
 import { mkdirSync } from "node:fs";
 import { test, expect, type Page } from "@playwright/test";
 import { SAVE_KEY } from "./support/starGateSave";
+import { withPlayedShop } from "./support/playedShop";
+import { pinLegacyShop } from "./support/legacyShop";
+
+// 店の規模が本番 ON になった後も、旧ショップ画面・無限スターターを前提にしたこの spec は旧経路（?shopScale=off）で動かす。期待値は変えない。
+test.beforeEach(async ({ page }) => {
+  await pinLegacyShop(page);
+});
 
 /**
  * Save Protection PR-3 (#560): the write gate knows what THIS page loaded. Real browser, 390x844 and 360x800. Seeds only
@@ -17,7 +24,7 @@ const OUT = process.env.HV_OUT_DIR;
 const [VW, VH] = (process.env.HV_VIDEO_SIZE ?? "").split("x").map(Number);
 if (OUT) test.use({ video: VW && VH ? { mode: "on", size: { width: VW, height: VH } } : "on" });
 
-const REAL_SAVE = JSON.stringify({
+const REAL_SAVE = JSON.stringify(withPlayedShop({
   schemaVersion: 2,
   dex: [{ recipeId: "margherita", discovered: true, bestScore: 90, bestStars: 5, timesMade: 9 }],
   pitzBalance: 5000,
@@ -26,7 +33,7 @@ const REAL_SAVE = JSON.stringify({
   inventory: {},
   starterGrantClaimedRecipeIds: [],
   unlockedForShopIngredientIds: ["mushroom"],
-});
+}, { setup: false }));
 
 /** Playwright's screencast only emits frames on repaint; an invisible repaint keeps a still screen on video. */
 async function hold(page: Page, ms = 1800) {

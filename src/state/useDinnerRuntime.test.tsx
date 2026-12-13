@@ -7,6 +7,11 @@ import { createInitialGameState, gameReducer } from "./gameReducer";
 import { SHOP_DINNER_TIME_LIMIT_SECONDS } from "../mission/dinner/dinnerShopBalance";
 import { DINNER_TICK_MS, useDinnerRuntime } from "./useDinnerRuntime";
 
+
+// 2026-12-13: 常連／店の規模は本番 ON。このテストは旧（OFF）経路の回帰として、両フラグを OFF に固定する。
+vi.mock("./shopScaleFlag", () => import("../test/legacyShopScaleOff"));
+vi.mock("./regularsFlag", () => import("../test/legacyRegularsOff"));
+
 /** Dinner Mission DM-2/DM-3/DM-3R-2 (Issues #239, #242, #250): the App-side runtime against the real reducer. */
 
 const ALL_IDS = INGREDIENTS.map((i) => i.id);

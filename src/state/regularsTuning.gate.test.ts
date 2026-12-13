@@ -24,9 +24,9 @@ import { REGULAR_MILESTONE_COUNT, REGULAR_SATISFACTION_MAX } from "./save/regula
  * 値を変えるときは regularsTuning.ts・設計書 §6 の表・このテストを同じ PR で、Owner 決定の記録つきで直す。
  */
 describe("regulars tuning gate (Owner 2026-12-07)", () => {
-  it("フラグ REGULARS_ENABLED は既定 OFF（PR-4 で ON の判断）", () => {
-    expect(REGULARS_ENABLED).toBe(false);
-    expect(isRegularsEnabled()).toBe(false);
+  it("フラグ REGULARS_ENABLED は本番 ON（Owner 決定 2026-12-13）", () => {
+    expect(REGULARS_ENABLED).toBe(true);
+    expect(isRegularsEnabled()).toBe(true);
   });
 
   it("D-2: ★1 −2／★2 −1／★3 +3／★4 +4／★5 +5、条件 +1、リクエスト成功 +4", () => {

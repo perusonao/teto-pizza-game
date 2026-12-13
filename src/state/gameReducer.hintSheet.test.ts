@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { STARTER_INGREDIENT_IDS } from "../data/ingredients";
 import { EMPTY_DEX, registerScoreToDex, type DexState } from "./dex";
 import { createInitialGameState, gameReducer, type GameState } from "./gameReducer";
@@ -6,6 +6,11 @@ import { hintSheetView } from "./discoveryHint";
 import { researchPointBalanceOf } from "../logic/progression/shopProgress";
 import { shopHintBoardFor } from "./shopHintState";
 
+
+
+// 2026-12-13: 常連／店の規模は本番 ON。このテストは旧（OFF）経路の回帰として、両フラグを OFF に固定する。
+vi.mock("./shopScaleFlag", () => import("../test/legacyShopScaleOff"));
+vi.mock("./regularsFlag", () => import("../test/legacyRegularsOff"));
 
 // Hint 5.0 is ON in production (H5-6). This suite pins the pre-Hint-5.0 purchase behaviour, which is the
 // rollback path, so it runs with the ladder flag OFF.

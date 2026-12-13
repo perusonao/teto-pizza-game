@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 // 常連システム 1.0 PR-2（docs/design/TETO_REGULARS-SYSTEM_1.0_DESIGN_2026-12-06.md §4.3・§4.4・§4.5・§6.4・§6.5）: reducer への接続。
-// `REGULARS_ENABLED` は OFF のまま。reducer は `state.regulars` があるときだけ常連を動かす（起動時にフラグが ON のときだけ入る）。
+// `REGULARS_ENABLED` は本番 ON だが、このテストは reducer 単体で、フラグ OFF 固定。reducer は `state.regulars` があるときだけ常連を動かす（起動時にフラグが ON のときだけ入る）。
 import { STARTER_INGREDIENT_IDS } from "../data/ingredients";
 import type { RecipeId } from "../data/recipes";
 import { buildIdealSauceFixture, getReferencePizza } from "../data/referencePizza";
@@ -17,6 +17,11 @@ import { createEmptyPizza, type PizzaState } from "./pizzaState";
 import { activeKodawariRequests, regularRecordOf } from "./regulars";
 import { MILESTONES, REQUEST_COOLDOWN_PER_REGULAR, REQUEST_GLOBAL_GAP, DECLINE_RECHARGE_ORDERS, SATISFACTION_MAX } from "./regularsTuning";
 import { EMPTY_REGULARS_SAVE, type RegularRecord, type RegularsSaveState } from "./save/regularsSave";
+
+
+// 2026-12-13: 常連／店の規模は本番 ON。このテストは旧（OFF）経路の回帰として、両フラグを OFF に固定する。
+vi.mock("./shopScaleFlag", () => import("../test/legacyShopScaleOff"));
+vi.mock("./regularsFlag", () => import("../test/legacyRegularsOff"));
 
 afterEach(() => {
   vi.restoreAllMocks();

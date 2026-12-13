@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 // B案 Phase 3c: this file runs the reducer under the shop model (what `?progression=shop` selects on Preview). The flag is a
 // per-page-load constant, so the module is replaced before anything imports it.
@@ -13,6 +13,11 @@ import { createInitialGameState, gameReducer, type GameState } from "./gameReduc
 import { SAVE_STORAGE_KEY } from "./persistence";
 import { memoryStorage } from "./testSupport/memoryStorage";
 import { onionPizza, SEED_SAVE, Tab } from "./testSupport/r8Harness";
+
+
+// 2026-12-13: 常連／店の規模は本番 ON。このテストは旧（OFF）経路の回帰として、両フラグを OFF に固定する。
+vi.mock("./shopScaleFlag", () => import("../test/legacyShopScaleOff"));
+vi.mock("./regularsFlag", () => import("../test/legacyRegularsOff"));
 
 /**
  * B案 Phase 3c (Issue #901, Owner 2026-11-27): a Free Cooking trial (menu development) earns research points once its result is

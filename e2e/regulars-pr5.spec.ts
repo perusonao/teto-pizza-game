@@ -2,8 +2,8 @@ import { test, expect, type Page } from "@playwright/test";
 
 /**
  * 常連 1.0 PR-5 準備（docs/design/TETO_REGULARS-SYSTEM_1.0_DESIGN_2026-12-06.md §6.6-5・§6.6-6）: Preview／DEV の検証用プリセット
- * `?regularsRequest=now`（リクエストをいま 1 件出す）と、`?debug=1` の常連 stats。`REGULARS_ENABLED` は OFF のまま
- * （`?regularsPreview=on` がなければ何も出ない）。390×844 / 360×800 の両プロジェクトで実行。
+ * `?regularsRequest=now`（リクエストをいま 1 件出す）と、`?debug=1` の常連 stats。`REGULARS_ENABLED` は本番 ON（Owner 決定 2026-12-13）
+ * （プリセットは `?regularsPreview=on` がなければ何もしない）。390×844 / 360×800 の両プロジェクトで実行。
  */
 
 const entry = (recipeId: string) => ({ recipeId, discovered: true, bestScore: 60, bestStars: 2, timesMade: 1 });
@@ -73,9 +73,8 @@ test.describe("常連 1.0 PR-5 準備: リクエストのプリセット・stats
     await expect(page.getByTestId("regulars-debug-panel")).toHaveCount(0);
   });
 
-  test("flag OFF (no preview): no request ribbon, no debug panel even with ?debug=1", async ({ page }) => {
+  test("production default (no preview): the regulars are ON, so ?debug=1 shows the debug panel (Owner 2026-12-13)", async ({ page }) => {
     await openBoard(page, "?debug=1");
-    await expect(ribbons(page)).toHaveCount(0);
-    await expect(page.getByTestId("regulars-debug-panel")).toHaveCount(0);
+    await expect(page.getByTestId("regulars-debug-panel")).toBeVisible();
   });
 });

@@ -1,4 +1,11 @@
 import { test, expect, type Page } from "@playwright/test";
+import { withPlayedShop } from "./support/playedShop";
+import { pinLegacyShop } from "./support/legacyShop";
+
+// 店の規模が本番 ON になった後も、旧ショップ画面・無限スターターを前提にしたこの spec は旧経路（?shopScale=off）で動かす。期待値は変えない。
+test.beforeEach(async ({ page }) => {
+  await pinLegacyShop(page);
+});
 
 /**
  * Ingredients (Inventory) modal: fixed outer size regardless of how many cards the shelf filter
@@ -34,7 +41,7 @@ function save(owned: string[]) {
 
 async function open(page: Page, owned: string[]) {
   await page.goto("icons/icon-16.png");
-  await page.evaluate(([k, v]) => { localStorage.clear(); localStorage.setItem(k, v); }, [SAVE_KEY, JSON.stringify(save(owned))] as const);
+  await page.evaluate(([k, v]) => { localStorage.clear(); localStorage.setItem(k, v); }, [SAVE_KEY, JSON.stringify(withPlayedShop(save(owned), { setup: false }))] as const);
   await page.goto("/");
   await page.waitForSelector(".app-frame");
   // Phase 4 UI P5: under the shop model the owned-materials list opens from inside 仕入れ.

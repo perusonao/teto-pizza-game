@@ -16,6 +16,11 @@ import type { InventoryState } from "./inventory";
 import { discoveredDex } from "./testSupport/guidedRound";
 import { walkPostBakeToResult } from "./testSupport/postBakeFlow";
 
+
+// 2026-12-13: 常連／店の規模は本番 ON。このテストは旧（OFF）経路の回帰として、両フラグを OFF に固定する。
+vi.mock("./shopScaleFlag", () => import("../test/legacyShopScaleOff"));
+vi.mock("./regularsFlag", () => import("../test/legacyRegularsOff"));
+
 /**
  * Issue #212 (H-R, OD-2): Lunch Rush material-shortage orders. A short order may appear, can't be
  * prepared or baked, and can only be skipped; a skipped recipe is SOLD OUT for the rest of the run;

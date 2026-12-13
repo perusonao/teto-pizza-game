@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { INGREDIENTS } from "../data/ingredients";
 import { createInitialGameState, gameReducer, type GameAction, type GameState } from "./gameReducer";
 import { notebookSize, notebookView, recordAttempt, createTrialNotebook, trialNotebookViolations } from "../logic/discovery/trialNotebook";
@@ -21,6 +21,11 @@ import {
   register,
 } from "./testSupport/trialNotebookFlow";
 import { recordTrialAttempt } from "./trialRecord";
+
+
+// 2026-12-13: 常連／店の規模は本番 ON。このテストは旧（OFF）経路の回帰として、両フラグを OFF に固定する。
+vi.mock("./shopScaleFlag", () => import("../test/legacyShopScaleOff"));
+vi.mock("./regularsFlag", () => import("../test/legacyRegularsOff"));
 
 /**
  * Original Pizza Recovery P3-3a: the Trial Notebook is written by REGISTER_TO_DEX's free-cook ORIGINAL transition

@@ -1,4 +1,5 @@
 import { expect, type Page } from "@playwright/test";
+import { withPlayedShop } from "./playedShop";
 
 /**
  * 注文ボード (Owner 2026-11-29, docs/design/TETO_ORDER-BOARD_1.0_DESIGN_2026-11-29.md): once a save has served its first order,
@@ -43,7 +44,8 @@ export async function seedShopOrderSave(page: Page, save: ShopOrderSave = {}) {
     orderBoard: { v: 1, orders: board.map((recipeId, i) => ({ id: `board-${i + 1}`, recipeId, condition: null })), nextSeq: board.length + 1 },
     ...save.extra,
   };
-  await page.addInitScript((value) => localStorage.setItem("teto-pizza-save-v1", JSON.stringify(value)), raw);
+  // 常連・店の規模の本番 ON 後の既存プレイヤーの保存形（スターター配布済み。枠は自動）。
+  await page.addInitScript((value) => localStorage.setItem("teto-pizza-save-v1", JSON.stringify(value)), withPlayedShop(raw, { setup: false }));
 }
 
 /** HOME 「注文を受ける」 -> the board's `recipeId` order -> PREPARE (the shop model's guided round). */

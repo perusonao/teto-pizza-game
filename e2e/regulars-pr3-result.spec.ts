@@ -4,7 +4,7 @@ import { startBoardOrder } from "./support/orderBoard";
 
 /**
  * 常連 1.0 PR-3（設計書 §5.3・§9）: 結果画面の客のひとこと・満足度の増減。
- * `REGULARS_ENABLED` は OFF のまま、Preview／DEV 限定の `?regularsPreview=on` で ON にして確かめる。
+ * `REGULARS_ENABLED` は本番 ON（Owner 決定 2026-12-13）。検証用の `?regularsPreview=on` で ON にして確かめる。
  * フラグ OFF では従来どおり何も出ない。
  */
 
@@ -29,11 +29,10 @@ async function playToResult(page: Page, query: string) {
 }
 
 test.describe("常連 1.0 PR-3 結果画面", () => {
-  test("flag OFF (no query): the result shows no regular line", async ({ page }) => {
+  test("production default (no query): the regulars are ON -- the result shows the regular's line (Owner 2026-12-13)", async ({ page }) => {
     await playToResult(page, "");
     await expect(page.getByTestId("result-service")).toBeVisible();
-    await expect(page.getByTestId("result-regular")).toHaveCount(0);
-    await expect(page.getByTestId("result-regular-milestone")).toHaveCount(0);
+    await expect(page.getByTestId("result-regular")).toBeVisible();
   });
 
   test("flag ON: the regular's one-line reaction and the satisfaction change show; the primary CTA stays inside the viewport", async ({ page }) => {

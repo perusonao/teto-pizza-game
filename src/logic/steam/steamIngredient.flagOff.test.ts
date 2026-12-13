@@ -1,10 +1,15 @@
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { searExperienceEnabled } from "../../data/searExperienceGate";
 import { STEAM_EXPERIENCE_PRODUCTION, steamExperienceEnabled } from "../../data/steamExperienceGate";
 import { resetSearPreviewForTest } from "../../preview/searPreview";
 import { resetSteamPreviewForTest } from "../../preview/steamPreview";
 import { gameReducer } from "../../state/gameReducer";
 import { normalised, placeAndBake, toStep } from "./steamFixtures";
+
+
+// 2026-12-13: 常連／店の規模は本番 ON。このテストは旧（OFF）経路の回帰として、両フラグを OFF に固定する。
+vi.mock("../../state/shopScaleFlag", () => import("../../test/legacyShopScaleOff"));
+vi.mock("../../state/regularsFlag", () => import("../../test/legacyRegularsOff"));
 
 /**
  * Cooking Steam Phase 1 (#726, S2): the production switch is OFF (the shipped default), and with it OFF the reducer refuses STEAM_INGREDIENT. The real gate module

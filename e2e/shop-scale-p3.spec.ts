@@ -5,7 +5,7 @@ import { chipOnTrayOrPin } from "./support/handPick";
 
 /**
  * 店の規模 P3（docs/design/TETO_SHOP-SCALE-AND-PANTRY_DESIGN-DRAFT_2026-12-09.md §4.9）: メニュー枠・仕入れ枠の選択、
- * いつでもの入れ替え、市場／食材庫の仕入れ枠外、結果画面の「メニューに入れる？」。`?shopScale=on`（Preview/DEV 限定）でだけ有効。
+ * いつでもの入れ替え、市場／食材庫の仕入れ枠外、結果画面の「メニューに入れる？」。本番で ON（Owner 決定 2026-12-13）。`?shopScale=on` は今は不要（付けても同じ）。
  *
  * Env: `HV_SCREENSHOT_DIR=<dir>` で PNG を保存、`HV_VIDEO=1` で 390x844 の動画（人が読める間を置く）。
  */
@@ -227,11 +227,8 @@ test("a newly developed pizza that does not fit offers a swap on the result scre
   await hold(page, 2200);
 });
 
-test("flag OFF: no slot pickers and no slot buttons", async ({ page }) => {
+test("production default (no query): the shop scale is ON -- the first order board open asks for the menu slots (Owner 2026-12-13)", async ({ page }) => {
   await openApp(page, save(), "");
   await takeOrderButton(page).click();
-  await expect(page.getByTestId("order-board")).toBeVisible();
-  await expect(page.getByTestId("shop-slot-picker")).toHaveCount(0);
-  await expect(page.getByTestId("order-board-edit-menu")).toHaveCount(0);
-  await capture(page, "09-off-order-board");
+  await expect(page.getByTestId("shop-slot-picker")).toBeVisible();
 });

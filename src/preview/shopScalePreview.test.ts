@@ -5,9 +5,11 @@ import { starterStockOf } from "../state/starterPantry";
 import {
   resetShopScalePreviewForTest,
   resolveShopScalePreviewOptIn,
+  resolveShopScalePreviewOptOut,
   SHOP_SCALE_PREVIEW_ON_VALUE,
   SHOP_SCALE_PREVIEW_PARAM,
   shopScalePreviewOptedIn,
+  shopScalePreviewOptedOut,
 } from "./shopScalePreview";
 
 const INITIAL_URL = window.location.href;
@@ -46,10 +48,10 @@ describe("resolveShopScalePreviewOptIn (Q-P1-4 Option B)", () => {
     expect(resolveShopScalePreviewOptIn(1)).toBe(false);
   });
 
-  it("keeps SHOP_SCALE_ENABLED OFF by default and activates via ?shopScale=on in DEV / Preview only", () => {
-    expect(SHOP_SCALE_ENABLED).toBe(false);
+  it("has SHOP_SCALE_ENABLED ON in production; ?shopScale=on is only the (now redundant) Preview / DEV opt-in", () => {
+    expect(SHOP_SCALE_ENABLED).toBe(true);
     expect(shopScalePreviewOptedIn()).toBe(false);
-    expect(isShopScaleEnabled()).toBe(false);
+    expect(isShopScaleEnabled()).toBe(true);
 
     window.history.replaceState(null, "", "/?shopScale=on");
     resetShopScalePreviewForTest();
@@ -64,13 +66,33 @@ describe("resolveShopScalePreviewOptIn (Q-P1-4 Option B)", () => {
     expect(starterStockOf(startup.state.shopGrowth, "basil")).toBe(20);
   });
 
-  it("stays OFF in buildStartup when ?shopScale=on is absent", () => {
+  it("is ON in buildStartup even without ?shopScale=on (production default)", () => {
     window.history.replaceState(null, "", "/");
     resetShopScalePreviewForTest();
 
     const startup = buildStartup(null, { now: Date.UTC(2026, 11, 10, 0, 0, 0) });
-    expect(startup.state.shopScaleEnabled).toBe(false);
-    expect(startup.state.shopGrowth?.starterLedger).toBeUndefined();
-    expect(startup.state.shopGrowth?.grants).toBeUndefined();
+    expect(startup.state.shopScaleEnabled).toBe(true);
+    expect(starterStockOf(startup.state.shopGrowth, "mozzarella")).toBe(30);
+  });
+});
+
+describe("?shopScale=off (Preview / DEV rollback-path check)", () => {
+  it("resolveShopScalePreviewOptOut is on only for exactly one ?shopScale=off", () => {
+    expect(resolveShopScalePreviewOptOut("?shopScale=off")).toBe(true);
+    for (const q of ["", "?shopScale=", "?shopScale=OFF", "?shopScale=on", "?shopScale=off&shopScale=off", "?shopscale=off"]) {
+      expect(resolveShopScalePreviewOptOut(q), q).toBe(false);
+    }
+    expect(resolveShopScalePreviewOptOut(undefined)).toBe(false);
+  });
+
+  it("forces the flag OFF for the page load, even though SHOP_SCALE_ENABLED is true", () => {
+    window.history.replaceState(null, "", "/?shopScale=off");
+    resetShopScalePreviewForTest();
+    expect(shopScalePreviewOptedOut()).toBe(true);
+    expect(isShopScaleEnabled()).toBe(false);
+    expect(buildStartup(null, { now: Date.UTC(2026, 11, 10, 0, 0, 0) }).state.shopScaleEnabled).toBe(false);
+    window.history.replaceState(null, "", "/");
+    resetShopScalePreviewForTest();
+    expect(isShopScaleEnabled()).toBe(true);
   });
 });

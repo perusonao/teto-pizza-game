@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 // M2-2: the records are made under the shop model (the model the served-order rule belongs to). The flag is a per-page-load
 // constant, so the module is replaced before anything imports it (same as ./gameReducer.shopPractice.test.ts).
@@ -11,6 +11,11 @@ import { settlePendingRound } from "./pendingRoundSettle";
 import { progressionSnapshotOf } from "./roundCommit";
 import { DEFAULT_SHOP_GROWTH_SAVE, type ShopGrowthSaveState } from "./save/shopGrowthSave";
 import { fugazzaAtBake } from "./testSupport/r8Harness";
+
+
+// 2026-12-13: 常連／店の規模は本番 ON。このテストは旧（OFF）経路の回帰として、両フラグを OFF に固定する。
+vi.mock("./shopScaleFlag", () => import("../test/legacyShopScaleOff"));
+vi.mock("./regularsFlag", () => import("../test/legacyRegularsOff"));
 
 /**
  * M2-2 (docs/design/TETO_SAVE-FORMAT_M2_DESIGN_2026-12-07.md §4.3, M-9 / M-10): what the game records in `shopGrowth` -- the recipe

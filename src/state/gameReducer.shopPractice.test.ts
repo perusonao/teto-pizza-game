@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 // B案 Phase 2b: this file runs the reducer under the shop model (what `?progression=shop` selects on Preview). The flag is a
 // per-page-load constant, so the module is replaced before anything imports it (same as ./gameReducer.shopService.test.ts).
@@ -16,6 +16,11 @@ import { describeSettledRound } from "./roundNoticeCopy";
 import { completionPolicyForRound, isCookingStepRound, registersToDexAtResult } from "./roundKind";
 import { fugazzaAtBake } from "./testSupport/r8Harness";
 import { walkPostBakeToResult } from "./testSupport/postBakeFlow";
+
+
+// 2026-12-13: 常連／店の規模は本番 ON。このテストは旧（OFF）経路の回帰として、両フラグを OFF に固定する。
+vi.mock("./shopScaleFlag", () => import("../test/legacyShopScaleOff"));
+vi.mock("./regularsFlag", () => import("../test/legacyRegularsOff"));
 
 /**
  * B案 Phase 2b (Issue #901), design §6 Q7: under the shop model Pizza Select is a no-reward 「練習」. A recipe the player picks

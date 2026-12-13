@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { RECIPES, type Recipe, type RecipeRequirement } from "../data/recipes";
 import { referencePizzaFor } from "./testSupport/confirmBakeMatrix";
 import { MAX_VISIBLE_COOKING_TABS, deriveCoreSteps, getCookingProfile, visibleCookingTabCount } from "../data/cookingProfiles";
@@ -15,6 +15,11 @@ import { atBake, atBakeFreeWith, bakeValueFor, UNMATCHED_FREE_PIZZAS, ROUND_MODE
 import { FINISH_FIXTURE_RECIPE as FX, finishedPizza, piece, preBakePizza } from "./testSupport/finishFixture";
 import { ordinaryRecipes } from "../logic/catalog/testSupport/lateIds";
 import { FREE_COOK_FINISH_PRODUCTION } from "../data/freeCookFinishGate";
+
+
+// 2026-12-13: 常連／店の規模は本番 ON。このテストは旧（OFF）経路の回帰として、両フラグを OFF に固定する。
+vi.mock("./shopScaleFlag", () => import("../test/legacyShopScaleOff"));
+vi.mock("./regularsFlag", () => import("../test/legacyRegularsOff"));
 
 const STOCK: InventoryState = Object.fromEntries(INGREDIENTS.filter((i) => i.unlockCondition).map((i) => [i.id, 9]));
 

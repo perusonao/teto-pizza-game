@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { createInitialGameState, gameReducer, type GameAction, type GameState } from "./gameReducer";
 import { EMPTY_DEX, getDexEntry, type DexState } from "./dex";
 import { STARTER_INGREDIENT_IDS } from "../data/ingredients";
@@ -9,6 +9,11 @@ import { FREE_COOK_BAKE_TARGET, FREE_COOK_RECIPE, FREE_COOK_RECIPE_ID } from "..
 import type { InventoryState } from "./inventory";
 import { walkPostBakeToResult } from "./testSupport/postBakeFlow";
 import { discoveredDex } from "./testSupport/guidedRound";
+
+
+// 2026-12-13: 常連／店の規模は本番 ON。このテストは旧（OFF）経路の回帰として、両フラグを OFF に固定する。
+vi.mock("./shopScaleFlag", () => import("../test/legacyShopScaleOff"));
+vi.mock("./regularsFlag", () => import("../test/legacyRegularsOff"));
 
 /**
  * Progression 2.0 Phase 3-2 (Issue #194): the free-cook round end to end, through the real
