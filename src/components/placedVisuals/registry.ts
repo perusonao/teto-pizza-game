@@ -17,6 +17,7 @@ import { MusselPlaced } from "./MusselPlaced";
 import { ArtichokeQuarters } from "./ArtichokeQuarters";
 import { CornKernels } from "./CornKernels";
 import { CreamCheeseDollops } from "./CreamCheeseDollops";
+import { CucumberSlices } from "./CucumberSlices";
 import { EggplantRounds } from "./EggplantRounds";
 import { EggSunnySideUp } from "./EggSunnySideUp";
 import { FontinaMelts } from "./FontinaMelts";
@@ -34,6 +35,7 @@ import { OnionSlices } from "./OnionSlices";
 import { OreganoScatter } from "./OreganoScatter";
 import { ParsleyScatter } from "./ParsleyScatter";
 import { ParmigianoSprinkle } from "./ParmigianoSprinkle";
+import { PekingDuckSlices } from "./PekingDuckSlices";
 import { PepperoniSlices } from "./PepperoniSlices";
 import { ArugulaLeaves, AvocadoSlices } from "./californiaGreens";
 import { PorkSlices } from "./PorkSlices";
@@ -86,6 +88,7 @@ import { SPRINKLE_BOX_PX } from "./sprinkleLayout";
  * Shirasu Pizza (Cycle 42) adds lemon: two thin slices lying loosely over each other (`LemonSlices`: a whole wheel about 4.8 cm across with a thin yellow rind, a white pith ring and nine juicy segments divided by pale membranes around a small core, and a half wheel about 4.2 cm across with five segments and a flat cut edge overlapping it; 30% dough ratio), with 180° rotation dispersion (`--lemon-rotation`), the reference views sized like the pizza, and 4-stage bakeHeat (raw -> glossy -> deeper gold with a browned rind and caramel spots on the segments -> blackened rim; the slices shrink a little), instead of the whole-lemon emoji (🍋) it showed on the pizza. `ingredients.ts` is untouched (no `pieceVisual`), so the tray chip, Shop and Dex keep the emoji. The other lemon recipes (Pesto Salmone, Pizza Cavolo e Carote and the post-bake late recipes) get the same drawing (it is per ingredient). Whitebait (`whitebait-school`), shiso (`shiso-leaf`) and mozzarella are verified, not changed.
  * Puttanesca (Cycle 29) adds capers: a natural hand-scattered pinch of seven pickled caper buds (`CaperBuds`: three organic silhouettes `teardrop` / `plump` / `splitTip` in muted olive-khaki green with overlapping folded sepal creases, pale cream rutin/brine speckles, soft dome highlights and close contact shadows; 24% dough ratio, individual buds ~10.5-12.5 mm on a 30 cm pizza), with 180° deterministic rotation dispersion (`--capers-rotation` / `capersPlacementRotation`), the reference views sized like the pizza, and 4-stage bakeHeat (`raw` -> `warming` -> `roasted` -> `charred`: oil sheen, deeper brownish-olive roast, crisped tip accents, slight heat shrinkage), instead of the small fixed-pixel selection icon (`CaperCluster`) scaled down by `sizeClass: xs`. Keeps `data-ingredient-visual="caper-cluster"`; `ingredients.ts` and the selection icon are untouched. Anchovy (Cycle 13), black olive (Cycle 16) and garlic (Cycle 8 / 21) are verified, not changed.
  * Curry Pizza (Cycle 39) adds chicken: a loose handful of three boneless, bite-sized cut pieces of cooked chicken (`ChickenChunks`: blocky chunks with softened corners and a slightly uneven outline, a paler cut top with faint muscle-grain lines, a darker side where each piece stands off the pizza and a small wet highlight; each about 2.4-3.2 cm across on a 30 cm pizza, 30% dough ratio), with 180° rotation dispersion (`--chicken-rotation`), the reference views sized like the pizza, and 4-stage bakeHeat (raw pink-beige -> cream-white -> golden-brown with browned edges and roast patches (the JUST bake) -> dark charred crust; the chunks shrink a little), instead of the bone-in drumstick emoji (🍗) it showed on the pizza. `ingredients.ts` is untouched (no `pieceVisual`), so the tray chip, Shop and Dex keep the emoji. Onion (Cycle 9) and mozzarella are verified, not changed.
+ * Peking Duck Pizza (Cycle 47) adds cucumber (two overlapping thin crisp slices: deep emerald skin with pale flecks, watery pale-mint flesh, translucent three-lobed seed gel core with placental dividers and six tiny pale ivory seeds; 28% dough ratio, 180° rotation dispersion, 4-stage bakeHeat keeping fresh cool-green tones under the oven filter) instead of the kiwi emoji (🥝), and peking-duck (a fanned shingle of three carved roasted duck slices: glossy lacquered mahogany-amber crispy skin with highlight, creamy-golden rendered fat ribbon, warm rosy-tan roasted duck meat with muscle grain; 30% dough ratio, 180° rotation dispersion, 4-stage bakeHeat) instead of the live-duck emoji (🦆). `ingredients.ts` is untouched (no `pieceVisual`), so the tray chip, Shop and Dex keep their selection art. Green onion (Cycle 38), sweet-bean-sauce and mozzarella are verified, not changed.
  */
 const PLACED_VISUALS: ReadonlyMap<string, ComponentType> = new Map<string, ComponentType>([
   ["parmigiano", ParmigianoSprinkle],
@@ -129,6 +132,8 @@ const PLACED_VISUALS: ReadonlyMap<string, ComponentType> = new Map<string, Compo
   ["lemon", LemonSlices],
   ["chicken", ChickenChunks],
   ["porcini", PorciniSlices],
+  ["cucumber", CucumberSlices],
+  ["peking-duck", PekingDuckSlices],
 ]);
 
 /** The placed drawing for an ingredient id as an element, or `null` when none is registered (the caller then draws its usual representation). */
@@ -174,6 +179,8 @@ export function renderPlacedVisual(ingredientId: string, bakeHeat?: number, reci
   if (ingredientId === "pork") return createElement<{ bakeHeat?: number }>(PorkSlices, { bakeHeat });
   if (ingredientId === "lemon") return createElement<{ bakeHeat?: number }>(LemonSlices, { bakeHeat });
   if (ingredientId === "porcini") return createElement<{ bakeHeat?: number }>(PorciniSlices, { bakeHeat });
+  if (ingredientId === "cucumber") return createElement<{ bakeHeat?: number }>(CucumberSlices, { bakeHeat });
+  if (ingredientId === "peking-duck") return createElement<{ bakeHeat?: number }>(PekingDuckSlices, { bakeHeat });
   const Visual = PLACED_VISUALS.get(ingredientId);
   return Visual ? createElement(Visual) : null;
 }

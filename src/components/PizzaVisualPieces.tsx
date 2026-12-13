@@ -41,6 +41,8 @@ import { PORK_GLYPH_DIAMETER_RATIO, PORK_ROTATION_RANGE_DEGREES } from "./placed
 import { LEMON_GLYPH_DIAMETER_RATIO, LEMON_ROTATION_RANGE_DEGREES } from "./placedVisuals/lemonSlicesData";
 import { PORCINI_GLYPH_DIAMETER_RATIO, PORCINI_ROTATION_RANGE_DEGREES } from "./placedVisuals/PorciniSlices";
 import { PARSLEY_GLYPH_DIAMETER_RATIO, PARSLEY_ROTATION_RANGE_DEGREES } from "./placedVisuals/parsleyScatterData";
+import { CUCUMBER_GLYPH_DIAMETER_RATIO, CUCUMBER_ROTATION_RANGE_DEGREES } from "./placedVisuals/cucumberSlicesData";
+import { PEKING_DUCK_GLYPH_DIAMETER_RATIO, PEKING_DUCK_ROTATION_RANGE_DEGREES } from "./placedVisuals/pekingDuckSlicesData";
 import { t } from "../i18n";
 
 export interface PizzaVisualPieceGroup {
@@ -168,7 +170,11 @@ export function renderPizzaVisualPieces({
                                                                 ? CHICKEN_ROTATION_RANGE_DEGREES
                                                                 : ingredient.id === "porcini"
                                                                   ? PORCINI_ROTATION_RANGE_DEGREES
-                                                                  : undefined,
+                                                                  : ingredient.id === "cucumber"
+                                                                    ? CUCUMBER_ROTATION_RANGE_DEGREES
+                                                                    : ingredient.id === "peking-duck"
+                                                                      ? PEKING_DUCK_ROTATION_RANGE_DEGREES
+                                                                      : undefined,
                     );
       return (
         <span
@@ -322,6 +328,14 @@ export function renderPizzaVisualPieces({
               ...(ingredient.id === "porcini" ? {
                 width: `${PORCINI_GLYPH_DIAMETER_RATIO * 100}%`,
                 "--porcini-glyph-width": "100%",
+              } : {}),
+              ...(ingredient.id === "cucumber" ? {
+                width: `${Number((CUCUMBER_GLYPH_DIAMETER_RATIO * 100).toFixed(2))}%`,
+                "--cucumber-glyph-width": "100%",
+              } : {}),
+              ...(ingredient.id === "peking-duck" ? {
+                width: `${PEKING_DUCK_GLYPH_DIAMETER_RATIO * 100}%`,
+                "--peking-duck-glyph-width": "100%",
               } : {}),
               ...(ingredient.id === "parsley" ? {
                 width: `${PARSLEY_GLYPH_DIAMETER_RATIO * 100}%`,
