@@ -114,6 +114,7 @@ import { GREEN_PEPPER_GLYPH_DIAMETER_RATIO, GREEN_PEPPER_ROTATION_RANGE_DEGREES 
 import { CAPERS_GLYPH_DIAMETER_RATIO, capersPlacementRotation } from "./placedVisuals/caperBudsData";
 import { GREEN_ONION_GLYPH_DIAMETER_RATIO, GREEN_ONION_ROTATION_RANGE_DEGREES } from "./placedVisuals/greenOnionSlicesData";
 import { PORK_GLYPH_DIAMETER_RATIO, PORK_ROTATION_RANGE_DEGREES } from "./placedVisuals/porkSlicesData";
+import { PORCINI_GLYPH_DIAMETER_RATIO, PORCINI_ROTATION_RANGE_DEGREES } from "./placedVisuals/PorciniSlices";
 import { PARSLEY_GLYPH_DIAMETER_RATIO, PARSLEY_ROTATION_RANGE_DEGREES } from "./placedVisuals/parsleyScatterData";
 import { pizzaIngredientListItems } from "./pizzaIngredientList";
 import { UiIcon } from "./UiIcon";
@@ -155,6 +156,7 @@ const DOUGH_SCALED_GLYPHS: ReadonlyMap<string, number> = new Map([
   ["capers", CAPERS_GLYPH_DIAMETER_RATIO], // Seven scattered pickled caper buds, each ~10.5-12.5 mm on a 30 cm pizza.
   ["green-onion", GREEN_ONION_GLYPH_DIAMETER_RATIO], // A pinch of eighteen thin hollow slices, each about 6-9 mm across on a 30 cm pizza.
   ["pork", PORK_GLYPH_DIAMETER_RATIO], // Three roast pork slices, each about 4 x 2.7 cm on a 30 cm pizza.
+  ["porcini", PORCINI_GLYPH_DIAMETER_RATIO],
 ]);
 
 function doughScaledGlyph(ingredientId: string, resultCompact: boolean): number | undefined {
@@ -1682,6 +1684,9 @@ export function PizzaStage({
               ...(ingredient.id === "pork" ? {
                 "--pork-rotation": `${stablePieceRotation(t.ingredientId, t.x, t.y, PORK_ROTATION_RANGE_DEGREES)}deg`,
               } : {}),
+              ...(ingredient.id === "porcini" ? {
+                "--porcini-rotation": `${stablePieceRotation(t.ingredientId, t.x, t.y, PORCINI_ROTATION_RANGE_DEGREES)}deg`,
+              } : {}),
               "--piece-rank-scale": rankScale,
               ...(phaseScale === 1 ? {} : { "--piece-phase-scale": phaseScale }),
             } as CSSProperties}
@@ -1732,6 +1737,7 @@ export function PizzaStage({
                     ingredient.id === "capers" ||
                     ingredient.id === "green-onion" ||
                     ingredient.id === "pork" ||
+                    ingredient.id === "porcini" ||
                     ingredient.id === "oregano"
                       ? bakeHeat
                       : undefined

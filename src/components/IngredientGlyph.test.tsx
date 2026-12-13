@@ -1096,6 +1096,19 @@ describe("B11 S1: porcini / mussel dedicated art (production rows)", () => {
     { id: "mussel", nameJa: "ムール貝", visual: "mussel-shell", family: "seafood" },
   ] as const;
 
+  it("Cycle 44: only placed porcini change through the four oven stages", () => {
+    const ingredient = getIngredient("porcini")!;
+    const draw = (surface: "placed" | "selection", bakeHeat: number) =>
+      renderToStaticMarkup(<IngredientPieceVisual ingredient={ingredient} surface={surface} bakeHeat={bakeHeat} />);
+    expect(draw("selection", 0)).toBe(draw("selection", 1.3));
+    expect(draw("selection", 0)).not.toContain("data-porcini-bake-state");
+    const cuts = [0, 0.25, 0.65, 1.25].map((heat) => draw("placed", heat));
+    ["raw", "warming", "roasted", "charred"].forEach((state, i) => {
+      expect(cuts[i]).toContain(`data-porcini-bake-state="${state}"`);
+    });
+    expect(new Set(cuts.map((svg) => svg.slice(svg.indexOf("<g ")))).size).toBe(4);
+  });
+
   it.each(ROWS)("$id declares $visual and keeps its identity", ({ id, nameJa, visual }) => {
     expect(getIngredient(id)).toMatchObject({ id, nameJa, category: "topping", placement: "scatter", pieceVisual: visual });
   });
