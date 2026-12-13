@@ -474,7 +474,7 @@ export function PizzaStage({
   // so that derived array is only ever rebuilt when a session mutation actually happened --
   // never on every unrelated re-render (e.g. a BAKE-overlay tick elsewhere on the page).
   const [pendingVersion, forceRender] = useReactReducer((c: number) => c + 1, 0);
-  const [showSauceSelectionHint, setShowSauceSelectionHint] = useState(false);
+  const [selectionHintStep, setSelectionHintStep] = useState<"SAUCE" | "TOPPING" | null>(null);
   const sessionTokenCounterRef = useRef(0);
   const activeSessionRef = useRef<DispenseSession | null>(null);
   const dispenseControllerRef = useRef<SauceDispenseController | null>(null);
@@ -492,9 +492,7 @@ export function PizzaStage({
   const activeIngredientIdRef = useRef<string | null>(activeIngredient?.id ?? null);
 
   useEffect(() => {
-    if (makingStep !== "SAUCE" || activeIngredient !== null) {
-      setShowSauceSelectionHint(false);
-    }
+    setSelectionHintStep(null);
   }, [activeIngredient, makingStep]);
   /** Timestamp-preservation follow-up: one instance per active dispense session, built at
    *  pointerdown from that event's own `timeStamp` + a single `performance.now()` sample
@@ -966,7 +964,7 @@ export function PizzaStage({
       if (Math.hypot(dx, dy) < DRAG_THRESHOLD_PX) return;
       g.dragging = true;
       if (makingStep === "SAUCE" && activeIngredient === null) {
-        setShowSauceSelectionHint(true);
+        setSelectionHintStep("SAUCE");
       }
       if (isPaintMode) appendTrailPoint(g.startDough.x, g.startDough.y);
     }
@@ -1059,6 +1057,11 @@ export function PizzaStage({
     if (isPaintMode) {
       gestureRef.current = createGestureState();
       return;
+    }
+
+    if (makingStep === "TOPPING" && activeIngredient === null) {
+      // Keep forwarding the gesture. The game ignores placement without a selection.
+      setSelectionHintStep("TOPPING");
     }
 
     // Issue #892: the drag already surfaced the selection hint; do not route its release into
@@ -2107,9 +2110,9 @@ export function PizzaStage({
           />
         </div>
       )}
-      {showSauceSelectionHint && (
+      {selectionHintStep && selectionHintStep === makingStep && activeIngredient === null && (
         <p className="pizza-stage__interaction-hint" role="status">
-          まずソースを選んでね
+          {selectionHintStep === "SAUCE" ? "まずソースを選んでね" : "まず具材を選んでね"}
         </p>
       )}
       {overlay}
