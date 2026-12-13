@@ -7,7 +7,7 @@ import { shopScalePreviewOptedIn } from "../preview/shopScalePreview";
  * OFF の間は現行どおり（スターター無限・自動補充なし・枠なし・既存セーブに新しいサブキーを書き込まない）。
  * 純関数・reducer はテスト用に `shopScaleEnabled` を引数／状態で注入でき、既定値として `isShopScaleEnabled()` を読む。
  */
-export const SHOP_SCALE_ENABLED = false;
+export const SHOP_SCALE_ENABLED = true;
 
 /**
  * 実行時の有効判定（Q-10b / Owner 判断 Q-P1-4 B 案）。

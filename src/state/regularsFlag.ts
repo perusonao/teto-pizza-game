@@ -8,7 +8,7 @@ import { regularsPreviewOptedIn } from "../preview/regularsPreview";
  *
  * PR-3: 注文ボード・結果画面の表示も、この有効判定（`state.regulars` の有無）に従う。OFF の間は何も描かない。
  */
-export const REGULARS_ENABLED = false;
+export const REGULARS_ENABLED = true;
 
 
 /**
