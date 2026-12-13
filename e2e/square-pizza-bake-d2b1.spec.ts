@@ -116,7 +116,9 @@ test.describe("D2-b1 square pan: bake overlays", () => {
     test.setTimeout(90_000);
     await squareRoundToBake(page);
     await page.clock.runFor(3300); // the one-way needle holds at 100: charred
-    await settle(700); // the dough's 0.4s filter / overlay transitions
+    // Wait for the charred React commit before checking frame stability (#394, #1088).
+    await expect(page.locator(".pizza-dough")).toHaveClass(/\bpizza-dough--burnt\b/);
+    await expect(page.locator(".pizza-bake-overlay--char")).toHaveCSS("opacity", "0.85");
     await shot(page, "bake-char");
 
     const dough = await rectOf(page, ".pizza-dough");
