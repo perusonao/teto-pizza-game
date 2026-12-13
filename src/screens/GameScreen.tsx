@@ -1496,7 +1496,7 @@ export function GameScreen({
           {/* Cooking Prep: with the pan screen up, やり直す / 焼く！/ 次へ must not be reachable behind it (touch, keyboard, screen reader). */}
           <div className={`action-row prepare-bake-bar${showUndoButton ? " prepare-bake-bar--undo" : ""}`} inert={prepBusy ? true : undefined}>
             <button type="button" className="secondary-button" onClick={handleResetPizza}>
-              やり直す
+              生地からやり直す
             </button>
             {showUndoButton && (
               <button

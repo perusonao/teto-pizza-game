@@ -119,7 +119,7 @@ describe("Mini Reference (Margherita, Scoring 2.0 fixture)", () => {
     const user = userEvent.setup();
     await enterMakingWith(user, "margherita");
     expect(document.querySelector(".mini-reference")).toBeInTheDocument();
-    await user.click(screen.getByRole("button", { name: "やり直す" }));
+    await user.click(screen.getByRole("button", { name: "生地からやり直す" }));
     expect(document.querySelector(".mini-reference")).toBeInTheDocument();
     expect(document.querySelector(".order-card")).toHaveTextContent("マルゲリータ");
   });
@@ -151,7 +151,7 @@ describe("Mini Reference (Bismarck, B2 PART C2 -- also a Scoring 2.0 fixture rec
   it("RESET_PIZZA preserves the same-recipe mini reference", async () => {
     const user = userEvent.setup();
     await enterMakingWith(user, "bismarck");
-    await user.click(screen.getByRole("button", { name: "やり直す" }));
+    await user.click(screen.getByRole("button", { name: "生地からやり直す" }));
     expect(document.querySelector(".mini-reference")).toBeInTheDocument();
     expect(document.querySelector(".order-card")).toHaveTextContent("ビスマルク");
   });
