@@ -22,6 +22,7 @@ import { getDexEntry, type DexState } from "./dex";
 import type { InventoryState } from "./inventory";
 import { recipeStockShortage } from "./recipeDiscoveryState";
 import type { StarterStockMap } from "./starterPantry";
+import { t } from "../i18n";
 
 // ---------------------------------------------------------------------------------------------
 // 定数（仮置き。値を変えるときはここと設計書の表だけを直す）
@@ -223,8 +224,8 @@ export function orderConditionBonusPitz(condition: OrderCondition): number {
 
 /** 条件の表示文（カードと結果画面で共通）。 */
 export function orderConditionLabelJa(condition: OrderCondition): string {
-  if (condition.kind === "QUALITY") return `★${condition.minStars} 以上で提供`;
-  return `調理 ${Math.round(condition.limitMs / 1000)} 秒以内`;
+  if (condition.kind === "QUALITY") return t("stateCopy.orderCondition.quality", { stars: condition.minStars });
+  return t("stateCopy.orderCondition.time", { seconds: Math.round(condition.limitMs / 1000) });
 }
 
 // ---------------------------------------------------------------------------------------------

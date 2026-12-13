@@ -17,6 +17,7 @@
  */
 import { getIngredient } from "../../data/ingredients";
 import type { ResearchResultCategory, ResearchResultRow } from "./researchResultRows";
+import { t } from "../../i18n";
 
 /**
  * Structurally the notebook's existing `{ kind, textJa }` feedback shape. Declared here (not imported) so this unwired
@@ -30,9 +31,9 @@ export interface ResearchRowsFeedback {
 export const RESEARCH_ROWS_KIND = "RESEARCH_ROWS";
 
 const CATEGORY_LABEL_JA: Readonly<Record<ResearchResultCategory, string>> = {
-  sauce: "ソース",
-  cheese: "チーズ",
-  topping: "トッピング",
+  sauce: t("logicLabels.researchFeedback.sauce"),
+  cheese: t("logicLabels.researchFeedback.cheese"),
+  topping: t("logicLabels.researchFeedback.topping"),
 };
 
 export interface ResearchRowsFeedbackInput {
@@ -49,7 +50,7 @@ export interface ResearchRowsFeedbackInput {
  * ingredient kinds match): no axis, ingredient, count or recipe. With no row (a retry that judged nothing) the line is
  * the label and this note.
  */
-export const HOW_LAYER_NOTE_JA = "／材料はそろっている";
+export const HOW_LAYER_NOTE_JA = t("logicLabels.researchFeedback.howLayerNote");
 
 /**
  * Issue #944 Phase 4 (L2): whether `line` is a RESEARCH_ROWS line this builder made for `labelJa` with the L1 note, i.e. the
@@ -83,7 +84,7 @@ export function researchRowsFeedback(input: ResearchRowsFeedbackInput): Research
     if (!positives.has(row.category) && !negatives.has(row.category)) order.push(row.category);
     const bucket = row.verdict === "POSITIVE" ? positives : negatives;
     const items = bucket.get(row.category) ?? [];
-    items.push(row.verdict === "POSITIVE" ? `${name}○` : `${name}×`);
+    items.push(row.verdict === "POSITIVE" ? t("logicLabels.researchFeedback.positive", { name }) : t("logicLabels.researchFeedback.negative", { name }));
     bucket.set(row.category, items);
   }
   const note = input.howLayer === true ? HOW_LAYER_NOTE_JA : "";
@@ -97,12 +98,12 @@ export function researchRowsFeedback(input: ResearchRowsFeedbackInput): Research
         if (row.category !== category) continue;
         const name = getIngredient(row.ingredientId)?.nameJa;
         if (!name) continue;
-        if (row.verdict === "POSITIVE") items.push(`${name}○`);
+        if (row.verdict === "POSITIVE") items.push(t("logicLabels.researchFeedback.positive", { name }));
         else if (collapse) collapsedNegatives += 1;
-        else items.push(`${name}×`);
+        else items.push(t("logicLabels.researchFeedback.negative", { name }));
       }
-      if (collapse && collapsedNegatives > 0) items.push(`ほか${collapsedNegatives}件×`);
-      return `${CATEGORY_LABEL_JA[category]}: ${items.join(" ")}`;
+      if (collapse && collapsedNegatives > 0) items.push(t("logicLabels.researchFeedback.collapsed", { n: collapsedNegatives }));
+      return t("logicLabels.researchFeedback.category", { category: CATEGORY_LABEL_JA[category], items: items.join(" ") });
     });
     return `${input.labelJa} ${parts.join(" ")}${note}`;
   };

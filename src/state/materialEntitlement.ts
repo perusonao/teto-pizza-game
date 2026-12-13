@@ -1,6 +1,7 @@
 import { DISCOVERY_LADDER, type DiscoveryLadder } from "../data/discoveryLadder";
 import { INGREDIENTS, getIngredient } from "../data/ingredients";
 import { materialIdsOfSteps } from "../logic/discoveryLadder";
+import { t } from "../i18n";
 
 /**
  * Material entitlement helpers shared by the shop model (Phase 5 PR-3 S3: the discovered-count ladder entitlement
@@ -34,7 +35,7 @@ export interface MaterialUnlockNotice {
 }
 
 /** The notice's lead-in, shared by `messageJa` and ResultPanel's structured rendering. */
-export const MATERIAL_UNLOCK_NOTICE_LEAD_JA = "\u{1F195} 新しい材料が入荷：";
+export const MATERIAL_UNLOCK_NOTICE_LEAD_JA = t("stateCopy.materialUnlock.lead");
 
 export function buildMaterialUnlockNotice(
   newlyUnlockedMaterialIds: readonly string[],
@@ -44,7 +45,7 @@ export function buildMaterialUnlockNotice(
   return {
     ingredientIds: newlyUnlockedMaterialIds,
     namesJa,
-    messageJa: `${MATERIAL_UNLOCK_NOTICE_LEAD_JA}${namesJa.join("・")}`,
+    messageJa: `${MATERIAL_UNLOCK_NOTICE_LEAD_JA}${namesJa.join(t("stateCopy.materialUnlock.separator"))}`,
   };
 }
 

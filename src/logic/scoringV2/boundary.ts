@@ -19,6 +19,8 @@
  * required to be a finite number (NaN/+Infinity/-Infinity are all rejected, matching
  * ./tolerance.ts's own fail-closed contract for scalars).
  */
+import { t } from "../../i18n";
+
 
 function isPlainObject(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null;
@@ -199,4 +201,4 @@ export function isValidBakeTarget(value: unknown): value is { start: number; end
  *  exists, but its own data failed strict validation" -- though both are handled identically
  *  by ./index.ts (the whole `ScoringV2Result` fails closed either way). */
 export const MALFORMED_REFERENCE_REASON =
-  "このレシピの Reference/必須材料データが不正なため、Scoring 2.0 はこの結果を採点できません（フェイルクローズ）。";
+  t("logicLabels.scoringReason.referenceV2");

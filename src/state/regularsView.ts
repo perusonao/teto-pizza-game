@@ -19,6 +19,7 @@ import {
 } from "./regulars";
 import { MILESTONES, REQUEST_REWARD, SATISFACTION_REQUEST_BONUS } from "./regularsTuning";
 import type { RegularsSaveState } from "./save/regularsSave";
+import { t } from "../i18n";
 
 /** カードの「はじめて」ラベルを出す条件: その常連の注文をまだ 1 度も提供していない。 */
 export interface BoardCardRegularView {
@@ -61,14 +62,14 @@ export function boardDeclineView(regulars: RegularsSaveState): BoardDeclineView 
 
 /** 権利が無いときに断るを押した案内（トースト 1 行）。 */
 export function declineUnavailableMessageJa(ordersUntil: number): string {
-  return `あと ${Math.max(1, ordersUntil)} 件の注文を提供すると、また断れます`;
+  return t("stateCopy.regularsView.declineUnavailable", { n: Math.max(1, ordersUntil) });
 }
 
 /** 断る確認ダイアログの文面（D-20: 1 回確認する）。 */
 export function declineConfirmMessageJa(input: { isRequest: boolean; customerNameJa: string }): string {
   return input.isRequest
-    ? `${input.customerNameJa}の依頼を断りますか？（満足度は変わりません）`
-    : `${input.customerNameJa}の注文を断りますか？（満足度は変わりません）`;
+    ? t("stateCopy.regularsView.declineConfirmRequest", { name: input.customerNameJa })
+    : t("stateCopy.regularsView.declineConfirmOrder", { name: input.customerNameJa });
 }
 
 /** リクエストカードの注文文。 */
@@ -78,7 +79,7 @@ export function requestCardLineJa(customerKey: OrderCustomerKey, line: number, p
 
 /** リクエストカードの依頼行の報酬部分（成功で +Pitz・評判・満足度）。 */
 export function requestRewardLabelJa(recipeStage: number): string {
-  return `成功で +${requestRewardPitz(recipeStage)} Pitz・評判 +${REQUEST_REWARD.reputation}・♥ +${SATISFACTION_REQUEST_BONUS}`;
+  return t("stateCopy.regularsView.requestReward", { pitz: requestRewardPitz(recipeStage), reputation: REQUEST_REWARD.reputation, satisfaction: SATISFACTION_REQUEST_BONUS });
 }
 
 // ---------------------------------------------------------------------------------------------

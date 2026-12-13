@@ -6,6 +6,8 @@
  * Back button and iPhone Safari edge swipe-back return naturally across tabs, sub-screens, and
  * dismissible modals.
  */
+import { t } from "../i18n";
+
 
 export type HomeTab = "HOME" | "CHANGELOG" | "SHOP" | "SETTINGS";
 
@@ -136,9 +138,9 @@ export function shopBackLabelFor(target: ShopReturnTarget | null): string | null
   if (!target) return null;
   switch (target.kind) {
     case "ORDER_BOARD":
-      return "注文へ戻る";
+      return t("stateCopy.navigation.backToOrders");
     case "DEX":
-      return "図鑑へ戻る";
+      return t("stateCopy.navigation.backToDex");
     case "SCREEN":
       return target.label;
   }

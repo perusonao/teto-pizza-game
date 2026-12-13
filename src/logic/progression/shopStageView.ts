@@ -20,6 +20,7 @@ import {
   type ReputationGain,
   type ShopCatalog,
 } from "./shopProgression";
+import { t } from "../../i18n";
 
 /** The owner's title a stage belongs to: 1 見習い, 2 一人前, 3 職人, 4 達人, 5 匠. */
 export function stageTitle(chapter: number): string {
@@ -29,7 +30,7 @@ export function stageTitle(chapter: number): string {
 
 /** Phase 4 UI P7: the Dex group heading for a shop stage (「見習いのメニュー」..「匠のメニュー」). */
 export function stageMenuHeading(chapter: number): string {
-  return `${stageTitle(chapter)}のメニュー`;
+  return t("logicLabels.shopStage.menuHeading", { title: stageTitle(chapter) });
 }
 
 /** The shop form a stage opens with: stage 2 小さな店, 3 人気店, 4 有名店, 5 伝説の店 (stage 1 屋台). */
@@ -46,21 +47,21 @@ export function stageShopForm(chapter: number): string {
 export function stageUnlockLabel(chapter: number): string | null {
   const floor = REPUTATION_TABLE.chapterFloors[chapter - 1];
   if (chapter <= 1 || typeof floor !== "number") return null;
-  return `${rankAtFloor(floor).title}で解放`;
+  return t("logicLabels.shopStage.unlockLabel", { title: rankAtFloor(floor).title });
 }
 
 /** RESULT: an exact match for a recipe whose stage is not open yet (Issue #956 O-5 shortened copy). */
 export function identifiedAwaitingCopy(recipeNameJa: string, chapter: number, firstTime: boolean): { titleJa: string; bodyJa: string } {
   const form = stageShopForm(chapter);
   return {
-    titleJa: firstTime ? `${recipeNameJa}のレシピが判明した！` : `${recipeNameJa}ができた！（レシピ判明ずみ）`,
-    bodyJa: `${form}になったらメニューに載せよう！`,
+    titleJa: firstTime ? t("logicLabels.shopStage.awaitingTitleFirst", { recipe: recipeNameJa }) : t("logicLabels.shopStage.awaitingTitleAgain", { recipe: recipeNameJa }),
+    bodyJa: t("logicLabels.shopStage.awaitingBody", { form }),
   };
 }
 
 /** The Dex card's line for an identified recipe waiting for its stage. */
 export function identifiedAwaitingDexLine(chapter: number): string {
-  return `${stageShopForm(chapter)}でメニュー入り`;
+  return t("logicLabels.shopStage.awaitingDexLine", { form: stageShopForm(chapter) });
 }
 
 /** What the promotion banner lists when this round opened one or more stages. */

@@ -10,8 +10,9 @@ import { isValidBakeTarget } from "../scoringV2/boundary";
 import { safeUnit } from "../scoringV2/tolerance";
 import { BAKE_EDGE_CREDIT } from "./constants";
 import type { AxisUnavailable, BakeAxisV3 } from "./types";
+import { t } from "../../i18n";
 
-const BAKE_TARGET_MALFORMED_REASON = "このレシピの焼き目標のデータが正しくないため、焼きは採点しません。";
+const BAKE_TARGET_MALFORMED_REASON = t("logicLabels.scoringReason.bakeTargetV3");
 
 export function bakeCredit(value: number, target: BakeTarget, justHalfWidth: number = JUST_HALF_WIDTH_PT): number {
   if (!Number.isFinite(value)) return 0;
