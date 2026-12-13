@@ -116,3 +116,31 @@ describe("OrderBoardScreen: 上級のカード (PR-3)", () => {
     expect(within(c).getByTestId("order-card-hearts")).toBeInTheDocument();
   });
 });
+
+it("#1123: only breakfast needs bacon and offers a restock when it runs out", () => {
+  const onOpenShop = vi.fn();
+  renderBoard({
+    board: {
+      orders: [
+        { id: "board-1", recipeId: "bismarck", condition: null },
+        { id: "board-2", recipeId: "breakfast-pizza", condition: null },
+      ],
+      nextSeq: 3,
+    },
+    inputs: {
+      ...inputs(),
+      dex: registerScoreToDex(DEX, "breakfast-pizza", score).dex,
+      ownedIngredientIds: [...STARTER_INGREDIENT_IDS, "egg", "bacon"],
+      unlockedForShopIngredientIds: ["egg", "bacon"],
+      inventory: { egg: 2, bacon: 0 },
+      pitzBalance: 500,
+    },
+    onOpenShop,
+  });
+  expect(card("board-1")).toHaveAttribute("data-readiness", "READY");
+  expect(card("board-1")).toHaveTextContent("たまごだけ");
+  expect(card("board-1")).not.toHaveTextContent("ベーコン");
+  expect(card("board-2")).toHaveTextContent(/ベーコン.*不足/);
+  fireEvent.click(within(card("board-2")).getByRole("button", { name: /買う/ }));
+  expect(onOpenShop).toHaveBeenCalledWith(["bacon"]);
+});

@@ -84,6 +84,8 @@ test.describe("Dinner Mission DM-3R-2", () => {
     await expect(page.getByRole("button", { name: "ヒント" })).toHaveCount(0);
     await expect(page.getByRole("button", { name: /お店/ })).toHaveCount(0);
     expect(await noPageScroll(page)).toEqual({ v: true, h: true });
+    await row.locator(".dinner-chip__name").filter({ hasText: "ビスマルク" }).click();
+    await expect(page.getByRole("dialog")).toHaveCount(0);
     await page.getByTestId("dinner-chip-bismarck").click();
     const popover = page.getByRole("dialog", { name: /ビスマルクの見本/ });
     await expect(popover).toBeVisible();

@@ -41,7 +41,7 @@ const BASE_ORDERS: Order[] = [
     id: "order-bismarck",
     recipeId: "bismarck",
     requestedBy: "yui",
-    lineJa: "まんなかに卵がのったビスマルク食べたい！とろとろのやつにして！",
+    lineJa: "ビスマルクをお願い！トマトソースとモッツァレラに、具はまんなかのたまごだけね！",
   },
   {
     id: "order-funghi",

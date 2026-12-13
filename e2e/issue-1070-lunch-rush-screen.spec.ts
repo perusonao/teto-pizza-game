@@ -209,3 +209,23 @@ test.describe("Issue #1070: Lunch Rush integrated dedicated screen", () => {
     await expect(page.locator(".mission-result__stats")).toBeVisible();
   });
 });
+
+test("#1115: desktop keeps the same centered play area through start and reload", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await openSeededHome(page);
+  const bounds = (selector: string) => page.locator(selector).evaluate((element) => {
+    const { x, width } = element.getBoundingClientRect();
+    return { x, width };
+  });
+  const home = await bounds(".home-screen");
+  expect(home.width).toBeGreaterThan(0);
+  expect(home.x * 2 + home.width).toBe(1440);
+  await page.getByRole("button", { name: /ランチラッシュ/ }).click();
+  expect(await bounds(".lunch-rush-screen")).toEqual(home);
+  await page.getByRole("button", { name: "スタート" }).click();
+  await expect(page.locator(".mission-hud")).toBeVisible();
+  expect(await bounds(".game-screen")).toEqual(home);
+  await page.reload();
+  await expect(page.locator(".home-screen")).toBeVisible();
+  expect(await bounds(".home-screen")).toEqual(home);
+});
