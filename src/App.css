@@ -1918,6 +1918,16 @@
   white-space: nowrap;
 }
 
+@media (max-width: 380px) {
+  .prepare-bake-bar--undo {
+    padding-inline: 8px;
+  }
+
+  .prepare-bake-bar--undo .secondary-button:not(.prepare-undo-button) {
+    padding-inline: 6px;
+  }
+}
+
 /* ---------- Bake overlay ---------- */
 .bake-overlay {
   display: flex;
