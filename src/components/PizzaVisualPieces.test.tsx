@@ -250,6 +250,24 @@ describe("renderPizzaVisualPieces (the shared Reference boundary)", () => {
     expect(new Set(wrappers.map((w) => w.style.transform)).size).toBe(2);
   });
 
+  it("renders the sichuan-eggplant-pizza reference with placed green onion slices at 32% of the dough and distinct rotations", () => {
+    const { container } = render(
+      <div>
+        {renderPizzaVisualPieces({
+          recipeId: "sichuan-eggplant-pizza",
+          pieceGroups: [{ ingredientId: "green-onion", positions: [{ x: 58, y: 79 }, { x: 25, y: 36 }] }],
+          wrapperClassName: (id) => `reference-piece reference-piece--${id}`,
+        })}
+      </div>,
+    );
+    const wrappers = [...container.querySelectorAll<HTMLElement>(".reference-piece--green-onion")];
+    expect(wrappers.map((w) => w.style.width)).toEqual(["32%", "32%"]);
+    expect(wrappers.map((w) => w.style.getPropertyValue("--green-onion-glyph-width"))).toEqual(["100%", "100%"]);
+    expect(container.querySelectorAll('svg.ingredient-glyph--green-onion-rings[data-ingredient-visual="green-onion-slices"][data-green-onion-placed="true"]')).toHaveLength(2);
+    expect(container.querySelectorAll(".ingredient-glyph--green-onion-slices")).toHaveLength(0);
+    expect(new Set(wrappers.map((w) => w.style.transform)).size).toBe(2);
+  });
+
   it("is unchanged for an ingredient with no placed drawing (mozzarella, cucumber)", () => {
     const { container } = render(
       <div>

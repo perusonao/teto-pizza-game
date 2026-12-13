@@ -33,6 +33,7 @@ import { EGGPLANT_GLYPH_DIAMETER_RATIO, EGGPLANT_ROTATION_RANGE_DEGREES } from "
 import { PROSCIUTTO_GLYPH_DIAMETER_RATIO, PROSCIUTTO_ROTATION_RANGE_DEGREES } from "./placedVisuals/prosciuttoFoldsData";
 import { GREEN_PEPPER_GLYPH_DIAMETER_RATIO, GREEN_PEPPER_ROTATION_RANGE_DEGREES } from "./placedVisuals/greenPepperRingsData";
 import { CAPERS_GLYPH_DIAMETER_RATIO, capersPlacementRotation } from "./placedVisuals/caperBudsData";
+import { GREEN_ONION_GLYPH_DIAMETER_RATIO, GREEN_ONION_ROTATION_RANGE_DEGREES } from "./placedVisuals/greenOnionSlicesData";
 import { PARSLEY_GLYPH_DIAMETER_RATIO, PARSLEY_ROTATION_RANGE_DEGREES } from "./placedVisuals/parsleyScatterData";
 
 export interface PizzaVisualPieceGroup {
@@ -146,7 +147,9 @@ export function renderPizzaVisualPieces({
                                                     ? PROSCIUTTO_ROTATION_RANGE_DEGREES
                                                     : ingredient.id === "green-pepper"
                                                       ? GREEN_PEPPER_ROTATION_RANGE_DEGREES
-                                                      : undefined,
+                                                      : ingredient.id === "green-onion"
+                                                        ? GREEN_ONION_ROTATION_RANGE_DEGREES
+                                                        : undefined,
                     );
       return (
         <span
@@ -272,6 +275,10 @@ export function renderPizzaVisualPieces({
               ...(ingredient.id === "capers" ? {
                 width: `${CAPERS_GLYPH_DIAMETER_RATIO * 100}%`,
                 "--capers-glyph-width": "100%",
+              } : {}),
+              ...(ingredient.id === "green-onion" ? {
+                width: `${GREEN_ONION_GLYPH_DIAMETER_RATIO * 100}%`,
+                "--green-onion-glyph-width": "100%",
               } : {}),
               ...(ingredient.id === "parsley" ? {
                 width: `${PARSLEY_GLYPH_DIAMETER_RATIO * 100}%`,
