@@ -1899,31 +1899,29 @@
   color: #8a5a2b;
 }
 
-/* With the ↩ slot the bar holds four controls (やり直す / ↩ / CTA / ヒント). At 360px (328px of content) the default
-   10px gaps and paddings squeeze the CTA to ~97px and wrap 「焼く！」 onto a second line (bar 70px -> 86px). Tightening
-   gaps and side paddings only in this modifier gives the CTA ~125px, keeps every control >= 44px tall, and leaves the
-   Lunch Rush bar (no ↩) exactly as it was. */
-.prepare-bake-bar--undo {
+/* Keep the CTA on one line so the bar never takes height from the pizza. The longer
+   生地からやり直す label needs this spacing even in Lunch Rush, which has no ↩ button. */
+.prepare-bake-bar--compact {
   gap: 6px;
 }
 
-.prepare-bake-bar--undo .secondary-button:not(.prepare-undo-button) {
+.prepare-bake-bar--compact .secondary-button:not(.prepare-undo-button) {
   padding-left: 10px;
   padding-right: 10px;
 }
 
-.prepare-bake-bar--undo .cta-button {
+.prepare-bake-bar--compact .cta-button {
   padding-left: 12px;
   padding-right: 12px;
   white-space: nowrap;
 }
 
 @media (max-width: 380px) {
-  .prepare-bake-bar--undo {
+  .prepare-bake-bar--compact {
     padding-inline: 8px;
   }
 
-  .prepare-bake-bar--undo .secondary-button:not(.prepare-undo-button) {
+  .prepare-bake-bar--compact .secondary-button:not(.prepare-undo-button) {
     padding-inline: 6px;
   }
 }

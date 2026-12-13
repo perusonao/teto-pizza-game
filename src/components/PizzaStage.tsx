@@ -1056,9 +1056,8 @@ export function PizzaStage({
     }
 
     if (makingStep === "TOPPING" && activeIngredient === null) {
+      // Keep forwarding the gesture. The game ignores placement without a selection.
       setSelectionHintStep("TOPPING");
-      gestureRef.current = createGestureState();
-      return;
     }
 
     // Issue #892: the drag already surfaced the selection hint; do not route its release into

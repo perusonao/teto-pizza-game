@@ -1334,7 +1334,7 @@ export function GameScreen({
           pre-bake one; disabled when there is none), 完成 (CONFIRM_MAKING_STEP -> FINAL evaluation -> RESULT; allowed with no late
           piece, which the existing rules judge FAILED; no confirm dialog) and the hint. No やり直す / 全消し in FINISH. */}
       {isFinishStep && state.dinner === null && (
-        <div className="action-row prepare-bake-bar prepare-bake-bar--undo" data-testid="finish-bar">
+        <div className="action-row prepare-bake-bar prepare-bake-bar--compact" data-testid="finish-bar">
           <button
             type="button"
             className="secondary-button prepare-undo-button"
@@ -1494,7 +1494,7 @@ export function GameScreen({
               completion gate) -- the only step whose CTA is ever disabled; SAUCE/CHEESE's has
               never been (no reducer-side completion gate exists for them either, by design). */}
           {/* Cooking Prep: with the pan screen up, やり直す / 焼く！/ 次へ must not be reachable behind it (touch, keyboard, screen reader). */}
-          <div className={`action-row prepare-bake-bar${showUndoButton ? " prepare-bake-bar--undo" : ""}`} inert={prepBusy ? true : undefined}>
+          <div className="action-row prepare-bake-bar prepare-bake-bar--compact" inert={prepBusy ? true : undefined}>
             <button type="button" className="secondary-button" onClick={handleResetPizza}>
               生地からやり直す
             </button>
