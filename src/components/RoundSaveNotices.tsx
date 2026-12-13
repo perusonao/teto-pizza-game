@@ -1,3 +1,4 @@
+import { t } from "../i18n";
 import { useState } from "react";
 import type { HeldDiscardDialogCopy, RoundNoticeCopy } from "../state/roundNoticeCopy";
 
@@ -30,7 +31,7 @@ export function SettledRoundNotice({ copy, onAcknowledge }: NoticeProps & { onAc
       <Lines copy={copy} />
       <div className="save-notice__actions">
         <button type="button" className="save-notice__button" onClick={onAcknowledge}>
-          確認した
+          {t("smallPanels.roundSave.acknowledge")}
         </button>
       </div>
     </section>
@@ -44,7 +45,7 @@ export function HeldRoundNotice({ copy, onDiscard }: NoticeProps & { onDiscard?:
       {onDiscard && (
         <div className="save-notice__actions">
           <button type="button" className="save-notice__button save-notice__button--quiet" data-held-discard-open onClick={onDiscard}>
-            この記録を退避して破棄…
+            {t("smallPanels.roundSave.discardOpen")}
           </button>
         </div>
       )}
@@ -113,7 +114,7 @@ export function HeldJournalDiscardDialog({
         )}
         <div className="settings-reset-confirm__actions">
           <button type="button" className="settings-reset-confirm__cancel" data-held-discard-cancel autoFocus onClick={onCancel} disabled={busy}>
-            キャンセル
+            {t("smallPanels.roundSave.cancel")}
           </button>
           <button
             type="button"
@@ -122,7 +123,7 @@ export function HeldJournalDiscardDialog({
             onClick={onConfirm}
             disabled={!allTicked || busy}
           >
-            {busy ? "処理中…" : copy.confirmLabel}
+            {busy ? t("smallPanels.roundSave.busy") : copy.confirmLabel}
           </button>
         </div>
       </div>
@@ -137,7 +138,7 @@ export function RoundSaveFailureNotice({ copy, onDismiss }: NoticeProps & { onDi
       {onDismiss && (
         <div className="save-notice__actions">
           <button type="button" className="save-notice__button save-notice__button--quiet" onClick={onDismiss}>
-            閉じる
+            {t("smallPanels.roundSave.close")}
           </button>
         </div>
       )}

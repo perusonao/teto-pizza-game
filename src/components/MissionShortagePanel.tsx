@@ -1,3 +1,4 @@
+import { t } from "../i18n";
 import { getIngredient } from "../data/ingredients";
 import type { IngredientShortage } from "../state/recipeDiscoveryState";
 import { IngredientGlyph } from "./IngredientGlyph";
@@ -20,9 +21,9 @@ export function MissionShortagePanel({ shortages, onSkip }: MissionShortagePanel
   return (
     <section className="mission-shortage-panel" aria-labelledby="mission-shortage-title">
       <h2 id="mission-shortage-title" className="mission-shortage-panel__title">
-        <UiIcon name="warning" size="text" /> 材料が足りません
+        <UiIcon name="warning" size="text" /> {t("smallPanels.missionShortage.title")}
       </h2>
-      <ul className="mission-shortage-panel__list" aria-label="足りない材料">
+      <ul className="mission-shortage-panel__list" aria-label={t("smallPanels.missionShortage.listAria")}>
         {shortages.map(({ ingredientId, need, have }) => {
           const ingredient = getIngredient(ingredientId);
           const name = ingredient?.nameJa ?? ingredientId;
@@ -31,7 +32,7 @@ export function MissionShortagePanel({ shortages, onSkip }: MissionShortagePanel
               key={ingredientId}
               className="mission-shortage-panel__item"
               data-ingredient-id={ingredientId}
-              aria-label={`${name} 在庫${have} 必要${need}`}
+              aria-label={t("smallPanels.missionShortage.itemAria", { name, have, need })}
             >
               <span className="mission-shortage-panel__glyph" aria-hidden="true">
                 {ingredient ? <IngredientGlyph ingredient={ingredient} /> : "?"}
@@ -44,9 +45,9 @@ export function MissionShortagePanel({ shortages, onSkip }: MissionShortagePanel
           );
         })}
       </ul>
-      <p className="mission-shortage-panel__note">補充はランチラッシュのあとでお店へ</p>
+      <p className="mission-shortage-panel__note">{t("smallPanels.missionShortage.note")}</p>
       <button type="button" className="cta-button cta-button--primary" onClick={onSkip}>
-        この注文をスキップ
+        {t("smallPanels.missionShortage.skip")}
       </button>
     </section>
   );

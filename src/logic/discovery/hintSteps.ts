@@ -21,6 +21,7 @@
  * The returned array is the reveal order; its index is the progress (229-B keeps that index
  * session-only, never in the save). `level` is that index capped at 4, since H4 repeats.
  */
+import { t } from "../../i18n";
 import { getIngredient, type Ingredient } from "../../data/ingredients";
 import type { Recipe } from "../../data/recipes";
 import { recipeKeyStep } from "../../state/recipeChapters";
@@ -46,7 +47,7 @@ const ONBOARDING_RECIPE_ID = "margherita";
 const TOMATO_SAUCE_ID = "tomato-sauce";
 
 /** Issue #1109 (K12): shop wording (メニュー開発), the same words as Pizza Select's DISCOVERABLE prompt. */
-export const HINT_EXISTENCE_TEXT = "今の材料で、まだ開発していないメニューが作れそう！";
+export const HINT_EXISTENCE_TEXT = t("hintCopy.steps.existence");
 
 /** Names only: the glyph is IngredientGlyph's job (229-B renders it from `namedIngredientId`). */
 function label(ingredient: Ingredient): string {
@@ -88,24 +89,27 @@ export function buildHintSteps(recipe: Recipe, options: HintStepOptions): HintSt
 
   const keyId = hintKeyIngredientId(recipe);
   const key = ingredients.find((i) => i.id === keyId);
-  if (key) name(key, "KEY", `${label(key)} を使うピザが作れそう！`);
+  if (key) name(key, "KEY", t("hintCopy.steps.key", { name: label(key) }));
 
   const sauce = ingredients.find((i) => i.category === "sauce");
   if (sauce && !named.has(sauce.id)) {
-    if (!name(sauce, "SAUCE", `ソースは ${label(sauce)} みたい`) && sauce.id !== TOMATO_SAUCE_ID) {
-      lines.push({ axis: "SAUCE", textJa: "ソースはトマトじゃないみたい" });
+    if (!name(sauce, "SAUCE", t("hintCopy.steps.sauce", { name: label(sauce) })) && sauce.id !== TOMATO_SAUCE_ID) {
+      lines.push({ axis: "SAUCE", textJa: t("hintCopy.steps.notTomato") });
     }
   }
 
   const hasCheese = ingredients.some((i) => i.category === "cheese");
   lines.push({
     axis: "COUNT_CHEESE",
-    textJa: `材料は全部で${ingredients.length}種類。${hasCheese ? "チーズを使うみたい" : "チーズは使わないみたい"}`,
+    textJa: t("hintCopy.steps.count", {
+      n: ingredients.length,
+      cheese: hasCheese ? t("hintCopy.steps.withCheese") : t("hintCopy.steps.noCheese"),
+    }),
   });
 
   for (const ingredient of ingredients) {
     if (ingredient.id === sauce?.id) continue;
-    name(ingredient, "INGREDIENT", `${label(ingredient)} も使うみたい`);
+    name(ingredient, "INGREDIENT", t("hintCopy.steps.also", { name: label(ingredient) }));
   }
 
   return lines.map((line, i) => ({ ...line, level: Math.min(i, 4) as HintLevel }));
