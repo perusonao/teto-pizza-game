@@ -1,3 +1,4 @@
+import { t } from "../i18n";
 import { useState } from "react";
 import { INGREDIENTS, type Ingredient } from "../data/ingredients";
 import {
@@ -80,15 +81,15 @@ export function InventoryOverlay({ ownedIngredientIds, inventory, starterStock, 
         if (isBackdropTap(event)) onClose();
       }}
     >
-      <div className="dex-overlay__panel inventory-overlay__panel" role="dialog" aria-modal="true" aria-label="在庫">
+      <div className="dex-overlay__panel inventory-overlay__panel" role="dialog" aria-modal="true" aria-label={t("smallPanels.inventory.title")}>
         <div className="dex-overlay__header">
-          <h2><UiIcon name="basket" size="status" /> 在庫</h2>
+          <h2><UiIcon name="basket" size="status" /> {t("smallPanels.inventory.title")}</h2>
           <ModalCloseButton className="dex-overlay__close dex-overlay__close--tap44" onClick={onClose} />
         </div>
 
         <div className="dex-overlay__body inventory-overlay__body">
           <p className="inventory-overlay__summary">
-            所持 {collection.owned}/{collection.total}種
+            {t("smallPanels.inventory.owned", { owned: collection.owned, total: collection.total })}
           </p>
 
           <div className="inventory-overlay__shelves">
@@ -100,9 +101,9 @@ export function InventoryOverlay({ ownedIngredientIds, inventory, starterStock, 
             />
           </div>
 
-          <div className="inventory-overlay__list" role="region" aria-label="材料一覧" tabIndex={0}>
+          <div className="inventory-overlay__list" role="region" aria-label={t("smallPanels.inventory.listAria")} tabIndex={0}>
             {visible.length === 0 && (
-              <p className="inventory-overlay__empty">まだこのカテゴリの材料を持っていません</p>
+              <p className="inventory-overlay__empty">{t("smallPanels.inventory.empty")}</p>
             )}
 
             {visible.length > 0 && (
