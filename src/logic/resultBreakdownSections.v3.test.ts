@@ -7,6 +7,8 @@ import { CUT_DEDUCTION_CAP } from "./scoringV3/constants";
 import type { CutEvaluation } from "./cut/types";
 import type { ScoringV3Result } from "./scoringV3/types";
 import { SCORING_V3_AXES, SCORING_V3_WEIGHT_PROFILES } from "./scoringV3/constants";
+import { classifyBake5, JUST_HALF_WIDTH_PT } from "./bake";
+import { bakeCredit } from "./scoringV3/bakeAxis";
 import type { ScoreBreakdown } from "./scoring";
 
 const SCORE: ScoreBreakdown = { matchScore: 80, ingredientScore: 100, placementScore: 70, bakeScore: 100, total: 81, stars: 4 };
@@ -67,6 +69,20 @@ describe("Issue #1128: five-axis breakdown (Scoring 3.0)", () => {
 });
 
 describe("Issue #1113: a displayed bake value is full only when the axis is full", () => {
+  it.each([-1, 1])("matches the comment at and just outside the JUST boundary (direction %i)", (direction) => {
+    const target = { start: 58, end: 78 };
+    const boundary = 68 + direction * JUST_HALF_WIDTH_PT;
+    for (const value of [boundary, boundary + direction * 0.01]) {
+      const credit = bakeCredit(value, target);
+      const bars = scoringV3Bars(v3("STANDARD", { dough: 15, sauce: 25, count: 20, layout: 20, bake: credit * 20 }));
+      const bar = bars?.find((b) => b.key === "bake");
+      const just = classifyBake5(value, target) === "just";
+      expect(just).toBe(value === boundary);
+      expect(bar?.points).toBe(just ? 20 : 19.9);
+      expect(bar?.value).toBe(just ? 100 : 99);
+    }
+  });
+
   it("never rounds a below-full axis up to its maximum", () => {
     expect(displayAxisPoints(19.97, 20)).toBe(19.9);
     expect(displayAxisPoints(20, 20)).toBe(20);
