@@ -50,7 +50,7 @@ export function ReferenceThumbnail({ sauceIngredientId, pieceGroups, recipeId, o
         <SauceHeatmapCanvas
           deposits={IDEAL_SAUCE_FIXTURE}
           doughShape={IDEAL_DOUGH_SHAPE}
-          ingredientId={sauceIngredient.id}
+          {...(sauceIngredient.id === "yuzu-kosho" ? { ingredientId: sauceIngredient.id } : {})}
           color={sauceIngredient.color}
           className={`reference-thumbnail__base ${sauceIngredient.id === "olive-oil" ? "pizza-sauce-heatmap--oil" : ""}`}
         />

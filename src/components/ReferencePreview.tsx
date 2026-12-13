@@ -132,7 +132,7 @@ export function ReferencePreview({
                   deposits={pan === "square" ? IDEAL_SQUARE_SAUCE_FIXTURE : IDEAL_SAUCE_FIXTURE}
                   pan={pan}
                   doughShape={IDEAL_DOUGH_SHAPE}
-                  ingredientId={sauceIngredient.id}
+                  {...(sauceIngredient.id === "yuzu-kosho" ? { ingredientId: sauceIngredient.id } : {})}
                   color={sauceIngredient.color}
                   className={`reference-mini-pizza__sauce ${sauceIngredient.id === "olive-oil" ? "pizza-sauce-heatmap--oil" : ""}`}
                 />

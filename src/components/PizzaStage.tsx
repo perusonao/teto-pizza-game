@@ -1538,7 +1538,7 @@ export function PizzaStage({
       })()}
       {showSauceHeatmap && !sauceLayers && (
         <SauceHeatmapCanvas
-          ingredientId={sauceIngredient?.id ?? activeIngredient?.id}
+          {...((sauceIngredient ?? activeIngredient)?.id === "yuzu-kosho" ? { ingredientId: "yuzu-kosho" } : {})}
           deposits={effectiveDeposits}
           doughShape={pizza.doughShape}
           {...panProp}
