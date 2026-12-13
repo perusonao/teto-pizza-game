@@ -1331,8 +1331,9 @@ describe("Pilot E: green-pepper / bell-pepper / pineapple dedicated art (product
 
   it.each(CASES)("$id draws an SVG on the glyph and on the placed piece (64x64, no id / gradient / defs) and never prints its emoji", ({ id, visual }) => {
     const ingredient = getIngredient(id)!;
-    // Cycle 33 (#824): on the pizza the bell pepper is drawn by the placed strips (placedVisuals/BellPepperStrips.test.tsx); its selection icon, checked here, is unchanged.
-    const piece = <IngredientPieceVisual key="p" ingredient={ingredient} surface={id === "bell-pepper" ? "selection" : "placed"} />;
+    // Cycle 33 / Cycle 36 (#824): on the pizza the bell pepper and green pepper are drawn by their placed art (placedVisuals/BellPepperStrips.test.tsx, GreenPepperRings.test.tsx);
+    // their selection icons, checked here, are unchanged.
+    const piece = <IngredientPieceVisual key="p" ingredient={ingredient} surface={id === "pineapple" ? "placed" : "selection"} />;
     for (const node of [<IngredientGlyph key="g" ingredient={ingredient} />, piece]) {
       const { container, unmount } = render(<span>{node}</span>);
       const svg = container.querySelector(`svg[data-ingredient-visual="${visual}"]`);
@@ -1529,7 +1530,10 @@ describe("Issue #739: whitebait-school larger fish and darker outline", () => {
  */
 describe("Issue #733: beef chunks / green-pepper rings (shape discrimination)", () => {
   const glyph = (id: string) => renderToStaticMarkup(<IngredientGlyph ingredient={getIngredient(id)!} />);
-  const piece = (id: string) => renderToStaticMarkup(<IngredientPieceVisual ingredient={getIngredient(id)!} />);
+  // Cycle 36 (#824): on the pizza the green pepper is drawn by the placed rings (placedVisuals/GreenPepperRings.test.tsx); the R1 selection icon, pinned here, is unchanged,
+  // so its piece is compared on the selection surface.
+  const piece = (id: string) =>
+    renderToStaticMarkup(<IngredientPieceVisual ingredient={getIngredient(id)!} surface={id === "green-pepper" ? "selection" : "placed"} />);
   const count = (html: string, needle: string) => html.split(needle).length - 1;
 
   it("keeps the existing visual ids (OD-3: no ingredients.ts / golden change)", () => {
