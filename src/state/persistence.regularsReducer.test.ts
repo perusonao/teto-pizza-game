@@ -11,6 +11,11 @@ import { buildStartup, startupRegulars } from "./startup";
 import { memoryStorage } from "./testSupport/memoryStorage";
 import type { RecipeId } from "../data/recipes";
 
+
+// 2026-12-13: 常連／店の規模は本番 ON。このテストは旧（OFF）経路の回帰として、両フラグを OFF に固定する。
+vi.mock("./shopScaleFlag", () => import("../test/legacyShopScaleOff"));
+vi.mock("./regularsFlag", () => import("../test/legacyRegularsOff"));
+
 afterEach(() => {
   vi.restoreAllMocks();
 });

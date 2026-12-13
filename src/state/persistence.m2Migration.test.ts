@@ -1,10 +1,15 @@
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { persistProgress, SAVE_STORAGE_KEY } from "./persistence";
 import { progressionSnapshotOf } from "./roundCommit";
 import { resetSaveDiagnosticsForTests } from "./saveDiagnostics";
 import { resetSaveSessionsForTests } from "./saveSession";
 import { buildStartup } from "./startup";
 import { memoryStorage } from "./testSupport/memoryStorage";
+
+
+// 2026-12-13: 常連／店の規模は本番 ON。このテストは旧（OFF）経路の回帰として、両フラグを OFF に固定する（ON 側の移行は flagsOnMigration.test.ts）。
+vi.mock("./shopScaleFlag", () => import("../test/legacyShopScaleOff"));
+vi.mock("./regularsFlag", () => import("../test/legacyRegularsOff"));
 
 /**
  * M2-2 (docs/design/TETO_SAVE-FORMAT_M2_DESIGN_2026-12-07.md §6): an existing save (no `shopGrowth`) through the real startup and

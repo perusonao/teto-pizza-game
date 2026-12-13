@@ -36,17 +36,19 @@ describe("resolveRegularsPreviewOptIn (常連 1.0 PR-3)", () => {
 });
 
 describe("regularsPreviewOptedIn / isRegularsEnabled (DEV build)", () => {
-  it("keeps the production flag OFF and follows the query only for the page load", () => {
-    expect(REGULARS_ENABLED).toBe(false);
-    expect(isRegularsEnabled()).toBe(false);
+  it("has the production flag ON; the query only drives the Preview opt-in (presets / request) for the page load", () => {
+    expect(REGULARS_ENABLED).toBe(true);
+    expect(isRegularsEnabled()).toBe(true);
+    expect(regularsPreviewOptedIn()).toBe(false);
     window.history.replaceState(null, "", "?regularsPreview=on");
     resetRegularsPreviewForTest();
     expect(regularsPreviewOptedIn()).toBe(true);
     expect(isRegularsEnabled()).toBe(true);
     window.history.replaceState(null, "", INITIAL_URL); // cached for the page load
-    expect(isRegularsEnabled()).toBe(true);
+    expect(regularsPreviewOptedIn()).toBe(true);
     resetRegularsPreviewForTest();
-    expect(isRegularsEnabled()).toBe(false);
+    expect(regularsPreviewOptedIn()).toBe(false);
+    expect(isRegularsEnabled()).toBe(true);
   });
 });
 

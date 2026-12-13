@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 // B案 Phase 3b: this file runs the reducer under the shop model (what `?progression=shop` selects on Preview). The flag is a
 // per-page-load constant, so the module is replaced before anything imports it.
@@ -20,6 +20,11 @@ import { getDexEntry, isDiscovered, type DexEntry, type DexState } from "./dex";
 import { isValidResearchTarget } from "./discoveryHint";
 import { createInitialGameState, gameReducer, type GameState } from "./gameReducer";
 import { canStartGuidedRound } from "./recipeDiscoveryState";
+
+
+// 2026-12-13: 常連／店の規模は本番 ON。このテストは旧（OFF）経路の回帰として、両フラグを OFF に固定する。
+vi.mock("./shopScaleFlag", () => import("../test/legacyShopScaleOff"));
+vi.mock("./regularsFlag", () => import("../test/legacyRegularsOff"));
 
 /**
  * B案 Phase 3b (Issue #901, Owner 2026-11-27): a recipe cannot be developed onto the menu before its stage opens, even with

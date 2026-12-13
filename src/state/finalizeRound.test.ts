@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { FREE_COOK_BAKE_TARGET } from "../data/freeCook";
 import { RECIPES } from "../data/recipes";
 import { postBakeSteps } from "../data/cookingProfiles";
@@ -25,6 +25,11 @@ import {
 import { isAdoptedRecipe } from "./testSupport/shopResearch";
 import { ordinaryRecipes } from "../logic/catalog/testSupport/lateIds";
 import { roundRunsFinish } from "./finishEngine";
+
+
+// 2026-12-13: 常連／店の規模は本番 ON。このテストは旧（OFF）経路の回帰として、両フラグを OFF に固定する。
+vi.mock("./shopScaleFlag", () => import("../test/legacyShopScaleOff"));
+vi.mock("./regularsFlag", () => import("../test/legacyRegularsOff"));
 
 /**
  * Cooking Steps 2.0 CS-1b (Issue #294, PR-C): `finalizeRound` was extracted from CONFIRM_BAKE with no

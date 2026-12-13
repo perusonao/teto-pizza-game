@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import {
   createInitialGameState,
   gameReducer,
@@ -13,6 +13,11 @@ import { getCookingProfile } from "../data/cookingProfiles";
 import { createCutState } from "../logic/cut/state";
 import { walkPostBakeToResult } from "./testSupport/postBakeFlow";
 import { EMPTY_DEX, registerScoreToDex } from "./dex";
+
+
+// 2026-12-13: 常連／店の規模は本番 ON。このテストは旧（OFF）経路の回帰として、両フラグを OFF に固定する。
+vi.mock("./shopScaleFlag", () => import("../test/legacyShopScaleOff"));
+vi.mock("./regularsFlag", () => import("../test/legacyRegularsOff"));
 
 const MARGHERITA_DISCOVERED_DEX = registerScoreToDex(EMPTY_DEX, "margherita", {
   // Keep this seed deliberately below every real-round BEST assertion in this authority suite:

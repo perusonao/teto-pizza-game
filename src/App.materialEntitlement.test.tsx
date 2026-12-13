@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import App from "./App";
@@ -9,6 +9,11 @@ import { CATALOG_COUNTS } from "./logic/catalog/testSupport/catalogDerived";
 import { EMPTY_SHOP_PROGRESS } from "./logic/progression/shopProgress";
 import { shopReputationStatus } from "./logic/progression/shopStatus";
 import { reachedFiniteMaterialIds } from "./logic/testSupport/shopReach";
+
+
+// 2026-12-13: 常連／店の規模は本番 ON。このテストは旧（OFF）経路の回帰として、両フラグを OFF に固定する。
+vi.mock("./state/shopScaleFlag", () => import("./test/legacyShopScaleOff"));
+vi.mock("./state/regularsFlag", () => import("./test/legacyRegularsOff"));
 
 /**
  * Phase 5 (Q11 V2 / K8, §7-A A1): App.tsx's load-time entitlement resolution (`resolveShopModelEntitlement`),

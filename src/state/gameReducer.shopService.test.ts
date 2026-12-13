@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 // B案 Phase 2a: this file runs the reducer under the shop model (what `?progression=shop` selects on Preview). The flag is a
 // per-page-load constant, so the module is replaced before anything imports it.
@@ -15,6 +15,11 @@ import type { QualityStars } from "../logic/scoring";
 import { getDexEntry, type DexEntry, type DexState } from "./dex";
 import { createInitialGameState, gameReducer, type GameState } from "./gameReducer";
 import { canStartGuidedRound } from "./recipeDiscoveryState";
+
+
+// 2026-12-13: 常連／店の規模は本番 ON。このテストは旧（OFF）経路の回帰として、両フラグを OFF に固定する。
+vi.mock("./shopScaleFlag", () => import("../test/legacyShopScaleOff"));
+vi.mock("./regularsFlag", () => import("../test/legacyRegularsOff"));
 
 /**
  * B案 Phase 2a (Issue #901), design §4 Phase 2a: the service-order loop under the shop model --

@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { INGREDIENTS, STARTER_INGREDIENT_IDS } from "../../data/ingredients";
 import { FREE_COOK_RECIPE } from "../../data/freeCook";
 import { getRecipe, type RecipeId } from "../../data/recipes";
@@ -27,6 +27,11 @@ import {
 import { emptyUsageSession, recordNewlyOwned, recordUse } from "./usageSignals";
 import { selectWorkingSet } from "./workingSet";
 import { CATALOG_COUNTS } from "./testSupport/catalogDerived";
+
+
+// 2026-12-13: 常連／店の規模は本番 ON。このテストは旧（OFF）経路の回帰として、両フラグを OFF に固定する。
+vi.mock("../../state/shopScaleFlag", () => import("../../test/legacyShopScaleOff"));
+vi.mock("../../state/regularsFlag", () => import("../../test/legacyRegularsOff"));
 
 const ALL_IDS = INGREDIENTS.map((i) => i.id);
 const FINITE_IDS = INGREDIENTS.filter((i) => i.unlockCondition).map((i) => i.id);

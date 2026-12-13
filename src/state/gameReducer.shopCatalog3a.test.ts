@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 // B案 Phase 3a: this file runs under the shop model (what `?progression=shop` selects on Preview). The flag is a
 // per-page-load constant, so the module is replaced before anything imports it.
@@ -12,6 +12,11 @@ import type { ShopProgressState } from "../logic/progression/shopProgress";
 import type { DexEntry, DexState } from "./dex";
 import { createInitialGameState, gameReducer, type GameState } from "./gameReducer";
 import { canStartGuidedRound, isRecipeCookable } from "./recipeDiscoveryState";
+
+
+// 2026-12-13: 常連／店の規模は本番 ON。このテストは旧（OFF）経路の回帰として、両フラグを OFF に固定する。
+vi.mock("./shopScaleFlag", () => import("../test/legacyShopScaleOff"));
+vi.mock("./regularsFlag", () => import("../test/legacyRegularsOff"));
 
 /**
  * B案 Phase 3a (Issue #901): the service orders (the FREE service orders) and Lunch Rush draw only from the curated 60, read

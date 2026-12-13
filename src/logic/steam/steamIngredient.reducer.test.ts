@@ -2,6 +2,11 @@ import { describe, expect, it, vi } from "vitest";
 import { gameReducer } from "../../state/gameReducer";
 import { normalised, placeAndBake, toStep } from "./steamFixtures";
 
+
+// 2026-12-13: 常連／店の規模は本番 ON。このテストは旧（OFF）経路の回帰として、両フラグを OFF に固定する。
+vi.mock("../../state/shopScaleFlag", () => import("../../test/legacyShopScaleOff"));
+vi.mock("../../state/regularsFlag", () => import("../../test/legacyRegularsOff"));
+
 /** Cooking Steam Phase 1 (#726, S2): STEAM_INGREDIENT with the experience gate OPEN. The shipped gate (production OFF) is pinned in ./steamIngredient.flagOff.test.ts. */
 const gate = vi.hoisted(() => ({ open: true }));
 vi.mock("../../data/steamExperienceGate", () => ({ STEAM_EXPERIENCE_PRODUCTION: false, steamExperienceEnabled: () => gate.open }));

@@ -18,6 +18,11 @@ import { activeKodawariRequests, regularRecordOf } from "./regulars";
 import { MILESTONES, REQUEST_COOLDOWN_PER_REGULAR, REQUEST_GLOBAL_GAP, DECLINE_RECHARGE_ORDERS, SATISFACTION_MAX } from "./regularsTuning";
 import { EMPTY_REGULARS_SAVE, type RegularRecord, type RegularsSaveState } from "./save/regularsSave";
 
+
+// 2026-12-13: 常連／店の規模は本番 ON。このテストは旧（OFF）経路の回帰として、両フラグを OFF に固定する。
+vi.mock("./shopScaleFlag", () => import("../test/legacyShopScaleOff"));
+vi.mock("./regularsFlag", () => import("../test/legacyRegularsOff"));
+
 afterEach(() => {
   vi.restoreAllMocks();
 });

@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { createInitialGameState, gameReducer, type GameState, type MakingStep } from "./gameReducer";
 import { registerScoreToDex, EMPTY_DEX, type DexState } from "./dex";
 import type { ScoreBreakdown, QualityStars } from "../logic/scoring";
@@ -18,6 +18,11 @@ function stageMaterials(state: GameState): string[] {
   return INGREDIENTS.filter((i) => !!i.unlockCondition && model.isMaterialReached(i.id, state)).map((i) => i.id).sort();
 }
 import { createGuidedInitialState } from "./testSupport/guidedRound";
+
+
+// 2026-12-13: 常連／店の規模は本番 ON。このテストは旧（OFF）経路の回帰として、両フラグを OFF に固定する。
+vi.mock("./shopScaleFlag", () => import("../test/legacyShopScaleOff"));
+vi.mock("./regularsFlag", () => import("../test/legacyRegularsOff"));
 
 function scoreOf(total: number, stars: QualityStars): ScoreBreakdown {
   return {
