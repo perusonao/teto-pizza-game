@@ -98,7 +98,9 @@
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  width: 82px;
+  /* #1172: icon 16 + gap 5 + 「レイアウト」 (5 full-width kana = 60px at 12px) = 81px used to fill the old 82px column with
+     no slack, so iOS font metrics clipped it to 「レイア…」. 90px leaves ~9px slack; the bar (flex: 1) absorbs the 8px. */
+  width: 90px;
   flex-shrink: 0;
   font-size: 12px;
   font-weight: 700;
@@ -118,8 +120,9 @@
 }
 
 .score-breakdown-panel__label-text {
-  overflow: hidden;
-  text-overflow: ellipsis;
+  /* #1172: an axis name is never truncated -- if a font runs wide it spills into the row gap instead of showing 「…」. */
+  flex: none;
+  white-space: nowrap;
 }
 
 .score-breakdown-panel__track {
@@ -187,7 +190,7 @@
   }
 
   .score-breakdown-panel__label {
-    width: 78px;
+    width: 86px; /* #1172: 16 + 5 + 57.5 (5 kana at 11.5px) = 78.5px of content, ~7px slack */
     font-size: 11.5px;
   }
 
