@@ -385,6 +385,24 @@ Text-only references this cycle: Wikimedia Commons and the recipe sites' image h
 2. **Garlic shrimp pizza (Tasting Table)** — https://www.tastingtable.com/2314855/garlic-shrimp-pizza-recipe/
    - Read for: 16/20-count (large) shrimp, peeled, deveined and halved, put on raw and baked until pink and opaque; a 14-inch pizza. A 16/20 shrimp curls to roughly 4-5 cm, about one sixth of a 30 cm pizza, which sets the 30% glyph box (one curl is about 17% of the dough diameter, two curls per glyph).
 
+## Cycle 29: プッタネスカ (`puttanesca-pizza`)
+
+Internal verification references only (never used as game assets). Relative proportions among capers, black olives, and anchovies are also cross-checked against the already-stored Cycle 13 top-down reference `docs/reports/screenshots/topping-visuals-2/cycle13-napoli/real-napoli-classic.jpg` (`File:Pizza Napoli.jpg`, CC BY-SA 4.0).
+
+1. **`puttanesca-pizza-capers.jpg`**
+   - Subject: Baked Pizza Puttanesca topped with anchovies and scattered pickled caper buds showing how capers darken slightly and open at the tips in the oven.
+   - Source: [Wikimedia Commons — File:Pizza puttanesca (2657414163).jpg](https://commons.wikimedia.org/wiki/File:Pizza_puttanesca_(2657414163).jpg)
+   - Author: stu_spivack
+   - License: [CC BY-SA 2.0](https://creativecommons.org/licenses/by-sa/2.0/)
+   - Stored resolution: 960×638 JPEG
+
+2. **`capers-pickled-closeup.jpg`**
+   - Subject: High-resolution macro photo of real pickled capers (`Capparis spinosa` flower buds) showing plump teardrop/oval buds, overlapping folded sepals/bracts, muted olive-khaki green tones, and characteristic pale rutin/brine speckles.
+   - Source: [Wikimedia Commons — File:Kapern.jpg](https://commons.wikimedia.org/wiki/File:Kapern.jpg)
+   - Author: Rainer Zenz (German Wikipedia)
+   - License: Public domain
+   - Stored resolution: 960×920 JPEG
+
 ## Cycle 30: ヴォンゴレピザ (`vongole`)
 
 Text-only references this cycle: no photo is stored. The pages below were read for the facts the drawings are built on. Internal verification references only (never used as game assets).

@@ -232,6 +232,24 @@ describe("renderPizzaVisualPieces (the shared Reference boundary)", () => {
     expect(new Set(wrappers.map((w) => w.style.transform)).size).toBe(2);
   });
 
+  it("renders the puttanesca-pizza reference with placed caper buds at 24% of the dough and distinct rotations", () => {
+    const { container } = render(
+      <div>
+        {renderPizzaVisualPieces({
+          recipeId: "puttanesca-pizza",
+          pieceGroups: [{ ingredientId: "capers", positions: [{ x: 78, y: 50 }, { x: 22, y: 50 }] }],
+          wrapperClassName: (id) => `reference-piece reference-piece--${id}`,
+        })}
+      </div>,
+    );
+    const wrappers = [...container.querySelectorAll<HTMLElement>(".reference-piece--capers")];
+    expect(wrappers.map((w) => w.style.width)).toEqual(["24%", "24%"]);
+    expect(wrappers.map((w) => w.style.getPropertyValue("--capers-glyph-width"))).toEqual(["100%", "100%"]);
+    expect(container.querySelectorAll('svg.ingredient-glyph--caper-buds[data-ingredient-visual="caper-cluster"][data-capers-placed="true"]')).toHaveLength(2);
+    expect(container.querySelectorAll(".ingredient-glyph--caper-cluster")).toHaveLength(0);
+    expect(new Set(wrappers.map((w) => w.style.transform)).size).toBe(2);
+  });
+
   it("is unchanged for an ingredient with no placed drawing (mozzarella, cucumber)", () => {
     const { container } = render(
       <div>
