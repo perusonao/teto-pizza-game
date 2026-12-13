@@ -55,12 +55,14 @@ describe("IngredientPieceVisual call sites", () => {
 
 describe("placedVisuals boundary", () => {
   it("registers the placed visuals separately from catalogue visual keys", () => {
-    expect(placedVisualIds()).toEqual(["parmigiano", "eggplant", "egg", "mushroom", "bacon", "basil", "pepperoni", "garlic", "oregano", "onion", "sausage", "ham", "corn", "anchovy", "cherry-tomato", "tuna", "black-olive", "rosemary", "gorgonzola", "fontina", "fresh-tomato", "cream-cheese", "spinach", "artichoke", "baked-beans", "shrimp", "clam", "parsley", "zucchini", "bell-pepper", "avocado", "arugula", "prosciutto-crudo", "green-pepper", "capers", "green-onion", "pork", "lemon", "chicken"]);
+    expect(placedVisualIds()).toEqual(["parmigiano", "eggplant", "egg", "mushroom", "bacon", "basil", "pepperoni", "garlic", "oregano", "onion", "sausage", "ham", "corn", "anchovy", "cherry-tomato", "tuna", "black-olive", "rosemary", "gorgonzola", "fontina", "fresh-tomato", "cream-cheese", "spinach", "artichoke", "baked-beans", "shrimp", "clam", "parsley", "zucchini", "bell-pepper", "avocado", "arugula", "prosciutto-crudo", "green-pepper", "capers", "green-onion", "pork", "lemon", "chicken", "squid"]);
     expect(getIngredient("eggplant")?.pieceVisual).toBeUndefined();
     // Cycle 35: prosciutto-crudo gets a placed drawing only; its selection art stays the emoji (no pieceVisual).
     expect(getIngredient("prosciutto-crudo")?.pieceVisual).toBeUndefined();
     // Cycle 40: pork gets a placed drawing only; its selection art stays the emoji (no pieceVisual).
     expect(getIngredient("pork")?.pieceVisual).toBeUndefined();
+    // Cycle 46: squid gets a placed drawing only; its selection art stays the emoji (no pieceVisual).
+    expect(getIngredient("squid")?.pieceVisual).toBeUndefined();
     expect(getIngredient("mushroom")?.pieceVisual).toBeUndefined();
     expect(getIngredient("bacon")?.pieceVisual).toBeUndefined();
     expect(getIngredient("bacon")?.iconVisual).toBe("bacon-rashers");

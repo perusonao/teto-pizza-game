@@ -302,6 +302,24 @@ describe("renderPizzaVisualPieces (the shared Reference boundary)", () => {
     expect(new Set(wrappers.map((w) => w.style.transform)).size).toBe(2);
   });
 
+  it("renders the frutti-di-mare reference with placed squid rings at 28% of the dough and distinct rotations", () => {
+    const { container } = render(
+      <div>
+        {renderPizzaVisualPieces({
+          recipeId: "frutti-di-mare",
+          pieceGroups: [{ ingredientId: "squid", positions: [{ x: 58, y: 79 }, { x: 50, y: 52 }] }],
+          wrapperClassName: (id) => `reference-piece reference-piece--${id}`,
+        })}
+      </div>,
+    );
+    const wrappers = [...container.querySelectorAll<HTMLElement>(".reference-piece--squid")];
+    expect(wrappers.map((w) => w.style.width)).toEqual(["28%", "28%"]);
+    expect(wrappers.map((w) => w.style.getPropertyValue("--squid-glyph-width"))).toEqual(["100%", "100%"]);
+    expect(container.querySelectorAll('svg.ingredient-glyph--squid-rings[data-ingredient-visual="squid-rings"][data-squid-placed="true"]')).toHaveLength(2);
+    expect(new Set(wrappers.map((w) => w.style.transform)).size).toBe(2);
+    expect(container.textContent).not.toContain("\u{1F419}");
+  });
+
   it("is unchanged for an ingredient with no placed drawing (mozzarella, cucumber)", () => {
     const { container } = render(
       <div>

@@ -117,6 +117,7 @@ import { CAPERS_GLYPH_DIAMETER_RATIO, capersPlacementRotation } from "./placedVi
 import { GREEN_ONION_GLYPH_DIAMETER_RATIO, GREEN_ONION_ROTATION_RANGE_DEGREES } from "./placedVisuals/greenOnionSlicesData";
 import { PORK_GLYPH_DIAMETER_RATIO, PORK_ROTATION_RANGE_DEGREES } from "./placedVisuals/porkSlicesData";
 import { LEMON_GLYPH_DIAMETER_RATIO, LEMON_ROTATION_RANGE_DEGREES } from "./placedVisuals/lemonSlicesData";
+import { SQUID_GLYPH_DIAMETER_RATIO, SQUID_ROTATION_RANGE_DEGREES } from "./placedVisuals/squidRingsData";
 import { PARSLEY_GLYPH_DIAMETER_RATIO, PARSLEY_ROTATION_RANGE_DEGREES } from "./placedVisuals/parsleyScatterData";
 import { pizzaIngredientListItems } from "./pizzaIngredientList";
 import { UiIcon } from "./UiIcon";
@@ -162,6 +163,7 @@ const DOUGH_SCALED_GLYPHS: ReadonlyMap<string, number> = new Map([
   ["green-onion", GREEN_ONION_GLYPH_DIAMETER_RATIO], // A pinch of eighteen thin hollow slices, each about 6-9 mm across on a 30 cm pizza.
   ["pork", PORK_GLYPH_DIAMETER_RATIO], // Three roast pork slices, each about 4 x 2.7 cm on a 30 cm pizza.
   ["lemon", LEMON_GLYPH_DIAMETER_RATIO], // A whole lemon wheel (~4.8 cm) and a half wheel (~4.2 cm) on a 30 cm pizza.
+  ["squid", SQUID_GLYPH_DIAMETER_RATIO], // Two overlapping plump squid rings (~4.2 cm and ~3.9 cm) on a 30 cm pizza.
 ]);
 
 function doughScaledGlyph(ingredientId: string, resultCompact: boolean): number | undefined {
@@ -1699,6 +1701,9 @@ export function PizzaStage({
               ...(ingredient.id === "lemon" ? {
                 "--lemon-rotation": `${stablePieceRotation(t.ingredientId, t.x, t.y, LEMON_ROTATION_RANGE_DEGREES)}deg`,
               } : {}),
+              ...(ingredient.id === "squid" ? {
+                "--squid-rotation": `${stablePieceRotation(t.ingredientId, t.x, t.y, SQUID_ROTATION_RANGE_DEGREES)}deg`,
+              } : {}),
               "--piece-rank-scale": rankScale,
               ...(phaseScale === 1 ? {} : { "--piece-phase-scale": phaseScale }),
             } as CSSProperties}
@@ -1753,6 +1758,7 @@ export function PizzaStage({
                     ingredient.id === "green-onion" ||
                     ingredient.id === "pork" ||
                     ingredient.id === "lemon" ||
+                    ingredient.id === "squid" ||
                     ingredient.id === "oregano"
                       ? bakeHeat
                       : undefined
