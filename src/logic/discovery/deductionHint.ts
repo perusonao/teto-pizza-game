@@ -54,6 +54,7 @@
  * a target), and owned ids that are not catalog ingredients are ignored. Lookups use arrays, Sets and
  * Maps, never object keys.
  */
+import { t } from "../../i18n";
 import { ingredientCategory } from "./ingredientCategoryIndex";
 import {
   attributeFamily,
@@ -264,20 +265,24 @@ export function reserveAttributeAudit(
   };
 }
 
-const CATEGORY_JA: Readonly<Record<HintCategory, string>> = { sauce: "ソース", cheese: "チーズ", topping: "トッピング" };
+const CATEGORY_JA: Readonly<Record<HintCategory, string>> = {
+  sauce: t("hintCopy.deduction.category.sauce"),
+  cheese: t("hintCopy.deduction.category.cheese"),
+  topping: t("hintCopy.deduction.category.topping"),
+};
 
 /** Provisional player copy (final wording is DH4-2's). Positive statements only. */
 export function deductionHintTextJa(fact: StructureTotalFact | ReserveAttributeAnswer): string {
-  if ("total" in fact) return `このピザは全部で${fact.total}種類の材料を使うよ`;
+  if ("total" in fact) return t("hintCopy.deduction.total", { total: fact.total });
   switch (fact.level) {
     case "family":
-      return `まだわかっていない材料に、${attributeFamily(fact.family).labelJa}の仲間があるよ`;
+      return t("hintCopy.deduction.family", { label: attributeFamily(fact.family).labelJa });
     case "group":
-      return `まだわかっていない材料に、${attributeGroup(fact.group).labelJa}の仲間があるよ`;
+      return t("hintCopy.deduction.group", { label: attributeGroup(fact.group).labelJa });
     case "category":
-      return `まだわかっていない${CATEGORY_JA[fact.category]}があるよ`;
+      return t("hintCopy.deduction.categoryLine", { category: CATEGORY_JA[fact.category] });
     case "existence":
-      return "まだわかっていない材料があるよ";
+      return t("hintCopy.deduction.existence");
   }
 }
 

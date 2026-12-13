@@ -14,6 +14,7 @@
  * makes that true for both FREE and Lunch Rush, since both dispatch the exact same
  * CONFIRM_BAKE action.
  */
+import { t } from "../../i18n";
 import { getIngredient } from "../../data/ingredients";
 import { getReferencePizza, listReferencePizzas } from "../../data/referencePizza";
 import type { Recipe } from "../../data/recipes";
@@ -39,8 +40,7 @@ import type {
  *  Existing Dex BEST values are kept as-is (BEST only ever goes up; never recomputed). */
 export const SCORING_V2_RULESET_VERSION = "phase-4a-2-shadow-4-quantity";
 
-const REFERENCE_UNAVAILABLE_REASON =
-  "この料理はまだ Reference Pizza（お手本データ）がありません。Phase 4A-2時点ではマルゲリータのみ対応しています。";
+const REFERENCE_UNAVAILABLE_REASON = t("hintCopy.scoring.referenceUnavailable");
 
 /**
  * B1 weight split (see docs/reports/TETO_SCORING2-B1_BAKE_Result.md's "Bake formula / weight
@@ -99,12 +99,11 @@ export function combineWeightedComponents(
   );
 }
 
-const NO_SAUCE_NOT_APPLICABLE_REASON = "このピザはソースを使わないため、ソースは評価しません。";
-const NO_SAUCE_REFERENCE_MISMATCH_REASON =
-  "お手本にソースがないのに、レシピはソースを必要としています（データ不整合のため採点しません）。";
+const NO_SAUCE_NOT_APPLICABLE_REASON = t("hintCopy.scoring.noSauceNotApplicable");
+const NO_SAUCE_REFERENCE_MISMATCH_REASON = t("hintCopy.scoring.noSauceReferenceMismatch");
 
-const REFERENCE_RECIPE_MISMATCH_REASON = "お手本が別のレシピのものです（採点しません）。";
-const REFERENCE_MALFORMED_REASON = "お手本データの形が正しくありません（採点しません）。";
+const REFERENCE_RECIPE_MISMATCH_REASON = t("hintCopy.scoring.referenceRecipeMismatch");
+const REFERENCE_MALFORMED_REASON = t("hintCopy.scoring.referenceMalformed");
 
 function isUnitNumber(value: unknown): value is number {
   return typeof value === "number" && Number.isFinite(value) && value >= 0 && value <= 1;
@@ -118,7 +117,7 @@ function invalidReferenceReason(recipe: Recipe, reference: ScoringReferencePizza
   return invalidReferenceShapeReason(recipe, reference) ?? invalidReferenceValueReason(recipe, reference);
 }
 
-const REFERENCE_NOT_AUTHORITATIVE_REASON = "お手本が正式なお手本データと一致しません（採点しません）。";
+const REFERENCE_NOT_AUTHORITATIVE_REASON = t("hintCopy.scoring.referenceNotAuthoritative");
 /** Reference pieces are laid out on a 0..100 dough-percent square centred here. */
 const REFERENCE_CENTER = 50;
 
