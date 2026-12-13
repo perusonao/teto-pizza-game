@@ -31,11 +31,13 @@ import { MUSSEL_GLYPH_DIAMETER_RATIO, MUSSEL_ROTATION_RANGE_DEGREES } from "./pl
 import { ZUCCHINI_GLYPH_DIAMETER_RATIO, ZUCCHINI_ROTATION_RANGE_DEGREES } from "./placedVisuals/zucchiniCoinsData";
 import { BELL_PEPPER_GLYPH_DIAMETER_RATIO, BELL_PEPPER_ROTATION_RANGE_DEGREES } from "./placedVisuals/bellPepperStripsData";
 import { EGGPLANT_GLYPH_DIAMETER_RATIO, EGGPLANT_ROTATION_RANGE_DEGREES } from "./placedVisuals/eggplantRoundsData";
+import { GREENS_DIAMETER_RATIO, GREENS_ROTATION_RANGE } from "./placedVisuals/californiaGreens";
 import { PROSCIUTTO_GLYPH_DIAMETER_RATIO, PROSCIUTTO_ROTATION_RANGE_DEGREES } from "./placedVisuals/prosciuttoFoldsData";
 import { GREEN_PEPPER_GLYPH_DIAMETER_RATIO, GREEN_PEPPER_ROTATION_RANGE_DEGREES } from "./placedVisuals/greenPepperRingsData";
 import { CAPERS_GLYPH_DIAMETER_RATIO, capersPlacementRotation } from "./placedVisuals/caperBudsData";
 import { GREEN_ONION_GLYPH_DIAMETER_RATIO, GREEN_ONION_ROTATION_RANGE_DEGREES } from "./placedVisuals/greenOnionSlicesData";
 import { PORK_GLYPH_DIAMETER_RATIO, PORK_ROTATION_RANGE_DEGREES } from "./placedVisuals/porkSlicesData";
+import { LEMON_GLYPH_DIAMETER_RATIO, LEMON_ROTATION_RANGE_DEGREES } from "./placedVisuals/lemonSlicesData";
 import { PARSLEY_GLYPH_DIAMETER_RATIO, PARSLEY_ROTATION_RANGE_DEGREES } from "./placedVisuals/parsleyScatterData";
 
 export interface PizzaVisualPieceGroup {
@@ -153,9 +155,13 @@ export function renderPizzaVisualPieces({
                                                       ? GREEN_PEPPER_ROTATION_RANGE_DEGREES
                                                       : ingredient.id === "green-onion"
                                                         ? GREEN_ONION_ROTATION_RANGE_DEGREES
-                                                        : ingredient.id === "pork"
-                                                          ? PORK_ROTATION_RANGE_DEGREES
-                                                          : undefined,
+                                                        : ingredient.id === "avocado" || ingredient.id === "arugula"
+                                                          ? GREENS_ROTATION_RANGE
+                                                          : ingredient.id === "pork"
+                                                            ? PORK_ROTATION_RANGE_DEGREES
+                                                            : ingredient.id === "lemon"
+                                                              ? LEMON_ROTATION_RANGE_DEGREES
+                                                              : undefined,
                     );
       return (
         <span
@@ -274,6 +280,10 @@ export function renderPizzaVisualPieces({
                 width: `${EGGPLANT_GLYPH_DIAMETER_RATIO * 100}%`,
                 "--eggplant-glyph-width": "100%",
               } : {}),
+              ...(ingredient.id === "avocado" || ingredient.id === "arugula" ? {
+                width: `${GREENS_DIAMETER_RATIO * 100}%`,
+                "--greens-glyph-width": "100%",
+              } : {}),
               ...(ingredient.id === "prosciutto-crudo" ? {
                 width: `${PROSCIUTTO_GLYPH_DIAMETER_RATIO * 100}%`,
                 "--prosciutto-glyph-width": "100%",
@@ -293,6 +303,10 @@ export function renderPizzaVisualPieces({
               ...(ingredient.id === "pork" ? {
                 width: `${PORK_GLYPH_DIAMETER_RATIO * 100}%`,
                 "--pork-glyph-width": "100%",
+              } : {}),
+              ...(ingredient.id === "lemon" ? {
+                width: `${LEMON_GLYPH_DIAMETER_RATIO * 100}%`,
+                "--lemon-glyph-width": "100%",
               } : {}),
               ...(ingredient.id === "parsley" ? {
                 width: `${PARSLEY_GLYPH_DIAMETER_RATIO * 100}%`,

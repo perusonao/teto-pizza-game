@@ -1,5 +1,6 @@
 import { isBlockingNotice, type SaveNotice } from "../state/saveHealth";
 import { describeSaveNotice } from "../state/saveNoticeCopy";
+import { t } from "../i18n";
 
 /**
  * HOME's save notice (Save Protection PR-2, Issue #560). Presentational: the copy for each distinct situation lives here
@@ -29,16 +30,16 @@ export function SaveNoticeBanner({ notice, onOpenSettings, onAcknowledge }: Save
       <p className="save-notice__body">{copy.body}</p>
       <div className="save-notice__actions">
         <button type="button" className="save-notice__button" onClick={onOpenSettings}>
-          設定を開く
+          {t("commonUi.saveNotice.openSettings")}
         </button>
         {(notice.kind === "load-failed" || notice.kind === "stale-save") && (
           <button type="button" className="save-notice__button" onClick={() => window.location.reload()}>
-            再読み込み
+            {t("commonUi.saveNotice.reload")}
           </button>
         )}
         {!blocking && onAcknowledge && (
           <button type="button" className="save-notice__button save-notice__button--quiet" onClick={onAcknowledge}>
-            了解
+            {t("commonUi.saveNotice.acknowledge")}
           </button>
         )}
       </div>

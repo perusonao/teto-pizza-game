@@ -9,6 +9,7 @@ import { ResearchBoardPanel } from "./ResearchBoardPanel";
 import type { ResearchBoard } from "../logic/discovery/researchBoard";
 import { UiIcon } from "./UiIcon";
 import { IconText } from "./IconText";
+import { t } from "../i18n";
 
 /**
  * Discovery 3.0 Notebook N1: the read-only 試作ノート, opened from the Hint sheet and closed back onto it.
@@ -25,7 +26,7 @@ import { IconText } from "./IconText";
 
 
 function retryLine(retryCount: number): string | null {
-  return retryCount > 0 ? `同じ組み合わせを ${retryCount + 1} 回作ったよ` : null;
+  return retryCount > 0 ? t("commonUi.attemptLog.retry", { count: retryCount + 1 }) : null;
 }
 
 function IngredientChips({ ids, emptyText }: { ids: readonly string[]; emptyText: string }) {
@@ -54,7 +55,7 @@ function nameOf(id: string): string {
 }
 
 function names(ids: readonly string[]): string {
-  return ids.map(nameOf).join("、");
+  return ids.map(nameOf).join(t("commonUi.attemptLog.listSeparator"));
 }
 
 /** Only what changed: no empty rows and no "unchanged" lines. */
@@ -160,7 +161,7 @@ export function TrialNotebookSheet({
                 const diff = diffs[index];
                 return (
                   <li key={entry.number} className="trial-notebook__entry" data-trial-entry={entry.number}>
-                    <p className="trial-notebook__entry-title">試作 #{entry.number}</p>
+                    <p className="trial-notebook__entry-title">{t("commonUi.attemptLog.entryTitle", { number: entry.number })}</p>
                     {/* INV-D7 (OD-TQ1D-4): an attempt made without a sauce has NO sauce row (no 「ソース: なし」 chip). */}
                     {entry.combination.sauceBase.length > 0 && (
                       <div className="hint-sheet__row">

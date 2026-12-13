@@ -1,4 +1,5 @@
 import type { RefObject } from "react";
+import { t } from "../i18n";
 
 interface ModalCloseButtonProps {
   onClick: () => void;
@@ -16,7 +17,7 @@ interface ModalCloseButtonProps {
 export function ModalCloseButton({
   onClick,
   className = "dex-overlay__close",
-  label = "閉じる",
+  label = t("commonUi.modal.close"),
   buttonRef,
 }: ModalCloseButtonProps) {
   return (

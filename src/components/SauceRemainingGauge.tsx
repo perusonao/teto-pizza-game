@@ -1,5 +1,6 @@
 import type { CSSProperties } from "react";
 import { sauceGaugeTargetZone, sauceRemainingFraction } from "../logic/sauceRemaining";
+import { t } from "../i18n";
 
 interface SauceRemainingGaugeProps {
   /** Sum of deposits from finished strokes (PizzaStage `committedTotalRef`). */
@@ -44,16 +45,16 @@ export function SauceRemainingGauge({ committedTotal, pendingTotal, color, capBl
   return (
     <div className="sauce-remaining-gauge-group">
       <span className="sauce-remaining-gauge__label" aria-hidden="true">
-        ソース
+        {t("commonUi.sauceGauge.label")}
       </span>
       <div
         className="sauce-remaining-gauge"
         role="meter"
-        aria-label="ソースの残り"
+        aria-label={t("commonUi.sauceGauge.aria")}
         aria-valuemin={0}
         aria-valuemax={100}
         aria-valuenow={now}
-        aria-valuetext={capped ? (now === 0 ? "ピザ全体の上限に達しました" : `${now}%（ピザ全体の上限あり）`) : undefined}
+        aria-valuetext={capped ? (now === 0 ? t("commonUi.sauceGauge.capReached") : t("commonUi.sauceGauge.capped", { now })) : undefined}
         data-in-zone={inZone ? "true" : undefined}
         data-empty={fraction === 0 ? "true" : undefined}
         data-limit={capped ? "total" : undefined}
