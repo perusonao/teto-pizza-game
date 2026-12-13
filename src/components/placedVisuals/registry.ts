@@ -26,6 +26,7 @@ import { GorgonzolaChunks } from "./GorgonzolaChunks";
 import { GreenOnionRings } from "./GreenOnionRings";
 import { GreenPepperRings } from "./GreenPepperRings";
 import { HamSlices } from "./HamSlices";
+import { LemonSlices } from "./LemonSlices";
 import { MushroomSlices } from "./MushroomSlices";
 import { OnionSlices } from "./OnionSlices";
 import { OreganoScatter } from "./OreganoScatter";
@@ -78,6 +79,7 @@ import { SPRINKLE_BOX_PX } from "./sprinkleLayout";
  * Flammkuchen (Cycle 37) adds a recipe-specific preparation, chosen by `recipeId` like the New Haven clams: the tarte flambée's smoked bacon lardons (`BaconLardons`: seven short batons per piece, about 2-2.6 cm long and 6-7.5 mm thick on a 30 cm pizza, each showing a rosy lean band and a creamy fat band along its length over a darker cut side; the bacon's 27% box and 180° rotation, keeps `data-ingredient-visual="bacon-strips"`) with 4-stage bakeHeat (raw pink and white -> glossy -> mahogany lean, translucent golden fat, browned crisp edges and a little rendered fat on the sauce -> dark). Every other recipe keeps the bacon strips.
  * Sichuan Eggplant (Cycle 38) adds green-onion: a loose pinch of thinly sliced green onion (`GreenOnionRings`: eighteen small hollow slices about 6-9 mm across on a 30 cm pizza, a wall about 1 mm thick with a darker skin line outside and a pale membrane inside around an open middle; mostly round or a little oval rings, some paler slices from the lower stalk showing a second leaf inside, some opened into a C, a few pressed flat; 32% dough ratio), with 180° rotation dispersion (`--green-onion-rotation`), the reference views sized like the pizza, and 4-stage bakeHeat (raw -> glossy -> wilted deeper green with a few browned edges -> scorched edges; the slices shrink a little), instead of the selection icon's three big thick-walled rings (`GreenOnionSlices`). Keeps `data-ingredient-visual="green-onion-slices"`; `ingredients.ts` and the selection icon are untouched. Eggplant (Cycle 34), garlic (Cycle 21) and mozzarella are verified, not changed.
  * Cuban Pizza (Cycle 40) adds pork: a handful of three slices of roast pork lying loosely over each other (`PorkSlices`: each a rounded oblong about 4 x 2.7 cm and about 5 mm thick on a 30 cm pizza, a pale pinkish-tan face with faint lengthwise grain, a creamy-white fat layer and a thin brown roasted crust along the outside of the roast, a darker band where the thickness shows; 30% dough ratio), with 180° rotation dispersion (`--pork-rotation`), the reference views sized like the pizza, and 4-stage bakeHeat (raw -> glossy translucent fat -> golden-brown meat with browned cut edges and caramel spots -> blackened edges; the slices shrink a little), instead of the whole-pig emoji (🐖) it showed on the pizza. `ingredients.ts` is untouched (no `pieceVisual`), so the tray chip, Shop and Dex keep the emoji. The recipe's other pork recipe (Porchetta) gets the same drawing (it is per ingredient). Ham (Cycle 12), pickles (the `pickle-slices` icon) and swiss cheese are verified, not changed.
+ * Shirasu Pizza (Cycle 42) adds lemon: two thin slices lying loosely over each other (`LemonSlices`: a whole wheel about 4.8 cm across with a thin yellow rind, a white pith ring and nine juicy segments divided by pale membranes around a small core, and a half wheel about 4.2 cm across with five segments and a flat cut edge overlapping it; 30% dough ratio), with 180° rotation dispersion (`--lemon-rotation`), the reference views sized like the pizza, and 4-stage bakeHeat (raw -> glossy -> deeper gold with a browned rind and caramel spots on the segments -> blackened rim; the slices shrink a little), instead of the whole-lemon emoji (🍋) it showed on the pizza. `ingredients.ts` is untouched (no `pieceVisual`), so the tray chip, Shop and Dex keep the emoji. The other lemon recipes (Pesto Salmone, Pizza Cavolo e Carote and the post-bake late recipes) get the same drawing (it is per ingredient). Whitebait (`whitebait-school`), shiso (`shiso-leaf`) and mozzarella are verified, not changed.
  * Puttanesca (Cycle 29) adds capers: a natural hand-scattered pinch of seven pickled caper buds (`CaperBuds`: three organic silhouettes `teardrop` / `plump` / `splitTip` in muted olive-khaki green with overlapping folded sepal creases, pale cream rutin/brine speckles, soft dome highlights and close contact shadows; 24% dough ratio, individual buds ~10.5-12.5 mm on a 30 cm pizza), with 180° deterministic rotation dispersion (`--capers-rotation` / `capersPlacementRotation`), the reference views sized like the pizza, and 4-stage bakeHeat (`raw` -> `warming` -> `roasted` -> `charred`: oil sheen, deeper brownish-olive roast, crisped tip accents, slight heat shrinkage), instead of the small fixed-pixel selection icon (`CaperCluster`) scaled down by `sizeClass: xs`. Keeps `data-ingredient-visual="caper-cluster"`; `ingredients.ts` and the selection icon are untouched. Anchovy (Cycle 13), black olive (Cycle 16) and garlic (Cycle 8 / 21) are verified, not changed.
  */
 const PLACED_VISUALS: ReadonlyMap<string, ComponentType> = new Map<string, ComponentType>([
@@ -116,6 +118,7 @@ const PLACED_VISUALS: ReadonlyMap<string, ComponentType> = new Map<string, Compo
   ["capers", CaperBuds],
   ["green-onion", GreenOnionRings],
   ["pork", PorkSlices],
+  ["lemon", LemonSlices],
 ]);
 
 /** The placed drawing for an ingredient id as an element, or `null` when none is registered (the caller then draws its usual representation). */
@@ -155,6 +158,7 @@ export function renderPlacedVisual(ingredientId: string, bakeHeat?: number, reci
   if (ingredientId === "capers") return createElement<{ bakeHeat?: number }>(CaperBuds, { bakeHeat });
   if (ingredientId === "green-onion") return createElement<{ bakeHeat?: number }>(GreenOnionRings, { bakeHeat });
   if (ingredientId === "pork") return createElement<{ bakeHeat?: number }>(PorkSlices, { bakeHeat });
+  if (ingredientId === "lemon") return createElement<{ bakeHeat?: number }>(LemonSlices, { bakeHeat });
   const Visual = PLACED_VISUALS.get(ingredientId);
   return Visual ? createElement(Visual) : null;
 }
