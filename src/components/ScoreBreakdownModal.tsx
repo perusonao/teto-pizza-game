@@ -1,6 +1,7 @@
 import { useEffect, useRef } from "react";
 import type { BreakdownSection } from "../logic/resultBreakdownSections";
 import { ModalCloseButton } from "./ModalSheet";
+import { t } from "../i18n";
 
 const FOCUSABLE = 'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
@@ -78,7 +79,7 @@ export function ScoreBreakdownModal({ sections, onClose }: { sections: readonly 
       <div ref={panelRef} className="score-breakdown__panel" role="dialog" aria-modal="true" aria-labelledby="score-breakdown-title">
         <div className="score-breakdown__header">
           <h2 id="score-breakdown-title" className="score-breakdown__title">
-            点数の内訳
+            {t("commonUi.scoreBreakdown.title")}
           </h2>
           <ModalCloseButton buttonRef={closeRef} className="score-breakdown__close" onClick={onClose} />
         </div>

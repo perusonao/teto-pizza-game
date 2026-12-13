@@ -1,4 +1,5 @@
 import type { PanChoice } from "../state/panSelection";
+import { t } from "../i18n";
 
 /**
  * Square Dough F4-b (Issue #538): the DOUGH step's ○/□ switch. Shapes only -- no technique name, recipe name or hint -- so what it
@@ -7,12 +8,12 @@ import type { PanChoice } from "../state/panSelection";
  */
 export function PanSwitch({ selected, onSelect }: { selected: PanChoice; onSelect: (pan: PanChoice) => void }) {
   return (
-    <div className="pan-switch" role="radiogroup" aria-label="生地の形" data-testid="pan-switch">
+    <div className="pan-switch" role="radiogroup" aria-label={t("commonUi.doughShape.groupAria")} data-testid="pan-switch">
       <button
         type="button"
         role="radio"
         aria-checked={selected === "round"}
-        aria-label="丸い生地"
+        aria-label={t("commonUi.doughShape.round")}
         className="pan-switch__option"
         data-pan="round"
         onClick={() => onSelect("round")}
@@ -23,7 +24,7 @@ export function PanSwitch({ selected, onSelect }: { selected: PanChoice; onSelec
         type="button"
         role="radio"
         aria-checked={selected === "tray"}
-        aria-label="四角い生地"
+        aria-label={t("commonUi.doughShape.square")}
         className="pan-switch__option"
         data-pan="tray"
         onClick={() => onSelect("tray")}

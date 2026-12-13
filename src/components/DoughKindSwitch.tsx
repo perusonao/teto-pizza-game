@@ -1,4 +1,5 @@
 import type { DoughKind } from "../logic/dough/doughKind";
+import { t } from "../i18n";
 
 /**
  * Dough Kind P2 (Issue #577): the DOUGH step's dough-kind chips. A separate radiogroup from `PanSwitch` (○/□); neither reads the other.
@@ -9,8 +10,8 @@ import type { DoughKind } from "../logic/dough/doughKind";
  * dough-kind value and the technique id are never rendered (`data-dough-choice` is a neutral "plain" / "other").
  * Rendered by GameScreen only where `doughSwitchOffered` says so.
  */
-export const DOUGH_CHIP_PLAIN_JA = "ふつうの生地";
-export const DOUGH_CHIP_OTHER_JA = "ほかの生地";
+export const DOUGH_CHIP_PLAIN_JA = t("commonUi.doughKind.plain");
+export const DOUGH_CHIP_OTHER_JA = t("commonUi.doughKind.other");
 
 export function DoughKindSwitch({
   selected,
@@ -27,7 +28,7 @@ export function DoughKindSwitch({
     { kind: "material-multigrain-long-ferment", choice: "other", label: otherLabel },
   ];
   return (
-    <div className="dough-kind-switch" role="radiogroup" aria-label="生地の種類" data-testid="dough-kind-switch">
+    <div className="dough-kind-switch" role="radiogroup" aria-label={t("commonUi.doughKind.groupAria")} data-testid="dough-kind-switch">
       {options.map((o) => (
         <button
           key={o.choice}

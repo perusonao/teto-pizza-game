@@ -1,5 +1,6 @@
 import type { MakingStep } from "../state/gameReducer";
 import { STEP_LABEL, STEP_SHORT_LABEL } from "../data/makingStepLabels";
+import { t } from "../i18n";
 
 /**
  * Issue #86 (UX-2): a second, primary-navigation affordance for the PREPARE making flow,
@@ -192,7 +193,7 @@ export function MakingStepTabs({
         type="button"
         role="tab"
         aria-label={label}
-        aria-description={isCompleted ? "完了" : undefined}
+        aria-description={isCompleted ? t("commonUi.makingStep.completed") : undefined}
         aria-selected={isActive}
         aria-current={isActive ? "step" : undefined}
         className={`making-step-tab making-step-tab--${step.toLowerCase()} ${
@@ -209,7 +210,7 @@ export function MakingStepTabs({
   }
 
   return (
-    <div className="making-step-tabs" role="tablist" aria-label="ピザづくりの工程">
+    <div className="making-step-tabs" role="tablist" aria-label={t("commonUi.makingStep.tabsAria")}>
       {steps.map((step, index) =>
         renderTab(step, tabState(index, preIndex, preReached, isPreCurrent)),
       )}
@@ -223,7 +224,7 @@ export function MakingStepTabs({
         }`}
         aria-hidden="true"
       >
-        <TabLabel done={bakeIsCompleted} text="焼く" />
+        <TabLabel done={bakeIsCompleted} text={t("commonUi.makingStep.bake")} />
       </div>
       {postSteps.map((step, index) =>
         renderTab(step, tabState(index, postIndex, postReached, isPostCurrent)),

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { getWeeklyLeaderboard, type GetWeeklyLeaderboardResult } from "../firebase";
 import type { JstWeekRange } from "../shared/lunchRushPeriodIds";
+import { t } from "../i18n";
 
 export type WeeklyLeaderboardLoadState =
   | { phase: "loading" }
@@ -23,7 +24,7 @@ export function formatWeekRangeLabel(range: JstWeekRange): string {
     range.monday.month === range.sunday.month
       ? `${pad2(range.sunday.day)}`
       : `${range.sunday.month}/${pad2(range.sunday.day)}`;
-  return `${start}〜${end}`;
+  return `${start}${t("commonUi.weeklyRanking.weekRangeSeparator")}${end}`;
 }
 
 /** 1st/2nd/3rd get a medal; everyone else gets "N位" -- matches the emoji-forward visual
@@ -32,7 +33,7 @@ export function rankLabel(rank: number): string {
   if (rank === 1) return "\u{1F947}";
   if (rank === 2) return "\u{1F948}";
   if (rank === 3) return "\u{1F949}";
-  return `${rank}位`;
+  return t("commonUi.weeklyRanking.rank", { rank });
 }
 
 export function formatRankingScore(score: number): string {

@@ -5,13 +5,14 @@
  */
 import type { ResearchPointGain } from "../state/gameReducer";
 import { IconText } from "./IconText";
+import { t } from "../i18n";
 
 export const RESEARCH_POINTS_COPY = {
   /** The name, with its icon (HOME pill, RESULT, the hint sheet). */
-  label: "研究ポイント",
+  label: t("commonUi.researchPoints.label"),
   icon: "\u{1F52C}",
   /** Phase 3d: what they are for (Phase 3c said 「ヒントと交換できるようになるのは、もう少し先です」 until hints could be bought). */
-  usable: "ピザ図鑑やヒント画面で、ヒントと交換できます",
+  usable: t("commonUi.researchPoints.usable"),
 } as const;
 
 /** RESULT: what this trial earned and the balance after it. */
@@ -20,7 +21,7 @@ export function ResearchPointsResultLine({ gain }: { gain: ResearchPointGain }) 
     <div className="result-research-points" data-testid="result-research-points" aria-live="polite">
       <p className="result-research-points__gain">
         <IconText text={RESEARCH_POINTS_COPY.icon} /> {RESEARCH_POINTS_COPY.label} <strong>+{gain.earned}</strong>
-        <span className="result-research-points__total">（所持 {gain.balanceAfter}）</span>
+        <span className="result-research-points__total">{t("commonUi.researchPoints.owned", { balance: gain.balanceAfter })}</span>
       </p>
       <p className="result-research-points__note">{RESEARCH_POINTS_COPY.usable}</p>
     </div>
