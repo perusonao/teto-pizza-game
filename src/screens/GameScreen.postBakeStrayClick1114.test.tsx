@@ -81,6 +81,18 @@ describe("Issue #1114: 「切り終わる」 ignores a click that did not start 
     expect(screen.getByTestId("phase")).toHaveTextContent("POST_BAKE");
   });
 
+  it("a cancelled touch cannot authorize a stray click, but the next fresh press works", () => {
+    render(<Harness initial={cutReady()} />);
+    fireEvent.pointerDown(cutButton(), { pointerType: "touch" });
+    fireEvent.pointerCancel(cutButton(), { pointerType: "touch" });
+    fireEvent.click(cutButton(), { detail: 1 });
+    expect(screen.getByTestId("phase")).toHaveTextContent("POST_BAKE");
+
+    fireEvent.pointerDown(cutButton(), { pointerType: "touch" });
+    fireEvent.click(cutButton(), { detail: 1 });
+    expect(screen.getByTestId("phase")).toHaveTextContent("RESULT");
+  });
+
   it("a real click (pointerdown on the button, then click) confirms", () => {
     const initial = cutReady();
     expect(initial.cutState.lines.length).toBeGreaterThan(0);
