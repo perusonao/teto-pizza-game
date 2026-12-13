@@ -120,6 +120,8 @@ import { PORK_GLYPH_DIAMETER_RATIO, PORK_ROTATION_RANGE_DEGREES } from "./placed
 import { LEMON_GLYPH_DIAMETER_RATIO, LEMON_ROTATION_RANGE_DEGREES } from "./placedVisuals/lemonSlicesData";
 import { PORCINI_GLYPH_DIAMETER_RATIO, PORCINI_ROTATION_RANGE_DEGREES } from "./placedVisuals/PorciniSlices";
 import { PARSLEY_GLYPH_DIAMETER_RATIO, PARSLEY_ROTATION_RANGE_DEGREES } from "./placedVisuals/parsleyScatterData";
+import { CUCUMBER_GLYPH_DIAMETER_RATIO, CUCUMBER_ROTATION_RANGE_DEGREES } from "./placedVisuals/cucumberSlicesData";
+import { PEKING_DUCK_GLYPH_DIAMETER_RATIO, PEKING_DUCK_ROTATION_RANGE_DEGREES } from "./placedVisuals/pekingDuckSlicesData";
 import { pizzaIngredientListItems } from "./pizzaIngredientList";
 import { UiIcon } from "./UiIcon";
 
@@ -166,6 +168,8 @@ const DOUGH_SCALED_GLYPHS: ReadonlyMap<string, number> = new Map([
   ["pork", PORK_GLYPH_DIAMETER_RATIO], // Three roast pork slices, each about 4 x 2.7 cm on a 30 cm pizza.
   ["lemon", LEMON_GLYPH_DIAMETER_RATIO], // A whole lemon wheel (~4.8 cm) and a half wheel (~4.2 cm) on a 30 cm pizza.
   ["porcini", PORCINI_GLYPH_DIAMETER_RATIO],
+  ["cucumber", CUCUMBER_GLYPH_DIAMETER_RATIO], // Two overlapping thin cucumber slices (~3.8-4.5 cm on a 30 cm pizza).
+  ["peking-duck", PEKING_DUCK_GLYPH_DIAMETER_RATIO], // Three carved Peking duck slices (~4.0-4.5 x 2.3-2.6 cm on a 30 cm pizza).
 ]);
 
 function doughScaledGlyph(ingredientId: string, resultCompact: boolean): number | undefined {
@@ -1712,6 +1716,12 @@ export function PizzaStage({
               ...(ingredient.id === "porcini" ? {
                 "--porcini-rotation": `${stablePieceRotation(t.ingredientId, t.x, t.y, PORCINI_ROTATION_RANGE_DEGREES)}deg`,
               } : {}),
+              ...(ingredient.id === "cucumber" ? {
+                "--cucumber-rotation": `${stablePieceRotation(t.ingredientId, t.x, t.y, CUCUMBER_ROTATION_RANGE_DEGREES)}deg`,
+              } : {}),
+              ...(ingredient.id === "peking-duck" ? {
+                "--peking-duck-rotation": `${stablePieceRotation(t.ingredientId, t.x, t.y, PEKING_DUCK_ROTATION_RANGE_DEGREES)}deg`,
+              } : {}),
               "--piece-rank-scale": rankScale,
               ...(phaseScale === 1 ? {} : { "--piece-phase-scale": phaseScale }),
             } as CSSProperties}
@@ -1768,6 +1778,8 @@ export function PizzaStage({
                     ingredient.id === "pork" ||
                     ingredient.id === "lemon" ||
                     ingredient.id === "porcini" ||
+                    ingredient.id === "cucumber" ||
+                    ingredient.id === "peking-duck" ||
                     ingredient.id === "oregano"
                       ? bakeHeat
                       : undefined

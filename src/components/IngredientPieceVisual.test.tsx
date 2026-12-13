@@ -146,7 +146,7 @@ describe("Topping Visuals 2.0 (#824 PR-1): surface boundary and the parmigiano p
     expect(container.innerHTML).toBe(legacyHtml);
   });
 
-  it.each(["mozzarella", "feta", "cucumber"])(
+  it.each(["mozzarella", "feta", "sweet-potato"])(
     "%s (no registered placed drawing) renders identically on both surfaces",
     (id) => {
       const ingredient = getIngredient(id);

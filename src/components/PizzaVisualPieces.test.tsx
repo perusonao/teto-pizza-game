@@ -302,13 +302,39 @@ describe("renderPizzaVisualPieces (the shared Reference boundary)", () => {
     expect(new Set(wrappers.map((w) => w.style.transform)).size).toBe(2);
   });
 
-  it("is unchanged for an ingredient with no placed drawing (mozzarella, cucumber)", () => {
+  it("renders the peking-duck-pizza reference with placed cucumber (28%) and peking-duck (30%) slices with distinct rotations", () => {
+    const { container } = render(
+      <div>
+        {renderPizzaVisualPieces({
+          recipeId: "peking-duck-pizza",
+          pieceGroups: [
+            { ingredientId: "cucumber", positions: [{ x: 69.8, y: 30.2 }, { x: 30.2, y: 69.8 }] },
+            { ingredientId: "peking-duck", positions: [{ x: 69.8, y: 69.8 }, { x: 30.2, y: 30.2 }] },
+          ],
+          wrapperClassName: (id) => `reference-piece reference-piece--${id}`,
+        })}
+      </div>,
+    );
+    const cucumberWrappers = [...container.querySelectorAll<HTMLElement>(".reference-piece--cucumber")];
+    expect(cucumberWrappers.map((w) => w.style.width)).toEqual(["28%", "28%"]);
+    expect(cucumberWrappers.map((w) => w.style.getPropertyValue("--cucumber-glyph-width"))).toEqual(["100%", "100%"]);
+    expect(container.querySelectorAll('svg.ingredient-glyph--cucumber-slices[data-ingredient-visual="cucumber-slices"][data-cucumber-placed="true"]')).toHaveLength(2);
+    expect(new Set(cucumberWrappers.map((w) => w.style.transform)).size).toBe(2);
+
+    const duckWrappers = [...container.querySelectorAll<HTMLElement>(".reference-piece--peking-duck")];
+    expect(duckWrappers.map((w) => w.style.width)).toEqual(["30%", "30%"]);
+    expect(duckWrappers.map((w) => w.style.getPropertyValue("--peking-duck-glyph-width"))).toEqual(["100%", "100%"]);
+    expect(container.querySelectorAll('svg.ingredient-glyph--peking-duck-slices[data-ingredient-visual="peking-duck-slices"][data-peking-duck-placed="true"]')).toHaveLength(2);
+    expect(new Set(duckWrappers.map((w) => w.style.transform)).size).toBe(2);
+  });
+
+  it("is unchanged for an ingredient with no placed drawing (mozzarella, sweet-potato)", () => {
     const { container } = render(
       <div>
         {renderPizzaVisualPieces({
           pieceGroups: [
             { ingredientId: "mozzarella", positions: [{ x: 50, y: 50 }] },
-            { ingredientId: "cucumber", positions: [{ x: 30, y: 30 }] },
+            { ingredientId: "sweet-potato", positions: [{ x: 30, y: 30 }] },
           ],
           wrapperClassName: (id) => `reference-piece reference-piece--${id}`,
         })}

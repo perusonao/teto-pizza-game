@@ -55,12 +55,15 @@ describe("IngredientPieceVisual call sites", () => {
 
 describe("placedVisuals boundary", () => {
   it("registers the placed visuals separately from catalogue visual keys", () => {
-    expect(placedVisualIds()).toEqual(["parmigiano", "eggplant", "egg", "mushroom", "bacon", "basil", "pepperoni", "garlic", "oregano", "onion", "sausage", "ham", "corn", "anchovy", "cherry-tomato", "tuna", "black-olive", "rosemary", "gorgonzola", "fontina", "fresh-tomato", "cream-cheese", "spinach", "artichoke", "baked-beans", "shrimp", "clam", "mussel", "parsley", "zucchini", "bell-pepper", "avocado", "arugula", "prosciutto-crudo", "green-pepper", "capers", "green-onion", "pork", "lemon", "chicken", "porcini"]);
+    expect(placedVisualIds()).toEqual(["parmigiano", "eggplant", "egg", "mushroom", "bacon", "basil", "pepperoni", "garlic", "oregano", "onion", "sausage", "ham", "corn", "anchovy", "cherry-tomato", "tuna", "black-olive", "rosemary", "gorgonzola", "fontina", "fresh-tomato", "cream-cheese", "spinach", "artichoke", "baked-beans", "shrimp", "clam", "mussel", "parsley", "zucchini", "bell-pepper", "avocado", "arugula", "prosciutto-crudo", "green-pepper", "capers", "green-onion", "pork", "lemon", "chicken", "porcini", "cucumber", "peking-duck"]);
     expect(getIngredient("eggplant")?.pieceVisual).toBeUndefined();
     // Cycle 35: prosciutto-crudo gets a placed drawing only; its selection art stays the emoji (no pieceVisual).
     expect(getIngredient("prosciutto-crudo")?.pieceVisual).toBeUndefined();
     // Cycle 40: pork gets a placed drawing only; its selection art stays the emoji (no pieceVisual).
     expect(getIngredient("pork")?.pieceVisual).toBeUndefined();
+    // Cycle 47: cucumber and peking-duck get placed drawings only; their selection art stays untouched (no pieceVisual).
+    expect(getIngredient("cucumber")?.pieceVisual).toBeUndefined();
+    expect(getIngredient("peking-duck")?.pieceVisual).toBeUndefined();
     expect(getIngredient("mushroom")?.pieceVisual).toBeUndefined();
     expect(getIngredient("bacon")?.pieceVisual).toBeUndefined();
     expect(getIngredient("bacon")?.iconVisual).toBe("bacon-rashers");
