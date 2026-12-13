@@ -3,6 +3,11 @@ import { buildPendingRound, canonicalJson } from "../../state/pendingRound";
 import { gameReducer } from "../../state/gameReducer";
 import { normalised, placeAndBake, toStep } from "./steamFixtures";
 
+
+// 2026-12-13: 常連／店の規模は本番 ON。このテストは旧（OFF）経路の回帰として、両フラグを OFF に固定する。
+vi.mock("../../state/shopScaleFlag", () => import("../../test/legacyShopScaleOff"));
+vi.mock("../../state/regularsFlag", () => import("../../test/legacyRegularsOff"));
+
 /**
  * Cooking Steam Phase 1 (#726, S2): steaming is display-only. A steamed round scores, consumes, completes and journals exactly like the plain round; the look is in no
  * saved or scored structure. (The steam gate is opened by a mock; the shipped OFF state is pinned in ./steamIngredient.flagOff.test.ts.)

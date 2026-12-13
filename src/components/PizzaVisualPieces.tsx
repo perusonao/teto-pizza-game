@@ -40,7 +40,11 @@ import { GREEN_ONION_GLYPH_DIAMETER_RATIO, GREEN_ONION_ROTATION_RANGE_DEGREES } 
 import { PORK_GLYPH_DIAMETER_RATIO, PORK_ROTATION_RANGE_DEGREES } from "./placedVisuals/porkSlicesData";
 import { LEMON_GLYPH_DIAMETER_RATIO, LEMON_ROTATION_RANGE_DEGREES } from "./placedVisuals/lemonSlicesData";
 import { SQUID_GLYPH_DIAMETER_RATIO, SQUID_ROTATION_RANGE_DEGREES } from "./placedVisuals/squidRingsData";
+import { PORCINI_GLYPH_DIAMETER_RATIO, PORCINI_ROTATION_RANGE_DEGREES } from "./placedVisuals/PorciniSlices";
 import { PARSLEY_GLYPH_DIAMETER_RATIO, PARSLEY_ROTATION_RANGE_DEGREES } from "./placedVisuals/parsleyScatterData";
+import { CUCUMBER_GLYPH_DIAMETER_RATIO, CUCUMBER_ROTATION_RANGE_DEGREES } from "./placedVisuals/cucumberSlicesData";
+import { PEKING_DUCK_GLYPH_DIAMETER_RATIO, PEKING_DUCK_ROTATION_RANGE_DEGREES } from "./placedVisuals/pekingDuckSlicesData";
+import { t } from "../i18n";
 
 export interface PizzaVisualPieceGroup {
   ingredientId: string;
@@ -67,7 +71,7 @@ export function buildPieceCountLabels(pieceGroups: readonly PizzaVisualPieceGrou
   return pieceGroups
     .map((group) => {
       const ingredient = getIngredient(group.ingredientId);
-      return ingredient ? `${ingredient.nameJa}${group.positions.length}個` : null;
+      return ingredient ? t("referencePreview.pieceCount", { name: ingredient.nameJa, n: group.positions.length }) : null;
     })
     .filter((text): text is string => text !== null);
 }
@@ -167,7 +171,13 @@ export function renderPizzaVisualPieces({
                                                                 ? CHICKEN_ROTATION_RANGE_DEGREES
                                                                 : ingredient.id === "squid"
                                                                   ? SQUID_ROTATION_RANGE_DEGREES
-                                                                  : undefined,
+                                                                  : ingredient.id === "porcini"
+                                                                    ? PORCINI_ROTATION_RANGE_DEGREES
+                                                                    : ingredient.id === "cucumber"
+                                                                      ? CUCUMBER_ROTATION_RANGE_DEGREES
+                                                                      : ingredient.id === "peking-duck"
+                                                                        ? PEKING_DUCK_ROTATION_RANGE_DEGREES
+                                                                        : undefined,
                     );
       return (
         <span
@@ -321,6 +331,18 @@ export function renderPizzaVisualPieces({
               ...(ingredient.id === "squid" ? {
                 width: `${Number((SQUID_GLYPH_DIAMETER_RATIO * 100).toFixed(2))}%`,
                 "--squid-glyph-width": "100%",
+              } : {}),
+              ...(ingredient.id === "porcini" ? {
+                width: `${PORCINI_GLYPH_DIAMETER_RATIO * 100}%`,
+                "--porcini-glyph-width": "100%",
+              } : {}),
+              ...(ingredient.id === "cucumber" ? {
+                width: `${Number((CUCUMBER_GLYPH_DIAMETER_RATIO * 100).toFixed(2))}%`,
+                "--cucumber-glyph-width": "100%",
+              } : {}),
+              ...(ingredient.id === "peking-duck" ? {
+                width: `${PEKING_DUCK_GLYPH_DIAMETER_RATIO * 100}%`,
+                "--peking-duck-glyph-width": "100%",
               } : {}),
               ...(ingredient.id === "parsley" ? {
                 width: `${PARSLEY_GLYPH_DIAMETER_RATIO * 100}%`,

@@ -2,7 +2,7 @@ import { test, expect, type Page } from "@playwright/test";
 
 /**
  * 常連 1.0 PR-4（docs/design/TETO_REGULARS-SYSTEM_1.0_DESIGN_2026-12-06.md §5.4・§9）: 常連帳。
- * `REGULARS_ENABLED` は OFF のまま、Preview／DEV 限定の `?regularsPreview=on`（＋検証用プリセット `&regularsPreset=`）で ON にして確かめる。
+ * `REGULARS_ENABLED` は本番 ON（Owner 決定 2026-12-13）。検証用の `?regularsPreview=on`（＋検証用プリセット `&regularsPreset=`）で ON にして確かめる。
  * 10 人がスクロールなしで 1 画面に収まること・未登場のシルエット・詳細シート（390×844 / 360×800 の両プロジェクトで実行）。
  */
 
@@ -52,9 +52,9 @@ async function openBook(page: Page, query: string, reputation: number) {
 const cell = (page: Page, key: string) => page.locator(`[data-testid="regulars-book-cell"][data-customer-key="${key}"]`);
 
 test.describe("常連 1.0 PR-4 常連帳", () => {
-  test("flag OFF (no query): no entrance to the book", async ({ page }) => {
+  test("production default (no query): the entrance to the book is shown (Owner 2026-12-13)", async ({ page }) => {
     await openBoard(page, "", 350);
-    await expect(page.getByTestId("order-board-open-book")).toHaveCount(0);
+    await expect(page.getByTestId("order-board-open-book")).toBeVisible();
   });
 
   test("flag ON: the entrance opens the book and 戻る returns to the board", async ({ page }) => {

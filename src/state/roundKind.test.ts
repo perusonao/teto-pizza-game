@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { INGREDIENTS } from "../data/ingredients";
 import { EMPTY_DEX, type DexEntry } from "./dex";
 import { createInitialGameState, gameReducer, type GameAction, type GameState } from "./gameReducer";
@@ -12,6 +12,11 @@ import {
   roundKindFor,
   type RoundKind,
 } from "./roundKind";
+
+
+// 2026-12-13: 常連／店の規模は本番 ON。このテストは旧（OFF）経路の回帰として、両フラグを OFF に固定する。
+vi.mock("./shopScaleFlag", () => import("../test/legacyShopScaleOff"));
+vi.mock("./regularsFlag", () => import("../test/legacyRegularsOff"));
 
 /** Dinner Mission DM-2 (Issue #239): the explicit round authority and its agreement with the
  *  flags Lunch Rush / Free Cooking already read. */

@@ -3,6 +3,11 @@ import { gameReducer } from "../../state/gameReducer";
 import { buildPendingRound } from "../../state/pendingRound";
 import { normalised, placeBeefAndBake, toStep } from "./prepFixtures";
 
+
+// 2026-12-13: 常連／店の規模は本番 ON。このテストは旧（OFF）経路の回帰として、両フラグを OFF に固定する。
+vi.mock("../../state/shopScaleFlag", () => import("../../test/legacyShopScaleOff"));
+vi.mock("../../state/regularsFlag", () => import("../../test/legacyRegularsOff"));
+
 /**
  * Cooking Prep Phase 1B (#696), Owner decision Q4: `preparedLook` is the transient, display-only record of how far into the pan time each prepped ingredient was
  * taken out. Conditions: no effect on saves, scoring, inventory or the Dex; the reducer change stays minimal (an optional `progress` on PREP_INGREDIENT).

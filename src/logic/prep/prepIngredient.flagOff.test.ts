@@ -1,8 +1,13 @@
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { PREP_EXPERIENCE_PRODUCTION, prepExperienceEnabled } from "../../data/prepExperienceGate";
 import { resetPrepPreviewForTest } from "../../preview/prepPreview";
 import { gameReducer } from "../../state/gameReducer";
 import { normalised, placeBeefAndBake, toStep } from "./prepFixtures";
+
+
+// 2026-12-13: 常連／店の規模は本番 ON。このテストは旧（OFF）経路の回帰として、両フラグを OFF に固定する。
+vi.mock("../../state/shopScaleFlag", () => import("../../test/legacyShopScaleOff"));
+vi.mock("../../state/regularsFlag", () => import("../../test/legacyRegularsOff"));
 
 /**
  * Cooking Prep Phase 1 PR-A: the production switch is OFF, and with it OFF the reducer refuses PREP_INGREDIENT (Owner decision, 2026-10-28), so

@@ -13,6 +13,11 @@ import { atBake, bakeValueFor, referencePizzaFor, UNMATCHED_FREE_PIZZAS } from "
 import { shopResearchState } from "./testSupport/shopResearch";
 import { ordinaryRecipes } from "../logic/catalog/testSupport/lateIds";
 
+
+// 2026-12-13: 常連／店の規模は本番 ON。このテストは旧（OFF）経路の回帰として、両フラグを OFF に固定する。
+vi.mock("./shopScaleFlag", () => import("../test/legacyShopScaleOff"));
+vi.mock("./regularsFlag", () => import("../test/legacyRegularsOff"));
+
 /**
  * FINISH FIN-E3a (Issue #604 / #294, Owner Decision UD-B): the Free Cooking FINISH step through the real reducer, behind the gate.
  *

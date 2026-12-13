@@ -19,6 +19,11 @@ import { walkPostBakeToResult } from "./testSupport/postBakeFlow";
 import { noSauceRecipeIds } from "../data/recipeSauceProfiles";
 import { ordinaryRecipes } from "../logic/catalog/testSupport/lateIds";
 
+
+// 2026-12-13: 常連／店の規模は本番 ON。このテストは旧（OFF）経路の回帰として、両フラグを OFF に固定する。
+vi.mock("./shopScaleFlag", () => import("../test/legacyShopScaleOff"));
+vi.mock("./regularsFlag", () => import("../test/legacyRegularsOff"));
+
 /**
  * Cooking Techniques 1.0 TQ-1C (Issue #287): the technique step at the REGISTER_TO_DEX integration
  * layer (tests T1-T10, T16 of docs/design/TETO_COOKING-TECHNIQUES_1.0_TQ-1C_PRE-IMPLEMENTATION-GATE.md

@@ -1,4 +1,5 @@
 import type { Recipe } from "../data/recipes";
+import { t } from "../i18n";
 
 /**
  * Cooking Time CT2: "手際" (efficiency) -- a secondary, additive evaluation layered on top of
@@ -42,9 +43,9 @@ export type EfficiencyTier = "GOOD" | "NORMAL" | "SLOW";
 /** Deliberately non-judgmental Japanese labels (no "遅い"/"下手") -- 手際 is a secondary,
  *  encouraging read on pacing, never a callout of the player. */
 export const EFFICIENCY_TIER_LABEL_JA: Record<EfficiencyTier, string> = {
-  GOOD: "スムーズ",
-  NORMAL: "ふつう",
-  SLOW: "ゆったり",
+  GOOD: t("logicLabels.efficiency.good"),
+  NORMAL: t("logicLabels.efficiency.normal"),
+  SLOW: t("logicLabels.efficiency.slow"),
 };
 
 export interface EfficiencyThresholds {

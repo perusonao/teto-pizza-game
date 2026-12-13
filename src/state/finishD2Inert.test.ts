@@ -1,6 +1,6 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { join, relative } from "node:path";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { RECIPES } from "../data/recipes";
 import { getCookingProfile, visibleCookingTabCount, MAX_VISIBLE_COOKING_TABS } from "../data/cookingProfiles";
 import { INGREDIENTS } from "../data/ingredients";
@@ -11,6 +11,11 @@ import { finishStepAvailable, renderedPostBakeStep, selectPostBakeStep } from ".
 import { atBake, ROUND_MODES } from "./testSupport/confirmBakeMatrix";
 import { ordinaryRecipes } from "../logic/catalog/testSupport/lateIds";
 import { FREE_COOK_FINISH_PRODUCTION } from "../data/freeCookFinishGate";
+
+
+// 2026-12-13: 常連／店の規模は本番 ON。このテストは旧（OFF）経路の回帰として、両フラグを OFF に固定する。
+vi.mock("./shopScaleFlag", () => import("../test/legacyShopScaleOff"));
+vi.mock("./regularsFlag", () => import("../test/legacyRegularsOff"));
 
 /**
  * FINISH D2-0 (Issue #294): the pure selection / render-class / hint helpers exist, but nothing in Production turns

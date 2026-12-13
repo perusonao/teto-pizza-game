@@ -9,7 +9,7 @@
  * - 時計は実時間ではなく `boardServed`（ボード注文の提供総数）（§4.2）。
  *
  * PR-1 時点ではゲーム（reducer・画面）からまだ呼ばれない。接続は PR-2（`REGISTER_TO_DEX`・`DECLINE_BOARD_ORDER`・補充時の抽選）で、
- * `REGULARS_ENABLED`（./regularsFlag.ts）が OFF の間は呼ばない。
+ * `REGULARS_ENABLED`（./regularsFlag.ts、本番 ON）を OFF に戻した間は呼ばない。
  */
 import { MENU_CATALOG } from "../data/menuCatalog";
 import { ORDER_CUSTOMERS, RECIPE_CUSTOMER, type OrderCustomerKey } from "../data/orderCustomers";

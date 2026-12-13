@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 // M2-3: under the shop model (where the reputation is earned). The flag is a per-page-load constant, so the module is replaced
 // before anything imports it (same as ./gameReducer.shopGrowth.test.ts).
@@ -8,6 +8,11 @@ import { EMPTY_SHOP_PROGRESS } from "../logic/progression/shopProgress";
 import type { DexEntry } from "./dex";
 import { createInitialGameState, gameReducer, type GameState } from "./gameReducer";
 import { DEFAULT_SHOP_GROWTH_SAVE, type ShopGrowthSaveState } from "./save/shopGrowthSave";
+
+
+// 2026-12-13: 常連／店の規模は本番 ON。このテストは旧（OFF）経路の回帰として、両フラグを OFF に固定する（ON 側の移行は flagsOnMigration.test.ts）。
+vi.mock("./shopScaleFlag", () => import("../test/legacyShopScaleOff"));
+vi.mock("./regularsFlag", () => import("../test/legacyRegularsOff"));
 
 /**
  * M2-3 (docs/design/TETO_SAVE-FORMAT_M2_DESIGN_2026-12-07.md §5.1-6 / M-12): EXPAND_SHOP pays the fee and promotes, idempotent on

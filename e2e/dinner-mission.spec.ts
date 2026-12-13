@@ -3,6 +3,12 @@ import { expectNoUndiscoveredIdentity } from "./support/antiSpoiler";
 import { getDinnerRewardTable, SHOP_DINNER_REWARD_TABLE_ID } from "../src/mission/dinner/dinnerReward";
 import { SHOP_DINNER_TIME_LIMIT_SECONDS } from "../src/mission/dinner/dinnerShopBalance";
 import { cookDinnerPizza, DM_A, dinnerSave, nextDinnerPizza, openDinnerDetail, openWithSave, readSave } from "./support/dinner";
+import { pinLegacyShop } from "./support/legacyShop";
+
+// 店の規模が本番 ON になった後も、旧ショップ画面・無限スターターを前提にしたこの spec は旧経路（?shopScale=off）で動かす。期待値は変えない。
+test.beforeEach(async ({ page }) => {
+  await pinLegacyShop(page);
+});
 
 /**
  * Dinner Mission DM-3 (Issue #242, ported from PR #243) / DM-3R-2 (Issue #250): the playable
@@ -69,6 +75,8 @@ test.describe("Dinner Mission DM-3R-2", () => {
   });
 
   test("R1/R27/R21/R22: START -> cooking with no declaration; a chip opens the reference only; no Shop / hint", async ({ page }) => {
+    // This also cooks a full pizza, like the other single-pizza cases below.
+    test.setTimeout(120_000);
     await start(page, dinnerSave([...DM_A]));
     const row = page.getByTestId("dinner-target-row");
     await expect(row).toContainText("0/4");
@@ -76,6 +84,8 @@ test.describe("Dinner Mission DM-3R-2", () => {
     await expect(page.getByRole("button", { name: "ヒント" })).toHaveCount(0);
     await expect(page.getByRole("button", { name: /お店/ })).toHaveCount(0);
     expect(await noPageScroll(page)).toEqual({ v: true, h: true });
+    await row.locator(".dinner-chip__name").filter({ hasText: "ビスマルク" }).click();
+    await expect(page.getByRole("dialog")).toHaveCount(0);
     await page.getByTestId("dinner-chip-bismarck").click();
     const popover = page.getByRole("dialog", { name: /ビスマルクの見本/ });
     await expect(popover).toBeVisible();

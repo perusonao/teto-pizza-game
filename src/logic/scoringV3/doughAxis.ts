@@ -20,8 +20,9 @@ import {
   DOUGH_SIZE_WEIGHT,
 } from "./constants";
 import type { AxisUnavailable, DoughAxisV3 } from "./types";
+import { t } from "../../i18n";
 
-const DOUGH_MALFORMED_REASON = "生地の形のデータが正しくないため、生地は採点しません。";
+const DOUGH_MALFORMED_REASON = t("logicLabels.scoringReason.doughV3");
 
 /** Credit for `size` (mean radius / DOUGH_RADIUS). */
 export function doughSizeCredit(size: number): number {

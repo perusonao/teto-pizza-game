@@ -2,6 +2,7 @@ import { mkdirSync } from "node:fs";
 import { test, expect, type Page } from "@playwright/test";
 import { bakeToTarget, completeDoughStep, completeEmptyFinishIfOffered, cutThreeLines, paintSauceRing, tapDoughPercent } from "./gestures";
 import { chipOnTrayOrPin } from "./support/handPick";
+import { withPlayedShop } from "./support/playedShop";
 
 /**
  * Issue #956 PR-2: NEW MENU (S1, development success) result screen hierarchy & 1-screen fit
@@ -54,7 +55,7 @@ async function openShopHome(page: Page, reputation: number) {
       localStorage.clear();
       localStorage.setItem(key, value);
     },
-    [SAVE_KEY, JSON.stringify(shopSave(reputation))] as const,
+    [SAVE_KEY, JSON.stringify(withPlayedShop(shopSave(reputation), { setup: false }))] as const,
   );
   await page.goto("/");
   await page.waitForSelector(".app-frame");
@@ -114,7 +115,9 @@ async function measureDiscoveryLayout(page: Page) {
     const actionsHeight = actions ? Math.round(actions.getBoundingClientRect().height) : 0;
     const gapToActions = actionsTop !== null ? actionsTop - lastContentBottom : null;
     const chipTops = chips.map((c) => Math.round(c.getBoundingClientRect().top));
-    const chipRowCount = chipTops.length === 0 ? 0 : new Set(chipTops.map((t) => Math.round(t / 6))).size;
+    // 行の数え方: 上端が 6px 以内のチップは同じ行（旧: `Math.round(top / 6)` のバケット。バケット境界をまたぐ 1px のずれで、1 行のチップが 2 行と数えられていた）。
+    const sortedTops = [...chipTops].sort((x, y) => x - y);
+    const chipRowCount = sortedTops.length === 0 ? 0 : sortedTops.filter((t, i) => i === 0 || t - sortedTops[i - 1] > 6).length;
 
     return {
       viewport: { width: window.innerWidth, height: window.innerHeight },

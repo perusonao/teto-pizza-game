@@ -119,7 +119,10 @@ import { GREEN_ONION_GLYPH_DIAMETER_RATIO, GREEN_ONION_ROTATION_RANGE_DEGREES } 
 import { PORK_GLYPH_DIAMETER_RATIO, PORK_ROTATION_RANGE_DEGREES } from "./placedVisuals/porkSlicesData";
 import { LEMON_GLYPH_DIAMETER_RATIO, LEMON_ROTATION_RANGE_DEGREES } from "./placedVisuals/lemonSlicesData";
 import { SQUID_GLYPH_DIAMETER_RATIO, SQUID_ROTATION_RANGE_DEGREES } from "./placedVisuals/squidRingsData";
+import { PORCINI_GLYPH_DIAMETER_RATIO, PORCINI_ROTATION_RANGE_DEGREES } from "./placedVisuals/PorciniSlices";
 import { PARSLEY_GLYPH_DIAMETER_RATIO, PARSLEY_ROTATION_RANGE_DEGREES } from "./placedVisuals/parsleyScatterData";
+import { CUCUMBER_GLYPH_DIAMETER_RATIO, CUCUMBER_ROTATION_RANGE_DEGREES } from "./placedVisuals/cucumberSlicesData";
+import { PEKING_DUCK_GLYPH_DIAMETER_RATIO, PEKING_DUCK_ROTATION_RANGE_DEGREES } from "./placedVisuals/pekingDuckSlicesData";
 import { pizzaIngredientListItems } from "./pizzaIngredientList";
 import { UiIcon } from "./UiIcon";
 
@@ -166,6 +169,9 @@ const DOUGH_SCALED_GLYPHS: ReadonlyMap<string, number> = new Map([
   ["pork", PORK_GLYPH_DIAMETER_RATIO], // Three roast pork slices, each about 4 x 2.7 cm on a 30 cm pizza.
   ["lemon", LEMON_GLYPH_DIAMETER_RATIO], // A whole lemon wheel (~4.8 cm) and a half wheel (~4.2 cm) on a 30 cm pizza.
   ["squid", SQUID_GLYPH_DIAMETER_RATIO], // Two overlapping plump squid rings (~4.2 cm and ~3.9 cm) on a 30 cm pizza.
+  ["porcini", PORCINI_GLYPH_DIAMETER_RATIO],
+  ["cucumber", CUCUMBER_GLYPH_DIAMETER_RATIO], // Two overlapping thin cucumber slices (~3.8-4.5 cm on a 30 cm pizza).
+  ["peking-duck", PEKING_DUCK_GLYPH_DIAMETER_RATIO], // Three carved Peking duck slices (~4.0-4.5 x 2.3-2.6 cm on a 30 cm pizza).
 ]);
 
 function doughScaledGlyph(ingredientId: string, resultCompact: boolean): number | undefined {
@@ -474,7 +480,7 @@ export function PizzaStage({
   // so that derived array is only ever rebuilt when a session mutation actually happened --
   // never on every unrelated re-render (e.g. a BAKE-overlay tick elsewhere on the page).
   const [pendingVersion, forceRender] = useReactReducer((c: number) => c + 1, 0);
-  const [showSauceSelectionHint, setShowSauceSelectionHint] = useState(false);
+  const [selectionHintStep, setSelectionHintStep] = useState<"SAUCE" | "TOPPING" | null>(null);
   const sessionTokenCounterRef = useRef(0);
   const activeSessionRef = useRef<DispenseSession | null>(null);
   const dispenseControllerRef = useRef<SauceDispenseController | null>(null);
@@ -492,9 +498,7 @@ export function PizzaStage({
   const activeIngredientIdRef = useRef<string | null>(activeIngredient?.id ?? null);
 
   useEffect(() => {
-    if (makingStep !== "SAUCE" || activeIngredient !== null) {
-      setShowSauceSelectionHint(false);
-    }
+    setSelectionHintStep(null);
   }, [activeIngredient, makingStep]);
   /** Timestamp-preservation follow-up: one instance per active dispense session, built at
    *  pointerdown from that event's own `timeStamp` + a single `performance.now()` sample
@@ -966,7 +970,7 @@ export function PizzaStage({
       if (Math.hypot(dx, dy) < DRAG_THRESHOLD_PX) return;
       g.dragging = true;
       if (makingStep === "SAUCE" && activeIngredient === null) {
-        setShowSauceSelectionHint(true);
+        setSelectionHintStep("SAUCE");
       }
       if (isPaintMode) appendTrailPoint(g.startDough.x, g.startDough.y);
     }
@@ -1059,6 +1063,11 @@ export function PizzaStage({
     if (isPaintMode) {
       gestureRef.current = createGestureState();
       return;
+    }
+
+    if (makingStep === "TOPPING" && activeIngredient === null) {
+      // Keep forwarding the gesture. The game ignores placement without a selection.
+      setSelectionHintStep("TOPPING");
     }
 
     // Issue #892: the drag already surfaced the selection hint; do not route its release into
@@ -1709,6 +1718,15 @@ export function PizzaStage({
               ...(ingredient.id === "squid" ? {
                 "--squid-rotation": `${stablePieceRotation(t.ingredientId, t.x, t.y, SQUID_ROTATION_RANGE_DEGREES)}deg`,
               } : {}),
+              ...(ingredient.id === "porcini" ? {
+                "--porcini-rotation": `${stablePieceRotation(t.ingredientId, t.x, t.y, PORCINI_ROTATION_RANGE_DEGREES)}deg`,
+              } : {}),
+              ...(ingredient.id === "cucumber" ? {
+                "--cucumber-rotation": `${stablePieceRotation(t.ingredientId, t.x, t.y, CUCUMBER_ROTATION_RANGE_DEGREES)}deg`,
+              } : {}),
+              ...(ingredient.id === "peking-duck" ? {
+                "--peking-duck-rotation": `${stablePieceRotation(t.ingredientId, t.x, t.y, PEKING_DUCK_ROTATION_RANGE_DEGREES)}deg`,
+              } : {}),
               "--piece-rank-scale": rankScale,
               ...(phaseScale === 1 ? {} : { "--piece-phase-scale": phaseScale }),
             } as CSSProperties}
@@ -1765,6 +1783,9 @@ export function PizzaStage({
                     ingredient.id === "pork" ||
                     ingredient.id === "lemon" ||
                     ingredient.id === "squid" ||
+                    ingredient.id === "porcini" ||
+                    ingredient.id === "cucumber" ||
+                    ingredient.id === "peking-duck" ||
                     ingredient.id === "oregano"
                       ? bakeHeat
                       : undefined
@@ -2107,9 +2128,9 @@ export function PizzaStage({
           />
         </div>
       )}
-      {showSauceSelectionHint && (
+      {selectionHintStep && selectionHintStep === makingStep && activeIngredient === null && (
         <p className="pizza-stage__interaction-hint" role="status">
-          まずソースを選んでね
+          {selectionHintStep === "SAUCE" ? "まずソースを選んでね" : "まず具材を選んでね"}
         </p>
       )}
       {overlay}

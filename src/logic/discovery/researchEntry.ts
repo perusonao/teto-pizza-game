@@ -1,6 +1,7 @@
 import { getIngredient } from "../../data/ingredients";
 import { RECIPES, type Recipe } from "../../data/recipes";
 import { isDiscovered, type DexState } from "../../state/dex";
+import { t } from "../../i18n";
 
 /**
  * Discovery 3.0 Research Recipe (Issue #346), S1: the pure domain foundation of the Research Entry.
@@ -243,6 +244,6 @@ export function deriveResearchEntries(
  */
 export function researchEntryLabel(entry: Pick<ResearchEntry, "unlockIngredientId" | "cohortLetter">): string {
   const unlockName = getIngredient(entry.unlockIngredientId)?.nameJa;
-  const head = entry.cohortLetter ? `？？？ピザ ${entry.cohortLetter}` : "？？？ピザ";
-  return unlockName ? `${head}（${unlockName}）` : head;
+  const head = entry.cohortLetter ? t("logicLabels.researchEntry.unknownPizzaLetter", { letter: entry.cohortLetter }) : t("logicLabels.researchEntry.unknownPizza");
+  return unlockName ? t("logicLabels.researchEntry.withUnlock", { head, name: unlockName }) : head;
 }

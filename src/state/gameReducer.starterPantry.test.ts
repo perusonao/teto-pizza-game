@@ -93,7 +93,7 @@ describe("P1-b reducer & startup: flag OFF keeps exact legacy behavior", () => {
     resetSaveDiagnosticsForTests();
     resetSaveSessionsForTests();
     const s = memoryStorage();
-    const boot = buildStartup(s);
+    const boot = buildStartup(s, { shopScaleEnabled: false, regularsEnabled: false });
     expect(boot.state.shopScaleEnabled).toBe(false);
     expect(boot.starterInitialGrantNotice).toBe(false);
     expect(boot.state.shopGrowth?.grants).toBeUndefined();

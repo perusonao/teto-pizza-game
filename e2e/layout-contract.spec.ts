@@ -65,6 +65,20 @@ const BISMARCK_BAKE = { start: 55, end: 75 };
 const AFTER_GUIDE_FADE_MS = 1_400; // #419: the target zone is gone from 1.2s (3s bake); the one-way needle is then at ~47
 
 /** Every material owned (99 each); `discovered` recipes in the Dex. */
+/**
+ * 店の規模・常連が本番 ON（Owner 決定 2026-12-13）になった後の「遊んでいる人」のセーブの形: スターターの初回配布は済み
+ * （お知らせは出ない）、仕入れ枠・メニュー枠は決め済み（選択画面は出ない）。ON 後の初回起動だけ出る「スターターを届けました」の
+ * 流れ内バナーや選択画面を、各フローの前提にしない（それらは e2e/shop-scale-p*.spec.ts が確かめる）。
+ */
+const slotNow = () => Math.floor((Date.now() + 9 * 3600e3) / (3 * 3600e3));
+const playedShopGrowth = (rank: number) => ({
+  v: 1,
+  rank,
+  starterLedger: { "tomato-sauce": { in: 10, out: 0 }, mozzarella: { in: 30, out: 0 }, basil: { in: 20, out: 0 } },
+  starterRefill: { lastSlot: slotNow() },
+  grants: ["starter-initial"],
+});
+
 function makeSave(discovered: readonly string[]) {
   return {
     schemaVersion: 2,
@@ -77,6 +91,12 @@ function makeSave(discovered: readonly string[]) {
     unlockedForShopIngredientIds: ALL_MATERIALS,
     // Shop model: every stage open, so the guided rounds below (Portuguesa and later) are on the menu.
     shopProgress: { reputation: 340, grantedMenuRecipeIds: [] },
+    shopGrowth: playedShopGrowth(6),
+    shopSetup: {
+      v: 1,
+      menu: { rev: 1, recipeIds: [...discovered] },
+      supply: { rev: 1, ingredientIds: [...ALL_MATERIALS] },
+    },
   };
 }
 
@@ -87,6 +107,7 @@ const DEX1_SAVE = {
   pitzBalance: 150,
   ownedIngredientIds: ["tomato-sauce", "mozzarella", "basil"],
   missionBest: {},
+  shopGrowth: playedShopGrowth(1),
 };
 
 /** A same-origin static file that runs no app code (an image document has no scripts). */

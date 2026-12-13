@@ -68,8 +68,17 @@ test("↩ takes back only the last piece of the current step and leaves やり�
   await expect(undo(page)).toBeDisabled();
   await expect(pieces(page)).toHaveCount(1);
 
+  const hint = page.getByText("まず具材を選んでね");
+  await tapDoughPercent(page, 50, 50);
+  await expect(hint).toBeVisible();
+  await expect(pieces(page)).toHaveCount(1);
+  await page.getByRole("button", { name: /バジル/ }).click();
+  await expect(hint).toBeHidden();
+  await tapDoughPercent(page, 50, 50);
+  await expect(pieces(page)).toHaveCount(2);
+
   // 「やり直す」 is still the whole-pizza discard and is a different button.
-  await page.getByRole("button", { name: "やり直す" }).click();
+  await page.getByRole("button", { name: "生地からやり直す" }).click();
   await expect(pieces(page)).toHaveCount(0);
 });
 
@@ -89,7 +98,7 @@ test("the bar keeps a constant, tappable, non-overlapping layout across steps", 
   const layoutAt = async (label: string) => {
     const b = await box(bar(page));
     const u = await box(undo(page));
-    const reset = await box(page.getByRole("button", { name: "やり直す" }));
+    const reset = await box(page.getByRole("button", { name: "生地からやり直す" }));
     const cta = await box(bar(page).locator(".cta-button"));
     const hint = await box(page.getByRole("button", { name: "ヒント" }));
     const controls = { reset, undo: u, cta, hint };

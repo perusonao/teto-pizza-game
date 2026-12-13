@@ -12,6 +12,8 @@
  * values (Owner: tune in the iPhone HV) and live only here; the display stages below are derived from them, so a tuned value carries over.
  * Nothing here is shown as a gauge, bar, ring, number or countdown (Q3): the player reads the beef, the sheen, the steam and the smoke.
  */
+import { t } from "../../i18n";
+
 
 /** The pan closes by itself here (counts as overdone). */
 export const PAN_TOTAL_MS = 6000;
@@ -116,7 +118,7 @@ export interface PanResultCopy {
 
 /** The result line. It names what to look at, never the recipe or a target (AC-12). */
 export function panResultCopy(grade: PanGrade, by: PanFinish): PanResultCopy {
-  if (grade === "best") return { label: "ちょうどいい！" };
-  if (grade === "early") return { label: "まだ赤みが残ってる" };
-  return { label: by === "timeout" ? "出し遅れた…" : "焦げちゃった…（煙が出る前に！）" };
+  if (grade === "best") return { label: t("logicLabels.panDoneness.best") };
+  if (grade === "early") return { label: t("logicLabels.panDoneness.early") };
+  return { label: by === "timeout" ? t("logicLabels.panDoneness.timeout") : t("logicLabels.panDoneness.burnt") };
 }

@@ -1,10 +1,15 @@
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import App from "./App";
 import { WeeklyRankingOverlay } from "./components/WeeklyRankingOverlay";
 import { SAVE_STORAGE_KEY } from "./state/persistence";
 import { STARTER_INGREDIENT_IDS } from "./data/ingredients";
+
+
+// 2026-12-13: 常連／店の規模は本番 ON。このテストは旧（OFF）経路の回帰として、両フラグを OFF に固定する。
+vi.mock("./state/shopScaleFlag", () => import("./test/legacyShopScaleOff"));
+vi.mock("./state/regularsFlag", () => import("./test/legacyRegularsOff"));
 
 /** Phase 4 UI P5 (Q5(a) 仕入れ＝ショップ＋材料): HOME has no 材料 card under the shop model; the owned-materials list opens from
  *  inside 仕入れ (the 2x2 action), and closing it returns to 仕入れ. */

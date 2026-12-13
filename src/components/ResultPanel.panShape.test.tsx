@@ -90,8 +90,8 @@ describe("Anti-Oracle: the sentence is defined in one source file", () => {
     import: "default",
     eager: true,
   });
-  it("only src/state/panShapeNotice.ts carries it", () => {
+  it("only the dictionary (src/i18n/ja/stateCopy.ts) carries it", () => {
     const holders = Object.entries(sources).filter(([, t]) => t.includes(PAN_SHAPE_NOTICE_JA)).map(([p]) => p);
-    expect(holders).toEqual(["/src/state/panShapeNotice.ts"]);
+    expect(holders).toEqual(["/src/i18n/ja/stateCopy.ts"]);
   });
 });

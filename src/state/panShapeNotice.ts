@@ -9,8 +9,9 @@
  * (INV-4). It names no recipe, ingredient, count, distance or technique, and a round pizza gets nothing (AC-5).
  */
 import type { PizzaState } from "./pizzaState";
+import { t } from "../i18n";
 
-export const PAN_SHAPE_NOTICE_JA = "材料だけでなく、生地の形や調理法も見直してみよう。";
+export const PAN_SHAPE_NOTICE_JA = t("stateCopy.advice.panShape");
 
 /** The line for this pizza, or `null` (round / no explicit pan). Only the explicit `PizzaState.pan` counts (F1). */
 export function panShapeNoticeJa(pizza: PizzaState | null | undefined): string | null {

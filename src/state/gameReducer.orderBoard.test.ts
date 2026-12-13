@@ -16,6 +16,11 @@ import { buildPendingRound } from "./pendingRound";
 import { settlePendingRound } from "./pendingRoundSettle";
 import { createEmptyPizza, type PizzaState } from "./pizzaState";
 
+
+// 2026-12-13: 常連／店の規模は本番 ON。このテストは旧（OFF）経路の回帰として、両フラグを OFF に固定する。
+vi.mock("./shopScaleFlag", () => import("../test/legacyShopScaleOff"));
+vi.mock("./regularsFlag", () => import("../test/legacyRegularsOff"));
+
 function score(stars: QualityStars, total = 80) {
   return { total, stars, matchScore: total, ingredientScore: total, placementScore: total, bakeScore: total };
 }

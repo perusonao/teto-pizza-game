@@ -92,7 +92,7 @@ const undoButton = () => screen.getByRole("button", { name: "1つ戻す" });
 describe("↩ 1つ戻す button", () => {
   it("is a separate control from やり直す and sits next to it", () => {
     renderAt(prepare("CHEESE", 1));
-    const reset = screen.getByRole("button", { name: "やり直す" });
+    const reset = screen.getByRole("button", { name: "生地からやり直す" });
     expect(undoButton()).not.toBe(reset);
     expect(reset.nextElementSibling).toBe(undoButton());
     expect(undoButton().className).toContain("prepare-undo-button");

@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { duplicateTrialNoticeJa } from "./originalResultCopy";
 
 /**
  * Original Pizza Recovery P3-3a: boundary gates over the real source tree for the Trial Notebook data wiring.
@@ -212,7 +213,8 @@ describe("what must stay out", () => {
   it("the notice copy comes from one pure function with no retry count and no hidden information", () => {
     const copy = sources["/src/state/originalResultCopy.ts"];
     const fn = copy.slice(copy.indexOf("export function duplicateTrialNoticeJa"), copy.indexOf("/** OD-P2-1 = A"));
-    expect(fn).toContain("前にも同じ材料の組み合わせで作ったよ（試作#${number}）");
+    expect(fn).toContain("stateCopy.originalResult.duplicateTrial");
+    expect(duplicateTrialNoticeJa(7)).toBe("\u{1F4D3} 前にも同じ材料の組み合わせで作ったよ（試作#7）");
     for (const forbidden of ["retry", "recipe", "distance", "candidate", "target", "同じ結果", "意味がない"]) expect(fn, forbidden).not.toContain(forbidden);
   });
 });

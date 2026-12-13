@@ -9,6 +9,11 @@ import { LUNCH_RUSH_MISSION_ID } from "./mission/lunchRush";
 import { MENU_CATALOG } from "./data/menuCatalog";
 import { startMenuDevelopment } from "./test/shopEntry";
 
+
+// 2026-12-13: 常連／店の規模は本番 ON。このテストは旧（OFF）経路の回帰として、両フラグを OFF に固定する。
+vi.mock("./state/shopScaleFlag", () => import("./test/legacyShopScaleOff"));
+vi.mock("./state/regularsFlag", () => import("./test/legacyRegularsOff"));
+
 /**
  * Full Game Reset / はじめから (Issue #89, Reset 1A) end-to-end coverage through the real `App`
  * (real reducer, real localStorage), following this codebase's established per-feature

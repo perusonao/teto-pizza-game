@@ -1,9 +1,14 @@
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { PREP_EXPERIENCE_PRODUCTION, prepExperienceEnabled } from "../../data/prepExperienceGate";
 import { SEAR_EXPERIENCE_PRODUCTION, searExperienceEnabled } from "../../data/searExperienceGate";
 import { resetSearPreviewForTest } from "../../preview/searPreview";
 import { gameReducer } from "../../state/gameReducer";
 import { normalised, placeSausageAndBake, toStep } from "./searFixtures";
+
+
+// 2026-12-13: 常連／店の規模は本番 ON。このテストは旧（OFF）経路の回帰として、両フラグを OFF に固定する。
+vi.mock("../../state/shopScaleFlag", () => import("../../test/legacyShopScaleOff"));
+vi.mock("../../state/regularsFlag", () => import("../../test/legacyRegularsOff"));
 
 /**
  * Cooking Sear Production ON (#727, after #724 Phase 1): the production switch is pinned ON, and with it ON the reducer accepts SEAR_INGREDIENT with NO query

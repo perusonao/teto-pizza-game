@@ -6,6 +6,7 @@ import { MATERIAL_PRICE_TIERS, materialLadderStep, priceTierForStep } from "../l
 import { activeProgressionModel } from "../logic/progression/progressionModel";
 import type { ShopProgressState } from "../logic/progression/shopProgress";
 import { isDiscovered, type DexState } from "./dex";
+import { t } from "../i18n";
 
 /**
  * Progression 2.0 W1 Discovery 2.0 (OD-DISC-9): the one canonical chapter partition. A recipe's
@@ -76,7 +77,7 @@ export function menuCountableDex(dex: DexState, shop?: ShopProgressState): DexSt
 /** The ladder-tier chapter's own label (kept data, Owner K5). Issue #1109 (K12): no screen shows it -- the Dex, RESULT and Pizza
  *  Select show the shop stage's heading (`stageMenuHeading`, ../logic/progression/shopStageView.ts) instead. */
 export function chapterTitleJa(chapter: number): string {
-  return `第${chapter}章`;
+  return t("stateCopy.recipeChapter.title", { chapter });
 }
 
 export interface RecipeChapter {

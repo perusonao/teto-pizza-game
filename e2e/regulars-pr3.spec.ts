@@ -2,7 +2,7 @@ import { test, expect, type Page } from "@playwright/test";
 
 /**
  * 常連 1.0 PR-3（docs/design/TETO_REGULARS-SYSTEM_1.0_DESIGN_2026-12-06.md §5・§9）: 注文ボードのハート・リクエストのカード・断る。
- * `REGULARS_ENABLED` は OFF のまま、Preview／DEV 限定の `?regularsPreview=on` で ON にして確かめる。
+ * `REGULARS_ENABLED` は本番 ON（Owner 決定 2026-12-13）。検証用の `?regularsPreview=on` で ON にして確かめる。
  * 3 枚のカードがスクロールなしで 1 画面に収まること（390×844 / 360×800 の両プロジェクトで実行）。
  */
 
@@ -59,13 +59,12 @@ async function open(page: Page, query: string, save: object) {
 const card = (page: Page, orderId: string) => page.locator(`[data-testid="order-card"][data-order-id="${orderId}"]`);
 
 test.describe("常連 1.0 PR-3 注文ボード", () => {
-  test("flag OFF (no query): no hearts, decline or request UI appears", async ({ page }) => {
+  test("production default (no query): the regulars are ON -- hearts, decline and the request ribbon appear (Owner 2026-12-13)", async ({ page }) => {
     await open(page, "", saveWith(REGULARS));
     await expect(page.getByTestId("order-card")).toHaveCount(3);
-    await expect(page.getByTestId("order-card-hearts")).toHaveCount(0);
-    await expect(page.getByTestId("order-card-decline")).toHaveCount(0);
-    await expect(page.getByTestId("order-board-decline-charges")).toHaveCount(0);
-    await expect(page.getByTestId("order-card-request-ribbon")).toHaveCount(0);
+    await expect(card(page, "board-1").getByTestId("order-card-hearts")).toHaveAttribute("data-hearts", "2");
+    await expect(card(page, "board-1").getByTestId("order-card-request-ribbon")).toBeVisible();
+    await expect(page.getByTestId("order-board-decline-charges")).toHaveText("断れる：1");
   });
 
   test("flag ON: hearts, the request card and the decline count; three cards fit one screen without scrolling", async ({ page }) => {

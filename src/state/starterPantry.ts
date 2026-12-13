@@ -11,7 +11,7 @@
  * - Q-16a〜Q-16d / §4.13: ツケを廃止し、日本時間の 3 時間区切り（0・3・6・9・12・15・18・21 時）で 3 種共通の自動補充。
  *   上限は各 1 パック（市場で買い足して上限を超えている分は減らさない）。
  *   時計を戻しても補充しない（保存は max）。保存値が今より 1 日（8 区切り）以上先なら無視して補充を許す（セッション内二重補充は `sessionLastRefillSlot` で防ぐ）。
- * - Q-10b: 単一フラグ `SHOP_SCALE_ENABLED`（既定 OFF）。OFF の間はすべて無効（現行どおりスターター無限）。
+ * - Q-10b: 単一フラグ `SHOP_SCALE_ENABLED`（本番 ON、2026-12-13）。OFF にするとすべて無効（従来どおりスターター無限）。
  */
 import { getIngredient, STARTER_INGREDIENT_IDS, type Ingredient } from "../data/ingredients";
 import { RECIPES } from "../data/recipes";
@@ -21,6 +21,7 @@ import { isPostBakePiece, type PizzaState } from "./pizzaState";
 import type { RoundKind } from "./roundKind";
 import type { ShopGrowthSaveState, StarterLedger, StarterLedgerEntry } from "./save/shopGrowthSave";
 import { isShopScaleEnabled } from "./shopScaleFlag";
+import { t } from "../i18n";
 
 /** Q-2b / Q-2c / §6.2: once-only grant key for initial starter packs. */
 export const STARTER_INITIAL_GRANT_ID = "starter-initial";
@@ -115,13 +116,13 @@ export function msUntilNextStarterRefill(nowMs: number): number | null {
 
 /** Japanese countdown label for UI ("あと2時間15分", "あと45分", "あと1分", "まもなく"). */
 export function formatStarterRefillCountdownJa(ms: number): string {
-  if (!Number.isFinite(ms) || ms <= 0) return "まもなく";
+  if (!Number.isFinite(ms) || ms <= 0) return t("stateCopy.starterRefill.soon");
   const totalMinutes = Math.max(1, Math.ceil(ms / 60_000));
   const hours = Math.floor(totalMinutes / 60);
   const minutes = totalMinutes % 60;
-  if (hours > 0 && minutes > 0) return `あと${hours}時間${minutes}分`;
-  if (hours > 0) return `あと${hours}時間`;
-  return `あと${minutes}分`;
+  if (hours > 0 && minutes > 0) return t("stateCopy.starterRefill.hoursMinutes", { hours, minutes });
+  if (hours > 0) return t("stateCopy.starterRefill.hours", { hours });
+  return t("stateCopy.starterRefill.minutes", { minutes });
 }
 
 export interface StarterInitialGrantResult {

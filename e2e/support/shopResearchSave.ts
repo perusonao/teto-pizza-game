@@ -1,5 +1,6 @@
 import type { Page } from "@playwright/test";
 import type { ShopResearchScene } from "../../src/logic/testSupport/shopResearchScene";
+import { withPlayedShop } from "./playedShop";
 
 export const SHOP_SAVE_KEY = "teto-pizza-save-v1";
 
@@ -22,7 +23,8 @@ export interface ShopSceneSaveExtras {
  * path validates it like any stored save. (The production writer cannot run under Playwright: it reads Vite's `import.meta.env`.)
  */
 export function shopSceneSave(scene: ShopResearchScene, extras: ShopSceneSaveExtras = {}): string {
-  return JSON.stringify({
+  // 常連・店の規模の本番 ON 後の既存プレイヤーの保存形（スターター配布済み。枠は自動）。
+  return JSON.stringify(withPlayedShop({
     schemaVersion: 2,
     dex: scene.discovered.map((recipeId) => ({ recipeId, discovered: true, bestScore: 70, bestStars: 3, timesMade: 1 })),
     pitzBalance: extras.pitzBalance ?? 1000,
@@ -33,7 +35,7 @@ export function shopSceneSave(scene: ShopResearchScene, extras: ShopSceneSaveExt
     unlockedForShopIngredientIds: scene.finite,
     shopProgress: { reputation: scene.reputation, grantedMenuRecipeIds: [], ...extras.shopProgress },
     ...extras.extra,
-  });
+  }, { setup: false }));
 }
 
 /** Opens the app (shop model, the default) on a scene's save. */

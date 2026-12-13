@@ -61,7 +61,7 @@ function TargetThumbnail({ recipeId }: { recipeId: string }) {
  * per mission target (thumbnail + name, ✓ when done). It takes the place of the order card, so the
  * pizza stage keeps the height it had there (the separate HUD row is folded in, too).
  *
- * A chip tap only opens that target's reference. It is NOT a selection: no action is dispatched,
+ * A thumbnail tap only opens that target's reference. It is NOT a selection: no action is dispatched,
  * nothing is stored, and the result detection never learns which chip was looked at (OD-R1 / R3).
  */
 export function DinnerTargetRow({
@@ -106,8 +106,8 @@ export function DinnerTargetRow({
                 <TargetThumbnail recipeId={item.recipeId} />
                 {item.completed && <span className="dinner-chip__check">{"✓"}</span>}
               </span>
-              <span className="dinner-chip__name">{item.nameJa}</span>
             </button>
+            <span className="dinner-chip__name">{item.nameJa}</span>
           </li>
         ))}
       </ul>

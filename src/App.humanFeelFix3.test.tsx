@@ -150,7 +150,7 @@ describe("Sauce evaluation panel: Sauce-category-only (Human Feel Fix 3 brief se
     await user.click(screen.getByRole("button", { name: /次へ/ })); // SAUCE -> CHEESE
     expect(document.querySelector(".sauce-metrics-panel")).not.toBeInTheDocument();
 
-    await user.click(screen.getByRole("button", { name: "やり直す" }));
+    await user.click(screen.getByRole("button", { name: "生地からやり直す" }));
     expect(document.querySelector(".sauce-metrics-panel")).not.toBeInTheDocument();
 
     completeDoughStep();

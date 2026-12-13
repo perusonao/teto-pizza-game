@@ -10,6 +10,7 @@ import {
   sizeWord,
   unitBarFill,
 } from "../../logic/dough2/dough2Readout";
+import { t } from "../../i18n";
 
 /**
  * Dough Shaping 2.0 (design §6.3, Q7): the DOUGH dock's live gauges -- two bars with a word each, never a number. Round: 大きさ (with
@@ -23,13 +24,13 @@ export function Dough2Gauge() {
     <div className="dough2-gauge" data-testid="dough2-gauge">
       {r.square ? (
         <>
-          <Bar label="四すみ" fill={unitBarFill(r.cornerReach)} word={cornersWord(r.cornersReached)} />
-          <Bar label="広がり" fill={unitBarFill(r.coverage)} word={coverageWord(r.coverage)} live={r.holding} />
+          <Bar label={t("referencePreview.gauge.corners")} fill={unitBarFill(r.cornerReach)} word={cornersWord(r.cornersReached)} />
+          <Bar label={t("referencePreview.gauge.coverage")} fill={unitBarFill(r.coverage)} word={coverageWord(r.coverage)} live={r.holding} />
         </>
       ) : (
         <>
-          <Bar label="大きさ" fill={sizeBarFill(r.size)} goal={SIZE_BAR_GOAL} word={sizeWord(r.size)} live={r.holding} />
-          <Bar label="丸さ" fill={unitBarFill(r.roundness)} word={roundnessWord(r.roundness)} live={r.gathering || r.roundnessUp} up={r.roundnessUp} />
+          <Bar label={t("referencePreview.gauge.size")} fill={sizeBarFill(r.size)} goal={SIZE_BAR_GOAL} word={sizeWord(r.size)} live={r.holding} />
+          <Bar label={t("referencePreview.gauge.roundness")} fill={unitBarFill(r.roundness)} word={roundnessWord(r.roundness)} live={r.gathering || r.roundnessUp} up={r.roundnessUp} />
         </>
       )}
     </div>
@@ -48,7 +49,7 @@ function Bar({ label, fill, goal, word, live = false, up = false }: { label: str
       <span className="dough2-gauge__word">
         {word}
         {up && (
-          <span className="dough2-gauge__up" aria-label="よくなった">
+          <span className="dough2-gauge__up" aria-label={t("referencePreview.gauge.improved")}>
             ↑
           </span>
         )}

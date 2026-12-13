@@ -63,8 +63,8 @@ const SAMPLE_SCORE = {
 const MARGHERITA_DEX = registerScoreToDex(EMPTY_DEX, "margherita", SAMPLE_SCORE).dex;
 
 describe("P1 feature flag & mode rules (Q-10b / F-7a / C-3)", () => {
-  it("keeps SHOP_SCALE_ENABLED OFF by default until P1-P4 are complete", () => {
-    expect(SHOP_SCALE_ENABLED).toBe(false);
+  it("has SHOP_SCALE_ENABLED ON in production (Owner decision 2026-12-13, after P1-P4)", () => {
+    expect(SHOP_SCALE_ENABLED).toBe(true);
   });
 
   it("consumes starters ONLY in GUIDED and DINNER when enabled; PRACTICE / FREE_COOK / LUNCH_RUSH stay unlimited", () => {

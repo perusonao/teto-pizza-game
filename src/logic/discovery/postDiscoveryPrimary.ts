@@ -11,6 +11,8 @@
  * research when exactly one is left); it has no count, no "remaining" wording and says nothing about
  * unregistered recipes. The labels are fixed strings.
  */
+import { t } from "../../i18n";
+
 
 export type PostDiscoveryPrimaryKind = "RESEARCH_NEXT" | "SHOP_NEW_MATERIAL" | "DEX";
 
@@ -30,11 +32,11 @@ export interface PostDiscoveryPrimary {
 }
 
 export const POST_DISCOVERY_LABEL_JA: Readonly<Record<PostDiscoveryPrimaryKind | "RESEARCH_NEXT_CHOOSE", string>> = {
-  RESEARCH_NEXT: "\u{1F50E} 次のピザを研究する",
+  RESEARCH_NEXT: t("logicLabels.postDiscovery.researchNext"),
   /** RESEARCH_NEXT with 2+ researchable entries: the player picks on the Dex's anonymous Research cards. */
-  RESEARCH_NEXT_CHOOSE: "\u{1F50E} 次のピザを選んで研究する",
-  SHOP_NEW_MATERIAL: "\u{1F6D2} 新しい食材を見る",
-  DEX: "\u{1F4D6} ピザ図鑑を見る",
+  RESEARCH_NEXT_CHOOSE: t("logicLabels.postDiscovery.researchNextChoose"),
+  SHOP_NEW_MATERIAL: t("logicLabels.postDiscovery.shopNewMaterial"),
+  DEX: t("logicLabels.postDiscovery.dex"),
 };
 
 export function postDiscoveryPrimary(input: PostDiscoveryPrimaryInput): PostDiscoveryPrimary {

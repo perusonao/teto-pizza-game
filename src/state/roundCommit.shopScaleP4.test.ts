@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { loadSave, SAVE_STORAGE_KEY, type StorageLike } from "./persistence";
 import { resetSaveDiagnosticsForTests } from "./saveDiagnostics";
 import { resetSaveSessionsForTests } from "./saveSession";
@@ -6,6 +6,11 @@ import { runShopExpansion, type ShopExpansionOptions } from "./shopExpansionComm
 import { rankGrantId } from "./shopScaleGrants";
 import { buildStartup } from "./startup";
 import { memoryStorage } from "./testSupport/memoryStorage";
+
+
+// 2026-12-13: 常連／店の規模は本番 ON。このテストは旧（OFF）経路の回帰として、両フラグを OFF に固定する。
+vi.mock("./shopScaleFlag", () => import("../test/legacyShopScaleOff"));
+vi.mock("./regularsFlag", () => import("../test/legacyRegularsOff"));
 
 /**
  * 店の規模 P4（設計書 §6.2 原子性）: 拡張費・昇格・開店祝い（`inventory`・`ownedIngredientIds`・台帳 `grants`）は 1 回の書き込み。

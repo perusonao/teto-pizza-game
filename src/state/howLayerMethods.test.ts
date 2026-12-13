@@ -17,6 +17,6 @@ describe("howLayerMethodsLineJa", () => {
   });
   it("reads no research target, recipe, matcher or hint (its only inputs are three player-state booleans)", () => {
     const src = readFileSync(join(__dirname, "howLayerMethods.ts"), "utf8");
-    expect(src).not.toMatch(/^import /m);
+    expect(src).not.toMatch(/^import (?!\{ t \} from "\.\.\/i18n";)/m); // only the dictionary lookup
   });
 });

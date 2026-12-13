@@ -16,6 +16,7 @@ import { ModalCloseButton } from "./ModalSheet";
 import { MemorizeNote, MemorizeStartButton, type MemorizeConfig } from "./MemorizePreviewParts";
 import "./square/squarePanStage.css";
 import { UiIcon } from "./UiIcon";
+import { t } from "../i18n";
 
 interface ReferencePreviewProps {
   reference: ReferencePizza;
@@ -80,7 +81,7 @@ export function ReferencePreview({
   // TQ-1D: a recipe made without a sauce (`reference.sauce === null`) shows no sauce caption, bars or heatmap.
   const referenceSauce = reference.sauce ? sauceTargetForPan(pan, reference.sauce) : null;
   const sauceIngredient = referenceSauce ? getIngredient(referenceSauce.ingredientId) : undefined;
-  const pieceCaption = buildPieceCountLabels(reference.pieceGroups).join("と");
+  const pieceCaption = buildPieceCountLabels(reference.pieceGroups).join(t("referencePreview.pieceJoin"));
   // Pinsa Romana (#577): the recipe's own dough outline (a square tray stays square).
   const oval = pan !== "square" && doughOutlineOf(null, getRecipe(reference.recipeId)) === "oval";
 
@@ -93,7 +94,7 @@ export function ReferencePreview({
           onClick={() => onOpenChange(true)}
           aria-haspopup="dialog"
         >
-          <UiIcon name="ruler" size="text" /> 見本
+          <UiIcon name="ruler" size="text" /> {t("referencePreview.button")}
         </button>
       )}
 
@@ -109,12 +110,12 @@ export function ReferencePreview({
             className="reference-preview__panel"
             role="dialog"
             aria-modal="true"
-            aria-label={`${recipeNameJa}の見本`}
+            aria-label={t("referencePreview.panelAria", { name: recipeNameJa })}
             onClick={(event) => event.stopPropagation()}
           >
             {memorize && <MemorizeNote config={memorize} />}
             <div className="reference-preview__header">
-              <h2>{recipeNameJa} 見本</h2>
+              <h2>{recipeNameJa} {t("referencePreview.heading")}</h2>
               {!memorize && <ModalCloseButton className="reference-preview__close" onClick={() => onOpenChange(false)} />}
             </div>
 
@@ -146,15 +147,15 @@ export function ReferencePreview({
             </div>
 
             <p className="reference-preview__caption">
-              {referenceSauce ? `${sauceIngredient?.nameJa ?? "ソース"}をまんべんなく塗って、` : ""}
+              {referenceSauce ? t("referencePreview.captionSauce", { sauce: sauceIngredient?.nameJa ?? t("referencePreview.sauceFallback") }) : ""}
               {pieceCaption}
-              を見本に近く置こう。
+              {t("referencePreview.captionTail")}
             </p>
 
             {referenceSauce && (
               <>
                 <div className="reference-preview__bar-row">
-                  <span className="reference-preview__bar-label">ソース量の目安</span>
+                  <span className="reference-preview__bar-label">{t("referencePreview.sauceAmount")}</span>
                   <div className="reference-preview__bar">
                     <div
                       className="reference-preview__bar-fill"
@@ -163,7 +164,7 @@ export function ReferencePreview({
                   </div>
                 </div>
                 <div className="reference-preview__bar-row">
-                  <span className="reference-preview__bar-label">塗り広げの目安</span>
+                  <span className="reference-preview__bar-label">{t("referencePreview.sauceSpread")}</span>
                   <div className="reference-preview__bar">
                     <div
                       className="reference-preview__bar-fill"

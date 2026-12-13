@@ -8,8 +8,10 @@
  * axis. Same k >= 2 idea as Discovery Hint 4.0's privacy guard, on the player's *owned* universe:
  * ownership only grows, so a line allowed once stays allowed.
  */
+import { t } from "../../i18n";
 
-export const NEAR_MISS_PRIVACY_FALLBACK_JA = "おしい！あと少し、なにかが違うみたい…？";
+
+export const NEAR_MISS_PRIVACY_FALLBACK_JA = t("logicLabels.nearMiss.privacyFallback");
 
 /**
  * The number of concrete base choices consistent with "change the sauce": every owned sauce the

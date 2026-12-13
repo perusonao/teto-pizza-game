@@ -1,5 +1,5 @@
 import { FREE_COOK_BAKE_TARGET } from "../data/freeCook";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { createInitialGameState, gameReducer, type GameState } from "./gameReducer";
 import { EMPTY_DEX, getDexEntry, registerScoreToDex, registerUnratedToDex, type DexState } from "./dex";
 import { getRecipe, RECIPES, type RecipeId } from "../data/recipes";
@@ -23,6 +23,11 @@ import { RECIPE_DISCOVERY_CATALOG } from "../data/discoveryCatalog";
 import { ordinaryRecipes } from "../logic/catalog/testSupport/lateIds";
 import { defaultSearLookForRecipe } from "../logic/sear/searWindow";
 
+
+
+// 2026-12-13: 常連／店の規模は本番 ON。このテストは旧（OFF）経路の回帰として、両フラグを OFF に固定する。
+vi.mock("./shopScaleFlag", () => import("../test/legacyShopScaleOff"));
+vi.mock("./regularsFlag", () => import("../test/legacyRegularsOff"));
 
 /**
  * Progression 2.0 Phase 3-1 (Issue #192): discovery at the REGISTER_TO_DEX integration layer --

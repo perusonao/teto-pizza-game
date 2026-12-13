@@ -35,6 +35,7 @@ import {
 } from "./deductionHint";
 import { guardedReserveAttributeAnswer, structureAnswer, targetReserveParts, TOPPING_TOTAL_FACT_ID } from "./deductionGuard";
 import type { DiscoveryHintPurchases } from "./hintPurchase";
+import { t } from "../../i18n";
 
 export type DeductionFamily = "structure" | "attribute";
 
@@ -152,7 +153,7 @@ export function requestDeductionHint(input: DeductionRequestInput, recipes: read
 
 /** 「トッピングは○種類使うよ」 (OD-DH4-2-1). Never called with 0. */
 export function toppingClauseTextJa(toppingTotal: number): string {
-  return `トッピングは${toppingTotal}種類使うよ`;
+  return t("logicLabels.deduction.toppingClause", { n: toppingTotal });
 }
 
 export interface DeductionKnownLines {

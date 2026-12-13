@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { toScoreBreakdownV3, withCutDeductionV3 } from "../logic/scoringV3";
 import { RECIPES } from "../data/recipes";
 import type { CookingProfile } from "../data/cookingProfiles";
@@ -12,6 +12,11 @@ import { walkPostBakeToResult } from "./testSupport/postBakeFlow";
 import { resolveRequestedSliceCount } from "../logic/cut/types";
 import { DOUGH_CENTER } from "../logic/pizzaCoordinates";
 import { ordinaryRecipes } from "../logic/catalog/testSupport/lateIds";
+
+
+// 2026-12-13: 常連／店の規模は本番 ON。このテストは旧（OFF）経路の回帰として、両フラグを OFF に固定する。
+vi.mock("./shopScaleFlag", () => import("../test/legacyShopScaleOff"));
+vi.mock("./regularsFlag", () => import("../test/legacyRegularsOff"));
 
 /**
  * Cooking Steps 2.0 FINISH engine, slice D1b (Issue #294): the reducer wiring, driven by the test-only BBQ-shaped
