@@ -1,3 +1,4 @@
+import { textureYuzuKosho } from "./yuzuKoshoTexture";
 import { useEffect, useMemo, useRef } from "react";
 import type { SauceDepositLike } from "../logic/sauceField";
 import { alphaPlaneOf, dimWhereOverlapping, overlapAlphaFactorFor, SAUCE_DISPLAY_GRID } from "../logic/sauceDisplay";
@@ -101,6 +102,7 @@ export function SauceHeatmapCanvas({ deposits, doughShape, color, className, und
       // splats on a 64x64 grid, ../logic/sauceDisplay.ts) instead of from the 16x16 metrics field, whose
       // square support showed as a staircase edge. Scoring still reads the 16x16 field, untouched.
       const pixels = buildPanSauceDisplayPixels(pan, deposits, doughShape, color);
+      if (ingredientId === "yuzu-kosho") textureYuzuKosho(pixels);
       if (!pixels.some((value, index) => index % 4 === 3 && value > 0)) return afterDraw(false);
       if (underAlpha) dimWhereOverlapping(pixels, underAlpha, overlapAlphaFactorFor(ingredientId));
 
@@ -139,6 +141,7 @@ export function SauceHeatmapCanvas({ deposits, doughShape, color, className, und
             snapshotLayer(HEATMAP_CANVAS_PX, HEATMAP_CANVAS_PX, (ctx, canvas) => {
               if (deposits.length === 0) return false;
               const pixels = buildPanSauceDisplayPixels(pan, deposits, doughShape, color);
+              if (ingredientId === "yuzu-kosho") textureYuzuKosho(pixels);
               if (!pixels.some((value, index) => index % 4 === 3 && value > 0)) return false;
               if (underAlpha) dimWhereOverlapping(pixels, underAlpha, overlapAlphaFactorFor(ingredientId));
               blitRaster(ctx, canvas, pixels, SAUCE_DISPLAY_GRID);

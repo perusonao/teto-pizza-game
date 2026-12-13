@@ -11,6 +11,7 @@ import {
   type ShelfSelection,
 } from "../data/ingredientShelf";
 import { ShelfChipRow } from "./ShelfChipRow";
+import { t } from "../i18n";
 
 /**
  * Ingredient Pantry / Category Tabs: the two-tier shelf tabs shared by the Inventory and the Shop (OD-1 / OD-8).
@@ -52,7 +53,7 @@ export function ShelfTabs({ majors, families, selection, onChange }: ShelfTabsPr
           const next = selectMajor(selection, id as MajorFilter);
           if (next !== selection) onChange(next);
         }}
-        ariaLabel="材料の大分類"
+        ariaLabel={t("commonUi.shelfTabs.majorAria")}
         dataAttr="data-major"
       />
       {selection.major === "topping" && (
@@ -60,7 +61,7 @@ export function ShelfTabs({ majors, families, selection, onChange }: ShelfTabsPr
           options={familyOptions}
           active={selection.family}
           onChange={(id) => onChange(selectFamily(selection, id as FamilyFilter))}
-          ariaLabel="具材の分類"
+          ariaLabel={t("commonUi.shelfTabs.familyAria")}
           dataAttr="data-shelf"
         />
       )}

@@ -147,10 +147,11 @@ describe("RESULT topping scale: the Preview switch", () => {
   });
 });
 
-/** the footprint the stage must use for an arugula on the RESULT at scale `s`, and the pieces (other than its own) that touch it, computed from the exact piece outlines */
+// Keep an XL fixed-pixel fixture here. Arugula now scales with the dough (Cycle 41).
+/** the footprint the stage must use for a friarielli on the RESULT at scale `s`, and the pieces (other than its own) that touch it, computed from the exact piece outlines */
 function expectedCopies(lines: CutLine[], x: number, y: number, s: number): number {
   const layout = computePieceLayout(lines, createIdealDoughShape())!;
-  const r = toppingFootprintRadiusPercent(toppingRankScale("arugula") * s, DOUGH_PX);
+  const r = toppingFootprintRadiusPercent(toppingRankScale("friarielli") * s, DOUGH_PX);
   const touched = layout.pieces.filter((p) => distanceToConvexPolygon(x, y, p.polygon!) <= r).length;
   return Math.max(0, touched - 1);
 }
@@ -174,8 +175,8 @@ describe("RESULT topping scale: the S3 footprint follows the same multiplier", (
         const p = c.at(t);
         const counts = [1, 0.85, 0.75, 0.65].map((s) => {
           setQuery(`?resultScale=${s}`);
-          const { container } = render(stage(withTopping(baked(), [{ id: "arugula-1", ingredientId: "arugula", x: p.x, y: p.y }]), c.lines, true));
-          const n = copiesOf(container, "arugula-1");
+          const { container } = render(stage(withTopping(baked(), [{ id: "friarielli-1", ingredientId: "friarielli", x: p.x, y: p.y }]), c.lines, true));
+          const n = copiesOf(container, "friarielli-1");
           cleanup();
           expect(n, `${c.name} t=${t} scale=${s}`).toBe(expectedCopies(c.lines, p.x, p.y, s));
           return n;
@@ -185,33 +186,33 @@ describe("RESULT topping scale: the S3 footprint follows the same multiplier", (
     });
   }
 
-  it("the scale really changes the outcome somewhere (an arugula sliced at 1.0 that 0.65 leaves whole), so the test above is not vacuous", () => {
+  it("the scale really changes the outcome somewhere (a friarielli sliced at 1.0 that 0.65 leaves whole), so the test above is not vacuous", () => {
     const lines = [through(0)];
     const hits = [10, 12, 14, 16, 18, 20].filter((t) => expectedCopies(lines, DOUGH_CENTER, DOUGH_CENTER + t, 1) > expectedCopies(lines, DOUGH_CENTER, DOUGH_CENTER + t, 0.65));
     expect(hits.length).toBeGreaterThan(0);
   });
 
-  it("an unnecessary copy is never made: an arugula beyond its scaled footprint stays whole", () => {
+  it("an unnecessary copy is never made: a friarielli beyond its scaled footprint stays whole", () => {
     setQuery("?resultScale=0.65");
-    const { container } = render(stage(withTopping(baked(), [{ id: "arugula-1", ingredientId: "arugula", x: DOUGH_CENTER, y: DOUGH_CENTER + 24 }]), [through(0)], true));
-    expect(copiesOf(container, "arugula-1")).toBe(0);
-    expect(container.querySelectorAll('.pizza-topping[data-topping-id="arugula-1"]')).toHaveLength(1);
+    const { container } = render(stage(withTopping(baked(), [{ id: "friarielli-1", ingredientId: "friarielli", x: DOUGH_CENTER, y: DOUGH_CENTER + 24 }]), [through(0)], true));
+    expect(copiesOf(container, "friarielli-1")).toBe(0);
+    expect(container.querySelectorAll('.pizza-topping[data-topping-id="friarielli-1"]')).toHaveLength(1);
   });
 });
 
 describe("the dough is measured again when the stage becomes the RESULT's (#514)", () => {
-  it("an arugula 14% from a cut is sliced once the stage is resultCompact at 196px, though it was measured at the CUT width first", () => {
-    const state = withTopping(baked(), [{ id: "arugula-1", ingredientId: "arugula", x: DOUGH_CENTER, y: DOUGH_CENTER + 14 }]);
+  it("a friarielli 14% from a cut is sliced once the stage is resultCompact at 196px, though it was measured at the CUT width first", () => {
+    const state = withTopping(baked(), [{ id: "friarielli-1", ingredientId: "friarielli", x: DOUGH_CENTER, y: DOUGH_CENTER + 14 }]);
     let width = 328;
     vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(
       () => ({ width, height: width, top: 0, left: 0, right: width, bottom: width, x: 0, y: 0, toJSON: () => ({}) }) as DOMRect,
     );
     setQuery("?resultScale=1.0");
     const { container, rerender } = render(stage(state, [through(0)], false));
-    expect(copiesOf(container, "arugula-1")).toBe(0); // 14% is past the CUT screen's footprint (~12% of the 308px inside a 328px dough)
+    expect(copiesOf(container, "friarielli-1")).toBe(0); // 14% is past the CUT screen's footprint (~12% of the 308px inside a 328px dough)
     width = 196; // the layout changes with the class; no ResizeObserver event in jsdom
     rerender(stage(state, [through(0)], true));
-    expect(copiesOf(container, "arugula-1")).toBe(1);
+    expect(copiesOf(container, "friarielli-1")).toBe(1);
   });
 });
 

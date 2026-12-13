@@ -109,6 +109,7 @@ import { CLAM_GLYPH_DIAMETER_RATIO, CLAM_ROTATION_RANGE_DEGREES } from "./placed
 import { ZUCCHINI_GLYPH_DIAMETER_RATIO, ZUCCHINI_ROTATION_RANGE_DEGREES } from "./placedVisuals/zucchiniCoinsData";
 import { BELL_PEPPER_GLYPH_DIAMETER_RATIO, BELL_PEPPER_ROTATION_RANGE_DEGREES } from "./placedVisuals/bellPepperStripsData";
 import { EGGPLANT_GLYPH_DIAMETER_RATIO, EGGPLANT_ROTATION_RANGE_DEGREES } from "./placedVisuals/eggplantRoundsData";
+import { GREENS_DIAMETER_RATIO, GREENS_ROTATION_RANGE } from "./placedVisuals/californiaGreens";
 import { PROSCIUTTO_GLYPH_DIAMETER_RATIO, PROSCIUTTO_ROTATION_RANGE_DEGREES } from "./placedVisuals/prosciuttoFoldsData";
 import { GREEN_PEPPER_GLYPH_DIAMETER_RATIO, GREEN_PEPPER_ROTATION_RANGE_DEGREES } from "./placedVisuals/greenPepperRingsData";
 import { CAPERS_GLYPH_DIAMETER_RATIO, capersPlacementRotation } from "./placedVisuals/caperBudsData";
@@ -151,6 +152,8 @@ const DOUGH_SCALED_GLYPHS: ReadonlyMap<string, number> = new Map([
   ["zucchini", ZUCCHINI_GLYPH_DIAMETER_RATIO],
   ["bell-pepper", BELL_PEPPER_GLYPH_DIAMETER_RATIO],
   ["eggplant", EGGPLANT_GLYPH_DIAMETER_RATIO], // The front slice (with its edge) spans about 42.5 viewBox units, so it stays about 20% of the pizza.
+  ["avocado", GREENS_DIAMETER_RATIO],
+  ["arugula", GREENS_DIAMETER_RATIO],
   ["prosciutto-crudo", PROSCIUTTO_GLYPH_DIAMETER_RATIO], // One folded slice, about 8.5 x 5 cm on a 30 cm pizza.
   ["green-pepper", GREEN_PEPPER_GLYPH_DIAMETER_RATIO], // Three thin rings, each about 4.2-4.6 cm across on a 30 cm pizza.
   ["capers", CAPERS_GLYPH_DIAMETER_RATIO], // Seven scattered pickled caper buds, each ~10.5-12.5 mm on a 30 cm pizza.
@@ -1540,6 +1543,7 @@ export function PizzaStage({
       })()}
       {showSauceHeatmap && !sauceLayers && (
         <SauceHeatmapCanvas
+          {...((sauceIngredient ?? activeIngredient)?.id === "yuzu-kosho" ? { ingredientId: "yuzu-kosho" } : {})}
           deposits={effectiveDeposits}
           doughShape={pizza.doughShape}
           {...panProp}
@@ -1654,6 +1658,9 @@ export function PizzaStage({
               ...(ingredient.id === "eggplant" ? {
                 "--eggplant-rotation": `${stablePieceRotation(t.ingredientId, t.x, t.y, EGGPLANT_ROTATION_RANGE_DEGREES)}deg`,
               } : {}),
+              ...(ingredient.id === "avocado" || ingredient.id === "arugula" ? {
+                "--greens-rotation": `${stablePieceRotation(t.ingredientId, t.x, t.y, GREENS_ROTATION_RANGE)}deg`,
+              } : {}),
               ...(ingredient.id === "prosciutto-crudo" ? {
                 "--prosciutto-rotation": `${stablePieceRotation(t.ingredientId, t.x, t.y, PROSCIUTTO_ROTATION_RANGE_DEGREES)}deg`,
               } : {}),
@@ -1732,6 +1739,8 @@ export function PizzaStage({
                     ingredient.id === "zucchini" ||
                     ingredient.id === "bell-pepper" ||
                     ingredient.id === "eggplant" ||
+                    ingredient.id === "avocado" ||
+                    ingredient.id === "arugula" ||
                     ingredient.id === "prosciutto-crudo" ||
                     ingredient.id === "green-pepper" ||
                     ingredient.id === "capers" ||
