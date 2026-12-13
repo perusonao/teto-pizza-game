@@ -7,6 +7,7 @@ import { BoiledEggSlices } from "./BoiledEggSlices";
 import { usesBoiledEggSlices } from "./eggPlacedData";
 import { BaconStrips } from "./BaconStrips";
 import { BasilLeafPair } from "./BasilLeafPair";
+import { CaperBuds } from "./CaperBuds";
 import { CherryTomatoHalves } from "./CherryTomatoHalves";
 import { ClamPlaced } from "./ClamPlaced";
 import { ArtichokeQuarters } from "./ArtichokeQuarters";
@@ -70,6 +71,7 @@ import { SPRINKLE_BOX_PX } from "./sprinkleLayout";
  * Ratatouille (Cycle 34) refreshes eggplant: two overlapping round slices of a globe eggplant at real proportions (`EggplantRounds`: a thin glossy deep-purple skin of about 1-2 mm with a faint green-white layer under it, pale cream spongy flesh with faint lines and a loose zone of small tan seeds; the front slice about 6 cm, 20% of the dough as before, the back one about 5.4 cm; the pair 30%), with 180° rotation dispersion (`--eggplant-rotation`), the reference views sized like the pizza (30%, they had drawn it at the default glyph size), and 4-stage bakeHeat (raw matte -> glossy golden flesh -> browned rim and caramel spots with a dulled, wrinkled skin -> charred edges; the slices shrink a little), replacing the PR-P0 icon drawing (`EggplantGlyph`: a skin ring a fifth of the radius with a heavy outline, the same stamp everywhere, only the generic roast filter in the oven). Keeps `data-ingredient-visual="eggplant-slices"`; `EggplantGlyph` and its palette are left as they were, and eggplant still has no `pieceVisual`.
  * Prosciutto Funghi (Cycle 35) adds prosciutto-crudo: one paper-thin slice of dry-cured ham draped in three soft folds along an S-shaped spine (`ProsciuttoFolds`: a deep rose lean, lighter and translucent at the thin edges, a creamy fat ribbon along the outside of each fold, faint marbling, muscle seams, soft pleats and shadowed creases; about 8.5 x 5 cm on a 30 cm pizza, 32% dough ratio), with 180° rotation dispersion (`--prosciutto-rotation`), the reference views sized like the pizza, and 4-stage bakeHeat (raw -> glossy translucent fat -> brick-red lean with crisped, browned, curled edges and golden fat -> charred tips; the slice shrinks a little), instead of the pink-swirl fish-cake emoji (🍥) it showed on the pizza. `ingredients.ts` is untouched (no `pieceVisual`), so the tray chip, Shop and Dex keep the emoji. Mushroom (PR #1000) and mozzarella are verified, not changed.
  * Veggie Supreme (Cycle 36) adds green-pepper: three thin crosswise ring slices of a Japanese green pepper lying loosely over each other (`GreenPepperRings`: a lobed outline with three or four soft bulges, a wall about 3.5 mm thick with a thin glossy dark-green skin outside and a paler green cut face, a hollow middle where the sauce and cheese show through, small whitish pith ridges where the lobes meet; each ring about 4.2-4.6 cm across on a 30 cm pizza, 30% dough ratio), with 180° rotation dispersion (`--green-pepper-rotation`), the reference views sized like the pizza, and 4-stage bakeHeat (raw -> glossy -> duller olive green with browned blister spots -> dark scorch marks; the rings shrink a little), instead of the thick-walled selection rings (`GreenPepperStrips`) at the default glyph size. Keeps `data-ingredient-visual="green-pepper-strips"`; `ingredients.ts` and the selection icon are untouched. Black olive (Cycle 16), fresh tomato (Cycle 24), mushroom (PR #1000), onion (Cycle 9) and mozzarella are verified, not changed.
+ * Puttanesca (Cycle 29) adds capers: a natural hand-scattered pinch of seven pickled caper buds (`CaperBuds`: three organic silhouettes `teardrop` / `plump` / `splitTip` in muted olive-khaki green with overlapping folded sepal creases, pale cream rutin/brine speckles, soft dome highlights and close contact shadows; 24% dough ratio, individual buds ~10.5-12.5 mm on a 30 cm pizza), with 180° deterministic rotation dispersion (`--capers-rotation` / `capersPlacementRotation`), the reference views sized like the pizza, and 4-stage bakeHeat (`raw` -> `warming` -> `roasted` -> `charred`: oil sheen, deeper brownish-olive roast, crisped tip accents, slight heat shrinkage), instead of the small fixed-pixel selection icon (`CaperCluster`) scaled down by `sizeClass: xs`. Keeps `data-ingredient-visual="caper-cluster"`; `ingredients.ts` and the selection icon are untouched. Anchovy (Cycle 13), black olive (Cycle 16) and garlic (Cycle 8 / 21) are verified, not changed.
  */
 const PLACED_VISUALS: ReadonlyMap<string, ComponentType> = new Map<string, ComponentType>([
   ["parmigiano", ParmigianoSprinkle],
@@ -104,6 +106,7 @@ const PLACED_VISUALS: ReadonlyMap<string, ComponentType> = new Map<string, Compo
   ["bell-pepper", BellPepperStrips],
   ["prosciutto-crudo", ProsciuttoFolds],
   ["green-pepper", GreenPepperRings],
+  ["capers", CaperBuds],
 ]);
 
 /** The placed drawing for an ingredient id as an element, or `null` when none is registered (the caller then draws its usual representation). */
@@ -139,6 +142,7 @@ export function renderPlacedVisual(ingredientId: string, bakeHeat?: number, reci
   if (ingredientId === "eggplant") return createElement<{ bakeHeat?: number }>(EggplantRounds, { bakeHeat });
   if (ingredientId === "prosciutto-crudo") return createElement<{ bakeHeat?: number }>(ProsciuttoFolds, { bakeHeat });
   if (ingredientId === "green-pepper") return createElement<{ bakeHeat?: number }>(GreenPepperRings, { bakeHeat });
+  if (ingredientId === "capers") return createElement<{ bakeHeat?: number }>(CaperBuds, { bakeHeat });
   const Visual = PLACED_VISUALS.get(ingredientId);
   return Visual ? createElement(Visual) : null;
 }
