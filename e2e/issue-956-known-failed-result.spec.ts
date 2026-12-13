@@ -200,7 +200,9 @@ async function measureResultLayout(page: Page) {
     const actionsHeight = actions ? Math.round(actions.getBoundingClientRect().height) : 0;
     const gapToActions = actionsTop !== null ? actionsTop - lastContentBottom : null;
     const chipTops = chips.map((c) => Math.round(c.getBoundingClientRect().top));
-    const chipRowCount = chipTops.length === 0 ? 0 : new Set(chipTops.map((t) => Math.round(t / 6))).size;
+    // 行の数え方: 上端が 6px 以内のチップは同じ行（旧: `Math.round(top / 6)` のバケット。バケット境界をまたぐ 1px のずれで、1 行のチップが 2 行と数えられていた）。
+    const sortedTops = [...chipTops].sort((x, y) => x - y);
+    const chipRowCount = sortedTops.length === 0 ? 0 : sortedTops.filter((t, i) => i === 0 || t - sortedTops[i - 1] > 6).length;
 
     return {
       viewport: { width: window.innerWidth, height: window.innerHeight },
