@@ -1,0 +1,23 @@
+/** Sauce metrics panel (#1176 stage 5). Text moved verbatim from `SauceMetricsPanel.tsx`. */
+export const sauceMetrics = {
+  title: "ソースのでき",
+  area: "広さ",
+  evenness: "均一さ",
+  edge: "ふち",
+  protoAria: "Prototype Metrics（開発用）",
+  dev: "開発用",
+  devNote: "以下は内部の生の数値と、見本との近さを試験的に見るだけの参考値です。★やスコアには反映されません。",
+  amount: "量",
+  coverage: "被覆",
+  uniformity: "均一性",
+  overflow: "はみ出し",
+  edgeAmount: "ふち量",
+  amountSim: "量の近さ",
+  areaSim: "広さの近さ",
+  total: "総合",
+  mozzarella: "モッツァレラ",
+  basil: "バジル",
+  count: "個数",
+  placementSim: "配置の近さ",
+  unrated: "未評価",
+} as const;

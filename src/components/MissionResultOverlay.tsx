@@ -1,6 +1,7 @@
 import { MATERIAL_UNLOCK_NOTICE_LEAD_JA, type MaterialUnlockNotice } from "../state/materialEntitlement";
 import type { MissionResultStats } from "../logic/missionResultStats";
 import { UiIcon } from "./UiIcon";
+import { t } from "../i18n";
 
 interface MissionResultOverlayProps {
   /** Batch 6 PR-3 (OD-B6-PR3-1): the materials this run's serves newly unlocked (a star gate crossed), or
@@ -65,10 +66,10 @@ export function MissionResultOverlay({
   return (
     <div className="mission-overlay mission-overlay--lunch">
       <div className="mission-overlay__panel">
-        <h2 className="mission-overlay__title">ランチラッシュ結果</h2>
+        <h2 className="mission-overlay__title">{t("missionResult.title")}</h2>
         {endedEarly && (
           <p className="mission-result__ended-early" role="status">
-            作れるピザがなくなったので終了しました
+            {t("missionResult.outOfPizzas")}
           </p>
         )}
         <div className="mission-result__stats">
@@ -79,35 +80,35 @@ export function MissionResultOverlay({
               `.mission-result__row`s, to keep this compact on a 360x800 viewport (task's own
               "don't turn RESULT into a dense dashboard" instruction). */}
           <p className="mission-result__row mission-result__row--attempts">
-            <UiIcon name="pizza" size="text" /> <strong>{stats.attempts}</strong>枚挑戦
+            <UiIcon name="pizza" size="text" /> <strong>{stats.attempts}</strong>{t("missionResult.attemptsSuffix")}
           </p>
           <div className="mission-result__attempt-grid">
             <span className="mission-result__attempt-chip mission-result__attempt-chip--success">
-              成功 <strong>{stats.successes}</strong>
+              {t("missionResult.success")} <strong>{stats.successes}</strong>
             </span>
             <span className="mission-result__attempt-chip mission-result__attempt-chip--failure">
-              失敗 <strong>{stats.failures}</strong>
+              {t("missionResult.failure")} <strong>{stats.failures}</strong>
             </span>
             <span className="mission-result__attempt-chip mission-result__attempt-chip--rate">
-              成功率 <strong>{stats.successRatePercent}%</strong>
+              {t("missionResult.rate")} <strong>{stats.successRatePercent}%</strong>
             </span>
           </div>
           <p className="mission-result__row">
-            <UiIcon name="star" size="text" /> 平均 <strong>{Math.round(averageQuality)}</strong>点
+            <UiIcon name="star" size="text" /> {t("missionResult.average")} <strong>{Math.round(averageQuality)}</strong>{t("missionResult.pointsSuffix")}
           </p>
           <p className="mission-result__row">
-            <UiIcon name="trophy" size="text" /> 最高 <strong>{Math.round(bestQuality)}</strong>点
+            <UiIcon name="trophy" size="text" /> {t("missionResult.best")} <strong>{Math.round(bestQuality)}</strong>{t("missionResult.pointsSuffix")}
           </p>
           <p className="mission-result__row mission-result__row--score">
-            <UiIcon name="target" size="text" /> スコア <strong>{score}</strong>
-            {isNewBest && <span className="mission-result__new-best">ベスト更新！</span>}
+            <UiIcon name="target" size="text" /> {t("missionResult.score")} <strong>{score}</strong>
+            {isNewBest && <span className="mission-result__new-best">{t("missionResult.newBest")}</span>}
           </p>
           <p className="mission-result__row mission-result__row--pitz">
             <UiIcon name="coin" size="text" /> <strong>+{pitzReward} Pitz</strong>
           </p>
         </div>
         <p className="mission-result__balance">
-          現在残高: <UiIcon name="coin" size="text" /> {pitzBalance} Pitz
+          {t("missionResult.balance")} <UiIcon name="coin" size="text" /> {pitzBalance} Pitz
         </p>
         {materialUnlockNotice && (
           <div className="material-unlock-notice material-unlock-notice--mission" aria-live="polite">
@@ -116,14 +117,14 @@ export function MissionResultOverlay({
               {materialUnlockNotice.namesJa.map((name, i) => (
                 <span key={materialUnlockNotice.ingredientIds[i]} className="material-unlock-notice__name">
                   {name}
-                  {i < materialUnlockNotice.namesJa.length - 1 ? "・" : ""}
+                  {i < materialUnlockNotice.namesJa.length - 1 ? t("missionResult.separator") : ""}
                 </span>
               ))}
             </p>
           </div>
         )}
         <button type="button" className="secondary-button mission-result__ranking-link" onClick={onShowRanking}>
-          <UiIcon name="trophy" size="status" /> ランキングを見る
+          <UiIcon name="trophy" size="status" /> {t("missionResult.viewRanking")}
         </button>
         <div className="action-row action-row--column">
           <button
@@ -133,10 +134,10 @@ export function MissionResultOverlay({
             disabled={retryBlocked}
             aria-disabled={retryBlocked}
           >
-            もう一度
+            {t("missionResult.again")}
           </button>
           {retryBlocked && (
-            <p className="mission-result__retry-blocked"><UiIcon name="cart" size="text" /> お店で材料を補充すると再挑戦できます</p>
+            <p className="mission-result__retry-blocked"><UiIcon name="cart" size="text" /> {t("missionResult.refillToRetry")}</p>
           )}
           {/* Gameplay UX Phase 2 (Issue #157): ピザ作りへ/🏠ホームへ paired side-by-side
               (`.mission-result__nav-row`, `.home-cta-row`'s own flex:1-pair pattern) instead of
@@ -144,10 +145,10 @@ export function MissionResultOverlay({
               existing 390x844/360x800 "fits without page scroll" e2e assertions keep holding. */}
           <div className="mission-result__nav-row">
             <button type="button" className="secondary-button mission-result__nav-button" onClick={onExit}>
-              ピザ作りへ
+              {t("missionResult.toMaking")}
             </button>
             <button type="button" className="secondary-button mission-result__nav-button" onClick={onGoHome}>
-              <UiIcon name="home" size="status" /> ホームへ
+              <UiIcon name="home" size="status" /> {t("missionResult.toHome")}
             </button>
           </div>
         </div>

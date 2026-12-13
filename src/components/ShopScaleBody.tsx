@@ -9,6 +9,7 @@ import type { ShopReputationStatus } from "../logic/progression/shopStatus";
 import { MarketPane, marketRows } from "./MarketPane";
 import { ShopLockedSection } from "./ShopLockedSection";
 import { PantryPane } from "./PantryPane";
+import { t } from "../i18n";
 
 /**
  * 市場｜食材庫（店の規模 ON、設計書 F-2・§4.5・§4.7）。`ShopOverlay` の本文の差し替え先で、OFF のときは使われない。
@@ -114,11 +115,11 @@ export function ShopScaleBody({
         </p>
       </div>
 
-      <div className="shop-scale-tabs" role="tablist" aria-label="市場と食材庫">
+      <div className="shop-scale-tabs" role="tablist" aria-label={t("shopScale.tabsAria")}>
         {(
           [
-            ["MARKET", "\u{1F6D2} 市場"],
-            ["PANTRY", "\u{1F9FA} 食材庫"],
+            ["MARKET", t("shopScale.tabMarket")],
+            ["PANTRY", t("shopScale.tabPantry")],
           ] as const
         ).map(([id, label]) => (
           <button
@@ -137,31 +138,31 @@ export function ShopScaleBody({
 
       {pane === "MARKET" && supply && (
         <button type="button" className="slot-edit-button" data-testid="market-edit-supply" onClick={supply.onEdit}>
-          {"\u{1F69A}"} 仕入れ枠 {supply.selected}/{supply.slots}　入れ替える
+          {"\u{1F69A}"} {t("shopScale.supplyEdit", { selected: supply.selected, slots: supply.slots })}
         </button>
       )}
 
       {pane === "MARKET" && highlightedNames.length > 0 && (
         <p className="shop-overlay__order-need" data-testid="shop-order-need">
-          {"\u{1F9FE}"} 注文に必要な材料：{highlightedNames.join("・")}（カートに入れてあります）
+          {"\u{1F9FE}"} {t("shopScale.orderNeedInCart", { names: highlightedNames.join(t("shopScale.separator")) })}
         </p>
       )}
 
       {pane === "MARKET" && outsideNames.length > 0 && (
         <p className="shop-overlay__order-need" data-testid="shop-outside-supply">
-          {outsideNames.join("・")}は仕入れ枠の外だよ。「入れ替える」で選ぶと買えるよ
+          {t("shopScale.outsideSupply", { names: outsideNames.join(t("shopScale.separator")) })}
         </p>
       )}
 
       {pane === "MARKET" && shopStatus && shopStatus.nextFloor !== null && shopStatus.nextMaterialRank !== null && (
         <p className="shop-overlay__progress" data-shop-reputation-progress="true">
-          {"\u{1F51C}"} 評判があと{shopStatus.nextFloor - shopStatus.reputation}で{shopStatus.nextMaterialRank.title}：新しい材料が入荷
+          {"\u{1F51C}"} {t("shop.reputationProgress", { remaining: shopStatus.nextFloor - shopStatus.reputation, title: shopStatus.nextMaterialRank.title })}
         </p>
       )}
 
       {pane === "MARKET" && landed && pending && (
         <p className="shop-overlay__feedback market-toast" role="status" aria-live="polite" data-testid="market-toast">
-          {"\u{1F4E6}"} {pending.lines.length}品を買いました（−{pending.total} Pitz／残り {pitzBalance} Pitz）
+          {"\u{1F4E6}"} {t("shopScale.purchased", { n: pending.lines.length, total: pending.total, balance: pitzBalance })}
         </p>
       )}
 
@@ -198,21 +199,21 @@ export function ShopScaleBody({
       {pane === "MARKET" && <ShopLockedSection count={lockedCount} />}
 
       {pane === "MARKET" && packCount > 0 && (
-        <div className="market-cart-bar" data-testid="market-cart-bar" role="region" aria-label="カート">
+        <div className="market-cart-bar" data-testid="market-cart-bar" role="region" aria-label={t("shopScale.cartAria")}>
           <div className="market-cart-bar__sum">
-            <span className="market-cart-bar__count">{"\u{1F6D2}"} {packCount}パック</span>
+            <span className="market-cart-bar__count">{"\u{1F6D2}"} {t("shopScale.packs", { n: packCount })}</span>
             <span className="market-cart-bar__total" data-testid="market-cart-total">
-              合計 {total} Pitz{affordable ? ` → 残り ${afterBalance} Pitz` : ""}
+              {t("shopScale.total", { total, rest: affordable ? t("shopScale.afterBalance", { afterBalance }) : "" })}
             </span>
             {!affordable && (
               <span className="market-cart-bar__short" data-testid="market-cart-short">
-                あと {-afterBalance} Pitz たりません
+                {t("shop.shortfall", { n: -afterBalance })}
               </span>
             )}
           </div>
           <div className="market-cart-bar__actions">
             <button type="button" className="market-cart-bar__clear" onClick={() => { setPending(null); setCart({}); }}>
-              空にする
+              {t("shopScale.clear")}
             </button>
             <button
               type="button"
@@ -221,7 +222,7 @@ export function ShopScaleBody({
               disabled={!affordable}
               onClick={confirm}
             >
-              買う
+              {t("shopScale.buy")}
             </button>
           </div>
         </div>

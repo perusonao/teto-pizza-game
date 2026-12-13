@@ -4,6 +4,7 @@ import { buildSaveExport, MAX_SAVE_IMPORT_TEXT_LENGTH, parseSaveImport } from ".
 import { getDefaultStorage } from "../state/persistence";
 import { copyExportText, deliverExportFile, readPickedFile } from "./saveFileTransfer";
 import "./SaveTransferSection.css";
+import { t } from "../i18n";
 
 /**
  * M2-4 (M2 design §7.1 / §7.2, M-11 / M-13 / M-14): the Settings section that writes the save to a file and reads one back.
@@ -33,42 +34,42 @@ export function refusalMessage(reason: SaveImportRefusal | "unreadable-file"): s
   switch (reason) {
     case "unreadable-file":
     case "not-json":
-      return "ファイルを読み込めませんでした。書き出したセーブデータのファイル（.json）を選んでください。";
+      return t("settings.transfer.err.readFile");
     case "not-export":
-      return "このゲームのセーブデータのファイルではありません。";
+      return t("settings.transfer.err.notSave");
     case "newer-format":
     case "newer-save":
-      return "新しいバージョンのゲームで書き出したデータのため、このバージョンでは読み込めません。最新版で読み込んでください。";
+      return t("settings.transfer.err.newer");
     case "unreadable-save":
-      return "ファイルの中のセーブデータが壊れているため、読み込めません。";
+      return t("settings.transfer.err.corrupt");
     case "too-large":
-      return "データが大きすぎるため、読み込めません。";
+      return t("settings.transfer.err.tooLarge");
   }
 }
 
 export function importFailureMessage(outcome: Exclude<ImportSaveOutcome, { ok: true }>): string {
   switch (outcome.reason) {
     case "backup-failed":
-      return "今のデータを退避できなかったため、置き換えませんでした。データはそのままです。";
+      return t("settings.transfer.fail.backup");
     case "backup-too-large":
-      return "今のデータが大きすぎて退避できないため、置き換えませんでした。データはそのままです。";
+      return t("settings.transfer.fail.tooLarge");
     case "write-failed":
-      return "保存できなかったため、置き換えませんでした。データはそのままです。";
+      return t("settings.transfer.fail.save");
     case "storage-error":
-      return "保存先を読み取れないため、置き換えませんでした。";
+      return t("settings.transfer.fail.unreadable");
     case "not-durable":
-      return "端末への保存を確認できませんでした。アプリを閉じずに、もう一度「置き換える」を押してください。";
+      return t("settings.transfer.fail.unverified");
   }
 }
 
 function exportErrorMessage(reason: "empty" | "unreadable" | "storage-error"): string {
   switch (reason) {
     case "empty":
-      return "まだ保存データがありません。";
+      return t("settings.transfer.export.none");
     case "unreadable":
-      return "保存データが壊れているため、書き出せません。";
+      return t("settings.transfer.export.corrupt");
     case "storage-error":
-      return "保存先を読み取れないため、書き出せません。";
+      return t("settings.transfer.export.unreadable");
   }
 }
 
@@ -78,7 +79,7 @@ function formatExportedAt(iso: string | null): string | null {
   const date = new Date(iso);
   if (Number.isNaN(date.getTime())) return null;
   const p = (n: number) => String(n).padStart(2, "0");
-  return `${date.getFullYear()}年${date.getMonth() + 1}月${date.getDate()}日 ${p(date.getHours())}:${p(date.getMinutes())}`;
+  return t("settings.transfer.dateTime", { year: date.getFullYear(), month: date.getMonth() + 1, day: date.getDate(), hour: p(date.getHours()), minute: p(date.getMinutes()) });
 }
 
 export function SaveTransferSection({ onImportSave }: SaveTransferSectionProps) {
@@ -106,10 +107,10 @@ export function SaveTransferSection({ onImportSave }: SaveTransferSectionProps) 
       return;
     }
     const outcome = await deliverExportFile(built.text, built.fileName);
-    if (outcome === "downloaded") setExportStatus({ tone: "ok", message: `「${built.fileName}」を書き出しました。` });
-    else if (outcome === "shared") setExportStatus({ tone: "ok", message: "セーブデータを書き出しました。" });
+    if (outcome === "downloaded") setExportStatus({ tone: "ok", message: t("settings.transfer.export.doneNamed", { fileName: built.fileName }) });
+    else if (outcome === "shared") setExportStatus({ tone: "ok", message: t("settings.transfer.export.done") });
     else if (outcome === "cancelled") setExportStatus(null);
-    else setExportStatus({ tone: "error", message: "この端末ではファイルを書き出せません。「テキストをコピー」を使ってください。" });
+    else setExportStatus({ tone: "error", message: t("settings.transfer.export.noFile") });
   }
 
   async function handleCopy() {
@@ -117,8 +118,8 @@ export function SaveTransferSection({ onImportSave }: SaveTransferSectionProps) 
     if (text === null) return;
     setExportStatus(
       (await copyExportText(text))
-        ? { tone: "ok", message: "セーブデータをテキストでコピーしました。メモなどに貼り付けて保管してください。" }
-        : { tone: "error", message: "コピーできませんでした。" },
+        ? { tone: "ok", message: t("settings.transfer.copy.done") }
+        : { tone: "error", message: t("settings.transfer.copy.failed") },
     );
   }
 
@@ -162,19 +163,19 @@ export function SaveTransferSection({ onImportSave }: SaveTransferSectionProps) 
 
   return (
     <section className="settings-overlay__section" data-testid="settings-save-transfer">
-      <h3 className="settings-overlay__section-title">データの書き出し・読み込み</h3>
+      <h3 className="settings-overlay__section-title">{t("settings.transfer.title")}</h3>
       <p className="settings-overlay__section-desc">
-        今の保存データをファイルに書き出して、バックアップや機種変更に使えます。読み込むと、今のデータはファイルのデータに置き換わります。
+        {t("settings.transfer.desc")}
       </p>
       <div className="save-transfer__actions">
         <button type="button" className="save-transfer__button" onClick={() => void handleExport()}>
-          データを書き出す
+          {t("settings.transfer.exportButton")}
         </button>
         <button type="button" className="save-transfer__button save-transfer__button--quiet" onClick={() => void handleCopy()}>
-          テキストをコピー
+          {t("settings.transfer.copyButton")}
         </button>
         <button type="button" className="save-transfer__button" onClick={openImport}>
-          データを読み込む…
+          {t("settings.transfer.importOpen")}
         </button>
       </div>
       {exportStatus && (
@@ -193,10 +194,10 @@ export function SaveTransferSection({ onImportSave }: SaveTransferSectionProps) 
             {step.kind === "pick" ? (
               <>
                 <h2 id={titleId} className="settings-reset-confirm__title">
-                  データを読み込む
+                  {t("settings.transfer.importTitle")}
                 </h2>
                 <p id={bodyId} className="settings-reset-confirm__body">
-                  書き出したセーブデータのファイルを選んでください。まだ何も置き換えません（次の画面で内容を確認できます）。
+                  {t("settings.transfer.importDesc")}
                 </p>
                 <input
                   ref={fileInput}
@@ -207,62 +208,62 @@ export function SaveTransferSection({ onImportSave }: SaveTransferSectionProps) 
                   onChange={(event) => void handleFile(event.target.files?.[0])}
                 />
                 <button type="button" className="save-transfer__button" onClick={() => fileInput.current?.click()} disabled={step.reading}>
-                  {step.reading ? "読み込み中…" : "ファイルを選ぶ"}
+                  {step.reading ? t("settings.transfer.reading") : t("settings.transfer.pickFile")}
                 </button>
                 <details className="save-transfer__paste">
-                  <summary>テキストを貼り付ける</summary>
+                  <summary>{t("settings.transfer.pasteLabel")}</summary>
                   <textarea
                     className="save-transfer__textarea"
-                    aria-label="セーブデータのテキスト"
+                    aria-label={t("settings.transfer.pasteAria")}
                     value={pasted}
                     onChange={(event) => setPasted(event.target.value)}
                     rows={4}
                   />
                   <button type="button" className="save-transfer__button save-transfer__button--quiet" onClick={() => check(pasted)} disabled={pasted.trim() === ""}>
-                    この内容を確認する
+                    {t("settings.transfer.review")}
                   </button>
                 </details>
                 {step.error && (
                   <p className="settings-reset-confirm__error" role="alert" data-testid="save-import-error">
                     {step.error}
                     <br />
-                    今のデータはそのままです。
+                    {t("settings.transfer.unchanged")}
                   </p>
                 )}
                 <div className="settings-reset-confirm__actions">
                   <button type="button" className="settings-reset-confirm__cancel" onClick={closeImport}>
-                    キャンセル
+                    {t("settings.common.cancel")}
                   </button>
                 </div>
               </>
             ) : (
               <>
                 <h2 id={titleId} className="settings-reset-confirm__title">
-                  今のデータを置き換えますか？
+                  {t("settings.transfer.confirmTitle")}
                 </h2>
                 <p id={bodyId} className="settings-reset-confirm__body">
-                  今のゲームデータを、このファイルのデータに置き換えます。置き換える前のデータは、端末内に退避してから置き換えます。
+                  {t("settings.transfer.confirmDesc")}
                 </p>
                 <dl className="save-transfer__summary" data-testid="save-import-summary">
                   {exportedAt && (
                     <>
-                      <dt>書き出した日時</dt>
+                      <dt>{t("settings.transfer.exportedAt")}</dt>
                       <dd>{exportedAt}</dd>
                     </>
                   )}
                   <dt>Pitz</dt>
                   <dd>{summary!.pitzBalance.toLocaleString("ja-JP")}</dd>
-                  <dt>評判</dt>
+                  <dt>{t("settings.transfer.reputation")}</dt>
                   <dd>
                     {summary!.reputation}（{summary!.rankTitle}）
                   </dd>
-                  <dt>図鑑</dt>
-                  <dd>{summary!.discoveredRecipes} 種類</dd>
+                  <dt>{t("settings.transfer.dex")}</dt>
+                  <dd>{summary!.discoveredRecipes} {t("settings.transfer.kinds")}</dd>
                 </dl>
                 {(summary!.unreadItems.length > 0 || summary!.droppedEntries > 0) && (
                   <p className="save-transfer__warning" data-testid="save-import-unread">
-                    {summary!.unreadItems.length > 0 && <>このバージョンでは読み込めない項目があります（{summary!.unreadItems.join("・")}）。その項目は最初の状態から始まります。</>}
-                    {summary!.droppedEntries > 0 && <>壊れている記録 {summary!.droppedEntries} 件は読み込みません。</>}
+                    {summary!.unreadItems.length > 0 && <>{t("settings.transfer.unreadItems", { items: summary!.unreadItems.join(t("settings.transfer.separator")) })}</>}
+                    {summary!.droppedEntries > 0 && <>{t("settings.transfer.droppedEntries", { n: summary!.droppedEntries })}</>}
                   </p>
                 )}
                 <label className="settings-reset-confirm__check">
@@ -272,7 +273,7 @@ export function SaveTransferSection({ onImportSave }: SaveTransferSectionProps) 
                     disabled={step.importing}
                     onChange={(event) => setStep({ ...step, acknowledged: event.target.checked })}
                   />
-                  <span>今のデータが置き換わることを理解しました</span>
+                  <span>{t("settings.transfer.ack")}</span>
                 </label>
                 {step.error && (
                   <p className="settings-reset-confirm__error" role="alert" data-testid="save-import-error">
@@ -281,10 +282,10 @@ export function SaveTransferSection({ onImportSave }: SaveTransferSectionProps) 
                 )}
                 <div className="settings-reset-confirm__actions">
                   <button type="button" className="settings-reset-confirm__cancel" onClick={closeImport} disabled={step.importing}>
-                    キャンセル
+                    {t("settings.common.cancel")}
                   </button>
                   <button type="button" className="settings-reset-confirm__confirm" onClick={() => void confirmImport()} disabled={!step.acknowledged || step.importing}>
-                    {step.importing ? "置き換え中…" : "置き換える"}
+                    {step.importing ? t("settings.transfer.replacing") : t("settings.transfer.replace")}
                   </button>
                 </div>
               </>

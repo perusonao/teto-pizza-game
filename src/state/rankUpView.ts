@@ -11,6 +11,7 @@ import { getRecipe } from "../data/recipes";
 import { SHOP_RANKS, rankLabel, type ShopRank } from "../logic/progression/shopRank";
 import type { RankUpRow, RankUpStatus } from "../logic/progression/rankUpConditions";
 import type { RankUpReadyNotice } from "./rankUpState";
+import { t } from "../i18n";
 
 /** The rank a saved `shopGrowth.rank` names (clamped to the ladder). */
 export function shopRankOfLevel(level: number): ShopRank {
@@ -63,15 +64,15 @@ function checklistRow(row: RankUpRow): RankUpChecklistRow | null {
     case "REPUTATION":
       return null;
     case "KEY_PIZZAS": {
-      const names = (row.keyPizzas ?? []).map((k) => `${recipeNameJa(k.recipeId)}${k.met ? " ✓" : ""}`).join("・");
-      return { kind: row.kind, labelJa: `キーピザ：${names}（${row.current}/${row.target}）`, countJa: "" };
+      const names = (row.keyPizzas ?? []).map((k) => `${recipeNameJa(k.recipeId)}${k.met ? " ✓" : ""}`).join(t("rankUp.separator"));
+      return { kind: row.kind, labelJa: t("rankUp.keyPizzas", { names, current: row.current, target: row.target }), countJa: "" };
     }
     case "DINNER":
-      return { kind: row.kind, labelJa: "特別注文をクリア", countJa: `${row.current}/${row.target} 種類` };
+      return { kind: row.kind, labelJa: t("rankUp.dinner.label"), countJa: t("rankUp.dinner.count", { current: row.current, target: row.target }) };
     case "SERVED_KINDS":
-      return { kind: row.kind, labelJa: "提供したピザの種類", countJa: `${row.current}/${row.target} 種` };
+      return { kind: row.kind, labelJa: t("rankUp.served.label"), countJa: t("rankUp.served.count", { current: row.current, target: row.target }) };
     case "LUNCH_RUSH":
-      return { kind: row.kind, labelJa: "ランチラッシュ 1回で", countJa: `${Math.min(row.current, row.target)}/${row.target} 枚` };
+      return { kind: row.kind, labelJa: t("rankUp.lunch.label"), countJa: t("rankUp.lunch.count", { current: Math.min(row.current, row.target), target: row.target }) };
   }
 }
 
@@ -80,7 +81,7 @@ export function homeRankUpView(status: RankUpStatus, savedRank: number, reputati
   const rank = shopRankOfLevel(savedRank);
   if (status.targetRank === null || status.fee === null) {
     const next = SHOP_RANKS.find((r) => r.level === rank.level + 1) ?? null;
-    if (next === null) return { kind: "TOP", rank, lineJa: `最高ランク ${rankLabel(rank)}` };
+    if (next === null) return { kind: "TOP", rank, lineJa: t("rankUp.top", { rank: rankLabel(rank) }) };
     return { kind: "AUTO", rank, next, remaining: Math.max(0, next.floor - reputation) };
   }
   const target = shopRankOfLevel(status.targetRank);
@@ -95,19 +96,19 @@ export function homeRankUpView(status: RankUpStatus, savedRank: number, reputati
   if (status.conditionsMet) {
     const shortBy = Math.max(0, status.fee - pitzBalance);
     button = {
-      labelJa: `${target.title}に昇格する（拡張費 ${status.fee.toLocaleString()} Pitz）`,
+      labelJa: t("rankUp.button", { title: target.title, fee: status.fee.toLocaleString() }),
       fee: status.fee,
       affordable: shortBy === 0,
       shortBy,
-      shortJa: shortBy > 0 ? `拡張費 ${status.fee.toLocaleString()} Pitz（あと ${shortBy.toLocaleString()} Pitz）` : null,
+      shortJa: shortBy > 0 ? t("rankUp.feeShort", { fee: status.fee.toLocaleString(), short: shortBy.toLocaleString() }) : null,
     };
   }
-  return { kind: "PROGRESS", rank, target, targetJa: `次は ${rankLabel(target)}`, bar: { from, to, current, percent, met }, rows, button };
+  return { kind: "PROGRESS", rank, target, targetJa: t("rankUp.next", { rank: rankLabel(target) }), bar: { from, to, current, percent, met }, rows, button };
 }
 
 /** §6.3: the confirm dialog's question. */
 export function rankUpConfirmJa(targetRank: number, fee: number): string {
-  return `拡張費 ${fee.toLocaleString()} Pitz を払って、${rankLabel(shopRankOfLevel(targetRank))}に昇格しますか？`;
+  return t("rankUp.confirm", { fee: fee.toLocaleString(), title: rankLabel(shopRankOfLevel(targetRank)) });
 }
 
 /** Unmet conditions other than the fee, the reputation included (the order board / RESULT count them). */
@@ -132,21 +133,21 @@ export interface OrderBoardRankUpView {
 /** §6.2: the order board's bar under the promotion. */
 export function orderBoardRankUpView(status: RankUpStatus, savedRank: number, reputation: number): OrderBoardRankUpView {
   const home = homeRankUpView(status, savedRank, reputation, 0);
-  if (home.kind === "TOP") return { textJa: `最高ランク ${home.rank.title}`, percent: 100, rightJa: home.rank.title, top: true };
+  if (home.kind === "TOP") return { textJa: t("rankUp.topTitle", { title: home.rank.title }), percent: 100, rightJa: home.rank.title, top: true };
   if (home.kind === "AUTO") {
     const span = Math.max(1, home.next.floor - home.rank.floor);
     const percent = Math.round(Math.max(0, Math.min(1, (reputation - home.rank.floor) / span)) * 100);
-    return { textJa: `${home.next.title}の評判まで あと ${home.remaining}`, percent, rightJa: `${home.rank.title} → ${home.next.title}`, top: false };
+    return { textJa: t("rankUp.untilReputation", { title: home.next.title, remaining: home.remaining }), percent, rightJa: `${home.rank.title} → ${home.next.title}`, top: false };
   }
   const rightJa = `${home.rank.title} → ${home.target.title}`;
   const rep = reputationRow(status);
   if (rep && !rep.met) {
-    return { textJa: `${home.target.title}の評判まで あと ${rep.target - rep.current}`, percent: home.bar.percent, rightJa, top: false };
+    return { textJa: t("rankUp.untilReputation", { title: home.target.title, remaining: rep.target - rep.current }), percent: home.bar.percent, rightJa, top: false };
   }
   if (!status.conditionsMet) {
-    return { textJa: `${home.target.title}の条件 あと ${unmetCount(status)} つ（ホームで確認）`, percent: 100, rightJa, top: false };
+    return { textJa: t("rankUp.conditionsLeft", { title: home.target.title, left: unmetCount(status) }), percent: 100, rightJa, top: false };
   }
-  return { textJa: `ホームで${home.target.title}に昇格できます`, percent: 100, rightJa, top: false };
+  return { textJa: t("rankUp.promotableAtHome", { title: home.target.title }), percent: 100, rightJa, top: false };
 }
 
 export type ResultRankUpLine =
@@ -170,7 +171,7 @@ export function resultRankUpLine(
   if (!status || status.targetRank === null) return null;
   const target = shopRankOfLevel(status.targetRank);
   if (ready && ready.targetRank === status.targetRank && status.conditionsMet) {
-    return { kind: "READY", textJa: `🎉 ${target.title}に昇格できます！ ホームで拡張しよう（拡張費 ${ready.fee.toLocaleString()} Pitz）` };
+    return { kind: "READY", textJa: t("rankUp.promotable", { title: target.title, fee: ready.fee.toLocaleString() }) };
   }
   // Ready without the notice (dismissed by a later transition, or ready since before this session): no event line.
   if (status.conditionsMet) return null;
@@ -178,8 +179,8 @@ export function resultRankUpLine(
   if (!rep) return null;
   if (rep.met && reputationBefore < rep.target && reputationAfter >= rep.target) {
     const left = unmetCount(status);
-    return { kind: "REPUTATION_REACHED", textJa: `⭐ 評判が${target.title}の目安に届きました（のこりの条件 ${left} つ・ホームで確認）` };
+    return { kind: "REPUTATION_REACHED", textJa: t("rankUp.reputationReached", { title: target.title, left }) };
   }
-  if (!rep.met) return { kind: "REMAINING", textJa: `${target.title}の評判まで あと ${rep.target - reputationAfter}` };
+  if (!rep.met) return { kind: "REMAINING", textJa: t("rankUp.untilReputation", { title: target.title, remaining: rep.target - reputationAfter }) };
   return null;
 }

@@ -8,6 +8,7 @@ import type { DinnerAttemptView } from "../mission/dinner/dinnerResultDetection"
 import { dinnerStartBlock, remainingTargetIds, type DinnerRunState, type DinnerStartInputs } from "../mission/dinner/dinnerRun";
 import type { DexState } from "./dex";
 import { buildRecipeChapters, chapterProgress, menuCountableDex } from "./recipeChapters";
+import { t } from "../i18n";
 
 /**
  * Dinner Mission DM-3 (Issue #242, ported from PR #243) / DM-3R-2 (Issue #250): pure view models
@@ -268,18 +269,18 @@ export function dinnerLastPizzaLabel(view: DinnerAttemptView): string {
     case "NON_TARGET":
       return view.nameJa;
     case "ORIGINAL":
-      return "オリジナルピザ";
+      return t("dinner.label.original");
     case "INVALID_PIZZA":
       return view.reason === "UNDERBAKED"
-        ? "ピザにならなかった（生焼け）"
+        ? t("dinner.label.underbaked")
         : view.reason === "OVERBAKED"
-          ? "ピザにならなかった（焦げ）"
-          : "ピザにならなかった";
+          ? t("dinner.label.burnt")
+          : t("dinner.label.failed");
   }
 }
 
 function ingredientNameJa(id: string | undefined): string {
-  return (id && getIngredient(id)?.nameJa) || "材料";
+  return (id && getIngredient(id)?.nameJa) || t("dinner.label.ingredients");
 }
 
 /**
@@ -290,42 +291,42 @@ function ingredientNameJa(id: string | undefined): string {
 export function dinnerAttemptCopy(view: DinnerAttemptView): DinnerAttemptCopy {
   switch (view.category) {
     case "TARGET_PASS":
-      return { tone: "success", titleJa: `${view.nameJa}完成！`, lineJa: `★${view.stars} ターゲットクリア` };
+      return { tone: "success", titleJa: t("dinner.attempt.passTitle", { nameJa: view.nameJa }), lineJa: t("dinner.attempt.passLine", { stars: view.stars }) };
     case "QUALITY_FAIL": {
       const f = view.failure;
       if (f.kind === "BELOW_MINIMUM_STARS") {
         const gap = dinnerStarGap(view);
         return {
           tone: "fail",
-          titleJa: "もう少し丁寧に作ろう",
-          lineJa: `${view.nameJa} ★${f.stars}（合格は★${f.minimumStars}以上）`,
-          ...(gap !== null ? { gapJa: `あと★${gap}` } : {}),
+          titleJa: t("dinner.attempt.carefulTitle"),
+          lineJa: t("dinner.attempt.qualityLine", { nameJa: view.nameJa, stars: f.stars, minimumStars: f.minimumStars }),
+          ...(gap !== null ? { gapJa: t("dinner.attempt.gap", { gap }) } : {}),
         };
       }
       const detail =
         f.reason === "INSUFFICIENT_REQUIRED_AMOUNT"
-          ? `${ingredientNameJa(f.ingredientId)}の数が足りません`
+          ? t("dinner.attempt.insufficientAmount", { name: ingredientNameJa(f.ingredientId) })
           : f.reason === "INSUFFICIENT_SAUCE"
-            ? `${ingredientNameJa(f.ingredientId)}をもう少し広くぬろう`
-            : `${ingredientNameJa(f.ingredientId)}が入っていません`;
-      return { tone: "fail", titleJa: "もう少し丁寧に作ろう", lineJa: `${view.nameJa}：${detail}` };
+            ? t("dinner.attempt.insufficientSauce", { name: ingredientNameJa(f.ingredientId) })
+            : t("dinner.attempt.missing", { name: ingredientNameJa(f.ingredientId) });
+      return { tone: "fail", titleJa: t("dinner.attempt.carefulTitle"), lineJa: `${view.nameJa}：${detail}` };
     }
     case "DUPLICATE_TARGET":
-      return { tone: "neutral", titleJa: "これはもう完成済み！", lineJa: `${view.nameJa}はクリアしています` };
+      return { tone: "neutral", titleJa: t("dinner.attempt.duplicateTitle"), lineJa: t("dinner.attempt.duplicateLine", { nameJa: view.nameJa }) };
     case "NON_TARGET":
-      return { tone: "neutral", titleJa: `${view.nameJa}ができた！`, lineJa: "今回のターゲットではありません" };
+      return { tone: "neutral", titleJa: t("dinner.attempt.nonTargetTitle", { nameJa: view.nameJa }), lineJa: t("dinner.attempt.notTarget") };
     case "ORIGINAL":
-      return { tone: "neutral", titleJa: "オリジナルピザ！", lineJa: "今回のターゲットではありません" };
+      return { tone: "neutral", titleJa: t("dinner.attempt.originalTitle"), lineJa: t("dinner.attempt.notTarget") };
     case "INVALID_PIZZA":
       return {
         tone: "fail",
-        titleJa: "ピザとして完成しませんでした",
+        titleJa: t("dinner.attempt.invalid"),
         lineJa:
           view.reason === "UNDERBAKED"
-            ? "生焼けでした"
+            ? t("dinner.attempt.underbaked")
             : view.reason === "OVERBAKED"
-              ? "焦げてしまいました"
-              : "具やソースをのせて焼こう",
+              ? t("dinner.attempt.burnt")
+              : t("dinner.attempt.empty"),
       };
   }
 }

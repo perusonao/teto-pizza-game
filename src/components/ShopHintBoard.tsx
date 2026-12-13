@@ -10,33 +10,34 @@ import type { ShopHintBoardView, ShopHintItemKind } from "../logic/progression/s
 import { IngredientGlyph } from "./IngredientGlyph";
 import { RESEARCH_POINTS_COPY } from "./ResearchPointsNote";
 import { UiIcon } from "./UiIcon";
+import { t } from "../i18n";
 
 export const SHOP_HINT_COPY = {
-  title: "わかっていること",
-  shape: "生地の形",
-  method: "調理法",
-  sauce: "ソース",
-  slots: "チーズ・トッピング",
+  title: t("shopHint.title"),
+  shape: t("shopHint.row.dough"),
+  method: t("shopHint.row.method"),
+  sauce: t("shopHint.row.sauce"),
+  slots: t("shopHint.row.ingredients"),
   unknown: "？",
-  shapeRound: "まるい生地",
-  shapeSquare: "四角い天板",
-  methodPlain: "ふつうに焼く",
+  shapeRound: t("shopHint.dough.round"),
+  shapeSquare: t("shopHint.dough.square"),
+  methodPlain: t("shopHint.method.plain"),
   // A special dough is named only by the technique registry (doughPrivacy.test.tsx): the board says only that it is special.
-  methodSpecialDough: "特別な生地で焼く",
-  late: "後乗せ",
-  sear: "炙り",
-  sauceNone: "なし",
-  carriedOver: "手がかり",
-  free: "はじめてのピザはヒント無料！",
-  complete: "ぜんぶわかった！あとは作ってみよう。",
-  short: "研究ポイントが足りません",
-  shortMore: "試作すると、研究ポイントがたまります。",
+  methodSpecialDough: t("shopHint.method.specialDough"),
+  late: t("shopHint.method.late"),
+  sear: t("shopHint.method.sear"),
+  sauceNone: t("shopHint.none"),
+  carriedOver: t("shopHint.unknown"),
+  free: t("shopHint.free"),
+  complete: t("shopHint.complete"),
+  short: t("shopHint.short"),
+  shortMore: t("shopHint.shortMore"),
   buy: {
-    INGREDIENT: "材料を1つ見る",
-    SAUCE: "ソースを見る",
-    SHAPE: "生地の形を見る",
-    METHOD: "調理法を見る",
-    COUNT: "個数の目安を見る",
+    INGREDIENT: t("shopHint.buy.ingredient"),
+    SAUCE: t("shopHint.buy.sauce"),
+    SHAPE: t("shopHint.buy.dough"),
+    METHOD: t("shopHint.buy.method"),
+    COUNT: t("shopHint.buy.count"),
   } satisfies Record<ShopHintItemKind, string>,
 } as const;
 
@@ -50,8 +51,8 @@ function shapeText(board: ShopHintBoardView): string {
 function methodText(board: ShopHintBoardView): string {
   if (board.method === null) return SHOP_HINT_COPY.unknown;
   const base = board.method.dough === "standard" ? SHOP_HINT_COPY.methodPlain : SHOP_HINT_COPY.methodSpecialDough;
-  const late = board.method.lateCount > 0 ? `＋${SHOP_HINT_COPY.late}（焼いたあとにのせる材料 ${board.method.lateCount}種）` : "";
-  const sear = board.method.searCount > 0 ? `＋${SHOP_HINT_COPY.sear}（焼く前に炙る材料 ${board.method.searCount}種）` : "";
+  const late = board.method.lateCount > 0 ? t("shopHint.lateNote", { late: SHOP_HINT_COPY.late, lateCount: board.method.lateCount }) : "";
+  const sear = board.method.searCount > 0 ? t("shopHint.searNote", { sear: SHOP_HINT_COPY.sear, searCount: board.method.searCount }) : "";
   return `${base}${late}${sear}`;
 }
 
@@ -116,7 +117,7 @@ export function ShopHintBoard({
         </div>
         <div className="shop-hint__row shop-hint__row--slots" data-shop-hint-row="INGREDIENT">
           <dt>
-            {SHOP_HINT_COPY.slots}（{board.slots.length}種）
+            {t("shopHint.slotsHeading", { label: SHOP_HINT_COPY.slots, n: board.slots.length })}
           </dt>
           <dd>
             <ul className="shop-hint__slots">
@@ -127,7 +128,7 @@ export function ShopHintBoard({
           </dd>
         </div>
       </dl>
-      {board.totalKinds !== null && <p className="shop-hint__total">ソースを入れて、全部で {board.totalKinds} 種類の材料を使う</p>}
+      {board.totalKinds !== null && <p className="shop-hint__total">{t("shopHint.totalKinds", { n: board.totalKinds })}</p>}
       {onBuy &&
         (board.complete ? (
           <p className="shop-hint__done">{SHOP_HINT_COPY.complete}</p>
@@ -135,7 +136,7 @@ export function ShopHintBoard({
           <div className="shop-hint__shop">
             <p className="shop-hint__wallet" data-testid="shop-hint-wallet">
               {RESEARCH_POINTS_COPY.icon} {RESEARCH_POINTS_COPY.label} <strong>{board.balance}</strong>
-              <span className="shop-hint__price-note">（次のヒント {board.free ? "無料" : `${board.price}点`}）</span>
+              <span className="shop-hint__price-note">{t("shopHint.nextHint", { price: board.free ? t("shopHint.freeWord") : t("shopHint.points", { n: board.price }) })}</span>
             </p>
             {board.free && <p className="shop-hint__free"><UiIcon name="sparkle" size="text" /> {SHOP_HINT_COPY.free}</p>}
             <div className="shop-hint__buttons">
@@ -149,13 +150,13 @@ export function ShopHintBoard({
                   onClick={() => onBuy(kind, board.price)}
                 >
                   {SHOP_HINT_COPY.buy[kind]}
-                  <span className="shop-hint__buy-price">{board.free ? "無料" : `${RESEARCH_POINTS_COPY.icon}${board.price}`}</span>
+                  <span className="shop-hint__buy-price">{board.free ? t("shopHint.freeWord") : `${RESEARCH_POINTS_COPY.icon}${board.price}`}</span>
                 </button>
               ))}
             </div>
             {!board.affordable && (
               <p className="shop-hint__short" role="status" data-testid="shop-hint-short">
-                {SHOP_HINT_COPY.short}（あと {board.price - board.balance}点）。{SHOP_HINT_COPY.shortMore}
+                {t("shopHint.shortLine", { short: SHOP_HINT_COPY.short, remaining: board.price - board.balance, more: SHOP_HINT_COPY.shortMore })}
               </p>
             )}
           </div>
@@ -176,7 +177,7 @@ export function ShopHintStrip({ board }: { board: ShopHintBoardView }) {
     items.push(`${ingredientName(slot.ingredientId)}${slot.count !== null ? `×${slot.count}` : ""}${slot.late ? `（${SHOP_HINT_COPY.late}）` : ""}${slot.sear ? `（${SHOP_HINT_COPY.sear}）` : ""}`);
   }
   if (board.countRevealed && board.slots.some((s) => s.ingredientId === null)) {
-    items.push(`？×${board.slots.filter((s) => s.ingredientId === null).map((s) => s.count).join("・")}`);
+    items.push(t("shopHint.unknownCount", { counts: board.slots.filter((s) => s.ingredientId === null).map((s) => s.count).join(t("shopHint.separator")) }));
   }
   return (
     <div className="shop-hint-strip" data-testid="shop-hint-strip" aria-label={`${SHOP_HINT_COPY.title}：${items.join("、")}`}>

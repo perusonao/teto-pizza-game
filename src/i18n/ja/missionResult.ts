@@ -1,0 +1,21 @@
+/** Lunch Rush result overlay (#1176 stage 5). Text moved verbatim from `MissionResultOverlay.tsx`. */
+export const missionResult = {
+  title: "ランチラッシュ結果",
+  outOfPizzas: "作れるピザがなくなったので終了しました",
+  attemptsSuffix: "枚挑戦",
+  success: "成功",
+  failure: "失敗",
+  rate: "成功率",
+  average: "平均",
+  pointsSuffix: "点",
+  best: "最高",
+  score: "スコア",
+  newBest: "ベスト更新！",
+  balance: "現在残高:",
+  separator: "・",
+  viewRanking: "ランキングを見る",
+  again: "もう一度",
+  refillToRetry: "お店で材料を補充すると再挑戦できます",
+  toMaking: "ピザ作りへ",
+  toHome: "ホームへ",
+} as const;

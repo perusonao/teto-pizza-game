@@ -1,3 +1,4 @@
+import { t } from "../../i18n";
 /**
  * Cooking Sear Phase 1 (Issue #724): the long-press rule (pure). The PLAYER'S hand sets the amount -- the colour moves only while the finger is down and
  * the release keeps whatever it reached. There is no target window, no pass / fail, no time-out and no gauge; that is the difference from the 炒める prep
@@ -32,24 +33,24 @@ export function searLookOf(amount: number): SearLook {
 }
 
 export const SEAR_LOOK_COPY: Record<SearLook, string> = {
-  light: "ほんのり焼き目",
-  golden: "こんがり焼き目",
-  deep: "しっかり焼き目",
-  charred: "まっくろ焦げ目",
+  light: t("sear.look.light"),
+  golden: t("sear.look.golden"),
+  deep: t("sear.look.well"),
+  charred: t("sear.look.black"),
 };
 
 /** The same four looks as a word while the finger is still down (#724 HV follow-up: the differences between looks must be readable DURING the hold, not only after
  *  the release). A description of the colour now -- never a grade, a target or a gauge: there is no "right" word, no time limit and nothing is judged. */
 export const SEAR_LOOK_LIVE: Record<SearLook, string> = {
-  light: "ほんのり",
-  golden: "こんがり",
-  deep: "しっかり",
-  charred: "まっくろ",
+  light: t("sear.stage.light"),
+  golden: t("sear.stage.golden"),
+  deep: t("sear.stage.well"),
+  charred: t("sear.stage.black"),
 };
 
 /** The title while the finger is down. */
 export function searHoldingTitle(amount: number): string {
-  return `いま ${SEAR_LOOK_LIVE[searLookOf(amount)]}… 離すと決まるよ`;
+  return t("sear.holdingTitle", { look: SEAR_LOOK_LIVE[searLookOf(amount)] });
 }
 
 export type SearHold =
