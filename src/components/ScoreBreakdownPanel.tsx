@@ -2,6 +2,7 @@ import { useId, type Ref } from "react";
 import type { BreakdownBar } from "../logic/resultBreakdownSections";
 import "./ScoreBreakdownPanel.css";
 import { UiIcon } from "./UiIcon";
+import { t } from "../i18n";
 
 /**
  * Issue #956 (PR-1): reusable always-visible 「点数の内訳」 panel for result screens.
@@ -12,11 +13,11 @@ import { UiIcon } from "./UiIcon";
  * Scoring 3.0 weights (30/25/25/20) and the CUT bonus row belong to PR-5 and are intentionally out of scope here.
  */
 
-export const SCORE_BREAKDOWN_PANEL_TITLE_JA = "点数の内訳";
-export const SCORE_BREAKDOWN_PANEL_SUBTITLE_V2_JA = "各 100 点満点";
+export const SCORE_BREAKDOWN_PANEL_TITLE_JA = t("commonUi.scoreBreakdown.title");
+export const SCORE_BREAKDOWN_PANEL_SUBTITLE_V2_JA = t("commonUi.scoreBreakdown.subtitleV2");
 /** Scoring 3.0 (#1128): the axes carry their own points out of the 100-point total. */
-export const SCORE_BREAKDOWN_PANEL_SUBTITLE_V3_JA = "配点つき（合計 100 点）";
-export const SCORE_BREAKDOWN_PANEL_DETAILS_LABEL_JA = "くわしく";
+export const SCORE_BREAKDOWN_PANEL_SUBTITLE_V3_JA = t("commonUi.scoreBreakdown.subtitleV3");
+export const SCORE_BREAKDOWN_PANEL_DETAILS_LABEL_JA = t("commonUi.scoreBreakdown.detailsLabel");
 
 /** Axis icons aligned with the design doc §6.1 & mock (🍅 / 🍕 / ▦ / 🔥). */
 const SCORE_BREAKDOWN_AXIS_ICONS: Readonly<Record<string, string>> = {

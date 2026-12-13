@@ -3,6 +3,7 @@ import { CHANGELOG, type ChangelogEntry } from "../data/changelog";
 import { isBackdropTap, useModalEscape } from "./modalDismiss";
 import { ModalCloseButton } from "./ModalSheet";
 import { UiIcon } from "./UiIcon";
+import { t } from "../i18n";
 
 /**
  * 更新情報 screen / overlay (Issue #1038):
@@ -33,7 +34,7 @@ export function ChangelogOverlay({
         <li key={`${entry.version ?? ""}|${entry.date ?? ""}|${entry.title}|${i}`} className="changelog-entry">
           <h3 className="changelog-entry__title">{entry.title}</h3>
           {(entry.version || entry.date) && (
-            <p className="changelog-entry__meta">{[entry.version, entry.date].filter(Boolean).join(" ・ ")}</p>
+            <p className="changelog-entry__meta">{[entry.version, entry.date].filter(Boolean).join(t("commonUi.changelog.metaSeparator"))}</p>
           )}
           <ul className="changelog-entry__changes">
             {entry.changes.map((c) => (
@@ -49,7 +50,7 @@ export function ChangelogOverlay({
     return (
       <div className="tab-screen changelog-screen changelog-overlay__panel" data-testid="changelog-screen">
         <header className="tab-screen__header dex-overlay__header">
-          <h1 className="tab-screen__title"><UiIcon name="megaphone" size="status" /> 更新情報</h1>
+          <h1 className="tab-screen__title"><UiIcon name="megaphone" size="status" /> {t("commonUi.changelog.title")}</h1>
         </header>
         <div className="tab-screen__body dex-overlay__body">{list}</div>
         {tabBar}
@@ -65,9 +66,9 @@ export function ChangelogOverlay({
         if (isBackdropTap(event)) onClose();
       }}
     >
-      <div className="dex-overlay__panel changelog-overlay__panel" role="dialog" aria-modal="true" aria-label="更新情報">
+      <div className="dex-overlay__panel changelog-overlay__panel" role="dialog" aria-modal="true" aria-label={t("commonUi.changelog.title")}>
         <div className="dex-overlay__header">
-          <h2><UiIcon name="megaphone" size="status" /> 更新情報</h2>
+          <h2><UiIcon name="megaphone" size="status" /> {t("commonUi.changelog.title")}</h2>
           <ModalCloseButton className="dex-overlay__close dex-overlay__close--tap44" onClick={onClose} />
         </div>
         <div className="dex-overlay__body">{list}</div>
