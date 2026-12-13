@@ -27,6 +27,7 @@ import { ROSEMARY_GLYPH_DIAMETER_RATIO, rosemaryPlacementRotation } from "./plac
 import { BAKED_BEANS_GLYPH_DIAMETER_RATIO, BAKED_BEANS_ROTATION_RANGE_DEGREES } from "./placedVisuals/bakedBeansData";
 import { SHRIMP_GLYPH_DIAMETER_RATIO, SHRIMP_ROTATION_RANGE_DEGREES } from "./placedVisuals/shrimpPlacedData";
 import { CLAM_GLYPH_DIAMETER_RATIO, CLAM_ROTATION_RANGE_DEGREES } from "./placedVisuals/clamPlacedData";
+import { MUSSEL_GLYPH_DIAMETER_RATIO, MUSSEL_ROTATION_RANGE_DEGREES } from "./placedVisuals/MusselPlaced";
 import { ZUCCHINI_GLYPH_DIAMETER_RATIO, ZUCCHINI_ROTATION_RANGE_DEGREES } from "./placedVisuals/zucchiniCoinsData";
 import { BELL_PEPPER_GLYPH_DIAMETER_RATIO, BELL_PEPPER_ROTATION_RANGE_DEGREES } from "./placedVisuals/bellPepperStripsData";
 import { EGGPLANT_GLYPH_DIAMETER_RATIO, EGGPLANT_ROTATION_RANGE_DEGREES } from "./placedVisuals/eggplantRoundsData";
@@ -138,6 +139,8 @@ export function renderPizzaVisualPieces({
                                       ? SHRIMP_ROTATION_RANGE_DEGREES
                                       : ingredient.id === "clam"
                                         ? CLAM_ROTATION_RANGE_DEGREES
+                                      : ingredient.id === "mussel"
+                                        ? MUSSEL_ROTATION_RANGE_DEGREES
                                         : ingredient.id === "parsley"
                                           ? PARSLEY_ROTATION_RANGE_DEGREES
                                           : ingredient.id === "oregano"
@@ -264,6 +267,10 @@ export function renderPizzaVisualPieces({
               ...(ingredient.id === "clam" ? {
                 width: `${CLAM_GLYPH_DIAMETER_RATIO * 100}%`,
                 "--clam-glyph-width": "100%",
+              } : {}),
+              ...(ingredient.id === "mussel" ? {
+                width: `${MUSSEL_GLYPH_DIAMETER_RATIO * 100}%`,
+                "--mussel-glyph-width": "100%",
               } : {}),
               ...(ingredient.id === "zucchini" ? {
                 width: `${ZUCCHINI_GLYPH_DIAMETER_RATIO * 100}%`,

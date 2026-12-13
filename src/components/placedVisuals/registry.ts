@@ -13,6 +13,7 @@ import { CaperBuds } from "./CaperBuds";
 import { ChickenChunks } from "./ChickenChunks";
 import { CherryTomatoHalves } from "./CherryTomatoHalves";
 import { ClamPlaced } from "./ClamPlaced";
+import { MusselPlaced } from "./MusselPlaced";
 import { ArtichokeQuarters } from "./ArtichokeQuarters";
 import { CornKernels } from "./CornKernels";
 import { CreamCheeseDollops } from "./CreamCheeseDollops";
@@ -113,6 +114,7 @@ const PLACED_VISUALS: ReadonlyMap<string, ComponentType> = new Map<string, Compo
   ["baked-beans", BakedBeans],
   ["shrimp", ShrimpPlaced],
   ["clam", ClamPlaced],
+  ["mussel", MusselPlaced],
   ["parsley", ParsleyScatter],
   ["zucchini", ZucchiniCoins],
   ["bell-pepper", BellPepperStrips],
@@ -154,6 +156,7 @@ export function renderPlacedVisual(ingredientId: string, bakeHeat?: number, reci
   if (ingredientId === "shrimp") return createElement<{ bakeHeat?: number }>(ShrimpPlaced, { bakeHeat });
   if (ingredientId === "clam" && usesShuckedClams(recipeId)) return createElement<{ bakeHeat?: number }>(ShuckedClams, { bakeHeat });
   if (ingredientId === "clam") return createElement<{ bakeHeat?: number }>(ClamPlaced, { bakeHeat });
+  if (ingredientId === "mussel") return createElement<{ bakeHeat?: number }>(MusselPlaced, { bakeHeat });
   if (ingredientId === "parsley") return createElement<{ bakeHeat?: number }>(ParsleyScatter, { bakeHeat });
   if (ingredientId === "zucchini") return createElement<{ bakeHeat?: number }>(ZucchiniCoins, { bakeHeat });
   if (ingredientId === "bell-pepper") return createElement<{ bakeHeat?: number }>(BellPepperStrips, { bakeHeat });
