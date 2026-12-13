@@ -55,13 +55,13 @@ export interface BaconLardonPlacement {
 
 /** Seven lardons per piece, loosely scattered and differently turned: three taps put about twenty on the tart. */
 export const BACON_LARDONS: readonly BaconLardonPlacement[] = [
-  { id: "a", cx: 22, cy: 20, length: 20, width: 5.6, angle: -32, leanShare: 0.55, leanSide: "top", bend: 0.6, slant: 0.8 },
-  { id: "b", cx: 40.5, cy: 15.5, length: 18, width: 5.2, angle: 18, leanShare: 0.4, leanSide: "bottom", bend: -0.5, slant: -0.7 },
-  { id: "c", cx: 45, cy: 33, length: 21, width: 6, angle: 74, leanShare: 0.6, leanSide: "top", bend: 0.7, slant: 0.5 },
-  { id: "d", cx: 27, cy: 35, length: 19, width: 5.8, angle: 8, leanShare: 0.5, leanSide: "bottom", bend: -0.6, slant: 0.9 },
-  { id: "e", cx: 16.5, cy: 46.5, length: 16, width: 5.4, angle: 58, leanShare: 0.35, leanSide: "top", bend: 0.4, slant: -0.6 },
-  { id: "f", cx: 35, cy: 49.5, length: 20, width: 5.6, angle: -14, leanShare: 0.65, leanSide: "bottom", bend: 0.5, slant: -0.8 },
-  { id: "g", cx: 50.5, cy: 50, length: 14, width: 5, angle: -48, leanShare: 0.5, leanSide: "top", bend: -0.4, slant: 0.6 },
+  { id: "a", cx: 21, cy: 22, length: 19, width: 5.6, angle: -38, leanShare: 0.55, leanSide: "top", bend: 0.6, slant: 0.8 },
+  { id: "b", cx: 38, cy: 14.5, length: 17, width: 5.2, angle: 12, leanShare: 0.4, leanSide: "bottom", bend: -0.5, slant: -0.7 },
+  { id: "c", cx: 47.5, cy: 30, length: 20, width: 6, angle: 66, leanShare: 0.6, leanSide: "top", bend: 0.7, slant: 0.5 },
+  { id: "d", cx: 31, cy: 31, length: 18, width: 5.8, angle: 104, leanShare: 0.5, leanSide: "bottom", bend: -0.6, slant: 0.9 },
+  { id: "e", cx: 16, cy: 42.5, length: 16, width: 5.4, angle: 28, leanShare: 0.35, leanSide: "top", bend: 0.4, slant: -0.6 },
+  { id: "f", cx: 32.5, cy: 49, length: 20, width: 5.6, angle: -22, leanShare: 0.65, leanSide: "bottom", bend: 0.5, slant: -0.8 },
+  { id: "g", cx: 50, cy: 49, length: 14, width: 5, angle: 52, leanShare: 0.5, leanSide: "top", bend: -0.4, slant: 0.6 },
 ];
 
 /** How far below the top face the darker cut side shows (thickness), in viewBox units. */
@@ -143,12 +143,12 @@ export interface BaconLardonPalette {
  */
 export const BACON_LARDON_PALETTE: Readonly<Record<BaconLardonBakeState, BaconLardonPalette>> = {
   raw: {
-    lean: "#c9505a",
-    grain: "#9b3039",
-    fat: "#f7ebdd",
+    lean: "#c2464f",
+    grain: "#93303a",
+    fat: "#f4e3d6",
     fatOpacity: 1,
     side: "#a8424a",
-    outline: "#6e2328",
+    outline: "#7a2a2e",
     gloss: "#ffffff",
     glossOpacity: 0.5,
     crisp: "#5a1e14",
@@ -177,16 +177,16 @@ export const BACON_LARDON_PALETTE: Readonly<Record<BaconLardonBakeState, BaconLa
     shrink: 0.96,
   },
   roasted: {
-    lean: "#94352f",
+    lean: "#9a3b31",
     grain: "#5e1c18",
-    fat: "#ebc488",
-    fatOpacity: 0.9,
+    fat: "#eccb8f",
+    fatOpacity: 0.92,
     side: "#6e2a1c",
     outline: "#4a1810",
     gloss: "#fff1d0",
     glossOpacity: 0.72,
     crisp: "#5a2410",
-    crispOpacity: 0.85,
+    crispOpacity: 0.6,
     renderedFat: "#e3a955",
     renderedFatOpacity: 0.26,
     shadow: "#2f0f0c",

@@ -37,6 +37,11 @@ function Lardon({ lardon, bakeState }: { lardon: BaconLardonPlacement; bakeState
   const fatMid = lardon.leanSide === "top" ? (lean.bottom + lardon.width / 2) / 2 : (lean.top - lardon.width / 2) / 2;
   const a = (lardon.length / 2) * 0.72;
   const grainD = `M ${round(-a)} ${round(leanMid + lardon.bend * 0.6)} Q 0 ${round(leanMid + lardon.bend * 1.4)} ${round(a)} ${round(leanMid + lardon.bend * 0.6)}`;
+  // A thin streak of fat through the lean and a fleck of lean in the fat, placed differently on each baton.
+  const phase = (lardon.id.charCodeAt(0) % 3) - 1;
+  const leanEdge = lardon.leanSide === "top" ? lean.bottom - (lean.bottom - lean.top) * 0.3 : lean.top + (lean.bottom - lean.top) * 0.3;
+  const marbleD = `M ${round(a * (phase * 0.4 - 0.45))} ${round(leanEdge + lardon.bend * 0.7)} Q ${round(a * phase * 0.4)} ${round(leanEdge + lardon.bend * 1.1)} ${round(a * (phase * 0.4 + 0.5))} ${round(leanEdge + lardon.bend * 0.7)}`;
+  const fleckD = `M ${round(a * (0.35 - phase * 0.45))} ${round(fatMid + lardon.bend * 0.8)} l ${round(a * 0.22)} 0`;
   const glossD = `M ${round(-a * 0.7)} ${round(fatMid + lardon.bend * 0.6)} Q ${round(-a * 0.1)} ${round(fatMid + lardon.bend * 1.2)} ${round(a * 0.45)} ${round(fatMid + lardon.bend * 0.7)}`;
   const at = (dx: number, dy: number) =>
     `translate(${round(lardon.cx + dx)} ${round(lardon.cy + dy)}) rotate(${lardon.angle}) scale(${round(p.shrink)})`;
@@ -57,11 +62,13 @@ function Lardon({ lardon, bakeState }: { lardon: BaconLardonPlacement; bakeState
         <path data-bacon-part="fat" d={outline} fill={p.fat} fillOpacity={p.fatOpacity} />
         <path data-bacon-part="lean" d={leanD} fill={p.lean} />
         <path d={grainD} fill="none" stroke={p.grain} strokeWidth="0.55" strokeLinecap="round" opacity="0.45" />
+        <path data-bacon-part="marbling" d={marbleD} fill="none" stroke={p.fat} strokeWidth="0.7" strokeLinecap="round" opacity="0.6" />
+        <path d={fleckD} fill="none" stroke={p.lean} strokeWidth="0.6" strokeLinecap="round" opacity="0.4" />
         <path data-bacon-part="gloss" d={glossD} fill="none" stroke={p.gloss} strokeWidth="0.8" strokeLinecap="round" opacity={p.glossOpacity} />
         {p.crispOpacity > 0 && (
-          <path data-bacon-part="crisp" d={outline} fill="none" stroke={p.crisp} strokeWidth="1.1" strokeLinejoin="round" opacity={p.crispOpacity} />
+          <path data-bacon-part="crisp" d={outline} fill="none" stroke={p.crisp} strokeWidth="0.85" strokeLinejoin="round" opacity={p.crispOpacity} />
         )}
-        <path data-bacon-part="outline" d={outline} fill="none" stroke={p.outline} strokeWidth="0.6" strokeLinejoin="round" opacity="0.75" />
+        <path data-bacon-part="outline" d={outline} fill="none" stroke={p.outline} strokeWidth="0.55" strokeLinejoin="round" opacity="0.5" />
       </g>
     </g>
   );
