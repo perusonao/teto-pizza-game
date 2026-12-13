@@ -1,3 +1,4 @@
+import { textureYuzuKosho } from "./yuzuKoshoTexture";
 import { useEffect, useMemo, useRef } from "react";
 import type { DoughShape } from "../logic/doughShape";
 import {
@@ -42,6 +43,7 @@ function runRaster(run: SauceLayer, shape: DoughShape, pan: PanShape, color: str
   let entry = rasterOfRun.get(run);
   if (!entry || entry.shape !== shape || entry.pan !== pan || entry.color !== color) {
     const plain = buildPanSauceDisplayPixels(pan, run.deposits, shape, color);
+    if (run.ingredientId === "yuzu-kosho") textureYuzuKosho(plain);
     if (run.under.length > 0) dimWhereOverlapping(plain, alphaPlaneOf(buildPanSauceDisplayPixels(pan, run.under, shape, "#000000")), overlapAlphaFactorFor(run.ingredientId));
     entry = { shape, pan, color, plain, baked: null };
     rasterOfRun.set(run, entry);

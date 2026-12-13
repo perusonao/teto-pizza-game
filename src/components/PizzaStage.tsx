@@ -1538,6 +1538,7 @@ export function PizzaStage({
       })()}
       {showSauceHeatmap && !sauceLayers && (
         <SauceHeatmapCanvas
+          ingredientId={sauceIngredient?.id ?? activeIngredient?.id}
           deposits={effectiveDeposits}
           doughShape={pizza.doughShape}
           {...panProp}
