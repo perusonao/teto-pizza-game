@@ -14,6 +14,7 @@ import {
 import { IngredientGlyph } from "./IngredientGlyph";
 import { PizzaThumbnail } from "./PizzaThumbnail";
 import { ShopSlotPicker } from "./ShopSlotPicker";
+import { t } from "../i18n";
 
 interface CommonProps {
   view: ShopSlotView;
@@ -28,9 +29,9 @@ export function MenuSlotScreen({ view, dex, onConfirm, onClose }: CommonProps) {
   const ids = view.candidateIds;
   return (
     <ShopSlotPicker
-      titleJa="メニューを選ぼう"
+      titleJa={t("shopSlots.menu.title")}
       scaleLabelJa={view.scale.nameJa}
-      unitJa="品"
+      unitJa={t("shopSlots.menu.unit")}
       slots={view.slots}
       minSelected={1}
       items={ids.map((id) => {
@@ -38,14 +39,14 @@ export function MenuSlotScreen({ view, dex, onConfirm, onClose }: CommonProps) {
         return { id, nameJa: recipe.nameJa, noteJa: stageMenuHeading(chapterOf(id)), icon: <PizzaThumbnail recipe={recipe} /> };
       })}
       sorts={[
-        { id: "made", labelJa: "よく作った順", orderedIds: menuIdsByTimesMade(ids, dex) },
-        { id: "stage", labelJa: "新しい段階から", orderedIds: [...ids].sort((a, b) => chapterOf(b) - chapterOf(a)) },
+        { id: "made", labelJa: t("shopSlots.sort.mostMade"), orderedIds: menuIdsByTimesMade(ids, dex) },
+        { id: "stage", labelJa: t("shopSlots.sort.newest"), orderedIds: [...ids].sort((a, b) => chapterOf(b) - chapterOf(a)) },
       ]}
       initialIds={view.needsSelection ? undefined : view.selectedIds}
-      hintJa="はずしたピザの注文はお休みになるよ。あとからいつでも入れ替えられるよ"
+      hintJa={t("shopSlots.menu.note")}
       onConfirm={onConfirm}
       onClose={onClose}
-      closeLabelJa={view.needsSelection ? "\u{1F3E0} ホーム" : "やめる"}
+      closeLabelJa={view.needsSelection ? t("shopSlots.home") : t("shopSlots.cancel")}
     />
   );
 }
@@ -61,9 +62,9 @@ export function SupplySlotScreen({
   const ids = view.candidateIds;
   return (
     <ShopSlotPicker
-      titleJa="仕入れる材料を選ぼう"
+      titleJa={t("shopSlots.supply.title")}
       scaleLabelJa={view.scale.nameJa}
-      unitJa="種"
+      unitJa={t("shopSlots.supply.unit")}
       slots={view.slots}
       minSelected={0}
       items={ids.map((id) => {
@@ -72,22 +73,22 @@ export function SupplySlotScreen({
         return {
           id,
           nameJa: ingredient.nameJa,
-          noteJa: uses > 0 ? `メニュー${uses}品で使うよ` : undefined,
+          noteJa: uses > 0 ? t("shopSlots.supply.uses", { uses }) : undefined,
           icon: <IngredientGlyph ingredient={ingredient} />,
         };
       })}
-      sorts={[{ id: "made", labelJa: "よく作った順", orderedIds: supplyIdsByTimesMade(ids, menuIds, dex) }]}
+      sorts={[{ id: "made", labelJa: t("shopSlots.sort.mostMade"), orderedIds: supplyIdsByTimesMade(ids, menuIds, dex) }]}
       initialIds={view.needsSelection ? undefined : view.selectedIds}
-      hintJa="はずした材料も、残っている分は使えるよ"
+      hintJa={t("shopSlots.supply.note")}
       warningJa={(chosen) => {
         const missing = supplyWarningIngredientIds(chosen, ids, menuIds, inventory);
         if (missing.length === 0) return null;
         const names = missing.slice(0, 3).map((id) => getIngredient(id)?.nameJa ?? id);
-        return `${names.join("・")}${missing.length > 3 ? ` ほか${missing.length - 3}種` : ""}がないと、作れないピザが出ちゃうよ`;
+        return t("shopSlots.missing", { names: names.join(t("shopSlots.separator")), more: missing.length > 3 ? t("shopSlots.moreSuffix", { n: missing.length - 3 }) : "" });
       }}
       onConfirm={onConfirm}
       onClose={onClose}
-      closeLabelJa={view.needsSelection ? "\u{1F3E0} ホーム" : "やめる"}
+      closeLabelJa={view.needsSelection ? t("shopSlots.home") : t("shopSlots.cancel")}
     />
   );
 }

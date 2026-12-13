@@ -13,6 +13,7 @@ import { ModalCloseButton } from "./ModalSheet";
 import { ResearchContextLine } from "./ResearchLabel";
 import { UiIcon } from "./UiIcon";
 import { IconText } from "./IconText";
+import { t } from "../i18n";
 
 /**
  * The hint bottom sheet (a research round's PREPARE).
@@ -31,25 +32,25 @@ import { IconText } from "./IconText";
 // the player's own pizza shop), and the complete line matches MenuDevTargetCard's 「メニュー開発コンプリート！」.
 const EMPTY_COPY: Record<HintEmptyKind, { title: string; body: string }> = {
   SHOP_NEW: {
-    title: "\u{1F6D2} 市場に入荷した材料で、新しいピザが作れそう！",
-    body: "市場で、新しい材料をチェックしてみよう。",
+    title: t("hintSheet.market.title"),
+    body: t("hintSheet.market.body"),
   },
   REFILL: {
-    title: "\u{1F4E6} 材料が足りないみたい。",
-    body: "市場で、持っている材料を補充しよう。",
+    title: t("hintSheet.refill.title"),
+    body: t("hintSheet.refill.body"),
   },
   OPEN_POOL: {
-    title: "\u{1F3A8} まだ開発できるメニューがあるよ！",
-    body: "いろいろな材料の組み合わせで、メニュー開発を試してみよう。",
+    title: t("hintSheet.develop.title"),
+    body: t("hintSheet.develop.body"),
   },
   COMPLETE: {
-    title: "\u{1F3C6} メニュー開発コンプリート！",
-    body: "ぜんぶのメニューを開発したよ。好きなピザを作ろう！",
+    title: t("hintSheet.complete.title"),
+    body: t("hintSheet.complete.body"),
   },
 };
 
 /** A target outside the research point hints (not an adopted recipe of an open stage): nothing is for sale. */
-const SHOP_HINT_UNAVAILABLE = "このピザのヒントは今は出せないよ。作ってためしてみよう！";
+const SHOP_HINT_UNAVAILABLE = t("hintSheet.unavailable");
 
 export function HintSheet({
   view,
@@ -123,11 +124,11 @@ export function HintSheet({
         >
         <div className="hint-sheet__header">
           <h2 id={titleId} className="hint-sheet__title">
-            <UiIcon name="bulb" size="text" /> ヒント
+            <UiIcon name="bulb" size="text" /> {t("hintSheet.title")}
           </h2>
           <div className="hint-sheet__header-actions">
             <button ref={notebookEntryRef} type="button" className="hint-sheet__notebook-entry" aria-haspopup="dialog" onClick={() => setNotebookOpen(true)}>
-              <UiIcon name="notebook" size="status" /> 試作ノートを見る
+              <UiIcon name="notebook" size="status" /> {t("hintSheet.logOpen")}
             </button>
             <ModalCloseButton buttonRef={closeRef} className="hint-sheet__close" onClick={onClose} />
           </div>
@@ -140,7 +141,7 @@ export function HintSheet({
         )}
         {researchLabelJa && researchDetails && (
           <div className="hint-sheet__research-details" data-hint-research-details="">
-            <p className="hint-sheet__note-line">わかっていること：{researchDetails.knownJa}</p>
+            <p className="hint-sheet__note-line">{t("hintSheet.known")}{researchDetails.knownJa}</p>
             <p className="hint-sheet__note-line">{researchDetails.guidanceJa}</p>
           </div>
         )}

@@ -5,19 +5,20 @@
 import { COMPLETE_SIZE } from "./dough2Params";
 import { SQUARE_COMPLETE_COVERAGE } from "./doughModel";
 import type { Dough2Readout } from "./dough2Session";
+import { t } from "../../i18n";
 
 export const DOUGH2_TEXT = {
-  offDough: "生地の上から触ってね",
-  press: "まんなかを押してつぶそう（長押しで広がる）",
-  spread: "中心から外へなでて、リングまで広げよう",
-  gather: "うすい所は、外から内へなでて寄せよう",
-  ready: "いい大きさ！「次へ」で進めよう",
-  gathering: "内へ寄せているよ",
-  holding: "押したまま…じわじわ広がっているよ",
-  gatheredRounder: "寄せて丸くなった！",
-  squareCorners: "四すみに向かって外へなでよう",
-  squareFill: "すき間をうめるように外へなでよう",
-  squareReady: "いっぱいに広がった！「次へ」で進めよう",
+  offDough: t("dough2.guide.touch"),
+  press: t("dough2.guide.press"),
+  spread: t("dough2.guide.spread"),
+  gather: t("dough2.guide.gather"),
+  ready: t("dough2.guide.goodSize"),
+  gathering: t("dough2.guide.gathering"),
+  holding: t("dough2.guide.holding"),
+  gatheredRounder: t("dough2.guide.rounded"),
+  squareCorners: t("dough2.guide.toCorners"),
+  squareFill: t("dough2.guide.fillGaps"),
+  squareReady: t("dough2.guide.filled"),
 } as const;
 
 /** The ring / frame turns "done" from the live read-out (the 「次へ」 gate itself is App's, from the committed shape -- the same numbers). */
@@ -51,27 +52,27 @@ export const SIZE_BAR_MAX = 1.15;
 export const SIZE_BAR_GOAL = COMPLETE_SIZE / SIZE_BAR_MAX;
 
 export function sizeWord(size: number): string {
-  if (size < PRESS_STAGE_SIZE) return "まだ小さい";
-  if (size < COMPLETE_SIZE) return "もう少し";
-  if (size <= 1.05) return "いい大きさ";
-  return "大きめ";
+  if (size < PRESS_STAGE_SIZE) return t("dough2.size.small");
+  if (size < COMPLETE_SIZE) return t("dough2.size.almost");
+  if (size <= 1.05) return t("dough2.size.good");
+  return t("dough2.size.large");
 }
 
 export function roundnessWord(roundness: number): string {
-  if (roundness >= 0.9) return "まんまる";
-  if (roundness >= 0.75) return "まるい";
-  if (roundness >= 0.55) return "少しいびつ";
-  return "いびつ";
+  if (roundness >= 0.9) return t("dough2.round.perfect");
+  if (roundness >= 0.75) return t("dough2.round.round");
+  if (roundness >= 0.55) return t("dough2.round.slightly");
+  return t("dough2.round.uneven");
 }
 
 export function cornersWord(cornersReached: number): string {
-  return cornersReached >= 4 ? "とどいた" : "まだ";
+  return cornersReached >= 4 ? t("dough2.corners.reached") : t("dough2.corners.not");
 }
 
 export function coverageWord(coverage: number): string {
-  if (coverage >= 0.95) return "いっぱい";
-  if (coverage >= 0.8) return "もう少し";
-  return "すき間あり";
+  if (coverage >= 0.95) return t("dough2.coverage.full");
+  if (coverage >= 0.8) return t("dough2.size.almost");
+  return t("dough2.coverage.gaps");
 }
 
 /** Bar fill (0..1) for each gauge. */

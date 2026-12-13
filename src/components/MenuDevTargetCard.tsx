@@ -21,19 +21,20 @@ import { ResearchLabel } from "./ResearchLabel";
 import { RESEARCH_POINTS_COPY } from "./ResearchPointsNote";
 import { UiIcon } from "./UiIcon";
 import { IconText } from "./IconText";
+import { t } from "../i18n";
 
 const EMPTY_CARD_COPY: Record<MenuDevEmptyKind, { titleJa: string; chipJa: string }> = {
   SHOP_NEW: {
-    titleJa: "開発できるレシピ：なし",
-    chipJa: "\u{1F6D2} 市場で新しい材料を仕入れよう",
+    titleJa: t("menuDev.none.title"),
+    chipJa: t("menuDev.none.hint"),
   },
   REFILL: {
-    titleJa: "開発できるレシピ：材料不足",
-    chipJa: "\u{1F4E6} 市場で材料を補充しよう",
+    titleJa: t("menuDev.short.title"),
+    chipJa: t("menuDev.short.hint"),
   },
   COMPLETE: {
-    titleJa: "メニュー開発コンプリート！",
-    chipJa: "\u{1F3C6} 自由に試作できます",
+    titleJa: t("menuDev.complete.title"),
+    chipJa: t("menuDev.complete.hint"),
   },
 };
 
@@ -137,16 +138,16 @@ export function MenuDevTargetCard({
   const ariaChipsSummary = chips.map((c) => c.labelJa).join("、");
 
   return (
-    <section className="order-card dev-target-card" data-testid="dev-target-card" aria-label="メニュー開発の目標">
+    <section className="order-card dev-target-card" data-testid="dev-target-card" aria-label={t("menuDev.aria")}>
       <div className="order-card__text dev-target-card__info">
         <p className="order-card__recipe-name dev-target-card__title" data-testid="dev-target-title">
           {status.kind === "TARGET" ? (
             <>
-              <span className="sr-only">開発中のレシピ：</span>
+              <span className="sr-only">{t("menuDev.current")}</span>
               <ResearchLabel labelJa={status.targetLabelJa} />
             </>
           ) : status.kind === "NEEDS_SELECTION" ? (
-            "開発中のレシピ：未選択"
+            t("menuDev.unselected")
           ) : (
             EMPTY_CARD_COPY[status.emptyKind].titleJa
           )}
@@ -160,7 +161,7 @@ export function MenuDevTargetCard({
                 data-testid="dev-target-change-button"
                 onClick={onChangeTarget}
               >
-                変更
+                {t("menuDev.change")}
               </button>
             )}
             <span
@@ -181,7 +182,7 @@ export function MenuDevTargetCard({
               <ul
                 className="dev-target-card__chips"
                 data-testid="shop-hint-strip"
-                aria-label={`わかっていること：${ariaChipsSummary}`}
+                aria-label={t("menuDev.knownAria", { summary: ariaChipsSummary })}
               >
                 {chips.map((chip, i) => (
                   <ConditionChipItem key={`${chip.kind}-${i}`} chip={chip} />
@@ -189,18 +190,18 @@ export function MenuDevTargetCard({
               </ul>
               {status.stockShortage && (
                 <span className="dev-target-chip dev-target-chip--warn" data-testid="dev-target-shortage">
-                  <UiIcon name="box" size="text" /> 材料不足（市場で補充しよう）
+                  <UiIcon name="box" size="text" /> {t("menuDev.shortBadge")}
                 </span>
               )}
             </div>
           ) : status.kind === "TARGET" ? (
             <p className="dev-target-card__prompt" data-testid="dev-target-empty-chips">
               <IconText text={status.stockShortage
-                ? "\u{1F4E6} 材料不足のため○×判定なし（市場で補充しよう）"
-                : "\u{1F4A1} 「ヒント」で条件をひらけるよ"} />
+                ? t("menuDev.noJudgement")
+                : t("menuDev.hintTip")} />
             </p>
           ) : status.kind === "NEEDS_SELECTION" ? (
-            <p className="dev-target-card__prompt">開発するレシピを選んでから試作しよう</p>
+            <p className="dev-target-card__prompt">{t("menuDev.pickFirst")}</p>
           ) : (
             <p className="dev-target-card__prompt" data-testid="dev-target-empty-status">
               <IconText text={EMPTY_CARD_COPY[status.emptyKind].chipJa} />
@@ -219,7 +220,7 @@ export function MenuDevTargetCard({
           aria-haspopup="dialog"
         >
           <MenuDevSilhouette complete={isComplete} />
-          <span className="mini-reference__label">ヒント</span>
+          <span className="mini-reference__label">{t("menuDev.hint")}</span>
         </button>
       ) : (
         <MenuDevSilhouette complete={isComplete} />
@@ -278,7 +279,7 @@ export function ResearchTargetPicker({
         <div className="research-picker__header">
           <div className="research-picker__header-main">
             <h2 id={titleId} className="research-picker__title">
-              <UiIcon name="flask" size="text" /> 開発するレシピを選ぼう
+              <UiIcon name="flask" size="text" /> {t("menuDev.pick")}
             </h2>
             <span
               className="dev-target-card__rp research-picker__rp"
@@ -293,7 +294,7 @@ export function ResearchTargetPicker({
           </div>
           {mandatory ? (
             <button type="button" className="research-picker__close" onClick={onGoHome}>
-              ホームへ戻る
+              {t("menuDev.backHome")}
             </button>
           ) : (
             onClose && <ModalCloseButton className="research-picker__close" onClick={onClose} />
@@ -301,7 +302,7 @@ export function ResearchTargetPicker({
         </div>
 
         <p className="research-picker__lead">
-          対象を選ぶと、試作後に材料の○×がわかります。
+          {t("menuDev.pickNote")}
         </p>
 
         <ul className="research-picker__list">
@@ -311,7 +312,7 @@ export function ResearchTargetPicker({
                 ref={index === 0 ? firstOptionRef : undefined}
                 type="button"
                 className={`research-picker__card${option.selected ? " research-picker__card--selected" : ""}`}
-                aria-label={`${option.labelJa}を研究する`}
+                aria-label={t("menuDev.research", { labelJa: option.labelJa })}
                 onClick={() => onSelectTarget(option.recipeId)}
               >
                 <MenuDevSilhouette compact />
@@ -320,7 +321,7 @@ export function ResearchTargetPicker({
                     <span className="research-picker__card-title">
                       <ResearchLabel labelJa={option.labelJa} />
                     </span>
-                    {option.selected && <span className="research-picker__selected-badge">選択中</span>}
+                    {option.selected && <span className="research-picker__selected-badge">{t("menuDev.selected")}</span>}
                   </span>
                   {option.chips.length > 0 && (
                     <span className="research-picker__chips" aria-hidden="true">
@@ -348,7 +349,7 @@ export function ResearchTargetPicker({
                   )}
                 </span>
                 <span className="research-picker__cta" aria-hidden="true">
-                  {option.selected ? "続ける" : "開発する →"}
+                  {option.selected ? t("menuDev.continue") : t("menuDev.develop")}
                 </span>
               </button>
             </li>

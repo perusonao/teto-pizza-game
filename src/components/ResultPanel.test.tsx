@@ -475,6 +475,22 @@ describe("ResultPanel", () => {
     expect(title).toHaveTextContent("96点");
   });
 
+  it("Scoring 3.0: the on-screen 内訳 lists 「カット減点」 and the CUT notes say it is part of 総合 (not 「別の評価」)", () => {
+    const score = { ...baseScore(), total: 86 };
+    const scoringV3 = {
+      available: true,
+      weightProfile: "STANDARD" as const,
+      axisPoints: { dough: 13.5, sauce: 22.5, count: 18, layout: 18, bake: 20 },
+      cut: { applied: true, points: 6 },
+    };
+    render(<ResultPanel {...baseProps()} score={score} scoringV3={scoringV3} cutEvaluation={baseCutEvaluation()} />);
+    expect(screen.getByTestId("score-breakdown-value-cutDeduction")).toHaveTextContent("−6");
+    expect(within(breakdownPanel()).getByText("カット減点")).toBeVisible();
+    const cut = openBreakdown().querySelector('[data-breakdown-section="cut"]') as HTMLElement;
+    expect(within(cut).getByText("※カットの出来で総合から6点引かれています")).toBeInTheDocument();
+    expect(within(cut).queryByText("※総合スコアとは別の評価です")).toBeNull();
+  });
+
   it("shows every CUT detail row and both notes at once, none dropped", () => {
     render(<ResultPanel {...baseProps()} cutEvaluation={baseCutEvaluation()} />);
     const cut = openBreakdown().querySelector('[data-breakdown-section="cut"]') as HTMLElement;

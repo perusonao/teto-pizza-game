@@ -6,6 +6,7 @@ import type { BreakdownSection } from "../logic/resultBreakdownSections";
 import { ScoreBreakdownModal } from "./ScoreBreakdownModal";
 import { UiIcon } from "./UiIcon";
 import { IconText } from "./IconText";
+import { t } from "../i18n";
 
 /**
  * P10: the pieces the order / practice result (ResultPanel) and the special-order result (DinnerAttemptResultPanel) share,
@@ -36,7 +37,7 @@ export function BakeBadgeText({ bakeState, level }: { bakeState: BakeState; leve
   const icon = (level && BAKE_LEVEL5_ICON[level]) ?? BAKE_STATE_ICON[bakeState];
   return (
     <>
-      <IconText text={icon} /> 焼き加減: {level ? BAKE_LEVEL5_LABEL[level] : BAKE_STATE_LABEL[bakeState]}
+      <IconText text={icon} /> {t("resultSummary.bakeLabel")} {level ? BAKE_LEVEL5_LABEL[level] : BAKE_STATE_LABEL[bakeState]}
     </>
   );
 }
@@ -54,7 +55,7 @@ export function BakeBadge({ bakeState, level }: { bakeState: BakeState; level: B
 export function ResultTetoLine({ textJa, className = "" }: { textJa: string; className?: string }) {
   return (
     <div className={`result-teto${className ? ` ${className}` : ""}`} data-testid="result-teto">
-      <img className="result-teto__portrait" src={tetoImg} alt="てっちゃん" />
+      <img className="result-teto__portrait" src={tetoImg} alt={t("resultSummary.tetoAlt")} />
       <p className="result-teto__bubble result-panel__heading">{textJa}</p>
     </div>
   );
@@ -67,13 +68,13 @@ export function ResultStarsScore({ stars, total }: { stars: number; total: numbe
   const filled = Math.max(0, Math.min(MAX_STARS, stars));
   return (
     <div className="result-panel__headline result-panel__headline--hero">
-      <div className="result-panel__stars" role="img" aria-label={`星${filled}個 / 5個`}>
+      <div className="result-panel__stars" role="img" aria-label={t("resultSummary.starsAria", { stars: filled })}>
         {"★".repeat(filled)}
         <span className="result-panel__stars-empty" aria-hidden="true">
           {"☆".repeat(MAX_STARS - filled)}
         </span>
       </div>
-      {total !== null && <div className="result-panel__score">{Math.round(total)}点</div>}
+      {total !== null && <div className="result-panel__score">{t("result.score.points", { n: Math.round(total) })}</div>}
     </div>
   );
 }
@@ -97,7 +98,7 @@ export function ResultBadges({
       )}
       {hasTime && (
         <p className="result-chip result-chip--time" data-testid="result-cooking-time">
-          <UiIcon name="stopwatch" size="text" /> 調理時間 {formatCookingTime(cookingTimeMs)}
+          <UiIcon name="stopwatch" size="text" /> {t("resultSummary.cookingTime")} {formatCookingTime(cookingTimeMs)}
         </p>
       )}
     </div>
@@ -122,7 +123,7 @@ export function ScoreBreakdownButton({ sections }: { sections: readonly Breakdow
         aria-haspopup="dialog"
         onClick={() => setOpen(true)}
       >
-        <UiIcon name="chart" size="text" /> 点数の内訳
+        <UiIcon name="chart" size="text" /> {t("resultSummary.breakdown")}
       </button>
       {open && <ScoreBreakdownModal sections={sections} onClose={close} />}
     </>

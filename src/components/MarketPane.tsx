@@ -26,6 +26,7 @@ import {
 import { FamilyTag } from "./FamilyTag";
 import { IngredientGlyph } from "./IngredientGlyph";
 import { ShelfTabs } from "./ShelfTabs";
+import { t } from "../i18n";
 
 /** 市場タブ（店の規模 ON）: カート式の購入（設計書 §4.7 Q-7）。数量はカートに入れるだけで、買うのは下部バーの「買う」（確定 1 回）。 */
 
@@ -58,8 +59,8 @@ function packPizzas(row: MarketRow): number {
 
 function packLabelJa(row: MarketRow): string {
   return row.ingredient.placement === "scatter"
-    ? `${packPizzas(row)}ピザ分（${row.view.offer.packQuantity}個）`
-    : `${packPizzas(row)}ピザ分`;
+    ? t("market.pack.scatter", { pizzas: packPizzas(row), packQuantity: row.view.offer.packQuantity })
+    : t("market.pack.plain", { pizzas: packPizzas(row) });
 }
 
 export interface MarketPaneProps {
@@ -103,7 +104,7 @@ export function MarketPane({
         selection={active}
         onChange={setSelection}
       />
-      {visible.length === 0 && <p className="shop-overlay__empty">このカテゴリで買える材料はまだありません</p>}
+      {visible.length === 0 && <p className="shop-overlay__empty">{t("market.empty")}</p>}
       {visible.length > 0 && (
         <div className="shop-overlay__list">
           {visible.map((row) => {
@@ -130,20 +131,20 @@ export function MarketPane({
                       <IngredientGlyph ingredient={ingredient} />
                     </span>
                     <span className="shop-item__name">{ingredient.nameJa}</span>
-                    {orderNeed && <span className="shop-item__badge shop-item__badge--order">注文に必要</span>}
-                    {view.kind === "FIRST" && <span className="shop-item__badge">NEW 入荷</span>}
-                    {view.kind === "STARTER" && <span className="shop-item__badge market-row__badge-starter">スターター</span>}
+                    {orderNeed && <span className="shop-item__badge shop-item__badge--order">{t("market.badge.orderNeed")}</span>}
+                    {view.kind === "FIRST" && <span className="shop-item__badge">{t("market.badge.new")}</span>}
+                    {view.kind === "STARTER" && <span className="shop-item__badge market-row__badge-starter">{t("market.badge.starter")}</span>}
                   </div>
                   <span className="shop-item__stock" data-testid="market-stock">
-                    {view.kind === "FIRST" ? "在庫 なし" : `在庫 ${pantryStockLabelJa(ingredient, stockNum)}`}
+                    {view.kind === "FIRST" ? t("market.stock.none") : t("market.stock.count", { stock: pantryStockLabelJa(ingredient, stockNum) })}
                   </span>
                 </div>
                 <FamilyTag ingredientId={ingredient.id} className="shop-item__family" />
                 {view.kind === "STARTER" && (
                   <p className="market-row__refill" data-testid="market-starter-refill">
                     {stockNum >= starterCap || msToRefill === null
-                      ? "\u{2705} 満タン（自動補充は3時間ごと）"
-                      : `\u{23F0} 満タンまで ${formatStarterRefillCountdownJa(msToRefill)}`}
+                      ? t("market.full")
+                      : t("market.untilFull", { countdown: formatStarterRefillCountdownJa(msToRefill) })}
                   </p>
                 )}
                 <div className="shop-item__row">
@@ -154,13 +155,13 @@ export function MarketPane({
                   </span>
                   <div className="shop-item__buy">
                     <span className="shop-item__price">
-                      {view.kind === "FIRST" ? "初回" : "1パック"} {"\u{1FA99}"} {view.unitPrice} Pitz
+                      {view.kind === "FIRST" ? t("market.first") : t("market.onePack")} {"\u{1FA99}"} {view.unitPrice} Pitz
                     </span>
-                    <div className="market-stepper" role="group" aria-label={`${ingredient.nameJa}のパック数`}>
+                    <div className="market-stepper" role="group" aria-label={t("market.packsAria", { nameJa: ingredient.nameJa })}>
                       <button
                         type="button"
                         className="market-stepper__btn"
-                        aria-label={`${ingredient.nameJa}を1パック減らす`}
+                        aria-label={t("market.decrease", { nameJa: ingredient.nameJa })}
                         disabled={packs <= 0}
                         onClick={() => onSetPacks(ingredient.id, packs - 1)}
                       >
@@ -172,7 +173,7 @@ export function MarketPane({
                       <button
                         type="button"
                         className="market-stepper__btn"
-                        aria-label={`${ingredient.nameJa}を1パック増やす`}
+                        aria-label={t("market.increase", { nameJa: ingredient.nameJa })}
                         disabled={!canAddOne}
                         onClick={() => onSetPacks(ingredient.id, packs + 1)}
                       >
@@ -183,11 +184,11 @@ export function MarketPane({
                 </div>
                 {bought > 0 && (
                   <p className="market-row__bought" data-testid="market-bought">
-                    {"\u{1F4E6}"} 買いました ＋{bought * packPizzas(row)}枚分
+                    {"\u{1F4E6}"} {t("market.bought", { n: bought * packPizzas(row) })}
                   </p>
                 )}
                 {packs >= view.maxPacks && view.maxPacks > 1 && (
-                  <p className="shop-item__shortfall">1回に入れられるのは{MARKET_CART_MAX_PACKS_PER_LINE}パックまでです</p>
+                  <p className="shop-item__shortfall">{t("market.maxPacks", { n: MARKET_CART_MAX_PACKS_PER_LINE })}</p>
                 )}
               </div>
             );

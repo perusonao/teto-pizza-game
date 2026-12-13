@@ -11,7 +11,9 @@ import { SauceHeatmapCanvas } from "./SauceHeatmapCanvas";
 import { buildPieceCountLabels, renderPizzaVisualPieces } from "./PizzaVisualPieces";
 import { useModalEscape } from "./modalDismiss";
 import { ModalCloseButton } from "./ModalSheet";
+import { MemorizeNote, MemorizeStartButton, type MemorizeConfig } from "./MemorizePreviewParts";
 import { UiIcon } from "./UiIcon";
+import { t } from "../i18n";
 
 interface PlayerReferencePreviewProps {
   reference: PlayerPizzaReference;
@@ -20,6 +22,9 @@ interface PlayerReferencePreviewProps {
   /** Mirrors `ReferencePreview`'s own flag: false when a separate always-visible mini
    *  thumbnail (Issue #47 Finding H) already serves as this popover's trigger. */
   renderTrigger?: boolean;
+  /** 上級注文 1.0 PR-3（記憶注文・設計書 §9.2）: 指定すると「覚える」画面になる。閉じるボタン・背景タップ・Esc では閉じず、
+   *  「覚えたら始める」を押したときだけ `onStart` を呼ぶ（時間制限なし）。省略は従来どおり。 */
+  memorize?: MemorizeConfig;
 }
 
 const IDEAL_DOUGH_SHAPE = createIdealDoughShape();
@@ -53,8 +58,9 @@ export function PlayerReferencePreview({
   isOpen,
   onOpenChange,
   renderTrigger = true,
+  memorize,
 }: PlayerReferencePreviewProps) {
-  useModalEscape(() => onOpenChange(false), isOpen);
+  useModalEscape(() => onOpenChange(false), isOpen && !memorize);
   const recipe = getRecipe(reference.recipeId);
   const recipeName = recipe?.nameJa ?? "";
   // Square Dough E-1: a square-pan recipe's sample is drawn on the square pan; every other recipe is the round sample, unchanged.
@@ -74,7 +80,7 @@ export function PlayerReferencePreview({
           onClick={() => onOpenChange(true)}
           aria-haspopup="dialog"
         >
-          <UiIcon name="ruler" size="text" /> 見本
+          <UiIcon name="ruler" size="text" /> {t("playerReference.title")}
         </button>
       )}
 
@@ -83,18 +89,20 @@ export function PlayerReferencePreview({
           className="reference-preview__backdrop"
           role="presentation"
           data-modal-kind="info"
-          onClick={() => onOpenChange(false)}
+          data-memorize={memorize ? "true" : undefined}
+          onClick={memorize ? undefined : () => onOpenChange(false)}
         >
           <div
             className="reference-preview__panel"
             role="dialog"
             aria-modal="true"
-            aria-label={`${recipeName}の見本`}
+            aria-label={t("playerReference.aria", { recipeName })}
             onClick={(event) => event.stopPropagation()}
           >
+            {memorize && <MemorizeNote config={memorize} />}
             <div className="reference-preview__header">
-              <h2>{recipeName} 見本</h2>
-              <ModalCloseButton className="reference-preview__close" onClick={() => onOpenChange(false)} />
+              <h2>{recipeName} {t("playerReference.title")}</h2>
+              {!memorize && <ModalCloseButton className="reference-preview__close" onClick={() => onOpenChange(false)} />}
             </div>
 
             <div className={`player-reference-mini-pizza${pan === "square" ? " player-reference-mini-pizza--square" : ""}${oval ? " player-reference-mini-pizza--oval" : ""}`} aria-hidden="true">
@@ -115,12 +123,12 @@ export function PlayerReferencePreview({
             </div>
 
             <p className="reference-preview__caption">
-              {sauceIngredient?.nameJa ?? "ソース"}を生地全体にまんべんなく塗って、
-              {pieceCaption}を目安に配置しよう。
+              {t("playerReference.caption", { sauce: sauceIngredient?.nameJa ?? t("playerReference.sauceFallback"), pieces: pieceCaption })}
             </p>
             <p className="player-reference-preview__disclaimer">
-              ※この配置は材料から自動生成したイメージです。採点の基準座標ではありません。
+              {t("playerReference.disclaimer")}
             </p>
+            {memorize && <MemorizeStartButton config={memorize} />}
           </div>
         </div>
       )}

@@ -11,6 +11,7 @@ import type { RoundKind } from "../state/roundKind";
 import { IngredientGlyph } from "./IngredientGlyph";
 import "./Sear.css";
 import { UiIcon } from "./UiIcon";
+import { t } from "../i18n";
 
 interface SearLayerProps {
   phase: string;
@@ -242,7 +243,7 @@ function SearOffer(props: SearLayerProps & { offered: string }) {
             data-testid="cooking-sear-done"
             data-placement={placement}
             data-stage={doneStage}
-            aria-label={`炙り済み（${doneLabel}）。タップして全体の炙り加減を調整`}
+            aria-label={t("sear.doneAria", { doneLabel })}
             onPointerDown={() => {
               downOnPill.current = true;
             }}
@@ -254,7 +255,7 @@ function SearOffer(props: SearLayerProps & { offered: string }) {
               if (event.detail === 0) open();
             }}
           >
-            <span>✓ 炙り済み</span>
+            <span>{t("sear.done")}</span>
             <span className="cooking-sear-done__stage" data-testid="cooking-sear-done-stage">
               {doneLabel}
             </span>
@@ -272,7 +273,7 @@ function SearOffer(props: SearLayerProps & { offered: string }) {
           data-testid="cooking-sear-pill"
           data-placement={placement}
           data-stage="raw"
-          aria-label="全体の炙り加減を調整（現在：生）"
+          aria-label={t("sear.adjustAria")}
           onPointerDown={() => {
             downOnPill.current = true;
           }}
@@ -285,9 +286,9 @@ function SearOffer(props: SearLayerProps & { offered: string }) {
             if (event.detail === 0) open();
           }}
         >
-          <span><UiIcon name="flame" size="status" /> 炙る</span>
+          <span><UiIcon name="flame" size="status" /> {t("sear.pill")}</span>
           <span className="cooking-sear-pill__stage" data-testid="cooking-sear-pill-stage">
-            生
+            {t("sear.raw")}
           </span>
         </button>
         {guard && <div className="cooking-sear-guard" data-testid="cooking-sear-guard" />}
@@ -308,10 +309,10 @@ function SearOffer(props: SearLayerProps & { offered: string }) {
     : holding
       ? searHoldingTitle(shownAmount)
       : hold.status === "idle" && hold.tooShort
-        ? "もう少し押し続けてね"
+        ? t("sear.holdMore")
         : manualAmount !== null
-          ? `全体の炙り加減：${stageLabel}`
-          : "押している間、焼き目がつくよ";
+          ? t("sear.overall", { stageLabel })
+          : t("sear.holdNote");
 
   const canApplyManual = !holding && !released && manualAmount !== null && (seared || manualAmount > 0);
 
@@ -383,7 +384,7 @@ function SearOffer(props: SearLayerProps & { offered: string }) {
           <div
             className="cooking-sear__gauge"
             role="progressbar"
-            aria-label="炙り加減の進み具合"
+            aria-label={t("sear.progressAria")}
             aria-valuemin={0}
             aria-valuemax={100}
             aria-valuenow={pct}
@@ -408,7 +409,7 @@ function SearOffer(props: SearLayerProps & { offered: string }) {
           </div>
           {searTarget && (
             <span className="cooking-sear__target-hint" data-testid="cooking-sear-target-hint">
-              目標：こんがり〜しっかり
+              {t("sear.target")}
             </span>
           )}
         </div>
@@ -422,7 +423,7 @@ function SearOffer(props: SearLayerProps & { offered: string }) {
           disabled={holding || released}
           className="cooking-sear__slider"
           data-testid="cooking-sear-slider"
-          aria-label="全体の炙り加減"
+          aria-label={t("sear.overallAria")}
           aria-valuetext={stageLabel}
           onChange={(event) => {
             const v = Number(event.currentTarget.value);
@@ -433,7 +434,7 @@ function SearOffer(props: SearLayerProps & { offered: string }) {
           }}
         />
 
-        <div className="cooking-sear__presets" role="group" aria-label="炙り段階を選択">
+        <div className="cooking-sear__presets" role="group" aria-label={t("sear.stageAria")}>
           {SEAR_STAGES.map((s) => (
             <button
               key={s.stage}
@@ -463,7 +464,7 @@ function SearOffer(props: SearLayerProps & { offered: string }) {
             className="cooking-sear__hold"
             data-testid="cooking-sear-hold"
             data-holding={holding ? "true" : "false"}
-            aria-label={`長押しで炙る。押している間だけ焼き目がつき、離すと決まります。最大 ${Math.round(fullMs / 1000)} 秒で濃くなります`}
+            aria-label={t("sear.holdHelp", { seconds: Math.round(fullMs / 1000) })}
             onPointerDown={onHoldPointerDown}
             onPointerUp={(event) => release(event.nativeEvent.timeStamp)}
             onPointerCancel={() => dispatchHold({ type: "CANCEL" })}
@@ -472,7 +473,7 @@ function SearOffer(props: SearLayerProps & { offered: string }) {
             onKeyDown={onHoldKeyDown}
             onKeyUp={onHoldKeyUp}
           >
-            <UiIcon name="flame" size="status" /> {holding ? "炙ってる…" : "長押しで炙る"}
+            <UiIcon name="flame" size="status" /> {holding ? t("sear.searing") : t("sear.holdToSear")}
           </button>
           <button
             type="button"
@@ -481,20 +482,20 @@ function SearOffer(props: SearLayerProps & { offered: string }) {
             disabled={!canApplyManual}
             onClick={applyManual}
           >
-            ✓ 決定
+            {t("sear.confirm")}
           </button>
         </div>
       )}
 
       <span className="cooking-sear-sr" role="status" aria-live="polite">
-        {released ? title : holding ? `${stageLabel}。炙っています。離すと決まります` : `現在 ${stageLabel}。スライダーや段階ボタン、または長押しで炙れます`}
+        {released ? title : holding ? t("sear.searingAria", { stageLabel }) : t("sear.idleAria", { stageLabel })}
       </span>
       {searFullMsOverride() !== null && (
         <span className="cooking-sear__tune" data-testid="cooking-sear-tune" aria-hidden="true">
-          {Math.round(fullMs / 1000)}秒設定
+          {t("sear.tuneSeconds", { n: Math.round(fullMs / 1000) })}
         </span>
       )}
-      <button type="button" className="cooking-sear__close" data-testid="cooking-sear-cancel" aria-label="やめる" onClick={close}>
+      <button type="button" className="cooking-sear__close" data-testid="cooking-sear-cancel" aria-label={t("sear.cancel")} onClick={close}>
         ×
       </button>
     </div>

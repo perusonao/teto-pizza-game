@@ -149,4 +149,18 @@ describe("ScoreBreakdownPanel (Issue #956 PR-1)", () => {
     const { container } = render(<ScoreBreakdownPanel bars={[]} notesJa={["ignored"]} onOpenDetails={vi.fn()} />);
     expect(container.firstChild).toBeNull();
   });
+  it("renders a CUT deduction row as 「−N」 (0 for a clean cut) and marks the panel so its rows can be tightened", () => {
+    const bars = [
+      { key: "bake", labelJa: "焼き", value: 100, points: 20, maxPoints: 20 },
+      { key: "cutDeduction", labelJa: "カット減点", value: 50, points: 5, maxPoints: 10, deduction: true },
+    ];
+    const { container, rerender } = render(<ScoreBreakdownPanel bars={bars} />);
+    expect(screen.getByTestId("score-breakdown-value-cutDeduction")).toHaveTextContent("−5");
+    expect(container.querySelector('[data-bar="cutDeduction"]')).toHaveClass("score-breakdown-panel__row--deduction");
+    expect(screen.getByTestId("score-breakdown-panel")).toHaveClass("score-breakdown-panel--deduction");
+    rerender(<ScoreBreakdownPanel bars={[bars[0], { ...bars[1], value: 0, points: 0 }]} />);
+    expect(screen.getByTestId("score-breakdown-value-cutDeduction")).toHaveTextContent(/^0$/);
+    rerender(<ScoreBreakdownPanel bars={[bars[0]]} />);
+    expect(screen.getByTestId("score-breakdown-panel")).not.toHaveClass("score-breakdown-panel--deduction");
+  });
 });

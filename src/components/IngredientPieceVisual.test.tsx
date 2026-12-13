@@ -165,7 +165,9 @@ describe("Topping Visuals 2.0 (#824 PR-1): surface boundary and the parmigiano p
 
     const slices = container.querySelector('svg[data-ingredient-visual="eggplant-slices"]');
     expect(slices).toBeInTheDocument();
-    expect(slices?.querySelectorAll('[data-part="flesh"]')).toHaveLength(2);
+    // Cycle 34: the placed eggplant is EggplantRounds (two round slices) and keeps the eggplant-slices key.
+    expect(slices?.getAttribute("data-eggplant-placed")).toBe("true");
+    expect(slices?.querySelectorAll('[data-eggplant-part="flesh"]')).toHaveLength(2);
     expect(container).not.toHaveTextContent("🍆");
 
     rerender(<IngredientPieceVisual ingredient={eggplant} surface="selection" />);

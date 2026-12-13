@@ -3,6 +3,7 @@ import type { PizzaCompletionResult } from "../logic/completionGate";
 import { buildCompletionFailureMessage } from "../data/completionMessages";
 import type { CutEvaluation } from "../logic/cut/types";
 import { UiIcon } from "./UiIcon";
+import { t } from "../i18n";
 
 interface MissionServePanelProps {
   score: ScoreBreakdown;
@@ -64,11 +65,11 @@ export function MissionServePanel({
           {failureMessage}
         </p>
         <p className="mission-serve-panel__served mission-serve-panel__served--failed">
-          注文失敗 <UiIcon name="ban" size="text" />{" "}
+          {t("missionServe.failed")} <UiIcon name="ban" size="text" />{" "}
           <span className="mission-serve-panel__served-count">({servedCount})</span>
         </p>
         <button type="button" className="cta-button cta-button--primary" onClick={onNext}>
-          次の注文へ
+          {t("missionServe.next")}
         </button>
       </div>
     );
@@ -83,7 +84,7 @@ export function MissionServePanel({
         {filledStars}
         <span className="mission-serve-panel__stars-empty">{emptyStars}</span>
       </div>
-      <div className="mission-serve-panel__score">{Math.round(score.total)}点</div>
+      <div className="mission-serve-panel__score">{t("result.score.points", { n: Math.round(score.total) })}</div>
       {quantityNoteJa && <p className="mission-serve-panel__quantity-note">{quantityNoteJa}</p>}
       {/* Pizza Cutting 1.0 Phase 4A (Phase 4 Fresh Audit §5D/§6): the one concrete Human Feel
           gap that audit found -- CUT costs real MissionClock seconds but, until now, this panel
@@ -93,8 +94,8 @@ export function MissionServePanel({
           breakdown for a player who wants it. */}
       {cutEvaluation && (
         <p className="mission-serve-panel__cut">
-          <UiIcon name="scissors" size="text" /> カット <strong>{Math.round(cutEvaluation.cutScore)}点</strong>
-          <span className="mission-serve-panel__cut-slices">（{cutEvaluation.actualPieceCount}切れ）</span>
+          <UiIcon name="scissors" size="text" /> {t("missionServe.cut")} <strong>{t("result.score.points", { n: Math.round(cutEvaluation.cutScore) })}</strong>
+          <span className="mission-serve-panel__cut-slices">{t("missionServe.cutSlices", { n: cutEvaluation.actualPieceCount })}</span>
         </p>
       )}
       <p className="mission-serve-panel__served">
@@ -102,7 +103,7 @@ export function MissionServePanel({
         <span className="mission-serve-panel__served-count">({servedCount + 1})</span>
       </p>
       <button type="button" className="cta-button cta-button--primary" onClick={onNext}>
-        次の注文へ
+        {t("missionServe.next")}
       </button>
     </div>
   );

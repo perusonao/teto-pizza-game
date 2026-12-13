@@ -31,6 +31,7 @@ import { ANONYMOUS_LOCK_HINTS } from "./anonymousLockHints";
 import { isBackdropTap, useModalEscape } from "./modalDismiss";
 import { ModalCloseButton } from "./ModalSheet";
 import { UiIcon } from "./UiIcon";
+import { t } from "../i18n";
 
 interface DexOverlayProps {
   dex: DexState;
@@ -86,7 +87,7 @@ function ShopHintFold({ board, onBuy }: { board: ShopHintBoardView; onBuy: (kind
   return (
     <details className="dex-card__shop-hint" data-testid="dex-shop-hint">
       <summary className="dex-card__shop-hint-summary">
-        <UiIcon name="microscope" size="text" /> ヒント{known > 0 ? `（わかったこと ${known}）` : ""}
+        <UiIcon name="microscope" size="text" /> {t("dex.hint")}{known > 0 ? t("dex.hintKnown", { known }) : ""}
       </summary>
       <ShopHintBoard board={board} onBuy={onBuy} headingLevel="h4" />
     </details>
@@ -97,7 +98,7 @@ function ShopHintFold({ board, onBuy }: { board: ShopHintBoardView; onBuy: (kind
  *  stable anonymous order -- never a name, No.xx or recipe id. S3 adds the research CTA, shown only
  *  for an entry the player can cook right now (the id travels through the callback, never the DOM). */
 /** #378 Option 1: the fixed, recipe-agnostic notice of a stock-blocked entry. Never a name, count or missing count. */
-export const RESEARCH_STOCK_NOTICE_JA = "研究を続けるには材料の補充が必要";
+export const RESEARCH_STOCK_NOTICE_JA = t("dex.researchNeedsIngredients");
 
 function ResearchEntryCard({
   view,
@@ -122,24 +123,24 @@ function ResearchEntryCard({
           {maskedDescription}
         </p>
       )}
-      <p className="dex-card__research-sub">わかっていること</p>
+      <p className="dex-card__research-sub">{t("dex.known")}</p>
       <ul className="dex-card__research-facts">
         {view.knownExactIngredientIds.map((id) => (
-          <li key={id}>✓ {getIngredient(id)?.nameJa}を使う</li>
+          <li key={id}>✓ {t("dex.usesIngredient", { name: getIngredient(id)?.nameJa ?? "" })}</li>
         ))}
         {view.classLinesJa.map((line, i) => (
           <li key={`class-${i}`}>{line}</li>
         ))}
-        {view.totalIngredientCount !== null && <li>全部で {view.totalIngredientCount} 種類の材料を使う</li>}
+        {view.totalIngredientCount !== null && <li>{t("dex.totalKinds", { n: view.totalIngredientCount })}</li>}
       </ul>
       {onResearch && (
         <button
           type="button"
           className="dex-card__tag-cta dex-card__tag-cta--research"
           onClick={onResearch}
-          aria-label={`${view.label}を研究する`}
+          aria-label={t("dex.researchLabel", { label: view.label })}
         >
-          <UiIcon name="search" size="status" /> このピザを研究する
+          <UiIcon name="search" size="status" /> {t("dex.researchThis")}
         </button>
       )}
       {stockBlocked && (
@@ -152,9 +153,9 @@ function ResearchEntryCard({
               type="button"
               className="dex-card__tag-cta dex-card__tag-cta--shop"
               onClick={onOpenShop}
-              aria-label={`${view.label}の材料を市場で買う`}
+              aria-label={t("dex.buyLabel", { label: view.label })}
             >
-              <UiIcon name="cart" size="text" /> {"市場で買う"}
+              <UiIcon name="cart" size="text" /> {t("dex.buy")}
             </button>
           )}
         </>
@@ -206,7 +207,7 @@ function UndiscoveredSlot({
       )}
       {state === "DISCOVERABLE" && onShowHint ? (
         <button type="button" className="dex-card__tag-cta dex-card__tag-cta--hint" onClick={onShowHint}>
-          <UiIcon name="bulb" size="status" /> ヒントを見る
+          <UiIcon name="bulb" size="status" /> {t("dex.viewHint")}
         </button>
       ) : (
         tag &&
@@ -216,7 +217,7 @@ function UndiscoveredSlot({
             className={state === "KNOWN_BUT_MISSING_MATERIAL" ? "dex-card__tag-cta dex-card__tag-cta--shop" : "dex-card__tag-cta"}
             onClick={cta}
           >
-            {state === "DISCOVERABLE" ? "メニュー開発へ" : "市場で買う"}
+            {state === "DISCOVERABLE" ? t("dex.toMenuDev") : t("dex.buy")}
           </button>
         )
       )}
@@ -236,7 +237,7 @@ function AggregatedUnknownCard({ onGoFreeCook }: { onGoFreeCook?: () => void }) 
     >
       {onGoFreeCook && (
         <button type="button" className="dex-card__tag-cta" onClick={onGoFreeCook}>
-          {"メニュー開発へ"}
+          {t("dex.toMenuDev")}
         </button>
       )}
     </AnonymousLockFrame>
@@ -338,7 +339,7 @@ export function DexOverlay({
     const heading = (
       <h3>
         <span className="dex-card__no">No.{String(slot).padStart(2, "0")}</span> {recipe.nameJa}
-        {awaitingChapter !== null && <span className="dex-card__badge dex-card__badge--identified">判明</span>}
+        {awaitingChapter !== null && <span className="dex-card__badge dex-card__badge--identified">{t("dex.revealed")}</span>}
         {isNew && <span className="dex-card__badge">NEW</span>}
         {showNewBest && <span className="dex-card__badge dex-card__badge--best">NEW BEST!</span>}
       </h3>
@@ -377,14 +378,14 @@ export function DexOverlay({
         <div className="dex-card__mastery">
           {entry.unrated ? (
             // Scoring 3.0 O-12: made in menu development (or discovered by another pizza) but never served -- ★ come from orders.
-            <span className="dex-card__unrated">★ —（注文で評価）</span>
+            <span className="dex-card__unrated">{t("dex.unrated")}</span>
           ) : (
             <>
               <span className="dex-card__best-stars">{starLabel(entry.bestStars)}</span>
               <span className="dex-card__best-score">BEST {Math.round(entry.bestScore)}</span>
             </>
           )}
-          <span className="dex-card__times-made">{entry.timesMade}回作成</span>
+          <span className="dex-card__times-made">{t("dex.timesMade", { n: entry.timesMade })}</span>
         </div>
         {hintFold}
       </div>
@@ -441,31 +442,31 @@ export function DexOverlay({
         if (isBackdropTap(event)) onClose();
       }}
     >
-      <div className="dex-overlay__panel" role="dialog" aria-modal="true" aria-label="ピザ図鑑">
+      <div className="dex-overlay__panel" role="dialog" aria-modal="true" aria-label={t("dex.title")}>
         <div className="dex-overlay__header">
-          <h2>ピザ図鑑</h2>
+          <h2>{t("dex.title")}</h2>
           <ModalCloseButton className="dex-overlay__close dex-overlay__close--tap44" onClick={onClose} />
         </div>
         <div className="dex-overlay__body" ref={bodyRef}>
           <div className={`dex-overlay__progress ${isComplete ? "dex-overlay__progress--complete" : ""}`}>
             <div className="dex-overlay__progress-row">
               <p className="dex-overlay__progress-count">
-                {isComplete ? <><UiIcon name="trophy" size="text" /> {total} / {total}</> : <><UiIcon name="pizza" size="text" /> メニュー {discoveredCount} / {total}</>}
+                {isComplete ? <><UiIcon name="trophy" size="text" /> {total} / {total}</> : <><UiIcon name="pizza" size="text" /> {t("dex.menu")} {discoveredCount} / {total}</>}
               </p>
               <p className="dex-overlay__progress-sub">
-                {isComplete ? "コンプリート！" : `あと${total - discoveredCount}種類！`}
+                {isComplete ? t("dex.complete") : t("dex.remaining", { n: total - discoveredCount })}
               </p>
             </div>
-            <p className="dex-overlay__mastery-total"><UiIcon name="star" size="text" /> 合計★ {mastery}</p>
+            <p className="dex-overlay__mastery-total"><UiIcon name="star" size="text" /> {t("dex.masteryTotal")} {mastery}</p>
           </div>
           {onStartPractice && (
             <button type="button" className="dex-overlay__practice-link" onClick={onStartPractice}>
-              <UiIcon name="pizza" size="status" /> メニューから選んで練習する
+              <UiIcon name="pizza" size="status" /> {t("dex.practice")}
             </button>
           )}
           {techniqueViews.length > 0 && (
             <section className="dex-overlay__techniques" data-dex-techniques="">
-              <h3 className="dex-overlay__chapter-title"><UiIcon name="pan" size="status" /> 調理法</h3>
+              <h3 className="dex-overlay__chapter-title"><UiIcon name="pan" size="status" /> {t("dex.method")}</h3>
               <div className="dex-overlay__list">
                 {techniqueViews.map((view) =>
                   view.state === "DISCOVERED" ? (
@@ -488,7 +489,7 @@ export function DexOverlay({
           )}
           {researchEntries.length > 0 && (
             <section className="dex-overlay__research">
-              <h3 className="dex-overlay__chapter-title"><UiIcon name="search" size="status" /> 研究中のピザ</h3>
+              <h3 className="dex-overlay__chapter-title"><UiIcon name="search" size="status" /> {t("dex.researching")}</h3>
               <div className="dex-overlay__list">
                 {researchEntries.map((view) => {
                   const researchRecipe = getRecipe(view.recipeId as RecipeId);
@@ -520,7 +521,7 @@ export function DexOverlay({
           )}
           {/* Phase 4 UI P7 (shop model only): group tabs by owner title (見習い..匠). */}
           <>
-            <div className="dex-overlay__tabs" role="tablist" aria-label="メニューのグループ">
+            <div className="dex-overlay__tabs" role="tablist" aria-label={t("dex.groupsAria")}>
               {chapters.map((chapter) => {
                 const progress = chapterProgress(chapter, countDex);
                 const cleared = isChapterCleared(chapter, countDex);
@@ -556,8 +557,8 @@ export function DexOverlay({
               })}
           </>
           <div className="dex-overlay__footer">
-            <button type="button" className="cta-button cta-button--primary" aria-label="ピザ図鑑を閉じる" onClick={onClose}>
-              閉じる
+            <button type="button" className="cta-button cta-button--primary" aria-label={t("dex.closeAria")} onClick={onClose}>
+              {t("dex.close")}
             </button>
           </div>
         </div>

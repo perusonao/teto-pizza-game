@@ -13,6 +13,7 @@ import type { ScoreBreakdown } from "../logic/scoring";
 import type { BreakdownSection } from "../logic/resultBreakdownSections";
 import { ResultBadges, ResultStarsScore, ScoreBreakdownButton } from "./ResultSummaryParts";
 import { UiIcon } from "./UiIcon";
+import { t } from "../i18n";
 
 /**
  * Dinner Mission DM-3 (Issue #242, ported from PR #243) / DM-3R-2 (Issue #250): the in-game Dinner
@@ -32,11 +33,11 @@ export function DinnerHud({ run, now }: { run: DinnerRunState; now: number }) {
   const left = remainingMs(run, now);
   return (
     <div className={`mission-hud dinner-hud${left <= URGENT_MS ? " mission-hud--urgent" : ""}`} data-testid="dinner-hud">
-      <span className="dinner-hud__label"><UiIcon name="moon" size="text" /> 特別注文</span>
-      <span className="mission-hud__timer" aria-label="残り時間">
+      <span className="dinner-hud__label"><UiIcon name="moon" size="text" /> {t("dinner.title")}</span>
+      <span className="mission-hud__timer" aria-label={t("dinner.timeLeftAria")}>
         <UiIcon name="stopwatch" size="text" /> {formatDinnerClock(left)}
       </span>
-      <span className="mission-hud__served" aria-label="完成数">
+      <span className="mission-hud__served" aria-label={t("dinner.doneCountAria")}>
         {run.completedRecipeIds.length} / {run.targetRecipeIds.length}
       </span>
     </div>
@@ -80,14 +81,14 @@ export function DinnerTargetRow({
         className={`dinner-bar__status${left <= URGENT_MS ? " dinner-bar__status--urgent" : ""}`}
         data-testid="dinner-hud"
       >
-        <span className="dinner-bar__timer" aria-label="残り時間">
+        <span className="dinner-bar__timer" aria-label={t("dinner.timeLeftAria")}>
           <UiIcon name="stopwatch" size="text" /> {formatDinnerClock(left)}
         </span>
-        <span className="dinner-bar__count" aria-label="完成数">
+        <span className="dinner-bar__count" aria-label={t("dinner.doneCountAria")}>
           <UiIcon name="moon" size="text" /> {run.completedRecipeIds.length}/{run.targetRecipeIds.length}
         </span>
       </div>
-      <ul className="dinner-bar__targets" aria-label="特別注文のピザ">
+      <ul className="dinner-bar__targets" aria-label={t("dinner.pizzasAria")}>
         {items.map((item) => (
           <li key={item.recipeId} className="dinner-bar__item">
             <button
@@ -95,7 +96,7 @@ export function DinnerTargetRow({
               className={`dinner-chip${item.completed ? " dinner-chip--done" : ""}`}
               onClick={() => onOpenReference(item.recipeId)}
               aria-haspopup="dialog"
-              aria-label={`${item.nameJa}${item.completed ? "（完成）" : ""}の見本を見る`}
+              aria-label={t("dinner.chipAria", { name: item.nameJa, done: item.completed ? t("dinner.chipDone") : "" })}
               data-testid={`dinner-chip-${item.recipeId}`}
             >
               <span className="dinner-chip__lens" aria-hidden="true" data-testid="dinner-chip-lens">
@@ -161,7 +162,7 @@ export function DinnerAttemptResultPanel({
       data-category={view.category}
     >
       <div className="result-teto dinner-attempt__teto" data-testid="result-teto">
-        <img className="result-teto__portrait" src={tetoImg} alt="てっちゃん" />
+        <img className="result-teto__portrait" src={tetoImg} alt={t("dinner.tetoAlt")} />
         <p className="result-teto__bubble dinner-attempt__title" role="status">
           {copy.tone === "success" ? `${"\u{2714}\u{FE0F}"} ` : ""}
           {copy.titleJa}
@@ -176,13 +177,13 @@ export function DinnerAttemptResultPanel({
       )}
       <div className="result-chips">
         <p className="result-chip dinner-attempt__progress">
-          完成 {completed} / {total}
+          {t("dinner.done")} {completed} / {total}
         </p>
       </div>
       <ResultBadges bakeState={bakeState} bakeLevel5={bakeLevel5} cookingTimeMs={cookingTimeMs} />
       {ratedStars !== null && <ScoreBreakdownButton sections={breakdownSections} />}
       <button type="button" className="cta-button cta-button--primary" onClick={onNext}>
-        次のピザを作る {"→"}
+        {t("dinner.nextPizza")} {"→"}
       </button>
     </div>
   );
@@ -216,53 +217,53 @@ export function DinnerResultOverlay({
   const total = run.targetRecipeIds.length;
   const cleared = outcome.kind === "CLEAR";
   return (
-    <div className="mission-overlay" role="dialog" aria-modal="true" aria-label="特別注文の結果">
+    <div className="mission-overlay" role="dialog" aria-modal="true" aria-label={t("dinner.resultAria")}>
       <div className={`mission-overlay__panel dinner-result${cleared ? " dinner-result--clear" : " dinner-result--failed"}`}>
         <p className="dinner-result__mission">{titleJa}</p>
         {cleared ? (
           <>
-            <h2 className="mission-overlay__title dinner-result__title"><UiIcon name="sparkle" size="status" /> 特別注文クリア！</h2>
+            <h2 className="mission-overlay__title dinner-result__title"><UiIcon name="sparkle" size="status" /> {t("dinner.cleared")}</h2>
             <p className="dinner-result__row">
-              作ったピザ <strong>{done} / {total}</strong>
+              {t("dinner.made")} <strong>{done} / {total}</strong>
             </p>
             <p className="dinner-result__row">
-              クリアタイム <strong>{formatDinnerClock(outcome.clearMs)}</strong>
+              {t("dinner.clearTime")} <strong>{formatDinnerClock(outcome.clearMs)}</strong>
             </p>
             {settlement?.kind === "SETTLED" && (
               <p className="dinner-result__row">
-                報酬 <strong>{settlement.tier}　+{settlement.pitz} Pitz</strong>
-                {settlement.reputation ? <>　評判 <strong>+{settlement.reputation}</strong></> : null}
+                {t("dinner.reward")} <strong>{settlement.tier}　+{settlement.pitz} Pitz</strong>
+                {settlement.reputation ? <>　{t("dinner.reputation")} <strong>+{settlement.reputation}</strong></> : null}
               </p>
             )}
             {lastResult && (
               <p className="dinner-result__last" data-testid="dinner-result-last">
-                最後のピザ：{dinnerLastPizzaLabel(lastResult)}
+                {t("dinner.lastPizza", { label: dinnerLastPizzaLabel(lastResult) })}
               </p>
             )}
           </>
         ) : outcome.reason === "TIME_UP" ? (
           <>
-            <h2 className="mission-overlay__title dinner-result__title"><UiIcon name="clock" size="status" /> 時間切れ！</h2>
+            <h2 className="mission-overlay__title dinner-result__title"><UiIcon name="clock" size="status" /> {t("dinner.timeUp")}</h2>
             <p className="dinner-result__row">
-              <strong>{done} / {total}</strong> 完成
+              <strong>{done} / {total}</strong> {t("dinner.done")}
             </p>
           </>
         ) : (
           <>
-            <h2 className="mission-overlay__title dinner-result__title">材料が足りなくなりました</h2>
+            <h2 className="mission-overlay__title dinner-result__title">{t("dinner.outOfIngredients")}</h2>
             <p className="dinner-result__row">
-              <strong>{done} / {total}</strong> 完成
+              <strong>{done} / {total}</strong> {t("dinner.done")}
             </p>
             {lastResult && (
               <p className="dinner-result__last" data-testid="dinner-result-last">
-                最後のピザ：{dinnerLastPizzaLabel(lastResult)}
+                {t("dinner.lastPizza", { label: dinnerLastPizzaLabel(lastResult) })}
               </p>
             )}
             {outcome.reason === "INFEASIBLE" && outcome.shortages.length > 0 && (
               <ul className="dinner-result__shortages">
                 {outcome.shortages.map((s) => (
                   <li key={s.ingredientId}>
-                    {getIngredient(s.ingredientId)?.nameJa ?? s.ingredientId} 必要 {s.need} / 所持 {s.have}
+                    {t("dinner.shortage", { name: getIngredient(s.ingredientId)?.nameJa ?? s.ingredientId, need: s.need, have: s.have })}
                   </li>
                 ))}
               </ul>
@@ -277,18 +278,18 @@ export function DinnerResultOverlay({
             disabled={retryBlocked}
             aria-disabled={retryBlocked}
           >
-            もう一度
+            {t("dinner.again")}
           </button>
           {retryBlocked && (
             <>
-              <p className="dinner-result__blocked"><UiIcon name="cart" size="text" /> 材料を補充すると再挑戦できます</p>
+              <p className="dinner-result__blocked"><UiIcon name="cart" size="text" /> {t("dinner.refillToRetry")}</p>
               <button type="button" className="secondary-button" onClick={onOpenShop}>
-                お店へ
+                {t("dinner.toShop")}
               </button>
             </>
           )}
           <button type="button" className="secondary-button" onClick={onHome}>
-            <UiIcon name="home" size="status" /> ホーム
+            <UiIcon name="home" size="status" /> {t("dinner.home")}
           </button>
         </div>
       </div>
@@ -302,19 +303,19 @@ export function DinnerAbandonDialog({ onContinue, onQuit }: { onContinue: () => 
     <div className="mission-overlay" role="alertdialog" aria-modal="true" aria-labelledby="dinner-abandon-title" data-modal-kind="confirm">
       <div className="mission-overlay__panel dinner-abandon">
         <h2 id="dinner-abandon-title" className="mission-overlay__title">
-          特別注文をやめますか？
+          {t("dinner.quitTitle")}
         </h2>
         <p className="mission-overlay__body">
-          ここまで使った材料は戻りません。
+          {t("dinner.quitIngredients")}
           <br />
-          報酬はありません。
+          {t("dinner.quitNoReward")}
         </p>
         <div className="action-row action-row--column">
           <button type="button" className="cta-button cta-button--primary" onClick={onContinue}>
-            続ける
+            {t("dinner.continue")}
           </button>
           <button type="button" className="secondary-button" onClick={onQuit}>
-            やめる
+            {t("dinner.quit")}
           </button>
         </div>
       </div>

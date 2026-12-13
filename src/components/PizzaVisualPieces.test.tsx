@@ -58,6 +58,27 @@ describe("renderPizzaVisualPieces (the shared Reference boundary)", () => {
     expect(container.querySelector(`svg[data-ingredient-visual="${glyph}"]`)).toBeInTheDocument();
   });
 
+  it.each([
+    ["new-haven-apizza", "clam", 'svg[data-clam-shucked="true"]', 28, "--clam-glyph-width"],
+    ["vongole", "clam", 'svg[data-clam-placed="true"]', 28, "--clam-glyph-width"],
+    ["new-haven-apizza", "garlic", 'svg[data-ingredient-visual="garlic-minced"]', 23, "--garlic-glyph-width"],
+    ["grandma-pizza", "garlic", 'svg[data-ingredient-visual="garlic-slices"]', 23, "--garlic-glyph-width"],
+  ])("Cycle 32: %s draws its %s preparation in the reference", (recipeId, ingredientId, selector, width, widthVar) => {
+    const { container } = render(
+      <div>
+        {renderPizzaVisualPieces({
+          recipeId,
+          pieceGroups: [{ ingredientId, positions: [{ x: 40, y: 45 }, { x: 60, y: 55 }] }],
+          wrapperClassName: () => "reference-piece",
+        })}
+      </div>,
+    );
+    const wrapper = container.querySelector<HTMLElement>(".reference-piece");
+    expect(parseFloat(wrapper?.style.width ?? "")).toBeCloseTo(width, 6);
+    expect(wrapper?.style.getPropertyValue(widthVar)).toBe("100%");
+    expect(container.querySelectorAll(selector)).toHaveLength(2);
+  });
+
   it("renders fresh-tomato with placed FreshTomatoSlices (64x64, 29% dough ratio, distinct rotations)", () => {
     const { container } = render(
       <div>
@@ -113,6 +134,83 @@ describe("renderPizzaVisualPieces (the shared Reference boundary)", () => {
       const transforms = [...container.querySelectorAll<HTMLElement>(`.reference-piece--${id}`)].map((w) => w.style.transform);
       expect(new Set(transforms).size).toBe(2);
     }
+  });
+
+  it("renders the pesto-vegetariana reference with placed zucchini (30%) / bell-pepper (30%) and distinct rotations", () => {
+    const { container } = render(
+      <div>
+        {renderPizzaVisualPieces({
+          recipeId: "pesto-vegetariana",
+          pieceGroups: [
+            { ingredientId: "zucchini", positions: [{ x: 76, y: 63 }, { x: 25, y: 36 }] },
+            { ingredientId: "bell-pepper", positions: [{ x: 58, y: 79 }, { x: 50, y: 52 }] },
+          ],
+          wrapperClassName: (id) => `reference-piece reference-piece--${id}`,
+        })}
+      </div>,
+    );
+    const widthOf = (id: string) => [...container.querySelectorAll<HTMLElement>(`.reference-piece--${id}`)].map((w) => w.style.width);
+    expect(widthOf("zucchini")).toEqual(["30%", "30%"]);
+    expect(widthOf("bell-pepper")).toEqual(["30%", "30%"]);
+    expect(container.querySelectorAll('svg[data-zucchini-placed="true"]')).toHaveLength(2);
+    expect(container.querySelectorAll('svg[data-bell-pepper-placed="true"]')).toHaveLength(2);
+    for (const id of ["zucchini", "bell-pepper"]) {
+      const transforms = [...container.querySelectorAll<HTMLElement>(`.reference-piece--${id}`)].map((w) => w.style.transform);
+      expect(new Set(transforms).size).toBe(2);
+    }
+  });
+
+  it("renders the ratatouille reference with placed eggplant rounds at 30% of the dough and distinct rotations", () => {
+    const { container } = render(
+      <div>
+        {renderPizzaVisualPieces({
+          recipeId: "ratatouille-pizza",
+          pieceGroups: [{ ingredientId: "eggplant", positions: [{ x: 50, y: 24 }, { x: 38, y: 79 }] }],
+          wrapperClassName: (id) => `reference-piece reference-piece--${id}`,
+        })}
+      </div>,
+    );
+    const wrappers = [...container.querySelectorAll<HTMLElement>(".reference-piece--eggplant")];
+    expect(wrappers.map((w) => w.style.width)).toEqual(["30%", "30%"]);
+    expect(wrappers.map((w) => w.style.getPropertyValue("--eggplant-glyph-width"))).toEqual(["100%", "100%"]);
+    expect(container.querySelectorAll('svg[data-eggplant-placed="true"]')).toHaveLength(2);
+    expect(new Set(wrappers.map((w) => w.style.transform)).size).toBe(2);
+  });
+
+  it("renders the prosciutto-funghi reference with placed prosciutto folds at 32% of the dough and distinct rotations", () => {
+    const { container } = render(
+      <div>
+        {renderPizzaVisualPieces({
+          recipeId: "prosciutto-funghi",
+          pieceGroups: [{ ingredientId: "prosciutto-crudo", positions: [{ x: 76, y: 63 }, { x: 25, y: 36 }, { x: 58, y: 79 }] }],
+          wrapperClassName: (id) => `reference-piece reference-piece--${id}`,
+        })}
+      </div>,
+    );
+    const wrappers = [...container.querySelectorAll<HTMLElement>(".reference-piece--prosciutto-crudo")];
+    expect(wrappers.map((w) => w.style.width)).toEqual(["32%", "32%", "32%"]);
+    expect(wrappers.map((w) => w.style.getPropertyValue("--prosciutto-glyph-width"))).toEqual(["100%", "100%", "100%"]);
+    expect(container.querySelectorAll('svg[data-prosciutto-placed="true"]')).toHaveLength(3);
+    expect(new Set(wrappers.map((w) => w.style.transform)).size).toBe(3);
+    expect(container.textContent).not.toContain("\u{1F365}");
+  });
+
+  it("renders the veggie-supreme-pizza reference with placed green pepper rings at 30% of the dough and distinct rotations", () => {
+    const { container } = render(
+      <div>
+        {renderPizzaVisualPieces({
+          recipeId: "veggie-supreme-pizza",
+          pieceGroups: [{ ingredientId: "green-pepper", positions: [{ x: 22, y: 63 }, { x: 25, y: 36 }] }],
+          wrapperClassName: (id) => `reference-piece reference-piece--${id}`,
+        })}
+      </div>,
+    );
+    const wrappers = [...container.querySelectorAll<HTMLElement>(".reference-piece--green-pepper")];
+    expect(wrappers.map((w) => w.style.width)).toEqual(["30%", "30%"]);
+    expect(wrappers.map((w) => w.style.getPropertyValue("--green-pepper-glyph-width"))).toEqual(["100%", "100%"]);
+    expect(container.querySelectorAll('svg[data-green-pepper-placed="true"]')).toHaveLength(2);
+    expect(container.querySelectorAll(".ingredient-glyph--green-pepper-strips")).toHaveLength(0);
+    expect(new Set(wrappers.map((w) => w.style.transform)).size).toBe(2);
   });
 
   it("is unchanged for an ingredient with no placed drawing (mozzarella, cucumber)", () => {

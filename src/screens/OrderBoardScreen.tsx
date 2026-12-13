@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { t } from "../i18n";
 import { PizzaThumbnail } from "../components/PizzaThumbnail";
 import { activeShopCatalog, catalogChapterOf } from "../logic/progression/shopProgression";
 import { REPUTATION_TABLE } from "../logic/progression/reputationTable";
@@ -22,7 +23,11 @@ import {
   type BoardCardRegularView,
   type BoardDeclineView,
 } from "../state/regularsView";
+import { RegularsDebugPanel } from "../components/RegularsDebugPanel";
 import type { RegularsSaveState } from "../state/save/regularsSave";
+import { AdvancedOrdersDebugPanel } from "../components/AdvancedOrdersDebugPanel";
+import type { AdvancedOrdersSaveState } from "../state/save/advancedOrdersSave";
+import { ADVANCED_DOWNGRADE_LABEL_JA, advancedCardView, type AdvancedCardView } from "../state/advancedOrdersView";
 import type { StarterRefillWaitInfo } from "../state/starterPantry";
 import { STARTER_WAIT_PRESENTATION_VARIANT, starterWaitNoticeView } from "../logic/starterWaitPresentation";
 import type { RegularsBookView } from "../state/regularsBook";
@@ -52,6 +57,11 @@ interface OrderBoardScreenProps {
   /** 常連 1.0 PR-3（設計書 §5.1・§5.2）: 常連が有効なとき（`state.regulars` がある）だけ渡す。ハートの段階・リクエストのカード・「断る」を
    *  出す。省略（フラグ OFF）なら従来どおり何も増えない。 */
   regulars?: RegularsSaveState | null;
+  /** 上級注文 1.0 PR-3（設計書 §9.1）: 上級が有効なとき（`state.advancedOrders` がある）だけ渡す。印のある注文のカードにリボン・上級の行・
+   *  「普通に作る」を出す。省略（フラグ OFF）なら従来どおり何も増えない。 */
+  advancedOrders?: AdvancedOrdersSaveState | null;
+  /** 「普通に作る」（印だけ外す。調理前・何回でも）。`advancedOrders` があるときだけ呼ばれる。 */
+  onDowngradeAdvanced?: (orderId: string) => void;
   /** 常連 1.0 PR-4（設計書 §5.4・D-9）: 常連帳。渡されたとき（常連が有効）だけ、見出しに「常連帳」ボタンを出し、押すと常連帳（1 画面）に切り替える。
    *  省略（フラグ OFF）なら従来どおり何も増えない。 */
   regularsBook?: RegularsBookView | null;
@@ -72,13 +82,13 @@ function recipeStageOf(recipeId: string): number {
 function Hearts({ view }: { view: BoardCardRegularView }) {
   if (view.firstTime) {
     return (
-      <span className="board-order-card__hearts board-order-card__hearts--first" data-testid="order-card-hearts" data-hearts="0" aria-label="はじめてのお客さん">
-        はじめて
+      <span className="board-order-card__hearts board-order-card__hearts--first" data-testid="order-card-hearts" data-hearts="0" aria-label={t("orderBoard.hearts.firstAria")}>
+        {t("orderBoard.hearts.first")}
       </span>
     );
   }
   return (
-    <span className="board-order-card__hearts" data-testid="order-card-hearts" data-hearts={view.hearts} aria-label={`なじみ度 ${view.hearts} / 4`}>
+    <span className="board-order-card__hearts" data-testid="order-card-hearts" data-hearts={view.hearts} aria-label={t("orderBoard.hearts.aria", { n: view.hearts })}>
       <span aria-hidden="true">{"♥".repeat(view.hearts)}</span>
       <span aria-hidden="true" className="board-order-card__hearts-empty">
         {"♡".repeat(4 - view.hearts)}
@@ -92,47 +102,74 @@ function OrderCard({
   pitzBalance,
   regular,
   decline,
+  advanced,
   onTakeOrder,
   onOpenShop,
   onDecline,
+  onDowngrade,
 }: {
   card: OrderCardView;
   pitzBalance: number;
   /** 常連が有効なときだけ渡る。 */
   regular?: BoardCardRegularView | null;
   decline?: BoardDeclineView | null;
+  /** 上級が有効で、この注文に印があるときだけ渡る（リクエストのカードには渡さない: A-15 排他）。 */
+  advanced?: AdvancedCardView | null;
   onTakeOrder: () => void;
   onOpenShop: () => void;
   onDecline?: () => void;
+  onDowngrade?: () => void;
 }) {
   const { recipe, feasibility, order } = card;
   const isRequest = !!regular && regular.requestLine !== null;
+  // 上級（設計書 §9.1・A-14・A-15）: 条件行を上級の行に置き換える。常連リクエストとは排他（リクエストが先）。
+  const adv = !isRequest ? (advanced ?? null) : null;
   const declineOff = !!decline && !isRequest && !decline.canDeclineOrder;
   const stageTitle = rankAtFloor(REPUTATION_TABLE.chapterFloors[card.recipeStage - 1] ?? 0).title;
   const ready = feasibility.readiness === "READY";
   const customer = orderCustomerArtFor(recipe.id);
   return (
     <article
-      className={`board-order-card${ready ? "" : " board-order-card--short"}${isRequest ? " board-order-card--request" : ""}`}
+      className={`board-order-card${ready ? "" : " board-order-card--short"}${isRequest ? " board-order-card--request" : ""}${adv ? " board-order-card--advanced" : ""}`}
       data-testid="order-card"
       data-request={isRequest ? "true" : undefined}
+      data-advanced={adv ? adv.kind : undefined}
       data-order-id={order.id}
       data-recipe-id={recipe.id}
       data-readiness={feasibility.readiness}
-      aria-label={`${recipe.nameJa}の${isRequest ? "常連リクエスト" : "注文"}${ready ? "" : "、材料が足りません"}`}
+      aria-label={`${isRequest ? t("orderBoard.card.ariaRequest", { name: recipe.nameJa }) : adv ? t("orderBoard.card.ariaAdvanced", { name: recipe.nameJa, ribbon: adv.ribbonJa }) : t("orderBoard.card.ariaNormal", { name: recipe.nameJa })}${ready ? "" : t("orderBoard.card.ariaShortSuffix")}`}
     >
       {isRequest && (
         <span className="board-order-card__ribbon" data-testid="order-card-request-ribbon">
-          常連リクエスト
+          {t("orderBoard.card.requestRibbon")}
+        </span>
+      )}
+      {adv && (
+        <span className="board-order-card__ribbon board-order-card__ribbon--advanced" data-testid="order-card-advanced-ribbon">
+          {adv.ribbonJa}
         </span>
       )}
       <div className="board-order-card__head">
         <PizzaThumbnail recipe={recipe} />
         <div className="board-order-card__title">
           <p className="board-order-card__name">{recipe.nameJa}</p>
-          <p className="board-order-card__stage">{stageTitle}のメニュー</p>
+          <p className="board-order-card__stage">{t("orderBoard.card.stage", { title: stageTitle })}</p>
         </div>
-        {regular && decline && onDecline && (
+        {adv && onDowngrade ? (
+          // §9.1: 右上は「普通に作る」を優先する（1 枚に小さなボタンを 2 つ並べない）。「断る」は普通に戻した後のカードで使う。
+          <div className="board-order-card__side">
+            <button
+              type="button"
+              className="board-order-card__decline board-order-card__downgrade"
+              data-testid="order-card-downgrade"
+              onClick={onDowngrade}
+            >
+              {ADVANCED_DOWNGRADE_LABEL_JA}
+            </button>
+            {regular && <Hearts view={regular} />}
+          </div>
+        ) : (
+          regular && decline && onDecline && (
           <div className="board-order-card__side">
             <button
               type="button"
@@ -141,10 +178,11 @@ function OrderCard({
               aria-disabled={declineOff ? "true" : undefined}
               onClick={onDecline}
             >
-              断る
+              {t("orderBoard.card.decline")}
             </button>
             <Hearts view={regular} />
           </div>
+          )
         )}
       </div>
 
@@ -162,11 +200,13 @@ function OrderCard({
           </span>
         </div>
         <p className="board-order-card__line" data-testid="order-card-line">
-          「{isRequest && regular ? requestCardLineJa(regular.customerKey, regular.requestLine ?? 0, recipe.nameJa) : card.lineJa}」
+          {t("orderBoard.card.customerLine", {
+            line: isRequest && regular ? requestCardLineJa(regular.customerKey, regular.requestLine ?? 0, recipe.nameJa) : adv ? adv.customerLineJa : card.lineJa,
+          })}
         </p>
       </div>
 
-      <ul className="board-order-card__ingredients" aria-label="必要な材料">
+      <ul className="board-order-card__ingredients" aria-label={t("orderBoard.card.ingredientsAria")}>
         {card.ingredients.map((ing) => (
           <li
             key={ing.ingredientId}
@@ -175,9 +215,9 @@ function OrderCard({
           >
             <span aria-hidden="true">{ing.ok ? "✓" : "✗"}</span> {ing.nameJa}
             {ing.ok ? (
-              ing.unlimited ? null : <span className="board-order-card__stock"> 在庫{ing.have}</span>
+              ing.unlimited ? null : <span className="board-order-card__stock">{t("orderBoard.card.stock", { have: ing.have ?? "" })}</span>
             ) : (
-              <span className="board-order-card__stock"> 不足 ×{ing.need - (ing.have ?? 0)}</span>
+              <span className="board-order-card__stock">{t("orderBoard.card.short", { n: ing.need - (ing.have ?? 0) })}</span>
             )}
           </li>
         ))}
@@ -185,14 +225,20 @@ function OrderCard({
 
       {card.conditionLabelJa && isRequest && (
         <p className="board-order-card__condition board-order-card__condition--request" data-testid="order-card-condition">
-          {"\u{2B50}"} 依頼：{card.conditionLabelJa}
-          <span className="board-order-card__condition-bonus">（{requestRewardLabelJa(card.recipeStage)}）</span>
+          {t("orderBoard.card.request", { label: card.conditionLabelJa })}
+          <span className="board-order-card__condition-bonus">{t("orderBoard.card.note", { text: requestRewardLabelJa(card.recipeStage) })}</span>
         </p>
       )}
-      {card.conditionLabelJa && !isRequest && (
+      {adv && (
+        <p className="board-order-card__condition board-order-card__condition--advanced" data-testid="order-card-advanced-rule">
+          <span className="board-order-card__advanced-mark" aria-hidden="true">{"\u{1F393}"}</span> {adv.ruleJa}
+          <span className="board-order-card__condition-bonus">{t("orderBoard.card.note", { text: adv.bonusHintJa })}</span>
+        </p>
+      )}
+      {card.conditionLabelJa && !isRequest && !adv && (
         <p className="board-order-card__condition" data-testid="order-card-condition">
-          <UiIcon name="target" size="text" /> 条件：{card.conditionLabelJa}
-          <span className="board-order-card__condition-bonus">（達成で +{card.conditionBonusPitz} Pitz・評判 +1）</span>
+          <UiIcon name="target" size="text" /> {t("orderBoard.card.condition", { label: card.conditionLabelJa })}
+          <span className="board-order-card__condition-bonus">{t("orderBoard.card.conditionBonus", { pitz: card.conditionBonusPitz })}</span>
         </p>
       )}
 
@@ -202,16 +248,16 @@ function OrderCard({
             <p className="board-order-card__shortage-text">
               {feasibility.totalCost === null ? (
                 feasibility.shortages.some((s) => s.outsideSupply) ? (
-                  "仕入れ枠にない材料があるよ。市場で入れ替えられるよ"
+                  t("orderBoard.card.shortageOutsideSupply")
                 ) : (
-                  "まだお店に入荷していない材料があります"
+                  t("orderBoard.card.shortageNotStocked")
                 )
               ) : (
                 <>
-                  不足分の購入 合計 <strong>{feasibility.totalCost}</strong> Pitz
+                  {t("orderBoard.card.purchasePrefix")}<strong>{feasibility.totalCost}</strong> Pitz
                   {feasibility.readiness === "SHORT_OF_PITZ" && (
                     <span className="board-order-card__shortage-text--warn">
-                      あと {feasibility.totalCost - pitzBalance} Pitz たりません
+                      {t("orderBoard.card.pitzShort", { n: feasibility.totalCost - pitzBalance })}
                     </span>
                   )}
                 </>
@@ -219,16 +265,16 @@ function OrderCard({
             </p>
           )}
           <p className="board-order-card__reward" data-testid="order-card-reward">
-            <UiIcon name="coin" size="text" /> 報酬 約 <strong>{card.rewardEstimatePitz}</strong> Pitz
+            <UiIcon name="coin" size="text" /> {t("orderBoard.card.reward")} <strong>{card.rewardEstimatePitz}</strong> Pitz
           </p>
         </div>
         {ready ? (
           <button type="button" className="cta-button cta-button--primary board-order-card__cta" onClick={onTakeOrder}>
-            <UiIcon name="pizza" size="status" /> {isRequest ? "依頼を受けて作る" : "この注文を作る"}
+            <UiIcon name="pizza" size="status" /> {isRequest ? t("orderBoard.card.takeRequest") : t("orderBoard.card.takeOrder")}
           </button>
         ) : (feasibility.totalCost !== null || feasibility.shortages.some((s) => s.outsideSupply)) && (
           <button type="button" className="cta-button cta-button--secondary board-order-card__cta" onClick={onOpenShop}>
-            <UiIcon name="cart" size="status" /> お店で買う
+            <UiIcon name="cart" size="status" /> {t("orderBoard.card.buy")}
           </button>
         )}
       </div>
@@ -249,8 +295,8 @@ function OrderBoardRankBar({ shopStatus, rankUp }: { shopStatus: ShopReputationS
       data-testid="order-board-rank-bar"
       aria-label={
         nextRank
-          ? `次のランクまであと${remaining}、${rank.title}から${nextRank.title}`
-          : `最高ランク ${rank.title}`
+          ? t("orderBoard.rank.ariaNext", { remaining, from: rank.title, to: nextRank.title })
+          : t("orderBoard.rank.ariaMax", { title: rank.title })
       }
     >
       <div className="order-board__rank-left">
@@ -260,11 +306,11 @@ function OrderBoardRankBar({ shopStatus, rankUp }: { shopStatus: ShopReputationS
         <div className="order-board__rank-remaining">
           {nextRank ? (
             <>
-              <span className="order-board__rank-remaining-label">次のランクまで</span>
-              <strong className="order-board__rank-remaining-value">あと {remaining}</strong>
+              <span className="order-board__rank-remaining-label">{t("orderBoard.rank.nextLabel")}</span>
+              <strong className="order-board__rank-remaining-value">{t("orderBoard.rank.remaining", { n: remaining })}</strong>
             </>
           ) : (
-            <strong className="order-board__rank-remaining-value">最高ランク</strong>
+            <strong className="order-board__rank-remaining-value">{t("orderBoard.rank.max")}</strong>
           )}
         </div>
       </div>
@@ -274,7 +320,7 @@ function OrderBoardRankBar({ shopStatus, rankUp }: { shopStatus: ShopReputationS
         aria-valuemin={0}
         aria-valuemax={100}
         aria-valuenow={percent}
-        aria-label="次のランクまでの進捗"
+        aria-label={t("orderBoard.rank.progressAria")}
       >
         <div className="order-board__rank-fill" style={{ width: `${percent}%` }} />
       </div>
@@ -306,7 +352,7 @@ function OrderBoardRankUpBar({ view }: { view: OrderBoardRankUpView }) {
         aria-valuemin={0}
         aria-valuemax={100}
         aria-valuenow={view.percent}
-        aria-label="次のランクまでの進捗"
+        aria-label={t("orderBoard.rank.progressAria")}
       >
         <div className="order-board__rank-fill" style={{ width: `${view.percent}%` }} />
       </div>
@@ -324,24 +370,24 @@ function OrderBoardRankUpBar({ view }: { view: OrderBoardRankUpView }) {
 function OrderBoardEmptySlot({ index, total }: { index: number; total: number }) {
   const devHint = index === 1;
   return (
-    <div className="board-empty-slot" data-testid="order-board-empty-slot" aria-label="空いている注文枠">
+    <div className="board-empty-slot" data-testid="order-board-empty-slot" aria-label={t("orderBoard.emptySlot.aria")}>
       <span className="board-empty-slot__icon" aria-hidden="true">
         <UiIcon name={devHint ? "bulb" : "menu"} size="button" />
       </span>
       {devHint ? (
         <>
-          <p className="board-empty-slot__title">メニュー開発でメニューを増やそう</p>
-          <p className="board-empty-slot__text">メニューが増えるほど、届く注文の種類も増えます</p>
+          <p className="board-empty-slot__title">{t("orderBoard.emptySlot.devTitle")}</p>
+          <p className="board-empty-slot__text">{t("orderBoard.emptySlot.devText")}</p>
         </>
       ) : (
         <>
-          <p className="board-empty-slot__title">空いている注文枠</p>
+          <p className="board-empty-slot__title">{t("orderBoard.emptySlot.title")}</p>
           <p className="board-empty-slot__text">
-            メニューが {ORDER_BOARD_SIZE} 品以上になると、注文が {ORDER_BOARD_SIZE} 件並びます
+            {t("orderBoard.emptySlot.text", { n: ORDER_BOARD_SIZE })}
           </p>
           {total === 1 && (
             <p className="board-empty-slot__text board-empty-slot__text--sub">
-              <UiIcon name="bulb" size="text" /> メニュー開発でメニューを増やそう
+              <UiIcon name="bulb" size="text" /> {t("orderBoard.emptySlot.sub")}
             </p>
           )}
         </>
@@ -357,6 +403,8 @@ export function OrderBoardScreen({
   starterRefillWait = null,
   rankUp = null,
   regulars = null,
+  advancedOrders = null,
+  onDowngradeAdvanced,
   regularsBook = null,
   onDeclineOrder,
   menuSlots = null,
@@ -402,16 +450,16 @@ export function OrderBoardScreen({
     <div className="order-board-screen" data-testid="order-board">
       <header className={`app-header${regularsBook ? " app-header--with-book" : ""}`}>
         <button type="button" className="app-header__home-button" onClick={onBack}>
-          <UiIcon name="home" size="status" /> ホーム
+          <UiIcon name="home" size="status" /> {t("orderBoard.header.home")}
         </button>
-        <h1 className="app-header__title"><UiIcon name="receipt" size="status" /> 注文ボード</h1>
+        <h1 className="app-header__title"><UiIcon name="receipt" size="status" /> {t("orderBoard.header.title")}</h1>
         <span className="order-board__header-end">
           {regularsBook && (
-            <button type="button" className="order-board__book-button" data-testid="order-board-open-book" aria-label="常連帳" onClick={() => setBookOpen(true)}>
+            <button type="button" className="order-board__book-button" data-testid="order-board-open-book" aria-label={t("orderBoard.header.book")} onClick={() => setBookOpen(true)}>
               <span aria-hidden="true">{"\u{1F4D6}"}</span>
               <span className="order-board__book-label" aria-hidden="true">
                 {" "}
-                常連帳
+                {t("orderBoard.header.book")}
               </span>
             </button>
           )}
@@ -424,22 +472,22 @@ export function OrderBoardScreen({
         {declineView ? (
           // 常連が有効なとき: 行の高さは変えず（1 行のまま）、右端に「断れる：N」を置く。文は 1 行に収まる短さにしてある。
           <p className="order-board__lead order-board__lead--regulars">
-            <span>どの注文を受ける？ 材料がそろえば作れます</span>
+            <span>{t("orderBoard.lead.regulars")}</span>
             <span className="order-board__decline-charges" data-testid="order-board-decline-charges">
-              断れる：{declineView.charges}
+              {t("orderBoard.lead.declineCharges", { n: declineView.charges })}
             </span>
           </p>
         ) : (
-          <p className="order-board__lead">どの注文を受ける？ 材料がそろった注文から作れます</p>
+          <p className="order-board__lead">{t("orderBoard.lead.plain")}</p>
         )}
         {menuSlots && (
           <button type="button" className="slot-edit-button" data-testid="order-board-edit-menu" onClick={menuSlots.onEdit}>
-            {"\u{1F4D6}"} メニュー {menuSlots.selected}/{menuSlots.slots}　入れ替える
+            {t("orderBoard.lead.menuSlots", { selected: menuSlots.selected, slots: menuSlots.slots })}
           </button>
         )}
         {menuSlots && cards.length === 0 && !waitNotice && (
           <p className="order-board__lead" data-testid="order-board-no-orders" role="status">
-            いまは作れる注文がないみたい。市場で材料を買うか、メニューを見直してみてね
+            {t("orderBoard.lead.noOrders")}
           </p>
         )}
         {waitNotice && (
@@ -478,6 +526,8 @@ export function OrderBoardScreen({
               pitzBalance={inputs.pitzBalance}
               regular={regularViews.get(card.order.id) ?? null}
               decline={declineView}
+              advanced={advancedCardView(advancedOrders, card.order.id, card.recipeStage)}
+              onDowngrade={onDowngradeAdvanced ? () => onDowngradeAdvanced(card.order.id) : undefined}
               onTakeOrder={() => onTakeOrder(card.order.id)}
               onOpenShop={() => onOpenShop(card.feasibility.shortages.map((s) => s.ingredientId))}
               onDecline={onDeclineOrder ? () => requestDecline(card) : undefined}
@@ -489,6 +539,8 @@ export function OrderBoardScreen({
         </div>
       </div>
       {shopStatus && <OrderBoardRankBar shopStatus={shopStatus} rankUp={rankUp} />}
+      <RegularsDebugPanel regulars={regulars} />
+      <AdvancedOrdersDebugPanel advancedOrders={advancedOrders} />
       {notice !== null && (
         <p className="order-board__toast" data-testid="order-board-toast" role="status">
           {notice}

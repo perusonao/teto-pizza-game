@@ -192,8 +192,9 @@ async function expectBreakdownPanel(page: Page, m: Layout, tag: string) {
   await expect(panel.locator(".score-breakdown-panel__title")).toHaveText("点数の内訳");
   await expect(panel.locator(".score-breakdown-panel__subtitle")).toHaveText("配点つき（合計 100 点）");
   const keys = await panel.locator(".score-breakdown-panel__row").evaluateAll((els) => els.map((el) => (el as HTMLElement).dataset.bar));
-  expect(keys, `${tag} axis order`).toEqual(["dough", "sauce", "count", "layout", "bake"]);
-  await expect(panel.locator(".score-breakdown-panel__label-text")).toHaveText(["生地", "ソース量", "個数", "レイアウト", "焼き"]);
+  // The round is cut, so the applied CUT deduction is the sixth row (shown so the rows add up to the total; PR #1171).
+  expect(keys, `${tag} axis order`).toEqual(["dough", "sauce", "count", "layout", "bake", "cutDeduction"]);
+  await expect(panel.locator(".score-breakdown-panel__label-text")).toHaveText(["生地", "ソース量", "個数", "レイアウト", "焼き", "カット減点"]);
   expect(m.breakdownInnerOverflow, `${tag} panel does not scroll inside`).toBeLessThanOrEqual(0);
   expect(m.breakdownHeight!, `${tag} panel within 172px`).toBeLessThanOrEqual(172);
 }

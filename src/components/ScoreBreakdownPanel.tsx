@@ -63,6 +63,7 @@ export function ScoreBreakdownPanel({
   const titleId = useId();
   if (bars.length === 0) return null;
   const hasPoints = bars.some((bar) => bar.maxPoints !== undefined);
+  const hasDeduction = bars.some((bar) => bar.deduction);
   const subtitleJa =
     subtitleProp !== undefined ? subtitleProp : hasPoints ? SCORE_BREAKDOWN_PANEL_SUBTITLE_V3_JA : SCORE_BREAKDOWN_PANEL_SUBTITLE_V2_JA;
 
@@ -70,7 +71,7 @@ export function ScoreBreakdownPanel({
 
   return (
     <section
-      className={`score-breakdown-panel${className ? ` ${className}` : ""}`}
+      className={`score-breakdown-panel${hasDeduction ? " score-breakdown-panel--deduction" : ""}${className ? ` ${className}` : ""}`}
       aria-labelledby={titleId}
       data-testid="score-breakdown-panel"
     >
@@ -99,9 +100,19 @@ export function ScoreBreakdownPanel({
         {bars.map((bar) => {
           const icon = SCORE_BREAKDOWN_AXIS_ICONS[bar.key];
           const scoreValue = clampComponentScore(bar.value);
-          const shownJa = bar.maxPoints !== undefined ? `${bar.points}/${bar.maxPoints}` : String(scoreValue);
+          const shownJa = bar.deduction
+            ? bar.points
+              ? `−${bar.points}`
+              : "0"
+            : bar.maxPoints !== undefined
+              ? `${bar.points}/${bar.maxPoints}`
+              : String(scoreValue);
           return (
-            <li key={bar.key} className="score-breakdown-panel__row" data-bar={bar.key}>
+            <li
+              key={bar.key}
+              className={`score-breakdown-panel__row${bar.deduction ? " score-breakdown-panel__row--deduction" : ""}`}
+              data-bar={bar.key}
+            >
               <span className="score-breakdown-panel__label">
                 {icon && (
                   <span className="score-breakdown-panel__icon" aria-hidden="true">

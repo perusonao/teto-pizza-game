@@ -19,6 +19,7 @@ import type { RoundKind } from "../state/roundKind";
 import { IngredientGlyph } from "./IngredientGlyph";
 import "./CookingPrep.css";
 import { UiIcon } from "./UiIcon";
+import { t } from "../i18n";
 
 interface CookingPrepLayerProps {
   phase: string;
@@ -226,7 +227,7 @@ function CookingPrepOffer(props: CookingPrepLayerProps & { offered: string }) {
             anchorRef.current = el;
           }}
           className="cooking-prep-done" role="status" data-testid="cooking-prep-done" data-placement={placement}>
-          <span>✓</span> <span>炒め済み</span>
+          <span>✓</span> <span>{t("cookingPrep.done")}</span>
         </span>
         {guard && <div className="cooking-prep-guard" data-testid="cooking-prep-guard" />}
       </>
@@ -279,7 +280,7 @@ function CookingPrepOffer(props: CookingPrepLayerProps & { offered: string }) {
             if (event.detail === 0) open();
           }}
         >
-          <UiIcon name="pan" size="status" /> <span>炒める</span>
+          <UiIcon name="pan" size="status" /> <span>{t("cookingPrep.stirFry")}</span>
         </button>
         {guard && <div className="cooking-prep-guard" data-testid="cooking-prep-guard" />}
       </>
@@ -298,7 +299,7 @@ function CookingPrepOffer(props: CookingPrepLayerProps & { offered: string }) {
           {copy.label}
         </p>
       ) : (
-        <p className="cooking-prep-pan__title">いい焼き色で取り出そう</p>
+        <p className="cooking-prep-pan__title">{t("cookingPrep.takeOutHint")}</p>
       )}
       <div className="cooking-prep-pan__pan">
         <span className="cooking-prep-pan__oil" aria-hidden="true" />
@@ -334,14 +335,14 @@ function CookingPrepOffer(props: CookingPrepLayerProps & { offered: string }) {
             if (event.detail === 0) take(nowMs());
           }}
         >
-          取り出す！
+          {t("cookingPrep.takeOut")}
         </button>
       ) : finished.grade === "best" ? (
         <div className="cooking-prep-pan__choices" aria-hidden="true" />
       ) : (
         <div className="cooking-prep-pan__choices" data-testid="cooking-prep-choices" data-armed={resultArmed ? "true" : "false"}>
           <button type="button" className="cooking-prep-pan__choice" data-testid="cooking-prep-retry" aria-disabled={resultArmed ? undefined : true} onClick={retry}>
-            もう一度炒める
+            {t("cookingPrep.again")}
           </button>
           <button
             type="button"
@@ -352,14 +353,14 @@ function CookingPrepOffer(props: CookingPrepLayerProps & { offered: string }) {
               if (resultArmed) commit(finished.progress);
             }}
           >
-            これで使う
+            {t("cookingPrep.use")}
           </button>
         </div>
       )}
       <span className="cooking-prep-sr" role="status" aria-live="polite">
-        {copy ? copy.label : "炒め中。いい焼き色で取り出します"}
+        {copy ? copy.label : t("cookingPrep.aria")}
       </span>
-      <button type="button" className="cooking-prep-pan__close" data-testid="cooking-prep-cancel" aria-label="やめる" onClick={cancel} disabled={finished?.grade === "best"}>
+      <button type="button" className="cooking-prep-pan__close" data-testid="cooking-prep-cancel" aria-label={t("cookingPrep.cancel")} onClick={cancel} disabled={finished?.grade === "best"}>
         ×
       </button>
     </div>

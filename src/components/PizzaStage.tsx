@@ -100,10 +100,18 @@ import { SPINACH_GLYPH_DIAMETER_RATIO, spinachPlacementRotation } from "./placed
 import { ARTICHOKE_GLYPH_DIAMETER_RATIO, artichokePlacementRotation } from "./placedVisuals/artichokeQuartersData";
 import { HAM_GLYPH_DIAMETER_RATIO } from "./placedVisuals/hamSlicesData";
 import { MUSHROOM_GLYPH_DIAMETER_RATIO } from "./placedVisuals/mushroomSlicesData";
-import { OREGANO_GLYPH_DIAMETER_RATIO } from "./placedVisuals/oreganoScatterData";
+import { OREGANO_GLYPH_DIAMETER_RATIO, OREGANO_ROTATION_RANGE_DEGREES } from "./placedVisuals/oreganoScatterData";
 import { PEPPERONI_GLYPH_DIAMETER_RATIO } from "./placedVisuals/pepperoniSlicesData";
 import { ROSEMARY_GLYPH_DIAMETER_RATIO, rosemaryPlacementRotation } from "./placedVisuals/rosemaryScatterData";
 import { BAKED_BEANS_GLYPH_DIAMETER_RATIO, BAKED_BEANS_ROTATION_RANGE_DEGREES } from "./placedVisuals/bakedBeansData";
+import { SHRIMP_GLYPH_DIAMETER_RATIO, SHRIMP_ROTATION_RANGE_DEGREES } from "./placedVisuals/shrimpPlacedData";
+import { CLAM_GLYPH_DIAMETER_RATIO, CLAM_ROTATION_RANGE_DEGREES } from "./placedVisuals/clamPlacedData";
+import { ZUCCHINI_GLYPH_DIAMETER_RATIO, ZUCCHINI_ROTATION_RANGE_DEGREES } from "./placedVisuals/zucchiniCoinsData";
+import { BELL_PEPPER_GLYPH_DIAMETER_RATIO, BELL_PEPPER_ROTATION_RANGE_DEGREES } from "./placedVisuals/bellPepperStripsData";
+import { EGGPLANT_GLYPH_DIAMETER_RATIO, EGGPLANT_ROTATION_RANGE_DEGREES } from "./placedVisuals/eggplantRoundsData";
+import { PROSCIUTTO_GLYPH_DIAMETER_RATIO, PROSCIUTTO_ROTATION_RANGE_DEGREES } from "./placedVisuals/prosciuttoFoldsData";
+import { GREEN_PEPPER_GLYPH_DIAMETER_RATIO, GREEN_PEPPER_ROTATION_RANGE_DEGREES } from "./placedVisuals/greenPepperRingsData";
+import { PARSLEY_GLYPH_DIAMETER_RATIO, PARSLEY_ROTATION_RANGE_DEGREES } from "./placedVisuals/parsleyScatterData";
 import { pizzaIngredientListItems } from "./pizzaIngredientList";
 import { UiIcon } from "./UiIcon";
 
@@ -133,7 +141,14 @@ const DOUGH_SCALED_GLYPHS: ReadonlyMap<string, number> = new Map([
   ["spinach", SPINACH_GLYPH_DIAMETER_RATIO],
   ["artichoke", ARTICHOKE_GLYPH_DIAMETER_RATIO],
   ["baked-beans", BAKED_BEANS_GLYPH_DIAMETER_RATIO],
-  ["eggplant", 0.2 * (64 / 42.4)], // The larger slice (with outline) spans 42.4 viewBox units.
+  ["shrimp", SHRIMP_GLYPH_DIAMETER_RATIO],
+  ["clam", CLAM_GLYPH_DIAMETER_RATIO],
+  ["parsley", PARSLEY_GLYPH_DIAMETER_RATIO],
+  ["zucchini", ZUCCHINI_GLYPH_DIAMETER_RATIO],
+  ["bell-pepper", BELL_PEPPER_GLYPH_DIAMETER_RATIO],
+  ["eggplant", EGGPLANT_GLYPH_DIAMETER_RATIO], // The front slice (with its edge) spans about 42.5 viewBox units, so it stays about 20% of the pizza.
+  ["prosciutto-crudo", PROSCIUTTO_GLYPH_DIAMETER_RATIO], // One folded slice, about 8.5 x 5 cm on a 30 cm pizza.
+  ["green-pepper", GREEN_PEPPER_GLYPH_DIAMETER_RATIO], // Three thin rings, each about 4.2-4.6 cm across on a 30 cm pizza.
 ]);
 
 function doughScaledGlyph(ingredientId: string, resultCompact: boolean): number | undefined {
@@ -1613,6 +1628,33 @@ export function PizzaStage({
               ...(ingredient.id === "baked-beans" ? {
                 "--baked-beans-rotation": `${stablePieceRotation(t.ingredientId, t.x, t.y, BAKED_BEANS_ROTATION_RANGE_DEGREES)}deg`,
               } : {}),
+              ...(ingredient.id === "shrimp" ? {
+                "--shrimp-rotation": `${stablePieceRotation(t.ingredientId, t.x, t.y, SHRIMP_ROTATION_RANGE_DEGREES)}deg`,
+              } : {}),
+              ...(ingredient.id === "clam" ? {
+                "--clam-rotation": `${stablePieceRotation(t.ingredientId, t.x, t.y, CLAM_ROTATION_RANGE_DEGREES)}deg`,
+              } : {}),
+              ...(ingredient.id === "parsley" ? {
+                "--parsley-rotation": `${stablePieceRotation(t.ingredientId, t.x, t.y, PARSLEY_ROTATION_RANGE_DEGREES)}deg`,
+              } : {}),
+              ...(ingredient.id === "zucchini" ? {
+                "--zucchini-rotation": `${stablePieceRotation(t.ingredientId, t.x, t.y, ZUCCHINI_ROTATION_RANGE_DEGREES)}deg`,
+              } : {}),
+              ...(ingredient.id === "bell-pepper" ? {
+                "--bell-pepper-rotation": `${stablePieceRotation(t.ingredientId, t.x, t.y, BELL_PEPPER_ROTATION_RANGE_DEGREES)}deg`,
+              } : {}),
+              ...(ingredient.id === "eggplant" ? {
+                "--eggplant-rotation": `${stablePieceRotation(t.ingredientId, t.x, t.y, EGGPLANT_ROTATION_RANGE_DEGREES)}deg`,
+              } : {}),
+              ...(ingredient.id === "prosciutto-crudo" ? {
+                "--prosciutto-rotation": `${stablePieceRotation(t.ingredientId, t.x, t.y, PROSCIUTTO_ROTATION_RANGE_DEGREES)}deg`,
+              } : {}),
+              ...(ingredient.id === "green-pepper" ? {
+                "--green-pepper-rotation": `${stablePieceRotation(t.ingredientId, t.x, t.y, GREEN_PEPPER_ROTATION_RANGE_DEGREES)}deg`,
+              } : {}),
+              ...(ingredient.id === "oregano" ? {
+                "--oregano-rotation": `${stablePieceRotation(t.ingredientId, t.x, t.y, OREGANO_ROTATION_RANGE_DEGREES)}deg`,
+              } : {}),
               ...(ingredient.id === "fresh-tomato" ? {
                 "--fresh-tomato-rotation": `${freshTomatoPlacementRotation(t.x, t.y)}deg`,
               } : {}),
@@ -1663,7 +1705,16 @@ export function PizzaStage({
                     ingredient.id === "cream-cheese" ||
                     ingredient.id === "spinach" ||
                     ingredient.id === "artichoke" ||
-                    ingredient.id === "baked-beans"
+                    ingredient.id === "baked-beans" ||
+                    ingredient.id === "shrimp" ||
+                    ingredient.id === "clam" ||
+                    ingredient.id === "parsley" ||
+                    ingredient.id === "zucchini" ||
+                    ingredient.id === "bell-pepper" ||
+                    ingredient.id === "eggplant" ||
+                    ingredient.id === "prosciutto-crudo" ||
+                    ingredient.id === "green-pepper" ||
+                    ingredient.id === "oregano"
                       ? bakeHeat
                       : undefined
                   }

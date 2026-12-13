@@ -211,6 +211,25 @@ export function drawAdvancedForNewOrders(input: AdvancedDrawInput): { state: Adv
 // ---------------------------------------------------------------------------------------------
 
 /**
+ * 検証用プリセット（PR-5・Preview／DEV のみ。§6.5-6）: ボードの注文 1 枚を `kind` の上級にする。
+ * すでに `kind` の印がボードにあれば何もしない（`null`）。それ以外は、調理中の注文を除く既存の印を（記録を変えずに）外してから付ける（ボード上の上級は 1 枚）。
+ * 対象は、上級にできるレシピ（`isAdvancedEligibleRecipe`）の注文で、`exceptOrderId`（調理中の注文）でないもののうち先頭。無ければ `null`。
+ * 解放の段階・上限・確率は見ない（プリセットは体験用）。付けた注文は条件を外し、`stats.offered` を数える（`markAdvancedOrder` と同じ）。
+ */
+export function presetAdvancedOrder(
+  state: AdvancedOrdersSaveState,
+  board: OrderBoard,
+  kind: AdvancedOrderKind,
+  exceptOrderId: string | null = null,
+): { state: AdvancedOrdersSaveState; board: OrderBoard } | null {
+  if (state.onBoard.some((m) => m.kind === kind && board.orders.some((o) => o.id === m.orderId))) return null;
+  const target = board.orders.find((o) => o.id !== exceptOrderId && isAdvancedEligibleRecipe(o.recipeId));
+  if (!target) return null;
+  const cleared: AdvancedOrdersSaveState = { ...state, onBoard: state.onBoard.filter((m) => m.orderId === exceptOrderId) };
+  return markAdvancedOrder(cleared, board, target.id, kind);
+}
+
+/**
  * A-6「普通に作る」: 印だけを外して普通の注文に戻す（同じレシピ・同じ枠・条件は付けない。リロールにならない）。
  * `stats.downgraded` を数える。印が無ければ何もしない（`kind = null`）。調理を始める前だけ呼ぶ（呼び出し側の責務）。
  */

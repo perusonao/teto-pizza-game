@@ -1,0 +1,21 @@
+/** Lunch Rush screen (#1176 stage 4). Text moved verbatim from `LunchRushScreen.tsx`. */
+export const lunchRush = {
+  minutes: "{n}分",
+  seconds: "{n}秒",
+  none: "未記録",
+  loading: "読み込み中...",
+  blockedLocked: "\u{1F512} まずメニューを1品開発しよう",
+  blockedNoRecipe: "\u{1F6D2} 作れるレシピがありません（市場で材料を補充してから挑戦しよう）",
+  home: "ホーム",
+  title: "ランチラッシュ",
+  overviewAria: "ランチラッシュ概要",
+  ruleTime: "制限時間{duration}以内に、",
+  ruleGoal: "できるだけ多くのピザを提供しよう！",
+  missionBest: "ミッション BEST",
+  weeklyBest: "今週のベスト",
+  rank: "{rank}位",
+  start: "スタート",
+  rankingAria: "週間ランキング",
+  rankingTitle: "週間ランキング",
+  week: "今週 {label}",
+} as const;

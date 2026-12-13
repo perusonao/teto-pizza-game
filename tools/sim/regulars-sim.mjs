@@ -12,7 +12,10 @@
  * Reputation per order is the production table (`perOrderGain`); menu development, special orders, the Lunch Rush and declines are not simulated
  * (declines change nothing but which card is picked). The satisfaction / milestone / request settlement is the production `applyRegularService`.
  *
- * Usage: node tools/sim/regulars-sim.mjs [--runs N] [--seed S] [--orders N]
+ * PR-5 (§6.6-4): `--request-chance P` / `--condition-rate P` override the request chance per refill (default: the production constant) and the
+ * condition attach rate (default 0.4) for a what-if; a last table reports the requests per 100 orders (標準, regulars on). The earlier tables are unchanged.
+ *
+ * Usage: node tools/sim/regulars-sim.mjs [--runs N] [--seed S] [--orders N] [--request-chance P] [--condition-rate P]
  */
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -27,13 +30,14 @@ const RUNS = arg("--runs", 300);
 const SEED = arg("--seed", 20261212);
 const HORIZON = arg("--orders", 400);
 const MAX_TO_TAKUMI = 3000;
+const REQUEST_CHANCE_OVERRIDE = arg("--request-chance", Number.NaN);
 
 const PROFILES = [
   { name: "標準", weights: [0.02, 0.08, 0.4, 0.35, 0.15] },
   { name: "苦手", weights: [0.1, 0.3, 0.5, 0.1, 0.0] },
   { name: "上手", weights: [0.0, 0.02, 0.18, 0.4, 0.4] },
 ];
-const CONDITION_RATE = 0.4;
+const CONDITION_RATE = arg("--condition-rate", 0.4);
 const CONDITION_BONUS = 1;
 const TAKUMI_REPUTATION = 340;
 
@@ -45,6 +49,7 @@ try {
   const { chapterForReputation } = await load("src/logic/progression/shopProgression.ts");
   const { REGULARS, applyRegularService } = await load("src/state/regulars.ts");
   const tuning = await load("src/state/regularsTuning.ts");
+  const REQUEST_CHANCE = Number.isFinite(REQUEST_CHANCE_OVERRIDE) ? REQUEST_CHANCE_OVERRIDE : tuning.REQUEST_CHANCE_PER_REFILL;
   const { EMPTY_REGULARS_SAVE } = await load("src/state/save/regularsSave.ts");
 
   const floors = REPUTATION_TABLE.chapterFloors;
@@ -61,6 +66,7 @@ try {
     };
     let reputation = 0;
     let bonusReputation = 0;
+    const requestStats = { met: 0, reputation: 0, pitz: 0, within: 0 };
     let state = EMPTY_REGULARS_SAVE;
     let seq = 1;
     let board = [];
@@ -76,7 +82,7 @@ try {
       const order = { id: `board-${seq++}`, recipeId, request: false };
       board[slotIndex] = order;
       // 常連リクエスト: refill 1 回につき 1 回だけ抽選（§6.4）。
-      if (withRegulars && !state.requests.length && state.boardServed >= state.reqGapAt && rnd() < tuning.REQUEST_CHANCE_PER_REFILL) {
+      if (withRegulars && !state.requests.length && state.boardServed >= state.reqGapAt && rnd() < REQUEST_CHANCE) {
         const onB = new Set(board.map((c) => c?.recipeId));
         const cands = REGULARS.map((r) => ({ r, rec: state.byCustomer[r.key] }))
           .filter(({ r, rec }) => rec && rec.ms.some((m) => m >= tuning.REQUEST_UNLOCK_MILESTONE) && rec.reqAt <= state.boardServed)
@@ -111,6 +117,14 @@ try {
         const recipeStage = chapterOf.get(card.recipeId) ?? 1;
         const out = applyRegularService(state, { orderId: card.id, recipeId: card.recipeId, recipeStage, stars: st, conditionMet });
         state = out.state;
+        if (out.credit?.request) {
+          if (orders <= HORIZON) {
+            requestStats.within += 1;
+            if (out.credit.request.met) requestStats.met += 1;
+            requestStats.reputation += out.credit.request.reputation;
+            requestStats.pitz += out.credit.request.pitz;
+          }
+        }
         if (out.credit) {
           reputation += out.credit.reputationTotal;
           bonusReputation += out.credit.reputationTotal;
@@ -126,7 +140,7 @@ try {
       board[slot] = null;
       drawInto(slot);
     }
-    return { takumiAt, reachedAt, bigFanAt };
+    return { takumiAt, reachedAt, bigFanAt, requestStats };
   }
 
   const median = (arr) => {
@@ -172,6 +186,17 @@ try {
     "| 割合 | " +
       REGULARS.map((r) => `${Math.round((standardRuns.filter((x) => x.bigFanAt[r.key] !== undefined && x.bigFanAt[r.key] <= HORIZON).length / standardRuns.length) * 100)}%`).join(" | ") +
       " |",
+  );
+
+  // PR-5 (§6.6-4): the requests (標準, regulars on), per 100 orders of the horizon.
+  const per100 = (v) => Math.round(((v * 100) / HORIZON / Math.max(1, standardRuns.length)) * 10) / 10;
+  const sum = (f) => standardRuns.reduce((a, r) => a + f(r.requestStats), 0);
+  const within = sum((q) => q.within);
+  console.log("");
+  console.log(`| リクエスト（標準・regulars あり。発生の確率 ${REQUEST_CHANCE}・条件の付与率 ${CONDITION_RATE}） | 提供 | 成功 | 成功率 | 成功の評判 | 成功の Pitz |`);
+  console.log("|---|---:|---:|---:|---:|---:|");
+  console.log(
+    `| 100 注文あたり | ${per100(within)} | ${per100(sum((q) => q.met))} | ${within > 0 ? Math.round((sum((q) => q.met) / within) * 100) : 0}% | +${per100(sum((q) => q.reputation))} | +${per100(sum((q) => q.pitz))} |`,
   );
 } finally {
   await server.close();

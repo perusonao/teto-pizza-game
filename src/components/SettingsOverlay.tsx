@@ -18,6 +18,7 @@ import { isBackdropTap, useModalEscape } from "./modalDismiss";
 import { ModalCloseButton } from "./ModalSheet";
 import { SaveTransferSection, type ImportSaveOutcome } from "./SaveTransferSection";
 import { UiIcon } from "./UiIcon";
+import { t } from "../i18n";
 
 /**
  * Settings screen / overlay (Issue #89 Reset 1A; Player Profile 1.0 Phase 1A, Issue #129;
@@ -58,24 +59,24 @@ type ResetFailureReason = Extract<ResetSaveResult, { ok: false }>["reason"];
 /** The reset dialog's lead paragraph: what happens to the player's CURRENT data, which depends on what the save is. */
 function resetBody(notice: SaveNotice | null): string {
   if (notice?.kind === "future-version") {
-    return "この端末には、新しいバージョンで保存されたデータがあります。リセットしても、そのデータは削除されず端末内に退避され、はじめからやり直します。";
+    return t("settings.reset.descNewer");
   }
   if (notice?.kind === "corrupt") {
-    return "この端末の保存データは壊れていて読み込めません。リセットしても、そのデータは削除されず端末内に退避され、はじめからやり直します。";
+    return t("settings.reset.descCorrupt");
   }
-  return "Pitz・材料・レシピ解放・ピザ図鑑・ベスト記録など、すべての進行状況を最初からやり直します。";
+  return t("settings.reset.descDefault");
 }
 
 function resetFailureMessage(reason: ResetFailureReason | null): string {
   switch (reason) {
     case "quarantine-failed":
-      return "データを退避できなかったため、守るためにリセットしませんでした。データはそのまま残っています。";
+      return t("settings.reset.failBackup");
     case "quarantine-too-large":
-      return "データが大きすぎて退避できないため、守るためにリセットしませんでした。データはそのまま残っています。";
+      return t("settings.reset.failTooLarge");
     case "storage-error":
-      return "保存先を読み取れないため、リセットしませんでした。";
+      return t("settings.reset.failUnreadable");
     default:
-      return "リセットに失敗しました。もう一度お試しください。";
+      return t("settings.reset.failGeneric");
   }
 }
 
@@ -104,20 +105,20 @@ function describeValidationError(code: DisplayNameValidationError["code"]): stri
   switch (code) {
     case "not-a-string":
     case "too-long-raw":
-      return "入力が長すぎます。";
+      return t("settings.name.err.tooLong");
     case "empty":
-      return "名前を入力してください。";
+      return t("settings.name.err.empty");
     case "too-long":
-      return "名前は20文字以内で入力してください。";
+      return t("settings.name.err.max20");
     case "control-characters":
     case "invisible-characters":
-      return "使用できない文字が含まれています。";
+      return t("settings.name.err.badChars");
     case "emoji":
-      return "絵文字は使用できません。";
+      return t("settings.name.err.noEmoji");
     case "reserved":
-      return "その名前は使用できません。";
+      return t("settings.name.err.forbidden");
     default:
-      return "入力内容を確認してください。";
+      return t("settings.name.err.check");
   }
 }
 
@@ -134,12 +135,12 @@ function SaveDiagnosticsSection() {
   const m2Lines = describeM2ReadReports(m2Reports, shopGrowthSubKeys);
   return (
     <section className="settings-overlay__section" data-testid="settings-save-diagnostics">
-      <h3 className="settings-overlay__section-title">保存の記録</h3>
+      <h3 className="settings-overlay__section-title">{t("settings.diag.title")}</h3>
       <p className="settings-overlay__section-desc">
-        直近の保存の試行です（この画面を開いている間だけ残ります）。保存データの中身は含まれません。
+        {t("settings.diag.desc")}
       </p>
       {attempts.length === 0 ? (
-        <p className="settings-overlay__section-desc">まだ記録はありません。</p>
+        <p className="settings-overlay__section-desc">{t("settings.diag.empty")}</p>
       ) : (
         <ol className="settings-overlay__save-attempts" data-testid="save-attempt-list">
           {[...attempts].reverse().map((attempt) => (
@@ -242,7 +243,7 @@ export function SettingsOverlay({
       // The server independently re-validated and rejected -- shown generically (its own
       // message is English/debug-oriented, never surfaced verbatim to the player) since the
       // client-side pre-check above already covers every Phase 1A rejection case.
-      setSaveState({ phase: "validation-error", message: "入力内容を確認してください。" });
+      setSaveState({ phase: "validation-error", message: t("settings.name.err.check") });
     } else if (result.status === "cooldown") {
       setSaveState({ phase: "cooldown" });
     } else {
@@ -301,22 +302,22 @@ export function SettingsOverlay({
   const bodyContent = (
     <>
       <section className="settings-overlay__section">
-        <h3 className="settings-overlay__section-title">プレイヤー名</h3>
+        <h3 className="settings-overlay__section-title">{t("settings.name.title")}</h3>
         {profileState.phase === "unavailable" ? (
           <p className="settings-overlay__profile-status" role="status">
-            オフラインのためプレイヤー名機能を利用できません。
+            {t("settings.name.offline")}
           </p>
         ) : profileState.phase === "loading" ? (
           <p className="settings-overlay__profile-status" role="status">
-            プレイヤー名を読み込んでいます…
+            {t("settings.name.loading")}
           </p>
         ) : (
           <>
             <p className="settings-overlay__section-desc">
-              ランキングなどで表示される名前です。（表示は今後のアップデートで追加されます）
+              {t("settings.name.desc")}
             </p>
             <label className="settings-overlay__profile-label" htmlFor="settings-profile-name-input">
-              現在の名前
+              {t("settings.name.current")}
             </label>
             <div className="settings-overlay__profile-row">
               <input
@@ -338,13 +339,13 @@ export function SettingsOverlay({
                 onClick={() => void handleSaveName()}
                 disabled={saveState.phase === "saving"}
               >
-                {saveState.phase === "saving" ? "保存中…" : "保存"}
+                {saveState.phase === "saving" ? t("settings.name.saving") : t("settings.name.save")}
               </button>
             </div>
 
             {profileState.phase === "error" && (
               <p className="settings-overlay__profile-status" role="alert">
-                名前の読み込みに失敗しました。
+                {t("settings.name.loadFailed")}
               </p>
             )}
             {saveState.phase === "success" && (
@@ -352,7 +353,7 @@ export function SettingsOverlay({
                 className="settings-overlay__profile-status settings-overlay__profile-status--success"
                 role="status"
               >
-                保存しました。
+                {t("settings.name.saved")}
               </p>
             )}
             {saveState.phase === "validation-error" && (
@@ -362,12 +363,12 @@ export function SettingsOverlay({
             )}
             {saveState.phase === "cooldown" && (
               <p className="settings-overlay__profile-status" role="alert">
-                しばらく時間をおいてから変更してください（変更は60秒に1回までです）。
+                {t("settings.name.rateLimited")}
               </p>
             )}
             {saveState.phase === "error" && (
               <p className="settings-overlay__profile-status" role="alert">
-                保存に失敗しました。もう一度お試しください。
+                {t("settings.name.saveFailed")}
               </p>
             )}
           </>
@@ -375,12 +376,12 @@ export function SettingsOverlay({
       </section>
 
       <section className="settings-overlay__section">
-        <h3 className="settings-overlay__section-title">ゲームデータ</h3>
+        <h3 className="settings-overlay__section-title">{t("settings.reset.title")}</h3>
         <p className="settings-overlay__section-desc">
-          Pitz・材料・レシピ解放・ピザ図鑑・ベスト記録など、すべての進行状況を削除し、はじめからやり直します。
+          {t("settings.reset.desc")}
         </p>
         <button type="button" className="settings-overlay__reset-trigger" onClick={openConfirm}>
-          ゲームデータをリセット
+          {t("settings.reset.button")}
         </button>
       </section>
 
@@ -390,20 +391,19 @@ export function SettingsOverlay({
 
       {(hasBackup || discardDone) && onDiscardQuarantine && (
         <section className="settings-overlay__section" data-testid="settings-backup-section">
-          <h3 className="settings-overlay__section-title">退避データ</h3>
+          <h3 className="settings-overlay__section-title">{t("settings.backup.title")}</h3>
           {hasBackup ? (
             <>
               <p className="settings-overlay__section-desc">
-                読み込めなかった保存データや、読み込みで置き換える前の保存データを、消さずに端末内へ退避してあります。リセットしても、この退避データは削除されません。
-                削除すると元に戻せません。
+                {t("settings.backup.desc")}
               </p>
               <button type="button" className="settings-overlay__reset-trigger" onClick={openDiscard}>
-                退避データを削除…
+                {t("settings.backup.deleteButton")}
               </button>
             </>
           ) : (
             <p className="settings-overlay__section-desc" role="status">
-              退避データを削除しました。
+              {t("settings.backup.deleted")}
             </p>
           )}
         </section>
@@ -427,13 +427,13 @@ export function SettingsOverlay({
             aria-describedby="settings-reset-confirm-body"
           >
             <h2 id="settings-reset-confirm-title" className="settings-reset-confirm__title">
-              ゲームデータをリセットしますか？
+              {t("settings.reset.confirmTitle")}
             </h2>
             <p id="settings-reset-confirm-body" className="settings-reset-confirm__body">
               {resetBody(notice)}
             </p>
             {hasBackup && (
-              <p className="settings-reset-confirm__body">退避データは、リセットしても削除されません。</p>
+              <p className="settings-reset-confirm__body">{t("settings.reset.confirmBackupKept")}</p>
             )}
 
             {resetFailed && (
@@ -449,7 +449,7 @@ export function SettingsOverlay({
                 onClick={cancelConfirm}
                 disabled={isResetting}
               >
-                キャンセル
+                {t("settings.common.cancel")}
               </button>
               <button
                 type="button"
@@ -457,7 +457,7 @@ export function SettingsOverlay({
                 onClick={confirmReset}
                 disabled={isResetting}
               >
-                {isResetting ? "リセット中…" : "最初からやり直す"}
+                {isResetting ? t("settings.reset.resetting") : t("settings.reset.confirm")}
               </button>
             </div>
           </div>
@@ -474,11 +474,10 @@ export function SettingsOverlay({
             aria-describedby="settings-discard-confirm-body"
           >
             <h2 id="settings-discard-confirm-title" className="settings-reset-confirm__title">
-              退避データを削除しますか？
+              {t("settings.backup.confirmTitle")}
             </h2>
             <p id="settings-discard-confirm-body" className="settings-reset-confirm__body">
-              退避してある保存データを端末から完全に削除します。削除すると、そのデータを取り戻す方法はなくなります。
-              今のゲームの進行状況は変わりません。
+              {t("settings.backup.confirmDesc")}
             </p>
             <label className="settings-reset-confirm__check">
               <input
@@ -486,18 +485,18 @@ export function SettingsOverlay({
                 checked={discardAcknowledged}
                 onChange={(event) => setDiscardAcknowledged(event.target.checked)}
               />
-              <span>元に戻せないことを理解しました</span>
+              <span>{t("settings.backup.ack")}</span>
             </label>
 
             {discardFailed && (
               <p className="settings-reset-confirm__error" role="alert">
-                削除を確認できませんでした。もう一度お試しください。
+                {t("settings.backup.deleteUnverified")}
               </p>
             )}
 
             <div className="settings-reset-confirm__actions">
               <button type="button" className="settings-reset-confirm__cancel" onClick={cancelDiscard}>
-                キャンセル
+                {t("settings.common.cancel")}
               </button>
               <button
                 type="button"
@@ -505,7 +504,7 @@ export function SettingsOverlay({
                 onClick={confirmDiscard}
                 disabled={!discardAcknowledged}
               >
-                削除する
+                {t("settings.backup.confirm")}
               </button>
             </div>
           </div>
@@ -518,7 +517,7 @@ export function SettingsOverlay({
     return (
       <div className="tab-screen settings-screen settings-overlay__panel" data-testid="settings-screen">
         <header className="tab-screen__header dex-overlay__header">
-          <h1 className="tab-screen__title"><UiIcon name="gear" size="status" /> 設定</h1>
+          <h1 className="tab-screen__title"><UiIcon name="gear" size="status" /> {t("settings.title")}</h1>
         </header>
         <div className="tab-screen__body dex-overlay__body">{bodyContent}</div>
         {tabBar}
@@ -535,9 +534,9 @@ export function SettingsOverlay({
         if (!isConfirmOpen && !isDiscardOpen && isBackdropTap(event)) onClose();
       }}
     >
-      <div className="dex-overlay__panel settings-overlay__panel" role="dialog" aria-modal="true" aria-label="設定">
+      <div className="dex-overlay__panel settings-overlay__panel" role="dialog" aria-modal="true" aria-label={t("settings.title")}>
         <div className="dex-overlay__header">
-          <h2><UiIcon name="gear" size="status" /> 設定</h2>
+          <h2><UiIcon name="gear" size="status" /> {t("settings.title")}</h2>
           <ModalCloseButton className="dex-overlay__close dex-overlay__close--tap44" onClick={onClose} />
         </div>
 

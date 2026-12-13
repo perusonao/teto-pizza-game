@@ -9,6 +9,7 @@ import {
   SAUCE_TIER_SYMBOL,
   type SauceTier,
 } from "../logic/sauceEvaluation";
+import { t } from "../i18n";
 
 interface SauceMetricsPanelProps {
   metrics: SauceMetrics;
@@ -68,15 +69,15 @@ export function SauceMetricsPanel({
   return (
     <div className="sauce-metrics-panel">
       <div className="sauce-metrics-panel__player-row">
-        <span className="sauce-metrics-panel__player-heading">ソースのでき</span>
+        <span className="sauce-metrics-panel__player-heading">{t("sauceMetrics.title")}</span>
         <span className="sauce-metrics-panel__player-chip">
-          広さ <TierValue tier={evaluation.coverageTier} />
+          {t("sauceMetrics.area")} <TierValue tier={evaluation.coverageTier} />
         </span>
         <span className="sauce-metrics-panel__player-chip">
-          均一さ <TierValue tier={evaluation.evennessTier} />
+          {t("sauceMetrics.evenness")} <TierValue tier={evaluation.evennessTier} />
         </span>
         <span className="sauce-metrics-panel__player-chip">
-          ふち <TierValue tier={evaluation.edgeTier} />
+          {t("sauceMetrics.edge")} <TierValue tier={evaluation.edgeTier} />
         </span>
       </div>
 
@@ -106,9 +107,9 @@ export function SauceMetricsPanel({
             className="sauce-metrics-panel__toggle"
             onClick={() => setExpanded((v) => !v)}
             aria-expanded={expanded}
-            aria-label="Prototype Metrics（開発用）"
+            aria-label={t("sauceMetrics.protoAria")}
           >
-            {"\u{1F9EA}"} 開発用 {expanded ? "▴" : "▾"}
+            {"\u{1F9EA}"} {t("sauceMetrics.dev")} {expanded ? "▴" : "▾"}
           </button>
         )}
       </div>
@@ -118,57 +119,57 @@ export function SauceMetricsPanel({
           {expanded && (
             <div className="sauce-metrics-panel__detail">
               <p className="sauce-metrics-panel__detail-note">
-                以下は内部の生の数値と、見本との近さを試験的に見るだけの参考値です。★やスコアには反映されません。
+                {t("sauceMetrics.devNote")}
               </p>
               <div className="sauce-metrics-panel__row">
                 <span className="sauce-metrics-panel__chip">
-                  量 <strong>{percent(metrics.quantity)}</strong>
+                  {t("sauceMetrics.amount")} <strong>{percent(metrics.quantity)}</strong>
                 </span>
                 <span className="sauce-metrics-panel__chip">
-                  被覆 <strong>{percent(metrics.coverage)}</strong>
+                  {t("sauceMetrics.coverage")} <strong>{percent(metrics.coverage)}</strong>
                 </span>
                 <span className="sauce-metrics-panel__chip">
-                  均一性 <strong>{percent(metrics.evenness)}</strong>
+                  {t("sauceMetrics.uniformity")} <strong>{percent(metrics.evenness)}</strong>
                 </span>
                 <span
                   className={`sauce-metrics-panel__chip ${
                     metrics.overflowRatio > 0 ? "sauce-metrics-panel__chip--warn" : ""
                   }`}
                 >
-                  はみ出し <strong>{percent(metrics.overflowRatio)}</strong>
+                  {t("sauceMetrics.overflow")} <strong>{percent(metrics.overflowRatio)}</strong>
                 </span>
                 <span
                   className={`sauce-metrics-panel__chip ${
                     metrics.edgeRatio > 0 ? "sauce-metrics-panel__chip--warn" : ""
                   }`}
                 >
-                  ふち量 <strong>{percent(metrics.edgeRatio)}</strong>
+                  {t("sauceMetrics.edgeAmount")} <strong>{percent(metrics.edgeRatio)}</strong>
                 </span>
               </div>
               <div className="sauce-metrics-panel__row">
                 <span className="sauce-metrics-panel__chip">
-                  量の近さ <strong>{percent(shadowScore.quantitySimilarity)}</strong>
+                  {t("sauceMetrics.amountSim")} <strong>{percent(shadowScore.quantitySimilarity)}</strong>
                 </span>
                 <span className="sauce-metrics-panel__chip">
-                  広さの近さ <strong>{percent(shadowScore.coverageSimilarity)}</strong>
+                  {t("sauceMetrics.areaSim")} <strong>{percent(shadowScore.coverageSimilarity)}</strong>
                 </span>
                 <span className="sauce-metrics-panel__chip">
-                  総合 <strong>{percent(shadowScore.overall)}</strong>
+                  {t("sauceMetrics.total")} <strong>{percent(shadowScore.overall)}</strong>
                 </span>
               </div>
               {pieceMetrics.map((piece) => (
                 <div className="sauce-metrics-panel__row" key={piece.ingredientId}>
                   <span className="sauce-metrics-panel__chip">
-                    {piece.ingredientId === "mozzarella" ? "モッツァレラ" : "バジル"} 個数{" "}
+                    {piece.ingredientId === "mozzarella" ? t("sauceMetrics.mozzarella") : t("sauceMetrics.basil")} {t("sauceMetrics.count")}{" "}
                     <strong>{piece.playerCount}/{piece.targetCount}</strong>
                   </span>
                   <span className="sauce-metrics-panel__chip">
-                    量の近さ <strong>{percent(piece.quantitySimilarity)}</strong>
+                    {t("sauceMetrics.amountSim")} <strong>{percent(piece.quantitySimilarity)}</strong>
                   </span>
                   <span className="sauce-metrics-panel__chip">
-                    配置の近さ{" "}
+                    {t("sauceMetrics.placementSim")}{" "}
                     <strong>
-                      {piece.placementSimilarity === null ? "未評価" : percent(piece.placementSimilarity)}
+                      {piece.placementSimilarity === null ? t("sauceMetrics.unrated") : percent(piece.placementSimilarity)}
                     </strong>
                   </span>
                 </div>
