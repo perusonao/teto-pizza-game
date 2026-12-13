@@ -106,6 +106,7 @@ import { ROSEMARY_GLYPH_DIAMETER_RATIO, rosemaryPlacementRotation } from "./plac
 import { BAKED_BEANS_GLYPH_DIAMETER_RATIO, BAKED_BEANS_ROTATION_RANGE_DEGREES } from "./placedVisuals/bakedBeansData";
 import { SHRIMP_GLYPH_DIAMETER_RATIO, SHRIMP_ROTATION_RANGE_DEGREES } from "./placedVisuals/shrimpPlacedData";
 import { CLAM_GLYPH_DIAMETER_RATIO, CLAM_ROTATION_RANGE_DEGREES } from "./placedVisuals/clamPlacedData";
+import { MUSSEL_GLYPH_DIAMETER_RATIO, MUSSEL_ROTATION_RANGE_DEGREES } from "./placedVisuals/MusselPlaced";
 import { ZUCCHINI_GLYPH_DIAMETER_RATIO, ZUCCHINI_ROTATION_RANGE_DEGREES } from "./placedVisuals/zucchiniCoinsData";
 import { BELL_PEPPER_GLYPH_DIAMETER_RATIO, BELL_PEPPER_ROTATION_RANGE_DEGREES } from "./placedVisuals/bellPepperStripsData";
 import { EGGPLANT_GLYPH_DIAMETER_RATIO, EGGPLANT_ROTATION_RANGE_DEGREES } from "./placedVisuals/eggplantRoundsData";
@@ -149,6 +150,7 @@ const DOUGH_SCALED_GLYPHS: ReadonlyMap<string, number> = new Map([
   ["baked-beans", BAKED_BEANS_GLYPH_DIAMETER_RATIO],
   ["shrimp", SHRIMP_GLYPH_DIAMETER_RATIO],
   ["clam", CLAM_GLYPH_DIAMETER_RATIO],
+  ["mussel", MUSSEL_GLYPH_DIAMETER_RATIO],
   ["parsley", PARSLEY_GLYPH_DIAMETER_RATIO],
   ["zucchini", ZUCCHINI_GLYPH_DIAMETER_RATIO],
   ["bell-pepper", BELL_PEPPER_GLYPH_DIAMETER_RATIO],
@@ -1648,6 +1650,9 @@ export function PizzaStage({
               ...(ingredient.id === "clam" ? {
                 "--clam-rotation": `${stablePieceRotation(t.ingredientId, t.x, t.y, CLAM_ROTATION_RANGE_DEGREES)}deg`,
               } : {}),
+              ...(ingredient.id === "mussel" ? {
+                "--mussel-rotation": `${stablePieceRotation(t.ingredientId, t.x, t.y, MUSSEL_ROTATION_RANGE_DEGREES)}deg`,
+              } : {}),
               ...(ingredient.id === "parsley" ? {
                 "--parsley-rotation": `${stablePieceRotation(t.ingredientId, t.x, t.y, PARSLEY_ROTATION_RANGE_DEGREES)}deg`,
               } : {}),
@@ -1740,6 +1745,7 @@ export function PizzaStage({
                     ingredient.id === "baked-beans" ||
                     ingredient.id === "shrimp" ||
                     ingredient.id === "clam" ||
+                    ingredient.id === "mussel" ||
                     ingredient.id === "parsley" ||
                     ingredient.id === "zucchini" ||
                     ingredient.id === "bell-pepper" ||
