@@ -540,7 +540,7 @@ export interface GameState {
    *  them. When set, `progressionSnapshotOf` passes them to the save, which merges them; when unset, every write leaves the
    *  stored value exactly as it is. `shopSetup`: held only while `shopScaleEnabled` (the stored value; SET_SHOP_SELECTION and
    *  the M-6 auto-add change it).
-   *  常連 1.0 PR-2: `regulars` is set at startup only while `REGULARS_ENABLED` is on (./regularsFlag.ts; the stored value, or the
+   *  常連 1.0 PR-2: `regulars` is set at startup only while the regulars flag is on (`REGULARS_ENABLED`, ON in production since 2026-12-13) (./regularsFlag.ts; the stored value, or the
    *  empty state; unset for a newer build's value) and carried through every round. Its presence is what turns the regulars on in
    *  this reducer: REGISTER_TO_DEX settles a served board order (satisfaction, milestones, the request), every refill draws a
    *  request, DECLINE_BOARD_ORDER declines. Unset (the flag off) = today's behaviour exactly. */
@@ -561,7 +561,7 @@ export interface GameState {
   /** Issue #1080 P2: the weekly ranking rewards already paid for (./save/weeklyRewardsSave.ts). Set at startup when the stored value
    *  reads and carried through every round; CREDIT_WEEKLY_REWARD adds a week's Pitz and its marker. */
   weeklyRewards?: WeeklyRewardsSaveState;
-  /** P1 (Q-10b): single feature flag snapshot for this state (always `SHOP_SCALE_ENABLED = false` in production until P1-P4 complete). Never persisted. */
+  /** P1 (Q-10b): single feature flag snapshot for this state (`SHOP_SCALE_ENABLED = true` in production since 2026-12-13). Never persisted. */
   shopScaleEnabled: boolean;
   /** P1-b (Q-16d): session-only guard for the last JST refill slot applied (prevents repeated refills within the same slot during >=1d clock-skew recovery). Never persisted. */
   lastStarterRefillSlot: number | null;

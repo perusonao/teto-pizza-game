@@ -27,16 +27,16 @@ export interface Startup {
   settled: PendingRound | null;
   /** A journal this build keeps but cannot act on. */
   held: HeldPendingRoundReason | null;
-  /** Q-2c / Q-12: `true` once on the first load after `SHOP_SCALE_ENABLED` turns on for an existing save (`dex.length > 0`). */
+  /** Q-2c / Q-12: `true` once on the first load after `SHOP_SCALE_ENABLED` turned on (2026-12-13) for an existing save (`dex.length > 0`). */
   starterInitialGrantNotice: boolean;
 }
 
 export interface StartupOptions {
-  /** Override for tests; defaults to `isShopScaleEnabled()` (always `false` in production; Preview/DEV `?shopScale=on` opt-in). */
+  /** Override for tests; defaults to `isShopScaleEnabled()` (`true` in production since Owner's 2026-12-13 decision). */
   shopScaleEnabled?: boolean;
   /** Wall-clock timestamp for initial slot / auto-refill evaluation (defaults to `Date.now()`). */
   now?: number;
-  /** Override for tests; defaults to `isRegularsEnabled()` (常連 1.0: `false` in production until PR-4's decision). */
+  /** Override for tests; defaults to `isRegularsEnabled()` (常連 1.0: `true` in production since Owner's 2026-12-13 decision). */
   regularsEnabled?: boolean;
   /** Override for tests; defaults to the Preview/DEV `?regularsPreset=<name>` (常連 1.0 PR-4; always `null` in production). */
   regularsPresetName?: string | null;

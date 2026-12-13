@@ -164,43 +164,14 @@ describe("Inventory Screen (read-only stock view)", () => {
     expect(document.querySelector(".shop-overlay__panel")).toBeInTheDocument();
   });
 
-  it("P1-b: shows ∞ for starters when flag is OFF, and finite ×N / ×0 counts when ?shopScale=on is active", async () => {
+  it("P1-b: shows ∞ for starters when the shop scale flag is OFF (legacy path; the ON path is App.shopScaleOn.test.tsx)", async () => {
     const user = userEvent.setup();
-
-    // Flag OFF (default): all 3 starters stay ∞.
     render(<App />);
     await openInventoryFromHome(user);
     const offOverlay = document.querySelector<HTMLElement>(".dex-overlay")!;
     for (const name of ["トマトソース", "モッツァレラ", "バジル"]) {
       const card = within(offOverlay).getByText(name).closest(".inventory-card") as HTMLElement;
       expect(within(card).getByText("∞")).toBeInTheDocument();
-    }
-    cleanup();
-
-    // P1 ON (?shopScale=on): fresh initial grant shows 1 pack each (10 / 30 / 20), never ∞.
-    // P2 (F-2): with the flag ON the stock view is the 食材庫 tab inside the market (the separate 持っている材料 modal is not offered).
-    const prevUrl = window.location.href;
-    window.localStorage.clear();
-    const { resetShopScalePreviewForTest } = await import("./preview/shopScalePreview");
-    window.history.replaceState(null, "", "/?shopScale=on");
-    resetShopScalePreviewForTest();
-    try {
-      render(<App />);
-      await openShopFromHome(user);
-      // P3: the first market open asks which materials to stock (supply slots); decide with the preselected set.
-      await user.click(await screen.findByTestId("slot-picker-confirm"));
-      expect(screen.queryByRole("button", { name: /持っている材料/ })).not.toBeInTheDocument();
-      await user.click(screen.getByTestId("shop-pane-tab-pantry"));
-      const grid = screen.getByTestId("pantry-grid");
-      const countOf = (name: string) =>
-        within(within(grid).getByText(name).closest(".pantry-card") as HTMLElement).getByTestId("pantry-count").textContent;
-      expect(countOf("トマトソース")).toBe("10回分");
-      expect(countOf("モッツァレラ")).toBe("30個");
-      expect(countOf("バジル")).toBe("20個");
-      expect(within(grid).queryByText("∞")).not.toBeInTheDocument();
-    } finally {
-      window.history.replaceState(null, "", prevUrl);
-      resetShopScalePreviewForTest();
     }
   });
 });
