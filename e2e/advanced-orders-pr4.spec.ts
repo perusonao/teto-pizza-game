@@ -86,7 +86,11 @@ test.describe("上級注文 1.0 PR-4 焼き上級", () => {
     // 記憶注文ではない: 見本を自動で開かない。
     await expect(page.getByTestId("memorize-start")).toHaveCount(0);
     await playToBakeStart(page);
-    await enterBakePaused(page);
+    // Pause before starting the bake so WebKit latency cannot advance the fade clock.
+    const now = Date.now();
+    await page.clock.install({ time: now });
+    await page.clock.pauseAt(now + 1_000);
+    await page.getByRole("button", { name: /焼く/ }).click();
     await expect(page.getByTestId("bake-advanced-mark")).toHaveText("目安なし");
     await expect(page.locator(".bake-oven__caption")).not.toContainText("緑のゾーン");
 

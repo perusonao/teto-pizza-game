@@ -94,6 +94,8 @@ test.describe("上級注文 1.0 PR-3 注文ボード", () => {
 
 test.describe("上級注文 1.0 PR-3 記憶注文の通し", () => {
   test("memorize -> hidden sample / ? mark / no ×N -> bake -> result row and 見本と比べる", async ({ page }) => {
+    // WebKit can spend the full default 30s on memorization, cooking and the result comparison.
+    test.setTimeout(60_000);
     await openBoard(page, "?advancedOrdersPreview=on");
     await startBoardOrder(page, "margherita");
     await page.waitForSelector(".pizza-stage");
