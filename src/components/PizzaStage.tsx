@@ -116,6 +116,7 @@ import { CHICKEN_GLYPH_DIAMETER_RATIO, CHICKEN_ROTATION_RANGE_DEGREES } from "./
 import { CAPERS_GLYPH_DIAMETER_RATIO, capersPlacementRotation } from "./placedVisuals/caperBudsData";
 import { GREEN_ONION_GLYPH_DIAMETER_RATIO, GREEN_ONION_ROTATION_RANGE_DEGREES } from "./placedVisuals/greenOnionSlicesData";
 import { PORK_GLYPH_DIAMETER_RATIO, PORK_ROTATION_RANGE_DEGREES } from "./placedVisuals/porkSlicesData";
+import { LEMON_GLYPH_DIAMETER_RATIO, LEMON_ROTATION_RANGE_DEGREES } from "./placedVisuals/lemonSlicesData";
 import { PARSLEY_GLYPH_DIAMETER_RATIO, PARSLEY_ROTATION_RANGE_DEGREES } from "./placedVisuals/parsleyScatterData";
 import { pizzaIngredientListItems } from "./pizzaIngredientList";
 import { UiIcon } from "./UiIcon";
@@ -160,6 +161,7 @@ const DOUGH_SCALED_GLYPHS: ReadonlyMap<string, number> = new Map([
   ["capers", CAPERS_GLYPH_DIAMETER_RATIO], // Seven scattered pickled caper buds, each ~10.5-12.5 mm on a 30 cm pizza.
   ["green-onion", GREEN_ONION_GLYPH_DIAMETER_RATIO], // A pinch of eighteen thin hollow slices, each about 6-9 mm across on a 30 cm pizza.
   ["pork", PORK_GLYPH_DIAMETER_RATIO], // Three roast pork slices, each about 4 x 2.7 cm on a 30 cm pizza.
+  ["lemon", LEMON_GLYPH_DIAMETER_RATIO], // A whole lemon wheel (~4.8 cm) and a half wheel (~4.2 cm) on a 30 cm pizza.
 ]);
 
 function doughScaledGlyph(ingredientId: string, resultCompact: boolean): number | undefined {
@@ -1694,6 +1696,9 @@ export function PizzaStage({
               ...(ingredient.id === "pork" ? {
                 "--pork-rotation": `${stablePieceRotation(t.ingredientId, t.x, t.y, PORK_ROTATION_RANGE_DEGREES)}deg`,
               } : {}),
+              ...(ingredient.id === "lemon" ? {
+                "--lemon-rotation": `${stablePieceRotation(t.ingredientId, t.x, t.y, LEMON_ROTATION_RANGE_DEGREES)}deg`,
+              } : {}),
               "--piece-rank-scale": rankScale,
               ...(phaseScale === 1 ? {} : { "--piece-phase-scale": phaseScale }),
             } as CSSProperties}
@@ -1747,6 +1752,7 @@ export function PizzaStage({
                     ingredient.id === "capers" ||
                     ingredient.id === "green-onion" ||
                     ingredient.id === "pork" ||
+                    ingredient.id === "lemon" ||
                     ingredient.id === "oregano"
                       ? bakeHeat
                       : undefined
