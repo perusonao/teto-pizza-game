@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { completeDough2Step, paintSauceRing, tapDoughPercent } from "./gestures";
+import { completeDough2Step, enterBakePaused, landNeedleAndTakeOut, paintSauceRing, tapDoughPercent } from "./gestures";
 
 /**
  * Issue #939: leaving an in-progress round via 🏠ホーム uses the in-app LeaveHomeConfirmDialog
@@ -89,24 +89,20 @@ test("shop order: DOUGH leaves immediately; SAUCE/CHEESE/TOPPING/BAKE/CUT use in
   await tapDoughPercent(page, 55, 45);
 
   // BAKE -> cancel (needle freezes while modal is open), then bake to CUT
-  await page.getByRole("button", { name: /焼く/ }).click();
+  await enterBakePaused(page);
   await expect(page.locator(".bake-gauge__needle")).toBeVisible();
   await homeButton(page).click();
   await expect(confirmDialog(page)).toHaveAttribute("data-leave-kind", "unbaked");
   const pausedLeft = await page.locator(".bake-gauge__needle").evaluate((el) => (el as HTMLElement).style.left);
-  await page.waitForTimeout(300);
+  await page.clock.runFor(300);
   const stillPausedLeft = await page.locator(".bake-gauge__needle").evaluate((el) => (el as HTMLElement).style.left);
   expect(stillPausedLeft).toBe(pausedLeft);
   await confirmDialog(page).getByRole("button", { name: "続ける" }).click();
 
   // Complete bake into CUT and verify baked R8 confirmation copy + leave
-  await page.waitForFunction(() => {
-    const el = document.querySelector(".bake-gauge__needle") as HTMLElement | null;
-    if (!el) return false;
-    const pct = parseFloat(el.style.left);
-    return pct >= 62 && pct <= 78;
-  });
-  await page.getByRole("button", { name: "取り出す！" }).click();
+  // Keep the needle stopped between observing the target and clicking. A late
+  // real-time click can overbake the order and skip CUT entirely (#394).
+  await landNeedleAndTakeOut(page, { start: 62, end: 78 }, { finish: false });
   await expect(page.getByRole("button", { name: /切り終わる/ })).toBeVisible();
 
   await homeButton(page).click();
