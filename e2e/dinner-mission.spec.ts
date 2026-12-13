@@ -69,6 +69,8 @@ test.describe("Dinner Mission DM-3R-2", () => {
   });
 
   test("R1/R27/R21/R22: START -> cooking with no declaration; a chip opens the reference only; no Shop / hint", async ({ page }) => {
+    // This also cooks a full pizza, like the other single-pizza cases below.
+    test.setTimeout(120_000);
     await start(page, dinnerSave([...DM_A]));
     const row = page.getByTestId("dinner-target-row");
     await expect(row).toContainText("0/4");
