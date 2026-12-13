@@ -3,6 +3,12 @@ import { INGREDIENTS } from "../src/data/ingredients";
 import { ingredientAttributeFamily } from "../src/data/ingredientTaxonomy";
 import { FAMILY_DISPLAY } from "../src/data/familyDisplay";
 import { withPlayedShop } from "./support/playedShop";
+import { pinLegacyShop } from "./support/legacyShop";
+
+// 店の規模が本番 ON になった後も、旧ショップ画面・無限スターターを前提にしたこの spec は旧経路（?shopScale=off）で動かす。期待値は変えない。
+test.beforeEach(async ({ page }) => {
+  await pinLegacyShop(page);
+});
 
 /**
  * Ingredient Category Tabs 1.0 Phase 4 (Ingredients), two-tier since Pantry / Category Tabs (OD-1 / OD-8): the shelf tabs on the Ingredients

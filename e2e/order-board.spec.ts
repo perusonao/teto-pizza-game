@@ -1,5 +1,11 @@
 import { test, expect, type Page } from "@playwright/test";
 import { bakeToTarget, completeDoughStep, cutThreeLines, paintSauceRing, tapDoughPercent } from "./gestures";
+import { pinLegacyShop } from "./support/legacyShop";
+
+// 店の規模が本番 ON になった後も、旧ショップ画面・無限スターターを前提にしたこの spec は旧経路（?shopScale=off）で動かす。期待値は変えない。
+test.beforeEach(async ({ page }) => {
+  await pinLegacyShop(page);
+});
 
 /**
  * 注文ボード（Owner 2026-11-29, shop model only; docs/design/TETO_ORDER-BOARD_1.0_DESIGN_2026-11-29.md) through the real UI:

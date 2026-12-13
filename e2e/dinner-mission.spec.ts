@@ -3,6 +3,12 @@ import { expectNoUndiscoveredIdentity } from "./support/antiSpoiler";
 import { getDinnerRewardTable, SHOP_DINNER_REWARD_TABLE_ID } from "../src/mission/dinner/dinnerReward";
 import { SHOP_DINNER_TIME_LIMIT_SECONDS } from "../src/mission/dinner/dinnerShopBalance";
 import { cookDinnerPizza, DM_A, dinnerSave, nextDinnerPizza, openDinnerDetail, openWithSave, readSave } from "./support/dinner";
+import { pinLegacyShop } from "./support/legacyShop";
+
+// 店の規模が本番 ON になった後も、旧ショップ画面・無限スターターを前提にしたこの spec は旧経路（?shopScale=off）で動かす。期待値は変えない。
+test.beforeEach(async ({ page }) => {
+  await pinLegacyShop(page);
+});
 
 /**
  * Dinner Mission DM-3 (Issue #242, ported from PR #243) / DM-3R-2 (Issue #250): the playable

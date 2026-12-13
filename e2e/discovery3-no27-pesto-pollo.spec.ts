@@ -8,6 +8,12 @@ import { shopResearchScene } from "../src/logic/testSupport/shopResearchScene";
 import { openShopScene, SHOP_SAVE_KEY } from "./support/shopResearchSave";
 import { activeShopCatalog, catalogChapterOf, catalogRecipes, stageRecipeIds } from "../src/logic/progression/shopProgression";
 import { stageMenuHeading } from "../src/logic/progression/shopStageView";
+import { pinLegacyShop } from "./support/legacyShop";
+
+// 店の規模が本番 ON になった後も、旧ショップ画面・無限スターターを前提にしたこの spec は旧経路（?shopScale=off）で動かす。期待値は変えない。
+test.beforeEach(async ({ page }) => {
+  await pinLegacyShop(page);
+});
 
 /**
  * Discovery 3.0 No.27 Vertical Slice (pesto-pollo + chicken), played for real on both iPhone widths.

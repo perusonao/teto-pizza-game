@@ -1,5 +1,11 @@
 import { test, expect, type Page } from "@playwright/test";
 import { withPlayedShop } from "./support/playedShop";
+import { pinLegacyShop } from "./support/legacyShop";
+
+// 店の規模が本番 ON になった後も、旧ショップ画面・無限スターターを前提にしたこの spec は旧経路（?shopScale=off）で動かす。期待値は変えない。
+test.beforeEach(async ({ page }) => {
+  await pinLegacyShop(page);
+});
 
 /**
  * Issue #455 (Fresh Audit P2-1 / P2-2): the Shop's 仕入れる / 補充する buttons are 44px tap targets, and the

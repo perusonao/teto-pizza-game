@@ -5,6 +5,12 @@ import { RECIPES } from "../src/data/recipes";
 import { completeDoughStep } from "./gestures";
 import { pickResearchTargetIfPrompted, startTargetlessFreeCook } from "./support/startFreeCook";
 import { withPlayedShop } from "./support/playedShop";
+import { pinLegacyShop } from "./support/legacyShop";
+
+// 店の規模が本番 ON になった後も、旧ショップ画面・無限スターターを前提にしたこの spec は旧経路（?shopScale=off）で動かす。期待値は変えない。
+test.beforeEach(async ({ page }) => {
+  await pinLegacyShop(page);
+});
 
 const SAVE_KEY = "teto-pizza-save-v1";
 const TARGET = "margherita";

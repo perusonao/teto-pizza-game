@@ -10,6 +10,12 @@ import { activeShopCatalog, catalogChapterOf, catalogRecipes, stageRecipeIds } f
 import { stageMenuHeading } from "../src/logic/progression/shopStageView";
 import { RECIPE_DISCOVERY_CATALOG } from "../src/data/discoveryCatalog";
 import { requiredTechniquesOf } from "../src/logic/techniques/detection";
+import { pinLegacyShop } from "./support/legacyShop";
+
+// 店の規模が本番 ON になった後も、旧ショップ画面・無限スターターを前提にしたこの spec は旧経路（?shopScale=off）で動かす。期待値は変えない。
+test.beforeEach(async ({ page }) => {
+  await pinLegacyShop(page);
+});
 
 /**
  * TQ-1D / NO_SAUCE Production Activation: Aussie (オージーピザ, the first recipe made without a sauce) and the

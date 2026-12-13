@@ -1,6 +1,12 @@
 import { test, expect, type Page } from "@playwright/test";
 import { completeDoughStep, enterBakePaused, paintSauceRing, playFullMargheritaRound, tapDoughPercent } from "./gestures";
 import { startBoardOrder } from "./support/orderBoard";
+import { pinLegacyShop } from "./support/legacyShop";
+
+// 店の規模が本番 ON になった後も、旧ショップ画面・無限スターターを前提にしたこの spec は旧経路（?shopScale=off）で動かす。期待値は変えない。
+test.beforeEach(async ({ page }) => {
+  await pinLegacyShop(page);
+});
 
 /**
  * 上級注文 1.0 PR-4（docs/design/TETO_ADVANCED-ORDERS_1.0_DESIGN_2026-12-11.md §9・§11.1）: 焼き上級の画面。

@@ -3,6 +3,12 @@ import { INGREDIENTS } from "../src/data/ingredients";
 import { ATTRIBUTE_FAMILIES, ingredientAttributeFamily } from "../src/data/ingredientTaxonomy";
 import { FAMILY_DISPLAY } from "../src/data/familyDisplay";
 import { withPlayedShop } from "./support/playedShop";
+import { pinLegacyShop } from "./support/legacyShop";
+
+// 店の規模が本番 ON になった後も、旧ショップ画面・無限スターターを前提にしたこの spec は旧経路（?shopScale=off）で動かす。期待値は変えない。
+test.beforeEach(async ({ page }) => {
+  await pinLegacyShop(page);
+});
 
 /**
  * Ingredient Category Tabs 1.0 Phase 3 (Shop): the shelf chip row through real layout at

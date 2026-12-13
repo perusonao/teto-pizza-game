@@ -1,4 +1,4 @@
-import { shopScalePreviewOptedIn } from "../preview/shopScalePreview";
+import { shopScalePreviewOptedIn, shopScalePreviewOptedOut } from "../preview/shopScalePreview";
 
 /**
  * 店の規模＋食材庫・在庫ライン（docs/design/TETO_SHOP-SCALE-AND-PANTRY_DESIGN-DRAFT_2026-12-09.md Q-10b）の
@@ -13,10 +13,11 @@ export const SHOP_SCALE_ENABLED = true;
 /**
  * 実行時の有効判定（Q-10b / Owner 判断 Q-P1-4 B 案）。
  * - 本番ビルド: `shopScalePreviewOptedIn()` がコンパイル時に `false` へ畳み込まれるため、常に `SHOP_SCALE_ENABLED`（`true`）。
- * - Preview／DEV ビルド: `SHOP_SCALE_ENABLED` が ON なので `?shopScale=on` は不要（付けても同じ）。
+ * - Preview／DEV ビルド: `SHOP_SCALE_ENABLED` が ON なので `?shopScale=on` は不要（付けても同じ）。`?shopScale=off` でそのページ読み込みだけ OFF（ロールバック経路の確認用）。
  *   クエリ読み取りは残してある（`SHOP_SCALE_ENABLED` を戻したときの確認用。ゲートテストが Preview バンドルのリテラルを見る）。
  */
 export function isShopScaleEnabled(): boolean {
+  if (shopScalePreviewOptedOut()) return false;
   return shopScalePreviewOptedIn() || SHOP_SCALE_ENABLED;
 }
 
