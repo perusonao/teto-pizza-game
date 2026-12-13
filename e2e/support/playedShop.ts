@@ -10,6 +10,9 @@
  */
 
 const STARTER_IDS = ["tomato-sauce", "mozzarella", "basil"] as const;
+/** 最大の店（伝説の店）の枠。決め済みの選択がこれを超えると、選択画面が出る（`src/logic/progression/shopScale.ts`）。 */
+const MAX_SUPPLY_SLOTS = 68;
+const MAX_MENU_SLOTS = 52;
 
 /** 3 時間（JST 境界）ごとの補充スロット。`lastSlot` を今にして、起動直後に補充のお知らせを出さない。 */
 export const refillSlotNow = () => Math.floor((Date.now() + 9 * 3600e3) / (3 * 3600e3));
@@ -48,8 +51,9 @@ export const playedShopGrowth = (rank = 1) => ({
 /** `save` に ON 後の既存プレイヤーの保存形（`shopGrowth` と `shopSetup`）を足して返す。元のオブジェクトは変えない。 */
 export function withPlayedShop<T extends SaveLike>(save: T, options: PlayedShopOptions = {}): T {
   const owned = save.ownedIngredientIds ?? [];
-  const supply = options.supply ?? owned.filter((id) => !(STARTER_IDS as readonly string[]).includes(id));
-  const menu = options.menu ?? (save.dex ?? []).map((d) => d.recipeId);
+  // 枠を超える選択は選択画面を呼ぶので、最大の店の枠で切る（先頭ほど優先）。
+  const supply = (options.supply ?? owned.filter((id) => !(STARTER_IDS as readonly string[]).includes(id))).slice(0, MAX_SUPPLY_SLOTS);
+  const menu = (options.menu ?? (save.dex ?? []).map((d) => d.recipeId)).slice(0, MAX_MENU_SLOTS);
   return {
     ...save,
     shopGrowth: save.shopGrowth ?? playedShopGrowth(options.rank ?? 1),
