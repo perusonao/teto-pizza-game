@@ -39,6 +39,25 @@ describe("renderPizzaVisualPieces (the shared Reference boundary)", () => {
   });
 
   it.each([
+    ["flammkuchen", 'svg[data-bacon-lardons="true"]'],
+    ["breakfast-pizza", 'svg[data-ingredient-visual="bacon-strips"]:not([data-bacon-lardons])'],
+  ])("Cycle 37: %s draws its bacon preparation in the reference at 27%%", (recipeId, selector) => {
+    const { container } = render(
+      <div>
+        {renderPizzaVisualPieces({
+          recipeId,
+          pieceGroups: [{ ingredientId: "bacon", positions: [{ x: 40, y: 45 }, { x: 60, y: 55 }] }],
+          wrapperClassName: () => "reference-piece",
+        })}
+      </div>,
+    );
+    const wrapper = container.querySelector<HTMLElement>(".reference-piece");
+    expect(parseFloat(wrapper?.style.width ?? "")).toBeCloseTo(27, 6);
+    expect(wrapper?.style.getPropertyValue("--bacon-glyph-width")).toBe("100%");
+    expect(container.querySelectorAll(selector)).toHaveLength(2);
+  });
+
+  it.each([
     ["pizza-portuguesa", "boiled-egg-slices", "--boiled-egg-glyph-width"],
     ["bismarck", "egg-sunny-side-up", "--egg-glyph-width"],
     ["aussie", "egg-sunny-side-up", "--egg-glyph-width"],
