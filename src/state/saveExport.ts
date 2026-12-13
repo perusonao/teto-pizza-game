@@ -25,6 +25,7 @@ import { classifyStoredSave } from "./saveRootClassification";
 import type { M2ReadReports } from "./saveDiagnostics";
 import { blockSaveSessionUntilReload } from "./saveSession";
 import { quarantineRaw } from "./saveQuarantine";
+import { t } from "../i18n";
 
 export const SAVE_EXPORT_FORMAT = "teto-pizza-export";
 export const SAVE_EXPORT_FORMAT_VERSION = 1;
@@ -123,10 +124,10 @@ export type ParsedSaveImport =
   | { ok: false; reason: SaveImportRefusal };
 
 const M2_ITEM_NAMES: Readonly<Record<keyof M2ReadReports, string>> = {
-  regulars: "常連",
-  shopGrowth: "店の成長",
-  shopSetup: "メニュー・仕入れの選択",
-  advancedOrders: "上級注文",
+  regulars: t("stateCopy.saveExport.regulars"),
+  shopGrowth: t("stateCopy.saveExport.shopGrowth"),
+  shopSetup: t("stateCopy.saveExport.shopSetup"),
+  advancedOrders: t("stateCopy.saveExport.advancedOrders"),
 };
 
 function isPlainObject(value: unknown): value is Record<string, unknown> {

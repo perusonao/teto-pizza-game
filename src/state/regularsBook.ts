@@ -8,9 +8,11 @@ import { ORDER_CUSTOMERS, orderCustomerByKey, type OrderCustomerKey } from "../d
 import { regularByKey, regularHeartLevel, regularRecordOf } from "./regulars";
 import { MILESTONES } from "./regularsTuning";
 import type { RegularsSaveState } from "./save/regularsSave";
+import { t } from "../i18n";
+import { ja } from "../i18n/ja";
 
 /** 登場段階 1..5 の呼び名（シルエットの「有名店で会える」用。../logic/progression/shopRank.ts の stage と同じ語）。 */
-export const STAGE_NAMES_JA: readonly [string, string, string, string, string] = Object.freeze(["屋台", "小さな店", "人気店", "有名店", "伝説の店"]) as readonly [
+export const STAGE_NAMES_JA: readonly [string, string, string, string, string] = Object.freeze([...ja.stateCopy.regularsBook.stageNames]) as readonly [
   string,
   string,
   string,
@@ -71,7 +73,7 @@ export interface RegularsBookView {
   milestonesTotal: number;
 }
 
-export const NOT_YET_MET_LEVEL_JA = "はじめまして";
+export const NOT_YET_MET_LEVEL_JA = t("stateCopy.regularsBook.notYetMet");
 
 export function regularsBookView(regulars: RegularsSaveState, inputs: RegularsBookInputs): RegularsBookView {
   const inMenu = new Set(inputs.menuRecipeIds);
@@ -88,7 +90,7 @@ export function regularsBookView(regulars: RegularsSaveState, inputs: RegularsBo
       nameJa: c.nameJa,
       debutStage: c.debutStage,
       met,
-      lockedHintJa: met ? null : `${STAGE_NAMES_JA[c.debutStage - 1]}で会える`,
+      lockedHintJa: met ? null : t("stateCopy.regularsBook.lockedHint", { stage: STAGE_NAMES_JA[c.debutStage - 1] }),
       hearts,
       levelNameJa: hearts > 0 ? (MILESTONES.find((m) => m.level === hearts)?.nameJa ?? NOT_YET_MET_LEVEL_JA) : NOT_YET_MET_LEVEL_JA,
       satisfaction: record.sat,

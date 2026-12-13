@@ -24,6 +24,7 @@ import {
 } from "./discoveryHint";
 import type { GameState } from "./gameReducer";
 import { shopHintBoardFor } from "./shopHintState";
+import { t } from "../i18n";
 
 export type MenuDevConditionChipKind = "SHAPE" | "METHOD" | "SAUCE" | "INGREDIENT" | "COUNT";
 
@@ -98,7 +99,7 @@ export function menuDevConditionChips(board: ShopHintBoardView | null): MenuDevC
     chips.push({
       kind: "SHAPE",
       icon: "\u{1FAD3}",
-      labelJa: board.shape === "square" ? "生地：しかく型" : "生地：まる型",
+      labelJa: board.shape === "square" ? t("stateCopy.menuDevTarget.shapeSquare") : t("stateCopy.menuDevTarget.shapeRound"),
     });
   }
 
@@ -107,22 +108,22 @@ export function menuDevConditionChips(board: ShopHintBoardView | null): MenuDevC
       chips.push({
         kind: "SAUCE",
         icon: "\u{1F6AB}",
-        labelJa: `${SHOP_HINT_COPY.sauce}：${SHOP_HINT_COPY.sauceNone}`,
+        labelJa: t("stateCopy.menuDevTarget.sauce", { sauce: SHOP_HINT_COPY.sauce, value: SHOP_HINT_COPY.sauceNone }),
       });
     } else {
       chips.push({
         kind: "SAUCE",
         ingredientId: board.sauceIds[0],
-        labelJa: `${SHOP_HINT_COPY.sauce}：${board.sauceIds.map(ingredientName).join("＋")}`,
+        labelJa: t("stateCopy.menuDevTarget.sauce", { sauce: SHOP_HINT_COPY.sauce, value: board.sauceIds.map(ingredientName).join(t("stateCopy.menuDevTarget.sauceJoin")) }),
       });
     }
   }
 
   if (board.method !== null) {
     const base = board.method.dough === "standard" ? SHOP_HINT_COPY.methodPlain : SHOP_HINT_COPY.methodSpecialDough;
-    const late = board.method.lateCount > 0 ? `＋${SHOP_HINT_COPY.late}${board.method.lateCount}種` : "";
-    const sear = board.method.searCount > 0 ? `＋${SHOP_HINT_COPY.sear}${board.method.searCount}種` : "";
-    const labelJa = `調理法：${base}${late}${sear}`;
+    const late = board.method.lateCount > 0 ? t("stateCopy.menuDevTarget.methodLate", { late: SHOP_HINT_COPY.late, n: board.method.lateCount }) : "";
+    const sear = board.method.searCount > 0 ? t("stateCopy.menuDevTarget.methodSear", { sear: SHOP_HINT_COPY.sear, n: board.method.searCount }) : "";
+    const labelJa = t("stateCopy.menuDevTarget.method", { base, late, sear });
     chips.push({
       kind: "METHOD",
       icon: "\u{1F525}",
@@ -135,7 +136,7 @@ export function menuDevConditionChips(board: ShopHintBoardView | null): MenuDevC
     chips.push({
       kind: "INGREDIENT",
       ingredientId: slot.ingredientId,
-      labelJa: `${ingredientName(slot.ingredientId)}${slot.count !== null ? `×${slot.count}` : ""}${slot.late ? `（${SHOP_HINT_COPY.late}）` : ""}${slot.sear ? `（${SHOP_HINT_COPY.sear}）` : ""}`,
+      labelJa: t("stateCopy.menuDevTarget.ingredient", { name: ingredientName(slot.ingredientId), count: slot.count !== null ? t("stateCopy.menuDevTarget.ingredientCount", { n: slot.count }) : "", late: slot.late ? t("stateCopy.menuDevTarget.ingredientMark", { mark: SHOP_HINT_COPY.late }) : "", sear: slot.sear ? t("stateCopy.menuDevTarget.ingredientMark", { mark: SHOP_HINT_COPY.sear }) : "" }),
     });
   }
 
@@ -147,7 +148,7 @@ export function menuDevConditionChips(board: ShopHintBoardView | null): MenuDevC
       chips.push({
         kind: "COUNT",
         icon: "\u{1F522}",
-        labelJa: `ほか×${unknownCounts.join("・")}`,
+        labelJa: t("stateCopy.menuDevTarget.others", { counts: unknownCounts.join(t("stateCopy.menuDevTarget.othersJoin")) }),
       });
     }
   }

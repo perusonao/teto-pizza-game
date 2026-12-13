@@ -21,6 +21,7 @@ import { isPostBakePiece, type PizzaState } from "./pizzaState";
 import type { RoundKind } from "./roundKind";
 import type { ShopGrowthSaveState, StarterLedger, StarterLedgerEntry } from "./save/shopGrowthSave";
 import { isShopScaleEnabled } from "./shopScaleFlag";
+import { t } from "../i18n";
 
 /** Q-2b / Q-2c / §6.2: once-only grant key for initial starter packs. */
 export const STARTER_INITIAL_GRANT_ID = "starter-initial";
@@ -115,13 +116,13 @@ export function msUntilNextStarterRefill(nowMs: number): number | null {
 
 /** Japanese countdown label for UI ("あと2時間15分", "あと45分", "あと1分", "まもなく"). */
 export function formatStarterRefillCountdownJa(ms: number): string {
-  if (!Number.isFinite(ms) || ms <= 0) return "まもなく";
+  if (!Number.isFinite(ms) || ms <= 0) return t("stateCopy.starterRefill.soon");
   const totalMinutes = Math.max(1, Math.ceil(ms / 60_000));
   const hours = Math.floor(totalMinutes / 60);
   const minutes = totalMinutes % 60;
-  if (hours > 0 && minutes > 0) return `あと${hours}時間${minutes}分`;
-  if (hours > 0) return `あと${hours}時間`;
-  return `あと${minutes}分`;
+  if (hours > 0 && minutes > 0) return t("stateCopy.starterRefill.hoursMinutes", { hours, minutes });
+  if (hours > 0) return t("stateCopy.starterRefill.hours", { hours });
+  return t("stateCopy.starterRefill.minutes", { minutes });
 }
 
 export interface StarterInitialGrantResult {

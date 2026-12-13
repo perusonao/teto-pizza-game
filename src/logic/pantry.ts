@@ -14,6 +14,7 @@ import { isDiscovered, type DexState } from "../state/dex";
 import { remainingStock, type InventoryState } from "../state/inventory";
 import type { StarterStockMap } from "../state/starterPantry";
 import { materialK } from "./materialShop";
+import { t } from "../i18n";
 
 /** ピザ何枚分以下を「残り少ない」とみなすか（仮置き。P5 の実機調整で変えられる）。 */
 export const PANTRY_LOW_STOCK_PIZZAS = 3;
@@ -21,8 +22,8 @@ export const PANTRY_LOW_STOCK_PIZZAS = 3;
 export type PantrySortMode = "SHELF" | "LOW_STOCK";
 
 export const PANTRY_SORT_LABELS_JA: Readonly<Record<PantrySortMode, string>> = {
-  SHELF: "棚の順",
-  LOW_STOCK: "残りが少ない順",
+  SHELF: t("logicLabels.pantry.sortShelf"),
+  LOW_STOCK: t("logicLabels.pantry.sortLowStock"),
 };
 
 export interface PantryItem {
@@ -56,8 +57,8 @@ export function stockInPizzas(
 export function pantryStockLabelJa(ingredient: Ingredient, stock: number, recipes: readonly Recipe[] = RECIPES): string {
   const pizzas = stockInPizzas(ingredient, stock, recipes);
   return ingredient.placement === "scatter"
-    ? `ピザ${pizzas}枚分（${stock}個）`
-    : `ピザ${pizzas}枚分`;
+    ? t("logicLabels.pantry.stockWithCount", { pizzas, stock })
+    : t("logicLabels.pantry.stock", { pizzas });
 }
 
 export interface PantryInput {

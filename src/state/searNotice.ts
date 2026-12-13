@@ -16,11 +16,12 @@ import { SEAR_TARGET_INGREDIENT_IDS } from "../data/searIngredients";
 import { sanitizeToppings } from "../logic/scoringV2/boundary";
 import { evaluateSearAmount, SAUSAGE_SEAR_WINDOW } from "../logic/sear/searWindow";
 import type { PizzaState } from "./pizzaState";
+import { t } from "../i18n";
 
-export const SEAR_UNSEARED_NOTICE_JA = "材料だけでなく、具材を炙るなど調理法も試してみよう。";
-export const SEAR_UNDERSEARED_NOTICE_JA = "炙り加減が浅いかも。もう少ししっかり炙ってみよう。";
-export const SEAR_OVERSEARED_NOTICE_JA = "炙り加減が強すぎたかも。焦げる手前で止めてみよう。";
-export const SEAR_METHOD_NOTICE_JA = "材料だけでなく、炙り加減などの調理法も見直してみよう。";
+export const SEAR_UNSEARED_NOTICE_JA = t("stateCopy.sear.unseared");
+export const SEAR_UNDERSEARED_NOTICE_JA = t("stateCopy.sear.underseared");
+export const SEAR_OVERSEARED_NOTICE_JA = t("stateCopy.sear.overseared");
+export const SEAR_METHOD_NOTICE_JA = t("stateCopy.sear.method");
 
 /** Pure cooking-method notice for a Free Cooking ORIGINAL pizza, or `null` when no searable ingredient was used. */
 export function searNoticeJa(

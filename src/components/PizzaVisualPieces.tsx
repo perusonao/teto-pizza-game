@@ -41,6 +41,7 @@ import { PORK_GLYPH_DIAMETER_RATIO, PORK_ROTATION_RANGE_DEGREES } from "./placed
 import { LEMON_GLYPH_DIAMETER_RATIO, LEMON_ROTATION_RANGE_DEGREES } from "./placedVisuals/lemonSlicesData";
 import { PORCINI_GLYPH_DIAMETER_RATIO, PORCINI_ROTATION_RANGE_DEGREES } from "./placedVisuals/PorciniSlices";
 import { PARSLEY_GLYPH_DIAMETER_RATIO, PARSLEY_ROTATION_RANGE_DEGREES } from "./placedVisuals/parsleyScatterData";
+import { t } from "../i18n";
 
 export interface PizzaVisualPieceGroup {
   ingredientId: string;
@@ -67,7 +68,7 @@ export function buildPieceCountLabels(pieceGroups: readonly PizzaVisualPieceGrou
   return pieceGroups
     .map((group) => {
       const ingredient = getIngredient(group.ingredientId);
-      return ingredient ? `${ingredient.nameJa}${group.positions.length}個` : null;
+      return ingredient ? t("referencePreview.pieceCount", { name: ingredient.nameJa, n: group.positions.length }) : null;
     })
     .filter((text): text is string => text !== null);
 }

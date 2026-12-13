@@ -31,9 +31,10 @@ import { classifyBake } from "../bake";
 import { isValidBakeTarget } from "./boundary";
 import { safeUnit } from "./tolerance";
 import type { BakeComponentV2 } from "./types";
+import { t } from "../../i18n";
 
 const BAKE_TARGET_MALFORMED_REASON =
-  "このレシピの焼成目標データ (bakeTarget) が不正なため、Scoring 2.0 の Bake はこの結果を採点できません（フェイルクローズ）。";
+  t("logicLabels.scoringReason.bakeTargetV2");
 
 /** 0 when `value` falls inside `[start, end]`, else the distance from whichever edge is
  *  nearer -- always >= 0, and (by construction) identical in shape whether `value` undershoots

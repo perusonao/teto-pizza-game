@@ -7,6 +7,7 @@
  * 文言も条件も持たない。待ちの判定そのもの（いつ・どの食材が足りないか）は `starterRefillWaitView`（`state/starterPantry.ts`）の役目。
  */
 import type { StarterRefillWaitInfo } from "../state/starterPantry";
+import { t } from "../i18n";
 
 /** 現在の見せ方。別案に差し替えたらここも更新する（テスト・HV の記録に残すための識別子）。 */
 export const STARTER_WAIT_PRESENTATION_VARIANT = "R-1/A (provisional)";
@@ -14,14 +15,14 @@ export const STARTER_WAIT_PRESENTATION_VARIANT = "R-1/A (provisional)";
 /** 表示の文言。**ここだけ**を書き換えれば言い回しが変わる。 */
 export const STARTER_WAIT_COPY = {
   /** 作れる注文が 1 件もなく、スターターの補充を待っているとき（見出し）。 */
-  blockedTitle: (countdownJa: string) => `\u{23F0} ${countdownJa}でスターター食材が届きます`,
+  blockedTitle: (countdownJa: string) => t("logicLabels.starterWait.blockedTitle", { countdown: countdownJa }),
   /** 同上（一言）。待つ間も遊べるモードがあることを伝える（C-3）。 */
-  blockedText: "トマトソース・モッツァレラ・バジルが自動で補充されます。待つ間も、練習・メニュー開発・ランチラッシュは遊べます。",
+  blockedText: t("logicLabels.starterWait.blockedText"),
   /** 一部の注文だけスターター不足のとき（一言のみ）。 */
   partialText: (countdownJa: string) =>
-    `\u{23F0} スターター食材は${countdownJa}で自動補充されます（市場で1パック30 Pitzでも購入できます）`,
+    t("logicLabels.starterWait.partialText", { countdown: countdownJa }),
   /** 市場への導線（ボタンの文言）。 */
-  marketLinkLabel: "\u{1F6D2} 市場で買う",
+  marketLinkLabel: t("logicLabels.starterWait.marketLink"),
 } as const;
 
 export interface StarterWaitNoticeView {

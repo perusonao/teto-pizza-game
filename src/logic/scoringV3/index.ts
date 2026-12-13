@@ -29,15 +29,16 @@ import { computeCutDeductionV3 } from "./cutDeduction";
 import { scoreDoughAxisV3 } from "./doughAxis";
 import { scoreLayoutAxisV3 } from "./layoutAxis";
 import type { AxisUnavailable, CutDeductionV3, ScoringV3Axes, ScoringV3Result } from "./types";
+import { t } from "../../i18n";
 
 export { SCORING_V3_RULESET_VERSION, SCORING_V3_WEIGHT_PROFILES } from "./constants";
 export { combineAxesV3 } from "./combine";
 export { toScoreBreakdownV3, withCutDeductionV3 } from "./adapter";
 export type { ScoringV3Result } from "./types";
 
-const NO_SAUCE_REASON = "このピザはソースを使わないため、ソースは評価しません。";
-const SQUARE_PAN_REASON = "四角い天板の生地・レイアウトは Scoring 3.0 初版の対象外です（O-6、注文に出てくる時点で作る）。";
-const NO_PIECE_GROUPS_REASON = "お手本に具材のグループがないため、個数・レイアウトを採点できません。";
+const NO_SAUCE_REASON = t("logicLabels.scoringReason.noSauceV3");
+const SQUARE_PAN_REASON = t("logicLabels.scoringReason.squarePanV3");
+const NO_PIECE_GROUPS_REASON = t("logicLabels.scoringReason.noPieceGroupsV3");
 
 export interface ComputeScoringV3Options extends ComputeScoringV2Options {
   /** The round's CUT evaluation, or null / absent when it was not cut (no deduction). */

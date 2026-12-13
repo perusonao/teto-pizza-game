@@ -27,6 +27,7 @@
  * colliding recipe is added, so the wording must be **re-decided before any collision recipe ships**.
  */
 import type { DiscoveryOutcome } from "../logic/discovery/matcher";
+import { t } from "../i18n";
 
 export type OriginalResultKind = "ORDINARY" | "AMBIGUOUS" | "INCOMPLETE_MATCH";
 
@@ -46,11 +47,11 @@ export function originalResultKind(discovery: DiscoveryOutcome | null | undefine
  */
 export function duplicateTrialNoticeJa(number: unknown): string | null {
   if (typeof number !== "number" || !Number.isInteger(number) || number < 1) return null;
-  return `\u{1F4D3} 前にも同じ材料の組み合わせで作ったよ（試作#${number}）`;
+  return t("stateCopy.originalResult.duplicateTrial", { number });
 }
 
 /** OD-P2-1 = A: shared by ORDINARY and AMBIGUOUS. OD-P2-5: no next action in the lead. */
-const NEUTRAL_LEAD = "ピザ図鑑にはまだ載っていないピザ！";
+const NEUTRAL_LEAD = t("stateCopy.originalResult.neutralLead");
 
 /**
  * Issue #676 (C3, Owner 2026-10-27): the note under a targetless Free Cook ORIGINAL card. One fixed sentence for every
@@ -58,7 +59,7 @@ const NEUTRAL_LEAD = "ピザ図鑑にはまだ載っていないピザ！";
  * fact, and promises no verdict (a targetless round shows no ○×). It points at the 「💡 ヒントを見る」 row right above it.
  * It replaces the old Dex-match explanation; the Research note (`RESEARCH_UX_COPY.resultNote`) is unchanged.
  */
-export const TARGETLESS_ORIGINAL_NOTE = "ヒントを見ながら、次に試す材料を考えてみよう。";
+export const TARGETLESS_ORIGINAL_NOTE = t("stateCopy.originalResult.targetlessNote");
 
 export const ORIGINAL_LEAD_COPY: Readonly<Record<OriginalResultKind, string>> = {
   ORDINARY: NEUTRAL_LEAD,

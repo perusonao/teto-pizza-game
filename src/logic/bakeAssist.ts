@@ -12,9 +12,10 @@
 import { isOrderBoardUnlocked } from "../state/orderBoard";
 import type { DexState } from "../state/dex";
 import type { RoundKind } from "../state/roundKind";
+import { t } from "../i18n";
 
 export const FIRST_ORDER_BAKE_ASSIST_RECIPE_ID = "margherita";
-export const FIRST_ORDER_BAKE_NOW_CAPTION = "今だよ！";
+export const FIRST_ORDER_BAKE_NOW_CAPTION = t("logicLabels.bakeAssist.nowCaption");
 
 export function isFirstOrderBakeAssist(state: {
   readonly roundKind: RoundKind;

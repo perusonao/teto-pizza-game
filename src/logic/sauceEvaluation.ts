@@ -12,6 +12,7 @@
  */
 import type { ReferenceSauce } from "../data/referencePizza";
 import type { SauceMetrics } from "./sauceField";
+import { t } from "../i18n";
 
 /** "none": too little sauce on the pizza to judge this axis yet (see `SAUCE_TOO_LITTLE_TO_JUDGE_RATIO`). */
 export type SauceTier = "great" | "good" | "poor" | "none";
@@ -92,10 +93,10 @@ export function evaluateSauceForPlayer(
 }
 
 export const SAUCE_LIVE_MESSAGE = {
-  spreadMore: "もう少し広げよう",
-  smoothThickArea: "厚いところを広げよう",
-  keepRimClear: "耳は残そう",
-  good: "いい感じ！",
+  spreadMore: t("logicLabels.sauceLive.spreadMore"),
+  smoothThickArea: t("logicLabels.sauceLive.smoothThickArea"),
+  keepRimClear: t("logicLabels.sauceLive.keepRimClear"),
+  good: t("logicLabels.sauceLive.good"),
 } as const;
 
 /**

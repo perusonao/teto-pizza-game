@@ -22,8 +22,9 @@ import { isSauceBelowMinimum } from "../logic/completionGate";
 import { effectivePanShape } from "../logic/pan/effectivePan";
 import { sanitizeStringArray } from "../logic/scoringV2/boundary";
 import type { PizzaState } from "./pizzaState";
+import { t } from "../i18n";
 
-export const SAUCE_THIN_ADVICE_JA = "ソースが少なめかも。もう少し広く塗ってみよう。";
+export const SAUCE_THIN_ADVICE_JA = t("stateCopy.advice.sauceThin");
 
 /** The shared sauce amount (identical for every recipe; see the file header). */
 export function genericSauceReference() {
