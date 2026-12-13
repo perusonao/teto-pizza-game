@@ -4,6 +4,7 @@ import { INGREDIENTS } from "../src/data/ingredients";
 import { RECIPES } from "../src/data/recipes";
 import { completeDoughStep } from "./gestures";
 import { pickResearchTargetIfPrompted, startTargetlessFreeCook } from "./support/startFreeCook";
+import { withPlayedShop } from "./support/playedShop";
 
 const SAVE_KEY = "teto-pizza-save-v1";
 const TARGET = "margherita";
@@ -31,7 +32,7 @@ function saveJson() {
 async function open(page: Page) {
   const root = process.env.ICON417_TARGET_URL ?? "/";
   await page.goto(new URL("icons/icon-16.png", new URL(root, "http://localhost:5183/teto-pizza-game/")).toString());
-  await page.evaluate(([key, value]) => { localStorage.clear(); localStorage.setItem(key, value); }, [SAVE_KEY, saveJson()] as const);
+  await page.evaluate(([key, value]) => { localStorage.clear(); localStorage.setItem(key, value); }, [SAVE_KEY, JSON.stringify(withPlayedShop(JSON.parse(saveJson()), { setup: false }))] as const);
   await page.goto(root);
   await page.waitForSelector(".app-frame");
 }

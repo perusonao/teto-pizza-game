@@ -19,6 +19,7 @@ import {
  */
 
 import { MENU_CATALOG } from "../src/data/menuCatalog";
+import { withPlayedShop } from "./support/playedShop";
 
 async function freshHome(page: import("@playwright/test").Page) {
   await page.goto("/");
@@ -88,16 +89,19 @@ test.describe("Recipe Select: browse grid scrolls internally, not the page", () 
   test("grid content overflows its own scroll region, never the document", async ({ page }) => {
     // Shop model: Pizza Select lists the discovered menu recipes and is reached from the Dex (「メニューから選んで練習する」), so the
     // long-content case is a save with a developed menu: the first 30 adopted recipes, every stage open.
-    await page.addInitScript((ids) => {
-      localStorage.setItem("teto-pizza-save-v1", JSON.stringify({
-        schemaVersion: 2,
-        dex: ids.map((recipeId) => ({ recipeId, discovered: true, bestScore: 60, bestStars: 1, timesMade: 1 })),
-        pitzBalance: 0,
-        ownedIngredientIds: ["tomato-sauce", "mozzarella", "basil"],
-        missionBest: {},
-        shopProgress: { reputation: 340, grantedMenuRecipeIds: [] },
-      }));
-    }, MENU_CATALOG.slice(0, 30).map((e) => e.recipeId as string));
+    // 常連・店の規模の本番 ON 後の既存プレイヤーの保存形（配布済み・メニュー枠は決め済み）。ブラウザ側で組み立てられないので Node 側で作って渡す。
+    const menuIds = MENU_CATALOG.slice(0, 30).map((e) => e.recipeId as string);
+    const played = withPlayedShop({
+      schemaVersion: 2,
+      dex: menuIds.map((recipeId) => ({ recipeId, discovered: true, bestScore: 60, bestStars: 1, timesMade: 1 })),
+      pitzBalance: 0,
+      ownedIngredientIds: ["tomato-sauce", "mozzarella", "basil"],
+      missionBest: {},
+      shopProgress: { reputation: 340, grantedMenuRecipeIds: [] },
+    }, { setup: false });
+    await page.addInitScript((save) => {
+      localStorage.setItem("teto-pizza-save-v1", JSON.stringify(save));
+    }, { ...played, shopSetup: { v: 1, menu: { rev: 1, recipeIds: menuIds } } });
     await page.goto("/");
     await page.waitForSelector(".app-frame");
     await page.getByRole("button", { name: /ピザ図鑑/ }).click();

@@ -1,4 +1,5 @@
 import { test, expect, type Page } from "@playwright/test";
+import { withPlayedShop } from "./support/playedShop";
 
 /**
  * Phase 4 UI P7 (shop model Dex):
@@ -56,7 +57,7 @@ async function openShopHome(page: Page) {
       localStorage.clear();
       localStorage.setItem(key, value);
     },
-    [SAVE_KEY, JSON.stringify(SAVE)] as const,
+    [SAVE_KEY, JSON.stringify(withPlayedShop(SAVE, { setup: false }))] as const,
   );
   await page.goto("/");
   await page.waitForSelector(".home-screen");

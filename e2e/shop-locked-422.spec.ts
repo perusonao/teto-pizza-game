@@ -1,4 +1,5 @@
 import { test, expect, type Page } from "@playwright/test";
+import { withPlayedShop } from "./support/playedShop";
 
 /**
  * #422 PR-B: the Shop's anonymous LOCKED section through real layout at 390x844 and 360x800.
@@ -27,7 +28,7 @@ function save(unlocked: string[], owned: string[]) {
 
 async function openShop(page: Page, data: unknown) {
   await page.goto("icons/icon-16.png");
-  await page.evaluate(([k, v]) => { localStorage.clear(); localStorage.setItem(k, v); }, [SAVE_KEY, JSON.stringify(data)] as const);
+  await page.evaluate(([k, v]) => { localStorage.clear(); localStorage.setItem(k, v); }, [SAVE_KEY, JSON.stringify(withPlayedShop(data, { setup: false }))] as const);
   await page.goto("./");
   await page.waitForSelector(".app-frame");
   await page.getByRole("button", { name: "市場" }).first().click();

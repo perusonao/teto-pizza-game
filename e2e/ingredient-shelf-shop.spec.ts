@@ -2,6 +2,7 @@ import { test, expect, type Page } from "@playwright/test";
 import { INGREDIENTS } from "../src/data/ingredients";
 import { ATTRIBUTE_FAMILIES, ingredientAttributeFamily } from "../src/data/ingredientTaxonomy";
 import { FAMILY_DISPLAY } from "../src/data/familyDisplay";
+import { withPlayedShop } from "./support/playedShop";
 
 /**
  * Ingredient Category Tabs 1.0 Phase 3 (Shop): the shelf chip row through real layout at
@@ -32,7 +33,7 @@ function save(unlocked: string[], owned: string[] = []) {
 
 async function openShop(page: Page, data: unknown) {
   await page.goto("icons/icon-16.png");
-  await page.evaluate(([k, v]) => { localStorage.clear(); localStorage.setItem(k, v); }, [SAVE_KEY, JSON.stringify(data)] as const);
+  await page.evaluate(([k, v]) => { localStorage.clear(); localStorage.setItem(k, v); }, [SAVE_KEY, JSON.stringify(withPlayedShop(data, { setup: false }))] as const);
   await page.goto("/");
   await page.waitForSelector(".app-frame");
   await page.getByTestId("home-action-shop").click();

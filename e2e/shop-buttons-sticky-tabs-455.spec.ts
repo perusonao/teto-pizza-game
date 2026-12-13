@@ -1,4 +1,5 @@
 import { test, expect, type Page } from "@playwright/test";
+import { withPlayedShop } from "./support/playedShop";
 
 /**
  * Issue #455 (Fresh Audit P2-1 / P2-2): the Shop's 仕入れる / 補充する buttons are 44px tap targets, and the
@@ -31,7 +32,7 @@ function save(pitz: number) {
 
 async function openApp(page: Page, pitz: number) {
   await page.goto("icons/icon-16.png");
-  await page.evaluate(([k, v]) => { localStorage.clear(); localStorage.setItem(k, v); }, [SAVE_KEY, JSON.stringify(save(pitz))] as const);
+  await page.evaluate(([k, v]) => { localStorage.clear(); localStorage.setItem(k, v); }, [SAVE_KEY, JSON.stringify(withPlayedShop(save(pitz), { setup: false }))] as const);
   await page.goto("/");
   await page.waitForSelector(".app-frame");
 }
