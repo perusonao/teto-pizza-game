@@ -28,6 +28,7 @@
  *   fact is read or reused here.
  * - Input has no hint-fact / Pitz / ladder field, so no line can replace or reuse a Hint 5.0 rung.
  */
+import { t } from "../i18n";
 import type { PizzaCompletionResult } from "../logic/completionGate";
 import { discoverableHintCandidates } from "../logic/discovery/hintTarget";
 import type { DiscoveryOutcome } from "../logic/discovery/matcher";
@@ -58,16 +59,16 @@ export interface ResultNearMissLine {
 export const RESULT_FAR_GENERIC_ENABLED = true;
 
 export const NEAR_MISS_COPY: Record<Exclude<NearMissKind, "FAR" | "LATE_ONLY">, string> & { FAR_KEY_UNUSED: string } = {
-  ADD_ONE: "\u{1F90F} おしい！ 材料をあと1つ足すと、何か見つかりそう！",
-  REMOVE_ONE: "\u{1F90F} おしい！ 材料を1つ減らすと、何か見つかりそう！",
-  SAUCE_ONLY: "\u{1F90F} おしい！ ソースを変えると、何か見つかりそう！",
-  CLOSE: "\u{1F440} かなり近づいてるよ。少しだけ変えてみよう！",
-  FAR_KEY_UNUSED: "\u{1F6D2} 新しく入荷した材料は使ってみた？",
+  ADD_ONE: t("hintCopy.nearMiss.addOne"),
+  REMOVE_ONE: t("hintCopy.nearMiss.removeOne"),
+  SAUCE_ONLY: t("hintCopy.nearMiss.sauceOnly"),
+  CLOSE: t("hintCopy.nearMiss.close"),
+  FAR_KEY_UNUSED: t("hintCopy.nearMiss.farKeyUnused"),
 };
 
 /** OD-P2-2 copy: recipe-agnostic advice, kept out of `NEAR_MISS_COPY` so that set (pinned by
  *  the TQ-1C gate T15) stays exactly as it was. */
-export const NEAR_MISS_FAR_GENERIC_COPY = "\u{1F9EA} 別の組み合わせも試してみよう！";
+export const NEAR_MISS_FAR_GENERIC_COPY = t("hintCopy.nearMiss.farGeneric");
 
 export interface ResultNearMissOptions {
   /** Show the generic FAR line (OD-P2-2). Defaults to `RESULT_FAR_GENERIC_ENABLED`. */

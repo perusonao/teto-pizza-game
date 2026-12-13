@@ -1,3 +1,4 @@
+import { t } from "../i18n";
 import { useState, type ReactNode } from "react";
 import "./ShopSlotPicker.css";
 
@@ -84,14 +85,13 @@ export function ShopSlotPicker({
       </header>
       <div className="slot-picker__bar">
         <p className="slot-picker__count" data-testid="slot-picker-count" role="status">
-          {scaleLabelJa}：{slots}
-          {unitJa}まで　
+          {t("smallPanels.slotPicker.limit", { scale: scaleLabelJa, slots, unit: unitJa })}
           <strong className={over > 0 ? "slot-picker__count--over" : undefined}>
-            選択中 {chosen.length}/{slots}
+            {t("smallPanels.slotPicker.chosen", { n: chosen.length, slots })}
           </strong>
         </p>
         <label className="slot-picker__sort">
-          おすすめで選ぶ
+          {t("smallPanels.slotPicker.sort")}
           <select
             value={sortId}
             data-testid="slot-picker-sort"
@@ -140,7 +140,7 @@ export function ShopSlotPicker({
           </p>
         )}
         <p className="slot-picker__hint">
-          {over > 0 ? `あと${over}${unitJa}はずしてね` : under > 0 ? `あと${under}${unitJa}えらんでね` : hintJa}
+          {over > 0 ? t("smallPanels.slotPicker.remove", { n: over, unit: unitJa }) : under > 0 ? t("smallPanels.slotPicker.choose", { n: under, unit: unitJa }) : hintJa}
         </p>
         <button
           type="button"
@@ -149,7 +149,7 @@ export function ShopSlotPicker({
           disabled={over > 0 || under > 0}
           onClick={() => onConfirm(chosen)}
         >
-          この内容で決める
+          {t("smallPanels.slotPicker.confirm")}
         </button>
       </footer>
     </div>

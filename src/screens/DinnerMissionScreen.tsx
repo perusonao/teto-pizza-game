@@ -15,6 +15,7 @@ import {
 } from "../state/dinnerView";
 import type { StarterStockMap } from "../state/starterPantry";
 import { UiIcon } from "../components/UiIcon";
+import { t } from "../i18n";
 
 interface DinnerMissionScreenProps {
   dex: DexState;
@@ -69,9 +70,9 @@ export function DinnerMissionScreen({
           className="app-header__home-button"
           onClick={detailId ? () => setDetailId(null) : onBack}
         >
-          {detailId ? "← もどる" : <><UiIcon name="home" size="text" /> ホーム</>}
+          {detailId ? t("dinnerMission.back") : <><UiIcon name="home" size="text" /> {t("dinnerMission.home")}</>}
         </button>
-        <h1 className="app-header__title"><UiIcon name="moon" size="status" /> 特別注文</h1>
+        <h1 className="app-header__title"><UiIcon name="moon" size="status" /> {t("dinnerMission.title")}</h1>
       </header>
 
       {detailMission && detailCard?.unlocked ? (
@@ -95,7 +96,7 @@ export function DinnerMissionScreen({
         />
       ) : (
         <div className={lockedProgress ? "dinner-screen__body dinner-screen__body--has-progress" : "dinner-screen__body"}>
-          <p className="dinner-screen__lead">指定されたピザを、時間内に全部作ろう！</p>
+          <p className="dinner-screen__lead">{t("dinnerMission.lead")}</p>
           <ul className="dinner-mission-list">
             {cards.map((card) => (
               <li key={card.missionId}>
@@ -113,25 +114,25 @@ export function DinnerMissionScreen({
 function DinnerMissionCard({ card, onOpen }: { card: DinnerMissionCardView; onOpen: () => void }) {
   if (!card.unlocked) {
     const progress = dinnerLockedCardProgress(card);
-    const unit = "品";
-    const completedLabel = "メニュー入り";
+    const unit = t("dinnerMission.unit");
+    const completedLabel = t("dinnerMission.completedLabel");
     return (
       <div className="dinner-mission-card dinner-mission-card--locked" aria-disabled="true">
         <div className="dinner-mission-card__head">
           <span className="dinner-mission-card__title">
             <UiIcon name="lock" size="text" /> {card.titleJa}
           </span>
-          <span className="dinner-mission-card__status">未解放</span>
+          <span className="dinner-mission-card__status">{t("dinnerMission.locked")}</span>
         </div>
         <div className="dinner-mission-card__specs">
           <div className="dinner-mission-card__spec-row">
-            <span className="dinner-mission-card__spec-label">作るピザ</span>
-            <span className="dinner-mission-card__count">ピザ {card.totalTargets} 種類</span>
+            <span className="dinner-mission-card__spec-label">{t("dinnerMission.makeLabel")}</span>
+            <span className="dinner-mission-card__count">{t("dinnerMission.pizzaCount", { n: card.totalTargets })}</span>
           </div>
           <div className="dinner-mission-card__spec-row dinner-mission-card__spec-row--lock">
-            <span className="dinner-mission-card__spec-label dinner-mission-card__spec-label--lock">解放条件</span>
+            <span className="dinner-mission-card__spec-label dinner-mission-card__spec-label--lock">{t("dinnerMission.unlockLabel")}</span>
             <span className="dinner-mission-card__lock">
-              {`あと${card.undiscoveredCount}品メニュー開発すると解放`}
+              {t("dinnerMission.unlockRemain", { n: card.undiscoveredCount })}
             </span>
           </div>
         </div>
@@ -145,8 +146,7 @@ function DinnerMissionCard({ card, onOpen }: { card: DinnerMissionCardView; onOp
               {unit}
             </span>
             <span className="dinner-mission-card__progress-remain">
-              あと{progress.remainingTargets}
-              {unit}
+              {t("dinnerMission.remain", { n: progress.remainingTargets, unit })}
             </span>
           </div>
           <div className="dinner-mission-card__meter" aria-hidden="true">
@@ -170,17 +170,17 @@ function DinnerMissionCard({ card, onOpen }: { card: DinnerMissionCardView; onOp
       <span className="dinner-mission-card__title">
         <UiIcon name="moon" size="status" /> {card.titleJa}
       </span>
-      <span className="dinner-mission-card__count">ピザ {card.totalTargets} 種類</span>
-      <span className="dinner-mission-card__targets">{card.targets.map((t) => t.nameJa).join("・")}</span>
-      <span className="dinner-mission-card__cta">くわしく見る {"→"}</span>
+      <span className="dinner-mission-card__count">{t("dinnerMission.pizzaCount", { n: card.totalTargets })}</span>
+      <span className="dinner-mission-card__targets">{card.targets.map((target) => target.nameJa).join(t("dinnerMission.targetSeparator"))}</span>
+      <span className="dinner-mission-card__cta">{t("dinnerMission.detailsCta")}</span>
     </button>
   );
 }
 
 function DinnerLockedProgressPanel({ progress }: { progress: DinnerLockedProgressView }) {
-  const unit = "品";
-  const heading = "メニュー開発の進み具合";
-  const stageCaption = `${progress.stageTitleJa}のメニュー`;
+  const unit = t("dinnerMission.unit");
+  const heading = t("dinnerMission.progressHeading");
+  const stageCaption = t("dinnerMission.stageCaption", { stage: progress.stageTitleJa });
   const { nextUnlock } = progress;
 
   return (
@@ -222,15 +222,14 @@ function DinnerLockedProgressPanel({ progress }: { progress: DinnerLockedProgres
           aria-valuenow={progress.developedCount}
           aria-valuemin={0}
           aria-valuemax={progress.stageTotal}
-          aria-label={`${stageCaption} ${progress.developedCount} / ${progress.stageTotal}${unit}`}
+          aria-label={t("dinnerMission.progressAria", { caption: stageCaption, done: progress.developedCount, total: progress.stageTotal, unit })}
         >
           <div className="dinner-progress-bar__fill" style={{ width: `${progress.progressPercent}%` }} />
         </div>
 
         <p className="dinner-progress-card__next-pill" data-testid="dinner-next-unlock-pill">
           <UiIcon name="sparkle" size="text" />{" "}
-          あと{nextUnlock.undiscoveredCount}
-          {unit}で{nextUnlock.titleJa}が解放
+          {t("dinnerMission.nextPill", { n: nextUnlock.undiscoveredCount, unit, title: nextUnlock.titleJa })}
         </p>
       </div>
 
@@ -247,15 +246,14 @@ function DinnerLockedProgressPanel({ progress }: { progress: DinnerLockedProgres
           </svg>
         </div>
         <div className="dinner-preview-card__content">
-          <p className="dinner-preview-card__title">次の解放：{nextUnlock.titleJa}</p>
+          <p className="dinner-preview-card__title">{t("dinnerMission.nextTitle", { title: nextUnlock.titleJa })}</p>
           <p className="dinner-preview-card__desc">
-            対象のピザを{"メニュー開発"}すると解放！
+            {t("dinnerMission.nextDescA")}
             <br />
-            時間内に {nextUnlock.totalTargets} 種類を完成させよう
+            {t("dinnerMission.nextDescB", { n: nextUnlock.totalTargets })}
           </p>
           <span className="dinner-preview-card__badge">
-            あと{nextUnlock.undiscoveredCount}
-            {unit}
+            {t("dinnerMission.remain", { n: nextUnlock.undiscoveredCount, unit })}
           </span>
         </div>
       </div>
@@ -263,17 +261,16 @@ function DinnerLockedProgressPanel({ progress }: { progress: DinnerLockedProgres
       <p className="dinner-progress-footer">
         {progress.stageRemaining > 0 ? (
           <>
-            <UiIcon name="pizza" size="text" /> {progress.stageTitleJa}
-            {"メニュー完成"}まであと
+            <UiIcon name="pizza" size="text" /> {t("dinnerMission.footerRemain", { stage: progress.stageTitleJa })}
             <strong>
               {progress.stageRemaining}
               {unit}
             </strong>
-            ！頑張ろう！
+            {t("dinnerMission.footerEncourage")}
           </>
         ) : (
           <>
-            <UiIcon name="pizza" size="text" /> 新しいピザの{"メニュー開発"}に挑戦しよう！
+            <UiIcon name="pizza" size="text" /> {t("dinnerMission.footerNew")}
           </>
         )}
       </p>
@@ -298,53 +295,53 @@ function DinnerMissionDetail({
     <div className="dinner-detail">
       <div className="dinner-detail__body">
         <h2 className="dinner-detail__title">{card.titleJa}</h2>
-        <p className="dinner-detail__lead">この {card.totalTargets} 種類を、時間内に全部作ろう！</p>
+        <p className="dinner-detail__lead">{t("dinnerMission.detailLead", { n: card.totalTargets })}</p>
         <p className="dinner-detail__note">
-          作るピザは選びません。焼き上がったピザを見て、どのピザかを自動で判定します。
+          {t("dinnerMission.detailNote")}
         </p>
         <ul className="dinner-detail__targets">
-          {card.targets.map((t) => (
-            <li key={t.recipeId} className="dinner-detail__target">
-              <UiIcon name="pizza" size="text" /> {t.nameJa}
+          {card.targets.map((target) => (
+            <li key={target.recipeId} className="dinner-detail__target">
+              <UiIcon name="pizza" size="text" /> {target.nameJa}
             </li>
           ))}
         </ul>
         <p className="dinner-detail__row">
-          制限時間{" "}
-          <strong>{readiness.kind === "READY" ? formatDinnerClock(readiness.durationMs) : "調整中"}</strong>
+          {t("dinnerMission.timeLimit")}{" "}
+          <strong>{readiness.kind === "READY" ? formatDinnerClock(readiness.durationMs) : t("dinnerMission.tuning")}</strong>
         </p>
         {readiness.kind === "READY" && (
           <p className="dinner-detail__ready" role="status">
-            <UiIcon name="check" size="text" /> 材料はそろっています
+            <UiIcon name="check" size="text" /> {t("dinnerMission.ready")}
           </p>
         )}
         {readiness.kind === "SHORTAGE" && (
           <div className="dinner-detail__shortage" role="alert">
-            <p className="dinner-detail__shortage-title"><UiIcon name="warning" size="text" /> 材料が足りません</p>
+            <p className="dinner-detail__shortage-title"><UiIcon name="warning" size="text" /> {t("dinnerMission.shortageTitle")}</p>
             <ul className="dinner-detail__shortage-list">
               {readiness.shortages.map((s) => (
                 <li key={s.ingredientId}>
-                  {s.nameJa} 必要 {s.need} / 所持 {s.have}
+                  {t("dinner.shortage", { name: s.nameJa, need: s.need, have: s.have })}
                 </li>
               ))}
             </ul>
             <button type="button" className="cta-button cta-button--secondary" onClick={onOpenShop}>
-              <UiIcon name="cart" size="status" /> お店で補充する
+              <UiIcon name="cart" size="status" /> {t("dinnerMission.refill")}
             </button>
           </div>
         )}
         {readiness.kind === "READY" && (
           <p className="dinner-detail__row">
-            合格ライン <strong>{"★"}{readiness.minimumStars} 以上</strong>
+            {t("dinnerMission.passLine")} <strong>{t("dinnerMission.passStars", { n: readiness.minimumStars })}</strong>
           </p>
         )}
         {readiness.kind === "NOT_TUNED" && (
           <p className="dinner-detail__note" role="status">
-            制限時間を調整中のため、まだ始められません
+            {t("dinnerMission.notTuned")}
           </p>
         )}
         <p className="dinner-detail__note">
-          材料を使いすぎて残りのピザが作れなくなると失敗です。始めたらお店には行けません。
+          {t("dinnerMission.failNote")}
         </p>
       </div>
       <div className="action-row dinner-detail__cta-bar">
@@ -357,7 +354,7 @@ function DinnerMissionDetail({
             if (readiness.kind === "READY") onStart(mission.missionId, readiness.durationMs, readiness.minimumStars);
           }}
         >
-          <UiIcon name="moon" size="text" /> スタート
+          <UiIcon name="moon" size="text" /> {t("dinnerMission.start")}
         </button>
       </div>
     </div>
