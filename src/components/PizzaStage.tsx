@@ -113,6 +113,7 @@ import { EGGPLANT_GLYPH_DIAMETER_RATIO, EGGPLANT_ROTATION_RANGE_DEGREES } from "
 import { GREENS_DIAMETER_RATIO, GREENS_ROTATION_RANGE } from "./placedVisuals/californiaGreens";
 import { PROSCIUTTO_GLYPH_DIAMETER_RATIO, PROSCIUTTO_ROTATION_RANGE_DEGREES } from "./placedVisuals/prosciuttoFoldsData";
 import { GREEN_PEPPER_GLYPH_DIAMETER_RATIO, GREEN_PEPPER_ROTATION_RANGE_DEGREES } from "./placedVisuals/greenPepperRingsData";
+import { CHICKEN_GLYPH_DIAMETER_RATIO, CHICKEN_ROTATION_RANGE_DEGREES } from "./placedVisuals/chickenChunksData";
 import { CAPERS_GLYPH_DIAMETER_RATIO, capersPlacementRotation } from "./placedVisuals/caperBudsData";
 import { GREEN_ONION_GLYPH_DIAMETER_RATIO, GREEN_ONION_ROTATION_RANGE_DEGREES } from "./placedVisuals/greenOnionSlicesData";
 import { PORK_GLYPH_DIAMETER_RATIO, PORK_ROTATION_RANGE_DEGREES } from "./placedVisuals/porkSlicesData";
@@ -158,6 +159,7 @@ const DOUGH_SCALED_GLYPHS: ReadonlyMap<string, number> = new Map([
   ["arugula", GREENS_DIAMETER_RATIO],
   ["prosciutto-crudo", PROSCIUTTO_GLYPH_DIAMETER_RATIO], // One folded slice, about 8.5 x 5 cm on a 30 cm pizza.
   ["green-pepper", GREEN_PEPPER_GLYPH_DIAMETER_RATIO], // Three thin rings, each about 4.2-4.6 cm across on a 30 cm pizza.
+  ["chicken", CHICKEN_GLYPH_DIAMETER_RATIO], // Three boneless cut pieces, each about 2.4-3.2 cm across on a 30 cm pizza.
   ["capers", CAPERS_GLYPH_DIAMETER_RATIO], // Seven scattered pickled caper buds, each ~10.5-12.5 mm on a 30 cm pizza.
   ["green-onion", GREEN_ONION_GLYPH_DIAMETER_RATIO], // A pinch of eighteen thin hollow slices, each about 6-9 mm across on a 30 cm pizza.
   ["pork", PORK_GLYPH_DIAMETER_RATIO], // Three roast pork slices, each about 4 x 2.7 cm on a 30 cm pizza.
@@ -1672,6 +1674,9 @@ export function PizzaStage({
               ...(ingredient.id === "green-pepper" ? {
                 "--green-pepper-rotation": `${stablePieceRotation(t.ingredientId, t.x, t.y, GREEN_PEPPER_ROTATION_RANGE_DEGREES)}deg`,
               } : {}),
+              ...(ingredient.id === "chicken" ? {
+                "--chicken-rotation": `${stablePieceRotation(t.ingredientId, t.x, t.y, CHICKEN_ROTATION_RANGE_DEGREES)}deg`,
+              } : {}),
               ...(ingredient.id === "oregano" ? {
                 "--oregano-rotation": `${stablePieceRotation(t.ingredientId, t.x, t.y, OREGANO_ROTATION_RANGE_DEGREES)}deg`,
               } : {}),
@@ -1749,6 +1754,7 @@ export function PizzaStage({
                     ingredient.id === "arugula" ||
                     ingredient.id === "prosciutto-crudo" ||
                     ingredient.id === "green-pepper" ||
+                    ingredient.id === "chicken" ||
                     ingredient.id === "capers" ||
                     ingredient.id === "green-onion" ||
                     ingredient.id === "pork" ||

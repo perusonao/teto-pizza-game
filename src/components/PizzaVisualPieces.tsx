@@ -34,6 +34,7 @@ import { EGGPLANT_GLYPH_DIAMETER_RATIO, EGGPLANT_ROTATION_RANGE_DEGREES } from "
 import { GREENS_DIAMETER_RATIO, GREENS_ROTATION_RANGE } from "./placedVisuals/californiaGreens";
 import { PROSCIUTTO_GLYPH_DIAMETER_RATIO, PROSCIUTTO_ROTATION_RANGE_DEGREES } from "./placedVisuals/prosciuttoFoldsData";
 import { GREEN_PEPPER_GLYPH_DIAMETER_RATIO, GREEN_PEPPER_ROTATION_RANGE_DEGREES } from "./placedVisuals/greenPepperRingsData";
+import { CHICKEN_GLYPH_DIAMETER_RATIO, CHICKEN_ROTATION_RANGE_DEGREES } from "./placedVisuals/chickenChunksData";
 import { CAPERS_GLYPH_DIAMETER_RATIO, capersPlacementRotation } from "./placedVisuals/caperBudsData";
 import { GREEN_ONION_GLYPH_DIAMETER_RATIO, GREEN_ONION_ROTATION_RANGE_DEGREES } from "./placedVisuals/greenOnionSlicesData";
 import { PORK_GLYPH_DIAMETER_RATIO, PORK_ROTATION_RANGE_DEGREES } from "./placedVisuals/porkSlicesData";
@@ -161,7 +162,9 @@ export function renderPizzaVisualPieces({
                                                             ? PORK_ROTATION_RANGE_DEGREES
                                                             : ingredient.id === "lemon"
                                                               ? LEMON_ROTATION_RANGE_DEGREES
-                                                              : undefined,
+                                                              : ingredient.id === "chicken"
+                                                                ? CHICKEN_ROTATION_RANGE_DEGREES
+                                                                : undefined,
                     );
       return (
         <span
@@ -291,6 +294,10 @@ export function renderPizzaVisualPieces({
               ...(ingredient.id === "green-pepper" ? {
                 width: `${GREEN_PEPPER_GLYPH_DIAMETER_RATIO * 100}%`,
                 "--green-pepper-glyph-width": "100%",
+              } : {}),
+              ...(ingredient.id === "chicken" ? {
+                width: `${CHICKEN_GLYPH_DIAMETER_RATIO * 100}%`,
+                "--chicken-glyph-width": "100%",
               } : {}),
               ...(ingredient.id === "capers" ? {
                 width: `${CAPERS_GLYPH_DIAMETER_RATIO * 100}%`,
