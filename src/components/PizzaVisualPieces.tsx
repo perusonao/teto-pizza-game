@@ -30,6 +30,7 @@ import { CLAM_GLYPH_DIAMETER_RATIO, CLAM_ROTATION_RANGE_DEGREES } from "./placed
 import { ZUCCHINI_GLYPH_DIAMETER_RATIO, ZUCCHINI_ROTATION_RANGE_DEGREES } from "./placedVisuals/zucchiniCoinsData";
 import { BELL_PEPPER_GLYPH_DIAMETER_RATIO, BELL_PEPPER_ROTATION_RANGE_DEGREES } from "./placedVisuals/bellPepperStripsData";
 import { EGGPLANT_GLYPH_DIAMETER_RATIO, EGGPLANT_ROTATION_RANGE_DEGREES } from "./placedVisuals/eggplantRoundsData";
+import { GREENS_DIAMETER_RATIO, GREENS_ROTATION_RANGE } from "./placedVisuals/californiaGreens";
 import { PROSCIUTTO_GLYPH_DIAMETER_RATIO, PROSCIUTTO_ROTATION_RANGE_DEGREES } from "./placedVisuals/prosciuttoFoldsData";
 import { GREEN_PEPPER_GLYPH_DIAMETER_RATIO, GREEN_PEPPER_ROTATION_RANGE_DEGREES } from "./placedVisuals/greenPepperRingsData";
 import { CAPERS_GLYPH_DIAMETER_RATIO, capersPlacementRotation } from "./placedVisuals/caperBudsData";
@@ -150,9 +151,11 @@ export function renderPizzaVisualPieces({
                                                       ? GREEN_PEPPER_ROTATION_RANGE_DEGREES
                                                       : ingredient.id === "green-onion"
                                                         ? GREEN_ONION_ROTATION_RANGE_DEGREES
-                                                        : ingredient.id === "pork"
-                                                          ? PORK_ROTATION_RANGE_DEGREES
-                                                          : undefined,
+                                                        : ingredient.id === "avocado" || ingredient.id === "arugula"
+                                                          ? GREENS_ROTATION_RANGE
+                                                          : ingredient.id === "pork"
+                                                            ? PORK_ROTATION_RANGE_DEGREES
+                                                            : undefined,
                     );
       return (
         <span
@@ -266,6 +269,10 @@ export function renderPizzaVisualPieces({
               ...(ingredient.id === "eggplant" ? {
                 width: `${EGGPLANT_GLYPH_DIAMETER_RATIO * 100}%`,
                 "--eggplant-glyph-width": "100%",
+              } : {}),
+              ...(ingredient.id === "avocado" || ingredient.id === "arugula" ? {
+                width: `${GREENS_DIAMETER_RATIO * 100}%`,
+                "--greens-glyph-width": "100%",
               } : {}),
               ...(ingredient.id === "prosciutto-crudo" ? {
                 width: `${PROSCIUTTO_GLYPH_DIAMETER_RATIO * 100}%`,
