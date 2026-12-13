@@ -59,7 +59,10 @@ describe("T25 independent content contract", () => {
     const cauliflower = getIngredient("cauliflower")!;
     const chicken = getIngredient("chicken")!;
     const sel = (i: typeof cauliflower) => renderToStaticMarkup(<IngredientGlyph ingredient={i} />);
-    const placed = (i: typeof cauliflower) => renderToStaticMarkup(<IngredientPieceVisual ingredient={i} />);
+    // Cycle 39 (#824): on the pizza the chicken is drawn by the placed chunks (placedVisuals/ChickenChunks.test.tsx); its selection art, the emoji pinned here, is unchanged,
+    // so its piece is compared on the selection surface.
+    const placed = (i: typeof cauliflower) =>
+      renderToStaticMarkup(<IngredientPieceVisual ingredient={i} surface={i.id === "chicken" ? "selection" : "placed"} />);
 
     it("the cauliflower renders its dedicated SVG in both places; the chicken renders none (its emoji)", () => {
       for (const markup of [sel(cauliflower), placed(cauliflower)]) {
