@@ -673,17 +673,9 @@ describe("Mission order actions (Phase 3C-4)", () => {
     }
     expect(state.recipe.id).toBe("margherita");
 
-    state = gameReducer(state, { type: "BEGIN_PREPARE" });
-    state = gameReducer(state, { type: "APPLY_SAUCE", ingredientId: "tomato-sauce", x: 50, y: 50 });
-    state = gameReducer(state, { type: "PLACE_TOPPING", ingredientId: "mozzarella", x: 40, y: 50 });
-    state = gameReducer(state, { type: "PLACE_TOPPING", ingredientId: "mozzarella", x: 60, y: 50 });
-    state = gameReducer(state, { type: "PLACE_TOPPING", ingredientId: "mozzarella", x: 50, y: 30 });
-    state = gameReducer(state, { type: "PLACE_TOPPING", ingredientId: "basil", x: 50, y: 65 });
-    state = gameReducer(state, { type: "PLACE_TOPPING", ingredientId: "basil", x: 35, y: 65 });
-    state = gameReducer(state, { type: "START_BAKE" });
-    state = gameReducer(state, { type: "CONFIRM_BAKE", value: 65 }); // still in the perfect zone
-    state = walkPostBakeToResult(state);
+    state = playToResult(65, state);
     expect(state.phase).toBe("RESULT");
+    expect(state.completion?.status).toBe("PASS");
 
     const beforeEntry = state.dex.find((e) => e.recipeId === "margherita");
     expect(beforeEntry?.timesMade).toBe(1);
@@ -691,6 +683,7 @@ describe("Mission order actions (Phase 3C-4)", () => {
     const after = gameReducer(state, { type: "MISSION_NEXT_ORDER" });
     const afterEntry = after.dex.find((e) => e.recipeId === "margherita");
     expect(afterEntry?.timesMade).toBe(2);
+    expect(afterEntry?.bestScore).toBe(Math.max(beforeEntry!.bestScore, state.score!.total));
   });
 
   it("MISSION_NEXT_ORDER registers exactly once even if dispatched twice in a row", () => {

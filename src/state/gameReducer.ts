@@ -2653,18 +2653,8 @@ function baseGameReducer(state: GameState, action: GameAction, registrationModel
       if (state.phase !== "RESULT" || !state.score) {
         return state;
       }
-      // Lunch Rush Completion Gate 1A (see docs/reports/TETO_LUNCH-RUSH_COMPLETION-GATE_1A_
-      // Result.md): `state.completion` gating for Lunch Rush's own servedCount/quality/
-      // missionScore now lives one layer up, in App.tsx's `handleMissionServeNext` and
-      // ../mission/lunchRush.ts's `missionRunReducer` SERVE case (the two places that own
-      // Mission's own run metrics) -- not here. This reducer's own Dex/BEST/timesMade/Starter
-      // Grant registration below is deliberately left exactly as it already was (unconditional
-      // on `state.completion`, same as before this phase): FREE-only completion gating on Dex
-      // itself (REGISTER_TO_DEX above) is untouched scope, not an oversight.
-      // Discovery 2.0: Lunch Rush never discovers -- only an already-discovered recipe is
-      // re-registered (its pool is discovered-only; this is the reducer backstop).
-      // B案 Phase 2a: "on the menu".
-      const dex = activeProgressionModel().isOnMenu(state.recipe.id, state)
+      // Only successful rounds of recipes already on the menu can update the Dex.
+      const dex = state.completion?.status !== "FAILED" && activeProgressionModel().isOnMenu(state.recipe.id, state)
         ? registerScoreToDex(state.dex, state.recipe.id, state.score).dex
         : state.dex;
       // I4b-3: the second (and last) place `dex` changes -- resolved here too for symmetry with

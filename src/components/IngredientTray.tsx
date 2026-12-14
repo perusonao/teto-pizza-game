@@ -241,7 +241,11 @@ export function IngredientTray({
   const pendingPointRef = useRef<{ x: number; y: number } | null>(null);
   const suppressClickIdRef = useRef<string | null>(null);
   const [preview, setPreview] = useState<DragPreview | null>(null);
-  const [announcement, setAnnouncement] = useState("");
+  const [announcement, setAnnouncement] = useState({ text: "", sequence: 0 });
+
+  function announce(text: string) {
+    setAnnouncement((previous) => ({ text, sequence: previous.sequence + 1 }));
+  }
   // Visual Polish 1A (Ingredient Tray Overflow, P1-1): whether any tray content -- the last
   // "Other" row, or the page-nav -- still sits below the area actually visible above the fixed
   // `.prepare-bake-bar`. `contentEndRef` marks the true end of that content (see
@@ -310,9 +314,9 @@ export function IngredientTray({
       const point = commit ? resolvePhysicalDrop?.(clientX, clientY) : null;
       if (point && onPhysicalDrop) {
         onPhysicalDrop(session.ingredient, point);
-        setAnnouncement(`${session.ingredient.nameJa}をピザに置きました`);
+        announce(`${session.ingredient.nameJa}をピザに置きました`);
       } else {
-        setAnnouncement(`${session.ingredient.nameJa}の配置をキャンセルしました`);
+        announce(`${session.ingredient.nameJa}の配置をキャンセルしました`);
       }
     }
     clearSession();
@@ -510,7 +514,7 @@ export function IngredientTray({
     }
     onSelectIngredient(ingredient);
     if (isDraggable(ingredient)) {
-      setAnnouncement(`${ingredient.nameJa}を選びました。ピザをタップして置けます`);
+      announce(`${ingredient.nameJa}を選びました。ピザをタップして置けます`);
     }
   }
 
@@ -748,7 +752,9 @@ export function IngredientTray({
           )}
         </div>
       )}
-      <span className="sr-only" aria-live="polite">{announcement}</span>
+      <span className="sr-only" aria-live="polite" aria-atomic="true">
+        <span key={announcement.sequence}>{announcement.text}</span>
+      </span>
     </div>
   );
 }

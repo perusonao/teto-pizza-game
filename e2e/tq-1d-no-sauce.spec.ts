@@ -135,6 +135,32 @@ async function researchTheEntry(page: Page) {
 test.describe("TQ-1D: Aussie and the Technique 「ソースなし」", () => {
   test.setTimeout(480_000);
 
+  test("#393: the RESULT notebook isolates keyboard focus and returns it on close", async ({ page }, testInfo) => {
+    await open(page, saveScene());
+    await researchTheEntry(page);
+    await cookPrepared(page, NOT_AUSSIE);
+    const notebookEntry = page.locator(".result-panel--original").getByRole("button", { name: /試作ノート/ });
+    await notebookEntry.click();
+    const notebook = page.locator("[data-trial-notebook]");
+    await expect(notebook).toBeVisible();
+    await capture(page, "result-notebook", testInfo.project.name);
+    await hold(page, 2000);
+    const notebookBack = notebook.getByRole("button", { name: /結果にもどる/ });
+    await expect(notebookBack).toBeFocused();
+    await expect(page.locator(".game-screen")).toHaveAttribute("inert", "");
+    for (const key of ["Shift+Tab", "Tab", "Tab"]) {
+      await page.keyboard.press(key);
+      expect(await notebook.evaluate((sheet) =>
+        document.activeElement === document.body || sheet.contains(document.activeElement),
+      )).toBe(true);
+    }
+    await notebookBack.focus();
+    await page.keyboard.press("Enter");
+    await expect(notebook).toHaveCount(0);
+    await expect(notebookEntry).toBeFocused();
+    await hold(page, 2000);
+  });
+
   test("usage path: the Dex shows only 「？？？」 + riddle; a sauce-free pizza reveals the technique; then Aussie itself is discovered; the Dex names it", async ({ page }, testInfo) => {
     const errors: string[] = [];
     page.on("console", (m) => m.type() === "error" && errors.push(m.text()));

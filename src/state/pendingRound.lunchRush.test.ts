@@ -31,8 +31,8 @@ function missionTab() {
 }
 
 /** Bake, then walk CUT (fugazza has one) to the result screen, like the player: nothing is committed on the way (Lunch Rush has no journal). */
-function bakeMission(tab: Tab) {
-  tab.apply({ type: "CONFIRM_BAKE", value: 70, now: 1_000 });
+function bakeMission(tab: Tab, value = 70) {
+  tab.apply({ type: "CONFIRM_BAKE", value, now: 1_000 });
   tab.state = walkPostBakeToResult(tab.state, 2_000);
   tab.saveEffect();
 }
@@ -92,6 +92,22 @@ describe("Lunch Rush L-1", () => {
     expect(writes).toHaveLength(1);
     expect((writes[0]!.inventory as Record<string, number>).onion).toBe(15);
     expect((writes[0]!.dex as { recipeId: string; timesMade: number }[]).find((e) => e.recipeId === "fugazza")?.timesMade).toBe(2);
+  });
+
+  it("advancing after a failed bake spends the stock but leaves the saved Dex unchanged (#234)", () => {
+    const { storage, tab } = missionTab();
+    const dexBefore = loadSave(storage).dex;
+    bakeMission(tab, 95);
+    expect(tab.state.phase).toBe("RESULT");
+    expect(tab.state.completion?.status).toBe("FAILED");
+    expect(tab.state.score).not.toBeNull();
+
+    tab.apply({ type: "MISSION_NEXT_ORDER" });
+
+    expect(tab.state.phase).toBe("ORDER");
+    expect(tab.state.unservedConsumption).toBeNull();
+    expect(loadSave(storage).inventory.onion).toBe(15);
+    expect(loadSave(storage).dex).toEqual(dexBefore);
   });
 
   it("a RESTOCK during the window composes: what is saved is the pre-bake stock plus the restock", () => {

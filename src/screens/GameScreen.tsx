@@ -890,15 +890,15 @@ export function GameScreen({
     state.phase === "BAKE" ||
     postBakeStepRendered;
 
+  const resultNotebookVisible = isFreeResultScreen && resultNotebookOpen && researchResult !== null;
+
   return (
     <>
     <div
       ref={gameScreenRef}
       className={`game-screen${isCookingLayout ? " game-screen--cooking" : ""}${prepBusy ? " game-screen--prep-busy" : ""}${menuDevTarget ? " game-screen--menu-development" : ""}${state.freeCook ? " game-screen--research" : state.isMissionRound && state.dinner === null ? " game-screen--lunch" : state.dinner === null ? " game-screen--order" : ""}`}
-      // Research UX Phase 1: while the PREPARE 試作ノート is open nothing behind it can take focus or a keypress
-      // (Shift+Tab / Enter would otherwise reset the pizza, advance a step or bake). The sheet itself is rendered
-      // beside this root, below, so it is not inert. Same pattern as the Hint sheet's own notebook.
-      inert={prepareNotebookVisible || targetPickerVisible || undefined}
+      // Keep background controls out of the focus order while a sheet is open.
+      inert={prepareNotebookVisible || resultNotebookVisible || targetPickerVisible || undefined}
     >
       {/* Issue #47 Finding K: Shop/Pizza Dex were reachable from every Making phase
           (ORDER/PREPARE/BAKE/RESULT/DISCOVERED) via this header -- removed so Making stays
@@ -1783,19 +1783,6 @@ export function GameScreen({
           <PlayerReferencePreview reference={playerReference} isOpen onOpenChange={(open) => setCompareOpen(open)} renderTrigger={false} />
         ))}
 
-      {isFreeResultScreen && resultNotebookOpen && researchResult && (
-        <TrialNotebookSheet
-          entries={notebookRows}
-          backLabel="結果にもどる"
-          researchLabelJa={researchResult.label}
-          researchBoard={researchBoard}
-          onBack={() => {
-            setResultNotebookOpen(false);
-            queueMicrotask(() => resultNotebookEntryRef.current?.focus());
-          }}
-        />
-      )}
-
       {/* Phase 4A-2 / A1: Scoring 2.0 debug panel (Preview-only internal breakdown) -- shown
           for both FREE and Lunch Rush RESULT, and internally gated on VITE_PREVIEW_MODE so
           production never renders it (see ScoringV2DebugPanel.tsx's own file header). RESULT
@@ -1864,6 +1851,19 @@ export function GameScreen({
           }}
         />
       )}
+      {resultNotebookVisible && researchResult && (
+        <TrialNotebookSheet
+          entries={notebookRows}
+          backLabel="結果にもどる"
+          researchLabelJa={researchResult.label}
+          researchBoard={researchBoard}
+          onBack={() => {
+            setResultNotebookOpen(false);
+            requestAnimationFrame(() => resultNotebookEntryRef.current?.focus());
+          }}
+        />
+      )}
+
       {targetPickerVisible && menuDevTarget && onSelectResearchTarget && (
         <ResearchTargetPicker
           view={menuDevTarget}

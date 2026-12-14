@@ -150,8 +150,7 @@ function controlBakeNeedle() {
  * Lunch Rush Completion Gate 1A: bakes a genuine PASS order from Mission's own PREPARE step
  * (DOUGH already cleared by the caller). A fresh save's very first Mission order is always
  * margherita (the only recipe with no `unlockCondition`, ../data/recipes.ts) -- but Lunch
- * Rush's own MISSION_NEXT_ORDER registers every order to the Dex regardless of PASS/FAILED
- * (gameReducer.ts's own comment on that case), so a *second* order in the same run can already
+ * Rush's own MISSION_NEXT_ORDER registers successful orders to the Dex, so a *second* order in the same run can already
  * be funghi (`{ requiresRecipeId: "margherita" }`, auto-unlocked + its own Starter Grant
  * auto-claimed the instant margherita is first registered, ../state/starterStock.ts) rather
  * than margherita again (`pickMissionOrder`'s own repeat-avoidance). Rather than predicting
