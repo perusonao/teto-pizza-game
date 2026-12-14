@@ -77,6 +77,10 @@ interface HomeScreenProps {
   rankUp?: HomeRankUpView | "NEWER_VERSION";
   /** The promotion button (opens App's confirm dialog). */
   onRankUp?: () => void;
+  /** 本編購入 1.0 PR-4（§7）: 次の昇格に本編が要る（未購入で職人より上）。昇格ボタンの代わりに「本編を見る（職人への昇格）」を出す。 */
+  rankUpNeedsPurchase?: boolean;
+  /** 購入画面を開く（`rankUpNeedsPurchase` のときの昇格ボタン）。 */
+  onOpenPurchase?: () => void;
 }
 
 export function HomeScreen({
@@ -103,6 +107,8 @@ export function HomeScreen({
   researchPointBalance,
   rankUp,
   onRankUp,
+  rankUpNeedsPurchase = false,
+  onOpenPurchase,
 }: HomeScreenProps) {
   // B案 Phase 3a: the Dex's recipes (legacy: every recipe, as before; shop: the curated 60).
   const totalRecipes = dexRecipes().length;
@@ -236,7 +242,13 @@ export function HomeScreen({
                 {t("home.rank.newerVersion")}
               </p>
             ) : rankUpView ? (
-              <HomeRankUpPanel view={rankUpView} reputation={shopStatus.reputation} onRankUp={onRankUp} />
+              <HomeRankUpPanel
+                view={rankUpView}
+                reputation={shopStatus.reputation}
+                onRankUp={onRankUp}
+                needsPurchase={rankUpNeedsPurchase}
+                onOpenPurchase={onOpenPurchase}
+              />
             ) : (
               <p className="home-status__next home-reputation__next" data-testid="home-rank-next">
                 {shopStatus.nextRank !== null ? (
@@ -352,7 +364,19 @@ export function HomeScreen({
 }
 
 /** #1002 PR-C (design §6.1): the reputation bar toward the next rank's floor, then the unmet conditions (at most 3) or the button. */
-function HomeRankUpPanel({ view, reputation, onRankUp }: { view: HomeRankUpView; reputation: number; onRankUp?: () => void }) {
+function HomeRankUpPanel({
+  view,
+  reputation,
+  onRankUp,
+  needsPurchase = false,
+  onOpenPurchase,
+}: {
+  view: HomeRankUpView;
+  reputation: number;
+  onRankUp?: () => void;
+  needsPurchase?: boolean;
+  onOpenPurchase?: () => void;
+}) {
   if (view.kind === "TOP") {
     return (
       <p className="home-status__next home-reputation__next" data-testid="home-rank-next">
@@ -388,7 +412,19 @@ function HomeRankUpPanel({ view, reputation, onRankUp }: { view: HomeRankUpView;
           {bar.met && <span className="home-rank-up__check" aria-label={t("home.rank.metAria")}>{" \u{2713}"}</span>}
         </span>
       </div>
-      {button ? (
+      {button && needsPurchase ? (
+        <div className="home-rank-up__action">
+          <button
+            type="button"
+            className="cta-button cta-button--primary home-rank-up__button"
+            data-testid="home-rank-up-purchase"
+            disabled={!onOpenPurchase}
+            onClick={onOpenPurchase}
+          >
+            <span aria-hidden="true">{"\u{1F3EA}"}</span> {t("purchase.entry.rankUpLocked")}
+          </button>
+        </div>
+      ) : button ? (
         <div className="home-rank-up__action">
           <button
             type="button"

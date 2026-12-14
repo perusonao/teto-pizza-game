@@ -450,6 +450,23 @@ describe("renderPizzaVisualPieces (the shared Reference boundary)", () => {
     expect(new Set(paprikaWrappers.map((w) => w.style.transform)).size).toBe(2);
   });
 
+  it("renders the pesto-noci-pizza reference with placed walnut (28%) pinches with distinct rotations", () => {
+    const { container } = render(
+      <div>
+        {renderPizzaVisualPieces({
+          recipeId: "pesto-noci-pizza",
+          pieceGroups: [{ ingredientId: "walnut", positions: [{ x: 73, y: 36 }, { x: 58, y: 79 }, { x: 76, y: 63 }] }],
+          wrapperClassName: (id) => `reference-piece reference-piece--${id}`,
+        })}
+      </div>,
+    );
+    const wrappers = [...container.querySelectorAll<HTMLElement>(".reference-piece--walnut")];
+    for (const w of wrappers) expect(parseFloat(w.style.width)).toBeCloseTo(28, 6);
+    expect(wrappers.map((w) => w.style.getPropertyValue("--walnut-glyph-width"))).toEqual(["100%", "100%", "100%"]);
+    expect(container.querySelectorAll('svg.ingredient-glyph--walnut-pieces[data-ingredient-visual="walnut-kernel"][data-walnut-placed="true"]')).toHaveLength(3);
+    expect(new Set(wrappers.map((w) => w.style.transform)).size).toBe(3);
+  });
+
   it("is unchanged for an ingredient with no placed drawing (mozzarella, sweet-potato)", () => {
     const { container } = render(
       <div>
