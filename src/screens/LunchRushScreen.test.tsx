@@ -1,7 +1,9 @@
 import "@testing-library/jest-dom/vitest";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
+  act,
   cleanup,
+  fireEvent,
   render,
   screen,
   waitFor,
@@ -218,6 +220,27 @@ describe("LunchRushScreen (Issue #1070)", () => {
       ).toBeInTheDocument(),
     );
     expect(screen.getByTestId("lunch-rush-weekly-best")).toHaveTextContent("—");
+  });
+
+  it("offers a retry when the leaderboard stalls and ignores a late response", async () => {
+    let resolveLate!: (result: GetWeeklyLeaderboardResult) => void;
+    getWeeklyLeaderboard
+      .mockReturnValueOnce(new Promise((resolve) => { resolveLate = resolve; }))
+      .mockResolvedValueOnce({ status: "unavailable" });
+    vi.useFakeTimers();
+    try {
+      await renderLunchRush();
+      await act(() => vi.advanceTimersByTimeAsync(10_000));
+      expect(screen.getByRole("alert")).toHaveTextContent("読み込めませんでした");
+      await act(async () => {
+        fireEvent.click(screen.getByRole("button", { name: "再読み込み" }));
+      });
+      expect(screen.getByText("ランキング機能は準備中です。")).toBeInTheDocument();
+      await act(async () => resolveLate({ status: "error", message: "late response" }));
+      expect(screen.getByText("ランキング機能は準備中です。")).toBeInTheDocument();
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("disables Start and displays inability notice when no cookable recipe exists (no-cookable / locked)", async () => {

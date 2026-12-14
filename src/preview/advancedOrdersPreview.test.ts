@@ -39,17 +39,20 @@ describe("resolveAdvancedOrdersPreviewOptIn (上級注文 1.0 PR-3)", () => {
 });
 
 describe("advancedOrdersPreviewOptedIn / isAdvancedOrdersEnabled (DEV build)", () => {
-  it("keeps the production flag OFF and follows the query only for the page load", () => {
-    expect(ADVANCED_ORDERS_ENABLED).toBe(false);
-    expect(isAdvancedOrdersEnabled()).toBe(false);
+  it("production flag is ON (Owner 決定 2026-12-14); ?advancedOrdersPreview=on keeps it on, =off forces OFF only for the page load", () => {
+    expect(ADVANCED_ORDERS_ENABLED).toBe(true);
+    expect(isAdvancedOrdersEnabled()).toBe(true);
     window.history.replaceState(null, "", "?advancedOrdersPreview=on");
     resetAdvancedOrdersPreviewForTest();
     expect(advancedOrdersPreviewOptedIn()).toBe(true);
     expect(isAdvancedOrdersEnabled()).toBe(true);
-    window.history.replaceState(null, "", INITIAL_URL); // cached for the page load
-    expect(isAdvancedOrdersEnabled()).toBe(true);
+    window.history.replaceState(null, "", "?advancedOrdersPreview=off");
     resetAdvancedOrdersPreviewForTest();
     expect(isAdvancedOrdersEnabled()).toBe(false);
+    window.history.replaceState(null, "", INITIAL_URL); // cached for the page load
+    expect(isAdvancedOrdersEnabled()).toBe(false);
+    resetAdvancedOrdersPreviewForTest();
+    expect(isAdvancedOrdersEnabled()).toBe(true);
   });
 });
 
