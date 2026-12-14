@@ -14,10 +14,12 @@ import { createInitialGameState, gameReducer, type GameState } from "../gameRedu
 import { regularForRecipe } from "../regulars";
 import { DEFAULT_SHOP_GROWTH_SAVE, type ShopGrowthSaveState } from "../save/shopGrowthSave";
 import { isShopHintTarget } from "../shopHintState";
+import { hasFullGameAccess } from "./entitlement";
 import { FREE_CHAPTER_MAX, FREE_REGULARS_MAX } from "./freeScope";
 import {
   canExpandToRankLevel,
   currentFullGameAccess,
+  installFullGameAccessResolver,
   isMenuChapterAllowed,
   menuChapterLimit,
   refreshFullGameAccess,
@@ -43,10 +45,39 @@ const everything = (): { dex: DexEntry[]; shop: ShopProgressState } => ({
 });
 
 describe("判定と鍵の表", () => {
-  it("購入の機能が OFF（本番）なら、差し替えが無いかぎり常に本編を持っている扱い", () => {
+  it("判定が渡されていない間（e2e・単体テスト）は、差し替えが無いかぎり常に本編を持っている扱い", () => {
     expect(currentFullGameAccess()).toBe(true);
     expect(refreshFullGameAccess()).toBe(true);
     expect(menuChapterLimit()).toBe(Number.POSITIVE_INFINITY);
+  });
+
+  it("渡された判定を最初に要ったとき 1 回だけ読み、refresh で読み直す", () => {
+    let answer = false;
+    let reads = 0;
+    installFullGameAccessResolver(() => {
+      reads++;
+      return answer;
+    });
+    try {
+      expect(currentFullGameAccess()).toBe(false);
+      expect(currentFullGameAccess()).toBe(false);
+      expect(reads).toBe(1);
+      answer = true;
+      expect(currentFullGameAccess()).toBe(false);
+      expect(refreshFullGameAccess()).toBe(true);
+      expect(reads).toBe(2);
+    } finally {
+      installFullGameAccessResolver(null);
+    }
+  });
+
+  it("本番の判定（hasFullGameAccess）を渡しても、購入の機能が OFF なら true", () => {
+    installFullGameAccessResolver(() => hasFullGameAccess(null));
+    try {
+      expect(currentFullGameAccess()).toBe(true);
+    } finally {
+      installFullGameAccessResolver(null);
+    }
   });
 
   it("未購入: メニューは第1章まで、拡張は一人前（level 3）まで。カタログ外のレシピは鍵の対象外", () => {

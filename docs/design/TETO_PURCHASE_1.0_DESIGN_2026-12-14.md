@@ -51,7 +51,7 @@ PR-2 の配線（`src/state/purchase/fullGameAccess.ts`）。鍵は「読むと�
 - 控えが無い・壊れている・知らない版なら「持っていない」扱い。ストアに確かめ直せば戻るので、セーブのような隔離はしない。
 - 返金や家族共有の解除でストアが権利を外したら、控えを `fullGame: false` にし、第2章以降を鍵つきに戻す。セーブは消さない（PR-2・PR-6）。
 - 判定 `hasFullGameAccess()` の順: 機能フラグ OFF なら常に持っている扱い → Preview／DEV の上書き → 控え。
-- ゲームは判定を 1 回だけ読んで覚える（`currentFullGameAccess()`）。控えを書き換えたら `refreshFullGameAccess()` で読み直す（PR-4・PR-6）。
+- ゲームは判定を 1 回だけ読んで覚える（`currentFullGameAccess()`）。判定は `src/main.tsx` が起動時に渡す（`installFullGameAccessResolver`）。進行モデルは e2e（Node、`import.meta.env` が無い）からも読まれるので、`fullGameAccess.ts` は控えやセーブのモジュールを import しない。渡されていない間は true。控えを書き換えたら `refreshFullGameAccess()` で読み直す（PR-4・PR-6）。
 
 ## 5. 課金ライブラリ
 
