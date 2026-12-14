@@ -13481,7 +13481,9 @@ button.regulars-book__cell {
   font-weight: 800;
 }
 
-/* 常連帳の入口がある見出しは、狭い幅（360・390）でも 1 行に収める（ボード本体の高さを変えない）。 */
+/* 常連帳の入口がある見出しは、狭い幅（360・375・390）でも 1 行に収める（ボード本体の高さを変えない）。
+   Issue #1221 P1-2: 入口は狭い幅でも「📖 常連帳」と文字を出す（ホームの常連帳カード #1222 と同じ呼び名）。
+   文字のぶん、ボタン・残高・ホームの左右の余白と並びの間を少し詰める。 */
 @media (max-width: 400px) {
   .app-header--with-book {
     flex-wrap: nowrap;
@@ -13492,21 +13494,26 @@ button.regulars-book__cell {
   .app-header--with-book .app-header__title {
     font-size: 15px;
     white-space: nowrap;
+    /* 万一入りきらないときは見出しだけが縮む（ボタンや残高を押し出さない）。 */
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
-  .app-header--with-book .order-board__book-label {
-    display: none;
+  .app-header--with-book .order-board__header-end {
+    gap: 4px;
+    flex: 0 0 auto;
   }
   .app-header--with-book .order-board__book-button {
-    min-width: 36px;
-    padding: 4px 8px;
+    padding: 4px 7px;
   }
   .app-header--with-book .app-header__home-button {
-    padding-left: 8px;
-    padding-right: 8px;
+    flex: 0 0 auto;
+    padding-left: 7px;
+    padding-right: 7px;
     white-space: nowrap;
   }
   .app-header--with-book .order-board__balance {
-    padding: 5px 8px;
+    padding: 5px 7px;
   }
 }
 
