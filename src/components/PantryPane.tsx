@@ -1,4 +1,6 @@
 import { useState } from "react";
+import { UiIcon } from "./UiIcon";
+import { IconText } from "./IconText";
 import { INGREDIENTS } from "../data/ingredients";
 import {
   familiesPresent,
@@ -91,9 +93,13 @@ export function PantryPane({
   return (
     <div className="pantry-pane" data-testid="pantry-pane">
       <p className="pantry-pane__summary" data-testid="pantry-refill-line">
-        {starterBelowCap && msToRefill !== null
-          ? t("pantry.refillCountdown", { countdown: formatStarterRefillCountdownJa(msToRefill) })
-          : t("pantry.starterFull")}
+        <IconText
+          text={
+            starterBelowCap && msToRefill !== null
+              ? t("pantry.refillCountdown", { countdown: formatStarterRefillCountdownJa(msToRefill) })
+              : t("pantry.starterFull")
+          }
+        />
       </p>
 
       <div className="pantry-pane__sort" role="group" aria-label={t("pantry.sortAria")}>
@@ -191,7 +197,7 @@ export function PantryPane({
                         data-testid="pantry-menu-edit-supply"
                         onClick={onEditSupply}
                       >
-                        {"\u{1F69A}"} {t("pantry.swapSlots")}
+                        <UiIcon name="truck" size="text" /> {t("pantry.swapSlots")}
                       </button>
                     )}
                   </>
@@ -215,7 +221,7 @@ export function PantryPane({
                       onBuyInMarket(id);
                     }}
                   >
-                    {"\u{1F6D2}"} {t("pantry.buy")}
+                    <UiIcon name="cart" size="text" /> {t("pantry.buy")}
                   </button>
                 )}
                 <button type="button" className="pantry-menu__btn" onClick={closeMenu}>

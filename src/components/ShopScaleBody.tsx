@@ -9,6 +9,8 @@ import type { ShopReputationStatus } from "../logic/progression/shopStatus";
 import { MarketPane, marketRows } from "./MarketPane";
 import { ShopLockedSection } from "./ShopLockedSection";
 import { PantryPane } from "./PantryPane";
+import { UiIcon } from "./UiIcon";
+import { IconText } from "./IconText";
 import { t } from "../i18n";
 
 /**
@@ -111,7 +113,7 @@ export function ShopScaleBody({
     <>
       <div className="shop-overlay__top-row">
         <p className="shop-overlay__balance">
-          {"\u{1FA99}"} {pitzBalance} Pitz
+          <UiIcon name="coin" size="text" /> {pitzBalance} Pitz
         </p>
       </div>
 
@@ -131,20 +133,20 @@ export function ShopScaleBody({
             data-testid={`shop-pane-tab-${id === "MARKET" ? "market" : "pantry"}`}
             onClick={() => setPane(id)}
           >
-            {label}
+            <IconText text={label} />
           </button>
         ))}
       </div>
 
       {pane === "MARKET" && supply && (
         <button type="button" className="slot-edit-button" data-testid="market-edit-supply" onClick={supply.onEdit}>
-          {"\u{1F69A}"} {t("shopScale.supplyEdit", { selected: supply.selected, slots: supply.slots })}
+          <UiIcon name="truck" size="text" /> {t("shopScale.supplyEdit", { selected: supply.selected, slots: supply.slots })}
         </button>
       )}
 
       {pane === "MARKET" && highlightedNames.length > 0 && (
         <p className="shop-overlay__order-need" data-testid="shop-order-need">
-          {"\u{1F9FE}"} {t("shopScale.orderNeedInCart", { names: highlightedNames.join(t("shopScale.separator")) })}
+          <UiIcon name="receipt" size="text" /> {t("shopScale.orderNeedInCart", { names: highlightedNames.join(t("shopScale.separator")) })}
         </p>
       )}
 
@@ -156,13 +158,13 @@ export function ShopScaleBody({
 
       {pane === "MARKET" && shopStatus && shopStatus.nextFloor !== null && shopStatus.nextMaterialRank !== null && (
         <p className="shop-overlay__progress" data-shop-reputation-progress="true">
-          {"\u{1F51C}"} {t("shop.reputationProgress", { remaining: shopStatus.nextFloor - shopStatus.reputation, title: shopStatus.nextMaterialRank.title })}
+          <UiIcon name="soon" size="text" /> {t("shop.reputationProgress", { remaining: shopStatus.nextFloor - shopStatus.reputation, title: shopStatus.nextMaterialRank.title })}
         </p>
       )}
 
       {pane === "MARKET" && landed && pending && (
         <p className="shop-overlay__feedback market-toast" role="status" aria-live="polite" data-testid="market-toast">
-          {"\u{1F4E6}"} {t("shopScale.purchased", { n: pending.lines.length, total: pending.total, balance: pitzBalance })}
+          <UiIcon name="box" size="text" /> {t("shopScale.purchased", { n: pending.lines.length, total: pending.total, balance: pitzBalance })}
         </p>
       )}
 
@@ -201,7 +203,7 @@ export function ShopScaleBody({
       {pane === "MARKET" && packCount > 0 && (
         <div className="market-cart-bar" data-testid="market-cart-bar" role="region" aria-label={t("shopScale.cartAria")}>
           <div className="market-cart-bar__sum">
-            <span className="market-cart-bar__count">{"\u{1F6D2}"} {t("shopScale.packs", { n: packCount })}</span>
+            <span className="market-cart-bar__count"><UiIcon name="cart" size="text" /> {t("shopScale.packs", { n: packCount })}</span>
             <span className="market-cart-bar__total" data-testid="market-cart-total">
               {t("shopScale.total", { total, rest: affordable ? t("shopScale.afterBalance", { afterBalance }) : "" })}
             </span>
