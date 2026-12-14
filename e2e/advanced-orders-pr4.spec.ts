@@ -10,7 +10,8 @@ test.beforeEach(async ({ page }) => {
 
 /**
  * 上級注文 1.0 PR-4（docs/design/TETO_ADVANCED-ORDERS_1.0_DESIGN_2026-12-11.md §9・§11.1）: 焼き上級の画面。
- * `ADVANCED_ORDERS_ENABLED` は OFF のまま、Preview／DEV 限定の `?advancedOrdersPreview=on` で ON にして確かめる（フラグ OFF は従来どおり何も出ない）。
+ * Preview／DEV 限定の `?advancedOrdersPreview=on` で ON にして確かめる。フラグ OFF で何も出ないことは `?advancedOrdersPreview=off` で
+ * 確かめる（本番の `ADVANCED_ORDERS_ENABLED` が OFF でも ON でも、どちらのテストも同じ期待値で動く）。
  * 注文ボードは 390×844／360×800／375×667 のどれでも 3 枚＋ランク進捗バーがスクロールなしで 1 画面に収まる。
  */
 
@@ -65,8 +66,9 @@ async function playToBakeStart(page: Page) {
 const zonesOpacity = (page: Page) => page.getByTestId("bake-gauge-zones").evaluate((el) => parseFloat((el as HTMLElement).style.opacity || "1"));
 
 test.describe("上級注文 1.0 PR-4 焼き上級", () => {
-  test("flag OFF (no query): a stored BAKE mark changes nothing — zones stay, no 目安なし mark", async ({ page }) => {
-    await openBoard(page, "");
+  test("flag OFF (?advancedOrdersPreview=off): a stored BAKE mark changes nothing — zones stay, no 目安なし mark", async ({ page }) => {
+    // 本番フラグの値に依らず OFF の経路を確かめる（`ADVANCED_ORDERS_ENABLED` を ON にした後もこのテストは OFF のまま意味を持つ）。
+    await openBoard(page, "?advancedOrdersPreview=off");
     await expect(page.getByTestId("order-card-advanced-ribbon")).toHaveCount(0);
     await startBoardOrder(page, "margherita");
     await page.waitForSelector(".pizza-stage");
