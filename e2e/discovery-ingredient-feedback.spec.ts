@@ -7,6 +7,7 @@ test("Discovery explains missing selections and confirms baking without sauce wh
   await page.addInitScript(() => {
     localStorage.setItem("teto-pizza-save-v1", JSON.stringify({
       schemaVersion: 2,
+      dex: [],
       ownedIngredientIds: ["tomato-sauce", "mozzarella", "basil", "pesto"],
       inventory: { pesto: 0 },
     }));
@@ -22,6 +23,7 @@ test("Discovery explains missing selections and confirms baking without sauce wh
   const next = bar.getByRole("button", { name: /次へ/ });
   for (const material of ["ソース", "チーズ", "具材"]) {
     await next.click();
+    if (material === "ソース") await expect(page.getByRole("button", { name: /ジェノベーゼソース/ })).toBeDisabled();
     await expect(stage.getByRole("status").filter({ hasText: /まず/ })).toHaveCount(0);
     await tapDoughPercent(page, 50, 50);
     await expect(stage.getByRole("status").filter({ hasText: `まず${material}を選んでね` })).toBeVisible();
