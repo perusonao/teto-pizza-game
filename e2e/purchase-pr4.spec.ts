@@ -74,17 +74,19 @@ test.describe("PR-4 purchase screen", () => {
     await expect(page.getByTestId("purchase-sheet-auto")).toHaveCount(0);
     await hold(page, 2000);
     await page.getByTestId("purchase-sheet-buy").click();
-    await expect(page.getByTestId("purchase-sheet-status")).toContainText("ありがとう！");
+    const done = page.getByTestId("purchase-sheet-done");
+    await expect(done).toContainText("ありがとう！");
     await shot(page, "after-03-purchased");
     await hold(page, 2500);
-    await page.getByTestId("purchase-sheet-done").click();
+    await done.getByRole("button", { name: "OK" }).click();
     await expect(sheet).toHaveCount(0);
     const record = await page.evaluate((key) => localStorage.getItem(key), ENTITLEMENT_KEY);
     expect(JSON.parse(record ?? "{}").fullGame).toBe(true);
 
     // HOME: the normal promotion button comes back (Pitz short in this preset).
     await expect(page.getByTestId("home-rank-up-purchase")).toHaveCount(0);
-    await expect(page.getByTestId("home-rank-up-button")).toHaveText(/職人に昇格する（拡張費 800 Pitz）/);
+    await expect(page.getByTestId("home-rank-up-button")).toBeDisabled();
+    await expect(page.getByTestId("home-rank-up-short")).toHaveText("拡張費 800 Pitz（あと 300 Pitz）");
     await shot(page, "after-04-home-owned");
     await hold(page, 2500);
 
