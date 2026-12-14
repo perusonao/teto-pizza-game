@@ -15,9 +15,10 @@ import {
   type ShopHintInputs,
   type ShopHintResult,
 } from "../logic/progression/shopHints";
-import { activeShopCatalog } from "../logic/progression/shopProgression";
+import { activeShopCatalog, catalogChapterOf } from "../logic/progression/shopProgression";
 import type { ShopProgressState } from "../logic/progression/shopProgress";
 import { discoveredRecipeIds, type DexState } from "./dex";
+import { currentFullGameAccess, isMenuChapterAllowed } from "./purchase/fullGameAccess";
 import { hintKeyToppingIdOf } from "./discoveryHint";
 import { deriveResearchEntries } from "../logic/discovery/researchEntry";
 import type { ShopGrowthSaveState } from "./save/shopGrowthSave";
@@ -74,7 +75,11 @@ function inputsOf(state: ShopHintStateInputs): ShopHintInputs {
 export function isShopHintTarget(state: Pick<ShopHintStateInputs, "shop" | "shopGrowth">, recipeId: string): boolean {
   if (!shopHintsActive()) return false;
   // #1002 (R-6): the stage follows the saved rank once the promotion is active.
-  return isShopHintTargetAt(recipeId, stageShopOf(state).reputation, completeReputationTable().chapterFloors, activeShopCatalog());
+  // 本編購入 1.0 PR-2: 未購入なら第2章以降のレシピはヒントの対象にしない（メニューに入れられないので）。
+  return (
+    (currentFullGameAccess() || isMenuChapterAllowed(catalogChapterOf(recipeId, activeShopCatalog()), false)) &&
+    isShopHintTargetAt(recipeId, stageShopOf(state).reputation, completeReputationTable().chapterFloors, activeShopCatalog())
+  );
 }
 
 /** One purchase (the reducer's PURCHASE_SHOP_HINT). Legacy: always refused as not a target. */

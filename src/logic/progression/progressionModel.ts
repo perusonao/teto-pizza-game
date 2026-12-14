@@ -23,6 +23,7 @@ import type { InventoryState } from "../../state/inventory";
 import { isShopPromotionActive } from "../../state/save/shopGrowthRecords";
 import type { ShopGrowthSaveState } from "../../state/save/shopGrowthSave";
 import type { ShopEntitlementResult } from "../../state/materialEntitlement";
+import { currentFullGameAccess, isMenuChapterAllowed } from "../../state/purchase/fullGameAccess";
 import { ladderTierChapter } from "../../state/recipeChapters";
 import { REPUTATION_TABLE, isReputationTableComplete, type CompleteReputationTable } from "./reputationTable";
 import { EMPTY_SHOP_PROGRESS, type ShopProgressState } from "./shopProgress";
@@ -96,19 +97,29 @@ export function shopProgressionFor(table: CompleteReputationTable): ProgressionM
   const shopOf = (inputs: { shop?: ShopProgressState; shopGrowth?: ShopGrowthSaveState }) =>
     stageShopView(inputs.shop ?? EMPTY_SHOP_PROGRESS, inputs.shopGrowth, isShopPromotionActive());
   let adopted: readonly Recipe[] | null = null;
+  // 本編を持っていれば（購入の機能 OFF の本番も）章を引かずに素通り。
+  const purchaseAllows = (recipeId: string) =>
+    currentFullGameAccess() || isMenuChapterAllowed(catalogChapterOf(recipeId, activeShopCatalog()), false);
   return {
     resolveEntitlement: (inputs) => resolveShopModelEntitlement({ ...inputs, shop: shopOf(inputs) }, table, activeShopCatalog()),
     chapterOf: (recipe) => catalogChapterOf(recipe.id, activeShopCatalog()) ?? ladderTierChapter(recipe),
     isChapterOpen: (chapter, inputs) => chapter <= chapterForReputation(shopOf(inputs).reputation, table.chapterFloors),
     // Phase 3b: the menu waits for each recipe's stage (Owner 2026-11-27).
-    menuRecipeIds: (inputs) =>
-      shopMenuRecipeIds({ dex: inputs.dex, shop: shopOf(inputs) }, activeShopCatalog(), RECIPES, table.chapterFloors),
+    // 本編購入 1.0 PR-2: 未購入なら第2章以降はメニューに入らない（`purchaseAllows`）。
+    menuRecipeIds: (inputs) => {
+      const menu = shopMenuRecipeIds({ dex: inputs.dex, shop: shopOf(inputs) }, activeShopCatalog(), RECIPES, table.chapterFloors);
+      return currentFullGameAccess() ? menu : menu.filter(purchaseAllows);
+    },
     isOnMenu: (recipeId, inputs) =>
+      purchaseAllows(recipeId) &&
       isOnShopMenu(recipeId, { dex: inputs.dex, shop: shopOf(inputs) }, activeShopCatalog(), table.chapterFloors),
     isMaterialReached: (ingredientId, inputs) =>
       isMaterialOpenAt(ingredientId, shopOf(inputs).reputation, table, activeShopCatalog()),
     catalogRecipes: () => (adopted ??= Object.freeze([...catalogRecipes(activeShopCatalog())])),
+    // 本編購入 1.0 PR-2: 未購入の第2章以降は「段階がまだ開いていない」のと同じに読む。フリー調理で作れば判明として待ち、
+    // 研究・ヒントの候補にもならない。材料（`resolveEntitlement`・`isMaterialReached`）は段階どおり開く（D-4）。
     isRecipeStageOpen: (recipeId, inputs) =>
+      purchaseAllows(recipeId) &&
       isRecipeStageOpenAt(recipeId, shopOf(inputs).reputation, table.chapterFloors, activeShopCatalog()),
   };
 }
