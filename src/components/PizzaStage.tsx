@@ -322,6 +322,8 @@ interface PizzaStageProps {
   searedLook?: Readonly<Record<string, number>>;
   /** Cooking Sear Phase 1 (#724): an element rendered inside the stage after `overlay` (the "炙る" pill / sear screen, ./SearLayer.tsx). */
   searOverlay?: ReactNode;
+  /** Share images PR-2: the RESULT's 「シェア」 pill (./SharePictureSheet.tsx's ShareEntryButton), rendered last inside the stage. */
+  resultAction?: ReactNode;
 }
 
 interface GestureState {
@@ -406,6 +408,7 @@ export function PizzaStage({
   overlay,
   searedLook: searedLookByIngredient,
   searOverlay,
+  resultAction,
 }: PizzaStageProps) {
   const circleRef = useRef<HTMLDivElement>(null);
   // Square-Pan Dough D2-a2 (#537): the pan this round is cooked on, for every step DOUGH..RESULT -- the Preview / DEV override or the recipe's own pan,
@@ -2153,6 +2156,7 @@ export function PizzaStage({
       )}
       {overlay}
       {searOverlay}
+      {resultAction}
     </div>
   );
 }

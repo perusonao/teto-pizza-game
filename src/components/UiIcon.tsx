@@ -58,7 +58,8 @@ export type UiIconName =
   | "soon"
   | "medal1"
   | "medal2"
-  | "medal3";
+  | "medal3"
+  | "share";
 
 /** "text" (16px) is for icons inside compact chips / running labels where 20px would push the row taller. */
 export type UiIconSize = "button" | "status" | "text";
@@ -429,6 +430,12 @@ const GLYPHS: Record<UiIconName, ReactNode> = {
       <path d="M8 3 L11 10 M16 3 L13 10" stroke="#8fbf6a" strokeWidth={2.2} strokeLinecap="round" />
       <circle cx="12" cy="15" r="6.2" fill="#d99a62" {...LINE} />
       <path d="M9.8 12.2 H14 L11.8 14.6 Q14.4 14.6 14.4 16.4 Q14.4 18 12 18 Q10.4 18 9.8 17" stroke={INK} strokeWidth={1.5} strokeLinecap="round" strokeLinejoin="round" fill="none" />
+    </>
+  ),
+  share: (
+    <>
+      <path d="M7.6 10.4 H5.6 Q4.4 10.4 4.4 11.6 V19.2 Q4.4 20.4 5.6 20.4 H18.4 Q19.6 20.4 19.6 19.2 V11.6 Q19.6 10.4 18.4 10.4 H16.4" fill={WASH} {...LINE} />
+      <path d="M12 15.2 V3.8 M8.4 7.2 L12 3.6 L15.6 7.2" stroke={INK} strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" fill="none" />
     </>
   ),
 };
