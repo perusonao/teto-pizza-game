@@ -36,6 +36,7 @@ import { MushroomSlices } from "./MushroomSlices";
 import { OnionSlices } from "./OnionSlices";
 import { OreganoScatter } from "./OreganoScatter";
 import { PaprikaPowderScatter } from "./PaprikaPowderScatter";
+import { WalnutPieces } from "./WalnutPieces";
 import { ParsleyScatter } from "./ParsleyScatter";
 import { ParmigianoSprinkle } from "./ParmigianoSprinkle";
 import { PekingDuckSlices } from "./PekingDuckSlices";
@@ -148,6 +149,7 @@ const PLACED_VISUALS: ReadonlyMap<string, ComponentType> = new Map<string, Compo
   ["spicy-salami", SpicySalamiSlices],
   ["beef", BeefChunks],
   ["paprika-powder", PaprikaPowderScatter],
+  ["walnut", WalnutPieces],
 ]);
 
 /** The placed drawing for an ingredient id as an element, or `null` when none is registered (the caller then draws its usual representation). */
@@ -200,6 +202,7 @@ export function renderPlacedVisual(ingredientId: string, bakeHeat?: number, reci
   if (ingredientId === "spicy-salami") return createElement<{ bakeHeat?: number }>(SpicySalamiSlices, { bakeHeat });
   if (ingredientId === "beef") return createElement<{ bakeHeat?: number }>(BeefChunks, { bakeHeat });
   if (ingredientId === "paprika-powder") return createElement<{ bakeHeat?: number }>(PaprikaPowderScatter, { bakeHeat });
+  if (ingredientId === "walnut") return createElement<{ bakeHeat?: number }>(WalnutPieces, { bakeHeat });
   const Visual = PLACED_VISUALS.get(ingredientId);
   return Visual ? createElement(Visual) : null;
 }

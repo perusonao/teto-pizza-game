@@ -48,6 +48,7 @@ import { CILANTRO_GLYPH_DIAMETER_RATIO, CILANTRO_ROTATION_RANGE_DEGREES } from "
 import { SPICY_SALAMI_GLYPH_DIAMETER_RATIO, SPICY_SALAMI_ROTATION_RANGE_DEGREES } from "./placedVisuals/spicySalamiSlicesData";
 import { BEEF_GLYPH_DIAMETER_RATIO, BEEF_ROTATION_RANGE_DEGREES } from "./placedVisuals/beefChunksData";
 import { PAPRIKA_POWDER_GLYPH_DIAMETER_RATIO, PAPRIKA_POWDER_ROTATION_RANGE_DEGREES } from "./placedVisuals/paprikaPowderScatterData";
+import { WALNUT_GLYPH_DIAMETER_RATIO, WALNUT_ROTATION_RANGE_DEGREES } from "./placedVisuals/walnutPiecesData";
 import { t } from "../i18n";
 
 export interface PizzaVisualPieceGroup {
@@ -189,7 +190,9 @@ export function renderPizzaVisualPieces({
                                                                             ? BEEF_ROTATION_RANGE_DEGREES
                                                                             : ingredient.id === "paprika-powder"
                                                                               ? PAPRIKA_POWDER_ROTATION_RANGE_DEGREES
-                                                                              : undefined,
+                                                                              : ingredient.id === "walnut"
+                                                                                ? WALNUT_ROTATION_RANGE_DEGREES
+                                                                                : undefined,
                     );
       return (
         <span
@@ -367,6 +370,10 @@ export function renderPizzaVisualPieces({
               ...(ingredient.id === "beef" ? {
                 width: `${BEEF_GLYPH_DIAMETER_RATIO * 100}%`,
                 "--beef-glyph-width": "100%",
+              } : {}),
+              ...(ingredient.id === "walnut" ? {
+                width: `${WALNUT_GLYPH_DIAMETER_RATIO * 100}%`,
+                "--walnut-glyph-width": "100%",
               } : {}),
               ...(ingredient.id === "paprika-powder" ? {
                 width: `${PAPRIKA_POWDER_GLYPH_DIAMETER_RATIO * 100}%`,
