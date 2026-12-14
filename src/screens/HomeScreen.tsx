@@ -49,6 +49,8 @@ interface HomeScreenProps {
    *  Lunch Rush cannot start until the Shop restocks something. */
   lunchRushNoCookable?: boolean;
   onOpenDex: () => void;
+  /** Issue #1220: opens 常連帳 from HOME. Optional; the card renders only when wired (App wires it when `state.regulars` exists). */
+  onOpenRegularsBook?: () => void;
   onOpenShop: () => void;
   onOpenSettings: () => void;
   /** 更新情報 (changelog): small secondary entry in the footer. Optional so existing test call
@@ -88,6 +90,7 @@ export function HomeScreen({
   lunchRushLocked = false,
   lunchRushNoCookable = false,
   onOpenDex,
+  onOpenRegularsBook,
   onOpenShop,
   onOpenSettings,
   onOpenChangelog,
@@ -326,6 +329,13 @@ export function HomeScreen({
                 ? t("home.dinner.subUnlocked", { count: dinnerUnlockedCount })
                 : t("home.dinner.subLocked")}
             </span>
+          </button>
+        )}
+        {onOpenRegularsBook && (
+          <button type="button" className="home-menu__card home-menu__card--wide home-menu__card--regulars" onClick={onOpenRegularsBook} data-testid="home-open-regulars-book">
+            <span className="home-menu__icon" aria-hidden="true">{"\u{1F4D6}"}</span>
+            <span className="home-menu__label">{t("home.regulars.label")}</span>
+            <span className="home-menu__sub">{t("home.regulars.sub")}</span>
           </button>
         )}
       </section>
