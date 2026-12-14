@@ -8,6 +8,7 @@ import { progressionSnapshotOf } from "./roundCommit";
 import { resetSaveDiagnosticsForTests } from "./saveDiagnostics";
 import { resetSaveSessionsForTests } from "./saveSession";
 import { EMPTY_REGULARS_SAVE } from "./save/regularsSave";
+import { EMPTY_ADVANCED_ORDERS_SAVE } from "./save/advancedOrdersSave";
 import { starterStockOf } from "./starterPantry";
 import { buildStartup } from "./startup";
 import { memoryStorage } from "./testSupport/memoryStorage";
@@ -38,11 +39,11 @@ beforeEach(() => {
   resetSaveDiagnosticsForTests();
 });
 
-describe("本番の既定: 常連と店の規模は ON、上級注文は OFF のまま", () => {
-  it("isRegularsEnabled / isShopScaleEnabled は true、isAdvancedOrdersEnabled は false", () => {
+describe("本番の既定: 常連・店の規模・上級注文はすべて ON", () => {
+  it("isRegularsEnabled / isShopScaleEnabled は true、isAdvancedOrdersEnabled も true（Owner 決定 2026-12-14）", () => {
     expect(isRegularsEnabled()).toBe(true);
     expect(isShopScaleEnabled()).toBe(true);
-    expect(isAdvancedOrdersEnabled()).toBe(false);
+    expect(isAdvancedOrdersEnabled()).toBe(true);
   });
 });
 
@@ -52,7 +53,7 @@ describe("既存セーブ（regulars / shopGrowth 未保存）から ON への�
     const s = boot.state;
     expect(s.shopScaleEnabled).toBe(true);
     expect(s.regulars).toEqual(EMPTY_REGULARS_SAVE);
-    expect(s.advancedOrders).toBeUndefined();
+    expect(s.advancedOrders).toEqual(EMPTY_ADVANCED_ORDERS_SAVE);
     expect(boot.starterInitialGrantNotice).toBe(true);
     expect(starterStockOf(s.shopGrowth, "tomato-sauce")).toBe(10);
     expect(starterStockOf(s.shopGrowth, "mozzarella")).toBe(30);
