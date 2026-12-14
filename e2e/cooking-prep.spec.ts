@@ -208,6 +208,19 @@ test.describe("Cooking Prep: opt-in", () => {
     await shot(page, "1-pill");
   });
 
+  test("#1096: the visible pill stays clear when the stage shrinks and expands", async ({ page }) => {
+    await toTopping(page, "?cookPrep=on");
+    await select(page, "牛肉");
+    await expect(pill(page)).toBeVisible();
+    for (const viewport of [{ width: 390, height: 844 }, { width: 360, height: 800 }, { width: 390, height: 844 }]) {
+      await page.setViewportSize(viewport);
+      await expect(async () => {
+        await expectPrepPillPlacement(page, "round");
+        await noOverflow(page);
+      }).toPass({ timeout: 5000 });
+    }
+  });
+
   test("the same placement rule on the oval (Pinsa) dough", async ({ page }) => {
     await toTopping(page, "?cookPrep=on&doughSwitch=open", "oval");
     await select(page, "牛肉");

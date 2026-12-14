@@ -4,7 +4,7 @@ import type { HomeTab } from "../state/appNavigation";
 
 /**
  * Phase 4 UI P5 (Q5(a), Owner 2026-12-01) + Issue #1038: bottom tab bar under the shop model --
- * ホーム／通知／市場／設定. Each tab switches to its own full screen (not a modal overlay) and
+ * ホーム／更新情報／市場／設定. Each tab switches to its own full screen (not a modal overlay) and
  * marks the active screen via `home-tab-bar__tab--current` + `aria-current="page"`.
  */
 interface HomeTabBarProps {

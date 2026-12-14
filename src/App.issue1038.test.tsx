@@ -42,7 +42,7 @@ afterEach(() => {
 });
 
 describe("Issue #1038: bottom-tab screen transitions, order->shop return, and modal UX", () => {
-  it("switches HOME / 通知 / 市場 / 設定 as full screens with bottom tab bar and active-tab state", async () => {
+  it("switches HOME / 更新情報 / 市場 / 設定 as full screens with bottom tab bar and active-tab state", async () => {
     const user = userEvent.setup();
     render(<App />);
 
@@ -50,12 +50,12 @@ describe("Issue #1038: bottom-tab screen transitions, order->shop return, and mo
     expect(document.querySelector(".home-screen")).toBeInTheDocument();
     expect(within(screen.getByTestId("home-tab-bar")).getByRole("button", { name: "ホーム" })).toHaveAttribute("aria-current", "page");
 
-    // 通知 -> full screen (no modal overlay, HomeScreen unmounted, 通知 tab active)
-    await user.click(within(screen.getByTestId("home-tab-bar")).getByRole("button", { name: /通知/ }));
+    // 更新情報 -> full screen (no modal overlay, HomeScreen unmounted, 更新情報 tab active)
+    await user.click(within(screen.getByTestId("home-tab-bar")).getByRole("button", { name: /更新情報/ }));
     expect(screen.getByTestId("changelog-screen")).toBeInTheDocument();
     expect(document.querySelector(".dex-overlay")).toBeNull();
     expect(document.querySelector(".home-screen")).toBeNull();
-    expect(within(screen.getByTestId("home-tab-bar")).getByRole("button", { name: /通知/ })).toHaveAttribute("aria-current", "page");
+    expect(within(screen.getByTestId("home-tab-bar")).getByRole("button", { name: /更新情報/ })).toHaveAttribute("aria-current", "page");
 
     // 市場 -> full screen (no modal overlay, 市場 tab active)
     await user.click(within(screen.getByTestId("home-tab-bar")).getByRole("button", { name: "市場" }));
@@ -169,14 +169,14 @@ describe("Issue #1038: bottom-tab screen transitions, order->shop return, and mo
     render(<App />);
 
     const homeHistoryState = window.history.state;
-    await user.click(within(screen.getByTestId("home-tab-bar")).getByRole("button", { name: /通知/ }));
+    await user.click(within(screen.getByTestId("home-tab-bar")).getByRole("button", { name: /更新情報/ }));
     const changelogHistoryState = window.history.state;
     expect(screen.getByTestId("changelog-screen")).toBeInTheDocument();
 
     await user.click(within(screen.getByTestId("home-tab-bar")).getByRole("button", { name: "市場" }));
     expect(screen.getByTestId("shop-screen")).toBeInTheDocument();
 
-    // Simulate browser Back -> returns to 通知
+    // Simulate browser Back -> returns to 更新情報
     act(() => {
       window.dispatchEvent(new PopStateEvent("popstate", { state: changelogHistoryState }));
     });

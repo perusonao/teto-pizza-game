@@ -28,15 +28,18 @@ async function renderOverlay() {
 }
 
 describe("SettingsOverlay -- プレイヤー名", () => {
-  it("loading: shows a loading status without an unusable name field before the profile fetch resolves", async () => {
+  it("loading: preserves edits while waiting for the profile and defers saving", async () => {
     let resolveFetch!: (value: GetMyProfileResult) => void;
     getMyProfile.mockReturnValue(new Promise((resolve) => (resolveFetch = resolve)));
     await renderOverlay();
     expect(screen.getByText("プレイヤー名を読み込んでいます…")).toBeInTheDocument();
-    expect(screen.queryByLabelText("現在の名前")).not.toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "保存" })).not.toBeInTheDocument();
-    resolveFetch({ status: "success", profile: null });
-    await waitFor(() => expect(screen.getByLabelText("現在の名前")).toBeInTheDocument());
+    const input = screen.getByLabelText("現在の名前");
+    const save = screen.getByRole("button", { name: "保存" });
+    await userEvent.type(input, "Teto");
+    expect(save).toBeDisabled();
+    resolveFetch({ status: "success", profile: { displayName: "Alice" } });
+    await waitFor(() => expect(save).toBeEnabled());
+    expect(input).toHaveValue("Teto");
   });
 
   it("fallback: shows the fallback name as placeholder text when no profile exists", async () => {

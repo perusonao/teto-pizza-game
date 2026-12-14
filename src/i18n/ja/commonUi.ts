@@ -58,6 +58,7 @@ export const commonUi = {
   },
   shopLocked: {
     title: "未入荷の材料",
+    summary: "未入荷 {count}種（評判が上がると入荷）",
   },
   attemptLog: {
     retry: "同じ組み合わせを {count} 回作ったよ",
