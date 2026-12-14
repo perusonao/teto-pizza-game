@@ -345,7 +345,7 @@ export function HomeScreen({
         )}
         {onOpenRegularsBook && (
           <button type="button" className="home-menu__card home-menu__card--wide home-menu__card--regulars" onClick={onOpenRegularsBook} data-testid="home-open-regulars-book">
-            <span className="home-menu__icon" aria-hidden="true">{"\u{1F4D6}"}</span>
+            <span className="home-menu__icon" aria-hidden="true"><UiIcon name="regulars" size="button" /></span>
             <span className="home-menu__label">{t("home.regulars.label")}</span>
             <span className="home-menu__sub">{t("home.regulars.sub")}</span>
           </button>

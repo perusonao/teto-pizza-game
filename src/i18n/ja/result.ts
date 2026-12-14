@@ -45,8 +45,8 @@ export const result = {
     pickRecipe: "レシピを選んで作る",
     nextOrder: "次の注文へ",
     trialLog: "試作ノート",
-    toShop: "お店へ",
-    viewDexShort: "図鑑を見る",
+    toShop: "市場へ",
+    viewDexShort: "ピザ図鑑を見る",
     viewDex: "ピザ図鑑を見る",
   },
   failed: {

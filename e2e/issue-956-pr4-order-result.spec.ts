@@ -297,7 +297,7 @@ test.describe("Issue #956 PR-4: order result screen", () => {
 
   // #1002 PR-D (design §6.4, R-8): a reputation crossing 40 no longer promotes on RESULT; the event slot carries the rank-up line
   // (「⭐ 評判が一人前の目安に届きました…」) and the promotion itself is at HOME. Until PR-D this case showed 「一人前（小さな店）に昇格！」
-  // with 「お店へ」 beside it and the modal's お店 section.
+  // with 「市場へ」 beside it and the modal's お店 section.
   test("rank-up line: crossing 40 shows one event-slot line (no 昇格, no お店 section); still 1 screen", async ({ page }, testInfo) => {
     test.setTimeout(150_000);
     const vp = testInfo.project.name.replace("iphone-", "");
@@ -318,7 +318,7 @@ test.describe("Issue #956 PR-4: order result screen", () => {
     await expect(page.getByTestId("result-rank-up")).toHaveCount(0);
     const lineBox = await line.boundingBox();
     expect(lineBox!.height, "event slot <= 48px (2 lines)").toBeLessThanOrEqual(48);
-    await expect(page.getByTestId("result-event-row").getByRole("button", { name: /お店へ/ })).toHaveCount(0);
+    await expect(page.getByTestId("result-event-row").getByRole("button", { name: /市場へ/ })).toHaveCount(0);
     await expect(page.locator('[data-breakdown-section="shop"]')).toHaveCount(0);
   });
 });

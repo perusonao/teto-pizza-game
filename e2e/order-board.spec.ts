@@ -9,7 +9,7 @@ test.beforeEach(async ({ page }) => {
 
 /**
  * 注文ボード（Owner 2026-11-29, shop model only; docs/design/TETO_ORDER-BOARD_1.0_DESIGN_2026-11-29.md) through the real UI:
- * 「注文を受ける」 -> the board -> a short card's 「お店で買う」 -> the Shop highlights the material -> buy -> back on the board the card can
+ * 「注文を受ける」 -> the board -> a short card's 「市場で買う」 -> the Shop highlights the material -> buy -> back on the board the card can
  * start -> serve an order -> RESULT -> 「次の注文へ」 opens the board again with only the served slot refilled.
  */
 
@@ -119,7 +119,7 @@ test.describe("注文ボード (shop model)", () => {
     await expect(funghi.getByRole("button", { name: /この注文を作る/ })).toHaveCount(0);
     await expect(funghi.locator('[data-ingredient-id="mushroom"]')).toHaveText(/マッシュルーム 不足 ×3/);
     await expect(funghi.getByTestId("order-card-shortage")).toContainText("不足分の購入 合計 60 Pitz");
-    await funghi.getByRole("button", { name: /お店で買う/ }).click();
+    await funghi.getByRole("button", { name: /市場で買う/ }).click();
 
     // The Shop puts the order's material first and marks it.
     await expect(page.getByTestId("shop-order-need")).toContainText("マッシュルーム");
@@ -166,7 +166,7 @@ test.describe("注文ボード (shop model)", () => {
     const cards = page.getByTestId("order-card");
     await expect(cards).toHaveCount(3);
     await expect(page.getByTestId("order-card-condition")).toHaveCount(3);
-    await expect(card(page, "funghi").getByRole("button", { name: /お店で買う/ })).toBeInViewport({ ratio: 1 });
+    await expect(card(page, "funghi").getByRole("button", { name: /市場で買う/ })).toBeInViewport({ ratio: 1 });
     await expect(card(page, "margherita").getByRole("button", { name: /この注文を作る/ })).toBeInViewport({ ratio: 1 });
     for (const order of await cards.all()) {
       await expect(order).toBeInViewport({ ratio: 1 });
