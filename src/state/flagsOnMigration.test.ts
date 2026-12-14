@@ -42,7 +42,7 @@ describe("本番の既定: 常連と店の規模は ON、上級注文は OFF の
   it("isRegularsEnabled / isShopScaleEnabled は true、isAdvancedOrdersEnabled は false", () => {
     expect(isRegularsEnabled()).toBe(true);
     expect(isShopScaleEnabled()).toBe(true);
-    expect(isAdvancedOrdersEnabled()).toBe(false);
+    expect(isAdvancedOrdersEnabled()).toBe(true);
   });
 });
 
@@ -52,7 +52,7 @@ describe("既存セーブ（regulars / shopGrowth 未保存）から ON への�
     const s = boot.state;
     expect(s.shopScaleEnabled).toBe(true);
     expect(s.regulars).toEqual(EMPTY_REGULARS_SAVE);
-    expect(s.advancedOrders).toBeUndefined();
+    expect(s.advancedOrders?.onBoard).toEqual([]);
     expect(boot.starterInitialGrantNotice).toBe(true);
     expect(starterStockOf(s.shopGrowth, "tomato-sauce")).toBe(10);
     expect(starterStockOf(s.shopGrowth, "mozzarella")).toBe(30);

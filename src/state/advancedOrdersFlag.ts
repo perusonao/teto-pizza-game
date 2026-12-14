@@ -10,7 +10,7 @@ import { advancedOrdersPreviewOptedIn, advancedOrdersPreviewOptedOut } from "../
  *
  * PR-2 でボードの補充・精算の配線、PR-3 で記憶注文の画面（`state.advancedOrders` があるときだけ描く）まで入った。
  */
-export const ADVANCED_ORDERS_ENABLED = false;
+export const ADVANCED_ORDERS_ENABLED = true;
 
 /**
  * 実行時の有効判定。本番ビルドでは `ADVANCED_ORDERS_ENABLED`（OFF）をそのまま返す。
