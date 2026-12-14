@@ -37,6 +37,11 @@ test.describe("PR-4 purchase screen", () => {
     test.setTimeout(120_000);
     await seedPreset(page, "shokunin-ready-short");
     await page.goto("./?purchasePreview=on");
+    // The preset save has no starter-grant marker, so HOME first shows that notice; the auto sheet waits until HOME is clear.
+    const starterNotice = page.getByTestId("starter-initial-grant-notice");
+    await expect(starterNotice).toBeVisible();
+    await expect(page.getByTestId("purchase-sheet")).toHaveCount(0);
+    await starterNotice.getByRole("button", { name: "確認した" }).click();
 
     // The auto sheet (D-8): the conditions line, the price (tax included in the Japanese store), buy and restore.
     const sheet = page.getByTestId("purchase-sheet");

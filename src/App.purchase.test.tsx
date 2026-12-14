@@ -7,6 +7,7 @@ import { hasFullGameAccess, readEntitlementRecord } from "./state/purchase/entit
 import { installFullGameAccessResolver } from "./state/purchase/fullGameAccess";
 import { setActivePurchaseStoreForTest } from "./state/purchase/activeStore";
 import { resetPurchasePreviewForTest } from "./preview/purchasePreview";
+import { applyPromotionPreset } from "./preview/promotionPreview";
 
 /**
  * 本編購入 1.0 PR-4: App の配線。設定の「本編」から購入画面を開き、模擬ストアで買うと、権利の控えが書かれて「本編を遊べます」に変わる。
@@ -62,5 +63,21 @@ describe("App: 本編購入 1.0 PR-4", () => {
     await user.click(screen.getByRole("button", { name: "OK" }));
     expect(screen.queryByTestId("purchase-sheet")).toBeNull();
     expect(screen.getByTestId("settings-purchase-owned")).toBeInTheDocument();
+  });
+
+  it("purchase feature on, 一人前 with the 職人 conditions met (shokunin-ready-short): the auto sheet opens once, then HOME offers 本編を見る", async () => {
+    expect(applyPromotionPreset("shokunin-ready-short", window.localStorage)).toBe(true);
+    start("?purchasePreview=on");
+    const user = userEvent.setup();
+    render(<App />);
+    // The preset save has no starter-grant marker, so HOME first shows that notice; the sheet waits until HOME is clear.
+    const notice = screen.getByTestId("starter-initial-grant-notice");
+    expect(screen.queryByTestId("purchase-sheet")).toBeNull();
+    await user.click(within(notice).getByRole("button", { name: "確認した" }));
+    expect(await screen.findByTestId("purchase-sheet")).toBeInTheDocument();
+    expect(screen.getByTestId("purchase-sheet-auto")).toBeInTheDocument();
+    await user.click(screen.getByTestId("purchase-sheet-later"));
+    expect(screen.queryByTestId("purchase-sheet")).toBeNull();
+    expect(screen.getByTestId("home-rank-up-purchase")).toHaveTextContent("本編を見る（職人への昇格）");
   });
 });
