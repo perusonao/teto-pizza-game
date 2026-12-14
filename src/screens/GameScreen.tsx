@@ -21,7 +21,7 @@ import { MakingStepTabs } from "../components/MakingStepTabs";
 import { preBakeSteps, postBakeSteps } from "../data/cookingProfiles";
 import { classifyBake5 } from "../logic/bake";
 import { stepTimingRows } from "../logic/cookingTimingDisplay";
-import { familyRowFits, finishTrayIngredients, prepareDockReserve, SHORT_HEIGHT_QUERY } from "../logic/prepareDock";
+import { familyRowFits, finishTrayIngredients, prepareDockReserve, SHORT_HEIGHT_QUERY, trayIngredientsFor } from "../logic/prepareDock";
 import { isThroughCut } from "../logic/cut/cutVisual";
 import { requiredCutCount } from "../logic/cut/evaluation";
 import { resolveRequestedSliceCount, type CutLine } from "../logic/cut/types";
@@ -127,6 +127,7 @@ import { resolveDoughKind, type DoughKind } from "../logic/dough/doughKind";
 import { doughSwitchOffered } from "../state/doughSelection";
 import { buildRecipeChapters, chapterProgress, recipeChapter, recipeChapterSlot } from "../state/recipeChapters";
 import { canUndoPlacement } from "../state/undoPlacement";
+import { ConfirmDialog } from "../components/LeaveHomeConfirmDialog";
 import { canPlaceIngredient, canPlacePostBakeIngredient } from "../state/inventory";
 import { activeStarterStockForRound } from "../state/starterPantry";
 import { isLunchRushRound, isPracticeRound, isRecipeFirstRound } from "../state/roundKind";
@@ -419,6 +420,7 @@ export function GameScreen({
     () => (state.freeCook ? withFreeCookBakeWindow(state.recipe) : state.recipe),
     [state.freeCook, state.recipe],
   );
+  const [confirmSaucelessBake, setConfirmSaucelessBake] = useState(false);
   const [pizzaResetToken, setPizzaResetToken] = useState(0);
   // Issue #1114: the CUT 「切り終わる」 / FINISH 「完成」 buttons take a click only if it started on them (see useFreshPress).
   const cutConfirmPress = useFreshPress();
@@ -735,6 +737,13 @@ export function GameScreen({
   // Mayo squeeze (#708): the Stock Gate for the selected ingredient, so a squeeze press with no stock left is an ordinary tap (the refusal mark shows at
   // once; no line is drawn and then lost). Pre-bake only: FINISH keeps its own selection rule below and never squeezes.
   const roundStarterStock = activeStarterStockForRound(state.roundKind, state.shopGrowth, state.shopScaleEnabled);
+  const outOfStockSauces =
+    state.phase === "PREPARE" && state.freeCook && isLastPrepareStep && state.pizza.sauceIds.length === 0
+      ? trayIngredientsFor("sauce", state).filter((sauce) =>
+          !canPlaceIngredient(sauce, state.inventory, state.pizza, roundStarterStock),
+        )
+      : [];
+  const needsSaucelessConfirmation = outOfStockSauces.length > 0;
   const selectedIngredientForGate = selectedIngredientId ? getIngredient(selectedIngredientId) : undefined;
   const selectedIngredientPlaceable =
     !selectedIngredientForGate ||
@@ -1207,6 +1216,7 @@ export function GameScreen({
         pizza={state.pizza}
         recipe={stageRecipe}
         interactive={stageInputActive && !prepBusy}
+        freeCookSelectionHints={state.freeCook}
         activeIngredient={selectedIngredientId ? (getIngredient(selectedIngredientId) ?? null) : null}
         bakeProgress={bakeProgress}
         placement={state.placement}
@@ -1534,7 +1544,11 @@ export function GameScreen({
               </button>
             )}
             {isLastPrepareStep ? (
-              <button type="button" className="cta-button cta-button--bake" onClick={onStartBake}>
+              <button
+                type="button"
+                className="cta-button cta-button--bake"
+                onClick={needsSaucelessConfirmation ? () => setConfirmSaucelessBake(true) : onStartBake}
+              >
                 <UiIcon name="flame" size="status" /> 焼く！
               </button>
             ) : (
@@ -1653,6 +1667,20 @@ export function GameScreen({
         />
       )}
 
+      {needsSaucelessConfirmation && confirmSaucelessBake && (
+        <ConfirmDialog
+          id="sauceless-bake-confirm"
+          title="ソースを塗らずに焼きますか？"
+          body={`在庫切れのソース：${outOfStockSauces.map((sauce) => sauce.nameJa).join("、")}`}
+          continueLabel="調理に戻る"
+          confirmLabel="ソースなしで焼く"
+          onContinue={() => setConfirmSaucelessBake(false)}
+          onConfirm={() => {
+            setConfirmSaucelessBake(false);
+            onStartBake();
+          }}
+        />
+      )}
       {/* RESULT 2.0 Slice 1: one merged Hero result screen replaces the old two-phase
           ResultPanel (RESULT, score/stars only, behind a "レシピ図鑑に登録する" tap) +
           DISCOVERED (a separate action-row for the banner/Pitz/retry CTAs) split. The
