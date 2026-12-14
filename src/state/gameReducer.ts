@@ -18,6 +18,7 @@ import type { ShopGrowthSaveState } from "./save/shopGrowthSave";
 import { isShopPromotionActive, recordLunchRushServed, recordServedOrderRecipe } from "./save/shopGrowthRecords";
 import { rankUpReadyAfter, type RankUpReadyNotice } from "./rankUpState";
 import { stageCapOf, stageShopOf } from "./shopStage";
+import { canExpandToRankLevel, menuChapterLimit } from "./purchase/fullGameAccess";
 import { applyOpeningGrant, midStageArrivalIds, MID_STAGE_GRANT_ID, OPENING_GRANT_PIZZAS, rankGrantId, type OpeningGrantNotice } from "./shopScaleGrants";
 import { shopScaleForRank } from "../logic/progression/shopScale";
 import { expandShopGrowth, recordKakedashi } from "./save/shopExpansion";
@@ -2256,7 +2257,7 @@ function baseGameReducer(state: GameState, action: GameAction, registrationModel
       const waitingShop = identifiedAwaiting?.firstTime ? markAwaitingMenu(raisedShop, identifiedAwaiting.recipeId) : raisedShop;
       // #1002 (R-6): the stages follow the saved rank once the promotion is active (no cap while it is off).
       const stageCap = stageCapOf(state);
-      const settlement = reputationTable ? settleAwaitingMenu(waitingShop, reputationTable, activeShopCatalog(), stageCap) : null;
+      const settlement = reputationTable ? settleAwaitingMenu(waitingShop, reputationTable, activeShopCatalog(), stageCap, menuChapterLimit()) : null;
       const shop = settlement ? settlement.shop : waitingShop;
       const menuEntryBonusPitz = (settlement?.enteredRecipeIds.length ?? 0) * PITZ_FIRST_DISCOVERY_BONUS;
       const lastMenuEntries: MenuEntryNotice | null =
@@ -2912,6 +2913,8 @@ function baseGameReducer(state: GameState, action: GameAction, registrationModel
 
     case "EXPAND_SHOP": {
       if (!state.shopGrowth || state.dinner !== null || state.isMissionRound) return state;
+      // 本編購入 1.0 PR-2（設計書 §3）: 職人（level 4）より上への拡張は本編が要る。拡張費・条件は購入後も別に要る（D-1）。
+      if (!canExpandToRankLevel(action.targetRank)) return state;
       const expanded = expandShopGrowth(state.shopGrowth, action.targetRank);
       if (!expanded || state.pitzBalance < expanded.fee) return state;
       // #1002 PR-B (design §6.3 / §8.1): the stages the new rank opens, in this same transition (so the same single write as the fee
@@ -2920,7 +2923,7 @@ function baseGameReducer(state: GameState, action: GameAction, registrationModel
       const table = completeReputationTable();
       const capBefore = stageCapOf(state);
       const capAfter = stageCapOf({ shopGrowth: expanded.growth });
-      const settlement = settleAwaitingMenu(state.shop, table, activeShopCatalog(), capAfter);
+      const settlement = settleAwaitingMenu(state.shop, table, activeShopCatalog(), capAfter, menuChapterLimit());
       const bonusPitz = settlement.enteredRecipeIds.length * PITZ_FIRST_DISCOVERY_BONUS;
       const promoted: GameState = { ...state, shop: settlement.shop, shopGrowth: expanded.growth };
       const entitlement = activeProgressionModel().resolveEntitlement(promoted);

@@ -313,12 +313,16 @@ export interface MenuEntrySettlement {
  * #1002 PR-B (design §3.3 note, R-6): `stageCap` -- the highest reputation the stages read (the saved rank's: `stageReputationFor`
  * with an unbounded reputation). The stage test reads min(reputation, cap); the reputation itself is only ever ADDED to (never
  * written back clipped). With a cap the bonus cannot open the next stage: stages open by the expansion only. Default: no cap.
+ *
+ * 本編購入 1.0 PR-2: `maxChapter` -- the last chapter that may join the menu (`menuChapterLimit()`: chapter 1 without the full game).
+ * A later chapter's recipe stays awaiting and joins, paying its bonus then, once the full game is owned. Default: no limit.
  */
 export function settleAwaitingMenu(
   shop: ShopProgressState,
   table: CompleteReputationTable,
   catalog: ShopCatalog,
   stageCap: number = Number.POSITIVE_INFINITY,
+  maxChapter: number = Number.POSITIVE_INFINITY,
 ): MenuEntrySettlement {
   let current = shop;
   const entered: RecipeId[] = [];
@@ -329,6 +333,7 @@ export function settleAwaitingMenu(
       (id) =>
         !paid.has(id) &&
         catalogChapterOf(id, catalog) !== null &&
+        (catalogChapterOf(id, catalog) as number) <= maxChapter &&
         isRecipeStageOpenAt(id, Math.min(current.reputation, stageCap), table.chapterFloors, catalog),
     );
     if (due.length === 0) break;
