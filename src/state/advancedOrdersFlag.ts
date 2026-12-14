@@ -1,4 +1,4 @@
-import { advancedOrdersPreviewOptedIn } from "../preview/advancedOrdersPreview";
+import { advancedOrdersPreviewOptedIn, advancedOrdersPreviewOptedOut } from "../preview/advancedOrdersPreview";
 
 /**
  * 上級注文 1.0（docs/design/TETO_ADVANCED-ORDERS_1.0_DESIGN_2026-12-11.md §11・A-19）の単一の本番機能フラグ。
@@ -16,7 +16,10 @@ export const ADVANCED_ORDERS_ENABLED = false;
  * 実行時の有効判定。本番ビルドでは `ADVANCED_ORDERS_ENABLED`（OFF）をそのまま返す。
  * PR-3 から、Preview／DEV ビルド限定の確認スイッチ `?advancedOrdersPreview=on`（../preview/advancedOrdersPreview.ts）で、そのページ読み込みの間だけ
  * ON にできる（記憶注文の画面の HV・E2E 用。ストレージへは保存しない。本番ビルドではこの分岐ごと除去される）。種類を選ぶ形（`?advancedOrder=memory|bake`）は PR-5。
+ * 逆に `?advancedOrdersPreview=off` はそのページ読み込みの間だけ OFF にする（Preview／DEV 限定）。本番 ON にした後も
+ * 「フラグ OFF なら何も出ない」を確かめる e2e を OFF の経路で動かすため（`isShopScaleEnabled()` の `?shopScale=off` と同じ形）。
  */
 export function isAdvancedOrdersEnabled(): boolean {
+  if (advancedOrdersPreviewOptedOut()) return false;
   return ADVANCED_ORDERS_ENABLED || advancedOrdersPreviewOptedIn();
 }

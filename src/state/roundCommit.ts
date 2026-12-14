@@ -11,6 +11,7 @@ import { activeProgressionModel, completeReputationTable } from "../logic/progre
 import { EMPTY_SHOP_PROGRESS, sameShopProgress } from "../logic/progression/shopProgress";
 import { activeShopCatalog, settleAwaitingMenu } from "../logic/progression/shopProgression";
 import { stageCapOf } from "./shopStage";
+import { menuChapterLimit } from "./purchase/fullGameAccess";
 import { commitDinnerProgress, commitProgress, getDefaultStorage, loadSave, type CommitResult, type ProgressionSnapshot, type StorageLike } from "./persistence";
 import { beginSaveAttempt, recordSaveAttempt, type SaveAttemptStep } from "./saveDiagnostics";
 import { gameReducer, type GameAction, type GameState, type MenuEntryNotice } from "./gameReducer";
@@ -140,7 +141,8 @@ export function runHomeMenuSettlement(
   // Use durable progress, and leave a newer save (or unconfirmed in-memory progress) for a fresh HOME load.
   if (saved.pitzBalance !== state.pitzBalance || !sameShopProgress(savedShop, state.shop)) return { status: "ignored" };
   // #1002 (R-6): the stage cap of the saved rank once the promotion is active (none while it is off).
-  const { shop, enteredRecipeIds, reputationGained } = settleAwaitingMenu(savedShop, table, activeShopCatalog(), stageCapOf(state));
+  // 本編購入 1.0 PR-2: 第2章以降の判明済みレシピは、本編を持っていればここでメニューに入る（購入後の HOME で精算される）。
+  const { shop, enteredRecipeIds, reputationGained } = settleAwaitingMenu(savedShop, table, activeShopCatalog(), stageCapOf(state), menuChapterLimit());
   if (enteredRecipeIds.length === 0) return { status: "ignored" };
 
   const bonusPitz = enteredRecipeIds.length * PITZ_FIRST_DISCOVERY_BONUS;

@@ -17,6 +17,7 @@ import { GORGONZOLA_GLYPH_DIAMETER_RATIO, gorgonzolaPlacementRotation } from "./
 import { FONTINA_GLYPH_DIAMETER_RATIO, fontinaPlacementRotation } from "./placedVisuals/fontinaMeltsData";
 import { FRESH_TOMATO_GLYPH_DIAMETER_RATIO, freshTomatoPlacementRotation } from "./placedVisuals/freshTomatoSlicesData";
 import { CREAM_CHEESE_GLYPH_DIAMETER_RATIO, creamCheesePlacementRotation } from "./placedVisuals/creamCheeseDollopsData";
+import { BURRATA_GLYPH_DIAMETER_RATIO, burrataPlacementRotation } from "./placedVisuals/burrataTornData";
 import { SPINACH_GLYPH_DIAMETER_RATIO, spinachPlacementRotation } from "./placedVisuals/spinachLeavesData";
 import { ARTICHOKE_GLYPH_DIAMETER_RATIO, artichokePlacementRotation } from "./placedVisuals/artichokeQuartersData";
 import { HAM_GLYPH_DIAMETER_RATIO } from "./placedVisuals/hamSlicesData";
@@ -105,7 +106,7 @@ export function renderPizzaVisualPieces({
     const ingredient = getIngredient(group.ingredientId);
     if (!ingredient) return [];
     const doughScaledCheeseStyle: CSSProperties | undefined =
-      ingredient.id === "gorgonzola" || ingredient.id === "fontina" || ingredient.id === "cream-cheese"
+      ingredient.id === "gorgonzola" || ingredient.id === "fontina" || ingredient.id === "cream-cheese" || ingredient.id === "burrata"
         ? { width: "100%", height: "auto", aspectRatio: "1 / 1" }
         : undefined;
     return group.positions.map((position, index) => {
@@ -122,6 +123,8 @@ export function renderPizzaVisualPieces({
                   ? freshTomatoPlacementRotation(position.x, position.y)
                   : ingredient.id === "cream-cheese"
                   ? creamCheesePlacementRotation(position.x, position.y)
+                  : ingredient.id === "burrata"
+                  ? burrataPlacementRotation(position.x, position.y)
                   : ingredient.id === "spinach"
                   ? spinachPlacementRotation(position.x, position.y)
                   : ingredient.id === "artichoke"
@@ -272,6 +275,12 @@ export function renderPizzaVisualPieces({
               ...(ingredient.id === "cream-cheese" ? {
                 width: `${CREAM_CHEESE_GLYPH_DIAMETER_RATIO * 100}%`,
                 "--cream-cheese-glyph-width": "100%",
+                "--piece-scale": 1,
+                "--piece-rank-scale": 1,
+              } : {}),
+              ...(ingredient.id === "burrata" ? {
+                width: `${Number((BURRATA_GLYPH_DIAMETER_RATIO * 100).toFixed(2))}%`,
+                "--burrata-glyph-width": "100%",
                 "--piece-scale": 1,
                 "--piece-rank-scale": 1,
               } : {}),

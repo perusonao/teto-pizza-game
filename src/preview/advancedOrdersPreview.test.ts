@@ -1,14 +1,17 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { isAdvancedOrdersEnabled, ADVANCED_ORDERS_ENABLED } from "../state/advancedOrdersFlag";
 import {
+  ADVANCED_ORDERS_PREVIEW_OFF_VALUE,
   ADVANCED_ORDERS_PREVIEW_ON_VALUE,
   ADVANCED_ORDERS_PREVIEW_PARAM,
   ADVANCED_ORDER_PRESET_PARAM,
   advancedOrderPresetKindFromLocation,
   advancedOrdersPreviewOptedIn,
+  advancedOrdersPreviewOptedOut,
   resetAdvancedOrdersPreviewForTest,
   resolveAdvancedOrderPresetKind,
   resolveAdvancedOrdersPreviewOptIn,
+  resolveAdvancedOrdersPreviewOptOut,
 } from "./advancedOrdersPreview";
 
 const INITIAL_URL = window.location.href;
@@ -47,6 +50,33 @@ describe("advancedOrdersPreviewOptedIn / isAdvancedOrdersEnabled (DEV build)", (
     expect(isAdvancedOrdersEnabled()).toBe(true);
     resetAdvancedOrdersPreviewForTest();
     expect(isAdvancedOrdersEnabled()).toBe(false);
+  });
+});
+
+describe("?advancedOrdersPreview=off (上級注文の有効化の条件: OFF 前提の e2e をフラグに依らず OFF で動かす)", () => {
+  it("is off-forced only for exactly one ?advancedOrdersPreview=off", () => {
+    expect(ADVANCED_ORDERS_PREVIEW_OFF_VALUE).toBe("off");
+    expect(resolveAdvancedOrdersPreviewOptOut("?advancedOrdersPreview=off")).toBe(true);
+    expect(resolveAdvancedOrdersPreviewOptOut("?a=1&advancedOrdersPreview=off&b=2")).toBe(true);
+    for (const q of ["", "?advancedOrdersPreview=on", "?advancedOrdersPreview=OFF", "?advancedorderspreview=off", "?advancedOrdersPreview=off&advancedOrdersPreview=off"]) {
+      expect(resolveAdvancedOrdersPreviewOptOut(q)).toBe(false);
+    }
+    expect(resolveAdvancedOrdersPreviewOptOut(undefined)).toBe(false);
+    expect(resolveAdvancedOrdersPreviewOptIn("?advancedOrdersPreview=off")).toBe(false);
+  });
+
+  it("forces isAdvancedOrdersEnabled() OFF for the page load whatever ADVANCED_ORDERS_ENABLED is, and the preset with it", () => {
+    window.history.replaceState(null, "", "/?advancedOrdersPreview=off&advancedOrder=memory");
+    resetAdvancedOrdersPreviewForTest();
+    expect(advancedOrdersPreviewOptedOut()).toBe(true);
+    expect(advancedOrdersPreviewOptedIn()).toBe(false);
+    expect(isAdvancedOrdersEnabled()).toBe(false);
+    expect(advancedOrderPresetKindFromLocation()).toBeNull();
+    window.history.replaceState(null, "", INITIAL_URL); // cached for the page load
+    expect(isAdvancedOrdersEnabled()).toBe(false);
+    resetAdvancedOrdersPreviewForTest();
+    expect(advancedOrdersPreviewOptedOut()).toBe(false);
+    expect(isAdvancedOrdersEnabled()).toBe(ADVANCED_ORDERS_ENABLED);
   });
 });
 

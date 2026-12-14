@@ -155,6 +155,29 @@ describe("renderPizzaVisualPieces (the shared Reference boundary)", () => {
     }
   });
 
+  it("renders the pesto-burrata-pizza reference with placed burrata (28%) and fresh-tomato (29%) and distinct rotations", () => {
+    const { container } = render(
+      <div>
+        {renderPizzaVisualPieces({
+          recipeId: "pesto-burrata-pizza",
+          pieceGroups: [
+            { ingredientId: "burrata", positions: [{ x: 50, y: 24 }, { x: 58, y: 79 }] },
+            { ingredientId: "fresh-tomato", positions: [{ x: 73, y: 36 }, { x: 76, y: 63 }] },
+          ],
+          wrapperClassName: (id) => `reference-piece reference-piece--${id}`,
+        })}
+      </div>,
+    );
+    const burrata = [...container.querySelectorAll<HTMLElement>(".reference-piece--burrata")];
+    expect(burrata.map((w) => w.style.width)).toEqual(["28%", "28%"]);
+    for (const w of burrata) expect(w.style.getPropertyValue("--burrata-glyph-width")).toBe("100%");
+    expect(new Set(burrata.map((w) => w.style.transform)).size).toBe(2);
+    const svgs = container.querySelectorAll('svg.ingredient-glyph--burrata-torn[data-ingredient-visual="burrata-torn-ball"][data-burrata-placed="true"]');
+    expect(svgs).toHaveLength(2);
+    // the upright ball of the selection icon (dark outline + floor-shadow oval) is not drawn on the pizza
+    expect(container.querySelectorAll("svg.ingredient-glyph--burrata-torn-ball")).toHaveLength(0);
+  });
+
   it("renders the pesto-vegetariana reference with placed zucchini (30%) / bell-pepper (30%) and distinct rotations", () => {
     const { container } = render(
       <div>

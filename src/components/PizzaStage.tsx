@@ -128,6 +128,7 @@ import { SPICY_SALAMI_GLYPH_DIAMETER_RATIO, SPICY_SALAMI_ROTATION_RANGE_DEGREES 
 import { BEEF_GLYPH_DIAMETER_RATIO, BEEF_ROTATION_RANGE_DEGREES } from "./placedVisuals/beefChunksData";
 import { PAPRIKA_POWDER_GLYPH_DIAMETER_RATIO, PAPRIKA_POWDER_ROTATION_RANGE_DEGREES } from "./placedVisuals/paprikaPowderScatterData";
 import { WALNUT_GLYPH_DIAMETER_RATIO, WALNUT_ROTATION_RANGE_DEGREES } from "./placedVisuals/walnutPiecesData";
+import { BURRATA_GLYPH_DIAMETER_RATIO, burrataPlacementRotation } from "./placedVisuals/burrataTornData";
 import { pizzaIngredientListItems } from "./pizzaIngredientList";
 import { UiIcon } from "./UiIcon";
 
@@ -154,6 +155,7 @@ const DOUGH_SCALED_GLYPHS: ReadonlyMap<string, number> = new Map([
   ["gorgonzola", GORGONZOLA_GLYPH_DIAMETER_RATIO],
   ["fontina", FONTINA_GLYPH_DIAMETER_RATIO],
   ["cream-cheese", CREAM_CHEESE_GLYPH_DIAMETER_RATIO],
+  ["burrata", BURRATA_GLYPH_DIAMETER_RATIO], // One torn-open, slumped burrata with its stracciatella running out (~8 cm on a 30 cm pizza).
   ["spinach", SPINACH_GLYPH_DIAMETER_RATIO],
   ["artichoke", ARTICHOKE_GLYPH_DIAMETER_RATIO],
   ["baked-beans", BAKED_BEANS_GLYPH_DIAMETER_RATIO],
@@ -1710,6 +1712,9 @@ export function PizzaStage({
               ...(ingredient.id === "cream-cheese" ? {
                 "--cream-cheese-rotation": `${creamCheesePlacementRotation(t.x, t.y)}deg`,
               } : {}),
+              ...(ingredient.id === "burrata" ? {
+                "--burrata-rotation": `${burrataPlacementRotation(t.x, t.y)}deg`,
+              } : {}),
               ...(ingredient.id === "spinach" ? {
                 "--spinach-rotation": `${spinachPlacementRotation(t.x, t.y)}deg`,
               } : {}),
@@ -1791,6 +1796,7 @@ export function PizzaStage({
                     ingredient.id === "gorgonzola" ||
                     ingredient.id === "fontina" ||
                     ingredient.id === "cream-cheese" ||
+                    ingredient.id === "burrata" ||
                     ingredient.id === "spinach" ||
                     ingredient.id === "artichoke" ||
                     ingredient.id === "baked-beans" ||
