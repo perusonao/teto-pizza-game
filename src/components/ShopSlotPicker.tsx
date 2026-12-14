@@ -1,6 +1,7 @@
 import { t } from "../i18n";
 import { useState, type ReactNode } from "react";
 import "./ShopSlotPicker.css";
+import { IconText } from "./IconText";
 
 /**
  * 店の規模 P3（設計書 §4.9）: メニュー枠・仕入れ枠で共通の選択画面。1 画面に収め、スクロールするのは一覧だけ。
@@ -79,7 +80,7 @@ export function ShopSlotPicker({
     <div className="slot-picker" data-testid="shop-slot-picker">
       <header className="app-header">
         <button type="button" className="app-header__home-button" onClick={onClose} data-testid="slot-picker-close">
-          {closeLabelJa}
+          <IconText text={closeLabelJa} />
         </button>
         <h1 className="app-header__title">{titleJa}</h1>
       </header>
