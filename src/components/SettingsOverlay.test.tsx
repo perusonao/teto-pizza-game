@@ -209,3 +209,29 @@ describe("SettingsOverlay -- プレイヤー名", () => {
     expect(onResetGameData).toHaveBeenCalledTimes(1);
   });
 });
+
+describe("SettingsOverlay -- 本編（本編購入 1.0 PR-4）", () => {
+  async function renderWith(purchase: { owned: boolean; onOpen: () => void } | null) {
+    getMyProfile.mockReturnValue(new Promise(() => {}));
+    const { SettingsOverlay } = await import("./SettingsOverlay");
+    render(<SettingsOverlay onClose={vi.fn()} onResetGameData={vi.fn(() => true)} purchase={purchase} />);
+  }
+
+  it("no section while the purchase feature is off (App passes nothing)", async () => {
+    await renderWith(null);
+    expect(screen.queryByTestId("settings-purchase-section")).toBeNull();
+  });
+
+  it("without the full game: 「本編を見る」 opens the purchase sheet", async () => {
+    const onOpen = vi.fn();
+    await renderWith({ owned: false, onOpen });
+    await userEvent.click(screen.getByTestId("settings-purchase-open"));
+    expect(onOpen).toHaveBeenCalledTimes(1);
+  });
+
+  it("with the full game: a thank-you line, no button", async () => {
+    await renderWith({ owned: true, onOpen: vi.fn() });
+    expect(screen.getByTestId("settings-purchase-owned")).toHaveTextContent("本編を遊べます。");
+    expect(screen.queryByTestId("settings-purchase-open")).toBeNull();
+  });
+});

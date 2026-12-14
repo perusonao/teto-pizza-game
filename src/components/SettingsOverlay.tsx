@@ -52,6 +52,8 @@ interface SettingsOverlayProps {
   variant?: "modal" | "screen";
   /** Issue #1038: bottom tab bar shown when `variant="screen"`. */
   tabBar?: ReactNode;
+  /** 本編購入 1.0 PR-4: 購入の機能が ON のときだけ App が渡す、購入画面の手動の入口。無ければ「本編」の欄を出さない。 */
+  purchase?: { owned: boolean; onOpen: () => void } | null;
 }
 
 type ResetFailureReason = Extract<ResetSaveResult, { ok: false }>["reason"];
@@ -169,6 +171,7 @@ export function SettingsOverlay({
   onImportSave,
   variant = "modal",
   tabBar = null,
+  purchase = null,
 }: SettingsOverlayProps) {
   const [isConfirmOpen, setConfirmOpen] = useState(false);
   const [isResetting, setResetting] = useState(false);
@@ -374,6 +377,29 @@ export function SettingsOverlay({
           </>
         )}
       </section>
+
+      {purchase && (
+        <section className="settings-overlay__section" data-testid="settings-purchase-section">
+          <h3 className="settings-overlay__section-title">{t("purchase.entry.settingsTitle")}</h3>
+          {purchase.owned ? (
+            <p className="settings-overlay__section-desc" data-testid="settings-purchase-owned">
+              {t("purchase.entry.settingsOwned")}
+            </p>
+          ) : (
+            <>
+              <p className="settings-overlay__section-desc">{t("purchase.entry.settingsDesc")}</p>
+              <button
+                type="button"
+                className="cta-button cta-button--primary settings-overlay__purchase-open"
+                data-testid="settings-purchase-open"
+                onClick={purchase.onOpen}
+              >
+                {t("purchase.entry.settingsOpen")}
+              </button>
+            </>
+          )}
+        </section>
+      )}
 
       <section className="settings-overlay__section">
         <h3 className="settings-overlay__section-title">{t("settings.reset.title")}</h3>

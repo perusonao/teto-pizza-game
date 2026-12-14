@@ -58,6 +58,7 @@ describe("i18n dictionary (#1176)", () => {
     "src/state/rankUpView.ts",
     "src/components/MarketPane.tsx",
     "src/components/ShopPromotionDialogs.tsx",
+    "src/components/PurchaseSheet.tsx",
     "src/components/ShopScaleBody.tsx",
     "src/components/ShopSlotScreens.tsx",
     "src/components/HintSheet.tsx",

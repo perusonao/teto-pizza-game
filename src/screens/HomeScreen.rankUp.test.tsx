@@ -89,3 +89,50 @@ describe("HomeScreen rank-up card", () => {
     expect(screen.queryByTestId("home-rank-up")).toBeNull();
   });
 });
+
+describe("HomeScreen rank-up card without the full game (本編購入 1.0 PR-4)", () => {
+  function renderLocked(view: HomeRankUpView, needsPurchase: boolean) {
+    const onRankUp = vi.fn();
+    const onOpenPurchase = vi.fn();
+    render(
+      <HomeScreen
+        {...FRESH_HOME_SHOP_PROPS}
+        shopStatus={shopReputationStatus({ ...EMPTY_SHOP_PROGRESS, reputation: 120 })}
+        pitzBalance={900}
+        dex={EMPTY_DEX}
+        onTakeOrder={vi.fn()}
+        onStartLunchRush={vi.fn()}
+        onOpenDex={vi.fn()}
+        onOpenShop={vi.fn()}
+        onOpenSettings={vi.fn()}
+        rankUp={view}
+        onRankUp={onRankUp}
+        rankUpNeedsPurchase={needsPurchase}
+        onOpenPurchase={onOpenPurchase}
+      />,
+    );
+    return { onRankUp, onOpenPurchase };
+  }
+
+  it("the conditions met: 「本編を見る（職人への昇格）」 opens the purchase sheet instead of promoting", () => {
+    const { onRankUp, onOpenPurchase } = renderLocked(viewFor(120, 900, 10, ["dm-a"]), true);
+    expect(screen.queryByTestId("home-rank-up-button")).toBeNull();
+    const button = screen.getByTestId("home-rank-up-purchase");
+    expect(button).toHaveTextContent("本編を見る（職人への昇格）");
+    fireEvent.click(button);
+    expect(onOpenPurchase).toHaveBeenCalledTimes(1);
+    expect(onRankUp).not.toHaveBeenCalled();
+  });
+
+  it("the conditions unmet: the rows as before", () => {
+    renderLocked(viewFor(120, 900, 9, []), true);
+    expect(screen.queryByTestId("home-rank-up-purchase")).toBeNull();
+    expect(screen.getByTestId("home-rank-up-rows")).toBeInTheDocument();
+  });
+
+  it("with the full game (or the feature off): the promotion button as before", () => {
+    renderLocked(viewFor(120, 900, 10, ["dm-a"]), false);
+    expect(screen.queryByTestId("home-rank-up-purchase")).toBeNull();
+    expect(screen.getByTestId("home-rank-up-button")).toBeEnabled();
+  });
+});

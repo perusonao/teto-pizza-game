@@ -111,7 +111,7 @@ import {
 } from "./state/persistence";
 import { activeProgressionModel } from "./logic/progression/progressionModel";
 import { shopReputationStatus } from "./logic/progression/shopStatus";
-import { stageShopOf } from "./state/shopStage";
+import { stageCapOf, stageShopOf } from "./state/shopStage";
 import { completeReputationTable } from "./logic/progression/progressionModel";
 import { regularsBookView } from "./state/regularsBook";
 import { chapterForReputation } from "./logic/progression/shopProgression";
@@ -120,6 +120,12 @@ import { homeRankUpView, orderBoardRankUpView, type HomeRankUpView } from "./sta
 import { runShopExpansion } from "./state/shopExpansionCommit";
 import { stageOpeningView } from "./logic/progression/shopStageView";
 import { ShopPromotionConfirmDialog, ShopPromotionDialog } from "./components/ShopPromotionDialogs";
+import { PurchaseSheet } from "./components/PurchaseSheet";
+import { activePurchaseStore } from "./state/purchase/activeStore";
+import { currentFullGameAccess, refreshFullGameAccess } from "./state/purchase/fullGameAccess";
+import { duePurchaseAutoPrompt, purchaseWaitingCount, rankUpNeedsFullGame, type PurchaseAutoPrompt } from "./state/purchase/purchaseView";
+import { markPurchasePromptsShown, readShownPurchasePrompts } from "./state/purchase/purchasePrompts";
+import { isPurchaseEnabled } from "./state/purchaseFlag";
 import { researchPointBalanceOf } from "./logic/progression/shopProgress";
 import { shopHintBoardFor } from "./state/shopHintState";
 import { techniqueDexViews } from "./logic/techniques/dexView";
@@ -296,6 +302,10 @@ function App() {
   const [roundSaveFailure, setRoundSaveFailure] = useState<RoundNoticeCopy | null>(null);
   // #1002 PR-C (design §6.3): the promotion's confirm dialog (busy while the verified commit runs: no double tap).
   const [rankUpConfirm, setRankUpConfirm] = useState<{ targetRank: number; fee: number; busy: boolean } | null>(null);
+  // 本編購入 1.0 PR-4: 「本編を持っているか」（購入・復元で読み直す）と、購入画面（自動表示なら、その種類）。
+  const purchaseEnabled = isPurchaseEnabled();
+  const [fullGameAccess, setFullGameAccess] = useState(() => currentFullGameAccess());
+  const [purchaseSheet, setPurchaseSheet] = useState<{ auto: PurchaseAutoPrompt | null } | null>(null);
   // The state a bake or Dinner clear last committed for, so a double tap commits and dispatches once.
   const bakeCommittedForRef = useRef<GameState | null>(null);
   // Dinner Mission DM-2 / DM-3R-2 (Issues #239, #250): the Dinner run's clock, START and HOME exit;
@@ -666,8 +676,9 @@ function App() {
       for (const action of step.actions) dispatch(action);
       setHomeMenuNotice(step.notice);
     }
+    // 本編購入 1.0 PR-4: 購入・復元のあとも（判明済みの第2章以降のレシピをメニューへ入れる）。
     // eslint-disable-next-line react-hooks/exhaustive-deps -- each arrival at HOME, including startup, after the save effect above.
-  }, [screen, refreshSaveHealth]);
+  }, [screen, refreshSaveHealth, fullGameAccess]);
 
   // Issue #1080 P3 (R-7): the weekly ranking reward is asked for and shown only on a HOME with nothing else in the way -- no save /
   // round / menu notice, no discard dialog, no overlay on top. It never runs during play.
@@ -684,7 +695,8 @@ function App() {
     !settledRound?.settled &&
     !roundSaveFailure &&
     !rankUpConfirm &&
-    !state.lastShopExpansion;
+    !state.lastShopExpansion &&
+    !purchaseSheet;
   const weeklyReward = useWeeklyRewardClaim({ active: homeIsClear, state, dispatch });
 
   // P1-b (§4.13): check the 3-hour JST refill boundary on screen entry, foreground resume, and 30s tick while active.
@@ -1682,6 +1694,33 @@ function App() {
       ? homeRankUpView(rankUpStatus, state.shopGrowth.rank, state.shop.reputation, state.pitzBalance)
       : "NEWER_VERSION";
 
+  // 本編購入 1.0 PR-4（D-8）: 自動表示は最大 2 回、HOME に何も出ていないときだけ（週間ランキングの報酬の知らせとも重ねない）。
+  const rankUpTarget = rankUpStatus?.targetRank ?? null;
+  const rankUpConditionsMet = rankUpStatus?.conditionsMet ?? false;
+  useEffect(() => {
+    if (!homeIsClear || weeklyReward.dialog) return;
+    const due = duePurchaseAutoPrompt({
+      purchaseEnabled,
+      fullGame: fullGameAccess,
+      savedRank: state.shopGrowth?.rank ?? null,
+      reputation: state.shop.reputation,
+      rankUpStatus,
+      shown: readShownPurchasePrompts(),
+    });
+    if (!due) return;
+    markPurchasePromptsShown(due.markShown);
+    setPurchaseSheet({ auto: due.prompt });
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- rankUpStatus is rebuilt every render; its two fields below are the inputs.
+  }, [homeIsClear, weeklyReward.dialog, purchaseEnabled, fullGameAccess, state.shopGrowth?.rank, state.shop.reputation, rankUpTarget, rankUpConditionsMet]);
+
+  function handleOpenPurchase() {
+    setPurchaseSheet({ auto: null });
+  }
+
+  function handleEntitlementGranted() {
+    setFullGameAccess(refreshFullGameAccess());
+  }
+
   function handleOpenRankUpConfirm() {
     if (!rankUpStatus || rankUpStatus.targetRank === null || rankUpStatus.fee === null) return;
     setRankUpConfirm({ targetRank: rankUpStatus.targetRank, fee: rankUpStatus.fee, busy: false });
@@ -1992,6 +2031,8 @@ function App() {
           researchPointBalance={researchPointBalanceOf(state.shop)}
           rankUp={homeRankUp}
           onRankUp={handleOpenRankUpConfirm}
+          rankUpNeedsPurchase={purchaseEnabled && rankUpNeedsFullGame(rankUpStatus, fullGameAccess)}
+          onOpenPurchase={handleOpenPurchase}
           onStartFreeCook={handleStartDiscovery}
           onStartLunchRush={handleStartLunchRush}
           onOpenDinner={() => pushNav({ screen: "DINNER", overlay: null })}
@@ -2163,6 +2204,7 @@ function App() {
           onDiscardQuarantine={handleDiscardQuarantine}
           onImportSave={handleImportSave}
           tabBar={renderTabBar("SETTINGS")}
+          purchase={purchaseEnabled ? { owned: fullGameAccess, onOpen: handleOpenPurchase } : null}
         />
       )}
 
@@ -2454,6 +2496,15 @@ function App() {
             setSlotEditor(kind);
           }}
           onClose={() => dispatch({ type: "DISMISS_SHOP_EXPANSION" })}
+        />
+      )}
+      {purchaseSheet && (
+        <PurchaseSheet
+          store={activePurchaseStore()}
+          waitingCount={purchaseWaitingCount(state.shop, stageCapOf(state))}
+          autoPrompt={purchaseSheet.auto}
+          onEntitlementGranted={handleEntitlementGranted}
+          onClose={() => setPurchaseSheet(null)}
         />
       )}
       {homeIsClear && weeklyReward.dialog && (
