@@ -220,8 +220,19 @@ describe("#256 C-6: Lunch Rush follows the same rule; serve semantics unchanged"
     expect(after.score).not.toBeNull();
     // The next order proceeds from RESULT exactly as it does after a CUT confirm.
     const next = gameReducer(after, { type: "MISSION_NEXT_ORDER" });
+    expect(next.dex).toEqual(after.dex); // #234: a scored failure must not count toward timesMade or BEST.
     expect(next.phase).toBe("ORDER");
     expect(next.cutState.lines).toHaveLength(0);
+  });
+
+  it("#234: a missing ingredient leaves the Dex unchanged after CUT and next order", () => {
+    const { after } = cook({ bake: 70, basil: false, lunchRush: true });
+    const result = walkPostBakeToResult(after);
+    expect(failureReasons(result)).toEqual(["MISSING_REQUIRED_INGREDIENT"]);
+    expect(result.score).not.toBeNull();
+    const next = gameReducer(result, { type: "MISSION_NEXT_ORDER" });
+    expect(next.phase).toBe("ORDER");
+    expect(next.dex).toEqual(result.dex);
   });
 
   it("servable Lunch Rush pizza keeps CUT", () => {
