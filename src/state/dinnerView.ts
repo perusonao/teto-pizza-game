@@ -3,6 +3,7 @@ import { getRecipe, type RecipeId } from "../data/recipes";
 import type { ShopProgressState } from "../logic/progression/shopProgress";
 import { stageTitle } from "../logic/progression/shopStageView";
 import type { QualityStars } from "../logic/scoring";
+import type { CompletionFailureReason } from "../logic/completionGate";
 import { dinnerMissionUnlock, type DinnerMenuMembership, type DinnerMissionDefinition } from "../mission/dinner/dinnerMission";
 import type { DinnerAttemptView } from "../mission/dinner/dinnerResultDetection";
 import { dinnerStartBlock, remainingTargetIds, type DinnerRunState, type DinnerStartInputs } from "../mission/dinner/dinnerRun";
@@ -284,6 +285,37 @@ function ingredientNameJa(id: string | undefined): string {
 }
 
 /**
+ * Issue #1207: one line per Completion Gate reason, so the player is told what actually failed. Before, every reason other than
+ * the amount / sauce ones fell through to 「◯◯が入っていません」 -- which told a player who had added an ingredient the recipe does
+ * not use (UNEXPECTED_INGREDIENT) that it was *missing*. Exhaustive on purpose: a new reason is a compile error here.
+ */
+function gateFailureDetailJa(reason: CompletionFailureReason, ingredientId: string | undefined): string {
+  const name = ingredientNameJa(ingredientId);
+  switch (reason) {
+    case "MISSING_REQUIRED_INGREDIENT":
+      return t("dinner.attempt.missing", { name });
+    case "INSUFFICIENT_REQUIRED_AMOUNT":
+      return t("dinner.attempt.insufficientAmount", { name });
+    case "INSUFFICIENT_SAUCE":
+      return t("dinner.attempt.insufficientSauce", { name });
+    case "UNEXPECTED_INGREDIENT":
+      return t("dinner.attempt.unexpected", { name });
+    case "UNDERSEARED":
+      return t("dinner.attempt.underseared", { name });
+    case "OVERSEARED":
+      return t("dinner.attempt.overseared", { name });
+    case "UNDERBAKED":
+      return t("dinner.attempt.gateUnderbaked");
+    case "OVERBAKED":
+      return t("dinner.attempt.gateOverbaked");
+    default: {
+      const exhaustive: never = reason;
+      return exhaustive;
+    }
+  }
+}
+
+/**
  * DM-3R-2: the player-facing wording of one result, from the presentation-safe view only
  * (`dinnerAttemptView`) -- so an anonymous ORIGINAL can never be worded with a name, reason or
  * near miss. Tone follows the existing result copy (short, encouraging, no blame).
@@ -303,13 +335,7 @@ export function dinnerAttemptCopy(view: DinnerAttemptView): DinnerAttemptCopy {
           ...(gap !== null ? { gapJa: t("dinner.attempt.gap", { gap }) } : {}),
         };
       }
-      const detail =
-        f.reason === "INSUFFICIENT_REQUIRED_AMOUNT"
-          ? t("dinner.attempt.insufficientAmount", { name: ingredientNameJa(f.ingredientId) })
-          : f.reason === "INSUFFICIENT_SAUCE"
-            ? t("dinner.attempt.insufficientSauce", { name: ingredientNameJa(f.ingredientId) })
-            : t("dinner.attempt.missing", { name: ingredientNameJa(f.ingredientId) });
-      return { tone: "fail", titleJa: t("dinner.attempt.carefulTitle"), lineJa: `${view.nameJa}：${detail}` };
+      return { tone: "fail", titleJa: t("dinner.attempt.carefulTitle"), lineJa: `${view.nameJa}：${gateFailureDetailJa(f.reason, f.ingredientId)}` };
     }
     case "DUPLICATE_TARGET":
       return { tone: "neutral", titleJa: t("dinner.attempt.duplicateTitle"), lineJa: t("dinner.attempt.duplicateLine", { nameJa: view.nameJa }) };
@@ -326,7 +352,11 @@ export function dinnerAttemptCopy(view: DinnerAttemptView): DinnerAttemptCopy {
             ? t("dinner.attempt.underbaked")
             : view.reason === "OVERBAKED"
               ? t("dinner.attempt.burnt")
-              : t("dinner.attempt.empty"),
+              : view.reason === "UNDERSEARED"
+                ? t("dinner.attempt.invalidUnderseared")
+                : view.reason === "OVERSEARED"
+                  ? t("dinner.attempt.invalidOverseared")
+                  : t("dinner.attempt.empty"),
       };
   }
 }
