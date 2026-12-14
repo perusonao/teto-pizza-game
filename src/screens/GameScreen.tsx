@@ -30,6 +30,7 @@ import { preloadBakeAssets } from "../logic/bakeAssetPreload";
 import { ResultPanel } from "../components/ResultPanel";
 import { ShareEntryButton, SharePictureSheet } from "../components/SharePictureSheet";
 import { shareTargetOf } from "../share/shareTarget";
+import { isSnsShareEnabled } from "../share/snsShareFlag";
 import { FREE_COOK_BAKE_TARGET } from "../data/freeCook";
 import { withFreeCookBakeWindow } from "../logic/discovery/freeCook";
 import { RESEARCH_IDENTIFY_ENABLED } from "../logic/discovery/researchIdentifyFlag";
@@ -1762,6 +1763,7 @@ export function GameScreen({
           getStage={() => document.querySelector(".pizza-stage--result")}
           onClose={() => setShareOpen(false)}
           returnFocusRef={shareEntryRef}
+          sns={isSnsShareEnabled()}
         />
       )}
 
