@@ -23,5 +23,16 @@ export const share = {
     saved: "画像を保存しました",
     shared: "画像を渡しました",
     unavailable: "この端末では保存できませんでした",
+    /** PR-3: SNS 共有（リリースまでフラグで OFF） */
+    sns: "SNSでシェア",
+    snsShared: "共有シートに渡しました",
+    snsUnavailable: "この端末ではシェアできませんでした",
+  },
+  /** PR-3: SNS 共有の投稿文（1 行目）。ハッシュタグは src/share/snsShare.ts で 2 行目に付ける。 */
+  post: {
+    discovery: "てっちゃんのピザ屋さんで新しいピザ「{name}」を発見！",
+    discoveryHidden: "てっちゃんのピザ屋さんで新しいピザを発見！",
+    result: "てっちゃんのピザ屋さんで「{name}」を作ったよ {score}",
+    resultHidden: "てっちゃんのピザ屋さんでピザを作ったよ {score}",
   },
 } as const;

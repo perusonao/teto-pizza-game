@@ -121,3 +121,70 @@ describe("ShareEntryButton", () => {
     expect(onClick).toHaveBeenCalled();
   });
 });
+
+describe("SharePictureSheet SNS share (share images PR-3)", () => {
+  const make = async (input: ShareCardInput) => fakePicture(input);
+
+  it("with the flag off (as until release) there is no 「SNSでシェア」, even where the share sheet could take it", async () => {
+    render(<SharePictureSheet target={RESULT} getStage={() => null} onClose={() => {}} make={make} toPng={png} canShareSns={() => true} />);
+    await screen.findByRole("img", { name: "シェア画像のプレビュー" });
+    expect(screen.queryByTestId("share-sns")).toBeNull();
+    expect(screen.getByRole("button", { name: "画像を保存" })).toBeInTheDocument();
+  });
+
+  it("with the flag on but no share sheet for a picture with words, there is no 「SNSでシェア」", async () => {
+    render(<SharePictureSheet target={RESULT} getStage={() => null} onClose={() => {}} make={make} toPng={png} sns canShareSns={() => false} />);
+    await screen.findByRole("img", { name: "シェア画像のプレビュー" });
+    expect(screen.queryByTestId("share-sns")).toBeNull();
+  });
+
+  it("hands the picture and the post text for the switch position to the share sheet, and says so", async () => {
+    const shareSns = vi.fn(async () => "shared" as const);
+    render(
+      <SharePictureSheet
+        target={RESULT}
+        getStage={() => null}
+        onClose={() => {}}
+        make={make}
+        toPng={png}
+        sns
+        canShareSns={() => true}
+        shareSns={shareSns}
+        now={() => new Date(2026, 11, 14, 15, 30)}
+      />,
+    );
+    await screen.findByRole("img", { name: "シェア画像のプレビュー" });
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "SNSでシェア" }));
+    });
+    expect(shareSns).toHaveBeenLastCalledWith(
+      expect.any(Blob),
+      "teto-pizza-result-20261214-1530.png",
+      "てっちゃんのピザ屋さんで「マルゲリータ」を作ったよ ★★★★☆ 82点\n#てっちゃんのピザ屋さん",
+    );
+    expect(screen.getByTestId("share-save-status")).toHaveTextContent("共有シートに渡しました");
+
+    fireEvent.click(screen.getByRole("switch", { name: "ネタバレなし" }));
+    await waitFor(() => expect(screen.getByRole("img", { name: "シェア画像のプレビュー" })).toHaveAttribute("src", "blob:pic-2"));
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "SNSでシェア" }));
+    });
+    expect(shareSns).toHaveBeenLastCalledWith(expect.any(Blob), expect.any(String), "てっちゃんのピザ屋さんでピザを作ったよ ★★★★☆ 82点\n#てっちゃんのピザ屋さん");
+  });
+
+  it("a cancel leaves no message; a refusal says it could not share", async () => {
+    let outcome: "cancelled" | "unavailable" = "cancelled";
+    const shareSns = vi.fn(async () => outcome);
+    render(<SharePictureSheet target={DISCOVERY} getStage={() => null} onClose={() => {}} make={make} toPng={png} sns canShareSns={() => true} shareSns={shareSns} />);
+    await screen.findByRole("img", { name: "シェア画像のプレビュー" });
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "SNSでシェア" }));
+    });
+    expect(screen.getByTestId("share-save-status")).toHaveTextContent("");
+    outcome = "unavailable";
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "SNSでシェア" }));
+    });
+    expect(screen.getByTestId("share-save-status")).toHaveTextContent("この端末ではシェアできませんでした");
+  });
+});

@@ -137,9 +137,29 @@
   font-size: 12px;
 }
 
+.share-sheet__actions {
+  display: flex;
+  justify-content: center;
+  width: 100%;
+  max-width: 320px;
+}
+
+/* PR-3: 「SNSでシェア」 beside 「画像を保存」, side by side so the sheet keeps its height */
+.share-sheet__actions--two {
+  gap: 8px;
+}
+
 .share-sheet__save {
   width: 100%;
   max-width: 320px;
+}
+
+.share-sheet__actions--two .share-sheet__save {
+  flex: 1 1 0;
+  min-width: 0;
+  padding-left: 8px;
+  padding-right: 8px;
+  white-space: nowrap;
 }
 
 .share-sheet__save:disabled {
