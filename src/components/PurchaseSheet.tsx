@@ -26,6 +26,8 @@ export interface PurchaseSheetProps {
   store: PurchaseStore;
   /** 買ったらすぐメニューに入る判明済みレシピの数（0 なら行を出さない）。 */
   waitingCount: number;
+  /** すでに本編を持っている（入口が開いたまま権利が付いた・古い画面など）。購入ボタンは出さず、お礼だけを出す。 */
+  owned?: boolean;
   /** 自動表示のときの一言（D-8）。手動の入口からは null。 */
   autoPrompt: PurchaseAutoPrompt | null;
   /** 権利が付いた（購入・復元）。 */
@@ -47,10 +49,12 @@ function storeNameOf(store: PurchaseStore): string {
   return store.platform === "android" ? t("purchase.sheet.storeAndroid") : t("purchase.sheet.storeIos");
 }
 
-export function PurchaseSheet({ store, waitingCount, autoPrompt, onEntitlementGranted, onClose, now = () => new Date() }: PurchaseSheetProps) {
+export function PurchaseSheet({ store, waitingCount, owned = false, autoPrompt, onEntitlementGranted, onClose, now = () => new Date() }: PurchaseSheetProps) {
   const [product, setProduct] = useState<ProductState>({ kind: "loading" });
   const [status, setStatus] = useState<Status>({ kind: "idle" });
   const busy = status.kind === "busy";
+  const failureMessage = (reason: string, fallbackKey: "purchase.status.failed" | "purchase.status.restoreFailed") =>
+    reason === "not-allowed" ? t("purchase.status.notAllowed") : t(fallbackKey);
   const okRef = useRef<HTMLButtonElement>(null);
   const storeName = storeNameOf(store);
 
@@ -101,7 +105,7 @@ export function PurchaseSheet({ store, waitingCount, autoPrompt, onEntitlementGr
         setStatus({ kind: "message", message: t("purchase.status.cancelled"), tone: "info" });
         return;
       case "failed":
-        setStatus({ kind: "message", message: t("purchase.status.failed"), tone: "error" });
+        setStatus({ kind: "message", message: failureMessage(outcome.reason, "purchase.status.failed"), tone: "error" });
         return;
     }
   }
@@ -129,7 +133,7 @@ export function PurchaseSheet({ store, waitingCount, autoPrompt, onEntitlementGr
         setStatus({ kind: "message", message: t("purchase.status.notFound", { store: storeName }), tone: "info" });
         return;
       case "failed":
-        setStatus({ kind: "message", message: t("purchase.status.restoreFailed"), tone: "error" });
+        setStatus({ kind: "message", message: failureMessage(outcome.reason, "purchase.status.restoreFailed"), tone: "error" });
         return;
     }
   }
@@ -148,9 +152,9 @@ export function PurchaseSheet({ store, waitingCount, autoPrompt, onEntitlementGr
         {!busy && status.kind !== "done" && (
           <ModalCloseButton className="purchase-sheet__close" label={t("purchase.sheet.closeAria")} onClick={close} />
         )}
-        {status.kind === "done" ? (
+        {status.kind === "done" || owned ? (
           <div className="purchase-sheet__done" data-testid="purchase-sheet-done" role="status">
-            <p className="purchase-sheet__done-text">{status.message}</p>
+            <p className="purchase-sheet__done-text">{status.kind === "done" ? status.message : t("purchase.sheet.owned")}</p>
             <button ref={okRef} type="button" className="cta-button cta-button--primary purchase-sheet__ok" onClick={onClose}>
               {t("purchase.status.ok")}
             </button>
@@ -181,13 +185,6 @@ export function PurchaseSheet({ store, waitingCount, autoPrompt, onEntitlementGr
 
             {store.canPurchase ? (
               <>
-                <p className="purchase-sheet__price" data-testid="purchase-sheet-price">
-                  {product.kind === "ready"
-                    ? t("purchase.sheet.price", { price: priceLabelFor(product.product) })
-                    : product.kind === "loading"
-                      ? t("purchase.sheet.priceLoading")
-                      : t("purchase.sheet.priceUnavailable")}
-                </p>
                 <ul className="purchase-sheet__terms" data-testid="purchase-sheet-terms">
                   <li>{t("purchase.sheet.oneTime")}</li>
                   <li>{t("purchase.sheet.paymentTiming", { store: storeName })}</li>
@@ -195,6 +192,14 @@ export function PurchaseSheet({ store, waitingCount, autoPrompt, onEntitlementGr
                   <li>{t("purchase.sheet.refund", { store: storeName })}</li>
                   {store.platform === "ios" && <li data-testid="purchase-sheet-family">{t("purchase.sheet.family")}</li>}
                 </ul>
+                <div className="purchase-sheet__footer" data-testid="purchase-sheet-footer">
+                <p className="purchase-sheet__price" data-testid="purchase-sheet-price">
+                  {product.kind === "ready"
+                    ? t("purchase.sheet.price", { price: priceLabelFor(product.product) })
+                    : product.kind === "loading"
+                      ? t("purchase.sheet.priceLoading")
+                      : t("purchase.sheet.priceUnavailable")}
+                </p>
                 {status.kind !== "idle" && (
                   <p
                     className={`purchase-sheet__status${status.kind === "message" && status.tone === "error" ? " purchase-sheet__status--error" : ""}`}
@@ -213,7 +218,11 @@ export function PurchaseSheet({ store, waitingCount, autoPrompt, onEntitlementGr
                     disabled={busy || product.kind !== "ready"}
                     onClick={() => void handleBuy()}
                   >
-                    {product.kind === "ready" ? t("purchase.sheet.buy", { price: product.product.priceString }) : t("purchase.sheet.priceLoading")}
+                    {product.kind === "ready"
+                      ? t("purchase.sheet.buy", { price: product.product.priceString })
+                      : product.kind === "loading"
+                        ? t("purchase.sheet.priceLoading")
+                        : t("purchase.sheet.buyUnavailable")}
                   </button>
                   <button
                     type="button"
@@ -225,15 +234,21 @@ export function PurchaseSheet({ store, waitingCount, autoPrompt, onEntitlementGr
                     {t("purchase.sheet.restore")}
                   </button>
                 </div>
+                <button type="button" className="purchase-sheet__later" data-testid="purchase-sheet-later" disabled={busy} onClick={close}>
+                  {t("purchase.sheet.later")}
+                </button>
+                </div>
               </>
             ) : (
               <p className="purchase-sheet__web" data-testid="purchase-sheet-web">
                 {t("purchase.sheet.webOnlyApp")}
               </p>
             )}
-            <button type="button" className="purchase-sheet__later" data-testid="purchase-sheet-later" disabled={busy} onClick={close}>
-              {t("purchase.sheet.later")}
-            </button>
+            {!store.canPurchase && (
+              <button type="button" className="purchase-sheet__later" data-testid="purchase-sheet-later" disabled={busy} onClick={close}>
+                {t("purchase.sheet.later")}
+              </button>
+            )}
           </>
         )}
       </div>
