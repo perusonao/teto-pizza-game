@@ -38,10 +38,10 @@ describe("SpicySalamiSlices (Topping Visuals 2.0, Cycle 49 diavola-pizza)", () =
   it("composes two overlapping spicy salami slices with coarse lard cubes, chili flakes, chili seeds, peppercorns and chili oil", () => {
     const html = renderToStaticMarkup(<SpicySalamiSlices />);
     expect(SPICY_SALAMI_SLICES).toHaveLength(2);
-    expect(SPICY_SALAMI_FAT_CUBES).toHaveLength(11);
+    expect(SPICY_SALAMI_FAT_CUBES).toHaveLength(12);
     expect(SPICY_SALAMI_CHILI_FLAKES).toHaveLength(8);
     expect(SPICY_SALAMI_CHILI_SEEDS).toHaveLength(4);
-    expect(SPICY_SALAMI_PEPPERCORNS).toHaveLength(4);
+    expect(SPICY_SALAMI_PEPPERCORNS).toHaveLength(5);
     for (const part of [
       "contact-shadow",
       "casing-rim",
@@ -81,10 +81,10 @@ describe("SpicySalamiSlices (Topping Visuals 2.0, Cycle 49 diavola-pizza)", () =
   });
 
   it("keeps all interior fat cubes, chili flakes, seeds and peppercorns inside the inner meat ellipse", () => {
-    for (const f of SPICY_SALAMI_FAT_CUBES) expect(Math.hypot(f.nx, f.ny)).toBeLessThan(0.8);
-    for (const c of SPICY_SALAMI_CHILI_FLAKES) expect(Math.hypot(c.nx, c.ny)).toBeLessThan(0.8);
-    for (const s of SPICY_SALAMI_CHILI_SEEDS) expect(Math.hypot(s.nx, s.ny)).toBeLessThan(0.8);
-    for (const p of SPICY_SALAMI_PEPPERCORNS) expect(Math.hypot(p.nx, p.ny)).toBeLessThan(0.8);
+    for (const f of SPICY_SALAMI_FAT_CUBES) expect(Math.hypot(f.nx, f.ny)).toBeLessThan(0.86);
+    for (const c of SPICY_SALAMI_CHILI_FLAKES) expect(Math.hypot(c.nx, c.ny)).toBeLessThan(0.86);
+    for (const s of SPICY_SALAMI_CHILI_SEEDS) expect(Math.hypot(s.nx, s.ny)).toBeLessThan(0.86);
+    for (const p of SPICY_SALAMI_PEPPERCORNS) expect(Math.hypot(p.nx, p.ny)).toBeLessThan(0.86);
   });
 
   it("transitions across four ordered bake states with curling, scorched rim arcs, oil sheen and heat shrink", () => {

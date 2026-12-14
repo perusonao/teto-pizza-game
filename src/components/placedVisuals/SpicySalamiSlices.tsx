@@ -45,15 +45,15 @@ function Slice({ slice, bakeState }: { slice: SpicySalamiSlice; bakeState: Spicy
   const { tone } = slice;
   const rx = slice.rx * shrink;
   const ry = slice.ry * shrink;
-  const innerRx = rx * 0.87;
-  const innerRy = ry * 0.87;
+  const innerRx = rx * 0.92;
+  const innerRy = ry * 0.92;
 
   const outerPath = ruffledOvalPath(rx, ry, p.curlAmount, slice.phase, 1);
   const innerPath = ruffledOvalPath(innerRx, innerRy, p.curlAmount * 0.72, slice.phase + 0.25, 1);
-  const highlightArcA = ruffledOvalArcPath(rx, ry, p.curlAmount * 0.85, slice.phase, 18, 122, 0.93);
-  const highlightArcB = ruffledOvalArcPath(rx, ry, p.curlAmount * 0.85, slice.phase, 206, 268, 0.93);
-  const charArcA = ruffledOvalArcPath(rx, ry, p.curlAmount, slice.phase, -54, 24, 1.01);
-  const charArcB = ruffledOvalArcPath(rx, ry, p.curlAmount, slice.phase, 126, 212, 1.01);
+  const highlightArcA = ruffledOvalArcPath(rx, ry, p.curlAmount * 0.85, slice.phase, 18, 122, 0.95);
+  const highlightArcB = ruffledOvalArcPath(rx, ry, p.curlAmount * 0.85, slice.phase, 206, 268, 0.95);
+  const charArcA = ruffledOvalArcPath(rx, ry, p.curlAmount, slice.phase, -54, 24, 1.0);
+  const charArcB = ruffledOvalArcPath(rx, ry, p.curlAmount, slice.phase, 126, 212, 1.0);
 
   return (
     <g
@@ -83,15 +83,15 @@ function Slice({ slice, bakeState }: { slice: SpicySalamiSlice; bakeState: Spicy
       <path
         data-spicy-salami-part="curl-shadow"
         d={INNER_CURL_SHADOW_D}
-        transform={`scale(${(shrink * 0.96).toFixed(3)})`}
+        transform={`scale(${(shrink * 1.02).toFixed(3)})`}
         fill={p.curlShadow[tone]}
         opacity={p.curlShadowOpacity}
       />
       {/* Coarse irregular Italian lard chunks (`lardo`) */}
       <g data-spicy-salami-part="fat-marbling">
         {SPICY_SALAMI_FAT_CUBES.map((cube, idx) => {
-          const cx = Number((cube.nx * innerRx * 0.82).toFixed(2));
-          const cy = Number((cube.ny * innerRy * 0.82).toFixed(2));
+          const cx = Number((cube.nx * innerRx * 0.88).toFixed(2));
+          const cy = Number((cube.ny * innerRy * 0.88).toFixed(2));
           const crx = Number((cube.rx * shrink).toFixed(2));
           const cry = Number((cube.ry * shrink).toFixed(2));
           return (
@@ -103,7 +103,7 @@ function Slice({ slice, bakeState }: { slice: SpicySalamiSlice; bakeState: Spicy
               ry={cry}
               transform={`rotate(${cube.angle} ${cx} ${cy})`}
               fill={cube.kind === "cream" ? p.fatCream : p.fatPaprika}
-              opacity={cube.kind === "cream" ? 0.88 : 0.76}
+              opacity={cube.kind === "cream" ? 0.8 : 0.7}
             />
           );
         })}
@@ -111,8 +111,8 @@ function Slice({ slice, bakeState }: { slice: SpicySalamiSlice; bakeState: Spicy
       {/* Crushed Calabrian red chili pepper flakes (`peperoncino`) */}
       <g data-spicy-salami-part="chili-flakes">
         {SPICY_SALAMI_CHILI_FLAKES.map((flake, idx) => {
-          const fx = Number((flake.nx * innerRx * 0.84).toFixed(2));
-          const fy = Number((flake.ny * innerRy * 0.84).toFixed(2));
+          const fx = Number((flake.nx * innerRx * 0.88).toFixed(2));
+          const fy = Number((flake.ny * innerRy * 0.88).toFixed(2));
           return (
             <path
               key={idx}
@@ -125,29 +125,29 @@ function Slice({ slice, bakeState }: { slice: SpicySalamiSlice; bakeState: Spicy
         })}
       </g>
       {/* Pale golden chili pepper seeds */}
-      <g data-spicy-salami-part="chili-seeds" fill={p.chiliSeed} opacity="0.9">
+      <g data-spicy-salami-part="chili-seeds" fill={p.chiliSeed} opacity="0.88">
         {SPICY_SALAMI_CHILI_SEEDS.map((seed, idx) => {
-          const sx = Number((seed.nx * innerRx * 0.84).toFixed(2));
-          const sy = Number((seed.ny * innerRy * 0.84).toFixed(2));
+          const sx = Number((seed.nx * innerRx * 0.88).toFixed(2));
+          const sy = Number((seed.ny * innerRy * 0.88).toFixed(2));
           return (
             <ellipse
               key={idx}
               cx={sx}
               cy={sy}
-              rx={Number((0.72 * shrink).toFixed(2))}
-              ry={Number((0.46 * shrink).toFixed(2))}
+              rx={Number((0.7 * shrink).toFixed(2))}
+              ry={Number((0.44 * shrink).toFixed(2))}
               transform={`rotate(${seed.angle} ${sx} ${sy})`}
             />
           );
         })}
       </g>
       {/* Cracked dark black peppercorn specks */}
-      <g data-spicy-salami-part="peppercorns" fill={p.peppercorn} opacity="0.68">
+      <g data-spicy-salami-part="peppercorns" fill={p.peppercorn} opacity="0.65">
         {SPICY_SALAMI_PEPPERCORNS.map((spec, idx) => (
           <circle
             key={idx}
-            cx={Number((spec.nx * innerRx * 0.82).toFixed(2))}
-            cy={Number((spec.ny * innerRy * 0.82).toFixed(2))}
+            cx={Number((spec.nx * innerRx * 0.88).toFixed(2))}
+            cy={Number((spec.ny * innerRy * 0.88).toFixed(2))}
             r={Number((spec.r * shrink).toFixed(2))}
           />
         ))}
