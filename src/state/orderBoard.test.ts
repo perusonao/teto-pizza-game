@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { STARTER_INGREDIENT_IDS } from "../data/ingredients";
-import { getRecipe, type RecipeId } from "../data/recipes";
+import { getRecipe, RECIPES, type RecipeId } from "../data/recipes";
 import { efficiencyThresholdsForRecipe } from "../logic/efficiency";
 import {
   drawOrderCondition,
@@ -310,5 +310,33 @@ describe("カードの表示", () => {
     expect(view.rewardEstimatePitz).toBe(110);
     expect(view.conditionLabelJa).toBe("★3 以上で提供");
     expect(view.conditionBonusPitz).toBe(30);
+  });
+});
+
+describe("Issue #1207: the ✓ on an order card means stock >= the recipe's ideal count (minCount), for every recipe", () => {
+  it.each([-1, 0, 1])("stock = minCount %+d: ok exactly when have >= minCount, and the card shows the need it checked", (delta) => {
+    for (const r of RECIPES) {
+      const nonStarter = r.requiredIngredients.map((q) => q.ingredientId).filter((id) => !STARTER_INGREDIENT_IDS.includes(id));
+      const stock: Record<string, number> = {};
+      for (const q of r.requiredIngredients) stock[q.ingredientId] = Math.max(0, q.minCount + delta);
+      const inputs = {
+        dex: [],
+        ownedIngredientIds: [...STARTER_INGREDIENT_IDS, ...nonStarter],
+        unlockedForShopIngredientIds: [],
+        inventory: stock,
+        pitzBalance: 999,
+        starterStock: stock,
+      } as OrderBoardInputs;
+      const view = orderBoardCardView({ id: "b", recipeId: r.id, condition: null }, inputs, 1)!;
+      for (const ing of view.ingredients) {
+        const ideal = r.requiredIngredients.find((q) => q.ingredientId === ing.ingredientId)!.minCount;
+        const need = ing.need;
+        expect(need, `${r.id}/${ing.ingredientId}`).toBeGreaterThanOrEqual(1);
+        expect(ing.ok, `${r.id}/${ing.ingredientId} have ${ing.have} ideal ${ideal}`).toBe((ing.have ?? 0) >= need);
+        // scatter ingredients are checked against the whole ideal count, never a lower gate minimum of 1.
+        if (need > 1) expect(need).toBe(ideal);
+        if (ing.ok) expect(ing.have ?? 0).toBeGreaterThanOrEqual(ideal > 0 ? Math.min(ideal, need) : 0);
+      }
+    }
   });
 });

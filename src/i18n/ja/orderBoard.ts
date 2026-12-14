@@ -23,7 +23,7 @@ export const orderBoard = {
     note: "（{text}）",
     decline: "断る",
     ingredientsAria: "必要な材料",
-    stock: " 在庫{have}",
+    stock: " 在庫{have}／必要{need}",
     short: " 不足 ×{n}",
     request: "\u{2B50} 依頼：{label}",
     condition: "条件：{label}",
