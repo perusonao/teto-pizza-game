@@ -1,10 +1,11 @@
 /**
  * Topping Visuals 2.0 (Issue #824, Cycle 50 goulash-pizza): the placed beef (牛肉) --
- * three bite-sized, organically cut beef chunks lying loosely together with natural thickness,
- * muscle-fiber grain, delicate marbling, browned crust rims, hugging contact shadows (no detached
- * floor-shadow oval), +/-180 deg deterministic rotation dispersion (`--beef-rotation`), and 4-stage
- * `bakeHeat` progression (`raw` -> `warming` -> `roasted` -> `charred`: heat shrinkage, deep
- * roasted mahogany browning, caramelized spots, and rendered-juice sheen).
+ * three bite-sized, knife-cut beef chunks lying loosely together with angular-organic block
+ * silhouettes, extruded thickness bands, subtle fat-cap rims, short muscle-fiber grain, delicate
+ * marbling, browned crust rims, hugging contact shadows (no detached floor-shadow oval), +/-180 deg
+ * deterministic rotation dispersion (`--beef-rotation`), and 4-stage `bakeHeat` progression
+ * (`raw` -> `warming` -> `roasted` -> `charred`: heat shrinkage, deep roasted mahogany browning,
+ * caramelized spots, and rendered-juice sheen).
  *
  * PLACED-only drawing: the tray chip, drag preview, inventory, Shop, Dex thumbnail, and the
  * dormant pan preview keep the existing `beef-slices` selection icon (`surface="selection"`);
@@ -56,7 +57,7 @@ export function BeefChunks({ bakeHeat = 0 }: { bakeHeat?: number } = {}) {
             <path
               data-beef-part="contact-shadow"
               d={g.outlineD}
-              transform={`translate(${(g.sideOffset.dx + 0.65).toFixed(2)} ${(g.sideOffset.dy + 0.95).toFixed(2)})`}
+              transform={`translate(${(g.sideOffset.dx + 0.7).toFixed(2)} ${(g.sideOffset.dy + 1.0).toFixed(2)})`}
               fill={p.contactShadow}
               opacity={p.contactShadowOpacity}
             />
@@ -70,7 +71,7 @@ export function BeefChunks({ bakeHeat = 0 }: { bakeHeat?: number } = {}) {
               strokeWidth="0.55"
               strokeLinejoin="round"
             />
-            {/* Organic beef cut face */}
+            {/* Knife-cut angular-organic beef face */}
             <path
               data-beef-part="meat"
               d={g.outlineD}
@@ -79,7 +80,14 @@ export function BeefChunks({ bakeHeat = 0 }: { bakeHeat?: number } = {}) {
               strokeWidth="0.6"
               strokeLinejoin="round"
             />
-            {/* Lower-right shaded bevel for depth */}
+            {/* Thin fat-cap ribbon along upper cut rim */}
+            <path
+              data-beef-part="fat-rim"
+              d={g.fatRimD}
+              fill={p.fatRim}
+              opacity={p.fatRimOpacity}
+            />
+            {/* Lower shaded bevel for cut-block depth */}
             <path
               data-beef-part="bevel"
               d={g.bevelD}
@@ -96,12 +104,12 @@ export function BeefChunks({ bakeHeat = 0 }: { bakeHeat?: number } = {}) {
               strokeLinecap="round"
               opacity={p.crustOpacity}
             />
-            {/* Muscle-fiber grain */}
+            {/* Short natural muscle-fiber grain */}
             <g
               data-beef-part="grain"
               fill="none"
               stroke={p.grain}
-              strokeWidth="0.6"
+              strokeWidth="0.55"
               strokeLinecap="round"
               opacity={p.grainOpacity}
             >
@@ -109,12 +117,12 @@ export function BeefChunks({ bakeHeat = 0 }: { bakeHeat?: number } = {}) {
                 <path key={idx} d={d} />
               ))}
             </g>
-            {/* Delicate intramuscular marbling */}
+            {/* Delicate irregular intramuscular marbling */}
             <g
               data-beef-part="marbling"
               fill="none"
               stroke={p.marbling}
-              strokeWidth="0.72"
+              strokeWidth="0.62"
               strokeLinecap="round"
               opacity={p.marblingOpacity}
             >
@@ -137,13 +145,13 @@ export function BeefChunks({ bakeHeat = 0 }: { bakeHeat?: number } = {}) {
                 ))}
               </g>
             )}
-            {/* Rendered-juice highlight along the upper ridge */}
+            {/* Rendered-juice highlight along the upper edge */}
             <path
               data-beef-part="gloss"
               d={g.glossD}
               fill="none"
               stroke={p.gloss}
-              strokeWidth="1.0"
+              strokeWidth="0.95"
               strokeLinecap="round"
               opacity={p.glossOpacity}
             />

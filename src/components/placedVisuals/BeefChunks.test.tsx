@@ -45,6 +45,7 @@ describe("BeefChunks (Topping Visuals 2.0, Cycle 50 goulash-pizza)", () => {
     expect(html).toContain('data-beef-part="contact-shadow"');
     expect(html).toContain('data-beef-part="side"');
     expect(html).toContain('data-beef-part="meat"');
+    expect(html).toContain('data-beef-part="fat-rim"');
     expect(html).toContain('data-beef-part="bevel"');
     expect(html).toContain('data-beef-part="crust"');
     expect(html).toContain('data-beef-part="grain"');

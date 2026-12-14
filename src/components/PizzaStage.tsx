@@ -176,8 +176,8 @@ const DOUGH_SCALED_GLYPHS: ReadonlyMap<string, number> = new Map([
   ["peking-duck", PEKING_DUCK_GLYPH_DIAMETER_RATIO], // Three carved Peking duck slices (~4.0-4.5 x 2.3-2.6 cm on a 30 cm pizza).
   ["cilantro", CILANTRO_GLYPH_DIAMETER_RATIO], // A loose pinch of seven fresh torn cilantro leaflets around a tender sprig tip (~1.7-2.6 cm per leaflet on a 30 cm pizza).
   ["spicy-salami", SPICY_SALAMI_GLYPH_DIAMETER_RATIO], // Two overlapping thin Italian spicy salami slices (~5.1-5.3 x 4.4-4.6 cm on a 30 cm pizza).
-  ["beef", BEEF_GLYPH_DIAMETER_RATIO], // Three bite-sized organically cut beef chunks (~2.6-3.5 x 2.0-2.6 cm on a 30 cm pizza).
-  ["paprika-powder", PAPRIKA_POWDER_GLYPH_DIAMETER_RATIO], // Soft dusted veil and feathered pinch of 64 fine Hungarian paprika grains (~8-9 cm span on a 30 cm pizza).
+  ["beef", BEEF_GLYPH_DIAMETER_RATIO], // Three bite-sized knife-cut beef chunks (~2.4-3.6 x 1.8-2.6 cm on a 30 cm pizza).
+  ["paprika-powder", PAPRIKA_POWDER_GLYPH_DIAMETER_RATIO], // Subtle dispersed dusting wisps and feathered pinch of 84 fine Hungarian paprika grains (~8-9 cm span on a 30 cm pizza).
 ]);
 
 function doughScaledGlyph(ingredientId: string, resultCompact: boolean): number | undefined {

@@ -43,10 +43,10 @@ describe("PaprikaPowderScatter (Topping Visuals 2.0, Cycle 50 goulash-pizza)", (
     expect(html).not.toContain('cy="57"');
   });
 
-  it("renders soft dusting clouds beneath 64 deterministic spice particles inside the 64x64 viewBox", () => {
+  it("renders subtle dusting wisps beneath 84 deterministic spice particles inside the 64x64 viewBox", () => {
     const html = renderToStaticMarkup(<PaprikaPowderScatter />);
-    expect(PAPRIKA_DUST_CLOUDS).toHaveLength(5);
-    expect(PAPRIKA_GRAINS).toHaveLength(64);
+    expect(PAPRIKA_DUST_CLOUDS).toHaveLength(7);
+    expect(PAPRIKA_GRAINS).toHaveLength(84);
     expect(html).toContain('data-paprika-powder-part="dust-clouds"');
     expect(html).toContain('data-paprika-powder-part="grains"');
 

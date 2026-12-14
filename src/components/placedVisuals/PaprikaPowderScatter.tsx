@@ -1,6 +1,6 @@
 /**
  * Topping Visuals 2.0 (Issue #824, Cycle 50 goulash-pizza): the placed paprika powder
- * (パプリカパウダー) -- a soft dusted cloud and feathered pinch of 64 fine crimson-vermilion
+ * (パプリカパウダー) -- subtle dispersed dusting wisps and a feathered pinch of 84 fine crimson-vermilion
  * Hungarian paprika powder grains, tiny clumps, coarse flecks and micro-specks (34% of dough
  * diameter, matching OreganoScatter / RosemaryScatter / ParsleyScatter) instead of the small
  * triangular mound + floor shadow on the pizza. Responds to `bakeHeat` across 4 stages

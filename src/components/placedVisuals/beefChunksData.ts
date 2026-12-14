@@ -4,10 +4,11 @@
  *
  * Replaces the small fixed-angle `beef-slices` selection icon (three rounded rectangles over a
  * detached floor shadow at ~9.7% dough width) on the pizza and reference views with three
- * bite-sized, organically cut beef chunks (~2.6-3.5 x 2.0-2.6 cm on a 30 cm pizza, 30% glyph box)
- * showing natural thickness, muscle-fiber grain, fine marbling, hugging contact shadows, +/-180 deg
- * deterministic rotation dispersion, and 4-stage `bakeHeat` browning from rich raw crimson-brown
- * through glossy roasted mahogany to charred edges.
+ * bite-sized, knife-cut beef chunks (~2.4-3.6 x 1.8-2.6 cm on a 30 cm pizza, 30% glyph box)
+ * with angular-yet-organic faceted silhouettes (distinct from beans or discs), thick extruded
+ * sides, subtle short muscle fibers, fine fat-cap marbling, hugging contact shadows, +/-180 deg
+ * deterministic rotation dispersion, and 4-stage `bakeHeat` browning from rich raw crimson-red
+ * through savory roasted mahogany-brown to charred edges.
  *
  * Pure data only -- no DOM, no React, no cooking-method imports.
  */
@@ -56,105 +57,119 @@ export interface BeefBrownSpot {
 }
 
 export interface BeefChunkGeometry {
-  /** Organic cut-face outline centered near (0, 0). */
+  /** Knife-cut angular-organic beef block outline centered near (0, 0). */
   readonly outlineD: string;
   /** Offset of the extruded thickness wall below the cut face. */
   readonly sideOffset: { readonly dx: number; readonly dy: number };
-  /** Deeper inner meat shading patch along the lower-right bevel. */
+  /** Deeper inner meat shading along the lower beveled edge. */
   readonly bevelD: string;
-  /** Roasted outer crust arc along one browned edge of the cut. */
+  /** Thin fat-cap / connective ribbon along one cut rim. */
+  readonly fatRimD: string;
+  /** Roasted outer crust arc along a browned corner edge. */
   readonly crustD: string;
-  /** Muscle-fiber grain lines across the cut face. */
+  /** Short, natural muscle-fiber grain strokes across the cut face. */
   readonly grain: readonly string[];
-  /** Delicate intramuscular marbling streaks. */
+  /** Delicate irregular intramuscular marbling wisps. */
   readonly marbling: readonly string[];
   /** Roasted/caramelized patches revealed as bakeHeat rises. */
   readonly browns: readonly BeefBrownSpot[];
-  /** Juicy rendered-fat highlight stroke along the upper bevel. */
+  /** Juicy rendered-fat highlight stroke along the upper beveled edge. */
   readonly glossD: string;
   /** Approximate maximum radial extent from (0, 0) for viewBox bounds tests. */
   readonly reach: number;
 }
 
-/** Three bite-sized beef chunks arranged loosely with natural overlap and breathing room inside 64x64. */
+/** Three varied knife-cut beef chunks arranged loosely with natural spacing inside 64x64. */
 export const BEEF_CHUNKS: readonly BeefChunkPlacement[] = [
-  { id: "back", cx: 25.5, cy: 19.5, angle: -22, tone: "deep" },
-  { id: "right", cx: 43.5, cy: 34.5, angle: 28, tone: "mid" },
-  { id: "front", cx: 22.5, cy: 43.5, angle: -11, tone: "light" },
+  { id: "back", cx: 23.0, cy: 19.0, angle: -18, tone: "deep" },
+  { id: "right", cx: 44.5, cy: 33.5, angle: 24, tone: "mid" },
+  { id: "front", cx: 23.5, cy: 45.0, angle: -8, tone: "light" },
 ];
 
 export const BEEF_CHUNK_GEOMETRIES: Readonly<Record<BeefChunkId, BeefChunkGeometry>> = {
+  // Compact cubed chuck piece (faceted pentagon with softly beveled corners)
   back: {
     outlineD:
-      "M -11.4 -4.6 C -8.6 -9.4 -1.2 -10.2 6.8 -8.6 C 11.4 -7.6 13.0 -3.2 11.8 2.4 C 10.6 7.4 5.2 9.4 -2.2 8.8 C -8.8 8.2 -12.8 4.4 -12.6 -0.8 C -12.5 -2.4 -12.1 -3.6 -11.4 -4.6 Z",
-    sideOffset: { dx: 0.4, dy: 1.7 },
+      "M -9.8 -5.4 L -2.0 -8.2 Q 4.8 -8.6 9.4 -5.8 L 11.2 1.2 Q 10.8 5.4 6.2 7.2 L -4.4 7.8 Q -9.8 6.8 -11.0 2.0 Z",
+    sideOffset: { dx: 0.45, dy: 2.1 },
     bevelD:
-      "M -8.6 4.2 C -4.2 7.2 3.8 7.8 9.2 4.6 C 11.0 3.2 11.6 0.4 10.8 -2.2 C 9.8 2.4 4.8 5.2 -1.6 5.2 C -5.0 5.2 -7.4 4.8 -8.6 4.2 Z",
-    crustD: "M -11.2 -4.0 C -8.2 -8.8 -0.8 -9.6 6.8 -8.2 C 9.6 -7.6 11.4 -5.8 11.8 -3.4",
+      "M -8.4 3.2 L 5.8 4.4 L 9.8 1.0 L 10.2 3.2 Q 9.2 6.0 5.6 6.8 L -4.2 7.2 Q -8.4 6.4 -9.4 3.4 Z",
+    fatRimD:
+      "M -9.2 -5.0 L -1.8 -7.6 Q 3.6 -8.0 7.4 -6.0 L 5.6 -3.8 Q 1.4 -5.4 -3.2 -4.8 L -7.8 -2.8 Z",
+    crustD: "M -9.6 -5.0 L -2.0 -7.8 Q 4.6 -8.2 9.2 -5.4 L 10.8 0.4",
     grain: [
-      "M -8.2 -2.6 Q -1.4 -4.4 6.8 -3.0",
-      "M -9.0 1.4 Q -0.6 -0.4 8.2 1.0",
-      "M -6.4 5.0 Q 0.4 3.8 6.4 4.6",
+      "M -6.4 -1.6 L -0.4 -2.8",
+      "M 1.4 -1.8 L 7.4 -2.4",
+      "M -7.0 2.2 L -0.8 1.2",
+      "M 2.0 2.0 L 7.2 1.2",
     ],
     marbling: [
-      "M -5.8 -4.8 C -2.8 -3.2 -1.2 -1.2 1.8 -1.8 C 3.4 -2.1 5.0 -1.0 6.2 -0.2",
-      "M -7.0 2.6 C -4.4 1.8 -2.0 3.2 0.8 2.6",
+      "M -4.2 -3.4 Q -1.2 -1.0 2.2 -2.6",
+      "M -2.4 3.4 Q 1.0 1.8 4.8 3.6",
     ],
     browns: [
-      { cx: -5.4, cy: -5.2, rx: 3.2, ry: 1.5, angle: -18 },
-      { cx: 6.4, cy: -3.6, rx: 2.8, ry: 1.4, angle: 22 },
-      { cx: 3.8, cy: 4.8, rx: 3.0, ry: 1.4, angle: -10 },
+      { cx: -5.4, cy: -4.2, rx: 3.0, ry: 1.6, angle: -20 },
+      { cx: 6.2, cy: -2.4, rx: 2.8, ry: 1.5, angle: 16 },
+      { cx: 1.8, cy: 4.4, rx: 3.4, ry: 1.5, angle: -6 },
     ],
-    glossD: "M -7.6 -4.6 Q -2.0 -7.2 4.4 -6.0",
-    reach: 13.4,
+    glossD: "M -5.8 -4.6 L 2.4 -5.8",
+    reach: 12.2,
   },
+  // Broad trapezoid stewing-beef chunk with diagonal knife cut
   right: {
     outlineD:
-      "M -10.8 -5.8 C -6.8 -10.2 2.2 -10.6 8.4 -7.4 C 12.6 -5.2 13.4 0.8 11.4 5.8 C 9.4 9.8 2.4 10.4 -4.8 9.0 C -10.2 7.8 -13.2 3.6 -12.6 -1.6 C -12.3 -3.4 -11.7 -4.8 -10.8 -5.8 Z",
-    sideOffset: { dx: 0.45, dy: 1.85 },
+      "M -10.8 -6.6 L 1.6 -9.0 Q 7.4 -8.6 10.6 -4.0 L 11.8 4.2 Q 9.8 8.2 3.8 8.6 L -7.6 7.4 Q -11.8 5.4 -12.0 -0.4 Z",
+    sideOffset: { dx: 0.5, dy: 2.3 },
     bevelD:
-      "M -9.2 4.0 C -4.6 7.8 3.6 8.8 8.8 6.2 C 11.2 4.8 12.0 1.4 11.4 -1.8 C 10.2 3.2 5.4 6.2 -1.8 6.0 C -5.4 5.9 -7.8 5.0 -9.2 4.0 Z",
-    crustD: "M -10.4 -5.4 C -6.4 -9.6 2.0 -10.0 8.2 -7.0 C 11.0 -5.4 12.2 -2.6 12.0 0.6",
+      "M -9.6 3.6 L 4.0 5.4 L 10.6 2.2 L 10.8 4.6 Q 8.8 7.6 3.4 8.0 L -7.0 6.8 Q -10.4 5.4 -10.8 2.8 Z",
+    fatRimD:
+      "M -10.2 -6.0 L 1.4 -8.4 Q 5.6 -8.0 8.2 -5.4 L 6.0 -3.4 Q 2.6 -5.4 -2.0 -5.2 L -8.6 -3.6 Z",
+    crustD: "M -10.4 -6.2 L 1.6 -8.6 Q 7.2 -8.2 10.2 -3.8 L 11.4 3.4",
     grain: [
-      "M -8.6 -3.2 Q -0.8 -5.0 7.6 -2.6",
-      "M -9.4 0.8 Q -0.4 -0.8 8.6 1.6",
-      "M -6.8 4.8 Q 0.6 3.8 7.0 5.4",
+      "M -7.8 -1.8 L -1.2 -3.0",
+      "M 1.6 -2.6 L 8.2 -1.2",
+      "M -8.0 2.0 L -1.0 1.4",
+      "M 1.8 2.6 L 8.0 2.0",
     ],
     marbling: [
-      "M -5.4 -5.2 C -1.8 -4.0 0.2 -1.8 3.8 -2.2 C 5.8 -2.4 7.4 -1.0 8.2 0.4",
-      "M -7.4 1.6 C -3.8 0.8 -1.4 2.8 2.4 2.2 C 4.2 1.9 5.6 2.8 6.6 3.8",
+      "M -4.8 -3.6 Q -0.6 -0.8 3.6 -2.2 Q 5.8 -2.8 7.6 -1.0",
+      "M -5.2 3.6 Q -0.8 2.0 3.2 4.2",
     ],
     browns: [
-      { cx: -4.2, cy: -6.0, rx: 3.4, ry: 1.6, angle: -12 },
-      { cx: 7.2, cy: -2.2, rx: 2.9, ry: 1.5, angle: 34 },
-      { cx: 2.6, cy: 5.8, rx: 3.3, ry: 1.5, angle: 8 },
+      { cx: -4.8, cy: -4.8, rx: 3.4, ry: 1.7, angle: -14 },
+      { cx: 6.8, cy: -1.6, rx: 3.0, ry: 1.6, angle: 28 },
+      { cx: 1.2, cy: 5.2, rx: 3.8, ry: 1.6, angle: 6 },
     ],
-    glossD: "M -6.8 -5.8 Q 0.4 -8.0 6.2 -5.4",
-    reach: 13.8,
+    glossD: "M -6.4 -5.4 L 3.8 -6.4",
+    reach: 13.0,
   },
+  // Longer rectangular-faceted roast beef slice / strip chunk
   front: {
     outlineD:
-      "M -12.6 -3.8 C -9.6 -8.8 -1.4 -9.4 6.8 -7.8 C 11.8 -6.8 13.8 -2.4 12.6 2.8 C 11.4 7.8 4.8 9.2 -3.4 8.6 C -9.8 8.2 -13.6 4.4 -13.4 -0.6 C -13.3 -1.8 -13.1 -2.9 -12.6 -3.8 Z",
-    sideOffset: { dx: 0.4, dy: 1.8 },
+      "M -13.2 -4.8 L -3.6 -7.4 L 8.8 -6.4 Q 13.0 -4.8 13.4 0.4 L 11.6 6.2 Q 6.4 8.2 -4.8 7.8 L -12.6 5.6 Q -14.2 1.8 -13.2 -4.8 Z",
+    sideOffset: { dx: 0.45, dy: 2.2 },
     bevelD:
-      "M -10.2 4.2 C -5.4 7.4 3.4 8.0 9.6 5.0 C 11.8 3.8 12.6 0.8 12.0 -1.8 C 10.6 2.8 5.2 5.4 -2.2 5.4 C -6.0 5.4 -8.6 5.0 -10.2 4.2 Z",
-    crustD: "M -12.2 -3.4 C -9.2 -8.2 -1.2 -8.8 6.8 -7.4 C 10.2 -6.6 12.4 -4.6 12.6 -1.8",
+      "M -11.4 3.2 L 9.4 4.2 L 12.2 1.2 L 11.2 5.4 Q 6.2 7.4 -4.6 7.2 L -11.8 5.0 Z",
+    fatRimD:
+      "M -12.4 -4.4 L -3.6 -6.8 L 7.6 -6.0 L 6.2 -3.8 L -3.4 -4.4 L -10.8 -2.2 Z",
+    crustD: "M -12.8 -4.4 L -3.6 -7.0 L 8.6 -6.0 Q 12.4 -4.6 13.0 0.2",
     grain: [
-      "M -9.6 -2.2 Q -1.2 -4.0 8.2 -2.4",
-      "M -10.0 1.6 Q -0.6 0.0 9.0 1.4",
-      "M -7.4 5.2 Q 0.2 4.2 7.2 5.0",
+      "M -9.6 -1.2 L -2.6 -2.2",
+      "M 0.4 -2.0 L 8.4 -1.4",
+      "M -9.4 2.4 L -1.8 1.6",
+      "M 1.2 2.4 L 8.8 1.8",
     ],
     marbling: [
-      "M -6.8 -4.4 C -3.0 -3.0 -0.8 -1.2 2.8 -1.6 C 5.0 -1.8 6.8 -0.6 8.2 0.2",
-      "M -8.0 2.8 C -4.6 1.8 -1.8 3.6 1.8 2.8 C 3.8 2.4 5.4 3.4 6.4 4.2",
+      "M -6.4 -2.8 Q -1.8 -0.6 2.8 -2.0 Q 6.0 -2.8 9.2 -0.8",
+      "M -7.6 3.4 Q -2.2 1.8 3.2 3.8",
     ],
     browns: [
-      { cx: -6.2, cy: -4.6, rx: 3.4, ry: 1.5, angle: -16 },
-      { cx: 7.4, cy: -2.8, rx: 3.0, ry: 1.5, angle: 24 },
-      { cx: 2.2, cy: 5.2, rx: 3.4, ry: 1.5, angle: -6 },
+      { cx: -6.8, cy: -3.6, rx: 3.6, ry: 1.6, angle: -12 },
+      { cx: 7.4, cy: -2.2, rx: 3.2, ry: 1.6, angle: 18 },
+      { cx: 0.8, cy: 4.4, rx: 4.0, ry: 1.6, angle: -4 },
     ],
-    glossD: "M -8.4 -4.2 Q -1.6 -6.8 5.6 -5.2",
-    reach: 14.2,
+    glossD: "M -8.6 -4.0 L 4.4 -4.6",
+    reach: 14.4,
   },
 };
 
@@ -164,6 +179,8 @@ export interface BeefPalette {
   readonly bevel: string;
   readonly bevelOpacity: number;
   readonly edge: string;
+  readonly fatRim: string;
+  readonly fatRimOpacity: number;
   readonly crust: string;
   readonly crustOpacity: number;
   readonly grain: string;
@@ -179,86 +196,93 @@ export interface BeefPalette {
 }
 
 /**
- * Rich, appetizing beef palette across all 4 bake stages.
- * Tuned so raw pieces read unmistakably as fresh red-meat beef chunks, warming brings a warm
- * brown outer glaze, roasted holds deep rich mahogany-brown beef tones (never washed-out beige)
- * even under the oven roast CSS filter, and charred darkens to crisp blackened edges.
+ * Savory beef palette across 4 bake stages.
+ * Raw shows unmistakable fresh crimson-red beef with creamy fat cap; roasted maintains a rich,
+ * deep reddish-mahogany browned meat color (not flat grey-brown) even under the oven CSS filter.
  */
 export const BEEF_PALETTE: Readonly<Record<BeefBakeState, BeefPalette>> = {
   raw: {
-    meat: { light: "#b63d34", mid: "#a03129", deep: "#8b2720" },
-    side: "#681c17",
-    bevel: "#74201a",
-    bevelOpacity: 0.42,
-    edge: "#4a130f",
-    crust: "#621c15",
-    crustOpacity: 0.38,
-    grain: "#6e1b16",
-    grainOpacity: 0.42,
-    marbling: "#f7e3d4",
-    marblingOpacity: 0.78,
-    brown: "#5e2816",
+    meat: { light: "#bc3f35", mid: "#a6332a", deep: "#902921" },
+    side: "#681c16",
+    bevel: "#742019",
+    bevelOpacity: 0.45,
+    edge: "#49120e",
+    fatRim: "#f6e5d5",
+    fatRimOpacity: 0.82,
+    crust: "#5f1a14",
+    crustOpacity: 0.34,
+    grain: "#6e1b15",
+    grainOpacity: 0.38,
+    marbling: "#f7e6d8",
+    marblingOpacity: 0.68,
+    brown: "#5e2514",
     brownOpacity: 0,
-    gloss: "#ffd8cc",
-    glossOpacity: 0.34,
+    gloss: "#ffddd0",
+    glossOpacity: 0.36,
     contactShadow: "#3a140e",
     contactShadowOpacity: 0.28,
   },
   warming: {
-    meat: { light: "#9a402c", mid: "#873523", deep: "#742c1c" },
-    side: "#532014",
-    bevel: "#5e2517",
-    bevelOpacity: 0.48,
-    edge: "#3c150c",
-    crust: "#4e1d10",
+    meat: { light: "#9d3d29", mid: "#893220", deep: "#752819" },
+    side: "#521d12",
+    bevel: "#5e2215",
+    bevelOpacity: 0.5,
+    edge: "#39120a",
+    fatRim: "#ecd2b4",
+    fatRimOpacity: 0.72,
+    crust: "#4b1a0e",
     crustOpacity: 0.65,
-    grain: "#561e12",
-    grainOpacity: 0.46,
-    marbling: "#ecd0b0",
-    marblingOpacity: 0.56,
-    brown: "#4d2111",
-    brownOpacity: 0.28,
-    gloss: "#ffdfbf",
-    glossOpacity: 0.42,
-    contactShadow: "#35130b",
-    contactShadowOpacity: 0.3,
+    grain: "#541b10",
+    grainOpacity: 0.42,
+    marbling: "#edd2b4",
+    marblingOpacity: 0.52,
+    brown: "#4a1d0e",
+    brownOpacity: 0.32,
+    gloss: "#ffe0be",
+    glossOpacity: 0.44,
+    contactShadow: "#34120a",
+    contactShadowOpacity: 0.31,
   },
   roasted: {
-    meat: { light: "#7a3621", mid: "#692c19", deep: "#582314" },
-    side: "#3e170c",
-    bevel: "#471c0f",
-    bevelOpacity: 0.55,
-    edge: "#2a0e07",
-    crust: "#331208",
-    crustOpacity: 0.88,
-    grain: "#3e160b",
-    grainOpacity: 0.52,
-    marbling: "#d9b07c",
-    marblingOpacity: 0.44,
-    brown: "#361408",
-    brownOpacity: 0.62,
-    gloss: "#ffe2bc",
-    glossOpacity: 0.52,
-    contactShadow: "#2b0f07",
-    contactShadowOpacity: 0.34,
+    meat: { light: "#7c2e1c", mid: "#6a2515", deep: "#581d10" },
+    side: "#3a1208",
+    bevel: "#46160b",
+    bevelOpacity: 0.58,
+    edge: "#260b05",
+    fatRim: "#d9ae7a",
+    fatRimOpacity: 0.64,
+    crust: "#2e0f06",
+    crustOpacity: 0.92,
+    grain: "#3a1208",
+    grainOpacity: 0.48,
+    marbling: "#d9b07e",
+    marblingOpacity: 0.42,
+    brown: "#311006",
+    brownOpacity: 0.68,
+    gloss: "#ffe4c2",
+    glossOpacity: 0.56,
+    contactShadow: "#280c05",
+    contactShadowOpacity: 0.35,
   },
   charred: {
-    meat: { light: "#4a2417", mid: "#3d1d12", deep: "#31160d" },
-    side: "#220e08",
-    bevel: "#281109",
-    bevelOpacity: 0.62,
-    edge: "#170804",
-    crust: "#180804",
+    meat: { light: "#481f14", mid: "#3b180f", deep: "#2e120b" },
+    side: "#1e0b06",
+    bevel: "#250e08",
+    bevelOpacity: 0.65,
+    edge: "#140603",
+    fatRim: "#96704c",
+    fatRimOpacity: 0.38,
+    crust: "#160603",
     crustOpacity: 0.96,
-    grain: "#240d07",
-    grainOpacity: 0.58,
-    marbling: "#9c7852",
-    marblingOpacity: 0.26,
-    brown: "#1a0905",
-    brownOpacity: 0.84,
-    gloss: "#e2b88a",
+    grain: "#200a05",
+    grainOpacity: 0.54,
+    marbling: "#96704e",
+    marblingOpacity: 0.24,
+    brown: "#180704",
+    brownOpacity: 0.86,
+    gloss: "#deb386",
     glossOpacity: 0.24,
-    contactShadow: "#1a0904",
+    contactShadow: "#180703",
     contactShadowOpacity: 0.38,
   },
 };
