@@ -118,6 +118,7 @@ import { CAPERS_GLYPH_DIAMETER_RATIO, capersPlacementRotation } from "./placedVi
 import { GREEN_ONION_GLYPH_DIAMETER_RATIO, GREEN_ONION_ROTATION_RANGE_DEGREES } from "./placedVisuals/greenOnionSlicesData";
 import { PORK_GLYPH_DIAMETER_RATIO, PORK_ROTATION_RANGE_DEGREES } from "./placedVisuals/porkSlicesData";
 import { LEMON_GLYPH_DIAMETER_RATIO, LEMON_ROTATION_RANGE_DEGREES } from "./placedVisuals/lemonSlicesData";
+import { SQUID_GLYPH_DIAMETER_RATIO, SQUID_ROTATION_RANGE_DEGREES } from "./placedVisuals/squidRingsData";
 import { PORCINI_GLYPH_DIAMETER_RATIO, PORCINI_ROTATION_RANGE_DEGREES } from "./placedVisuals/PorciniSlices";
 import { PARSLEY_GLYPH_DIAMETER_RATIO, PARSLEY_ROTATION_RANGE_DEGREES } from "./placedVisuals/parsleyScatterData";
 import { CUCUMBER_GLYPH_DIAMETER_RATIO, CUCUMBER_ROTATION_RANGE_DEGREES } from "./placedVisuals/cucumberSlicesData";
@@ -171,6 +172,7 @@ const DOUGH_SCALED_GLYPHS: ReadonlyMap<string, number> = new Map([
   ["green-onion", GREEN_ONION_GLYPH_DIAMETER_RATIO], // A pinch of eighteen thin hollow slices, each about 6-9 mm across on a 30 cm pizza.
   ["pork", PORK_GLYPH_DIAMETER_RATIO], // Three roast pork slices, each about 4 x 2.7 cm on a 30 cm pizza.
   ["lemon", LEMON_GLYPH_DIAMETER_RATIO], // A whole lemon wheel (~4.8 cm) and a half wheel (~4.2 cm) on a 30 cm pizza.
+  ["squid", SQUID_GLYPH_DIAMETER_RATIO], // Two overlapping plump squid rings (~4.2 cm and ~3.9 cm) on a 30 cm pizza.
   ["porcini", PORCINI_GLYPH_DIAMETER_RATIO],
   ["cucumber", CUCUMBER_GLYPH_DIAMETER_RATIO], // Two overlapping thin cucumber slices (~3.8-4.5 cm on a 30 cm pizza).
   ["peking-duck", PEKING_DUCK_GLYPH_DIAMETER_RATIO], // Three carved Peking duck slices (~4.0-4.5 x 2.3-2.6 cm on a 30 cm pizza).
@@ -1724,6 +1726,9 @@ export function PizzaStage({
               ...(ingredient.id === "lemon" ? {
                 "--lemon-rotation": `${stablePieceRotation(t.ingredientId, t.x, t.y, LEMON_ROTATION_RANGE_DEGREES)}deg`,
               } : {}),
+              ...(ingredient.id === "squid" ? {
+                "--squid-rotation": `${stablePieceRotation(t.ingredientId, t.x, t.y, SQUID_ROTATION_RANGE_DEGREES)}deg`,
+              } : {}),
               ...(ingredient.id === "porcini" ? {
                 "--porcini-rotation": `${stablePieceRotation(t.ingredientId, t.x, t.y, PORCINI_ROTATION_RANGE_DEGREES)}deg`,
               } : {}),
@@ -1800,6 +1805,7 @@ export function PizzaStage({
                     ingredient.id === "green-onion" ||
                     ingredient.id === "pork" ||
                     ingredient.id === "lemon" ||
+                    ingredient.id === "squid" ||
                     ingredient.id === "porcini" ||
                     ingredient.id === "cucumber" ||
                     ingredient.id === "peking-duck" ||
