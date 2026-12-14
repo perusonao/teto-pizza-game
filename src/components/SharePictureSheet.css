@@ -1,22 +1,25 @@
 /* Share images PR-2: the 「シェア」 pill on the RESULT's pizza stage and its preview sheet. */
 
-/* Absolute inside `.pizza-stage` (position: relative), so the result screen's own layout does not move. */
+/* Absolute inside `.pizza-stage` (position: relative), so the result screen's own layout does not move. A narrow column (icon over
+   「シェア」) that fits the stage's right margin beside the result pizza (about 70px at 360 and 390 wide), clear of it. */
 .share-entry {
   position: absolute;
   top: 4px;
-  right: 8px;
+  right: 6px;
   z-index: 3;
   display: inline-flex;
+  flex-direction: column;
   align-items: center;
-  gap: 4px;
-  min-height: 44px;
-  min-width: 44px;
-  padding: 0 12px;
+  justify-content: center;
+  gap: 2px;
+  width: 56px;
+  min-height: 52px;
+  padding: 4px 0;
   border: 1.5px solid #e2c99a;
-  border-radius: 999px;
+  border-radius: 14px;
   background: #fff8ea;
   color: var(--teto-ink-brown, #6b4426);
-  font-size: 13px;
+  font-size: 11px;
   font-weight: 700;
   line-height: 1;
   box-shadow: 0 1px 3px rgba(107, 68, 38, 0.18);

@@ -175,7 +175,7 @@ export function SharePictureSheet({
   );
 }
 
-/** The small 「シェア」 pill at the top right of the RESULT's pizza stage (absolute: it moves nothing on the result screen). */
+/** The small 「シェア」 button at the top right of the RESULT's pizza stage, beside the pizza (absolute: it moves nothing on the result screen). */
 export function ShareEntryButton({ onClick, buttonRef }: { onClick: () => void; buttonRef?: RefObject<HTMLButtonElement | null> }) {
   return (
     <button
@@ -186,7 +186,7 @@ export function ShareEntryButton({ onClick, buttonRef }: { onClick: () => void; 
       aria-label={t("share.ui.buttonAria")}
       onClick={onClick}
     >
-      <UiIcon name="share" size="text" />
+      <UiIcon name="share" size="status" />
       <span className="share-entry__label">{t("share.ui.button")}</span>
     </button>
   );
