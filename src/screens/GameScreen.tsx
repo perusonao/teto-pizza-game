@@ -28,6 +28,8 @@ import { resolveRequestedSliceCount, type CutLine } from "../logic/cut/types";
 import { BakeOverlay } from "../components/BakeOverlay";
 import { preloadBakeAssets } from "../logic/bakeAssetPreload";
 import { ResultPanel } from "../components/ResultPanel";
+import { ShareEntryButton, SharePictureSheet } from "../components/SharePictureSheet";
+import { shareTargetOf } from "../share/shareTarget";
 import { FREE_COOK_BAKE_TARGET } from "../data/freeCook";
 import { withFreeCookBakeWindow } from "../logic/discovery/freeCook";
 import { RESEARCH_IDENTIFY_ENABLED } from "../logic/discovery/researchIdentifyFlag";
@@ -781,6 +783,25 @@ export function GameScreen({
   // renders a complete screen instead of the old score-only one.
   const isFreeResultScreen =
     !isMissionActive && state.dinner === null && (state.phase === "RESULT" || state.phase === "DISCOVERED");
+  // Share images PR-2 (docs/design/TETO_SHARE-IMAGES_1.0.md §3): the 「シェア」 pill on this RESULT's pizza stage, and its sheet.
+  const shareStars = state.score?.stars ?? null;
+  const shareTotal = state.score?.total ?? null;
+  const shareTarget = useMemo(
+    () =>
+      shareTargetOf({
+        resultScreen: isFreeResultScreen,
+        completionFailed: state.completion?.status === "FAILED",
+        score: shareStars !== null && shareTotal !== null ? { stars: shareStars, total: shareTotal } : null,
+        freeCook: state.freeCook,
+        discoveryKind: state.lastDiscovery?.kind ?? null,
+        identifiedAwaiting: state.lastIdentifiedAwaiting != null,
+        recipeNameJa: state.recipe.nameJa,
+      }),
+    [isFreeResultScreen, state.completion?.status, shareStars, shareTotal, state.freeCook, state.lastDiscovery?.kind, state.lastIdentifiedAwaiting, state.recipe.nameJa],
+  );
+  const [shareOpen, setShareOpen] = useState(false);
+  const shareEntryRef = useRef<HTMLButtonElement | null>(null);
+  if (shareOpen && !shareTarget) setShareOpen(false);
   // Dinner Mission DM-3R-2 (Issue #250): the run drives its own screens -- the target row in PREPARE,
   // the HUD elsewhere, a per-pizza result, and the CLEAR / FAILED overlay. FREE's ResultPanel never
   // renders for a Dinner pizza, and nothing here reads the internal identity (`dinner.pending`).
@@ -1215,6 +1236,7 @@ export function GameScreen({
         preparedIngredientIds={state.preparedIngredientIds}
         preparedLook={state.preparedLook}
         searedLook={state.searedLook}
+        resultAction={shareTarget ? <ShareEntryButton onClick={() => setShareOpen(true)} buttonRef={shareEntryRef} /> : undefined}
         searOverlay={
           onSearIngredient ? (
             <SearLayer
@@ -1731,6 +1753,15 @@ export function GameScreen({
           trialNoticeNumber={state.freeCook && state.lastTrialAttempt?.kind === "DUPLICATE" ? state.lastTrialAttempt.number : null}
           onShowHint={state.freeCook ? onRetryWithHint : undefined}
           cookingTimeMs={state.cookingTiming?.completedMs ?? null}
+        />
+      )}
+
+      {shareOpen && shareTarget && (
+        <SharePictureSheet
+          target={shareTarget}
+          getStage={() => document.querySelector(".pizza-stage--result")}
+          onClose={() => setShareOpen(false)}
+          returnFocusRef={shareEntryRef}
         />
       )}
 

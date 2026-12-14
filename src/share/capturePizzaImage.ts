@@ -23,6 +23,7 @@ export const CAPTURE_EXCLUDE_SELECTOR = [
   ".pizza-cut-tool-layer",
   ".pizza-paint-trail",
   ".sauce-target-guide",
+  ".share-entry",
 ].join(", ");
 
 export interface Rect {
