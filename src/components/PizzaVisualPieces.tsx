@@ -43,6 +43,7 @@ import { PORCINI_GLYPH_DIAMETER_RATIO, PORCINI_ROTATION_RANGE_DEGREES } from "./
 import { PARSLEY_GLYPH_DIAMETER_RATIO, PARSLEY_ROTATION_RANGE_DEGREES } from "./placedVisuals/parsleyScatterData";
 import { CUCUMBER_GLYPH_DIAMETER_RATIO, CUCUMBER_ROTATION_RANGE_DEGREES } from "./placedVisuals/cucumberSlicesData";
 import { PEKING_DUCK_GLYPH_DIAMETER_RATIO, PEKING_DUCK_ROTATION_RANGE_DEGREES } from "./placedVisuals/pekingDuckSlicesData";
+import { CILANTRO_GLYPH_DIAMETER_RATIO, CILANTRO_ROTATION_RANGE_DEGREES } from "./placedVisuals/cilantroSprigsData";
 import { t } from "../i18n";
 
 export interface PizzaVisualPieceGroup {
@@ -174,7 +175,9 @@ export function renderPizzaVisualPieces({
                                                                     ? CUCUMBER_ROTATION_RANGE_DEGREES
                                                                     : ingredient.id === "peking-duck"
                                                                       ? PEKING_DUCK_ROTATION_RANGE_DEGREES
-                                                                      : undefined,
+                                                                      : ingredient.id === "cilantro"
+                                                                        ? CILANTRO_ROTATION_RANGE_DEGREES
+                                                                        : undefined,
                     );
       return (
         <span
@@ -336,6 +339,10 @@ export function renderPizzaVisualPieces({
               ...(ingredient.id === "peking-duck" ? {
                 width: `${PEKING_DUCK_GLYPH_DIAMETER_RATIO * 100}%`,
                 "--peking-duck-glyph-width": "100%",
+              } : {}),
+              ...(ingredient.id === "cilantro" ? {
+                width: `${CILANTRO_GLYPH_DIAMETER_RATIO * 100}%`,
+                "--cilantro-glyph-width": "100%",
               } : {}),
               ...(ingredient.id === "parsley" ? {
                 width: `${PARSLEY_GLYPH_DIAMETER_RATIO * 100}%`,
