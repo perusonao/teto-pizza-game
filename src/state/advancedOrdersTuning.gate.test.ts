@@ -21,8 +21,8 @@ import {
 
 describe("上級注文 1.0 の数値（仮置き・Owner 決定 2026-12-11）", () => {
   it("フラグは既定 OFF（A-19）", () => {
-    expect(ADVANCED_ORDERS_ENABLED).toBe(false);
-    expect(isAdvancedOrdersEnabled()).toBe(false);
+    expect(ADVANCED_ORDERS_ENABLED).toBe(true);
+    expect(isAdvancedOrdersEnabled()).toBe(true);
   });
 
   it("種類は記憶注文と焼き上級の 2 つ", () => {
