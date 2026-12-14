@@ -5,6 +5,9 @@
  *   ?advancedOrdersPreview=on    そのページ読み込みの間だけ `isAdvancedOrdersEnabled()` を ON にする
  *                    （有効範囲: Preview ビルド `VITE_PREVIEW_MODE` およびローカル DEV ビルド `import.meta.env.DEV` のみ。
  *                      他の値・重複指定・未指定はすべて OFF。ストレージへは一切保存しない）
+ *   ?advancedOrdersPreview=off   そのページ読み込みの間だけ `isAdvancedOrdersEnabled()` を OFF にする
+ *                    （`ADVANCED_ORDERS_ENABLED` を本番 ON にした後も、「フラグ OFF なら何も出ない」を確かめる e2e が
+ *                      期待値を変えずに OFF の経路で動くための、Preview／DEV 限定の切り戻し経路の確認用。`?shopScale=off` と同じ形。本番ビルドでは無効）
  *
  * 本番ビルド（production `vite build`）では `import.meta.env.DEV || import.meta.env.VITE_PREVIEW_MODE` が
  * 静的に `false` へ折り畳まれるため、この分岐とクエリ名 `"advancedOrdersPreview"` 自体がバンドルから完全に除去される
@@ -13,6 +16,7 @@
 
 export const ADVANCED_ORDERS_PREVIEW_PARAM = "advancedOrdersPreview";
 export const ADVANCED_ORDERS_PREVIEW_ON_VALUE = "on";
+export const ADVANCED_ORDERS_PREVIEW_OFF_VALUE = "off";
 
 /** True when the query string asks for `?advancedOrdersPreview=on` exactly once. */
 export function resolveAdvancedOrdersPreviewOptIn(search: unknown): boolean {
@@ -21,11 +25,20 @@ export function resolveAdvancedOrdersPreviewOptIn(search: unknown): boolean {
   return all.length === 1 && all[0] === ADVANCED_ORDERS_PREVIEW_ON_VALUE;
 }
 
+/** True when the query string asks for `?advancedOrdersPreview=off` exactly once. */
+export function resolveAdvancedOrdersPreviewOptOut(search: unknown): boolean {
+  if (typeof search !== "string") return false;
+  const all = new URLSearchParams(search).getAll(ADVANCED_ORDERS_PREVIEW_PARAM);
+  return all.length === 1 && all[0] === ADVANCED_ORDERS_PREVIEW_OFF_VALUE;
+}
+
 let cachedOptIn: boolean | undefined;
+let cachedOptOut: boolean | undefined;
 
 /** Test seam: forget the cached page-load value. */
 export function resetAdvancedOrdersPreviewForTest(): void {
   cachedOptIn = undefined;
+  cachedOptOut = undefined;
 }
 
 /** Whether the Preview / DEV query opted in to the advanced orders (上級注文 1.0). Read once per page load; statically false in production. */
@@ -35,6 +48,17 @@ export function advancedOrdersPreviewOptedIn(): boolean {
       cachedOptIn = resolveAdvancedOrdersPreviewOptIn(typeof window === "undefined" ? "" : window.location.search);
     }
     return cachedOptIn;
+  }
+  return false;
+}
+
+/** Whether the Preview / DEV query forced the advanced orders OFF (`?advancedOrdersPreview=off`). Read once per page load; statically false in production. */
+export function advancedOrdersPreviewOptedOut(): boolean {
+  if (import.meta.env.DEV || import.meta.env.VITE_PREVIEW_MODE) {
+    if (cachedOptOut === undefined) {
+      cachedOptOut = resolveAdvancedOrdersPreviewOptOut(typeof window === "undefined" ? "" : window.location.search);
+    }
+    return cachedOptOut;
   }
   return false;
 }
