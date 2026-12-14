@@ -178,6 +178,28 @@ describe("IngredientTray physical drag survives RESET_PIZZA (Independent Review 
   });
 });
 
+it.each([
+  ["mozzarella", "cheese"],
+  ["basil", "topping"],
+] as const)("publishes each consecutive %s placement to the live region (#27)", (ingredientId, category) => {
+  const { container } = render(<Harness category={category} />);
+  const chip = findChip(ingredientId);
+  const liveRegion = container.querySelector('[aria-live="polite"]')!;
+  const message = `${getIngredient(ingredientId)!.nameJa}をピザに置きました`;
+
+  startDrag(chip, 1);
+  fireEvent.pointerUp(chip, { pointerId: 1, clientX: INSIDE_CLIENT.x, clientY: INSIDE_CLIENT.y });
+  expect(liveRegion).toHaveTextContent(message);
+  expect(toppingCount()).toBe(1);
+  const firstAnnouncement = liveRegion.firstElementChild;
+
+  startDrag(chip, 2);
+  fireEvent.pointerUp(chip, { pointerId: 2, clientX: INSIDE_CLIENT.x, clientY: INSIDE_CLIENT.y });
+  expect(liveRegion).toHaveTextContent(message);
+  expect(liveRegion.firstElementChild).not.toBe(firstAnnouncement);
+  expect(toppingCount()).toBe(2);
+});
+
 describe("IngredientTray existing physical-drag safety nets (re-verified after the P2 fix)", () => {
   it("outside-drop: releasing off the dough places nothing, pizza count unchanged", () => {
     render(<Harness category="cheese" />);
