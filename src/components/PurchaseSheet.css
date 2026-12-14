@@ -1,0 +1,161 @@
+/* 本編購入 1.0 PR-4: 購入画面（PurchaseSheet.tsx）。390×844・360×800 で、文言が多くてもパネルの中だけがスクロールする。 */
+.purchase-sheet {
+  position: fixed;
+  inset: 0;
+  background: rgba(30, 18, 8, 0.6);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  z-index: 30;
+}
+
+.purchase-sheet__panel {
+  position: relative;
+  width: 100%;
+  max-width: 360px;
+  max-height: calc(100dvh - 32px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  background: #fff8ea;
+  border-radius: 16px;
+  padding: 20px 18px 16px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.3);
+  color: #4a2e0a;
+  box-sizing: border-box;
+}
+
+.purchase-sheet__close {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+}
+
+.purchase-sheet__auto {
+  margin: 0 44px 10px 0;
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: #ffe9b8;
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.5;
+}
+
+.purchase-sheet__title {
+  margin: 0 44px 8px 0;
+  font-size: 18px;
+  font-weight: 800;
+  line-height: 1.4;
+}
+
+.purchase-sheet__intro,
+.purchase-sheet__waiting {
+  margin: 0 0 8px;
+  font-size: 13px;
+  line-height: 1.6;
+  color: #6b4226;
+}
+
+.purchase-sheet__waiting {
+  font-weight: 700;
+  color: #4a2e0a;
+}
+
+.purchase-sheet__subtitle {
+  margin: 12px 0 4px;
+  font-size: 14px;
+  font-weight: 800;
+}
+
+.purchase-sheet__unlocks,
+.purchase-sheet__terms {
+  margin: 0 0 10px;
+  padding-left: 1.2em;
+  font-size: 13px;
+  line-height: 1.6;
+  color: #6b4226;
+}
+
+.purchase-sheet__terms {
+  font-size: 12px;
+}
+
+.purchase-sheet__price {
+  margin: 12px 0 6px;
+  font-size: 15px;
+  font-weight: 800;
+}
+
+.purchase-sheet__status {
+  margin: 0 0 10px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: #f3e6c8;
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.5;
+}
+
+.purchase-sheet__status--error {
+  color: #b4432f;
+}
+
+.purchase-sheet__actions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.purchase-sheet__buy {
+  width: 100%;
+  min-height: 48px;
+}
+
+.purchase-sheet__restore,
+.purchase-sheet__later {
+  width: 100%;
+  min-height: 44px;
+  border-radius: 999px;
+  border: 2px solid rgba(74, 46, 27, 0.22);
+  background: #f3e6c8;
+  color: #4a2e0a;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.purchase-sheet__later {
+  margin-top: 8px;
+  background: transparent;
+}
+
+.purchase-sheet__restore:disabled,
+.purchase-sheet__later:disabled {
+  opacity: 0.5;
+}
+
+.purchase-sheet__web {
+  margin: 12px 0 4px;
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.6;
+}
+
+.purchase-sheet__done {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 16px;
+  padding: 8px 0 0;
+}
+
+.purchase-sheet__done-text {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 800;
+  line-height: 1.6;
+  text-align: center;
+}
+
+.purchase-sheet__ok {
+  min-height: 48px;
+}

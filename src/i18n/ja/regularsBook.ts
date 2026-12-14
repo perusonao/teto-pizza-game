@@ -1,6 +1,6 @@
 /** Regulars book screen (#1176 stage 4). Text moved verbatim from `RegularsBookScreen.tsx`. */
 export const regularsBook = {
-  back: "← 戻る",
+  back: "戻る",
   title: "\u{1F4D6} 常連帳",
   heartsAria: "なじみ度 {n} / {max}",
   progressAria: "次の節目までの進捗",

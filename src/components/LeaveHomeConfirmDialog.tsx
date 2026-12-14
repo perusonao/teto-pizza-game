@@ -48,6 +48,33 @@ export function LeaveHomeConfirmDialog({
   onContinue: () => void;
   onConfirm: () => void;
 }) {
+  const copy = baked ? LEAVE_HOME_CONFIRM_COPY.baked : LEAVE_HOME_CONFIRM_COPY.unbaked;
+  return (
+    <ConfirmDialog
+      id="leave-home-confirm"
+      title={copy.title}
+      body={copy.body}
+      continueLabel={t("leaveHome.continue")}
+      confirmLabel={t("leaveHome.leave")}
+      onContinue={onContinue}
+      onConfirm={onConfirm}
+      leaveKind={baked ? "baked" : "unbaked"}
+    />
+  );
+}
+
+export function ConfirmDialog({
+  id, title, body, continueLabel, confirmLabel, onContinue, onConfirm, leaveKind,
+}: {
+  id: string;
+  title: string;
+  body: string;
+  continueLabel: string;
+  confirmLabel: string;
+  onContinue: () => void;
+  onConfirm: () => void;
+  leaveKind?: "baked" | "unbaked";
+}) {
   const rootRef = useRef<HTMLDivElement>(null);
   const panelRef = useRef<HTMLDivElement>(null);
   const continueRef = useRef<HTMLButtonElement>(null);
@@ -93,26 +120,24 @@ export function LeaveHomeConfirmDialog({
     };
   }, []);
 
-  const copy = baked ? LEAVE_HOME_CONFIRM_COPY.baked : LEAVE_HOME_CONFIRM_COPY.unbaked;
-
   return (
     <div
       ref={rootRef}
       className="mission-overlay"
       role="alertdialog"
       aria-modal="true"
-      aria-labelledby="leave-home-confirm-title"
-      aria-describedby="leave-home-confirm-body"
-      data-testid="leave-home-confirm-dialog"
+      aria-labelledby={`${id}-title`}
+      aria-describedby={`${id}-body`}
+      data-testid={`${id}-dialog`}
       data-modal-kind="confirm"
-      data-leave-kind={baked ? "baked" : "unbaked"}
+      data-leave-kind={leaveKind}
     >
       <div ref={panelRef} className="mission-overlay__panel leave-home-confirm">
-        <h2 id="leave-home-confirm-title" className="mission-overlay__title">
-          {copy.title}
+        <h2 id={`${id}-title`} className="mission-overlay__title">
+          {title}
         </h2>
-        <p id="leave-home-confirm-body" className="mission-overlay__body">
-          {copy.body}
+        <p id={`${id}-body`} className="mission-overlay__body">
+          {body}
         </p>
         <div className="action-row action-row--column">
           <button
@@ -121,10 +146,10 @@ export function LeaveHomeConfirmDialog({
             className="cta-button cta-button--primary"
             onClick={onContinue}
           >
-            {t("leaveHome.continue")}
+            {continueLabel}
           </button>
           <button type="button" className="secondary-button" onClick={onConfirm}>
-            {t("leaveHome.leave")}
+            {confirmLabel}
           </button>
         </div>
       </div>

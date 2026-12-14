@@ -59,7 +59,8 @@ export type UiIconName =
   | "medal1"
   | "medal2"
   | "medal3"
-  | "share";
+  | "share"
+  | "truck";
 
 /** "text" (16px) is for icons inside compact chips / running labels where 20px would push the row taller. */
 export type UiIconSize = "button" | "status" | "text";
@@ -436,6 +437,17 @@ const GLYPHS: Record<UiIconName, ReactNode> = {
     <>
       <path d="M7.6 10.4 H5.6 Q4.4 10.4 4.4 11.6 V19.2 Q4.4 20.4 5.6 20.4 H18.4 Q19.6 20.4 19.6 19.2 V11.6 Q19.6 10.4 18.4 10.4 H16.4" fill={WASH} {...LINE} />
       <path d="M12 15.2 V3.8 M8.4 7.2 L12 3.6 L15.6 7.2" stroke={INK} strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" fill="none" />
+    </>
+  ),
+  // Issue #1221: 仕入れ（入荷）の絵。市場・食材庫の「仕入れ枠」ボタンで使う。
+  truck: (
+    <>
+      <rect x="2.8" y="6" width="11.6" height="10.6" rx="1.2" fill="#e0b46a" {...LINE} />
+      <path d="M14.4 9.2 H18.2 L21.2 12.8 V16.6 H14.4 Z" fill="#f4a340" {...LINE} />
+      <path d="M15.8 10.6 H17.6 L19.4 12.8 H15.8 Z" fill="#bfe2f0" stroke={INK} strokeWidth={1} strokeLinejoin="round" />
+      <path d="M4.8 8.4 H11.6" stroke="#fff1d0" strokeWidth={1.6} strokeLinecap="round" opacity={0.7} />
+      <circle cx="7.4" cy="18" r="2" fill="#8a5a30" {...LINE} strokeWidth={1.2} />
+      <circle cx="17.6" cy="18" r="2" fill="#8a5a30" {...LINE} strokeWidth={1.2} />
     </>
   ),
 };
