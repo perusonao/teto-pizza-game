@@ -11,6 +11,7 @@ import { useFreshPress } from "../components/useFreshPress";
 import { researchPointBalanceOf } from "../logic/progression/shopProgress";
 import type { ShopHintItemKind } from "../logic/progression/shopHints";
 import { shopHintBoardFor } from "../state/shopHintState";
+import { t } from "../i18n";
 import { knownLateIngredientIdsOf, menuDevTargetView } from "../state/menuDevTargetView";
 import { MenuDevTargetCard, ResearchTargetPicker } from "../components/MenuDevTargetCard";
 import type { FamilyFilter } from "../data/ingredientShelf";
@@ -1044,13 +1045,10 @@ export function GameScreen({
 
       {/* Owner decision (#401 HV): the targetless Free Cooking note card above the pizza is gone too; it is in the ヒント sheet. */}
 
-      {/* Menu development uses the order-card slot. The silhouette opens the public hint sheet. */}
+      {/* Menu development uses the order-card slot. */}
       {state.phase === "PREPARE" && menuDevTarget && (
         <MenuDevTargetCard
           view={menuDevTarget}
-          onShowHint={onShowHint}
-          hintDisabled={!hintActive}
-          ref={hintButtonRef}
           onChangeTarget={menuDevTarget.canChangeTarget && onSelectResearchTarget ? () => setTargetPickerOpen(true) : undefined}
         />
       )}
@@ -1562,18 +1560,18 @@ export function GameScreen({
                 次へ {"→"}
               </button>
             )}
-            {/* During menu development the hint button lives in the target card. */}
-            {state.dinner === null && !menuDevTarget && (
+            {state.dinner === null && (
               <button
                 ref={hintButtonRef}
                 type="button"
                 className="secondary-button"
                 data-testid="hint-button"
                 onClick={handleHintPress}
+                disabled={state.freeCook && !hintActive}
                 aria-disabled={!hintActive || undefined}
                 aria-haspopup={state.freeCook ? "dialog" : undefined}
               >
-                ヒント
+                {state.freeCook ? t("menuDev.hint") : "ヒント"}
               </button>
             )}
           </div>

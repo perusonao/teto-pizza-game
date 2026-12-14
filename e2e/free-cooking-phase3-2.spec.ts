@@ -10,8 +10,7 @@ import { pickResearchTargetIfPrompted, startTargetlessFreeCook } from "./support
  * A start, B OWNED selection, C NEW discovery, D KNOWN, E ORIGINAL, F HOME / restart.
  *
  * Phase 5 (Q11 wave 2, E5): the shop model (the app's default; a fresh save is a new shop). The first round is Menu Development
- * (note 「メニュー開発の試作」); its target card's Hint button reuses the `.mini-reference` class with an anonymous 「???」 silhouette,
- * so "no reference" is checked as no recipe 見本 reference. A save with cookable research entries opens the mandatory picker first.
+ * (note 「メニュー開発の試作」). A save with cookable research entries opens the mandatory picker first.
  */
 
 // FREE_COOK_BAKE_TARGET (src/data/freeCook.ts) -- the generic window the BAKE gauge shows for a
@@ -86,8 +85,8 @@ test.describe("Free Cooking (Issue #194)", () => {
     await startFreeCook(page);
     await expect(page.locator(".pizza-select-screen")).toHaveCount(0);
     await expectFreeNote(page, "メニュー開発の試作");
-    // No recipe 見本 reference (the shop target card's Hint button shares `.mini-reference`, with an anonymous silhouette).
-    await expect(page.locator(".mini-reference").filter({ hasText: "見本" })).toHaveCount(0);
+    // No recipe 見本 reference in menu development.
+    await expect(page.locator(".mini-reference")).toHaveCount(0);
     await expect(page.locator(".mini-reference__thumb")).toHaveCount(0);
     await expectOneScreen(page, "DOUGH");
 

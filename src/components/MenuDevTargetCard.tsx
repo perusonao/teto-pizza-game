@@ -8,7 +8,7 @@
  *
  * Anti-spoiler: reads only `MenuDevTargetView`, never renders `recipeId` or undiscovered recipe names.
  */
-import { useEffect, useId, useRef, type Ref } from "react";
+import { useEffect, useId, useRef } from "react";
 import { getIngredient } from "../data/ingredients";
 import type {
   MenuDevConditionChip,
@@ -120,16 +120,10 @@ function ConditionChipItem({ chip }: { chip: MenuDevConditionChip }) {
 export function MenuDevTargetCard({
   view,
   onChangeTarget,
-  onShowHint,
-  hintDisabled = false,
-  ref,
 }: {
   view: MenuDevTargetView;
   /** Opens the Research Target Picker when 2+ cookable Research Entries exist. */
   onChangeTarget?: () => void;
-  onShowHint?: () => void;
-  hintDisabled?: boolean;
-  ref?: Ref<HTMLButtonElement>;
 }) {
   const { status, researchPointBalance, canChangeTarget } = view;
   const isComplete = status.kind === "EMPTY" && status.emptyKind === "COMPLETE";
@@ -209,22 +203,7 @@ export function MenuDevTargetCard({
           )}
         </div>
       </div>
-      {onShowHint ? (
-        <button
-          type="button"
-          className="mini-reference dev-target-card__hint-button"
-          data-testid="hint-button"
-          ref={ref}
-          onClick={onShowHint}
-          disabled={hintDisabled}
-          aria-haspopup="dialog"
-        >
-          <MenuDevSilhouette complete={isComplete} />
-          <span className="mini-reference__label">{t("menuDev.hint")}</span>
-        </button>
-      ) : (
-        <MenuDevSilhouette complete={isComplete} />
-      )}
+      <MenuDevSilhouette complete={isComplete} />
     </section>
   );
 }
