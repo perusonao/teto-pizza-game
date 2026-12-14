@@ -6736,6 +6736,11 @@ p.hint-sheet__step {
   color: var(--dinner-night);
 }
 
+.home-menu__card--regulars {
+  border-color: #efc9c0;
+  background: linear-gradient(180deg, #fffaf8 0%, #fdeee9 100%);
+}
+
 .dinner-screen {
   display: flex;
   flex-direction: column;
