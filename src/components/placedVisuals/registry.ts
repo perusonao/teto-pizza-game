@@ -1,5 +1,6 @@
 import { createElement, type ComponentType, type ReactElement } from "react";
 import { AnchovyFillets } from "./AnchovyFillets";
+import { AppleSlices } from "./AppleSlices";
 import { BakedBeans } from "./BakedBeans";
 import { BellPepperStrips } from "./BellPepperStrips";
 import { BlackOliveRings } from "./BlackOliveRings";
@@ -77,6 +78,7 @@ import { SPRINKLE_BOX_PX } from "./sprinkleLayout";
  * Grandma Pizza (Cycle 21) refreshes garlic: 4 slim papery-translucent shaved garlic slices (open germ-vein lines, selective amber toasted tips replacing heavy bean-like outlines) with 180° deterministic rotation dispersion (`--garlic-rotation` / `garlicPlacementRotation`) synced between PizzaStage and reference views.
  * Pizza Bianca (Cycle 22) adds rosemary: flat-lying leafy sprig tips + 11 scattered pine-like needles (34% dough ratio, 180° deterministic rotation dispersion, 4-stage bakeHeat olive-oil sheen & crisped tips while preserving green herb identity, replacing the upright V-shaped selection icon + floating floor shadow on the pizza surface).
  * Quattro Formaggi (Cycle 23) adds gorgonzola (3 crumbled blue-veined chunks melting into a diffused slate-teal marbled cream pool, 22% raw -> ~25.5% baked) and fontina (2 supple golden-butter cut slices with pin-eyes melting into a scalloped butter-gold pool with toasted caramel blisters, 24% raw -> ~27.8% baked), both with 180° rotation dispersion and 4-stage bakeHeat progression.
+ * Apple Cinnamon Dessert (Cycle 53) adds apple: two thin crescent slices lying over each other (`AppleSlices`: red skin band on the outer arc, pale cream flesh, fine fibres and a core notch, no seed; 30% dough ratio), with 180° rotation dispersion (`--apple-rotation`), the reference views sized like the pizza, and 4-stage bakeHeat (raw cream -> translucent gold -> caramel with browned spots -> blackened skin; the slices shrink a little), instead of the small red wedge (`apple-dessert`) that read as a shield. Keeps `data-ingredient-visual="apple-dessert"`; `ingredients.ts` and the selection icon are untouched. Cinnamon is not changed (PR-T6).
  * Pesto Caprese (Cycle 24) adds fresh-tomato: two generous overlapping thick-cut vine/heirloom tomato slices (a broad organic 4-chamber round slice overlapping a plump 3-chamber half-moon slice, 29% dough ratio, 180° deterministic rotation dispersion, 4-stage bakeHeat juicy glaze, skin wrinkles, and delicate caramelized rim accents), replacing the small fixed-pixel yellow-chambered selection icon on the pizza surface.
  * Spinach Artichoke (Cycle 25) adds cream-cheese (three soft ivory dollops with swirled peaks instead of the foil-wrapped block, 24% dough ratio), spinach (a clump of six wilted deep-green leaves instead of the bright stemmed bunch, 27%) and artichoke (two quartered hearts on their cut side instead of the upright bud, 25%), all with 180° rotation dispersion and 4-stage bakeHeat progression.
  * Full English Pizza (Cycle 26) adds baked-beans: one glossy spoonful of twelve pale-orange beans in tomato sauce (30% dough ratio, 180° rotation dispersion, 4-stage bakeHeat reduction & toasted skins) instead of the dark kidney-bean 🫘 emoji.
@@ -150,6 +152,7 @@ const PLACED_VISUALS: ReadonlyMap<string, ComponentType> = new Map<string, Compo
   ["beef", BeefChunks],
   ["paprika-powder", PaprikaPowderScatter],
   ["burrata", BurrataTorn],
+  ["apple", AppleSlices],
 ]);
 
 /** The placed drawing for an ingredient id as an element, or `null` when none is registered (the caller then draws its usual representation). */
@@ -203,6 +206,7 @@ export function renderPlacedVisual(ingredientId: string, bakeHeat?: number, reci
   if (ingredientId === "beef") return createElement<{ bakeHeat?: number }>(BeefChunks, { bakeHeat });
   if (ingredientId === "paprika-powder") return createElement<{ bakeHeat?: number }>(PaprikaPowderScatter, { bakeHeat });
   if (ingredientId === "burrata") return createElement<{ bakeHeat?: number }>(BurrataTorn, { bakeHeat });
+  if (ingredientId === "apple") return createElement<{ bakeHeat?: number }>(AppleSlices, { bakeHeat });
   const Visual = PLACED_VISUALS.get(ingredientId);
   return Visual ? createElement(Visual) : null;
 }
