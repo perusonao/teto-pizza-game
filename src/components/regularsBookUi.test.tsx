@@ -88,4 +88,24 @@ describe("注文ボードの入口", () => {
     expect(screen.getByTestId("order-board")).toBeInTheDocument();
     expect(screen.queryByTestId("regulars-book")).toBeNull();
   });
+
+  it("Issue #1207: opening the book and coming back shows the same cards in the same order", () => {
+    const board: OrderBoard = {
+      orders: [
+        { id: "board-1", recipeId: "margherita" as RecipeId, condition: null },
+        { id: "board-2", recipeId: "funghi" as RecipeId, condition: null },
+        { id: "board-3", recipeId: "bismarck" as RecipeId, condition: null },
+      ],
+      nextSeq: 4,
+    };
+    const ids = () => screen.getAllByTestId("order-card").map((c) => `${c.dataset.orderId}:${c.dataset.recipeId}`);
+    render(<OrderBoardScreen board={board} inputs={INPUTS} regulars={REGULARS} regularsBook={view(1)} onTakeOrder={vi.fn()} onOpenShop={vi.fn()} onBack={vi.fn()} />);
+    const before = ids();
+    expect(before).toEqual(["board-1:margherita", "board-2:funghi", "board-3:bismarck"]);
+    for (let i = 0; i < 3; i += 1) {
+      fireEvent.click(screen.getByTestId("order-board-open-book"));
+      fireEvent.click(screen.getByTestId("regulars-book-back"));
+      expect(ids()).toEqual(before);
+    }
+  });
 });

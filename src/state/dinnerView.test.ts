@@ -259,6 +259,39 @@ describe("dinnerAttemptCopy (wording from the presentation-safe view only)", () 
   });
 });
 
+describe("Issue #1207: every Completion Gate reason is told as what actually failed", () => {
+  const gate = (reason: string, ingredientId?: string) =>
+    ({
+      category: "QUALITY_FAIL",
+      recipeId: "funghi",
+      nameJa: "フンギ",
+      failure: { kind: "COMPLETION_GATE", reason, ...(ingredientId ? { ingredientId } : {}) },
+    }) as DinnerAttemptView;
+  const cases: [string, string][] = [
+    ["MISSING_REQUIRED_INGREDIENT", "フンギ：マッシュルームが入っていません"],
+    ["INSUFFICIENT_REQUIRED_AMOUNT", "フンギ：マッシュルームの数が足りません"],
+    ["INSUFFICIENT_SAUCE", "フンギ：マッシュルームをもう少し広くぬろう"],
+    ["UNEXPECTED_INGREDIENT", "フンギ：マッシュルームはこのレシピには使いません"],
+    ["UNDERSEARED", "フンギ：マッシュルームの炙りが足りません"],
+    ["OVERSEARED", "フンギ：マッシュルームが焦げすぎています"],
+    ["UNDERBAKED", "フンギ：生焼けでした"],
+    ["OVERBAKED", "フンギ：焦げてしまいました"],
+  ];
+  it.each(cases)("%s", (reason, line) => {
+    expect(dinnerAttemptCopy(gate(reason, "mushroom"))).toMatchObject({ tone: "fail", lineJa: line });
+  });
+
+  it("an ingredient the recipe does not use is never reported as 'missing' (the old fall-through said so)", () => {
+    expect(dinnerAttemptCopy(gate("UNEXPECTED_INGREDIENT", "mushroom")).lineJa).not.toContain("入っていません");
+  });
+
+  it("an INVALID_PIZZA from searing says so instead of 'put toppings on' (and names no recipe)", () => {
+    expect(dinnerAttemptCopy({ category: "INVALID_PIZZA", reason: "UNDERSEARED" }).lineJa).toBe("炙りが足りないところがありました");
+    expect(dinnerAttemptCopy({ category: "INVALID_PIZZA", reason: "OVERSEARED" }).lineJa).toBe("炙りすぎて焦げたところがありました");
+    expect(dinnerAttemptCopy({ category: "INVALID_PIZZA", reason: "MISSING_REQUIRED_INGREDIENT" }).lineJa).toBe("具やソースをのせて焼こう");
+  });
+});
+
 describe("OD-DUI-5a: dinnerStarGap / あと★N from the injected S", () => {
   it("N = minimumStars − stars for every S = 2..5 and ★ = 1..S−1", () => {
     for (let S = 2; S <= 5; S += 1) {
