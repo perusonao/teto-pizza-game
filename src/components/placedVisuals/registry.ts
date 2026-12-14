@@ -29,6 +29,7 @@ import { GarlicSlices } from "./GarlicSlices";
 import { MincedGarlic } from "./MincedGarlic";
 import { usesMincedGarlic } from "./mincedGarlicData";
 import { GorgonzolaChunks } from "./GorgonzolaChunks";
+import { SwissCheeseSlices } from "./SwissCheeseSlices";
 import { GreenOnionRings } from "./GreenOnionRings";
 import { GreenPepperRings } from "./GreenPepperRings";
 import { HamSlices } from "./HamSlices";
@@ -100,6 +101,7 @@ import { SPRINKLE_BOX_PX } from "./sprinkleLayout";
  * Thai Chicken Pizza (Cycle 48) adds cilantro: a loose hand-scattered pinch of seven flat-lying fresh torn cilantro leaflets (three-lobed scalloped fan leaves with radiating palmate veins) around a short tender pale-green sprig tip (`CilantroSprigs`: hugging contact shadows without a floor oval, 30% dough ratio, 180° rotation dispersion, 4-stage bakeHeat gently wilting while preserving fresh herb green) instead of the tiny upright `cilantro-leaf` selection icon at `xs` size. Keeps `data-ingredient-visual="cilantro-leaf"`; `ingredients.ts` and the selection icon are untouched. Chicken (Cycle 39), peanut-sauce and mozzarella are verified, not changed.
  * Diavola Pizza (Cycle 49) adds spicy-salami: a shingled pair of two thin, slightly oval Italian *salame piccante* slices (`SpicySalamiSlices`: deeper spiced crimson-ruby meat, coarse irregular pearly-cream lard cubes, crushed Calabrian red chili flakes with pale-gold chili seeds, dark cracked peppercorns, ruffled natural casing rim with hugging contact shadows, 30% dough ratio, 180° rotation dispersion, 4-stage bakeHeat edge curling, crisp dark crests and glistening chili oil) instead of the cherry emoji (🍒). `ingredients.ts` is untouched (no `pieceVisual`), so the tray chip, Shop and Dex keep their selection art. Tomato sauce and mozzarella are verified, not changed.
  * Goulash Pizza (Cycle 50; #50 porcini-pizza has every ingredient already covered by Cycles 21/30/44) adds beef (three bite-sized knife-cut beef chunks `BeefChunks`: faceted block silhouettes, natural thickness band, fat-cap rim, short muscle-fiber grain, delicate marbling, browned crust rims, hugging contact shadows without a floor oval, 30% dough ratio, 180° rotation dispersion, 4-stage bakeHeat from raw crimson-red through roasted mahogany to charred edges, keeping `data-ingredient-visual="beef-slices"`) and paprika-powder (subtle dispersed dusting wisps and a feathered pinch of 84 fine Hungarian paprika spice grains `PaprikaPowderScatter`: no triangular mound or floor oval, 34% dough ratio matching the herb scatters, 180° rotation dispersion, 4-stage bakeHeat, keeping `data-ingredient-visual="paprika-powder-pile"`). `ingredients.ts` and the selection icons (`beef-slices`, `paprika-powder-pile`) are untouched. Onion (Cycle 9) and sour-cream sauce are verified, not changed.
+ * Cuban Pizza (Cycle 57) adds swiss-cheese: two overlapping hand-laid slices of pale ivory-yellow Swiss cheese (`SwissCheeseSlices`: soft-cornered slices with a thin darker cut rim, a thickness edge and the round "eyes" (holes) with a lit lip; 30% dough ratio, about 9 cm for the pair on a 30 cm pizza), with 180° rotation dispersion (`--swiss-cheese-rotation`), the reference views sized like the pizza, and 4-stage bakeHeat (raw pale yellow -> warming glossy butter yellow -> roasted deeper gold with golden spots at the corners and around the holes -> charred amber with dark gold spots; the slices keep their shape, they never run into a pool) instead of the generic single-colour disc `.pizza-cheese--swiss-cheese` it showed on the pizza. `ingredients.ts` is untouched, so the tray chip, Shop and Dex keep their selection art. Pork (Cycle 40), ham (Cycle 12), pickles and mustard are verified, not changed.
  */
 const PLACED_VISUALS: ReadonlyMap<string, ComponentType> = new Map<string, ComponentType>([
   ["parmigiano", ParmigianoSprinkle],
@@ -152,6 +154,7 @@ const PLACED_VISUALS: ReadonlyMap<string, ComponentType> = new Map<string, Compo
   ["paprika-powder", PaprikaPowderScatter],
   ["walnut", WalnutPieces],
   ["burrata", BurrataTorn],
+  ["swiss-cheese", SwissCheeseSlices],
 ]);
 
 /** The placed drawing for an ingredient id as an element, or `null` when none is registered (the caller then draws its usual representation). */
@@ -206,6 +209,7 @@ export function renderPlacedVisual(ingredientId: string, bakeHeat?: number, reci
   if (ingredientId === "paprika-powder") return createElement<{ bakeHeat?: number }>(PaprikaPowderScatter, { bakeHeat });
   if (ingredientId === "walnut") return createElement<{ bakeHeat?: number }>(WalnutPieces, { bakeHeat });
   if (ingredientId === "burrata") return createElement<{ bakeHeat?: number }>(BurrataTorn, { bakeHeat });
+  if (ingredientId === "swiss-cheese") return createElement<{ bakeHeat?: number }>(SwissCheeseSlices, { bakeHeat });
   const Visual = PLACED_VISUALS.get(ingredientId);
   return Visual ? createElement(Visual) : null;
 }

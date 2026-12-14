@@ -155,6 +155,24 @@ describe("renderPizzaVisualPieces (the shared Reference boundary)", () => {
     }
   });
 
+  it("renders the cuban-pizza reference with placed swiss cheese (30%) and distinct rotations", () => {
+    const { container } = render(
+      <div>
+        {renderPizzaVisualPieces({
+          recipeId: "cuban-pizza",
+          pieceGroups: [{ ingredientId: "swiss-cheese", positions: [{ x: 50, y: 24 }, { x: 38, y: 79 }] }],
+          wrapperClassName: (id) => `reference-piece reference-piece--${id}`,
+        })}
+      </div>,
+    );
+    const swiss = [...container.querySelectorAll<HTMLElement>(".reference-piece--swiss-cheese")];
+    expect(swiss.map((w) => w.style.width)).toEqual(["30%", "30%"]);
+    for (const w of swiss) expect(w.style.getPropertyValue("--swiss-cheese-glyph-width")).toBe("100%");
+    expect(new Set(swiss.map((w) => w.style.transform)).size).toBe(2);
+    expect(container.querySelectorAll('svg.ingredient-glyph--swiss-cheese-slices[data-swiss-cheese-placed="true"]')).toHaveLength(2);
+    expect(container.querySelectorAll(".pizza-cheese--swiss-cheese:not(.pizza-cheese--glyph)")).toHaveLength(0);
+  });
+
   it("renders the pesto-burrata-pizza reference with placed burrata (28%) and fresh-tomato (29%) and distinct rotations", () => {
     const { container } = render(
       <div>

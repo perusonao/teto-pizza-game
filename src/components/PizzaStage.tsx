@@ -129,6 +129,7 @@ import { BEEF_GLYPH_DIAMETER_RATIO, BEEF_ROTATION_RANGE_DEGREES } from "./placed
 import { PAPRIKA_POWDER_GLYPH_DIAMETER_RATIO, PAPRIKA_POWDER_ROTATION_RANGE_DEGREES } from "./placedVisuals/paprikaPowderScatterData";
 import { WALNUT_GLYPH_DIAMETER_RATIO, WALNUT_ROTATION_RANGE_DEGREES } from "./placedVisuals/walnutPiecesData";
 import { BURRATA_GLYPH_DIAMETER_RATIO, burrataPlacementRotation } from "./placedVisuals/burrataTornData";
+import { SWISS_CHEESE_GLYPH_DIAMETER_RATIO, swissCheesePlacementRotation } from "./placedVisuals/swissCheeseSlicesData";
 import { pizzaIngredientListItems } from "./pizzaIngredientList";
 import { UiIcon } from "./UiIcon";
 
@@ -154,6 +155,7 @@ const DOUGH_SCALED_GLYPHS: ReadonlyMap<string, number> = new Map([
   ["black-olive", BLACK_OLIVE_GLYPH_DIAMETER_RATIO],
   ["gorgonzola", GORGONZOLA_GLYPH_DIAMETER_RATIO],
   ["fontina", FONTINA_GLYPH_DIAMETER_RATIO],
+  ["swiss-cheese", SWISS_CHEESE_GLYPH_DIAMETER_RATIO], // Two overlapping hand-laid slices with holes (~9 cm on a 30 cm pizza).
   ["cream-cheese", CREAM_CHEESE_GLYPH_DIAMETER_RATIO],
   ["burrata", BURRATA_GLYPH_DIAMETER_RATIO], // One torn-open, slumped burrata with its stracciatella running out (~8 cm on a 30 cm pizza).
   ["spinach", SPINACH_GLYPH_DIAMETER_RATIO],
@@ -1660,6 +1662,9 @@ export function PizzaStage({
               ...(ingredient.id === "gorgonzola" ? {
                 "--gorgonzola-rotation": `${gorgonzolaPlacementRotation(t.x, t.y)}deg`,
               } : {}),
+              ...(ingredient.id === "swiss-cheese" ? {
+                "--swiss-cheese-rotation": `${swissCheesePlacementRotation(t.x, t.y)}deg`,
+              } : {}),
               ...(ingredient.id === "fontina" ? {
                 "--fontina-rotation": `${fontinaPlacementRotation(t.x, t.y)}deg`,
               } : {}),
@@ -1797,6 +1802,7 @@ export function PizzaStage({
                     ingredient.id === "rosemary" ||
                     ingredient.id === "gorgonzola" ||
                     ingredient.id === "fontina" ||
+                    ingredient.id === "swiss-cheese" ||
                     ingredient.id === "cream-cheese" ||
                     ingredient.id === "burrata" ||
                     ingredient.id === "spinach" ||
