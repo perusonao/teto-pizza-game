@@ -346,6 +346,44 @@ describe("renderPizzaVisualPieces (the shared Reference boundary)", () => {
     expect(new Set(duckWrappers.map((w) => w.style.transform)).size).toBe(2);
   });
 
+  it("renders the thai-chicken-pizza reference with placed cilantro (30%) sprigs with distinct rotations", () => {
+    const { container } = render(
+      <div>
+        {renderPizzaVisualPieces({
+          recipeId: "thai-chicken-pizza",
+          pieceGroups: [
+            { ingredientId: "cilantro", positions: [{ x: 76, y: 63 }, { x: 25, y: 36 }] },
+          ],
+          wrapperClassName: (id) => `reference-piece reference-piece--${id}`,
+        })}
+      </div>,
+    );
+    const cilantroWrappers = [...container.querySelectorAll<HTMLElement>(".reference-piece--cilantro")];
+    expect(cilantroWrappers.map((w) => w.style.width)).toEqual(["30%", "30%"]);
+    expect(cilantroWrappers.map((w) => w.style.getPropertyValue("--cilantro-glyph-width"))).toEqual(["100%", "100%"]);
+    expect(container.querySelectorAll('svg.ingredient-glyph--cilantro-sprigs[data-ingredient-visual="cilantro-leaf"][data-cilantro-placed="true"]')).toHaveLength(2);
+    expect(new Set(cilantroWrappers.map((w) => w.style.transform)).size).toBe(2);
+  });
+
+  it("renders the diavola-pizza reference with placed spicy-salami (30%) slices with distinct rotations", () => {
+    const { container } = render(
+      <div>
+        {renderPizzaVisualPieces({
+          recipeId: "diavola-pizza",
+          pieceGroups: [
+            { ingredientId: "spicy-salami", positions: [{ x: 73, y: 36 }, { x: 58, y: 79 }] },
+          ],
+          wrapperClassName: (id) => `reference-piece reference-piece--${id}`,
+        })}
+      </div>,
+    );
+    const salamiWrappers = [...container.querySelectorAll<HTMLElement>(".reference-piece--spicy-salami")];
+    expect(salamiWrappers.map((w) => w.style.width)).toEqual(["30%", "30%"]);
+    expect(salamiWrappers.map((w) => w.style.getPropertyValue("--spicy-salami-glyph-width"))).toEqual(["100%", "100%"]);
+    expect(container.querySelectorAll('svg.ingredient-glyph--spicy-salami-slices[data-ingredient-visual="spicy-salami-slices"][data-spicy-salami-placed="true"]')).toHaveLength(2);
+    expect(new Set(salamiWrappers.map((w) => w.style.transform)).size).toBe(2);
+  });
+
   it("is unchanged for an ingredient with no placed drawing (mozzarella, sweet-potato)", () => {
     const { container } = render(
       <div>

@@ -55,7 +55,7 @@ describe("IngredientPieceVisual call sites", () => {
 
 describe("placedVisuals boundary", () => {
   it("registers the placed visuals separately from catalogue visual keys", () => {
-    expect(placedVisualIds()).toEqual(["parmigiano", "eggplant", "egg", "mushroom", "bacon", "basil", "pepperoni", "garlic", "oregano", "onion", "sausage", "ham", "corn", "anchovy", "cherry-tomato", "tuna", "black-olive", "rosemary", "gorgonzola", "fontina", "fresh-tomato", "cream-cheese", "spinach", "artichoke", "baked-beans", "shrimp", "clam", "mussel", "parsley", "zucchini", "bell-pepper", "avocado", "arugula", "prosciutto-crudo", "green-pepper", "capers", "green-onion", "pork", "lemon", "chicken", "squid", "porcini", "cucumber", "peking-duck"]);
+    expect(placedVisualIds()).toEqual(["parmigiano", "eggplant", "egg", "mushroom", "bacon", "basil", "pepperoni", "garlic", "oregano", "onion", "sausage", "ham", "corn", "anchovy", "cherry-tomato", "tuna", "black-olive", "rosemary", "gorgonzola", "fontina", "fresh-tomato", "cream-cheese", "spinach", "artichoke", "baked-beans", "shrimp", "clam", "mussel", "parsley", "zucchini", "bell-pepper", "avocado", "arugula", "prosciutto-crudo", "green-pepper", "capers", "green-onion", "pork", "lemon", "chicken", "squid", "porcini", "cucumber", "peking-duck", "cilantro", "spicy-salami"]);
     expect(getIngredient("eggplant")?.pieceVisual).toBeUndefined();
     // Cycle 35: prosciutto-crudo gets a placed drawing only; its selection art stays the emoji (no pieceVisual).
     expect(getIngredient("prosciutto-crudo")?.pieceVisual).toBeUndefined();
@@ -66,6 +66,12 @@ describe("placedVisuals boundary", () => {
     // Cycle 47: cucumber and peking-duck get placed drawings only; their selection art stays untouched (no pieceVisual).
     expect(getIngredient("cucumber")?.pieceVisual).toBeUndefined();
     expect(getIngredient("peking-duck")?.pieceVisual).toBeUndefined();
+    // Cycle 48: cilantro keeps its cilantro-leaf selection icon (tray / Shop / Dex unchanged).
+    expect(getIngredient("cilantro")?.pieceVisual).toBe("cilantro-leaf");
+    expect(getIngredient("cilantro")?.iconVisual).toBeUndefined();
+    // Cycle 49: spicy-salami gets a placed drawing only; its selection art stays untouched (no pieceVisual).
+    expect(getIngredient("spicy-salami")?.pieceVisual).toBeUndefined();
+    expect(getIngredient("spicy-salami")?.iconVisual).toBeUndefined();
     expect(getIngredient("mushroom")?.pieceVisual).toBeUndefined();
     expect(getIngredient("bacon")?.pieceVisual).toBeUndefined();
     expect(getIngredient("bacon")?.iconVisual).toBe("bacon-rashers");

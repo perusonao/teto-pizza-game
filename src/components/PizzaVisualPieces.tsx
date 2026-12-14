@@ -44,6 +44,8 @@ import { PORCINI_GLYPH_DIAMETER_RATIO, PORCINI_ROTATION_RANGE_DEGREES } from "./
 import { PARSLEY_GLYPH_DIAMETER_RATIO, PARSLEY_ROTATION_RANGE_DEGREES } from "./placedVisuals/parsleyScatterData";
 import { CUCUMBER_GLYPH_DIAMETER_RATIO, CUCUMBER_ROTATION_RANGE_DEGREES } from "./placedVisuals/cucumberSlicesData";
 import { PEKING_DUCK_GLYPH_DIAMETER_RATIO, PEKING_DUCK_ROTATION_RANGE_DEGREES } from "./placedVisuals/pekingDuckSlicesData";
+import { CILANTRO_GLYPH_DIAMETER_RATIO, CILANTRO_ROTATION_RANGE_DEGREES } from "./placedVisuals/cilantroSprigsData";
+import { SPICY_SALAMI_GLYPH_DIAMETER_RATIO, SPICY_SALAMI_ROTATION_RANGE_DEGREES } from "./placedVisuals/spicySalamiSlicesData";
 import { t } from "../i18n";
 
 export interface PizzaVisualPieceGroup {
@@ -173,11 +175,15 @@ export function renderPizzaVisualPieces({
                                                                   ? SQUID_ROTATION_RANGE_DEGREES
                                                                   : ingredient.id === "porcini"
                                                                     ? PORCINI_ROTATION_RANGE_DEGREES
-                                                                    : ingredient.id === "cucumber"
-                                                                      ? CUCUMBER_ROTATION_RANGE_DEGREES
-                                                                      : ingredient.id === "peking-duck"
-                                                                        ? PEKING_DUCK_ROTATION_RANGE_DEGREES
-                                                                        : undefined,
+                                                                  : ingredient.id === "cucumber"
+                                                                    ? CUCUMBER_ROTATION_RANGE_DEGREES
+                                                                    : ingredient.id === "peking-duck"
+                                                                      ? PEKING_DUCK_ROTATION_RANGE_DEGREES
+                                                                      : ingredient.id === "cilantro"
+                                                                        ? CILANTRO_ROTATION_RANGE_DEGREES
+                                                                        : ingredient.id === "spicy-salami"
+                                                                          ? SPICY_SALAMI_ROTATION_RANGE_DEGREES
+                                                                          : undefined,
                     );
       return (
         <span
@@ -343,6 +349,14 @@ export function renderPizzaVisualPieces({
               ...(ingredient.id === "peking-duck" ? {
                 width: `${PEKING_DUCK_GLYPH_DIAMETER_RATIO * 100}%`,
                 "--peking-duck-glyph-width": "100%",
+              } : {}),
+              ...(ingredient.id === "cilantro" ? {
+                width: `${CILANTRO_GLYPH_DIAMETER_RATIO * 100}%`,
+                "--cilantro-glyph-width": "100%",
+              } : {}),
+              ...(ingredient.id === "spicy-salami" ? {
+                width: `${SPICY_SALAMI_GLYPH_DIAMETER_RATIO * 100}%`,
+                "--spicy-salami-glyph-width": "100%",
               } : {}),
               ...(ingredient.id === "parsley" ? {
                 width: `${PARSLEY_GLYPH_DIAMETER_RATIO * 100}%`,
