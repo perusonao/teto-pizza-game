@@ -9,6 +9,7 @@ import { BaconStrips } from "./BaconStrips";
 import { BaconLardons } from "./BaconLardons";
 import { usesBaconLardons } from "./baconLardonsData";
 import { BasilLeafPair } from "./BasilLeafPair";
+import { BeefChunks } from "./BeefChunks";
 import { CaperBuds } from "./CaperBuds";
 import { ChickenChunks } from "./ChickenChunks";
 import { CherryTomatoHalves } from "./CherryTomatoHalves";
@@ -34,6 +35,7 @@ import { LemonSlices } from "./LemonSlices";
 import { MushroomSlices } from "./MushroomSlices";
 import { OnionSlices } from "./OnionSlices";
 import { OreganoScatter } from "./OreganoScatter";
+import { PaprikaPowderScatter } from "./PaprikaPowderScatter";
 import { ParsleyScatter } from "./ParsleyScatter";
 import { ParmigianoSprinkle } from "./ParmigianoSprinkle";
 import { PekingDuckSlices } from "./PekingDuckSlices";
@@ -95,6 +97,7 @@ import { SPRINKLE_BOX_PX } from "./sprinkleLayout";
  * Peking Duck Pizza (Cycle 47) adds cucumber (two overlapping thin crisp slices: deep emerald skin with pale flecks, watery pale-mint flesh, translucent three-lobed seed gel core with placental dividers and six tiny pale ivory seeds; 28% dough ratio, 180° rotation dispersion, 4-stage bakeHeat keeping fresh cool-green tones under the oven filter) instead of the kiwi emoji (🥝), and peking-duck (a fanned shingle of three carved roasted duck slices: glossy lacquered mahogany-amber crispy skin with highlight, creamy-golden rendered fat ribbon, warm rosy-tan roasted duck meat with muscle grain; 30% dough ratio, 180° rotation dispersion, 4-stage bakeHeat) instead of the live-duck emoji (🦆). `ingredients.ts` is untouched (no `pieceVisual`), so the tray chip, Shop and Dex keep their selection art. Green onion (Cycle 38), sweet-bean-sauce and mozzarella are verified, not changed.
  * Thai Chicken Pizza (Cycle 48) adds cilantro: a loose hand-scattered pinch of seven flat-lying fresh torn cilantro leaflets (three-lobed scalloped fan leaves with radiating palmate veins) around a short tender pale-green sprig tip (`CilantroSprigs`: hugging contact shadows without a floor oval, 30% dough ratio, 180° rotation dispersion, 4-stage bakeHeat gently wilting while preserving fresh herb green) instead of the tiny upright `cilantro-leaf` selection icon at `xs` size. Keeps `data-ingredient-visual="cilantro-leaf"`; `ingredients.ts` and the selection icon are untouched. Chicken (Cycle 39), peanut-sauce and mozzarella are verified, not changed.
  * Diavola Pizza (Cycle 49) adds spicy-salami: a shingled pair of two thin, slightly oval Italian *salame piccante* slices (`SpicySalamiSlices`: deeper spiced crimson-ruby meat, coarse irregular pearly-cream lard cubes, crushed Calabrian red chili flakes with pale-gold chili seeds, dark cracked peppercorns, ruffled natural casing rim with hugging contact shadows, 30% dough ratio, 180° rotation dispersion, 4-stage bakeHeat edge curling, crisp dark crests and glistening chili oil) instead of the cherry emoji (🍒). `ingredients.ts` is untouched (no `pieceVisual`), so the tray chip, Shop and Dex keep their selection art. Tomato sauce and mozzarella are verified, not changed.
+ * Goulash Pizza (Cycle 50; #50 porcini-pizza has every ingredient already covered by Cycles 21/30/44) adds beef (three bite-sized knife-cut beef chunks `BeefChunks`: faceted block silhouettes, natural thickness band, fat-cap rim, short muscle-fiber grain, delicate marbling, browned crust rims, hugging contact shadows without a floor oval, 30% dough ratio, 180° rotation dispersion, 4-stage bakeHeat from raw crimson-red through roasted mahogany to charred edges, keeping `data-ingredient-visual="beef-slices"`) and paprika-powder (subtle dispersed dusting wisps and a feathered pinch of 84 fine Hungarian paprika spice grains `PaprikaPowderScatter`: no triangular mound or floor oval, 34% dough ratio matching the herb scatters, 180° rotation dispersion, 4-stage bakeHeat, keeping `data-ingredient-visual="paprika-powder-pile"`). `ingredients.ts` and the selection icons (`beef-slices`, `paprika-powder-pile`) are untouched. Onion (Cycle 9) and sour-cream sauce are verified, not changed.
  */
 const PLACED_VISUALS: ReadonlyMap<string, ComponentType> = new Map<string, ComponentType>([
   ["parmigiano", ParmigianoSprinkle],
@@ -143,6 +146,8 @@ const PLACED_VISUALS: ReadonlyMap<string, ComponentType> = new Map<string, Compo
   ["peking-duck", PekingDuckSlices],
   ["cilantro", CilantroSprigs],
   ["spicy-salami", SpicySalamiSlices],
+  ["beef", BeefChunks],
+  ["paprika-powder", PaprikaPowderScatter],
 ]);
 
 /** The placed drawing for an ingredient id as an element, or `null` when none is registered (the caller then draws its usual representation). */
@@ -193,6 +198,8 @@ export function renderPlacedVisual(ingredientId: string, bakeHeat?: number, reci
   if (ingredientId === "peking-duck") return createElement<{ bakeHeat?: number }>(PekingDuckSlices, { bakeHeat });
   if (ingredientId === "cilantro") return createElement<{ bakeHeat?: number }>(CilantroSprigs, { bakeHeat });
   if (ingredientId === "spicy-salami") return createElement<{ bakeHeat?: number }>(SpicySalamiSlices, { bakeHeat });
+  if (ingredientId === "beef") return createElement<{ bakeHeat?: number }>(BeefChunks, { bakeHeat });
+  if (ingredientId === "paprika-powder") return createElement<{ bakeHeat?: number }>(PaprikaPowderScatter, { bakeHeat });
   const Visual = PLACED_VISUALS.get(ingredientId);
   return Visual ? createElement(Visual) : null;
 }

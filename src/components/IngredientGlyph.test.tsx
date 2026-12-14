@@ -1543,10 +1543,11 @@ describe("Issue #739: whitebait-school larger fish and darker outline", () => {
  */
 describe("Issue #733: beef chunks / green-pepper rings (shape discrimination)", () => {
   const glyph = (id: string) => renderToStaticMarkup(<IngredientGlyph ingredient={getIngredient(id)!} />);
-  // Cycle 36 (#824): on the pizza the green pepper is drawn by the placed rings (placedVisuals/GreenPepperRings.test.tsx); the R1 selection icon, pinned here, is unchanged,
-  // so its piece is compared on the selection surface.
+  // Cycle 36 (#824): on the pizza the green pepper is drawn by the placed rings (placedVisuals/GreenPepperRings.test.tsx);
+  // Cycle 50 (#824): on the pizza beef is drawn by the placed chunks (placedVisuals/BeefChunks.test.tsx).
+  // Both selection icons pinned here are unchanged, so their pieces are compared on the selection surface.
   const piece = (id: string) =>
-    renderToStaticMarkup(<IngredientPieceVisual ingredient={getIngredient(id)!} surface={id === "green-pepper" ? "selection" : "placed"} />);
+    renderToStaticMarkup(<IngredientPieceVisual ingredient={getIngredient(id)!} surface="selection" />);
   const count = (html: string, needle: string) => html.split(needle).length - 1;
 
   it("keeps the existing visual ids (OD-3: no ingredients.ts / golden change)", () => {

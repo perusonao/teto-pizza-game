@@ -384,6 +384,32 @@ describe("renderPizzaVisualPieces (the shared Reference boundary)", () => {
     expect(new Set(salamiWrappers.map((w) => w.style.transform)).size).toBe(2);
   });
 
+  it("renders the goulash-pizza reference with placed beef (30%) chunks and paprika-powder (34%) scatter with distinct rotations", () => {
+    const { container } = render(
+      <div>
+        {renderPizzaVisualPieces({
+          recipeId: "goulash-pizza",
+          pieceGroups: [
+            { ingredientId: "beef", positions: [{ x: 50, y: 24 }, { x: 38, y: 79 }, { x: 50, y: 52 }] },
+            { ingredientId: "paprika-powder", positions: [{ x: 76, y: 63 }, { x: 25, y: 36 }] },
+          ],
+          wrapperClassName: (id) => `reference-piece reference-piece--${id}`,
+        })}
+      </div>,
+    );
+    const beefWrappers = [...container.querySelectorAll<HTMLElement>(".reference-piece--beef")];
+    expect(beefWrappers.map((w) => w.style.width)).toEqual(["30%", "30%", "30%"]);
+    expect(beefWrappers.map((w) => w.style.getPropertyValue("--beef-glyph-width"))).toEqual(["100%", "100%", "100%"]);
+    expect(container.querySelectorAll('svg.ingredient-glyph--beef-chunks[data-ingredient-visual="beef-slices"][data-beef-placed="true"]')).toHaveLength(3);
+    expect(new Set(beefWrappers.map((w) => w.style.transform)).size).toBe(3);
+
+    const paprikaWrappers = [...container.querySelectorAll<HTMLElement>(".reference-piece--paprika-powder")];
+    expect(paprikaWrappers.map((w) => w.style.width)).toEqual(["34%", "34%"]);
+    expect(paprikaWrappers.map((w) => w.style.getPropertyValue("--paprika-powder-glyph-width"))).toEqual(["100%", "100%"]);
+    expect(container.querySelectorAll('svg.ingredient-glyph--paprika-powder-scatter[data-ingredient-visual="paprika-powder-pile"][data-paprika-powder-placed="true"]')).toHaveLength(2);
+    expect(new Set(paprikaWrappers.map((w) => w.style.transform)).size).toBe(2);
+  });
+
   it("is unchanged for an ingredient with no placed drawing (mozzarella, sweet-potato)", () => {
     const { container } = render(
       <div>

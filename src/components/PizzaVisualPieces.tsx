@@ -46,6 +46,8 @@ import { CUCUMBER_GLYPH_DIAMETER_RATIO, CUCUMBER_ROTATION_RANGE_DEGREES } from "
 import { PEKING_DUCK_GLYPH_DIAMETER_RATIO, PEKING_DUCK_ROTATION_RANGE_DEGREES } from "./placedVisuals/pekingDuckSlicesData";
 import { CILANTRO_GLYPH_DIAMETER_RATIO, CILANTRO_ROTATION_RANGE_DEGREES } from "./placedVisuals/cilantroSprigsData";
 import { SPICY_SALAMI_GLYPH_DIAMETER_RATIO, SPICY_SALAMI_ROTATION_RANGE_DEGREES } from "./placedVisuals/spicySalamiSlicesData";
+import { BEEF_GLYPH_DIAMETER_RATIO, BEEF_ROTATION_RANGE_DEGREES } from "./placedVisuals/beefChunksData";
+import { PAPRIKA_POWDER_GLYPH_DIAMETER_RATIO, PAPRIKA_POWDER_ROTATION_RANGE_DEGREES } from "./placedVisuals/paprikaPowderScatterData";
 import { t } from "../i18n";
 
 export interface PizzaVisualPieceGroup {
@@ -183,7 +185,11 @@ export function renderPizzaVisualPieces({
                                                                         ? CILANTRO_ROTATION_RANGE_DEGREES
                                                                         : ingredient.id === "spicy-salami"
                                                                           ? SPICY_SALAMI_ROTATION_RANGE_DEGREES
-                                                                          : undefined,
+                                                                          : ingredient.id === "beef"
+                                                                            ? BEEF_ROTATION_RANGE_DEGREES
+                                                                            : ingredient.id === "paprika-powder"
+                                                                              ? PAPRIKA_POWDER_ROTATION_RANGE_DEGREES
+                                                                              : undefined,
                     );
       return (
         <span
@@ -357,6 +363,14 @@ export function renderPizzaVisualPieces({
               ...(ingredient.id === "spicy-salami" ? {
                 width: `${SPICY_SALAMI_GLYPH_DIAMETER_RATIO * 100}%`,
                 "--spicy-salami-glyph-width": "100%",
+              } : {}),
+              ...(ingredient.id === "beef" ? {
+                width: `${BEEF_GLYPH_DIAMETER_RATIO * 100}%`,
+                "--beef-glyph-width": "100%",
+              } : {}),
+              ...(ingredient.id === "paprika-powder" ? {
+                width: `${PAPRIKA_POWDER_GLYPH_DIAMETER_RATIO * 100}%`,
+                "--paprika-powder-glyph-width": "100%",
               } : {}),
               ...(ingredient.id === "parsley" ? {
                 width: `${PARSLEY_GLYPH_DIAMETER_RATIO * 100}%`,

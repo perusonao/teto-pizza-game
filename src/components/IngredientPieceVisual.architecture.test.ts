@@ -55,7 +55,7 @@ describe("IngredientPieceVisual call sites", () => {
 
 describe("placedVisuals boundary", () => {
   it("registers the placed visuals separately from catalogue visual keys", () => {
-    expect(placedVisualIds()).toEqual(["parmigiano", "eggplant", "egg", "mushroom", "bacon", "basil", "pepperoni", "garlic", "oregano", "onion", "sausage", "ham", "corn", "anchovy", "cherry-tomato", "tuna", "black-olive", "rosemary", "gorgonzola", "fontina", "fresh-tomato", "cream-cheese", "spinach", "artichoke", "baked-beans", "shrimp", "clam", "mussel", "parsley", "zucchini", "bell-pepper", "avocado", "arugula", "prosciutto-crudo", "green-pepper", "capers", "green-onion", "pork", "lemon", "chicken", "squid", "porcini", "cucumber", "peking-duck", "cilantro", "spicy-salami"]);
+    expect(placedVisualIds()).toEqual(["parmigiano", "eggplant", "egg", "mushroom", "bacon", "basil", "pepperoni", "garlic", "oregano", "onion", "sausage", "ham", "corn", "anchovy", "cherry-tomato", "tuna", "black-olive", "rosemary", "gorgonzola", "fontina", "fresh-tomato", "cream-cheese", "spinach", "artichoke", "baked-beans", "shrimp", "clam", "mussel", "parsley", "zucchini", "bell-pepper", "avocado", "arugula", "prosciutto-crudo", "green-pepper", "capers", "green-onion", "pork", "lemon", "chicken", "squid", "porcini", "cucumber", "peking-duck", "cilantro", "spicy-salami", "beef", "paprika-powder"]);
     expect(getIngredient("eggplant")?.pieceVisual).toBeUndefined();
     // Cycle 35: prosciutto-crudo gets a placed drawing only; its selection art stays the emoji (no pieceVisual).
     expect(getIngredient("prosciutto-crudo")?.pieceVisual).toBeUndefined();
@@ -72,6 +72,11 @@ describe("placedVisuals boundary", () => {
     // Cycle 49: spicy-salami gets a placed drawing only; its selection art stays untouched (no pieceVisual).
     expect(getIngredient("spicy-salami")?.pieceVisual).toBeUndefined();
     expect(getIngredient("spicy-salami")?.iconVisual).toBeUndefined();
+    // Cycle 50: beef and paprika-powder keep their existing selection icons (tray / Shop / Dex unchanged).
+    expect(getIngredient("beef")?.pieceVisual).toBe("beef-slices");
+    expect(getIngredient("beef")?.iconVisual).toBeUndefined();
+    expect(getIngredient("paprika-powder")?.pieceVisual).toBe("paprika-powder-pile");
+    expect(getIngredient("paprika-powder")?.iconVisual).toBeUndefined();
     expect(getIngredient("mushroom")?.pieceVisual).toBeUndefined();
     expect(getIngredient("bacon")?.pieceVisual).toBeUndefined();
     expect(getIngredient("bacon")?.iconVisual).toBe("bacon-rashers");
