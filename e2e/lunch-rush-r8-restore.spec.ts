@@ -24,9 +24,11 @@ const SERVED_MUSHROOM_STOCK = MUSHROOM_STOCK - 3;
  * Sauce taps per pizza. G-5 and G-6 used to bake TWO pizzas inside one test, sharing the default 30 s budget (NOT extended); each now bakes one.
  * G-6 used to repeat the same two-bake setup and intermittently exhausted that budget in WebKit 390x844 shard 2/3 (#680).
  * It now starts from the exact persistent state produced by one served funghi and bakes only the unserved pizza whose HOME refund
- * is the contract under test. No assertion reads sauce coverage, so 8 taps retain the existing save/inventory behaviour.
+ * is the contract under test.
+ * 16 taps (the ring every other e2e paints), not 8: since #1224 only a COMPLETED pizza registers in the Dex on serve, and 8 taps leave the sauce
+ * under the completion gate's floor (INSUFFICIENT_SAUCE: 「トマトソースをもう少し広くぬろう！」「注文失敗」), so timesMade stayed 1 in G-4 / G-5a.
  */
-const SAUCE_TAPS = 8;
+const SAUCE_TAPS = 16;
 
 const missionSave = (served = false) => ({
   schemaVersion: 2,
