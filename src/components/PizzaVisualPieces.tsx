@@ -18,6 +18,7 @@ import { FONTINA_GLYPH_DIAMETER_RATIO, fontinaPlacementRotation } from "./placed
 import { FRESH_TOMATO_GLYPH_DIAMETER_RATIO, freshTomatoPlacementRotation } from "./placedVisuals/freshTomatoSlicesData";
 import { CREAM_CHEESE_GLYPH_DIAMETER_RATIO, creamCheesePlacementRotation } from "./placedVisuals/creamCheeseDollopsData";
 import { BURRATA_GLYPH_DIAMETER_RATIO, burrataPlacementRotation } from "./placedVisuals/burrataTornData";
+import { SHISO_GLYPH_DIAMETER_RATIO, SHISO_ROTATION_RANGE_DEGREES } from "./placedVisuals/shisoLeafData";
 import { SPINACH_GLYPH_DIAMETER_RATIO, spinachPlacementRotation } from "./placedVisuals/spinachLeavesData";
 import { ARTICHOKE_GLYPH_DIAMETER_RATIO, artichokePlacementRotation } from "./placedVisuals/artichokeQuartersData";
 import { HAM_GLYPH_DIAMETER_RATIO } from "./placedVisuals/hamSlicesData";
@@ -185,6 +186,8 @@ export function renderPizzaVisualPieces({
                                                                     ? CUCUMBER_ROTATION_RANGE_DEGREES
                                                                     : ingredient.id === "peking-duck"
                                                                       ? PEKING_DUCK_ROTATION_RANGE_DEGREES
+                                                                      : ingredient.id === "shiso"
+                                                                        ? SHISO_ROTATION_RANGE_DEGREES
                                                                       : ingredient.id === "cilantro"
                                                                         ? CILANTRO_ROTATION_RANGE_DEGREES
                                                                         : ingredient.id === "spicy-salami"
@@ -367,6 +370,10 @@ export function renderPizzaVisualPieces({
               ...(ingredient.id === "peking-duck" ? {
                 width: `${PEKING_DUCK_GLYPH_DIAMETER_RATIO * 100}%`,
                 "--peking-duck-glyph-width": "100%",
+              } : {}),
+              ...(ingredient.id === "shiso" ? {
+                width: `${SHISO_GLYPH_DIAMETER_RATIO * 100}%`,
+                "--shiso-glyph-width": "100%",
               } : {}),
               ...(ingredient.id === "cilantro" ? {
                 width: `${CILANTRO_GLYPH_DIAMETER_RATIO * 100}%`,
