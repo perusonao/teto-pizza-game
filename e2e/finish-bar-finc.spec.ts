@@ -38,6 +38,9 @@ for (const late of [1, 3]) {
   test(`bar (${late} late): tray, ↩, 完成 and the hint do not overlap, every control >= 44px, inside the viewport, no page scroll`, async ({ page }) => {
     await open(page, `late=${late}&post=1`);
     const viewport = page.viewportSize()!;
+    const undoLabel = page.getByTestId("finish-undo").locator(".prepare-undo-button__label");
+    await expect(undoLabel).toBeVisible();
+    await expect(undoLabel).toHaveText("1つ戻す");
     const undo = (await page.getByTestId("finish-undo").boundingBox())!;
     const complete = (await page.getByTestId("finish-complete").boundingBox())!;
     const hint = (await page.getByRole("button", { name: "ヒント" }).boundingBox())!;

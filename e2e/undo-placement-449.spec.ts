@@ -96,6 +96,9 @@ test("the bar keeps a constant, tappable, non-overlapping layout across steps", 
   const viewport = page.viewportSize()!;
 
   const layoutAt = async (label: string) => {
+    const undoLabel = undo(page).locator(".prepare-undo-button__label");
+    await expect(undoLabel, `${label}: visible undo label`).toBeVisible();
+    await expect(undoLabel, `${label}: visible undo label text`).toHaveText("1つ戻す");
     const b = await box(bar(page));
     const u = await box(undo(page));
     const reset = await box(page.getByRole("button", { name: "生地からやり直す" }));
@@ -136,6 +139,41 @@ test("the bar keeps a constant, tappable, non-overlapping layout across steps", 
     expect(l.bar.height, `${label}: bar height`).toBeCloseTo(dough.bar.height, 0);
   }
   testInfo.annotations.push({ type: "undo-box", description: JSON.stringify(dough.u) });
+});
+
+test("375x667: ↩ displays visible 1つ戻す label without overflow or height growth", async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 667 });
+  await startFreshMargherita(page);
+  await page.waitForSelector(".pizza-stage");
+
+  const undoLabel = undo(page).locator(".prepare-undo-button__label");
+  await expect(undoLabel).toBeVisible();
+  await expect(undoLabel).toHaveText("1つ戻す");
+
+  const doughBar = await box(bar(page));
+  await completeDoughStep(page);
+  await page.getByRole("button", { name: /次へ/ }).click();
+  await page.getByRole("button", { name: /次へ/ }).click();
+  await page.getByRole("button", { name: /次へ/ }).click();
+
+  const toppingBar = await box(bar(page));
+  const u = await box(undo(page));
+  const reset = await box(page.getByRole("button", { name: "生地からやり直す" }));
+  const cta = await box(bar(page).locator(".cta-button"));
+  const hint = await box(page.getByRole("button", { name: "ヒント" }));
+  expect(toppingBar.height).toBeCloseTo(doughBar.height, 0);
+  for (const c of [reset, u, cta, hint]) {
+    expect(c.height).toBeGreaterThanOrEqual(44);
+    expect(c.width).toBeGreaterThanOrEqual(44);
+    expect(c.x).toBeGreaterThanOrEqual(0);
+    expect(c.x + c.width).toBeLessThanOrEqual(375.5);
+    expect(c.y + c.height).toBeLessThanOrEqual(667.5);
+  }
+  const ordered = [reset, u, cta, hint].sort((p, q) => p.x - q.x);
+  for (let i = 1; i < ordered.length; i += 1) {
+    expect(ordered[i].x).toBeGreaterThanOrEqual(ordered[i - 1].x + ordered[i - 1].width - 0.5);
+  }
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
 });
 
 test("Lunch Rush has no ↩ in its bar", async ({ page }) => {
