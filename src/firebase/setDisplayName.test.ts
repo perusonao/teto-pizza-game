@@ -34,6 +34,18 @@ describe("setDisplayName (client)", () => {
     vi.unstubAllEnvs();
   });
 
+  it("returns a typed failure when getFunctions throws during initialization", async () => {
+    getFunctions.mockImplementationOnce(() => {
+      throw new Error("SDK initialization failed");
+    });
+    const { setDisplayName } = await import("./setDisplayName");
+    await expect(setDisplayName({ displayName: "Alice" })).resolves.toEqual({
+      status: "failed",
+      message: "SDK initialization failed",
+    });
+    expect(ensureAnonymousUser).not.toHaveBeenCalled();
+  });
+
   it("Firebase unavailable -> resolves 'unavailable', never calls ensureAnonymousUser or the callable", async () => {
     getFirebaseApp.mockReturnValue(null);
     const { setDisplayName } = await import("./setDisplayName");
