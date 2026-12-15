@@ -14,7 +14,7 @@
 
 ## 0. 結論
 
-1. **Owner方針（FINISH先行・Undo先行・#294分担維持・6タブ・推理保護）はすべて両立できる。** 構成は 5 PR（Phase 1 Undo［#451 で完了済み］→ Phase 2 土台 → Phase 3 FINISH engine（inert）→ Phase 4a 技法TQ-2基盤（inert）→ Phase 4b 有効化）。本番で見えるのは Phase 1 と Phase 4b だけ。
+1. **Owner方針（FINISH先行・Undo先行・#294分担維持・6タブ・推理保護）はすべて両立できる。** 構成は 5 フェーズ／7 PR（Phase 1 Undo［#451 で完了済み］→ Phase 2 土台［PR-A（文書）・PR-B（P2a）・PR-C（P2b）］ → Phase 3 FINISH engine（inert）→ Phase 4a 技法TQ-2基盤（inert）→ Phase 4b 有効化）。本番で見えるのは Phase 1 と Phase 4b だけ。
 2. **PR #295 の CS-1a は 55 レシピ環境へ再基準化できる。** 実測: コード差分 5 ファイル（+163/−10）が main へほぼそのまま当たる。競合は `GameScreen.tsx` の import 1 行のみ。`tsc -b` / oxlint clean、関連 19 ファイル 342 テスト通過。**失敗するのは tab-gate テストのハードコード（25 レシピ・18/7 件）だけ**で、main が「カタログ件数を固定しない」方針のため、導出式へ直す修正が要る。PR #295 自体は触らず、**CS-1a のコードを新PRへ移植する**ことを推奨（§2）。
 3. **前回監査の訂正:** 前回「FREE に仕上げタブを常設すると全 FREE が 7 タブ」と書いたのは**誤り**。実測で **Free Cooking は 5 タブ**（DOUGH/SAUCE/CHEESE/TOPPING/焼く、CUT なし）。常設の仕上げタブを足しても **6 タブで上限内**（§4）。前回レポートの該当箇所は本コミットで訂正済み。
 4. **Undo は履歴スタックを持たない設計が成立する。** `pizza.toppings` は追記専用・カテゴリでゲート済みなので、「現ステップのカテゴリの最後の1個」を配列から導出できる。新しい保存状態・schema 変更はなし。`44879be` 時点の main には Undo が存在せず、この設計が最初の Undo になった。**Undo（P1）は #451 で実装・merge 済み**（§3 は設計の根拠）。
