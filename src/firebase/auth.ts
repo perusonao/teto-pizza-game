@@ -60,12 +60,12 @@ let ensureInFlight: Promise<User | null> | null = null;
  * normal outcome, never a reason to break gameplay.
  */
 export function ensureAnonymousUser(): Promise<User | null> {
-  const auth = getFirebaseAuth();
-  if (!auth) return Promise.resolve(null);
   if (ensureInFlight) return ensureInFlight;
 
   ensureInFlight = (async () => {
     try {
+      const auth = getFirebaseAuth();
+      if (!auth) return null;
       const existing = auth.currentUser ?? (await waitForInitialAuthState(auth));
       if (existing) return existing;
       const credential = await signInAnonymously(auth);

@@ -33,6 +33,15 @@ describe("claimWeeklyRankReward (client)", () => {
     callable.mockReset();
   });
 
+  it("handles getFunctions initialization failure without throwing", async () => {
+    getFunctions.mockImplementationOnce(() => {
+      throw new Error("init failed");
+    });
+    const { claimWeeklyRankReward } = await load();
+    await expect(claimWeeklyRankReward()).resolves.toEqual({ status: "failed", message: "init failed" });
+    expect(ensureAnonymousUser).not.toHaveBeenCalled();
+  });
+
   it("Firebase unavailable -> 'unavailable', no sign-in and no call", async () => {
     getFirebaseApp.mockReturnValue(null);
     const { claimWeeklyRankReward } = await load();

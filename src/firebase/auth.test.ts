@@ -52,6 +52,19 @@ describe("firebase/auth", () => {
     vi.restoreAllMocks();
   });
 
+  it("handles getAuth initialization failure without throwing", async () => {
+    getFirebaseApp.mockReturnValue({});
+    getAuth.mockImplementationOnce(() => {
+      throw new Error("init failed");
+    });
+    const { ensureAnonymousUser } = await import("./auth");
+    await expect(ensureAnonymousUser()).resolves.toBeNull();
+    expect(signInAnonymously).not.toHaveBeenCalled();
+
+    fakeAuth.currentUser = { uid: "restored" };
+    await expect(ensureAnonymousUser()).resolves.toEqual({ uid: "restored" });
+  });
+
   it("Test F: Firebase unavailable -> getCurrentAuthUser is null, never calls getAuth", async () => {
     getFirebaseApp.mockReturnValue(null);
     const { getCurrentAuthUser } = await import("./auth");

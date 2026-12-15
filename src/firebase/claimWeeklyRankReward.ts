@@ -74,10 +74,10 @@ function sanitizeRewards(raw: unknown): WeeklyRankReward[] | null {
 }
 
 export async function claimWeeklyRankReward(): Promise<ClaimWeeklyRankRewardResult> {
-  const functions = getFirebaseFunctions();
-  if (!functions) return { status: "unavailable" };
-
   try {
+    const functions = getFirebaseFunctions();
+    if (!functions) return { status: "unavailable" };
+
     const user = await ensureAnonymousUser();
     if (!user) return { status: "unavailable" };
 
