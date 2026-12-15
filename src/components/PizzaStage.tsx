@@ -129,6 +129,7 @@ import { BEEF_GLYPH_DIAMETER_RATIO, BEEF_ROTATION_RANGE_DEGREES } from "./placed
 import { PAPRIKA_POWDER_GLYPH_DIAMETER_RATIO, PAPRIKA_POWDER_ROTATION_RANGE_DEGREES } from "./placedVisuals/paprikaPowderScatterData";
 import { WALNUT_GLYPH_DIAMETER_RATIO, WALNUT_ROTATION_RANGE_DEGREES } from "./placedVisuals/walnutPiecesData";
 import { BURRATA_GLYPH_DIAMETER_RATIO, burrataPlacementRotation } from "./placedVisuals/burrataTornData";
+import { SHISO_GLYPH_DIAMETER_RATIO, SHISO_ROTATION_RANGE_DEGREES } from "./placedVisuals/shisoLeafData";
 import { APPLE_GLYPH_DIAMETER_RATIO, APPLE_ROTATION_RANGE_DEGREES } from "./placedVisuals/appleSlicesData";
 import { pizzaIngredientListItems } from "./pizzaIngredientList";
 import { UiIcon } from "./UiIcon";
@@ -180,6 +181,7 @@ const DOUGH_SCALED_GLYPHS: ReadonlyMap<string, number> = new Map([
   ["porcini", PORCINI_GLYPH_DIAMETER_RATIO],
   ["cucumber", CUCUMBER_GLYPH_DIAMETER_RATIO], // Two overlapping thin cucumber slices (~3.8-4.5 cm on a 30 cm pizza).
   ["peking-duck", PEKING_DUCK_GLYPH_DIAMETER_RATIO], // Three carved Peking duck slices (~4.0-4.5 x 2.3-2.6 cm on a 30 cm pizza).
+  ["shiso", SHISO_GLYPH_DIAMETER_RATIO], // One whole flat-lying serrated shiso leaf (~6 cm long on a 30 cm pizza).
   ["cilantro", CILANTRO_GLYPH_DIAMETER_RATIO], // A loose pinch of seven fresh torn cilantro leaflets around a tender sprig tip (~1.7-2.6 cm per leaflet on a 30 cm pizza).
   ["spicy-salami", SPICY_SALAMI_GLYPH_DIAMETER_RATIO], // Two overlapping thin Italian spicy salami slices (~5.1-5.3 x 4.4-4.6 cm on a 30 cm pizza).
   ["apple", APPLE_GLYPH_DIAMETER_RATIO], // Two thin crescent apple slices (~4.5 cm across the arc on a 30 cm pizza).
@@ -187,6 +189,9 @@ const DOUGH_SCALED_GLYPHS: ReadonlyMap<string, number> = new Map([
   ["walnut", WALNUT_GLYPH_DIAMETER_RATIO], // A loose pinch of three hand-broken walnut pieces: half / quarter / chunk (~3.1 / 1.8 / 1.2 cm on a 30 cm pizza).
   ["paprika-powder", PAPRIKA_POWDER_GLYPH_DIAMETER_RATIO], // Subtle dispersed dusting wisps and feathered pinch of 84 fine Hungarian paprika grains (~8-9 cm span on a 30 cm pizza).
 ]);
+
+/** Post-bake (FINISH) ingredients whose placed drawing is sized against the dough, like `DOUGH_SCALED_GLYPHS` does for the pre-bake ones. */
+const POST_BAKE_DOUGH_SCALED: ReadonlySet<string> = new Set(["shiso"]);
 
 function doughScaledGlyph(ingredientId: string, resultCompact: boolean): number | undefined {
   const scale = DOUGH_SCALED_GLYPHS.get(ingredientId);
@@ -1480,6 +1485,12 @@ export function PizzaStage({
     </>
   );
 
+  // Topping Visuals 2.0 (Cycle 54): the one post-bake ingredient drawn dough-relative (the shiso leaf, ~6 cm); every other post piece keeps its size class.
+  const postBakeGlyphPx = (ingredientId: string): number | undefined => {
+    if (!POST_BAKE_DOUGH_SCALED.has(ingredientId) || doughPx <= 0) return undefined;
+    const ratio = doughScaledGlyph(ingredientId, resultCompact);
+    return ratio ? doughPx * ratio : undefined;
+  };
   const renderPostPieces = (piece?: number) =>
     postToppingsFor(piece).map(({ t, half }) => (
       <PostBakePiece
@@ -1488,6 +1499,7 @@ export function PizzaStage({
         half={half}
         rankScale={activeToppingRankScale(t.ingredientId)}
         phaseScale={toppingPhaseScale(t.ingredientId, resultCompact)}
+        glyphPx={postBakeGlyphPx(t.ingredientId)}
       />
     ));
 
@@ -1749,6 +1761,9 @@ export function PizzaStage({
               ...(ingredient.id === "peking-duck" ? {
                 "--peking-duck-rotation": `${stablePieceRotation(t.ingredientId, t.x, t.y, PEKING_DUCK_ROTATION_RANGE_DEGREES)}deg`,
               } : {}),
+              ...(ingredient.id === "shiso" ? {
+                "--shiso-rotation": `${stablePieceRotation(t.ingredientId, t.x, t.y, SHISO_ROTATION_RANGE_DEGREES)}deg`,
+              } : {}),
               ...(ingredient.id === "cilantro" ? {
                 "--cilantro-rotation": `${stablePieceRotation(t.ingredientId, t.x, t.y, CILANTRO_ROTATION_RANGE_DEGREES)}deg`,
               } : {}),
@@ -1828,6 +1843,7 @@ export function PizzaStage({
                     ingredient.id === "cucumber" ||
                     ingredient.id === "peking-duck" ||
                     ingredient.id === "cilantro" ||
+                    ingredient.id === "shiso" ||
                     ingredient.id === "spicy-salami" ||
                     ingredient.id === "beef" ||
                     ingredient.id === "apple" ||

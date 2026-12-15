@@ -30,10 +30,10 @@ export const dinnerMission = {
   tuning: "調整中",
   ready: "材料はそろっています",
   shortageTitle: "材料が足りません",
-  refill: "お店で補充する",
+  refill: "市場で補充する",
   passLine: "合格ライン",
   passStars: "★{n} 以上",
   notTuned: "制限時間を調整中のため、まだ始められません",
-  failNote: "材料を使いすぎて残りのピザが作れなくなると失敗です。始めたらお店には行けません。",
+  failNote: "材料を使いすぎて残りのピザが作れなくなると失敗です。始めたら市場には行けません。",
   start: "スタート",
 } as const;

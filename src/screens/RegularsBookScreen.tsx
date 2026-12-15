@@ -142,7 +142,7 @@ export function RegularsBookScreen({ view, pitzBalance, onBack }: RegularsBookSc
         <button type="button" className="app-header__home-button" data-testid="regulars-book-back" onClick={onBack}>
           <UiIcon name="arrowLeft" size="status" /> {t("regularsBook.back")}
         </button>
-        <h1 className="app-header__title">{t("regularsBook.title")}</h1>
+        <h1 className="app-header__title"><UiIcon name="regulars" size="status" /> {t("regularsBook.title")}</h1>
         <span className="order-board__balance">
           <UiIcon name="coin" size="text" /> {pitzBalance}
         </span>

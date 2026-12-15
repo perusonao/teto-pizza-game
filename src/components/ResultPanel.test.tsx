@@ -171,7 +171,7 @@ describe("ResultPanel", () => {
     );
     const message = document.querySelector(".material-unlock-notice__message")!;
     expect(message.textContent).toBe("\u{1F195} 新しい材料が入荷：たまご");
-    await userEvent.click(screen.getByRole("button", { name: /お店へ/ }));
+    await userEvent.click(screen.getByRole("button", { name: /市場へ/ }));
     expect(onOpenShop).toHaveBeenCalledTimes(1);
   });
 
@@ -201,7 +201,7 @@ describe("ResultPanel", () => {
     expect(names).toHaveLength(3);
     expect(names.slice(0, 2).every((n) => n?.endsWith("・"))).toBe(true);
     expect(names[2]?.endsWith("・")).toBe(false);
-    expect(screen.getByRole("button", { name: /お店へ/ })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /市場へ/ })).toBeInTheDocument();
   });
 
   it("never reads as a free gift", () => {
@@ -215,7 +215,7 @@ describe("ResultPanel", () => {
     expect(document.querySelector(".material-unlock-notice")).toBeNull();
     unmount();
     render(<ResultPanel {...baseProps()} materialUnlockNotice={buildMaterialUnlockNotice(["egg"])} />);
-    expect(screen.queryByRole("button", { name: /お店へ/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /市場へ/ })).not.toBeInTheDocument();
   });
 
   // Cooking Time CT2.
@@ -730,7 +730,7 @@ describe("W1-d: Discovery Result hierarchy", () => {
     expect(notice.tagName).not.toBe("BUTTON");
     expect(notice.querySelector("button")).toBeNull();
     expect(notice.textContent).not.toContain("›");
-    expect(screen.queryByRole("button", { name: /お店へ/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /市場へ/ })).not.toBeInTheDocument();
     const shopButtons = screen.getAllByRole("button", { name: /新しい食材を見る/ });
     expect(shopButtons).toHaveLength(1);
     await userEvent.click(shopButtons[0]);
