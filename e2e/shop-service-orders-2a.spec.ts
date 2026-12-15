@@ -120,7 +120,7 @@ test.describe("B案 Phase 2a: service orders (shop model)", () => {
     await expect(page.getByTestId("result-reputation")).toContainText(/評判 \+\d/);
     await expect(page.getByTestId("result-rank-up-line")).toContainText("評判が一人前の目安に届きました");
     await expect(page.getByTestId("result-rank-up")).toHaveCount(0);
-    await expect(page.getByTestId("result-event-row").getByRole("button", { name: /お店へ/ })).toHaveCount(0);
+    await expect(page.getByTestId("result-event-row").getByRole("button", { name: /市場へ/ })).toHaveCount(0);
     await expect(page.locator('[data-breakdown-section="shop"]')).toHaveCount(0);
   });
 });

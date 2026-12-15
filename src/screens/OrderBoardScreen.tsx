@@ -456,7 +456,7 @@ export function OrderBoardScreen({
         <span className="order-board__header-end">
           {regularsBook && (
             <button type="button" className="order-board__book-button" data-testid="order-board-open-book" aria-label={t("orderBoard.header.book")} onClick={() => setBookOpen(true)}>
-              <span aria-hidden="true">{"\u{1F4D6}"}</span>
+              <UiIcon name="regulars" size="text" />
               <span className="order-board__book-label" aria-hidden="true">
                 {" "}
                 {t("orderBoard.header.book")}
@@ -482,7 +482,7 @@ export function OrderBoardScreen({
         )}
         {menuSlots && (
           <button type="button" className="slot-edit-button" data-testid="order-board-edit-menu" onClick={menuSlots.onEdit}>
-            {t("orderBoard.lead.menuSlots", { selected: menuSlots.selected, slots: menuSlots.slots })}
+            <UiIcon name="menu" size="text" /> {t("orderBoard.lead.menuSlots", { selected: menuSlots.selected, slots: menuSlots.slots })}
           </button>
         )}
         {menuSlots && cards.length === 0 && !waitNotice && (

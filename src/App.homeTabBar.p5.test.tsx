@@ -73,13 +73,15 @@ describe("P5 HOME (shop model): what stays on HOME", () => {
     expect(within(bar).getByRole("button", { name: "ホーム" })).toHaveAttribute("aria-current", "page");
   });
 
-  it("a fresh save still has its first step: the four actions stay, 注文を受ける leads", () => {
+  it("a fresh save still has its first step: the three actions stay, 注文を受ける leads, and 市場 lives only in the tab bar", () => {
     render(<App />);
     const actions = screen.getByTestId("home-actions");
     expect(within(actions).getByRole("button", { name: /注文を受ける/ })).toHaveClass("cta-button--primary");
-    for (const name of [/メニュー開発/, /市場/, /ランチラッシュ/]) {
+    for (const name of [/メニュー開発/, /ランチラッシュ/]) {
       expect(within(actions).getByRole("button", { name })).toBeInTheDocument();
     }
+    expect(within(actions).queryByRole("button", { name: /市場/ })).toBeNull();
+    expect(screen.getAllByRole("button", { name: "市場" })).toHaveLength(1);
   });
 });
 
@@ -102,9 +104,10 @@ describe("P5 HOME (shop model): every moved entry is reachable", () => {
     expect(within(screen.getByTestId("home-tab-bar")).getByRole("button", { name: "設定" })).toHaveAttribute("aria-current", "page");
   });
 
-  it("the 市場 tab and the 2x2 市場 open the same tab screen, titled 市場, with the owned materials inside", async () => {
+  it("the single 市場 tab opens the 市場 screen, titled 市場, with the owned materials inside", async () => {
     const user = userEvent.setup();
     render(<App />);
+    expect(screen.getAllByRole("button", { name: "市場" })).toHaveLength(1);
     await user.click(within(screen.getByTestId("home-tab-bar")).getByRole("button", { name: "市場" }));
     expect(screen.getByTestId("shop-screen")).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: /市場/ })).toBeInTheDocument();

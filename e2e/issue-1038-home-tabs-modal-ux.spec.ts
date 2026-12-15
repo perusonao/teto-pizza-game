@@ -163,7 +163,7 @@ test.describe("Issue #1038: bottom tabs as real screen transitions & modal close
     await expect(page.getByTestId("order-board")).toBeVisible();
 
     const funghi = page.locator('[data-testid="order-card"][data-recipe-id="funghi"]');
-    await funghi.getByRole("button", { name: /お店で買う/ }).click();
+    await funghi.getByRole("button", { name: /市場で買う/ }).click();
 
     await expect(page.getByTestId("shop-screen")).toBeVisible();
     await expect(page.getByTestId("shop-order-need")).toContainText("マッシュルーム");
@@ -176,7 +176,7 @@ test.describe("Issue #1038: bottom tabs as real screen transitions & modal close
     await expect(page.getByTestId("order-board")).toBeVisible();
 
     // Open again, buy mushroom, tap 注文へ戻る -> Order Board shows funghi READY
-    await funghi.getByRole("button", { name: /お店で買う/ }).click();
+    await funghi.getByRole("button", { name: /市場で買う/ }).click();
     await page.locator('.shop-item[data-ingredient-id="mushroom"]').getByRole("button", { name: "買う" }).click();
     await page.getByTestId("shop-return-button").click();
     await expect(page.getByTestId("order-board")).toBeVisible();

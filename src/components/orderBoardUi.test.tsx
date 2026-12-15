@@ -79,27 +79,27 @@ describe("OrderBoardScreen", () => {
     expect(onTake).toHaveBeenCalledWith("board-1");
   });
 
-  it("不足がある注文は開始ボタンが無く、不足材料・合計購入額と「お店で買う」が出る", () => {
+  it("不足がある注文は開始ボタンが無く、不足材料・合計購入額と「市場で買う」が出る", () => {
     const onShop = vi.fn();
     const [, funghi, marinara] = board(vi.fn(), onShop);
     expect(within(funghi).queryByRole("button", { name: /この注文を作る/ })).toBeNull();
     expect(funghi.querySelector('li[data-ingredient-id="mushroom"]')).toHaveTextContent("✗ マッシュルーム 不足 ×3");
     expect(within(funghi).getByTestId("order-card-shortage")).toHaveTextContent("不足分の購入 合計 60 Pitz");
-    fireEvent.click(within(funghi).getByRole("button", { name: /お店で買う/ }));
+    fireEvent.click(within(funghi).getByRole("button", { name: /市場で買う/ }));
     expect(onShop).toHaveBeenCalledWith(["mushroom"]);
     // にんにく・オレガノは未入荷: 買えない
-    expect(within(marinara).getByTestId("order-card-shortage")).toHaveTextContent("まだお店に入荷していない材料があります");
-    expect(within(marinara).queryByRole("button", { name: /お店で買う/ })).toBeNull();
+    expect(within(marinara).getByTestId("order-card-shortage")).toHaveTextContent("まだ市場に入荷していない材料があります");
+    expect(within(marinara).queryByRole("button", { name: /市場で買う/ })).toBeNull();
   });
 
-  it("残高が足りなければ、あと何 Pitz かを出す（お店への導線は残す）", () => {
+  it("残高が足りなければ、あと何 Pitz かを出す（市場への導線は残す）", () => {
     render(
       <OrderBoardScreen board={BOARD} inputs={{ ...INPUTS, pitzBalance: 20 }} onTakeOrder={vi.fn()} onOpenShop={vi.fn()} onBack={vi.fn()} />,
     );
     const funghi = screen.getAllByTestId("order-card")[1];
     expect(funghi).toHaveAttribute("data-readiness", "SHORT_OF_PITZ");
     expect(within(funghi).getByText("あと 40 Pitz たりません")).toBeInTheDocument();
-    expect(within(funghi).getByRole("button", { name: /お店で買う/ })).toBeInTheDocument();
+    expect(within(funghi).getByRole("button", { name: /市場で買う/ })).toBeInTheDocument();
   });
 
   it("Issue #964: 報酬は 1 行向けの短縮表記（約 100 Pitz）で、各カードにお客さんの顔が表示される", () => {

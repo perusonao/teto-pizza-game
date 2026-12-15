@@ -21,7 +21,7 @@ export const dinner = {
   shortage: "{name} 必要 {need} / 所持 {have}",
   again: "もう一度",
   refillToRetry: "材料を補充すると再挑戦できます",
-  toShop: "お店へ",
+  toShop: "市場へ",
   home: "ホーム",
   quitTitle: "特別注文をやめますか？",
   quitIngredients: "ここまで使った材料は戻りません。",

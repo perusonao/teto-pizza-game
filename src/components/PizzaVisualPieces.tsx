@@ -18,6 +18,7 @@ import { FONTINA_GLYPH_DIAMETER_RATIO, fontinaPlacementRotation } from "./placed
 import { FRESH_TOMATO_GLYPH_DIAMETER_RATIO, freshTomatoPlacementRotation } from "./placedVisuals/freshTomatoSlicesData";
 import { CREAM_CHEESE_GLYPH_DIAMETER_RATIO, creamCheesePlacementRotation } from "./placedVisuals/creamCheeseDollopsData";
 import { BURRATA_GLYPH_DIAMETER_RATIO, burrataPlacementRotation } from "./placedVisuals/burrataTornData";
+import { SHISO_GLYPH_DIAMETER_RATIO, SHISO_ROTATION_RANGE_DEGREES } from "./placedVisuals/shisoLeafData";
 import { GOAT_CHEESE_GLYPH_DIAMETER_RATIO, goatCheesePlacementRotation } from "./placedVisuals/goatCheeseCrumblesData";
 import { SPINACH_GLYPH_DIAMETER_RATIO, spinachPlacementRotation } from "./placedVisuals/spinachLeavesData";
 import { ARTICHOKE_GLYPH_DIAMETER_RATIO, artichokePlacementRotation } from "./placedVisuals/artichokeQuartersData";
@@ -49,6 +50,7 @@ import { PEKING_DUCK_GLYPH_DIAMETER_RATIO, PEKING_DUCK_ROTATION_RANGE_DEGREES } 
 import { CILANTRO_GLYPH_DIAMETER_RATIO, CILANTRO_ROTATION_RANGE_DEGREES } from "./placedVisuals/cilantroSprigsData";
 import { SPICY_SALAMI_GLYPH_DIAMETER_RATIO, SPICY_SALAMI_ROTATION_RANGE_DEGREES } from "./placedVisuals/spicySalamiSlicesData";
 import { BEEF_GLYPH_DIAMETER_RATIO, BEEF_ROTATION_RANGE_DEGREES } from "./placedVisuals/beefChunksData";
+import { APPLE_GLYPH_DIAMETER_RATIO, APPLE_ROTATION_RANGE_DEGREES } from "./placedVisuals/appleSlicesData";
 import { PAPRIKA_POWDER_GLYPH_DIAMETER_RATIO, PAPRIKA_POWDER_ROTATION_RANGE_DEGREES } from "./placedVisuals/paprikaPowderScatterData";
 import { WALNUT_GLYPH_DIAMETER_RATIO, WALNUT_ROTATION_RANGE_DEGREES } from "./placedVisuals/walnutPiecesData";
 import { t } from "../i18n";
@@ -188,10 +190,14 @@ export function renderPizzaVisualPieces({
                                                                     ? CUCUMBER_ROTATION_RANGE_DEGREES
                                                                     : ingredient.id === "peking-duck"
                                                                       ? PEKING_DUCK_ROTATION_RANGE_DEGREES
+                                                                      : ingredient.id === "shiso"
+                                                                        ? SHISO_ROTATION_RANGE_DEGREES
                                                                       : ingredient.id === "cilantro"
                                                                         ? CILANTRO_ROTATION_RANGE_DEGREES
                                                                         : ingredient.id === "spicy-salami"
                                                                           ? SPICY_SALAMI_ROTATION_RANGE_DEGREES
+                                                                          : ingredient.id === "apple"
+                                                                            ? APPLE_ROTATION_RANGE_DEGREES
                                                                           : ingredient.id === "beef"
                                                                             ? BEEF_ROTATION_RANGE_DEGREES
                                                                             : ingredient.id === "paprika-powder"
@@ -377,6 +383,10 @@ export function renderPizzaVisualPieces({
                 width: `${PEKING_DUCK_GLYPH_DIAMETER_RATIO * 100}%`,
                 "--peking-duck-glyph-width": "100%",
               } : {}),
+              ...(ingredient.id === "shiso" ? {
+                width: `${SHISO_GLYPH_DIAMETER_RATIO * 100}%`,
+                "--shiso-glyph-width": "100%",
+              } : {}),
               ...(ingredient.id === "cilantro" ? {
                 width: `${CILANTRO_GLYPH_DIAMETER_RATIO * 100}%`,
                 "--cilantro-glyph-width": "100%",
@@ -384,6 +394,10 @@ export function renderPizzaVisualPieces({
               ...(ingredient.id === "spicy-salami" ? {
                 width: `${SPICY_SALAMI_GLYPH_DIAMETER_RATIO * 100}%`,
                 "--spicy-salami-glyph-width": "100%",
+              } : {}),
+              ...(ingredient.id === "apple" ? {
+                width: `${APPLE_GLYPH_DIAMETER_RATIO * 100}%`,
+                "--apple-glyph-width": "100%",
               } : {}),
               ...(ingredient.id === "beef" ? {
                 width: `${BEEF_GLYPH_DIAMETER_RATIO * 100}%`,

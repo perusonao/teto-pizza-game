@@ -15,7 +15,7 @@ export const missionResult = {
   separator: "・",
   viewRanking: "ランキングを見る",
   again: "もう一度",
-  refillToRetry: "お店で材料を補充すると再挑戦できます",
+  refillToRetry: "市場で材料を補充すると再挑戦できます",
   toMaking: "ピザ作りへ",
   toHome: "ホームへ",
 } as const;
