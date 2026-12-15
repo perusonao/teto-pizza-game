@@ -11168,23 +11168,6 @@ p.hint-sheet__step {
   gap: 6px;
 }
 
-.mini-reference.dev-target-card__hint-button {
-  flex-direction: row;
-  gap: 2px;
-  min-width: 44px;
-  min-height: 44px;
-  justify-content: center;
-}
-
-.dev-target-card__hint-button:disabled {
-  opacity: 0.45;
-}
-
-.dev-target-card__hint-button .dev-target-silhouette {
-  width: 28px;
-  height: 28px;
-}
-
 .dev-target-card__change {
   display: inline-flex;
   align-items: center;
