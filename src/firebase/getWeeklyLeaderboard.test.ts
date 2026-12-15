@@ -149,6 +149,15 @@ describe("getWeeklyLeaderboard", () => {
     vi.unstubAllEnvs();
   });
 
+  it("handles getFirestore initialization failure without throwing", async () => {
+    getFirestore.mockImplementationOnce(() => {
+      throw new Error("init failed");
+    });
+    const { getWeeklyLeaderboard } = await import("./getWeeklyLeaderboard");
+    await expect(getWeeklyLeaderboard(NOW)).resolves.toEqual({ status: "error", message: "init failed" });
+    expect(getDocs).not.toHaveBeenCalled();
+  });
+
   it("H. Firebase unavailable -> resolves 'unavailable', never queries Firestore", async () => {
     getFirebaseApp.mockReturnValue(null);
     const { getWeeklyLeaderboard } = await import("./getWeeklyLeaderboard");

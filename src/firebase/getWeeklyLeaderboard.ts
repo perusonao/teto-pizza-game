@@ -139,14 +139,14 @@ function resolveEntryDisplayName(value: unknown): string {
 export async function getWeeklyLeaderboard(
   now: number = Date.now(),
 ): Promise<GetWeeklyLeaderboardResult> {
-  const db = getFirebaseFirestore();
-  if (!db) return { status: "unavailable" };
-
-  const periodId = `weekly_${isoWeekId(now)}`;
-  const weekRange = jstWeekRange(now);
-  const uid = getCurrentAuthUser()?.uid ?? null;
-
   try {
+    const db = getFirebaseFirestore();
+    if (!db) return { status: "unavailable" };
+
+    const periodId = `weekly_${isoWeekId(now)}`;
+    const weekRange = jstWeekRange(now);
+    const uid = getCurrentAuthUser()?.uid ?? null;
+
     const entriesRef = collection(db, "leaderboards", periodId, "entries");
     const topSnapshot = await getDocs(
       query(
