@@ -13570,6 +13570,16 @@ button.regulars-book__cell {
   }
 }
 
+/* 360px 以下: 残高が 5 桁でも見出し「注文ボード」が切れないよう、横の余白と並びの間をさらに詰める
+   （縮むのは見出しだけなので、WebKit のフォント幅の差を吸収する余裕を見出しに回す）。 */
+@media (max-width: 360px) {
+  .app-header--with-book {
+    gap: 3px;
+    padding-left: 8px;
+    padding-right: 8px;
+  }
+}
+
 .regulars-book__avatar {
   width: 52px;
   height: 52px;
