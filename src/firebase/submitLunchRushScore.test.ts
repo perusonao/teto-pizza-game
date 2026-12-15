@@ -39,6 +39,18 @@ describe("submitLunchRushScore", () => {
     vi.unstubAllEnvs();
   });
 
+  it("returns a typed failure when getFunctions throws during initialization", async () => {
+    getFunctions.mockImplementationOnce(() => {
+      throw new Error("SDK initialization failed");
+    });
+    const { submitLunchRushScore } = await import("./submitLunchRushScore");
+    await expect(submitLunchRushScore({ clientDurationMs: 180_000, serves })).resolves.toEqual({
+      status: "failed",
+      message: "SDK initialization failed",
+    });
+    expect(ensureAnonymousUser).not.toHaveBeenCalled();
+  });
+
   it("Firebase unavailable -> resolves 'unavailable', never calls ensureAnonymousUser or the callable", async () => {
     getFirebaseApp.mockReturnValue(null);
     const { submitLunchRushScore } = await import("./submitLunchRushScore");

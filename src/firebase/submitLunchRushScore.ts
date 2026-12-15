@@ -96,10 +96,10 @@ function getFirebaseFunctions(): Functions | null {
 export async function submitLunchRushScore(
   input: SubmitLunchRushScoreInput,
 ): Promise<SubmitLunchRushScoreResult> {
-  const functions = getFirebaseFunctions();
-  if (!functions) return { status: "unavailable" };
-
   try {
+    const functions = getFirebaseFunctions();
+    if (!functions) return { status: "unavailable" };
+
     const user = await ensureAnonymousUser();
     if (!user) return { status: "unavailable" };
 
