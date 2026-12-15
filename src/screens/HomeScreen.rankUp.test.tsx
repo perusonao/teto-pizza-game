@@ -135,4 +135,23 @@ describe("HomeScreen rank-up card without the full game (本編購入 1.0 PR-4)"
     expect(screen.queryByTestId("home-rank-up-purchase")).toBeNull();
     expect(screen.getByTestId("home-rank-up-button")).toBeEnabled();
   });
+
+  it("Issue #1221 item 9: promotion buttons and unmet condition rows use dedicated UiIcon SVGs instead of emoji", () => {
+    renderLocked(viewFor(120, 900, 9, []), true);
+    const rows = screen.getByTestId("home-rank-up-rows");
+    expect(rows.querySelectorAll('[data-ui-icon="checkbox"] svg').length).toBeGreaterThan(0);
+    expect(rows.textContent).not.toContain("\u{2610}");
+
+    cleanup();
+    renderLocked(viewFor(120, 900, 10, ["dm-a"]), false);
+    const promoteBtn = screen.getByTestId("home-rank-up-button");
+    expect(promoteBtn.querySelector('[data-ui-icon="home"] svg')).not.toBeNull();
+    expect(promoteBtn.textContent).not.toContain("\u{1F3E0}");
+
+    cleanup();
+    renderLocked(viewFor(120, 900, 10, ["dm-a"]), true);
+    const purchaseBtn = screen.getByTestId("home-rank-up-purchase");
+    expect(purchaseBtn.querySelector('[data-ui-icon="shop"] svg')).not.toBeNull();
+    expect(purchaseBtn.textContent).not.toContain("\u{1F3EA}");
+  });
 });

@@ -421,7 +421,7 @@ function HomeRankUpPanel({
             disabled={!onOpenPurchase}
             onClick={onOpenPurchase}
           >
-            <span aria-hidden="true">{"\u{1F3EA}"}</span> {t("purchase.entry.rankUpLocked")}
+            <UiIcon name="shop" size="status" /> {t("purchase.entry.rankUpLocked")}
           </button>
         </div>
       ) : button ? (
@@ -434,7 +434,7 @@ function HomeRankUpPanel({
             aria-disabled={!button.affordable || !onRankUp}
             onClick={onRankUp}
           >
-            <span aria-hidden="true">{"\u{1F3E0}"}</span> {button.labelJa}
+            <UiIcon name="home" size="status" /> {button.labelJa}
           </button>
           {button.shortJa && (
             <p className="home-rank-up__short" data-testid="home-rank-up-short">
@@ -447,7 +447,7 @@ function HomeRankUpPanel({
           {view.rows.map((row) => (
             <li key={row.kind} className="home-rank-up__row" data-rank-up-row={row.kind}>
               <span className="home-rank-up__box" aria-hidden="true">
-                {"\u{2610}"}
+                <UiIcon name="checkbox" size="text" />
               </span>
               <span className="home-rank-up__label">{row.labelJa}</span>
               {row.countJa && <span className="home-rank-up__count">{row.countJa}</span>}
