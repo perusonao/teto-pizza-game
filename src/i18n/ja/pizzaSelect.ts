@@ -13,14 +13,14 @@ export const pizzaSelect = {
   prompt: {
     firstDiscovery: "まずはメニュー開発で1枚目のピザを見つけよう！",
     discoverable: "まだ開発していないメニューが、今の材料で作れるかも！",
-    shop: "お店に新しい材料が入荷しているよ！",
-    toShop: "お店を見る",
+    shop: "市場に新しい材料が入荷しているよ！",
+    toShop: "市場を見る",
     toFreeCook: "メニュー開発へ",
   },
   detail: {
     backAria: "レシピ一覧に戻る",
     back: "一覧へ戻る",
-    restock: "お店で補充する",
+    restock: "市場で補充する",
     cook: "このピザを作る！",
   },
 } as const;

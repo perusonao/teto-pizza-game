@@ -193,12 +193,12 @@ describe("HOME free-cook entry", () => {
     fireEvent.click(screen.getByRole("button", { name: /メニュー開発/ }));
     expect(onStartFreeCook).toHaveBeenCalledTimes(1);
     expect(onTakeOrder).not.toHaveBeenCalled();
-    // PR #197 review: DOM (focus / reading) order equals the visual order. Phase 5 (Q11): the shop HOME's actions -- the order
-    // entry first, then development, the market and Lunch Rush.
+    // PR #197 review: DOM (focus / reading) order equals the visual order. Issue #1221 P2-2: the shop HOME's actions are
+    // 注文を受ける, メニュー開発 and ランチラッシュ (市場 lives only in the bottom tab bar).
     // #1134: the leading glyph is a dedicated SVG icon now (no text), so the label is the trimmed text.
     const ctaLabels = Array.from(document.querySelectorAll("button[class*='home-action--']")).map((b) =>
       b.textContent?.trim(),
     );
-    expect(ctaLabels).toEqual(["注文を受ける", "メニュー開発", "市場", "ランチラッシュ"]);
+    expect(ctaLabels).toEqual(["注文を受ける", "メニュー開発", "ランチラッシュ"]);
   });
 });

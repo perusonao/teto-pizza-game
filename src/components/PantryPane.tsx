@@ -208,7 +208,7 @@ export function PantryPane({
                   data-testid="pantry-menu-recipes"
                   onClick={() => setShowRecipes(true)}
                 >
-                  {"\u{1F4D6}"} {t("pantry.viewMenus")}
+                  <UiIcon name="menu" size="text" /> {t("pantry.viewMenus")}
                 </button>
                 {isBuyable(menuItem.ingredient.id) && (
                   <button

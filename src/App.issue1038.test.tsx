@@ -96,7 +96,7 @@ describe("Issue #1038: bottom-tab screen transitions, order->shop return, and mo
     expect(screen.getByTestId("order-board")).toBeInTheDocument();
 
     const funghiCard = document.querySelector<HTMLElement>('[data-testid="order-card"][data-recipe-id="funghi"]')!;
-    await user.click(within(funghiCard).getByRole("button", { name: /お店で買う/ }));
+    await user.click(within(funghiCard).getByRole("button", { name: /市場で買う/ }));
 
     // Real Shop screen with highlight + explicit 注文へ戻る button
     expect(screen.getByTestId("shop-screen")).toBeInTheDocument();
