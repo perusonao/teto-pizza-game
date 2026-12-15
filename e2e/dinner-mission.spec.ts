@@ -61,7 +61,7 @@ test.describe("Dinner Mission DM-3R-2", () => {
     await openDinnerDetail(page, /特別注文 1/);
     await expect(page.getByRole("alert")).toContainText("たまご 必要 2 / 所持 1");
     await expect(page.getByRole("button", { name: /スタート/ })).toBeDisabled();
-    await page.getByRole("button", { name: /お店で補充する/ }).click();
+    await page.getByRole("button", { name: /市場で補充する/ }).click();
     await expect(page.locator(".shop-overlay__balance")).toBeVisible();
   });
 
@@ -82,7 +82,7 @@ test.describe("Dinner Mission DM-3R-2", () => {
     await expect(row).toContainText("0/4");
     await expect(page.locator(".dinner-board, .order-card")).toHaveCount(0); // no Target Board, no recipe card
     await expect(page.getByRole("button", { name: "ヒント" })).toHaveCount(0);
-    await expect(page.getByRole("button", { name: /お店/ })).toHaveCount(0);
+    await expect(page.getByRole("button", { name: /お店|市場/ })).toHaveCount(0);
     expect(await noPageScroll(page)).toEqual({ v: true, h: true });
     await row.locator(".dinner-chip__name").filter({ hasText: "ビスマルク" }).click();
     await expect(page.getByRole("dialog")).toHaveCount(0);

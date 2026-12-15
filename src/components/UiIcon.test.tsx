@@ -21,6 +21,7 @@ const NAMES: UiIconName[] = [
   "lock",
   "book",
   "notebook",
+  "regulars",
   "search",
   "flame",
   "basket",

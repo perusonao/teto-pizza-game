@@ -155,6 +155,44 @@ describe("renderPizzaVisualPieces (the shared Reference boundary)", () => {
     }
   });
 
+  it("renders the california-style-pizza reference with placed goat cheese (24%) and distinct rotations", () => {
+    const { container } = render(
+      <div>
+        {renderPizzaVisualPieces({
+          recipeId: "california-style-pizza",
+          pieceGroups: [{ ingredientId: "goat-cheese", positions: [{ x: 50, y: 24 }, { x: 38, y: 79 }] }],
+          wrapperClassName: (id) => `reference-piece reference-piece--${id}`,
+        })}
+      </div>,
+    );
+    const goat = [...container.querySelectorAll<HTMLElement>(".reference-piece--goat-cheese")];
+    expect(goat.map((w) => w.style.width)).toEqual(["24%", "24%"]);
+    for (const w of goat) expect(w.style.getPropertyValue("--goat-cheese-glyph-width")).toBe("100%");
+    expect(new Set(goat.map((w) => w.style.transform)).size).toBe(2);
+    expect(container.querySelectorAll('svg.ingredient-glyph--goat-cheese-crumbles[data-goat-cheese-placed="true"]')).toHaveLength(2);
+    // the generic single-colour cheese disc is not drawn on the pizza
+    expect(container.querySelectorAll(".pizza-cheese--goat-cheese:not(.pizza-cheese--glyph)")).toHaveLength(0);
+  });
+
+  it("renders the cuban-pizza reference with placed swiss cheese (26%) and distinct rotations", () => {
+    const { container } = render(
+      <div>
+        {renderPizzaVisualPieces({
+          recipeId: "cuban-pizza",
+          pieceGroups: [{ ingredientId: "swiss-cheese", positions: [{ x: 50, y: 24 }, { x: 38, y: 79 }] }],
+          wrapperClassName: (id) => `reference-piece reference-piece--${id}`,
+        })}
+      </div>,
+    );
+    const swiss = [...container.querySelectorAll<HTMLElement>(".reference-piece--swiss-cheese")];
+    expect(swiss.map((w) => w.style.width)).toEqual(["26%", "26%"]);
+    for (const w of swiss) expect(w.style.getPropertyValue("--swiss-cheese-glyph-width")).toBe("100%");
+    expect(new Set(swiss.map((w) => w.style.transform)).size).toBe(2);
+    expect(container.querySelectorAll('svg.ingredient-glyph--swiss-cheese-slices[data-swiss-cheese-placed="true"]')).toHaveLength(2);
+    // the generic single-colour cheese disc is not drawn on the pizza
+    expect(container.querySelectorAll(".pizza-cheese--swiss-cheese:not(.pizza-cheese--glyph)")).toHaveLength(0);
+  });
+
   it("renders the pesto-burrata-pizza reference with placed burrata (28%) and fresh-tomato (29%) and distinct rotations", () => {
     const { container } = render(
       <div>
@@ -176,6 +214,41 @@ describe("renderPizzaVisualPieces (the shared Reference boundary)", () => {
     expect(svgs).toHaveLength(2);
     // the upright ball of the selection icon (dark outline + floor-shadow oval) is not drawn on the pizza
     expect(container.querySelectorAll("svg.ingredient-glyph--burrata-torn-ball")).toHaveLength(0);
+  });
+
+  it("renders the ikura-salmon-pizza reference with a placed shiso leaf (26%) and a rotation", () => {
+    const { container } = render(
+      <div>
+        {renderPizzaVisualPieces({
+          recipeId: "ikura-salmon-pizza",
+          pieceGroups: [{ ingredientId: "shiso", positions: [{ x: 50, y: 50 }] }],
+          wrapperClassName: (id) => `reference-piece reference-piece--${id}`,
+        })}
+      </div>,
+    );
+    const shiso = [...container.querySelectorAll<HTMLElement>(".reference-piece--shiso")];
+    expect(shiso.map((w) => w.style.width)).toEqual(["26%"]);
+    expect(shiso[0].style.getPropertyValue("--shiso-glyph-width")).toBe("100%");
+    expect(container.querySelectorAll('svg.ingredient-glyph--shiso-placed[data-ingredient-visual="shiso-leaf"][data-shiso-placed="true"]')).toHaveLength(1);
+    // the upright selection leaf (dark outline + floor-shadow oval) is not drawn on the pizza
+    expect(container.querySelectorAll("svg.ingredient-glyph--shiso-leaf")).toHaveLength(0);
+  });
+
+  it("renders the apple-cinnamon-dessert reference with placed apple (30%) and distinct rotations", () => {
+    const { container } = render(
+      <div>
+        {renderPizzaVisualPieces({
+          recipeId: "apple-cinnamon-dessert",
+          pieceGroups: [{ ingredientId: "apple", positions: [{ x: 50, y: 22 }, { x: 50, y: 78 }] }],
+          wrapperClassName: (id) => `reference-piece reference-piece--${id}`,
+        })}
+      </div>,
+    );
+    const apples = [...container.querySelectorAll<HTMLElement>(".reference-piece--apple")];
+    expect(apples.map((w) => w.style.width)).toEqual(["30%", "30%"]);
+    for (const w of apples) expect(w.style.getPropertyValue("--apple-glyph-width")).toBe("100%");
+    expect(new Set(apples.map((w) => w.style.transform)).size).toBe(2);
+    expect(container.querySelectorAll('svg.ingredient-glyph--apple-slices[data-ingredient-visual="apple-dessert"][data-apple-placed="true"]')).toHaveLength(2);
   });
 
   it("renders the pesto-vegetariana reference with placed zucchini (30%) / bell-pepper (30%) and distinct rotations", () => {

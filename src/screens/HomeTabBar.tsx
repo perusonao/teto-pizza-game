@@ -57,6 +57,7 @@ export function HomeTabBar({
         aria-label={t("home.tabBar.market")}
         aria-current={activeTab === "SHOP" ? "page" : undefined}
         onClick={onOpenShop}
+        data-testid="home-action-shop"
       >
         <span className="home-tab-bar__icon" aria-hidden="true">
           <UiIcon name="bag" size="button" />

@@ -269,7 +269,7 @@ const FEEDBACK_ROWS: Array<{ key: string; label: string; value: (score: ScoreBre
 function MenuSwapButton({ onClick }: { onClick: () => void }) {
   return (
     <button type="button" className="slot-edit-button result-menu-swap" data-testid="result-menu-swap" onClick={onClick}>
-      {"\u{1F4D6}"} {t("result.menuSwap.prompt")}
+      <UiIcon name="menu" size="text" /> {t("result.menuSwap.prompt")}
     </button>
   );
 }
