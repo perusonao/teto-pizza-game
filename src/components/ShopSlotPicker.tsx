@@ -2,6 +2,7 @@ import { t } from "../i18n";
 import { useState, type ReactNode } from "react";
 import "./ShopSlotPicker.css";
 import { IconText } from "./IconText";
+import { UiIcon, type UiIconName } from "./UiIcon";
 
 /**
  * 店の規模 P3（設計書 §4.9）: メニュー枠・仕入れ枠で共通の選択画面。1 画面に収め、スクロールするのは一覧だけ。
@@ -34,9 +35,17 @@ export interface ShopSlotPickerProps {
   sorts: readonly SlotPickerSort[];
   /** 開いたときのチェック。省略（初回）なら既定のおすすめ。 */
   initialIds?: readonly string[];
+  /** 初回選択時（`needsSelection`）のみ出す案内文。なぜ先にこの画面が出たか・決めると目的の画面へ入れることを伝える。 */
+  introJa?: string;
+  /** `introJa` の先頭に添える専用 SVG アイコン（省略可）。 */
+  introIcon?: UiIconName;
   hintJa: string;
   warningJa?: (selectedIds: readonly string[]) => string | null;
   onConfirm: (ids: string[]) => void;
+  /** 決定ボタンのラベル。省略時は既定の「この内容で決める」。 */
+  confirmLabelJa?: string;
+  /** 決定ボタンの先頭に添える専用 SVG アイコン（省略可）。 */
+  confirmIcon?: UiIconName;
   onClose: () => void;
   closeLabelJa: string;
 }
@@ -50,9 +59,13 @@ export function ShopSlotPicker({
   items,
   sorts,
   initialIds,
+  introJa,
+  introIcon,
   hintJa,
   warningJa,
   onConfirm,
+  confirmLabelJa,
+  confirmIcon,
   onClose,
   closeLabelJa,
 }: ShopSlotPickerProps) {
@@ -84,6 +97,12 @@ export function ShopSlotPicker({
         </button>
         <h1 className="app-header__title">{titleJa}</h1>
       </header>
+      {introJa && (
+        <p className="slot-picker__intro" data-testid="slot-picker-intro">
+          {introIcon && <UiIcon name={introIcon} size="text" />}
+          <span>{introJa}</span>
+        </p>
+      )}
       <div className="slot-picker__bar">
         <p className="slot-picker__count" data-testid="slot-picker-count" role="status">
           {t("smallPanels.slotPicker.limit", { scale: scaleLabelJa, slots, unit: unitJa })}
@@ -145,12 +164,13 @@ export function ShopSlotPicker({
         </p>
         <button
           type="button"
-          className="cta-button cta-button--primary"
+          className="cta-button cta-button--primary slot-picker__confirm"
           data-testid="slot-picker-confirm"
           disabled={over > 0 || under > 0}
           onClick={() => onConfirm(chosen)}
         >
-          {t("smallPanels.slotPicker.confirm")}
+          {confirmIcon && <UiIcon name={confirmIcon} size="status" />}
+          <span>{confirmLabelJa ?? t("smallPanels.slotPicker.confirm")}</span>
         </button>
       </footer>
     </div>
