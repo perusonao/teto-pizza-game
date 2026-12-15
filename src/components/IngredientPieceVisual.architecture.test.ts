@@ -12,6 +12,7 @@ const EXPECTED: Readonly<Record<string, readonly ("selection" | "placed" | null)
   "IngredientTray.tsx": ["selection", "selection"], // tray chip + drag preview
   "InventoryOverlay.tsx": ["selection"],
   "PizzaThumbnail.tsx": ["selection"], // recipe card / Dex thumbnail
+  "PracticePizzaThumbnail.tsx": ["selection"], // practice grid and detail
   "PizzaVisualPieces.tsx": ["placed"], // the shared cooking reference boundary
   "PizzaStage.tsx": [null], // the player's own pizza
   "PostBakePiece.tsx": [null], // POST_BAKE pieces
@@ -37,9 +38,9 @@ describe("IngredientPieceVisual call sites", () => {
     if (calls.length > 0) found.set(path.relative(COMPONENTS, file), calls);
   }
 
-  it("is invoked from exactly the known files (7 direct call sites)", () => {
+  it("is invoked from exactly the known files (8 direct call sites)", () => {
     expect([...found.keys()].sort()).toEqual(Object.keys(EXPECTED).sort());
-    expect([...found.values()].reduce((sum, calls) => sum + calls.length, 0)).toBe(7);
+    expect([...found.values()].reduce((sum, calls) => sum + calls.length, 0)).toBe(8);
   });
 
   it.each(Object.entries(EXPECTED))("%s passes the expected surface on every invocation", (file, surfaces) => {
