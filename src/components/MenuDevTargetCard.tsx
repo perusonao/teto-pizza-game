@@ -203,7 +203,7 @@ export function MenuDevTargetCard({
           )}
         </div>
       </div>
-      <MenuDevSilhouette complete={isComplete} />
+      <MenuDevSilhouette complete={isComplete} compact />
     </section>
   );
 }
