@@ -35,20 +35,17 @@ export const home = {
     locked: "\u{1F512} まずメニューを1品開発しよう",
     noStock: "\u{1F6D2} 材料不足でランチラッシュできません",
   },
-  menuSection: "メニュー",
-  dinner: {
-    label: "特別注文",
-    subUnlocked: "時間内に作ろう（解放 {count}）",
-    subLocked: "メニュー開発で解放",
+  researchHint: {
+    title: "研究ヒント",
+    body: "研究ポイントでピザのヒントを手に入れよう",
   },
-  regulars: {
-    label: "常連帳",
-    sub: "常連さんとの仲良し度",
-  },
+  dinner: { label: "特別注文" },
+  regulars: { label: "常連帳" },
   tabBar: {
     aria: "ホームのタブ",
     home: "ホーム",
-    changelog: "更新情報",
+    dex: "図鑑",
+    lowStock: "在庫不足",
     changelogAria: "更新情報",
     market: "市場",
     settings: "設定",

@@ -2,84 +2,43 @@ import { t } from "../i18n";
 import { UiIcon } from "../components/UiIcon";
 import type { HomeTab } from "../state/appNavigation";
 
-/**
- * Phase 4 UI P5 (Q5(a), Owner 2026-12-01) + Issue #1038: bottom tab bar under the shop model --
- * ホーム／更新情報／市場／設定. Each tab switches to its own full screen (not a modal overlay) and
- * marks the active screen via `home-tab-bar__tab--current` + `aria-current="page"`.
- */
 interface HomeTabBarProps {
-  activeTab?: HomeTab;
+  activeTab: HomeTab;
   onHome: () => void;
-  onOpenChangelog?: () => void;
   onOpenShop: () => void;
+  onOpenDex: () => void;
+  onOpenRegularsBook?: () => void;
   onOpenSettings: () => void;
+  lowStock?: boolean;
 }
 
-export function HomeTabBar({
-  activeTab = "HOME",
-  onHome,
-  onOpenChangelog,
-  onOpenShop,
-  onOpenSettings,
-}: HomeTabBarProps) {
+export function HomeTabBar({ activeTab, onHome, onOpenShop, onOpenDex, onOpenRegularsBook, onOpenSettings, lowStock }: HomeTabBarProps) {
+  const tabs = [
+    { id: "HOME", icon: "home", label: t("home.tabBar.home"), open: onHome },
+    { id: "SHOP", icon: "bag", label: t("home.tabBar.market"), open: onOpenShop },
+    { id: "DEX", icon: "book", label: t("home.tabBar.dex"), open: onOpenDex },
+    { id: "REGULARS", icon: "regulars", label: t("home.regulars.label"), open: onOpenRegularsBook },
+    { id: "SETTINGS", icon: "gear", label: t("home.tabBar.settings"), open: onOpenSettings },
+  ] as const;
   return (
     <nav className="home-tab-bar" aria-label={t("home.tabBar.aria")} data-testid="home-tab-bar" data-active-tab={activeTab}>
-      <button
-        type="button"
-        className={`home-tab-bar__tab${activeTab === "HOME" ? " home-tab-bar__tab--current" : ""}`}
-        aria-current={activeTab === "HOME" ? "page" : undefined}
-        onClick={onHome}
-      >
-        <span className="home-tab-bar__icon" aria-hidden="true">
-          <UiIcon name="home" size="button" />
-        </span>
-        <span className="home-tab-bar__label">{t("home.tabBar.home")}</span>
-      </button>
-      {onOpenChangelog && (
+      {tabs.map(({ id, icon, label, open }) => open && (
         <button
+          key={id}
           type="button"
-          className={`home-tab-bar__tab${activeTab === "CHANGELOG" ? " home-tab-bar__tab--current" : ""}`}
-          aria-label={t("home.tabBar.changelogAria")}
-          aria-current={activeTab === "CHANGELOG" ? "page" : undefined}
-          onClick={onOpenChangelog}
+          className={`home-tab-bar__tab${activeTab === id ? " home-tab-bar__tab--current" : ""}`}
+          aria-current={activeTab === id ? "page" : undefined}
+          aria-description={id === "SHOP" && lowStock ? t("home.tabBar.lowStock") : undefined}
+          data-testid={id === "SHOP" ? "home-action-shop" : id === "REGULARS" ? "home-open-regulars-book" : undefined}
+          onClick={open}
         >
           <span className="home-tab-bar__icon" aria-hidden="true">
-            <UiIcon name="bell" size="button" />
+            <UiIcon name={icon} size="button" />
+            {id === "SHOP" && lowStock && <span className="home-tab-bar__dot" data-testid="market-low-stock" />}
           </span>
-          <span className="home-tab-bar__label" aria-hidden="true">
-            {t("home.tabBar.changelog")}
-          </span>
+          <span className="home-tab-bar__label">{label}</span>
         </button>
-      )}
-      <button
-        type="button"
-        className={`home-tab-bar__tab${activeTab === "SHOP" ? " home-tab-bar__tab--current" : ""}`}
-        aria-label={t("home.tabBar.market")}
-        aria-current={activeTab === "SHOP" ? "page" : undefined}
-        onClick={onOpenShop}
-        data-testid="home-action-shop"
-      >
-        <span className="home-tab-bar__icon" aria-hidden="true">
-          <UiIcon name="bag" size="button" />
-        </span>
-        <span className="home-tab-bar__label" aria-hidden="true">
-          {t("home.tabBar.market")}
-        </span>
-      </button>
-      <button
-        type="button"
-        className={`home-tab-bar__tab${activeTab === "SETTINGS" ? " home-tab-bar__tab--current" : ""}`}
-        aria-label={t("home.tabBar.settings")}
-        aria-current={activeTab === "SETTINGS" ? "page" : undefined}
-        onClick={onOpenSettings}
-      >
-        <span className="home-tab-bar__icon" aria-hidden="true">
-          <UiIcon name="gear" size="button" />
-        </span>
-        <span className="home-tab-bar__label" aria-hidden="true">
-          {t("home.tabBar.settings")}
-        </span>
-      </button>
+      ))}
     </nav>
   );
 }

@@ -11,13 +11,7 @@ import { SAVE_STORAGE_KEY } from "./state/persistence";
 vi.mock("./state/shopScaleFlag", () => import("./test/legacyShopScaleOff"));
 vi.mock("./state/regularsFlag", () => import("./test/legacyRegularsOff"));
 
-/**
- * Phase 4 UI P5 (M4 / Q5(a), Owner 2026-12-01): HOME under the shop model (the production default) is 看板・情報カード・ヒーロー・
- * 2x2 (+ the 特別注文 card) and a bottom tab bar ホーム／更新情報／仕入れ／設定. Every entry that left HOME is still reachable:
- * 図鑑 -> the info card, 材料 -> inside 仕入れ, ランキング -> the Lunch Rush intro, 練習 -> the Dex (only once a menu exists),
- * 更新情報 and 設定.
- */
-
+// Legacy mode omits 常連帳. The production five-tab layout is covered by home-one-screen-p5.
 function seedMenuSave(): void {
   window.localStorage.setItem(
     SAVE_STORAGE_KEY,
@@ -39,15 +33,15 @@ afterEach(() => {
 });
 
 describe("P5 HOME (shop model): what stays on HOME", () => {
-  it("a fresh save shows the sign, info card, hero, the 2x2, the 特別注文 card and the tab bar -- nothing else", () => {
+  it("a fresh save shows the sign, info card, hero, the four actions, research hint and the tab bar -- nothing else", () => {
     render(<App />);
     expect(screen.getByTestId("home-sign")).toBeInTheDocument();
     expect(screen.getByTestId("home-reputation")).toBeInTheDocument();
     expect(document.querySelector(".home-hero")).toBeInTheDocument();
     expect(screen.getByTestId("home-actions")).toBeInTheDocument();
     const cards = Array.from(document.querySelectorAll(".home-menu__card"));
-    expect(cards).toHaveLength(1);
-    expect(cards[0]).toHaveClass("home-menu__card--dinner");
+    expect(cards).toHaveLength(0);
+    expect(screen.getByText("研究ヒント")).toBeInTheDocument();
     expect(document.querySelector(".home-footer")).toBeNull();
     expect(document.querySelector(".app-header__settings-button")).toBeNull();
     expect(screen.queryByRole("button", { name: /メニューから選んで練習する/ })).toBeNull();
@@ -57,11 +51,11 @@ describe("P5 HOME (shop model): what stays on HOME", () => {
     const bar = screen.getByTestId("home-tab-bar");
     const tabs = within(bar).getAllByRole("button");
     // #1134: each tab carries a dedicated SVG icon (no emoji); the text is the label alone.
-    expect(tabs.map((tab) => tab.textContent)).toEqual(["ホーム", "更新情報", "市場", "設定"]);
+    expect(tabs.map((tab) => tab.textContent)).toEqual(["ホーム", "市場", "図鑑", "設定"]);
     expect(tabs.map((tab) => tab.querySelector("[data-ui-icon]")?.getAttribute("data-ui-icon"))).toEqual([
       "home",
-      "bell",
       "bag",
+      "book",
       "gear",
     ]);
     expect(tabs.map((tab) => tab.querySelector("[data-ui-icon]")?.closest("[aria-hidden=true]") !== null)).toEqual([
@@ -73,15 +67,15 @@ describe("P5 HOME (shop model): what stays on HOME", () => {
     expect(within(bar).getByRole("button", { name: "ホーム" })).toHaveAttribute("aria-current", "page");
   });
 
-  it("a fresh save still has its first step: the three actions stay, 注文を受ける leads, and 市場 lives only in the tab bar", () => {
+  it("a fresh save still has its first step: the four actions stay, 注文を受ける leads", () => {
     render(<App />);
     const actions = screen.getByTestId("home-actions");
     expect(within(actions).getByRole("button", { name: /注文を受ける/ })).toHaveClass("cta-button--primary");
-    for (const name of [/メニュー開発/, /ランチラッシュ/]) {
+    expect(within(actions).queryByRole("button", { name: "市場" })).toBeNull();
+    expect(screen.getAllByRole("button", { name: "市場" })).toHaveLength(1);
+    for (const name of [/メニュー開発/, /ランチラッシュ/, /特別注文/]) {
       expect(within(actions).getByRole("button", { name })).toBeInTheDocument();
     }
-    expect(within(actions).queryByRole("button", { name: /市場/ })).toBeNull();
-    expect(screen.getAllByRole("button", { name: "市場" })).toHaveLength(1);
   });
 });
 
@@ -89,10 +83,10 @@ describe("P5 HOME (shop model): every moved entry is reachable", () => {
   it("更新情報 transitions to the 更新情報 tab screen", async () => {
     const user = userEvent.setup();
     render(<App />);
-    await user.click(within(screen.getByTestId("home-tab-bar")).getByRole("button", { name: /更新情報/ }));
+    await user.click(screen.getByRole("button", { name: /更新情報/ }));
     expect(screen.getByTestId("changelog-screen")).toBeInTheDocument();
     expect(document.querySelector(".dex-overlay")).toBeNull();
-    expect(within(screen.getByTestId("home-tab-bar")).getByRole("button", { name: /更新情報/ })).toHaveAttribute("aria-current", "page");
+    expect(screen.getByTestId("home-tab-bar")).toHaveAttribute("data-active-tab", "HOME");
   });
 
   it("設定 transitions to the settings tab screen", async () => {
@@ -104,10 +98,9 @@ describe("P5 HOME (shop model): every moved entry is reachable", () => {
     expect(within(screen.getByTestId("home-tab-bar")).getByRole("button", { name: "設定" })).toHaveAttribute("aria-current", "page");
   });
 
-  it("the single 市場 tab opens the 市場 screen, titled 市場, with the owned materials inside", async () => {
+  it("the 市場 tab opens the same tab screen, titled 市場, with the owned materials inside", async () => {
     const user = userEvent.setup();
     render(<App />);
-    expect(screen.getAllByRole("button", { name: "市場" })).toHaveLength(1);
     await user.click(within(screen.getByTestId("home-tab-bar")).getByRole("button", { name: "市場" }));
     expect(screen.getByTestId("shop-screen")).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: /市場/ })).toBeInTheDocument();
@@ -119,6 +112,13 @@ describe("P5 HOME (shop model): every moved entry is reachable", () => {
     await user.click(screen.getByRole("button", { name: /持っている材料/ }));
     expect(document.querySelector(".inventory-overlay__panel")).toBeInTheDocument();
     expect(document.querySelectorAll(".dex-overlay")).toHaveLength(1);
+  });
+
+  it.each(["図鑑", "研究ヒント"])("%s opens the Dex", async (label) => {
+    const user = userEvent.setup();
+    render(<App />);
+    await user.click(screen.getByText(label));
+    expect(screen.getByRole("heading", { name: "ピザ図鑑" })).toBeInTheDocument();
   });
 
   it("the info card's メニュー opens the ピザ図鑑", async () => {
@@ -157,7 +157,7 @@ describe("P5 HOME (shop model): every moved entry is reachable", () => {
     expect(document.querySelector(".mission-overlay")).toBeNull();
   });
 
-  it("特別注文: the wide card opens the mission select", async () => {
+  it("特別注文: the third action opens the mission select", async () => {
     const user = userEvent.setup();
     render(<App />);
     await user.click(screen.getByRole("button", { name: /特別注文/ }));

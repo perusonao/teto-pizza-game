@@ -50,12 +50,12 @@ describe("Issue #1038: bottom-tab screen transitions, order->shop return, and mo
     expect(document.querySelector(".home-screen")).toBeInTheDocument();
     expect(within(screen.getByTestId("home-tab-bar")).getByRole("button", { name: "ホーム" })).toHaveAttribute("aria-current", "page");
 
-    // 更新情報 -> full screen (no modal overlay, HomeScreen unmounted, 更新情報 tab active)
-    await user.click(within(screen.getByTestId("home-tab-bar")).getByRole("button", { name: /更新情報/ }));
+    // 更新情報 -> full screen (no modal overlay, HomeScreen unmounted, Home remains the parent tab)
+    await user.click(screen.getByRole("button", { name: /更新情報/ }));
     expect(screen.getByTestId("changelog-screen")).toBeInTheDocument();
     expect(document.querySelector(".dex-overlay")).toBeNull();
     expect(document.querySelector(".home-screen")).toBeNull();
-    expect(within(screen.getByTestId("home-tab-bar")).getByRole("button", { name: /更新情報/ })).toHaveAttribute("aria-current", "page");
+    expect(screen.getByTestId("home-tab-bar")).toHaveAttribute("data-active-tab", "HOME");
 
     // 市場 -> full screen (no modal overlay, 市場 tab active)
     await user.click(within(screen.getByTestId("home-tab-bar")).getByRole("button", { name: "市場" }));
@@ -169,7 +169,7 @@ describe("Issue #1038: bottom-tab screen transitions, order->shop return, and mo
     render(<App />);
 
     const homeHistoryState = window.history.state;
-    await user.click(within(screen.getByTestId("home-tab-bar")).getByRole("button", { name: /更新情報/ }));
+    await user.click(screen.getByRole("button", { name: /更新情報/ }));
     const changelogHistoryState = window.history.state;
     expect(screen.getByTestId("changelog-screen")).toBeInTheDocument();
 

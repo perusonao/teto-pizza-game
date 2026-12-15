@@ -11,7 +11,7 @@ import { t } from "../i18n";
 
 export type HomeTab = "HOME" | "CHANGELOG" | "SHOP" | "SETTINGS";
 
-export type AppScreen = HomeTab | "PIZZA_SELECT" | "GAME" | "DINNER" | "ORDER_BOARD" | "LUNCH_RUSH";
+export type AppScreen = HomeTab | "REGULARS" | "PIZZA_SELECT" | "GAME" | "DINNER" | "ORDER_BOARD" | "LUNCH_RUSH";
 
 export type GlobalOverlay = "DEX" | "SHOP" | "INVENTORY" | "SETTINGS" | "CHANGELOG" | "RANKING" | null;
 
@@ -39,6 +39,7 @@ const VALID_SCREENS: ReadonlySet<string> = new Set<AppScreen>([
   "CHANGELOG",
   "SHOP",
   "SETTINGS",
+  "REGULARS",
   "PIZZA_SELECT",
   "GAME",
   "DINNER",

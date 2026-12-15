@@ -14,17 +14,7 @@ import { pickHomeTetoVariant } from "./homeTetoVariants";
 import type { HomeRankUpView } from "../state/rankUpView";
 import { t } from "../i18n";
 
-/**
- * HOME screen (Issue #24, Issue #39 PS3, Phase 4 UI P5, Issue #959, Issue #1221 P2-2). The app's landing screen and navigation hub under the
- * shop progression: cream title bar, a status card (reputation / Pitz / menu count, rank and research points), the hero stage,
- * the 1+2 actions (注文を受ける over メニュー開発 / ランチラッシュ), the 特別注文 / 常連帳 cards and the bottom tab bar. Purely
- * presentational -- every number shown here comes from `GameState`/`persistence.ts` via props, and every action is a callback
- * into App.tsx, which owns all real state/reducers. The Dex opens from the status card, and the Shop (市場), Settings and
- * the changelog open from the bottom tab bar.
- *
- * Phase 5 PR-4: the pre-shop HOME skeleton (app header, 3-CTA row, Dex / Shop / Inventory / Ranking cards, footer) is removed.
- */
-
+/** HOME (#1248 / #1249). App supplies progression, inventory and navigation callbacks. */
 interface HomeScreenProps {
   pitzBalance: number;
   dex: DexState;
@@ -36,10 +26,8 @@ interface HomeScreenProps {
   onStartFreeCook?: () => void;
   onStartLunchRush: () => void;
   /** Dinner Mission DM-3 (Issue #242): opens Mission Select. Optional so existing test call sites
-   *  compile; the card only renders when it is wired. */
+   *  compile; the button only renders when it is wired. */
   onOpenDinner?: () => void;
-  /** How many Dinner missions are unlocked (derived from the Dex; locked ones are still listed). */
-  dinnerUnlockedCount?: number;
   /** Progression 2.0 Phase 3-3 (Issue #198): true before the player's first-ever discovery --
    *  Lunch Rush needs at least one discovered recipe to pick orders from that mean anything, so
    *  it stays closed (disabled, with an explanatory line) until then. Defaults to `false` so
@@ -49,11 +37,11 @@ interface HomeScreenProps {
    *  Lunch Rush cannot start until the Shop restocks something. */
   lunchRushNoCookable?: boolean;
   onOpenDex: () => void;
-  /** Issue #1220: opens 常連帳 from HOME. Optional; the card renders only when wired (App wires it when `state.regulars` exists). */
+  /** Issue #1220: opens 常連帳 from HOME. Optional; the button renders only when wired (App wires it when `state.regulars` exists). */
   onOpenRegularsBook?: () => void;
   onOpenShop: () => void;
   onOpenSettings: () => void;
-  /** 更新情報 (changelog): small secondary entry in the footer. Optional so existing test call
+  /** 更新情報 (changelog): small secondary entry in the title bar. Optional so existing test call
    *  sites compile; the entry only renders when it is wired. */
   onOpenChangelog?: () => void;
   /** A recipe was discovered this round (transient `justDiscovered`) -> "NEW" on the Dex card. */
@@ -90,7 +78,6 @@ export function HomeScreen({
   onStartFreeCook,
   onStartLunchRush,
   onOpenDinner,
-  dinnerUnlockedCount = 0,
   lunchRushLocked = false,
   lunchRushNoCookable = false,
   onOpenDex,
@@ -114,7 +101,7 @@ export function HomeScreen({
   const totalRecipes = dexRecipes().length;
   const discoveredCount = dexDiscoveredCount(menuCountableDex(dex, shop));
   // Phase 4 UI P5 (Q5(a)) + Issue #959: under the shop model HOME uses the cream title bar, 1-row status + rank pill badge,
-  // clean cream hero stage (no bricks, no bubble, no sidekicks), 2x2 actions, 特別注文 wide card, and bottom tab bar.
+  // clean cream hero stage (no bricks, no bubble, no sidekicks), 1+3 actions, research hint, and bottom tab bar.
   const screenRef = useRef<HTMLDivElement>(null);
   // Phase 4 UI P4 + Issue #959: the hero's shop picture follows the stage of the title ladder (`shopStatus.rank`); legacy: none.
   // #1002: with the rank-up card the title is the SAVED rank (the badge and the shop picture change by the expansion).
@@ -140,6 +127,11 @@ export function HomeScreen({
           </span>
           {t("home.title")}
         </h1>
+        {onOpenChangelog && (
+          <button type="button" className="home-sign__news" aria-label={t("home.tabBar.changelogAria")} onClick={onOpenChangelog}>
+            <UiIcon name="bell" size="button" />
+          </button>
+        )}
       </header>
 
       {saveNotice && (
@@ -152,7 +144,7 @@ export function HomeScreen({
         className="home-status home-reputation"
         data-testid="home-reputation"
         aria-label={
-          // #1002 PR-D: with the rank-up card the title is the saved rank and there is no countdown (the card says what is left).
+          // #1002 PR-D: with the rank-up card the title is the saved rank and there is no countdown (the button says what is left).
           !rankUp && shopStatus.nextRank !== null
             ? t("home.status.sectionAriaNext", {
                 reputation: shopStatus.reputation,
@@ -281,9 +273,7 @@ export function HomeScreen({
         {tetoLayer}
       </section>
 
-      {/* Issue #1221 P2-2 (#972): 1+2 action grid — 注文を受ける (primary hero row) over メニュー開発 / ランチラッシュ.
-           市場 lives exclusively in the bottom HomeTabBar (1 tap from HOME, no duplication). Before the first menu is
-           developed only the emphasis moves (メニュー開発 becomes primary); the slots never move. */}
+      {/* #1221 / #1249: 市場 stays in the footer. The three secondary actions follow 注文を受ける in reading order. */}
       <div className="home-cta-row home-cta-row--grid" data-testid="home-actions">
         <button type="button" className="cta-button cta-button--primary cta-button--home home-action--order" onClick={onTakeOrder}>
           <span className="home-action__icon" aria-hidden="true"><UiIcon name="receipt" size="button" /></span>{" "}
@@ -313,6 +303,12 @@ export function HomeScreen({
           <span className="home-action__icon" aria-hidden="true"><UiIcon name="stopwatch" size="button" /></span>{" "}
           <span className="home-action__label">{t("home.action.lunchRush")}</span>
         </button>
+        {onOpenDinner && (
+          <button type="button" className="cta-button cta-button--secondary cta-button--home-secondary home-action--dinner" onClick={onOpenDinner}>
+            <span className="home-action__icon" aria-hidden="true"><UiIcon name="moon" size="button" /></span>
+            <span className="home-action__label">{t("home.dinner.label")}</span>
+          </button>
+        )}
         {lunchRushLocked && (
           <p className="home-lunch-rush-hint">{t("home.lunchRush.locked")}</p>
         )}
@@ -321,32 +317,18 @@ export function HomeScreen({
         )}
       </div>
 
-      <section className="home-menu" aria-label={t("home.menuSection")}>
-        {/* Dinner Mission DM-3 (Issue #242): a card below the primary actions. Shown even with nothing unlocked -- it says so. */}
-        {onOpenDinner && (
-          <button type="button" className="home-menu__card home-menu__card--wide home-menu__card--dinner" onClick={onOpenDinner}>
-            <span className="home-menu__icon" aria-hidden="true"><UiIcon name="moon" size="button" /></span>
-            <span className="home-menu__label">{t("home.dinner.label")}</span>
-            <span className="home-menu__sub">
-              {dinnerUnlockedCount > 0
-                ? t("home.dinner.subUnlocked", { count: dinnerUnlockedCount })
-                : t("home.dinner.subLocked")}
-            </span>
-          </button>
-        )}
-        {onOpenRegularsBook && (
-          <button type="button" className="home-menu__card home-menu__card--wide home-menu__card--regulars" onClick={onOpenRegularsBook} data-testid="home-open-regulars-book">
-            <span className="home-menu__icon" aria-hidden="true"><UiIcon name="regulars" size="button" /></span>
-            <span className="home-menu__label">{t("home.regulars.label")}</span>
-            <span className="home-menu__sub">{t("home.regulars.sub")}</span>
-          </button>
-        )}
-      </section>
+      <button type="button" className="home-research-hint" onClick={onOpenDex}>
+        <UiIcon name="bulb" size="button" />
+        <span><strong>{t("home.researchHint.title")}</strong>{t("home.researchHint.body")}</span>
+        <span aria-hidden="true">›</span>
+      </button>
 
       <HomeTabBar
         activeTab="HOME"
         onHome={() => screenRef.current?.scrollTo?.({ top: 0, behavior: "smooth" })}
-        onOpenChangelog={onOpenChangelog}
+        onOpenDex={onOpenDex}
+        onOpenRegularsBook={onOpenRegularsBook}
+        lowStock={lunchRushNoCookable}
         onOpenShop={onOpenShop}
         onOpenSettings={onOpenSettings}
       />

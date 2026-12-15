@@ -2,7 +2,7 @@ import { expect, test, type Page } from "@playwright/test";
 import { withPlayedShop } from "./support/playedShop";
 
 /**
- * Phase 4 UI P5 (Owner requirement 2026-12-01): the shop-model HOME -- 看板・情報カード・ヒーロー・2x2・特別注文カード・タブバー --
+ * Phase 4 UI P5 (Owner requirement 2026-12-01): the shop-model HOME -- 看板・情報カード・ヒーロー・1+3・研究ヒント帯・タブバー --
  * fits one screen with no scroll, with the tab bar at the bottom. 844 alone does not represent a phone: the Owner's iPhone Safari
  * HV found the bottom card under the tab bar, because Safari's *visible* height is shorter (URL bar / toolbar). So the sizes are
  * the device heights and the repo's Safari visible-area profiles (e2e/support/layoutProfiles.ts S390 = 390x664, S360 = 360x640),
@@ -45,7 +45,7 @@ const ELEMENTS = [
   "[data-testid=home-reputation]",
   ".home-hero",
   "[data-testid=home-actions]",
-  ".home-menu__card--dinner",
+  ".home-research-hint",
   "[data-testid=home-tab-bar]",
 ];
 
@@ -110,7 +110,7 @@ for (const [saveName, save] of Object.entries(SAVES)) {
   });
 }
 
-test("#1248 HOME keeps a quarter screen for the shop with two promotion conditions", async ({ page }) => {
+test("#1248 HOME keeps 35.5% of the screen for the shop with two promotion conditions", async ({ page }) => {
   const save = withPlayedShop({
     ...SAVES["menu developed"],
     shopProgress: { reputation: 55, grantedMenuRecipeIds: [] },
@@ -123,10 +123,13 @@ test("#1248 HOME keeps a quarter screen for the shop with two promotion conditio
     await expect(page.locator("[data-rank-up-row]")).toHaveCount(2);
     await expectOneScreen(page, String(viewport.width), viewport.height);
     const shop = await page.getByTestId("home-hero-shop").boundingBox();
-    expect(shop!.height).toBeGreaterThanOrEqual(viewport.height / 4);
-    const dinner = await page.locator(".home-menu__card--dinner").boundingBox();
-    const book = await page.getByTestId("home-open-regulars-book").boundingBox();
-    expect(book!.y).toBe(dinner!.y);
-    expect(book!.x).toBeGreaterThanOrEqual(dinner!.x + dinner!.width);
+    expect(shop!.height).toBeGreaterThanOrEqual(viewport.height * 0.355);
+    await expect(page.locator(".home-research-hint")).toHaveCSS("height", "68px");
+    await expect(page.getByTestId("home-actions").locator("button")).toHaveText([
+      "注文を受ける", "メニュー開発", "ランチラッシュ", "特別注文",
+    ]);
+    await expect(page.getByTestId("home-tab-bar").locator("button")).toHaveText([
+      "ホーム", "市場", "図鑑", "常連帳", "設定",
+    ]);
   }
 });
