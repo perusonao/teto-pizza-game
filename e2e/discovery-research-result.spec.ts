@@ -69,8 +69,18 @@ async function pickChip(page: Page, name: RegExp) {
   await chip.click();
 }
 
+async function startResearch(page: Page) {
+  await open(page);
+
+  // Dex -> the single Research Entry -> 研究する
+  await page.getByRole("button", { name: /ピザ図鑑/ }).click();
+  await page.waitForSelector(".dex-overlay");
+  await page.locator(".dex-overlay__research").getByRole("button", { name: /^？？？ピザ（[^（）]+）を研究する$/ }).click();
+  await expectResearchLead(page, "？？？ピザ");
+}
+
 /** Dough -> tomato sauce -> no cheese -> a lone chicken pair -> bake: a pizza no recipe has. Ends on its RESULT. */
-async function cookOriginalFromPrepare(page: Page) {
+async function cookResearchFromPrepare(page: Page, target = FREE_BAKE) {
   await page.waitForSelector(".pizza-stage");
   await completeDoughStep(page);
   await bar(page).getByRole("button", { name: /次へ/ }).click();
@@ -81,20 +91,14 @@ async function cookOriginalFromPrepare(page: Page) {
   await pickChip(page, /チキン/);
   await tapDoughPercent(page, 40, 50);
   await tapDoughPercent(page, 60, 50);
-  await bakeToTarget(page, FREE_BAKE);
+  await bakeToTarget(page, target);
   await page.waitForSelector(".result-panel");
 }
 
 test("Research loop: ORIGINAL result -> Notebook -> Hint -> retry keeps the same Research Target", async ({ page }) => {
   test.setTimeout(420_000);
-  await open(page);
-
-  // Dex -> the single Research Entry -> 研究する
-  await page.getByRole("button", { name: /ピザ図鑑/ }).click();
-  await page.waitForSelector(".dex-overlay");
-  await page.locator(".dex-overlay__research").getByRole("button", { name: /^？？？ピザ（[^（）]+）を研究する$/ }).click();
-  await expectResearchLead(page, "？？？ピザ");
-  await cookOriginalFromPrepare(page);
+  await startResearch(page);
+  await cookResearchFromPrepare(page);
 
   // A. Research ORIGINAL result
   const result = page.locator(".result-panel--original");
@@ -160,7 +164,7 @@ test("Research loop: ORIGINAL result -> Notebook -> Hint -> retry keeps the same
 
   // The round the Hint opened is still the Research Target's; another trial, then 「もう一度試す」
   await expectResearchLead(page, "？？？ピザ");
-  await cookOriginalFromPrepare(page);
+  await cookResearchFromPrepare(page);
   await expect(page.locator(".result-panel--original")).toContainText("研究中 ？？？ピザ");
   await expect(page.locator(".result-panel--original")).toContainText("まだ新しいレシピは見つかっていません");
   await page.locator(".result-panel--original").getByRole("button", { name: "もう一度試す" }).click();
@@ -184,3 +188,31 @@ test("Research loop: ORIGINAL result -> Notebook -> Hint -> retry keeps the same
   await page.waitForSelector(".pizza-stage");
   await expect(page.getByTestId("research-context")).toHaveCount(0);
 });
+
+for (const [outcome, target] of [["original", FREE_BAKE], ["failed", { start: 94, end: 98 }]] as const) {
+  test(`#766: research ${outcome} hint clears the fixed actions before scrolling`, async ({ page }) => {
+    test.setTimeout(120_000);
+    await startResearch(page);
+    await cookResearchFromPrepare(page, target);
+    const panel = page.locator(`.result-panel--${outcome}`);
+    await expect(panel.getByTestId("research-rows")).toBeVisible();
+    const hint = panel.getByRole("button", { name: /ヒント/ });
+    await expect(hint).toBeVisible();
+    const actions = panel.locator(".result-panel__actions");
+    await expect(actions.getByRole("button")).toHaveCount(3);
+
+    for (const [width, height] of [[390, 664], [375, 667], [360, 640], [390, 844], [375, 812], [360, 800]]) {
+      await page.setViewportSize({ width, height });
+      const box = await hint.boundingBox();
+      const barBox = await actions.boundingBox();
+      const label = `${width}x${height}`;
+      expect(box!.y, label).toBeGreaterThanOrEqual(0);
+      expect(box!.y + box!.height, label).toBeLessThanOrEqual(barBox!.y);
+      expect(barBox!.y + barBox!.height, label).toBeCloseTo(height, 0);
+      expect(await page.locator(".game-screen").evaluate((screen) => [
+        screen.scrollTop, screen.scrollWidth - screen.clientWidth,
+        document.documentElement.scrollWidth - innerWidth, document.documentElement.scrollHeight - innerHeight,
+      ]), label).toEqual([0, 0, 0, 0]);
+    }
+  });
+}
