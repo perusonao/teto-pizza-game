@@ -4674,6 +4674,33 @@
   line-height: 1;
 }
 
+.practice-pizza {
+  border: 1px solid #a95623;
+  background: radial-gradient(circle, #da812c 58%, #ffcf73 63%, #ef9e44 68%, #ad5122 71%);
+  box-shadow: inset 0 -2px 3px #9c421b80, 0 2px 4px #70391042;
+}
+
+.practice-pizza .pizza-thumbnail__base {
+  inset: 9%;
+  opacity: 1;
+  box-shadow: inset 0 1px 4px #70240980;
+}
+
+.practice-pizza__melt {
+  position: absolute;
+  inset: 14%;
+  border-radius: 48% 52% 46% 54% / 52% 46% 54% 48%;
+  background:
+    radial-gradient(circle at 30% 34%, #df872d 1%, transparent 5%),
+    radial-gradient(circle at 62% 70%, #e99533 1%, transparent 6%),
+    radial-gradient(circle at 72% 25%, #e99a3a 1%, transparent 4%),
+    radial-gradient(circle, #fff2b5, #ffda73 60%, #ec9a37 74%);
+}
+
+.practice-pizza .pizza-thumbnail__piece .pizza-cheese {
+  transform: none;
+}
+
 /* ---------- Phase 4A-1A: Reference Sauce Quantity prototype ---------- */
 
 /* Sauce heatmap: drawn from the exact 16x16 field Prototype Metrics reads (see

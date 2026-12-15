@@ -7,7 +7,7 @@ import type { DexState } from "../state/dex";
 import type { InventoryState } from "../state/inventory";
 import { buildPizzaSelectView, type DiscoveredRecipeCard, type PizzaSelectPrompt } from "../state/pizzaSelect";
 import { starLabel } from "../logic/scoring";
-import { PizzaThumbnail } from "../components/PizzaThumbnail";
+import { PracticePizzaThumbnail } from "../components/PracticePizzaThumbnail";
 import { UiIcon } from "../components/UiIcon";
 
 /**
@@ -86,7 +86,7 @@ function RecipeGridCard({ card, onSelect }: { card: DiscoveredRecipeCard; onSele
       onClick={onSelect}
     >
       {card.isNew && <span className="pizza-select-card__badge">NEW</span>}
-      <PizzaThumbnail recipe={card.recipe} />
+      <PracticePizzaThumbnail recipe={card.recipe} />
       {/* W1 I5b-4: names run up to 12 full-width chars; `--name-chars` lets the compact card shrink
           the font just enough to keep one line (see `.pizza-select-grid-card` in App.css). Only a
           discovered recipe's own, displayed name ever reaches it (NF-7). */}
@@ -158,7 +158,7 @@ function RecipeDetail({
         aria-label={cardAriaLabel(card)}
       >
         {card.isNew && <span className="pizza-select-card__badge">NEW</span>}
-        <PizzaThumbnail recipe={card.recipe} />
+        <PracticePizzaThumbnail recipe={card.recipe} />
         <p className="pizza-select-card__name">{card.recipe.nameJa}</p>
         <CardStatusContent card={card} />
         {!card.cookable && onOpenShop && (
