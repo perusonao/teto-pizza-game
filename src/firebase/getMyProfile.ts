@@ -54,10 +54,10 @@ function getFirebaseFirestore(): Firestore | null {
  * ./getWeeklyLeaderboard.ts's own "never fail the caller" contract.
  */
 export async function getMyProfile(): Promise<GetMyProfileResult> {
-  const db = getFirebaseFirestore();
-  if (!db) return { status: "unavailable" };
-
   try {
+    const db = getFirebaseFirestore();
+    if (!db) return { status: "unavailable" };
+
     const user = await ensureAnonymousUser();
     if (!user) return { status: "unavailable" };
 
