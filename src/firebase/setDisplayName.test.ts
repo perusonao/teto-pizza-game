@@ -148,4 +148,13 @@ describe("setDisplayName (client)", () => {
     await setDisplayName({ displayName: "Carol" });
     expect(getFunctions).toHaveBeenCalledTimes(1);
   });
+
+  it.each([undefined, 123, "　", "a\nb", "a".repeat(21)])(
+    "does not report success for an invalid server name %j",
+    async (displayName) => {
+      httpsCallable.mockReturnValue(vi.fn().mockResolvedValue({ data: { displayName } }));
+      const { setDisplayName } = await import("./setDisplayName");
+      await expect(setDisplayName({ displayName: "Alice" })).resolves.toMatchObject({ status: "failed" });
+    },
+  );
 });

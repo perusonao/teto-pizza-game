@@ -110,4 +110,17 @@ describe("claimWeeklyRankReward (client)", () => {
     const { claimWeeklyRankReward } = await load();
     expect(await claimWeeklyRankReward()).toEqual({ status: "success", finalizedThrough: "weekly_2027-W05", rewards: [good] });
   });
+
+  it("ignores scores below the one-pizza minimum without masking a valid reward for that week", async () => {
+    const { claimWeeklyRankReward } = await load();
+    const eligible = { ...good, score: 100 };
+    callable.mockResolvedValue({
+      data: { finalizedThrough: good.periodId, rewards: [{ ...good, score: 99 }, eligible] },
+    });
+    await expect(claimWeeklyRankReward()).resolves.toEqual({
+      status: "success",
+      finalizedThrough: good.periodId,
+      rewards: [eligible],
+    });
+  });
 });

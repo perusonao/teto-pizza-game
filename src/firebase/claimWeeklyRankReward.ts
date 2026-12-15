@@ -5,6 +5,7 @@ import {
   WEEKLY_PERIOD_ID_PATTERN,
   WEEKLY_REWARD_MAX_PITZ,
   WEEKLY_REWARD_MAX_RANK,
+  WEEKLY_REWARD_MIN_SCORE,
 } from "../shared/lunchRushWeeklyRewards";
 
 /**
@@ -53,7 +54,7 @@ function isPositiveInteger(value: unknown): value is number {
 
 /**
  * A reward the client will credit must look like one: a well-formed week id, rank 1..10, a positive whole Pitz amount no larger than
- * the table's top prize. The amount itself is the server's (R-6) -- this only drops an unusable entry instead of crediting it.
+ * the table's top prize, and a score meeting the one-pizza minimum. The amount itself is the server's (R-6) -- this only drops an unusable entry instead of crediting it.
  * An entry for the same week twice keeps the first.
  */
 function sanitizeRewards(raw: unknown): WeeklyRankReward[] | null {
@@ -66,7 +67,7 @@ function sanitizeRewards(raw: unknown): WeeklyRankReward[] | null {
     if (typeof periodId !== "string" || !WEEKLY_PERIOD_ID_PATTERN.test(periodId) || seen.has(periodId)) continue;
     if (!isPositiveInteger(rank) || rank > WEEKLY_REWARD_MAX_RANK) continue;
     if (!isPositiveInteger(pitz) || pitz > WEEKLY_REWARD_MAX_PITZ) continue;
-    if (typeof score !== "number" || !Number.isFinite(score) || score < 0) continue;
+    if (typeof score !== "number" || !Number.isFinite(score) || score < WEEKLY_REWARD_MIN_SCORE) continue;
     seen.add(periodId);
     rewards.push({ periodId, rank, pitz, score });
   }
