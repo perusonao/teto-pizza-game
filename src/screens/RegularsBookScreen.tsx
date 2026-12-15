@@ -71,6 +71,18 @@ function RegularCell({ entry, onOpen }: { entry: RegularsBookEntry; onOpen: () =
 }
 
 function DetailSheet({ entry, onClose }: { entry: RegularsBookEntry; onClose: () => void }) {
+  const [selectedRecipeId, setSelectedRecipeId] = useState<string | null>(null);
+  const hasUnknown = entry.recipes.some((r) => !r.inMenu);
+  const selectedEntry = selectedRecipeId ? (entry.recipes.find((r) => r.recipeId === selectedRecipeId) ?? null) : null;
+  const selectedRecipe = selectedEntry?.inMenu ? getRecipe(selectedEntry.recipeId as RecipeId) : undefined;
+  const captionText = selectedEntry
+    ? selectedRecipe
+      ? selectedRecipe.nameJa
+      : t("regularsBook.recipeSelectedUnknown")
+    : hasUnknown
+      ? t("regularsBook.recipeUnknownNote")
+      : null;
+
   return (
     <div className="regulars-book__backdrop" data-testid="regulars-book-detail-backdrop" onClick={onClose}>
       <section
@@ -114,20 +126,37 @@ function DetailSheet({ entry, onClose }: { entry: RegularsBookEntry; onClose: ()
         <ul className="regulars-book__recipes" aria-label={t("regularsBook.recipesAria")}>
           {entry.recipes.map((r) => {
             const recipe = r.inMenu ? getRecipe(r.recipeId as RecipeId) : undefined;
+            const isSelected = selectedRecipeId === r.recipeId;
             return (
               <li
                 key={r.recipeId}
-                className={`regulars-book__recipe${recipe ? "" : " regulars-book__recipe--unknown"}`}
+                className={`regulars-book__recipe${recipe ? "" : " regulars-book__recipe--unknown"}${isSelected ? " regulars-book__recipe--selected" : ""}`}
                 data-testid="regulars-book-recipe"
                 data-in-menu={recipe ? "true" : "false"}
                 title={recipe ? recipe.nameJa : t("regularsBook.recipeUnknownTitle")}
               >
-                {recipe ? <PizzaThumbnail recipe={recipe} /> : <span aria-hidden="true">？</span>}
-                <span className="sr-only">{recipe ? recipe.nameJa : t("regularsBook.recipeUnknownSr")}</span>
+                <button
+                  type="button"
+                  className="regulars-book__recipe-button"
+                  aria-label={recipe ? recipe.nameJa : t("regularsBook.recipeUnknownSr")}
+                  aria-pressed={isSelected}
+                  onClick={() => setSelectedRecipeId((prev) => (prev === r.recipeId ? null : r.recipeId))}
+                >
+                  {recipe ? <PizzaThumbnail recipe={recipe} /> : <span aria-hidden="true">？</span>}
+                </button>
               </li>
             );
           })}
         </ul>
+        {captionText && (
+          <p
+            className={`regulars-book__recipes-note${selectedEntry ? " regulars-book__recipes-note--active" : ""}`}
+            data-testid="regulars-book-recipes-note"
+            aria-live="polite"
+          >
+            {captionText}
+          </p>
+        )}
       </section>
     </div>
   );
@@ -152,7 +181,7 @@ export function RegularsBookScreen({ view, pitzBalance, onBack }: RegularsBookSc
           <RegularCell key={entry.key} entry={entry} onOpen={() => setOpenKey(entry.key)} />
         ))}
       </div>
-      {open && <DetailSheet entry={open} onClose={() => setOpenKey(null)} />}
+      {open && <DetailSheet key={open.key} entry={open} onClose={() => setOpenKey(null)} />}
     </div>
   );
 }

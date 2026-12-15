@@ -68,6 +68,45 @@ describe("RegularsBookScreen", () => {
     fireEvent.click(screen.getByTestId("regulars-book-back"));
     expect(onBack).toHaveBeenCalledOnce();
   });
+
+  it("Issue #1221 item 9: detail sheet explains unknown (?) recipes visibly for touch and shows caption on tap", () => {
+    render(<RegularsBookScreen view={view(1)} pitzBalance={200} onBack={vi.fn()} />);
+    fireEvent.click(screen.getAllByTestId("regulars-book-cell").find((c) => c.dataset.customerKey === "fumi")!);
+    const sheet = screen.getByTestId("regulars-book-detail");
+    const note = within(sheet).getByTestId("regulars-book-recipes-note");
+    expect(note).toHaveTextContent("「？」はまだメニューに入っていないピザです");
+
+    const unknownBtn = within(sheet).getAllByRole("button", { name: "まだメニューにないレシピ" })[0];
+    expect(unknownBtn).toHaveAttribute("aria-pressed", "false");
+    fireEvent.click(unknownBtn);
+    expect(unknownBtn).toHaveAttribute("aria-pressed", "true");
+    expect(within(sheet).getByTestId("regulars-book-recipes-note")).toHaveTextContent(
+      "？：まだメニューにないピザ（メニュー開発で増えます）",
+    );
+
+    const margheritaBtn = within(sheet).getByRole("button", { name: "マルゲリータ" });
+    fireEvent.click(margheritaBtn);
+    expect(margheritaBtn).toHaveAttribute("aria-pressed", "true");
+    expect(unknownBtn).toHaveAttribute("aria-pressed", "false");
+    expect(within(sheet).getByTestId("regulars-book-recipes-note")).toHaveTextContent("マルゲリータ");
+
+    // Tapping the selected chip again returns to the default unknown note.
+    fireEvent.click(margheritaBtn);
+    expect(margheritaBtn).toHaveAttribute("aria-pressed", "false");
+    expect(within(sheet).getByTestId("regulars-book-recipes-note")).toHaveTextContent(
+      "「？」はまだメニューに入っていないピザです",
+    );
+  });
+
+  it("Issue #1221 item 9: when all recipes are on the menu, no unknown note is shown until a recipe is tapped", () => {
+    const fumiRecipeIds = view(1).entries.find((e) => e.key === "fumi")!.recipes.map((r) => r.recipeId);
+    render(<RegularsBookScreen view={view(1, fumiRecipeIds)} pitzBalance={200} onBack={vi.fn()} />);
+    fireEvent.click(screen.getAllByTestId("regulars-book-cell").find((c) => c.dataset.customerKey === "fumi")!);
+    const sheet = screen.getByTestId("regulars-book-detail");
+    expect(within(sheet).queryByTestId("regulars-book-recipes-note")).toBeNull();
+    fireEvent.click(within(sheet).getByRole("button", { name: "マルゲリータ" }));
+    expect(within(sheet).getByTestId("regulars-book-recipes-note")).toHaveTextContent("マルゲリータ");
+  });
 });
 
 describe("注文ボードの入口", () => {
