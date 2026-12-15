@@ -69,6 +69,7 @@ test("P1 palette reaches HOME and keeps Dinner purple outside the four-action sy
     await expect.poll(() => css(page.locator(".home-action--order"), "background-color")).toBe("rgb(246, 173, 85)");
     await expect.poll(() => css(page.locator(".home-action--research"), "background-color")).toBe("rgb(143, 211, 232)");
     await expect.poll(() => css(page.locator(".home-action--lunch"), "background-color")).toBe("rgb(255, 214, 107)");
+    await expect.poll(() => css(page.locator(".home-action--dinner"), "background-color")).toBe("rgb(222, 214, 250)");
   }
 });
 

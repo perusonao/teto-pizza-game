@@ -46,12 +46,17 @@ const overlay = (page: Page) => page.getByRole("dialog", { name: "特別注文�
 test.describe("Dinner Mission DM-3R-2", () => {
   test("HOME entry; with nothing unlocked, locked cards leak no target identity", async ({ page }) => {
     await openWithSave(page, dinnerSave(["margherita"]), RUN);
-    const entry = page.getByRole("button", { name: /特別注文/ });
-    await expect(entry).toContainText("メニュー開発で解放");
+    const entry = page.getByTestId("home-actions").getByRole("button", { name: "特別注文", exact: true });
+    await expect(entry).toBeEnabled();
     expect(await noPageScroll(page)).toEqual({ v: true, h: true });
     await entry.click();
     const locked = page.locator(".dinner-mission-card--locked");
     await expect(locked).toHaveCount(2);
+    // 案Bでは解放条件はホームのボタンではなく、特別注文一覧の各カードに表示する。
+    await expect(locked.locator(".dinner-mission-card__lock")).toHaveText([
+      "あと3品メニュー開発すると解放",
+      "あと3品メニュー開発すると解放",
+    ]);
     await expectNoUndiscoveredIdentity(page, ["margherita"], "Dinner Mission Select, all locked");
     await expect(page.locator(".dinner-mission-card--locked button")).toHaveCount(0);
   });

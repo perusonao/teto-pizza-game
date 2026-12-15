@@ -55,7 +55,7 @@ describe("App: Dinner Mission (DM-3 / DM-3R-2)", () => {
     expect(screen.getByRole("button", { name: /注文を受ける/ })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /ランチラッシュ/ })).toBeEnabled();
     expect(screen.getByRole("button", { name: /メニュー開発/ })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: /特別注文/ })).toHaveTextContent("解放 1");
+    expect(screen.getByRole("button", { name: /特別注文/ })).toHaveTextContent(/^特別注文$/u);
   });
 
   it("the run length is the shop mission's own: START is enabled without ?dinnerDuration, and the param is not read", async () => {

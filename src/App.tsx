@@ -155,9 +155,7 @@ import { isDinnerRound } from "./state/roundKind";
 import { resolveDinnerDurationMs, resolveDinnerMinimumStars } from "./state/dinnerView";
 import { dinnerMenuMembership } from "./state/dinnerProgression";
 import {
-  DINNER_MISSIONS,
   getDinnerMission,
-  isDinnerMissionUnlocked,
   type DinnerMissionDefinition,
 } from "./mission/dinner/dinnerMission";
 import { dinnerStartBlock } from "./mission/dinner/dinnerRun";
@@ -268,8 +266,6 @@ function App() {
   // Dex BEST/timesMade, owned ingredients, and Pitz balance do -- load them once on mount and
   // hydrate the initial state with them.
   const [startup] = useState(buildStartup);
-  // Issue #1220: 常連帳 opened from HOME (session-only; HOME stays the current nav entry).
-  const [homeBookOpen, setHomeBookOpen] = useState(false);
   const [state, dispatch] = useReducer(gameReducer, startup.state);
   // 常連 1.0 PR-5（§6.6-5）: Preview／DEV の `?regularsPreview=on&regularsRequest=now`。注文ボードができたら 1 回だけ、ボードの 1 枚を
   // いま出せる常連のリクエストにする。本番ビルドでは `regularsRequestPresetFromLocation()` が静的に false（この分岐ごと除去される）。
@@ -318,9 +314,6 @@ function App() {
   // hydration produced -- a resumed ORDER-phase round from a prior session is simply what
   // GAME shows once the player taps into it from HOME.
   const [screen, setScreen] = useState<AppScreen>("HOME");
-  useEffect(() => {
-    if (screen !== "HOME") setHomeBookOpen(false);
-  }, [screen]);
   const [homeMenuNotice, setHomeMenuNotice] = useState<MenuEntryNotice | null>(null);
   // P1-b (Q-2c / Q-12): once-only notice for existing saves on first load after `SHOP_SCALE_ENABLED` turns ON (always false when OFF).
   const [starterInitialGrantNotice, setStarterInitialGrantNotice] = useState(startup.starterInitialGrantNotice);
@@ -358,7 +351,6 @@ function App() {
     isOnMenu: dinnerMenuMembership(state),
     ...(orderStarterStock !== undefined ? { starterStock: orderStarterStock } : {}),
   };
-  const dinnerUnlockedCount = DINNER_MISSIONS.filter((m) => isDinnerMissionUnlocked(m, state.dex, dinnerInputs.isOnMenu)).length;
   // Issue #212 (OD-2): Lunch Rush also needs at least one discovered recipe that is cookable with
   // the stock on hand -- otherwise every order would be short. Derived, like `hasAnyDiscovery`.
   const lunchRushCookable = canStartLunchRush(state);
@@ -2008,11 +2000,14 @@ function App() {
     [referencePizza, state.pizza.toppings],
   );
   const shopBackLabel = shopBackLabelFor(shopReturnTarget);
+  const openRegularsBook = state.regulars ? () => pushNav({ screen: "REGULARS", overlay: null }) : undefined;
   const renderTabBar = (activeTab: HomeTab) => (
     <HomeTabBar
       activeTab={activeTab}
       onHome={() => navigateToTab("HOME")}
-      onOpenChangelog={() => navigateToTab("CHANGELOG")}
+      onOpenDex={() => openOverlay("DEX")}
+      onOpenRegularsBook={openRegularsBook}
+      lowStock={hasAnyDiscovery && !lunchRushCookable}
       onOpenShop={() => navigateToTab("SHOP")}
       onOpenSettings={() => navigateToTab("SETTINGS")}
     />
@@ -2027,19 +2022,19 @@ function App() {
           <CookSearHvStarter state={state} dispatch={dispatch} setScreen={setScreen} setSelectedIngredientId={setSelectedIngredientId} />
         </>
       )}
-      {screen === "HOME" && homeBookOpen && state.regulars && (
+      {screen === "REGULARS" && state.regulars && (
         <RegularsBookScreen
           view={regularsBookView(state.regulars, {
             playerStage: chapterForReputation(stageShopOf(state).reputation, completeReputationTable().chapterFloors),
             menuRecipeIds: state.dex.filter((e) => e.discovered).map((e) => e.recipeId),
           })}
           pitzBalance={state.pitzBalance}
-          onBack={() => setHomeBookOpen(false)}
+          onBack={() => navigateToTab("HOME")}
         />
       )}
-      {screen === "HOME" && !(homeBookOpen && state.regulars) && (
+      {screen === "HOME" && (
         <HomeScreen
-          onOpenRegularsBook={state.regulars ? () => setHomeBookOpen(true) : undefined}
+          onOpenRegularsBook={openRegularsBook}
           pitzBalance={state.pitzBalance}
           dex={state.dex}
           shop={stageShopOf(state)}
@@ -2053,7 +2048,6 @@ function App() {
           onStartFreeCook={handleStartDiscovery}
           onStartLunchRush={handleStartLunchRush}
           onOpenDinner={() => pushNav({ screen: "DINNER", overlay: null })}
-          dinnerUnlockedCount={dinnerUnlockedCount}
           lunchRushLocked={!hasAnyDiscovery}
           lunchRushNoCookable={hasAnyDiscovery && !lunchRushCookable}
           onOpenDex={() => openOverlay("DEX")}
@@ -2148,7 +2142,7 @@ function App() {
         <ChangelogOverlay
           variant="screen"
           onClose={() => navigateToTab("HOME")}
-          tabBar={renderTabBar("CHANGELOG")}
+          tabBar={renderTabBar("HOME")}
         />
       )}
 

@@ -8,7 +8,7 @@ test.beforeEach(async ({ page }) => {
 
 /**
  * Issue #1038:
- * 1. Bottom tabs (ホーム / 更新情報 / 市場 / 設定) perform real screen transitions with bottom tab bar
+ * 1. Bottom tabs (ホーム / 市場 / 図鑑 / 常連帳 / 設定) perform real screen transitions with bottom tab bar
  *    and clear visual active-tab state; HOME's center 市場 button goes to the same 市場 screen.
  * 2. Opening Shop from an Order Board shortage preserves missing-material highlight & return route.
  * 3. Remaining info modals (Dex, Lunch Rush intro, Inventory, Ranking) have a 44x44 × close button,
@@ -118,7 +118,7 @@ test.describe("Issue #1038: bottom tabs as real screen transitions & modal close
       expect(homeScroll, `${label}: HOME fits 1 screen without scrolling`).toBeLessThanOrEqual(1);
 
       // 更新情報 screen
-      await page.getByTestId("home-tab-bar").getByRole("button", { name: /更新情報/ }).click();
+      await page.getByRole("button", { name: /更新情報/ }).click();
       await expect(page.getByTestId("changelog-screen")).toBeVisible();
       await expect(page.locator(".dex-overlay")).toHaveCount(0);
       await expect(page.locator(".home-screen")).toHaveCount(0);
@@ -187,7 +187,7 @@ test.describe("Issue #1038: bottom tabs as real screen transitions & modal close
     await openShopHome(page);
 
     // Tab history: HOME -> 更新情報 -> 市場 -> 在庫 -> Back -> 市場 -> Back -> 更新情報 -> Back -> HOME
-    await page.getByTestId("home-tab-bar").getByRole("button", { name: /更新情報/ }).click();
+    await page.getByRole("button", { name: /更新情報/ }).click();
     await expect(page.getByTestId("changelog-screen")).toBeVisible();
     await page.getByTestId("home-tab-bar").getByRole("button", { name: "市場" }).click();
     await expect(page.getByTestId("shop-screen")).toBeVisible();
