@@ -10808,7 +10808,9 @@ p.hint-sheet__step {
 }
 
 .home-screen--tabbed .home-menu__card--wide {
-  min-height: 86px;
+  /* Two wide cards (ディナー + 常連帳, #1220) stack here. At 86px each they ate the hero's slack and the 16:10 shop picture
+     shrank below the viewport width (WebKit 390x844: 330px). 56px keeps a >= 44px tap target and lets the hero reach its cap. */
+  min-height: 56px;
   border-radius: 16px;
 }
 
