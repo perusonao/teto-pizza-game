@@ -1,10 +1,14 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { SHOP_SCALES } from "../logic/progression/shopScale";
+import { EMPTY_DEX } from "../state/dex";
 import { ShopSlotPicker, type ShopSlotPickerProps } from "./ShopSlotPicker";
+import { MenuSlotScreen, SupplySlotScreen } from "./ShopSlotScreens";
 
 afterEach(cleanup);
 
 const IDS = ["a", "b", "c"];
+const STRAY_EMOJI = /\p{Extended_Pictographic}/u;
 
 function renderPicker(props: Partial<ShopSlotPickerProps> = {}) {
   const onConfirm = vi.fn();
@@ -36,6 +40,8 @@ describe("ShopSlotPicker（§4.9）", () => {
     const { onConfirm } = renderPicker();
     expect(IDS.map((id) => card(id).getAttribute("aria-pressed"))).toEqual(["true", "false", "true"]);
     expect(onConfirm).not.toHaveBeenCalled();
+    expect(screen.queryByTestId("slot-picker-intro")).toBeNull();
+    expect(confirmButton().textContent).toBe("この内容で決める");
     fireEvent.click(confirmButton());
     expect(onConfirm).toHaveBeenCalledWith(["c", "a"]);
   });
@@ -61,5 +67,95 @@ describe("ShopSlotPicker（§4.9）", () => {
     fireEvent.click(screen.getByTestId("slot-picker-close"));
     expect(onClose).toHaveBeenCalled();
     expect(onConfirm).not.toHaveBeenCalled();
+  });
+
+  it("Issue #1221: SupplySlotScreen は初回のみ市場への案内と「この内容で市場へ」を表示し、編集時は従来どおり", () => {
+    const scale = SHOP_SCALES[0];
+    const baseView = {
+      kind: "supply" as const,
+      scale,
+      slots: 10,
+      candidateIds: ["egg", "bacon"],
+      selectedIds: ["egg"],
+    };
+
+    const { rerender } = render(
+      <SupplySlotScreen
+        view={{ ...baseView, needsSelection: true }}
+        dex={EMPTY_DEX}
+        menuIds={["margherita"]}
+        inventory={{ egg: 10, bacon: 10 }}
+        onConfirm={vi.fn()}
+        onClose={vi.fn()}
+      />,
+    );
+
+    const intro = screen.getByTestId("slot-picker-intro");
+    expect(intro.textContent).toContain("市場を開く前に");
+    expect(intro.textContent).toContain("10種まで");
+    expect(intro.textContent).toContain("決めると市場に入れるよ");
+    expect(intro.textContent).not.toMatch(STRAY_EMOJI);
+    expect(intro.querySelector('[data-ui-icon="cart"]')).not.toBeNull();
+
+    expect(confirmButton().textContent).toBe("この内容で市場へ");
+    expect(confirmButton().querySelector('[data-ui-icon="cart"]')).not.toBeNull();
+
+    rerender(
+      <SupplySlotScreen
+        view={{ ...baseView, needsSelection: false }}
+        dex={EMPTY_DEX}
+        menuIds={["margherita"]}
+        inventory={{ egg: 10, bacon: 10 }}
+        onConfirm={vi.fn()}
+        onClose={vi.fn()}
+      />,
+    );
+
+    expect(screen.queryByTestId("slot-picker-intro")).toBeNull();
+    expect(confirmButton().textContent).toBe("この内容で決める");
+    expect(confirmButton().querySelector("[data-ui-icon]")).toBeNull();
+  });
+
+  it("Issue #1221: MenuSlotScreen も初回のみ注文ボードへの案内と「この内容で注文ボードへ」を表示し、編集時は従来どおり", () => {
+    const scale = SHOP_SCALES[0];
+    const baseView = {
+      kind: "menu" as const,
+      scale,
+      slots: 8,
+      candidateIds: ["margherita", "marinara"],
+      selectedIds: ["margherita"],
+    };
+
+    const { rerender } = render(
+      <MenuSlotScreen
+        view={{ ...baseView, needsSelection: true }}
+        dex={EMPTY_DEX}
+        onConfirm={vi.fn()}
+        onClose={vi.fn()}
+      />,
+    );
+
+    const intro = screen.getByTestId("slot-picker-intro");
+    expect(intro.textContent).toContain("注文を受ける前に");
+    expect(intro.textContent).toContain("8品まで");
+    expect(intro.textContent).toContain("注文ボードが開くよ");
+    expect(intro.textContent).not.toMatch(STRAY_EMOJI);
+    expect(intro.querySelector('[data-ui-icon="receipt"]')).not.toBeNull();
+
+    expect(confirmButton().textContent).toBe("この内容で注文ボードへ");
+    expect(confirmButton().querySelector('[data-ui-icon="receipt"]')).not.toBeNull();
+
+    rerender(
+      <MenuSlotScreen
+        view={{ ...baseView, needsSelection: false }}
+        dex={EMPTY_DEX}
+        onConfirm={vi.fn()}
+        onClose={vi.fn()}
+      />,
+    );
+
+    expect(screen.queryByTestId("slot-picker-intro")).toBeNull();
+    expect(confirmButton().textContent).toBe("この内容で決める");
+    expect(confirmButton().querySelector("[data-ui-icon]")).toBeNull();
   });
 });
