@@ -73,10 +73,10 @@ function functionsErrorCode(error: unknown): string | null {
  * ./submitLunchRushScore.ts's own "never fail the caller" contract.
  */
 export async function setDisplayName(input: SetDisplayNameInput): Promise<SetDisplayNameResult> {
-  const functions = getFirebaseFunctions();
-  if (!functions) return { status: "unavailable" };
-
   try {
+    const functions = getFirebaseFunctions();
+    if (!functions) return { status: "unavailable" };
+
     const user = await ensureAnonymousUser();
     if (!user) return { status: "unavailable" };
 

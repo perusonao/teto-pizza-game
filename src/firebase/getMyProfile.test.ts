@@ -55,6 +55,18 @@ describe("getMyProfile", () => {
     vi.unstubAllEnvs();
   });
 
+  it("returns a typed failure when getFirestore throws during initialization", async () => {
+    getFirestore.mockImplementationOnce(() => {
+      throw new Error("SDK initialization failed");
+    });
+    const { getMyProfile } = await import("./getMyProfile");
+    await expect(getMyProfile()).resolves.toEqual({
+      status: "error",
+      message: "SDK initialization failed",
+    });
+    expect(ensureAnonymousUser).not.toHaveBeenCalled();
+  });
+
   it("Firebase unavailable -> resolves 'unavailable', never calls ensureAnonymousUser or getDoc", async () => {
     getFirebaseApp.mockReturnValue(null);
     const { getMyProfile } = await import("./getMyProfile");
