@@ -22,7 +22,7 @@ import { chipOnTray } from "./support/handPick";
  * Phase 5 (Q11 wave 2, E5): the shop model. The Dex 3 save is the Vitest scene `shopResearchScene("funghi")` (funghi the lone
  * entry) and the Dex 12 save the onion cohort's (`shopCohortScene`, pool 3). A targetless Menu Development round asks for its
  * target through the Research Target Picker (#900): the lone entry is picked as the only card, the pool-3 round picks
- * calabresa's anonymous label. The Hint button is the target card's.
+ * calabresa's anonymous label. The Hint button is in the bottom bar.
  */
 
 const SAVE_KEY = SHOP_SAVE_KEY;
@@ -116,7 +116,7 @@ async function cookCalabresa(page: Page, oregano: number, from: "HOME" | "RESULT
   await page.waitForSelector(".result-panel");
 }
 
-const hintButton = (page: Page) => page.getByTestId("dev-target-card").getByTestId("hint-button");
+const hintButton = (page: Page) => page.locator(".prepare-bake-bar").getByTestId("hint-button");
 const hintSheet = (page: Page) => page.getByRole("dialog", { name: /^ヒント/ });
 const notebook = (page: Page) => page.getByRole("dialog", { name: /試作ノート/ });
 const openNotebookFromHint = async (page: Page) => {

@@ -29,7 +29,7 @@ const DISCOVERED_12 = SCENE.discovered;
 const CHOSEN = "？？？ピザ A（たまねぎ）";
 
 const bar = (page: Page) => page.locator(".prepare-bake-bar");
-const hintButton = (page: Page) => page.getByTestId("dev-target-card").getByTestId("hint-button");
+const hintButton = (page: Page) => page.locator(".prepare-bake-bar").getByTestId("hint-button");
 const hintSheet = (page: Page) => page.getByRole("dialog", { name: /^ヒント/ });
 const notebook = (page: Page) => page.getByRole("dialog", { name: /試作ノート/ });
 

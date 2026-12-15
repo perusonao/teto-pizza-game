@@ -99,8 +99,6 @@ function Harness() {
 }
 
 const toppingCount = () => Number(screen.getByTestId("topping-count").textContent);
-// Phase 5 (Q11 wave 2): under the shop model a free cook is menu development, whose 「ヒント」 button lives in the target card
-// (`hint-button`, the same dialog trigger) instead of the bake bar.
 const hintButton = () => screen.getByTestId("hint-button");
 function getDough(): HTMLElement {
   const dough = document.querySelector('[data-pizza-drop-target="true"]') as HTMLElement | null;
@@ -125,6 +123,7 @@ describe("Free Cooking hint sheet in GameScreen (229-B)", () => {
     render(<Harness />);
     expect(screen.getByTestId("free-cook")).toHaveTextContent("true");
     expect(hintButton()).toHaveTextContent("ヒント");
+    expect(hintButton().closest(".prepare-bake-bar")).not.toBeNull();
     fireEvent.click(hintButton());
     const dialog = screen.getByRole("dialog", { name: /ヒント/ });
     expect(within(dialog).getByTestId("shop-hint-board")).toBeInTheDocument();

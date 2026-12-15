@@ -56,7 +56,7 @@ test("A. single entry (pesto-pollo): select -> research context -> Hint opens on
   await expect(page.getByTestId("research-context")).toHaveCount(0);
   await expectNoOverflow(page, "cooking");
   await expectNoUndiscoveredIdentity(page, discovered, "cooking context");
-  await page.getByTestId("dev-target-card").getByTestId("hint-button").click();
+  await page.locator(".prepare-bake-bar").getByTestId("hint-button").click();
   const lead = page.getByRole("dialog", { name: /ヒント/ });
   const ctx = lead.locator("[data-hint-research]");
   const known = lead.locator("[data-hint-research-details]");
@@ -70,7 +70,7 @@ test("A. single entry (pesto-pollo): select -> research context -> Hint opens on
   await lead.getByRole("button", { name: "閉じる" }).click();
 
   // Hint: the explicit Research Target is the subject; the research-point board buys a hint
-  await page.getByTestId("dev-target-card").getByTestId("hint-button").click();
+  await page.locator(".prepare-bake-bar").getByTestId("hint-button").click();
   const dialog = page.getByRole("dialog", { name: /ヒント/ });
   await expect(dialog).toBeVisible();
   await expect(dialog).toHaveAttribute("data-hint-ladder", "shop");
@@ -106,7 +106,7 @@ test("B. Step 12 multiple: pick B -> only it is the Hint subject, the other stay
   await expect(page.getByTestId("research-context")).toHaveCount(0);
   await expectNoOverflow(page, "cooking multi");
   await shot(page, "05-cooking-multi");
-  await page.getByTestId("dev-target-card").getByTestId("hint-button").click();
+  await page.locator(".prepare-bake-bar").getByTestId("hint-button").click();
   const dialog = page.getByRole("dialog", { name: /ヒント/ });
   await expect(dialog.locator("[data-hint-research]")).toContainText("？？？ピザ B（たまねぎ）");
   await expect(dialog.locator("[data-hint-research]")).not.toContainText("？？？ピザ A（たまねぎ）");
@@ -133,7 +133,7 @@ test("E. a bought hint survives a reload and shows on the research card (the sho
   await openDex(page);
   await page.locator(".dex-overlay__research").getByRole("button", { name: /^？？？ピザ（[^（）]+）を研究する$/ }).click();
   await page.waitForSelector(".pizza-stage");
-  await page.getByTestId("dev-target-card").getByTestId("hint-button").click();
+  await page.locator(".prepare-bake-bar").getByTestId("hint-button").click();
   const dialog = page.getByRole("dialog", { name: /ヒント/ });
   await dialog.getByTestId("shop-hint-board").getByRole("button", { name: /ソースを見る/ }).click(); // SAUCE
   await expect(dialog.getByTestId("shop-hint-board").locator('[data-shop-hint-row="SAUCE"]')).toContainText("ジェノベーゼソース");
