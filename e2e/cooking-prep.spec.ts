@@ -65,10 +65,13 @@ const pill = (page: Page) => page.getByTestId("cooking-prep-pill");
 const pan = (page: Page) => page.getByTestId("cooking-prep-pan");
 const beefFill = (page: Page) =>
   page.evaluate(() => {
-    // Issue #733: the beef is three seared chunks; the lean colour (--beef-lean) is the red cut face, the 2nd <rect> of a chunk.
-    const face = document.querySelector(".pizza-dough .pizza-topping--beef svg g > g > rect:nth-of-type(2)");
+    // Issue #824 Cycle 50: a placed beef is three chunks (`BeefChunks`); a chunk's cut face is its [data-beef-part="meat"] path. The "back" chunk is the one read.
+    // Prepped (CookingPrep.css): the face takes --beef-lean (cooked rgb(138, 71, 41)); un-prepped it keeps the raw palette (BEEF_PALETTE.raw.meat.deep).
+    const face = document.querySelector('.pizza-dough .pizza-topping--beef [data-beef-chunk="back"] [data-beef-part="meat"]');
     return face ? getComputedStyle(face).fill : null;
   });
+// BEEF_PALETTE.raw.meat.deep (#902921), the "back" chunk of an un-prepped, un-baked placed beef.
+const RAW_BEEF_FILL = "rgb(144, 41, 33)";
 const beefPieces = (page: Page) => page.locator(".pizza-dough .pizza-topping--beef").count();
 const readSave = (page: Page) => page.evaluate((k) => JSON.parse(localStorage.getItem(k) ?? "null"), SAVE_KEY);
 
@@ -146,7 +149,7 @@ test.describe("Cooking Prep: HV entry (?cookPrepHv=1)", () => {
     // a placed piece starts raw, and the pan opens straight from here
     await tapDoughPercent(page, 38, 48);
     expect(await beefPieces(page)).toBe(1);
-    expect(await beefFill(page)).toBe("rgb(196, 71, 63)");
+    expect(await beefFill(page)).toBe(RAW_BEEF_FILL);
     await pill(page).click();
     await expect(pan(page)).toBeVisible();
     // another page of the same origin still sees the device's own save, byte for byte
@@ -317,7 +320,7 @@ test.describe("Cooking Prep: opt-in", () => {
     await tapDoughPercent(page, 40, 50);
     await tapDoughPercent(page, 60, 50);
     expect(await beefPieces(page)).toBe(2);
-    expect(await beefFill(page)).toBe("rgb(196, 71, 63)");
+    expect(await beefFill(page)).toBe(RAW_BEEF_FILL);
     await expect(pill(page)).toBeVisible();
   });
 });
@@ -467,7 +470,7 @@ test.describe("Cooking Prep Phase 1B: timing game", () => {
   test("best: the result shows, then the pan closes itself, the pieces take the cooked look, the mark appears, saves are untouched, and the guard holds the dough", async ({ page }) => {
     await toFrozenTopping(page, { place: [[38, 48], [62, 52]] });
     expect(await beefPieces(page)).toBe(2);
-    expect(await beefFill(page)).toBe("rgb(196, 71, 63)");
+    expect(await beefFill(page)).toBe(RAW_BEEF_FILL);
     const saveBefore = await readSave(page);
     await openPanByKeyboard(page);
     await page.clock.runFor(3150);
@@ -541,7 +544,7 @@ test.describe("Cooking Prep Phase 1B: timing game", () => {
     await page.clock.runFor(10_000);
     await expect(page.getByTestId("cooking-prep-done")).toHaveCount(0);
     expect(await page.locator(".ingredient-piece--prepared").count()).toBe(0);
-    expect(await beefFill(page)).toBe("rgb(196, 71, 63)");
+    expect(await beefFill(page)).toBe(RAW_BEEF_FILL);
   });
 
   test("layout: 「取り出す！」 is >= 56px tall, inside the stage, >= 16px from ×, the result buttons are tall too, and nothing scrolls", async ({ page }) => {
