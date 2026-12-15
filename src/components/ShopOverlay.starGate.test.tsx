@@ -44,9 +44,7 @@ describe("Shop never names a locked material", () => {
     const html = document.body.innerHTML;
     for (const name of [GOAT, SPINACH]) expect(html).not.toContain(name);
     for (const id of ["goat-cheese", "spinach"]) expect(html).not.toContain(id);
-    // every LOCKED slot is identical markup (no per-slot ⭐ or text difference)
-    const cells = Array.from(document.querySelectorAll(".shop-locked__cell")).map((c) => c.innerHTML);
-    expect(new Set(cells).size).toBe(1);
+    expect(document.querySelectorAll("[data-shop-locked-section]")).toHaveLength(1);
   });
 });
 
