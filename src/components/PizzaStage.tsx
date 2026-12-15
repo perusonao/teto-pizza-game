@@ -130,6 +130,7 @@ import { PAPRIKA_POWDER_GLYPH_DIAMETER_RATIO, PAPRIKA_POWDER_ROTATION_RANGE_DEGR
 import { WALNUT_GLYPH_DIAMETER_RATIO, WALNUT_ROTATION_RANGE_DEGREES } from "./placedVisuals/walnutPiecesData";
 import { BURRATA_GLYPH_DIAMETER_RATIO, burrataPlacementRotation } from "./placedVisuals/burrataTornData";
 import { SHISO_GLYPH_DIAMETER_RATIO, SHISO_ROTATION_RANGE_DEGREES } from "./placedVisuals/shisoLeafData";
+import { APPLE_GLYPH_DIAMETER_RATIO, APPLE_ROTATION_RANGE_DEGREES } from "./placedVisuals/appleSlicesData";
 import { pizzaIngredientListItems } from "./pizzaIngredientList";
 import { UiIcon } from "./UiIcon";
 
@@ -183,6 +184,7 @@ const DOUGH_SCALED_GLYPHS: ReadonlyMap<string, number> = new Map([
   ["shiso", SHISO_GLYPH_DIAMETER_RATIO], // One whole flat-lying serrated shiso leaf (~6 cm long on a 30 cm pizza).
   ["cilantro", CILANTRO_GLYPH_DIAMETER_RATIO], // A loose pinch of seven fresh torn cilantro leaflets around a tender sprig tip (~1.7-2.6 cm per leaflet on a 30 cm pizza).
   ["spicy-salami", SPICY_SALAMI_GLYPH_DIAMETER_RATIO], // Two overlapping thin Italian spicy salami slices (~5.1-5.3 x 4.4-4.6 cm on a 30 cm pizza).
+  ["apple", APPLE_GLYPH_DIAMETER_RATIO], // Two thin crescent apple slices (~4.5 cm across the arc on a 30 cm pizza).
   ["beef", BEEF_GLYPH_DIAMETER_RATIO], // Three bite-sized knife-cut beef chunks (~2.4-3.6 x 1.8-2.6 cm on a 30 cm pizza).
   ["walnut", WALNUT_GLYPH_DIAMETER_RATIO], // A loose pinch of three hand-broken walnut pieces: half / quarter / chunk (~3.1 / 1.8 / 1.2 cm on a 30 cm pizza).
   ["paprika-powder", PAPRIKA_POWDER_GLYPH_DIAMETER_RATIO], // Subtle dispersed dusting wisps and feathered pinch of 84 fine Hungarian paprika grains (~8-9 cm span on a 30 cm pizza).
@@ -1768,6 +1770,9 @@ export function PizzaStage({
               ...(ingredient.id === "spicy-salami" ? {
                 "--spicy-salami-rotation": `${stablePieceRotation(t.ingredientId, t.x, t.y, SPICY_SALAMI_ROTATION_RANGE_DEGREES)}deg`,
               } : {}),
+              ...(ingredient.id === "apple" ? {
+                "--apple-rotation": `${stablePieceRotation(t.ingredientId, t.x, t.y, APPLE_ROTATION_RANGE_DEGREES)}deg`,
+              } : {}),
               ...(ingredient.id === "beef" ? {
                 "--beef-rotation": `${stablePieceRotation(t.ingredientId, t.x, t.y, BEEF_ROTATION_RANGE_DEGREES)}deg`,
               } : {}),
@@ -1841,6 +1846,7 @@ export function PizzaStage({
                     ingredient.id === "shiso" ||
                     ingredient.id === "spicy-salami" ||
                     ingredient.id === "beef" ||
+                    ingredient.id === "apple" ||
                     ingredient.id === "paprika-powder" ||
                     ingredient.id === "walnut" ||
                     ingredient.id === "oregano"

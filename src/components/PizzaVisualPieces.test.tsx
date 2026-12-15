@@ -196,6 +196,23 @@ describe("renderPizzaVisualPieces (the shared Reference boundary)", () => {
     expect(container.querySelectorAll("svg.ingredient-glyph--shiso-leaf")).toHaveLength(0);
   });
 
+  it("renders the apple-cinnamon-dessert reference with placed apple (30%) and distinct rotations", () => {
+    const { container } = render(
+      <div>
+        {renderPizzaVisualPieces({
+          recipeId: "apple-cinnamon-dessert",
+          pieceGroups: [{ ingredientId: "apple", positions: [{ x: 50, y: 22 }, { x: 50, y: 78 }] }],
+          wrapperClassName: (id) => `reference-piece reference-piece--${id}`,
+        })}
+      </div>,
+    );
+    const apples = [...container.querySelectorAll<HTMLElement>(".reference-piece--apple")];
+    expect(apples.map((w) => w.style.width)).toEqual(["30%", "30%"]);
+    for (const w of apples) expect(w.style.getPropertyValue("--apple-glyph-width")).toBe("100%");
+    expect(new Set(apples.map((w) => w.style.transform)).size).toBe(2);
+    expect(container.querySelectorAll('svg.ingredient-glyph--apple-slices[data-ingredient-visual="apple-dessert"][data-apple-placed="true"]')).toHaveLength(2);
+  });
+
   it("renders the pesto-vegetariana reference with placed zucchini (30%) / bell-pepper (30%) and distinct rotations", () => {
     const { container } = render(
       <div>
