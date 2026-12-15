@@ -74,7 +74,7 @@ test("mutation: every operation must match exactly once, and a stale mutation th
   assert.throws(() => applyOps(text, [{ type: "boom" }]), /unknown operation/);
 });
 
-import { classifyRun, judge, mutation as runMutation } from "./mutation.mjs";
+import { runVitest, classifyRun, judge, mutation as runMutation } from "./mutation.mjs";
 import { mkdtempSync as mkTmp, mkdirSync as mkDir, writeFileSync as writeF, readFileSync as readF } from "node:fs";
 import { tmpdir as tmpDir } from "node:os";
 import { basename, join as joinPath } from "node:path";
@@ -86,7 +86,7 @@ test("mutation (fail-closed): timeout, detected and missed are three different o
   assert.equal(classifyRun({ code: 1, messages: assertMsg }), "detected");
   assert.equal(classifyRun({ code: 1, messages: [...timeoutMsg, ...assertMsg] }), "detected"); // one real failure among timeouts still detects
   assert.equal(classifyRun({ code: 1, messages: timeoutMsg }), "timeout");
-  assert.equal(classifyRun({ code: 1, messages: [], suiteFailed: false }), "detected"); // crash / nothing parsed: non-zero exit is never a miss
+  assert.equal(classifyRun({ code: 1, messages: [], suiteFailed: false }), "unattributed");
   assert.equal(classifyRun({ code: 1, messages: timeoutMsg, suiteFailed: true }), "detected"); // a suite-level error next to timeouts is a real failure
   const r = (outcome) => ({ outcome, detected: outcome === "detected" });
   const row = (id, o, n) => ({ id, old: r(o), new: r(n), lost: o === "detected" && n === "pass" });
@@ -157,4 +157,30 @@ test("mutation (fail-closed): a single timeout that the retry clears is fine; de
   assert.equal(both.code, 0);
   assert.equal(both.report.summary.missedOld, 1);
   assert.equal(both.report.summary.detectedOld, 0);
+});
+
+test("mutation: signal kills and unexplained exits cannot establish parity", async () => {
+  assert.equal(classifyRun({ code: null, messages: [], suiteFailed: true }), "unattributed");
+  assert.equal(classifyRun({ code: 1, messages: [], suiteFailed: true }), "detected");
+  for (const side of ["old", "new"]) {
+    const r = await runWith((tree, mutated) => !mutated ? "pass" : tree === side ? "unattributed" : "detected");
+    assert.equal(r.code, 1);
+    assert.deepEqual(r.report.summary.indeterminate, ["M1"]);
+    assert.deepEqual(r.report.summary.lost, []);
+    assert.deepEqual(r.report.summary.gained, []);
+    assert.equal(r.restored, true);
+  }
+});
+
+test("mutation: an invalid working directory reports the spawn error", async () => {
+  const tree = joinPath(mkTmp(joinPath(tmpDir(), "kit-spawn-")), "missing");
+  const result = await runVitest(tree, []);
+  assert.equal(result.outcome, "unattributed");
+  assert.match(result.firstMessage, /ENOENT/);
+});
+
+test("mutation: only Vitest timeout diagnostics trigger a retry", () => {
+  const classify = (message) => classifyRun({ code: 1, messages: [{ message }] });
+  assert.equal(classify("AssertionError: expected 'timed out' to equal 'ok'"), "detected");
+  assert.equal(classify("Error: Hook timed out in 10000ms."), "timeout");
 });

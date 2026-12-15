@@ -73,6 +73,7 @@ async function measure(page: Page) {
     if (!screen) return null;
     const tray = screen.querySelector<HTMLElement>(".ingredient-tray");
     const box = screen.getBoundingClientRect();
+    const dock = screen.querySelector(".prepare-bake-bar")?.getBoundingClientRect();
     const limit = box.left + screen.clientWidth + 1;
     const depth = (el: Element) => {
       let d = 0;
@@ -103,6 +104,7 @@ async function measure(page: Page) {
       .slice(0, 12);
     return {
       viewportWidth: window.innerWidth,
+      dockOverflow: dock ? Math.max(box.left - dock.left, dock.right - box.right) : null,
       scrollWidth: screen.scrollWidth,
       clientWidth: screen.clientWidth,
       scrollLeft: screen.scrollLeft,
@@ -124,6 +126,7 @@ async function expectNoSideways(page: Page, where: string) {
   expect(m!.docOverflow, `${detail} (page)`).toBeLessThanOrEqual(0);
   expect(m!.scrollWidth - m!.clientWidth, detail).toBeLessThanOrEqual(1);
   expect(m!.scrollLeft, detail).toBe(0);
+  if (where.startsWith("sauce")) expect(m!.dockOverflow, detail).toBeLessThanOrEqual(1);
   if (m!.viewportWidth <= 389 && m!.trayClientWidth > 0) {
     expect(m!.trayScrollWidth - m!.trayClientWidth, `${detail} (tray)`).toBeLessThanOrEqual(1);
   }

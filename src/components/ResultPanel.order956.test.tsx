@@ -168,7 +168,7 @@ describe("§3.5: a promotion on the order result is one event-slot line", () => 
     expect(screen.getByTestId("result-rank-up")).toHaveTextContent("駆け出し（屋台）に昇格！");
     expect(screen.getByTestId("result-event-slot").tagName).toBe("P");
     expect(screen.queryByTestId("result-stage-opening")).toBeNull();
-    expect(within(screen.getByTestId("result-event-row")).queryByRole("button", { name: /お店へ/ })).toBeNull();
+    expect(within(screen.getByTestId("result-event-row")).queryByRole("button", { name: /市場へ/ })).toBeNull();
   });
 
   it("#1002 PR-D: a reputation crossing above 駆け出し announces no promotion (the material notice keeps the slot)", () => {
@@ -260,11 +260,11 @@ describe("unchanged on the order result", () => {
     expect(screen.getByText(/NEW BEST!/)).toBeInTheDocument();
   });
 
-  it("a material arrival without a promotion keeps its notice and 「お店へ」 (legacy's discovery ladder)", () => {
+  it("a material arrival without a promotion keeps its notice and 「市場へ」 (legacy's discovery ladder)", () => {
     const onOpenShop = vi.fn();
     order({ materialUnlockNotice: buildMaterialUnlockNotice(["egg"]), onOpenShop });
     expect(document.querySelector(".material-unlock-notice__message")).toHaveTextContent("新しい材料が入荷：たまご");
-    fireEvent.click(screen.getByRole("button", { name: /お店へ/ }));
+    fireEvent.click(screen.getByRole("button", { name: /市場へ/ }));
     expect(onOpenShop).toHaveBeenCalledTimes(1);
   });
 });

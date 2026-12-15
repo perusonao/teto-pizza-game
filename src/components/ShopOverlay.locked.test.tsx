@@ -41,40 +41,45 @@ function expectedLockedIds(owned: readonly string[], unlocked: readonly string[]
 }
 
 const STARTERS = [...STARTER_INGREDIENT_IDS];
-const slots = () => Array.from(document.querySelectorAll<HTMLElement>(".shop-locked__cell"));
+const summary = () => document.querySelector("[data-shop-locked-section]");
+const expectCount = (count: number) => {
+  expect(summary()).toHaveTextContent(`未入荷 ${count}種`);
+  expect(summary()!.querySelectorAll("h3")).toHaveLength(1);
+  expect(summary()!.querySelector('[role="listitem"]')).toBeNull();
+};
 
 describe("population", () => {
-  it("one slot per LOCKED material: independent count, starters and UNLIMITED excluded", () => {
+  it("one summary for all LOCKED materials: independent count, starters and UNLIMITED excluded", () => {
     const owned = [...STARTERS, "mushroom"];
     const unlocked = ["egg", "bacon"];
     renderShop(owned, unlocked);
-    expect(slots()).toHaveLength(expectedLockedIds(owned, unlocked).length);
-    expect(slots().length).toBeGreaterThan(0);
+    expectCount(expectedLockedIds(owned, unlocked).length);
+    expect(expectedLockedIds(owned, unlocked).length).toBeGreaterThan(0);
     // No starter is LOCKED
     for (const id of STARTERS) {
       expect(INGREDIENTS.find((i) => i.id === id) && materialShopState(INGREDIENTS.find((i) => i.id === id)!, owned, unlocked)).not.toBe("LOCKED");
     }
   });
 
-  it("the count follows materialShopState only -- a material without a materialOffer is still a slot", () => {
+  it("the count follows materialShopState only -- a material without a materialOffer is still counted", () => {
     renderShop(STARTERS, []);
     const byState = INGREDIENTS.filter((i) => materialShopState(i, STARTERS, []) === "LOCKED");
-    expect(slots()).toHaveLength(byState.length);
+    expectCount(byState.length);
   });
 
-  it("unlocking one material removes exactly one slot", () => {
+  it("unlocking one material reduces the count by one", () => {
     renderShop(STARTERS, []);
-    const before = slots().length;
+    const before = expectedLockedIds(STARTERS, []).length;
+    expectCount(before);
     cleanup();
     renderShop(STARTERS, ["egg"]);
-    expect(slots()).toHaveLength(before - 1);
+    expectCount(before - 1);
   });
 
   it("the section is absent when nothing is LOCKED", () => {
     const all = INGREDIENTS.filter((i) => i.unlockCondition).map((i) => i.id);
     renderShop([...STARTERS], all);
     expect(document.querySelector("[data-shop-locked-section]")).toBeNull();
-    expect(slots()).toHaveLength(0);
   });
 
   it("ShopLockedSection renders nothing for 0 / negative / fractional counts", () => {
@@ -87,7 +92,7 @@ describe("population", () => {
 });
 
 describe("anonymity", () => {
-  it("LOCKED markup carries no name, id, emoji glyph, family, price or button -- and is identical for every slot", () => {
+  it("LOCKED markup carries no name, id, emoji glyph, family, price or button", () => {
     const owned = [...STARTERS];
     const unlocked = ["egg"];
     renderShop(owned, unlocked);
@@ -102,15 +107,12 @@ describe("anonymity", () => {
     }
     expect(html).not.toMatch(/data-ingredient-id|Pitz|\u{1FA99}|在庫|買う|補充する|ピザ分/u);
     expect(within(section).queryAllByRole("button")).toHaveLength(0);
-    const unique = new Set(slots().map((s) => s.innerHTML));
-    expect(unique.size).toBe(1);
-    // only enum-like data attribute on a slot
     for (const a of Array.from(section.querySelectorAll("*")).flatMap((e) => Array.from(e.attributes))) {
       if (a.name.startsWith("data-")) expect(["data-shop-locked-section", "data-shop-state", "data-ui-icon"]).toContain(a.name);
     }
   });
 
-  it("LOCKED slots are not in the NEW / OWNED list and not under any tab", () => {
+  it("The LOCKED summary is not in the NEW / OWNED list and not under any tab", () => {
     renderShop(STARTERS, ["egg"]);
     expect(document.querySelectorAll(".shop-item")).toHaveLength(1);
     expect(document.querySelector(".shop-overlay__list")!.querySelector("[data-shop-state='LOCKED']")).toBeNull();

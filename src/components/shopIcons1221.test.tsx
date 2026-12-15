@@ -1,7 +1,7 @@
 /**
  * Issue #1221 P1（#1134 の続き）: 市場・食材庫・常連帳の見出し・案内・ボタンの絵は OS の絵文字ではなく専用の SVG（UiIcon）で出す。
- * 食材そのものの絵（IngredientGlyph）は UI アイコンではないので対象外。📖（常連帳・使えるメニュー）は、本の SVG が図鑑の意味で
- * 使われているため、📖 の意味の整理（#1221 の次の項目）まで絵文字のまま残す。
+ * 食材そのものの絵（IngredientGlyph）は UI アイコンではないので対象外。📖（常連帳・使えるメニュー）も #1221 P1-3 で
+ * 専用の SVG（常連帳は `regulars`、メニューは `menu`）にしたので、例外なく絵文字を残さない。
  */
 import "@testing-library/jest-dom/vitest";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
@@ -22,8 +22,8 @@ afterEach(cleanup);
 const [inside, outside] = INGREDIENTS.filter((i) => i.unlockCondition).map((i) => i.id);
 const STATUS = { reputation: 10, chapter: 1, nextFloor: 30, nextMaterialRank: { title: "人気店" } } as unknown as ShopReputationStatus;
 
-/** Any emoji-style pictograph left in the text, except the deferred 📖. */
-const STRAY_EMOJI = /(?!\u{1F4D6})\p{Extended_Pictographic}/u;
+/** Any emoji-style pictograph left in the text. */
+const STRAY_EMOJI = /\p{Extended_Pictographic}/u;
 
 function expectSvgIcon(el: Element | null, name: string) {
   expect(el).not.toBeNull();

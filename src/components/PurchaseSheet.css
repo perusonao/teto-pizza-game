@@ -86,6 +86,24 @@
   font-weight: 800;
 }
 
+/* 1画面の方針（#1221 P1）: 説明は上でスクロールし、価格・購入・復元・またあとでは下に固定して、375×667 でも常に見える。 */
+.purchase-sheet__footer {
+  position: sticky;
+  bottom: -16px;
+  margin: 0 -18px -16px;
+  padding: 8px 18px 16px;
+  background: #fff8ea;
+  box-shadow: 0 -6px 8px -6px rgba(74, 46, 27, 0.25);
+}
+
+.purchase-sheet__footer .purchase-sheet__price {
+  margin-top: 0;
+}
+
+.purchase-sheet__footer .purchase-sheet__later {
+  margin-top: 6px;
+}
+
 .purchase-sheet__status {
   margin: 0 0 10px;
   padding: 8px 10px;

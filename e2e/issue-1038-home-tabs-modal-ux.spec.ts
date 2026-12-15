@@ -8,7 +8,7 @@ test.beforeEach(async ({ page }) => {
 
 /**
  * Issue #1038:
- * 1. Bottom tabs (ホーム / 通知 / 市場 / 設定) perform real screen transitions with bottom tab bar
+ * 1. Bottom tabs (ホーム / 更新情報 / 市場 / 設定) perform real screen transitions with bottom tab bar
  *    and clear visual active-tab state; HOME's center 市場 button goes to the same 市場 screen.
  * 2. Opening Shop from an Order Board shortage preserves missing-material highlight & return route.
  * 3. Remaining info modals (Dex, Lunch Rush intro, Inventory, Ranking) have a 44x44 × close button,
@@ -117,17 +117,17 @@ test.describe("Issue #1038: bottom tabs as real screen transitions & modal close
       });
       expect(homeScroll, `${label}: HOME fits 1 screen without scrolling`).toBeLessThanOrEqual(1);
 
-      // 通知 screen
-      await page.getByTestId("home-tab-bar").getByRole("button", { name: /通知/ }).click();
+      // 更新情報 screen
+      await page.getByTestId("home-tab-bar").getByRole("button", { name: /更新情報/ }).click();
       await expect(page.getByTestId("changelog-screen")).toBeVisible();
       await expect(page.locator(".dex-overlay")).toHaveCount(0);
       await expect(page.locator(".home-screen")).toHaveCount(0);
-      await expectBottomBarAndNoOverflow(page, `${label} 通知`);
+      await expectBottomBarAndNoOverflow(page, `${label} 更新情報`);
       const changelogScroll = await page.evaluate(() => {
         const el = document.querySelector<HTMLElement>(".changelog-screen .tab-screen__body")!;
         return el.scrollHeight - el.clientHeight;
       });
-      expect(changelogScroll, `${label}: 通知 fits 1 screen`).toBeLessThanOrEqual(1);
+      expect(changelogScroll, `${label}: 更新情報 fits 1 screen`).toBeLessThanOrEqual(1);
 
       // 市場 screen (via bottom tab)
       await page.getByTestId("home-tab-bar").getByRole("button", { name: "市場" }).click();
@@ -163,7 +163,7 @@ test.describe("Issue #1038: bottom tabs as real screen transitions & modal close
     await expect(page.getByTestId("order-board")).toBeVisible();
 
     const funghi = page.locator('[data-testid="order-card"][data-recipe-id="funghi"]');
-    await funghi.getByRole("button", { name: /お店で買う/ }).click();
+    await funghi.getByRole("button", { name: /市場で買う/ }).click();
 
     await expect(page.getByTestId("shop-screen")).toBeVisible();
     await expect(page.getByTestId("shop-order-need")).toContainText("マッシュルーム");
@@ -176,7 +176,7 @@ test.describe("Issue #1038: bottom tabs as real screen transitions & modal close
     await expect(page.getByTestId("order-board")).toBeVisible();
 
     // Open again, buy mushroom, tap 注文へ戻る -> Order Board shows funghi READY
-    await funghi.getByRole("button", { name: /お店で買う/ }).click();
+    await funghi.getByRole("button", { name: /市場で買う/ }).click();
     await page.locator('.shop-item[data-ingredient-id="mushroom"]').getByRole("button", { name: "買う" }).click();
     await page.getByTestId("shop-return-button").click();
     await expect(page.getByTestId("order-board")).toBeVisible();
@@ -186,8 +186,8 @@ test.describe("Issue #1038: bottom tabs as real screen transitions & modal close
   test("browser Back naturally steps back through tabs, Inventory modal, Dex modal, and Lunch Rush intro", async ({ page }) => {
     await openShopHome(page);
 
-    // Tab history: HOME -> 通知 -> 市場 -> 在庫 -> Back -> 市場 -> Back -> 通知 -> Back -> HOME
-    await page.getByTestId("home-tab-bar").getByRole("button", { name: /通知/ }).click();
+    // Tab history: HOME -> 更新情報 -> 市場 -> 在庫 -> Back -> 市場 -> Back -> 更新情報 -> Back -> HOME
+    await page.getByTestId("home-tab-bar").getByRole("button", { name: /更新情報/ }).click();
     await expect(page.getByTestId("changelog-screen")).toBeVisible();
     await page.getByTestId("home-tab-bar").getByRole("button", { name: "市場" }).click();
     await expect(page.getByTestId("shop-screen")).toBeVisible();

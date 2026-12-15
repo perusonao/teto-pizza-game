@@ -90,12 +90,13 @@ afterEach(() => {
 const undoButton = () => screen.getByRole("button", { name: "1つ戻す" });
 
 describe("↩ 1つ戻す button", () => {
-  it("is a separate control from やり直す and sits next to it", () => {
+  it("is a separate control from やり直す and sits next to it with a visible label", () => {
     renderAt(prepare("CHEESE", 1));
     const reset = screen.getByRole("button", { name: "生地からやり直す" });
     expect(undoButton()).not.toBe(reset);
     expect(reset.nextElementSibling).toBe(undoButton());
     expect(undoButton().className).toContain("prepare-undo-button");
+    expect(undoButton().querySelector(".prepare-undo-button__label")).toHaveTextContent("1つ戻す");
   });
 
   it("is enabled in CHEESE with a piece placed and calls onUndoPlacement; やり直す is untouched", () => {

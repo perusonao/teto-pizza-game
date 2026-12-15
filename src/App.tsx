@@ -2519,6 +2519,7 @@ function App() {
         <PurchaseSheet
           store={activePurchaseStore()}
           waitingCount={purchaseWaitingCount(state.shop, stageCapOf(state))}
+          owned={fullGameAccess}
           autoPrompt={purchaseSheet.auto}
           onEntitlementGranted={handleEntitlementGranted}
           onClose={() => setPurchaseSheet(null)}

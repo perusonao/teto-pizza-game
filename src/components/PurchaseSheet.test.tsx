@@ -125,4 +125,42 @@ describe("PurchaseSheet", () => {
     fireEvent.click(screen.getByTestId("purchase-sheet"));
     expect(onClose).toHaveBeenCalledTimes(3);
   });
+
+  it("price unavailable: the buy button says so and stays disabled (not a perpetual loading label)", async () => {
+    const store = createMockStore();
+    store.getProduct = async () => null;
+    setup({ store });
+    expect(await screen.findByTestId("purchase-sheet-price")).toHaveTextContent("価格を読み込めませんでした");
+    expect(screen.getByTestId("purchase-sheet-buy")).toHaveTextContent("いまは購入できません");
+    expect(screen.getByTestId("purchase-sheet-buy")).toBeDisabled();
+  });
+
+  it("purchase restricted (not-allowed): its own line, for buying and for restoring", async () => {
+    const store = createMockStore();
+    store.purchase = async () => ({ kind: "failed", reason: "not-allowed" });
+    store.restore = async () => ({ kind: "failed", reason: "not-allowed" });
+    const { onEntitlementGranted } = setup({ store });
+    fireEvent.click(await screen.findByText("¥1,000で本編を買う"));
+    expect(await screen.findByTestId("purchase-sheet-status")).toHaveTextContent("この端末では購入が制限されています");
+    fireEvent.click(screen.getByTestId("purchase-sheet-restore"));
+    await screen.findByText(/この端末では購入が制限されています/);
+    expect(onEntitlementGranted).not.toHaveBeenCalled();
+  });
+
+  it("already owned: thanks and OK only, no price or buy button", () => {
+    const { onClose } = setup({ owned: true });
+    expect(screen.getByTestId("purchase-sheet-done")).toHaveTextContent("本編は購入済みです。");
+    expect(screen.queryByTestId("purchase-sheet-buy")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "OK" }));
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it("pins price, buy, restore and later in one footer so they stay visible while the explanation scrolls", async () => {
+    setup();
+    const footer = screen.getByTestId("purchase-sheet-footer");
+    for (const id of ["purchase-sheet-price", "purchase-sheet-buy", "purchase-sheet-restore", "purchase-sheet-later"]) {
+      expect(footer).toContainElement(screen.getByTestId(id));
+    }
+    expect(footer).not.toContainElement(screen.getByTestId("purchase-sheet-terms"));
+  });
 });

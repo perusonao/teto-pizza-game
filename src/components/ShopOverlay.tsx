@@ -78,7 +78,7 @@ interface ShopOverlayProps {
  *
  * - NEW: unlocked by the Discovery Ladder, not bought yet, stock 0 -- offers the first pack.
  * - OWNED: bought (or granted by the retired EP4) -- shows stock and offers a refill.
- * - LOCKED materials are never listed by name (#422 PR-B shows them only as anonymous slots, see
+ * - LOCKED materials are never listed by name (#970 shows only an anonymous count, see
  *   ShopLockedSection); one progress line says how many more discoveries bring
  *   the next material, without naming it. The onboarding starters are never listed.
  *
@@ -109,7 +109,7 @@ function shopRows(
 
 /** #422 PR-B: how many materials are LOCKED -- `materialShopState` is the only judge. Starters
  *  (UNLIMITED) are never LOCKED, and a material with no `materialOffer` still counts: this is a
- *  count of slots, never a list of materials, so nothing about any one of them can leak. */
+ *  count of locked materials, never a list of materials, so nothing about any one of them can leak. */
 function lockedMaterialCount(
   ownedIngredientIds: readonly string[],
   unlockedForShopIngredientIds: readonly string[],

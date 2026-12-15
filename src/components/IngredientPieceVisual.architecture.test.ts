@@ -55,7 +55,7 @@ describe("IngredientPieceVisual call sites", () => {
 
 describe("placedVisuals boundary", () => {
   it("registers the placed visuals separately from catalogue visual keys", () => {
-    expect(placedVisualIds()).toEqual(["parmigiano", "eggplant", "egg", "mushroom", "bacon", "basil", "pepperoni", "garlic", "oregano", "onion", "sausage", "ham", "corn", "anchovy", "cherry-tomato", "tuna", "black-olive", "rosemary", "gorgonzola", "fontina", "fresh-tomato", "cream-cheese", "spinach", "artichoke", "baked-beans", "shrimp", "clam", "mussel", "parsley", "zucchini", "bell-pepper", "avocado", "arugula", "prosciutto-crudo", "green-pepper", "capers", "green-onion", "pork", "lemon", "chicken", "squid", "porcini", "cucumber", "peking-duck", "cilantro", "spicy-salami", "beef", "paprika-powder", "walnut", "burrata"]);
+    expect(placedVisualIds()).toEqual(["parmigiano", "eggplant", "egg", "mushroom", "bacon", "basil", "pepperoni", "garlic", "oregano", "onion", "sausage", "ham", "corn", "anchovy", "cherry-tomato", "tuna", "black-olive", "rosemary", "gorgonzola", "fontina", "fresh-tomato", "cream-cheese", "spinach", "artichoke", "baked-beans", "shrimp", "clam", "mussel", "parsley", "zucchini", "bell-pepper", "avocado", "arugula", "prosciutto-crudo", "green-pepper", "capers", "green-onion", "pork", "lemon", "chicken", "squid", "porcini", "cucumber", "peking-duck", "cilantro", "spicy-salami", "beef", "paprika-powder", "walnut", "burrata", "shiso", "apple", "goat-cheese", "swiss-cheese", "lamb", "sweet-potato"]);
     expect(getIngredient("eggplant")?.pieceVisual).toBeUndefined();
     // Cycle 35: prosciutto-crudo gets a placed drawing only; its selection art stays the emoji (no pieceVisual).
     expect(getIngredient("prosciutto-crudo")?.pieceVisual).toBeUndefined();
@@ -80,6 +80,11 @@ describe("placedVisuals boundary", () => {
     // Cycle 52: walnut keeps its existing selection icon (tray / Shop / Dex unchanged).
     expect(getIngredient("walnut")?.pieceVisual).toBe("walnut-kernel");
     expect(getIngredient("walnut")?.iconVisual).toBeUndefined();
+    // Cycle 58: lamb and sweet-potato get a placed drawing only; their selection art stays the emoji (no pieceVisual).
+    expect(getIngredient("lamb")?.pieceVisual).toBeUndefined();
+    expect(getIngredient("lamb")?.iconVisual).toBeUndefined();
+    expect(getIngredient("sweet-potato")?.pieceVisual).toBeUndefined();
+    expect(getIngredient("sweet-potato")?.iconVisual).toBeUndefined();
     expect(getIngredient("mushroom")?.pieceVisual).toBeUndefined();
     expect(getIngredient("bacon")?.pieceVisual).toBeUndefined();
     expect(getIngredient("bacon")?.iconVisual).toBe("bacon-rashers");
@@ -109,6 +114,12 @@ describe("placedVisuals boundary", () => {
     expect(getIngredient("gorgonzola")?.iconVisual).toBeUndefined();
     expect(getIngredient("fontina")?.pieceVisual).toBeUndefined();
     expect(getIngredient("fontina")?.iconVisual).toBeUndefined();
+    // Cycle 55: goat-cheese gets a placed drawing only; the tray / Shop / Dex keep the generic cheese chip.
+    expect(getIngredient("goat-cheese")?.pieceVisual).toBeUndefined();
+    expect(getIngredient("goat-cheese")?.iconVisual).toBeUndefined();
+    // Cycle 56: swiss-cheese gets a placed drawing only; the tray / Shop / Dex keep the generic cheese chip.
+    expect(getIngredient("swiss-cheese")?.pieceVisual).toBeUndefined();
+    expect(getIngredient("swiss-cheese")?.iconVisual).toBeUndefined();
     expect(getIngredient("fresh-tomato")?.pieceVisual).toBe("tomato-slice");
     expect(getIngredient("fresh-tomato")?.iconVisual).toBeUndefined();
     // Cycle 25: the selection icons stay as they are (the tray / Shop / Dex keep the block, the stemmed bunch and the bud).

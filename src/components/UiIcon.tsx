@@ -30,6 +30,7 @@ export type UiIconName =
   | "lock"
   | "book"
   | "notebook"
+  | "regulars"
   | "search"
   | "flame"
   | "basket"
@@ -60,7 +61,8 @@ export type UiIconName =
   | "medal2"
   | "medal3"
   | "share"
-  | "truck";
+  | "truck"
+  | "checkbox";
 
 /** "text" (16px) is for icons inside compact chips / running labels where 20px would push the row taller. */
 export type UiIconSize = "button" | "status" | "text";
@@ -235,6 +237,17 @@ const GLYPHS: Record<UiIconName, ReactNode> = {
       <rect x="9" y="3" width="10" height="18" rx="2" fill="#fff1d0" {...LINE} />
       <path d="M11.6 8 H16.4 M11.6 11.4 H16.4 M11.6 14.8 H14.6" stroke="#c98a50" strokeWidth={1.3} strokeLinecap="round" fill="none" />
       <path d="M5.4 7 H8 M5.4 12 H8 M5.4 17 H8" stroke={INK} strokeWidth={1.4} strokeLinecap="round" />
+    </>
+  ),
+  // Issue #1221 P1-3: 常連帳の絵。表紙に常連さんの横顔がある手帳（本の絵 `book` は図鑑、`notebook` は試作ノート）。
+  regulars: (
+    <>
+      <rect x="5" y="3" width="14" height="18" rx="2" fill="#7fb3a0" {...LINE} />
+      <path d="M8 3 V21" stroke={INK} strokeWidth={1.3} strokeLinecap="round" />
+      <rect x="10" y="7.4" width="7" height="8.6" rx="1.4" fill="#fff1d0" stroke={INK} strokeWidth={1.1} strokeLinejoin="round" />
+      <circle cx="13.5" cy="10.4" r="1.6" fill="#e8a04a" stroke={INK} strokeWidth={1} />
+      <path d="M11.2 15.2 Q13.5 11.8 15.8 15.2" fill="#e8a04a" stroke={INK} strokeWidth={1} strokeLinejoin="round" />
+      <path d="M10.6 18.4 H16.4" stroke="#fff1d0" strokeWidth={1.3} strokeLinecap="round" opacity={0.8} />
     </>
   ),
   search: (
@@ -448,6 +461,13 @@ const GLYPHS: Record<UiIconName, ReactNode> = {
       <path d="M4.8 8.4 H11.6" stroke="#fff1d0" strokeWidth={1.6} strokeLinecap="round" opacity={0.7} />
       <circle cx="7.4" cy="18" r="2" fill="#8a5a30" {...LINE} strokeWidth={1.2} />
       <circle cx="17.6" cy="18" r="2" fill="#8a5a30" {...LINE} strokeWidth={1.2} />
+    </>
+  ),
+  // Issue #1221 item 9: 未達チェックボックスの絵。ホーム昇格条件行の ☐ を置き換える。
+  checkbox: (
+    <>
+      <rect x="4" y="4" width="16" height="16" rx="3.2" fill="#fff7e6" {...LINE} />
+      <path d="M6.8 7.2 H13.2" stroke={WASH} strokeWidth={1.4} strokeLinecap="round" opacity={0.8} />
     </>
   ),
 };

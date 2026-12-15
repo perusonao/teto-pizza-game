@@ -15,12 +15,12 @@ import type { HomeRankUpView } from "../state/rankUpView";
 import { t } from "../i18n";
 
 /**
- * HOME screen (Issue #24, Issue #39 PS3, Phase 4 UI P5, Issue #959). The app's landing screen and navigation hub under the
+ * HOME screen (Issue #24, Issue #39 PS3, Phase 4 UI P5, Issue #959, Issue #1221 P2-2). The app's landing screen and navigation hub under the
  * shop progression: cream title bar, a status card (reputation / Pitz / menu count, rank and research points), the hero stage,
- * the 2x2 actions (注文を受ける / メニュー開発 / 市場 / ランチラッシュ), the 特別注文 card and the bottom tab bar. Purely
+ * the 1+2 actions (注文を受ける over メニュー開発 / ランチラッシュ), the 特別注文 / 常連帳 cards and the bottom tab bar. Purely
  * presentational -- every number shown here comes from `GameState`/`persistence.ts` via props, and every action is a callback
- * into App.tsx, which owns all real state/reducers. The Dex opens from the status card, the Shop from the 市場 action and the
- * tab bar, Settings and the changelog from the tab bar.
+ * into App.tsx, which owns all real state/reducers. The Dex opens from the status card, and the Shop (市場), Settings and
+ * the changelog open from the bottom tab bar.
  *
  * Phase 5 PR-4: the pre-shop HOME skeleton (app header, 3-CTA row, Dex / Shop / Inventory / Ranking cards, footer) is removed.
  */
@@ -281,9 +281,9 @@ export function HomeScreen({
         {tetoLayer}
       </section>
 
-      {/* Phase 4 UI P3 (shop model): the mock's 2x2 actions, row-major in DOM so focus/reading order = visual order:
-           注文を受ける（橙）/ メニュー開発（水色） then お店（緑）/ ランチラッシュ（黄）. Before the first menu is developed
-           only the emphasis moves (メニュー開発 becomes primary); the four slots never move. */}
+      {/* Issue #1221 P2-2 (#972): 1+2 action grid — 注文を受ける (primary hero row) over メニュー開発 / ランチラッシュ.
+           市場 lives exclusively in the bottom HomeTabBar (1 tap from HOME, no duplication). Before the first menu is
+           developed only the emphasis moves (メニュー開発 becomes primary); the slots never move. */}
       <div className="home-cta-row home-cta-row--grid" data-testid="home-actions">
         <button type="button" className="cta-button cta-button--primary cta-button--home home-action--order" onClick={onTakeOrder}>
           <span className="home-action__icon" aria-hidden="true"><UiIcon name="receipt" size="button" /></span>{" "}
@@ -303,15 +303,6 @@ export function HomeScreen({
             <span className="home-action__label">{t("home.action.menuDev")}</span>
           </button>
         )}
-        <button
-          type="button"
-          className="cta-button cta-button--secondary cta-button--home-secondary home-action--shop"
-          onClick={onOpenShop}
-          data-testid="home-action-shop"
-        >
-          <span className="home-action__icon" aria-hidden="true"><UiIcon name="cart" size="button" /></span>{" "}
-          <span className="home-action__label">{t("home.action.market")}</span>
-        </button>
         <button
           type="button"
           className="cta-button cta-button--secondary cta-button--home-secondary home-action--lunch"
@@ -345,7 +336,7 @@ export function HomeScreen({
         )}
         {onOpenRegularsBook && (
           <button type="button" className="home-menu__card home-menu__card--wide home-menu__card--regulars" onClick={onOpenRegularsBook} data-testid="home-open-regulars-book">
-            <span className="home-menu__icon" aria-hidden="true">{"\u{1F4D6}"}</span>
+            <span className="home-menu__icon" aria-hidden="true"><UiIcon name="regulars" size="button" /></span>
             <span className="home-menu__label">{t("home.regulars.label")}</span>
             <span className="home-menu__sub">{t("home.regulars.sub")}</span>
           </button>
@@ -421,7 +412,7 @@ function HomeRankUpPanel({
             disabled={!onOpenPurchase}
             onClick={onOpenPurchase}
           >
-            <span aria-hidden="true">{"\u{1F3EA}"}</span> {t("purchase.entry.rankUpLocked")}
+            <UiIcon name="shop" size="status" /> {t("purchase.entry.rankUpLocked")}
           </button>
         </div>
       ) : button ? (
@@ -434,7 +425,7 @@ function HomeRankUpPanel({
             aria-disabled={!button.affordable || !onRankUp}
             onClick={onRankUp}
           >
-            <span aria-hidden="true">{"\u{1F3E0}"}</span> {button.labelJa}
+            <UiIcon name="home" size="status" /> {button.labelJa}
           </button>
           {button.shortJa && (
             <p className="home-rank-up__short" data-testid="home-rank-up-short">
@@ -447,7 +438,7 @@ function HomeRankUpPanel({
           {view.rows.map((row) => (
             <li key={row.kind} className="home-rank-up__row" data-rank-up-row={row.kind}>
               <span className="home-rank-up__box" aria-hidden="true">
-                {"\u{2610}"}
+                <UiIcon name="checkbox" size="text" />
               </span>
               <span className="home-rank-up__label">{row.labelJa}</span>
               {row.countJa && <span className="home-rank-up__count">{row.countJa}</span>}
