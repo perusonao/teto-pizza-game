@@ -47,15 +47,14 @@ describe("HOME badges and bubble (shop model)", () => {
     expect(document.querySelector(".home-hero__bubble")).toBeNull();
   });
 
-  it("the 2x2 CTA DOM order is unchanged by the badges", () => {
+  it("the 1+2 CTA DOM order is unchanged by the badges", () => {
     renderHome({ dexHasNew: true, locked: true });
     const ctas = Array.from(document.querySelectorAll(".home-cta-row .cta-button"));
-    expect(ctas.map((b) => b.textContent?.trim())).toEqual(["注文を受ける", "メニュー開発", "市場", "ランチラッシュ"]);
+    expect(ctas.map((b) => b.textContent?.trim())).toEqual(["注文を受ける", "メニュー開発", "ランチラッシュ"]);
     // #1134: each CTA leads with its dedicated SVG icon (no emoji).
     expect(ctas.map((b) => b.querySelector("[data-ui-icon]")?.getAttribute("data-ui-icon"))).toEqual([
       "receipt",
       "palette",
-      "cart",
       "stopwatch",
     ]);
   });
@@ -76,7 +75,7 @@ describe("HOME dedicated icons (#1134 pilot)", () => {
     }
     const icons = Array.from(home.querySelectorAll("[data-ui-icon]"));
     expect(icons.map((i) => i.getAttribute("data-ui-icon"))).toEqual([
-      "pizza", "star", "coin", "menu", "flag", "microscope", "receipt", "palette", "cart", "stopwatch", "moon", "home", "bell", "bag", "gear",
+      "pizza", "star", "coin", "menu", "flag", "microscope", "receipt", "palette", "stopwatch", "moon", "home", "bell", "bag", "gear",
     ]);
     for (const icon of icons) expect(icon).toHaveAttribute("aria-hidden", "true");
     // The accessible names come from text, never from an icon glyph.
