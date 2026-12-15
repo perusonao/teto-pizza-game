@@ -1864,20 +1864,33 @@
   font-weight: 700;
 }
 
-/* Cooking Steps 2.0 Phase 1 (Issue #449): 「1つ戻す」 (↩) in the PREPARE bar. A 44x44 round icon button -- never
-   shrinks (flex: none), so the CTA and 「やり直す」 keep their rhythm at 360px; the slot is rendered in every
-   PREPARE step of a non-Lunch-Rush round and only its disabled state changes. */
+/* Cooking Steps 2.0 Phase 1 (Issue #449) + Issue #1221 P2-4: 「1つ戻す」 (↩) in the PREPARE / FINISH bar.
+   Stacked icon + visible text label (flex: none) so touch users can read it at a glance without growing the bar
+   height (70px); the slot is rendered in every PREPARE step of a non-Lunch-Rush round and only its disabled state changes. */
 .prepare-undo-button {
   flex: none;
-  width: 44px;
-  min-width: 44px;
+  width: auto;
+  min-width: 50px;
   height: 44px;
-  padding: 0;
-  font-size: 22px;
+  padding: 2px 7px;
   line-height: 1;
   display: inline-flex;
+  flex-direction: column;
   align-items: center;
   justify-content: center;
+  gap: 2px;
+}
+
+.prepare-undo-button__icon {
+  font-size: 15px;
+  line-height: 1;
+}
+
+.prepare-undo-button__label {
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 1;
+  white-space: nowrap;
 }
 
 .prepare-undo-button:disabled {
@@ -1902,27 +1915,38 @@
 /* Keep the CTA on one line so the bar never takes height from the pizza. The longer
    生地からやり直す label needs this spacing even in Lunch Rush, which has no ↩ button. */
 .prepare-bake-bar--compact {
-  gap: 6px;
+  gap: 5px;
+  padding-inline: 10px;
 }
 
 .prepare-bake-bar--compact .secondary-button:not(.prepare-undo-button) {
-  padding-left: 10px;
-  padding-right: 10px;
+  padding-left: 8px;
+  padding-right: 8px;
 }
 
 .prepare-bake-bar--compact .cta-button {
-  padding-left: 12px;
-  padding-right: 12px;
+  padding-left: 10px;
+  padding-right: 10px;
   white-space: nowrap;
 }
 
 @media (max-width: 380px) {
   .prepare-bake-bar--compact {
-    padding-inline: 8px;
+    gap: 4px;
+    padding-inline: 6px;
   }
 
   .prepare-bake-bar--compact .secondary-button:not(.prepare-undo-button) {
     padding-inline: 6px;
+  }
+
+  .prepare-bake-bar--compact .prepare-undo-button {
+    min-width: 48px;
+    padding-inline: 6px;
+  }
+
+  .prepare-bake-bar--compact .cta-button {
+    padding-inline: 8px;
   }
 }
 

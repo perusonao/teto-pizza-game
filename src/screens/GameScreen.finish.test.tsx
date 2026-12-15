@@ -121,7 +121,9 @@ describe("FINISH on the screen (Guided, profile with FINISH)", () => {
   it("has the FINISH bar (↩, 完成, ヒント) and none of PREPARE's controls: no やり直す / 全消し, no 次へ / 焼く！", () => {
     renderAt(atFinish());
     expect(screen.getAllByRole("button", { name: "ヒント" })).toHaveLength(1);
-    expect(screen.getByRole("button", { name: "1つ戻す" })).toBeInTheDocument();
+    const undo = screen.getByRole("button", { name: "1つ戻す" });
+    expect(undo).toBeInTheDocument();
+    expect(undo.querySelector(".prepare-undo-button__label")).toHaveTextContent("1つ戻す");
     expect(screen.getByRole("button", { name: "完成" })).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /やり直す|全消し|次へ|焼く！/ })).toBeNull();
   });
