@@ -39,6 +39,14 @@ describe("submitLunchRushScore", () => {
     vi.unstubAllEnvs();
   });
 
+  it.each([null, { score: 100 }])("rejects incomplete submission data %j", async (data) => {
+    httpsCallable.mockReturnValue(vi.fn().mockResolvedValue({ data }));
+    const { submitLunchRushScore } = await import("./submitLunchRushScore");
+    await expect(submitLunchRushScore({ clientDurationMs: 180_000, serves })).resolves.toMatchObject({
+      status: "failed",
+    });
+  });
+
   it("returns a typed failure when getFunctions throws during initialization", async () => {
     getFunctions.mockImplementationOnce(() => {
       throw new Error("SDK initialization failed");

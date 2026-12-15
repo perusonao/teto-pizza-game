@@ -120,6 +120,14 @@ function toAchievedAtMillis(value: unknown): number | null {
   return value instanceof Timestamp ? value.toMillis() : null;
 }
 
+// Dropping a malformed row would silently change the ranks of everyone below it.
+function readScore(value: unknown): number {
+  if (typeof value !== "number" || !Number.isFinite(value) || value < 0) {
+    throw new Error("Invalid weekly leaderboard score.");
+  }
+  return value;
+}
+
 /** Player Profile 1.0 Phase 1B (Issue #129). An entry's `displayName` field was already
  *  validated once, at submission time (functions/src/submitLunchRushScore.ts's own
  *  `resolveDisplayNameSnapshot`) -- this is only a type/presence guard for a legacy entry
@@ -161,7 +169,7 @@ export async function getWeeklyLeaderboard(
     const top: WeeklyLeaderboardEntry[] = topSnapshot.docs.map(
       (entrySnapshot, index) => ({
         rank: index + 1,
-        score: entrySnapshot.data().score as number,
+        score: readScore(entrySnapshot.data().score),
         achievedAt: toAchievedAtMillis(entrySnapshot.data().achievedAt),
         isCurrentUser: uid !== null && entrySnapshot.id === uid,
         displayName: resolveEntryDisplayName(entrySnapshot.data().displayName),
@@ -172,7 +180,7 @@ export async function getWeeklyLeaderboard(
     if (uid !== null && !top.some((entry) => entry.isCurrentUser)) {
       const ownSnapshot = await getDoc(doc(entriesRef, uid));
       if (ownSnapshot.exists()) {
-        const ownScore = ownSnapshot.data().score as number;
+        const ownScore = readScore(ownSnapshot.data().score);
         const higherCount = await getCountFromServer(
           query(entriesRef, where("score", ">", ownScore)),
         );

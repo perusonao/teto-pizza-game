@@ -62,14 +62,18 @@ interface SubmitLunchRushScoreRequest {
   serves: readonly LunchRushServeRecord[];
 }
 
-interface SubmitLunchRushScoreResponse {
-  score: number;
-  servedCount: number;
-  totalQualityScore: number;
-  bestQualityScore: number;
-  isNewWeeklyBest: boolean;
-  isNewMonthlyBest: boolean;
-  isNewAllTimeBest: boolean;
+function isScoreResponse(value: unknown): value is Omit<SubmitLunchRushScoreAccepted, "status"> {
+  if (typeof value !== "object" || value === null) return false;
+  const data = value as Record<string, unknown>;
+  return (
+    [data.score, data.servedCount, data.totalQualityScore, data.bestQualityScore].every(
+      (n) => typeof n === "number" && Number.isFinite(n) && n >= 0,
+    ) &&
+    Number.isInteger(data.servedCount) &&
+    typeof data.isNewWeeklyBest === "boolean" &&
+    typeof data.isNewMonthlyBest === "boolean" &&
+    typeof data.isNewAllTimeBest === "boolean"
+  );
 }
 
 let cachedFunctions: Functions | null | undefined;
@@ -103,7 +107,7 @@ export async function submitLunchRushScore(
     const user = await ensureAnonymousUser();
     if (!user) return { status: "unavailable" };
 
-    const callable = httpsCallable<SubmitLunchRushScoreRequest, SubmitLunchRushScoreResponse>(
+    const callable = httpsCallable<SubmitLunchRushScoreRequest, unknown>(
       functions,
       "submitLunchRushScore",
     );
@@ -114,7 +118,10 @@ export async function submitLunchRushScore(
       serves: input.serves,
     };
     const response = await callable(request);
-    return { status: "submitted", ...response.data };
+    if (!isScoreResponse(response.data)) {
+      return { status: "failed", message: "Unexpected submitLunchRushScore response." };
+    }
+    return { ...response.data, status: "submitted" };
   } catch (error) {
     return { status: "failed", message: error instanceof Error ? error.message : String(error) };
   }

@@ -149,6 +149,20 @@ describe("getWeeklyLeaderboard", () => {
     vi.unstubAllEnvs();
   });
 
+  it("rejects a non-finite top score", async () => {
+    topDocs = [{ id: "alice", score: NaN, achievedAt: null }];
+    const { getWeeklyLeaderboard } = await import("./getWeeklyLeaderboard");
+    await expect(getWeeklyLeaderboard(NOW)).resolves.toMatchObject({ status: "error" });
+  });
+
+  it("never queries an approximate rank for an invalid own score", async () => {
+    getCurrentAuthUser.mockReturnValue({ uid: "carol" });
+    ownDoc = { id: "carol", score: -1, achievedAt: null };
+    const { getWeeklyLeaderboard } = await import("./getWeeklyLeaderboard");
+    await expect(getWeeklyLeaderboard(NOW)).resolves.toMatchObject({ status: "error" });
+    expect(getCountFromServer).not.toHaveBeenCalled();
+  });
+
   it("handles getFirestore initialization failure without throwing", async () => {
     getFirestore.mockImplementationOnce(() => {
       throw new Error("init failed");

@@ -57,14 +57,11 @@ function getFirebaseFunctions(): Functions | null {
   return cachedFunctions;
 }
 
-/** The Firebase JS SDK's `httpsCallable` rejects with a `FunctionsError` carrying a `code`
- *  field matching the server's own `HttpsError` code (e.g. `"invalid-argument"`,
- *  `"resource-exhausted"`) -- narrowed defensively since the thrown value's shape is otherwise
- *  `unknown`. */
+/** The JS SDK prefixes server codes with "functions/". Also accept bare server codes. */
 function functionsErrorCode(error: unknown): string | null {
   if (typeof error !== "object" || error === null || !("code" in error)) return null;
   const code = (error as { code: unknown }).code;
-  return typeof code === "string" ? code : null;
+  return typeof code === "string" ? code.replace(/^functions\//, "") : null;
 }
 
 /**
