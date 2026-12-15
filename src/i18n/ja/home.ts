@@ -48,8 +48,8 @@ export const home = {
   tabBar: {
     aria: "ホームのタブ",
     home: "ホーム",
-    changelog: "通知",
-    changelogAria: "通知（更新情報）",
+    changelog: "更新情報",
+    changelogAria: "更新情報",
     market: "市場",
     settings: "設定",
   },

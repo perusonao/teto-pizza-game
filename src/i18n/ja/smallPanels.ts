@@ -10,7 +10,7 @@ export const smallPanels = {
     title: "材料が足りません",
     listAria: "足りない材料",
     itemAria: "{name} 在庫{have} 必要{need}",
-    note: "補充はランチラッシュのあとでお店へ",
+    note: "補充はランチラッシュのあとで市場へ",
     skip: "この注文をスキップ",
   },
   roundSave: {

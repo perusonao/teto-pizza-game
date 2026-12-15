@@ -149,25 +149,21 @@ test.describe("Shop buttons and sticky tabs (#455)", () => {
     expect(await page.locator(".shop-item").count()).toBe(listedAll);
   });
 
-  test("P2-2: the pinned tabs release before the LOCKED section and never cover its slots", async ({ page }) => {
+  test("P2-2: the pinned tabs never cover the LOCKED summary", async ({ page }) => {
     await openShop(page);
-    await page.locator(".shop-locked__cell").last().scrollIntoViewIfNeeded();
+    await page.locator("[data-shop-locked-section]").last().scrollIntoViewIfNeeded();
     const f = await page.evaluate(() => {
-      const body = document.querySelector<HTMLElement>(".shop-overlay__body")!;
       const tabs = document.querySelector<HTMLElement>(".shop-overlay__shelf > .shelf-tabs")!.getBoundingClientRect();
       const locked = document.querySelector<HTMLElement>("[data-shop-locked-section]")!.getBoundingClientRect();
-      const bodyRect = body.getBoundingClientRect();
       return {
         tabsBottom: tabs.bottom,
         lockedTop: locked.top,
         tabsAboveLocked: tabs.bottom <= locked.top + 0.5,
-        tabsLeftBody: tabs.bottom <= bodyRect.top + 0.5, // scrolled out with the list
-        cells: document.querySelectorAll(".shop-locked__cell").length,
+        summaries: document.querySelectorAll("[data-shop-locked-section]").length,
       };
     });
-    expect(f.cells).toBeGreaterThan(20);
+    expect(f.summaries).toBe(1);
     expect(f.tabsAboveLocked).toBe(true);
-    expect(f.tabsLeftBody).toBe(true);
   });
 
   test("regression: the Inventory tabs are not sticky and keep their layout", async ({ page }) => {

@@ -145,13 +145,11 @@ test.describe("P4 / #959 HOME hero: the shop picture follows the stage without d
       const remaining = document.querySelector<HTMLElement>(".home-status__next-remaining")!;
       const order = document.querySelector<HTMLElement>(".home-action--order")!;
       const research = document.querySelector<HTMLElement>(".home-action--research")!;
-      const shop = document.querySelector<HTMLElement>(".home-action--shop")!;
       const lunch = document.querySelector<HTMLElement>(".home-action--lunch")!;
       const hero = document.querySelector<HTMLElement>(".home-hero")!.getBoundingClientRect();
       const img = document.querySelector<HTMLElement>("[data-testid=home-hero-shop]")!.getBoundingClientRect();
       const orderRect = order.getBoundingClientRect();
       const researchRect = research.getBoundingClientRect();
-      const shopRect = shop.getBoundingClientRect();
       const lunchRect = lunch.getBoundingClientRect();
       return {
         nextFont: parseFloat(getComputedStyle(next).fontSize),
@@ -167,11 +165,10 @@ test.describe("P4 / #959 HOME hero: the shop picture follows the stage without d
         orderArea: orderRect.width * orderRect.height,
         secondaryMaxArea: Math.max(
           researchRect.width * researchRect.height,
-          shopRect.width * shopRect.height,
           lunchRect.width * lunchRect.height,
         ),
         orderWidth: orderRect.width,
-        secondaryMaxWidth: Math.max(researchRect.width, shopRect.width, lunchRect.width),
+        secondaryMaxWidth: Math.max(researchRect.width, lunchRect.width),
       };
     });
 

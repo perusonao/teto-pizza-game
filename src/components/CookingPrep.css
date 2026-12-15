@@ -13,7 +13,19 @@
 .ingredient-piece--prepared .ingredient-glyph--beef-slices g > g > rect:nth-of-type(3) {
   fill: var(--beef-fat);
 }
+/* Issue #824 Cycle 50 (#1210): the placed beef is now `BeefChunks` (three <path> chunks, no <rect>), so the rules above no longer reach it.
+   Same mapping, on the chunk parts: cut face = lean, thickness band = lean2 (the crust tone), outlines = edge. Only while the chunks are still
+   `raw`: once the bake warms them (`data-beef-bake-state`), the chunk palette's own roasting takes over, so a prepped beef still bakes darker. */
+.ingredient-piece--prepared .ingredient-glyph--beef-chunks[data-beef-bake-state="raw"] [data-beef-part="meat"] {
+  fill: var(--beef-lean);
+  stroke: var(--beef-edge);
+}
+.ingredient-piece--prepared .ingredient-glyph--beef-chunks[data-beef-bake-state="raw"] [data-beef-part="side"] {
+  fill: var(--beef-lean-2);
+  stroke: var(--beef-edge);
+}
 /* The sheen: a thin warm highlight along the upper edge, only as strong as the doneness. */
+.ingredient-piece--prepared .ingredient-glyph--beef-chunks,
 .ingredient-piece--prepared .ingredient-glyph--beef-slices {
   filter: drop-shadow(0 -1px 0 rgba(255, 236, 200, calc(var(--beef-gloss, 0) * 0.65)));
 }

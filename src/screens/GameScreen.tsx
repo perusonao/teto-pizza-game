@@ -1374,10 +1374,10 @@ export function GameScreen({
             data-testid="finish-undo"
             onClick={handleUndoPlacement}
             disabled={!undoAvailable}
-            aria-label="1つ戻す"
             title="1つ戻す"
           >
-            <span aria-hidden="true">{"\u21A9"}</span>
+            <span className="prepare-undo-button__icon" aria-hidden="true">{"\u21A9\uFE0E"}</span>
+            <span className="prepare-undo-button__label">1つ戻す</span>
           </button>
           <button type="button" className="cta-button cta-button--bake" data-testid="finish-complete" onPointerDown={finishCompletePress.onPointerDown} onPointerCancel={finishCompletePress.onPointerCancel} onClick={finishCompletePress.guardClick(handleCompleteFinish)}>
             完成
@@ -1537,10 +1537,10 @@ export function GameScreen({
                 className="secondary-button prepare-undo-button"
                 onClick={handleUndoPlacement}
                 disabled={!undoAvailable}
-                aria-label="1つ戻す"
                 title="1つ戻す"
               >
-                <span aria-hidden="true">{"\u21A9"}</span>
+                <span className="prepare-undo-button__icon" aria-hidden="true">{"\u21A9\uFE0E"}</span>
+                <span className="prepare-undo-button__label">1つ戻す</span>
               </button>
             )}
             {isLastPrepareStep ? (

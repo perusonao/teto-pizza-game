@@ -9,7 +9,7 @@ test.beforeEach(async ({ page }) => {
 
 /**
  * #422 PR-B: the Shop's anonymous LOCKED section through real layout at 390x844 and 360x800.
- * Asserts: a separate 2-column grid, no horizontal overflow, nothing identifying inside the slots,
+ * Asserts: one compact anonymous summary, no horizontal overflow,
  * NEW/OWNED rows still a single column, and the section reachable by scrolling the Shop body.
  * Phase 5 (Q11 wave 2, E2; Issue #901 comment 7456344846): the section is the shop's market tab now (the legacy Shop overlay is gone).
  * With SHOT=1 it also writes before/after screenshots for the Human Verification record.
@@ -47,7 +47,7 @@ const shot = (page: Page, name: string) =>
     : Promise.resolve(undefined);
 
 test.describe("Shop LOCKED section (#422 PR-B)", () => {
-  test("2-column grid, no overflow, anonymous, below the single-column rows", async ({ page }) => {
+  test("one compact summary, no overflow, anonymous, below the single-column rows", async ({ page }) => {
     await openShop(page, save(["egg", "bacon"], ["mushroom"]));
     await page.addStyleTag({ content: "[data-shop-locked-section]{display:none!important}" });
     await shot(page, "before");
@@ -60,29 +60,21 @@ test.describe("Shop LOCKED section (#422 PR-B)", () => {
     await section.scrollIntoViewIfNeeded();
     await expect(section).toBeVisible();
 
-    const f = await page.evaluate(() => {
-      const vw = window.innerWidth;
-      const cells = [...document.querySelectorAll<HTMLElement>(".shop-locked__cell")].map((c) => c.getBoundingClientRect());
+    await expect(section).toHaveText(/未入荷 [1-9]\d*種/);
+    await expect(section.getByRole("listitem")).toHaveCount(0);
+    const f = await section.evaluate((element) => {
+      const box = element.getBoundingClientRect();
       const items = [...document.querySelectorAll<HTMLElement>(".shop-item")].map((c) => c.getBoundingClientRect());
-      const grid = document.querySelector<HTMLElement>(".shop-locked__grid")!;
       const body = document.querySelector<HTMLElement>(".shop-overlay__body")!;
       return {
-        cols: getComputedStyle(grid).gridTemplateColumns.split(" ").length,
-        firstRowCells: cells.filter((r) => Math.abs(r.top - cells[0].top) < 2).length,
-        cellMinH: Math.min(...cells.map((r) => r.height)),
-        cellsInside: cells.every((r) => r.left >= 0 && r.right <= vw + 0.5),
-        pageOverflow: document.documentElement.scrollWidth > vw,
+        height: box.height,
+        pageOverflow: document.documentElement.scrollWidth > window.innerWidth,
         bodyOverflowX: body.scrollWidth > body.clientWidth + 1,
         itemsSingleColumn: new Set(items.map((r) => Math.round(r.left))).size === 1,
-        itemsAboveLocked: items.every((r) => r.top < cells[0].top),
-        count: cells.length,
+        itemsAboveLocked: items.every((r) => r.bottom <= box.top + 0.5),
       };
     });
-    expect(f.cols).toBe(2);
-    expect(f.firstRowCells).toBe(2);
-    expect(f.count).toBeGreaterThan(20);
-    expect(f.cellMinH).toBeGreaterThanOrEqual(44);
-    expect(f.cellsInside).toBe(true);
+    expect(f.height).toBeLessThan(88);
     expect(f.pageOverflow).toBe(false);
     expect(f.bodyOverflowX).toBe(false);
     expect(f.itemsSingleColumn).toBe(true);
@@ -90,9 +82,9 @@ test.describe("Shop LOCKED section (#422 PR-B)", () => {
     await expect(section.getByRole("button")).toHaveCount(0);
     await shot(page, "after-locked");
 
-    // The last slot is reachable and fully on screen after scrolling to the end.
-    await page.locator(".shop-locked__cell").last().scrollIntoViewIfNeeded();
-    const last = await page.locator(".shop-locked__cell").last().boundingBox();
+    // The summary is reachable and fully on screen after scrolling to the end.
+    await section.scrollIntoViewIfNeeded();
+    const last = await section.boundingBox();
     const vh = page.viewportSize()!.height;
     expect(last!.y + last!.height).toBeLessThanOrEqual(vh + 0.5);
     await shot(page, "after-end");
@@ -117,9 +109,9 @@ test.describe("Shop LOCKED section (#422 PR-B)", () => {
 
   test("the category tabs do not affect the LOCKED section", async ({ page }) => {
     await openShop(page, save(["egg", "bacon", "ham"], []));
-    const before = await page.locator(".shop-locked__cell").count();
+    const before = await page.locator("[data-shop-locked-section]").innerText();
     await page.getByRole("group", { name: "材料の大分類" }).getByRole("button", { name: "具材", exact: true }).click();
-    expect(await page.locator(".shop-locked__cell").count()).toBe(before);
+    expect(await page.locator("[data-shop-locked-section]").innerText()).toBe(before);
     await expect(page.locator("[data-shop-locked-section]")).toHaveCount(1);
   });
 });

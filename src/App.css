@@ -1881,20 +1881,33 @@
   font-weight: 700;
 }
 
-/* Cooking Steps 2.0 Phase 1 (Issue #449): 「1つ戻す」 (↩) in the PREPARE bar. A 44x44 round icon button -- never
-   shrinks (flex: none), so the CTA and 「やり直す」 keep their rhythm at 360px; the slot is rendered in every
-   PREPARE step of a non-Lunch-Rush round and only its disabled state changes. */
+/* Cooking Steps 2.0 Phase 1 (Issue #449) + Issue #1221 P2-4: 「1つ戻す」 (↩) in the PREPARE / FINISH bar.
+   Stacked icon + visible text label (flex: none) so touch users can read it at a glance without growing the bar
+   height (70px); the slot is rendered in every PREPARE step of a non-Lunch-Rush round and only its disabled state changes. */
 .prepare-undo-button {
   flex: none;
-  width: 44px;
-  min-width: 44px;
+  width: auto;
+  min-width: 50px;
   height: 44px;
-  padding: 0;
-  font-size: 22px;
+  padding: 2px 7px;
   line-height: 1;
   display: inline-flex;
+  flex-direction: column;
   align-items: center;
   justify-content: center;
+  gap: 2px;
+}
+
+.prepare-undo-button__icon {
+  font-size: 15px;
+  line-height: 1;
+}
+
+.prepare-undo-button__label {
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 1;
+  white-space: nowrap;
 }
 
 .prepare-undo-button:disabled {
@@ -1919,27 +1932,38 @@
 /* Keep the CTA on one line so the bar never takes height from the pizza. The longer
    生地からやり直す label needs this spacing even in Lunch Rush, which has no ↩ button. */
 .prepare-bake-bar--compact {
-  gap: 6px;
+  gap: 5px;
+  padding-inline: 10px;
 }
 
 .prepare-bake-bar--compact .secondary-button:not(.prepare-undo-button) {
-  padding-left: 10px;
-  padding-right: 10px;
+  padding-left: 8px;
+  padding-right: 8px;
 }
 
 .prepare-bake-bar--compact .cta-button {
-  padding-left: 12px;
-  padding-right: 12px;
+  padding-left: 10px;
+  padding-right: 10px;
   white-space: nowrap;
 }
 
 @media (max-width: 380px) {
   .prepare-bake-bar--compact {
-    padding-inline: 8px;
+    gap: 4px;
+    padding-inline: 6px;
   }
 
   .prepare-bake-bar--compact .secondary-button:not(.prepare-undo-button) {
     padding-inline: 6px;
+  }
+
+  .prepare-bake-bar--compact .prepare-undo-button {
+    min-width: 48px;
+    padding-inline: 6px;
+  }
+
+  .prepare-bake-bar--compact .cta-button {
+    padding-inline: 8px;
   }
 }
 
@@ -3751,8 +3775,7 @@
   line-height: 1.4;
 }
 
-/* #422 PR-B: the Shop's LOCKED section -- a separate 2-column grid below the NEW / OWNED list, outside
-   the category tabs. The slots reuse AnonymousLockFrame, stacked (silhouette over text) to fit a half row. */
+/* #970: one anonymous count outside the category tabs. */
 .shop-locked {
   display: flex;
   flex-direction: column;
@@ -3766,30 +3789,6 @@
   font-size: 13px;
   font-weight: 800;
   color: #6b4226;
-}
-
-.shop-locked__grid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 8px;
-}
-
-.shop-locked__cell {
-  min-width: 0;
-  display: flex;
-}
-
-.shop-locked__cell .anonymous-lock {
-  flex: 1;
-  flex-direction: column;
-  justify-content: center;
-  text-align: center;
-  min-width: 0;
-  min-height: 88px;
-}
-
-.shop-locked__cell .dex-card__lock-text {
-  align-items: center;
 }
 
 /* ---------- Inventory Screen (read-only stock view) ---------- */
@@ -9229,15 +9228,6 @@ p.hint-sheet__step {
   grid-column: 1 / -1;
 }
 
-.cta-button--secondary.home-action--shop {
-  border-color: var(--teto-ink-brown);
-}
-
-.home-action--shop {
-  background: var(--teto-action-shop);
-  color: var(--teto-ink-brown);
-}
-
 /* ---------- 注文ボード（shop モードのみ。docs/design/TETO_ORDER-BOARD_1.0_DESIGN_2026-11-29.md / Issue #964） ---------- */
 .order-board-screen {
   display: flex;
@@ -10710,19 +10700,19 @@ p.hint-sheet__step {
   }
 }
 
-/* Soft rounded storybook 1+3 action grid + 特別注文 card on shop HOME.
-   Issue #982: 「注文を受ける」 dominates by BOTH color and area (full-width hero row),
-   while the 3 secondary actions sit cleanly side-by-side below it with stacked icon + label
-   (preserving every P1 background-color token and DOM reading order). */
+/* Soft rounded storybook 1+2 action grid + 特別注文 card on shop HOME.
+   Issue #982 + #1221 P2-2: 「注文を受ける」 dominates by BOTH color and area (full-width hero row),
+   while the 2 secondary actions (メニュー開発 / ランチラッシュ) sit cleanly side-by-side below it
+   (市場 lives exclusively in the bottom HomeTabBar). */
 .home-screen--tabbed .home-cta-row.home-cta-row--grid {
   flex: 0 0 auto;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   padding: 6px 14px 0;
   gap: 11px 9px;
 }
 
 .home-screen--tabbed .home-cta-row.home-cta-row--grid:not(:has(.home-action--research)) {
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: 1fr;
 }
 
 .home-screen--tabbed .home-cta-row--grid .cta-button {
@@ -10801,7 +10791,9 @@ p.hint-sheet__step {
 }
 
 .home-screen--tabbed .home-menu__card--wide {
-  min-height: 86px;
+  /* Two wide cards (ディナー + 常連帳, #1220) stack here. At 86px each they ate the hero's slack and the 16:10 shop picture
+     shrank below the viewport width (WebKit 390x844: 330px). 56px keeps a >= 44px tap target and lets the hero reach its cap. */
+  min-height: 56px;
   border-radius: 16px;
 }
 
@@ -11700,7 +11692,7 @@ p.hint-sheet__step {
   padding: 12px 14px;
 }
 
-/* Clear active-tab indicator across all 4 bottom tabs (ホーム / 通知 / 市場 / 設定). */
+/* Clear active-tab indicator across all 4 bottom tabs (ホーム / 更新情報 / 市場 / 設定). */
 .home-tab-bar__tab {
   position: relative;
   color: #8f6a44;
@@ -13542,7 +13534,9 @@ button.regulars-book__cell {
   color: #5c3114;
 }
 
-/* 常連帳の入口がある見出しは、狭い幅（360・390）でも 1 行に収める（ボード本体の高さを変えない）。 */
+/* 常連帳の入口がある見出しは、狭い幅（360・375・390）でも 1 行に収める（ボード本体の高さを変えない）。
+   Issue #1221 P1-2: 入口は狭い幅でも「📖 常連帳」と文字を出す（ホームの常連帳カード #1222 と同じ呼び名）。
+   文字のぶん、ボタン・残高・ホームの左右の余白と並びの間を少し詰める。 */
 @media (max-width: 400px) {
   .app-header--with-book {
     flex-wrap: nowrap;
@@ -13553,21 +13547,26 @@ button.regulars-book__cell {
   .app-header--with-book .app-header__title {
     font-size: 15px;
     white-space: nowrap;
+    /* 万一入りきらないときは見出しだけが縮む（ボタンや残高を押し出さない）。 */
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
-  .app-header--with-book .order-board__book-label {
-    display: none;
+  .app-header--with-book .order-board__header-end {
+    gap: 4px;
+    flex: 0 0 auto;
   }
   .app-header--with-book .order-board__book-button {
-    min-width: 36px;
-    padding: 4px 8px;
+    padding: 4px 7px;
   }
   .app-header--with-book .app-header__home-button {
-    padding-left: 8px;
-    padding-right: 8px;
+    flex: 0 0 auto;
+    padding-left: 7px;
+    padding-right: 7px;
     white-space: nowrap;
   }
   .app-header--with-book .order-board__balance {
-    padding: 5px 8px;
+    padding: 5px 7px;
   }
 }
 

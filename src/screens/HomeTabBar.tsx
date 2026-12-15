@@ -4,7 +4,7 @@ import type { HomeTab } from "../state/appNavigation";
 
 /**
  * Phase 4 UI P5 (Q5(a), Owner 2026-12-01) + Issue #1038: bottom tab bar under the shop model --
- * ホーム／通知／市場／設定. Each tab switches to its own full screen (not a modal overlay) and
+ * ホーム／更新情報／市場／設定. Each tab switches to its own full screen (not a modal overlay) and
  * marks the active screen via `home-tab-bar__tab--current` + `aria-current="page"`.
  */
 interface HomeTabBarProps {
@@ -57,6 +57,7 @@ export function HomeTabBar({
         aria-label={t("home.tabBar.market")}
         aria-current={activeTab === "SHOP" ? "page" : undefined}
         onClick={onOpenShop}
+        data-testid="home-action-shop"
       >
         <span className="home-tab-bar__icon" aria-hidden="true">
           <UiIcon name="bag" size="button" />

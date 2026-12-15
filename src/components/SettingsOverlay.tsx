@@ -190,7 +190,8 @@ export function SettingsOverlay({
   const resetInFlightRef = useRef(false);
 
   const [profileState, setProfileState] = useState<ProfileLoadState>({ phase: "loading" });
-  const [nameInput, setNameInput] = useState("");
+  const [draftName, setDraftName] = useState<string | null>(null);
+  const nameInput = draftName ?? (profileState.phase === "loaded" ? profileState.displayName ?? "" : "");
   const [saveState, setSaveState] = useState<SaveState>({ phase: "idle" });
   // Same synchronous double-tap guard pattern as `resetInFlightRef` above.
   const saveInFlightRef = useRef(false);
@@ -206,7 +207,6 @@ export function SettingsOverlay({
       } else {
         const displayName = result.profile?.displayName ?? null;
         setProfileState({ phase: "loaded", displayName });
-        setNameInput(displayName ?? "");
       }
     });
     return () => {
@@ -215,7 +215,7 @@ export function SettingsOverlay({
   }, []);
 
   const handleNameInputChange = useCallback((value: string) => {
-    setNameInput(value);
+    setDraftName(value);
     setSaveState((current) => (current.phase === "idle" ? current : { phase: "idle" }));
   }, []);
 
@@ -239,7 +239,7 @@ export function SettingsOverlay({
     saveInFlightRef.current = false;
 
     if (result.status === "success") {
-      setNameInput(result.displayName);
+      setDraftName(null);
       setProfileState({ phase: "loaded", displayName: result.displayName });
       setSaveState({ phase: "success" });
     } else if (result.status === "invalid-argument") {
@@ -310,10 +310,6 @@ export function SettingsOverlay({
           <p className="settings-overlay__profile-status" role="status">
             {t("settings.name.offline")}
           </p>
-        ) : profileState.phase === "loading" ? (
-          <p className="settings-overlay__profile-status" role="status">
-            {t("settings.name.loading")}
-          </p>
         ) : (
           <>
             <p className="settings-overlay__section-desc">
@@ -340,12 +336,15 @@ export function SettingsOverlay({
                 type="button"
                 className="settings-overlay__profile-save"
                 onClick={() => void handleSaveName()}
-                disabled={saveState.phase === "saving"}
+                disabled={profileState.phase === "loading" || saveState.phase === "saving"}
               >
                 {saveState.phase === "saving" ? t("settings.name.saving") : t("settings.name.save")}
               </button>
             </div>
 
+            {profileState.phase === "loading" && (
+              <p className="settings-overlay__profile-status" role="status">{t("settings.name.loading")}</p>
+            )}
             {profileState.phase === "error" && (
               <p className="settings-overlay__profile-status" role="alert">
                 {t("settings.name.loadFailed")}
