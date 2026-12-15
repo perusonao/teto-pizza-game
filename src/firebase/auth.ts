@@ -27,7 +27,12 @@ function getFirebaseAuth(): Auth | null {
 /** The current Firebase Auth user, or `null` when Firebase is unavailable or no user is
  *  signed in yet. Never throws. Not used to display anything -- no UID reaches the UI. */
 export function getCurrentAuthUser(): User | null {
-  return getFirebaseAuth()?.currentUser ?? null;
+  try {
+    return getFirebaseAuth()?.currentUser ?? null;
+  } catch {
+    // Public rankings can still be read without highlighting the current player.
+    return null;
+  }
 }
 
 /** Resolves once Firebase Auth has restored (or confirmed the absence of) a persisted

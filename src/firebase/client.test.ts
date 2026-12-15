@@ -42,6 +42,25 @@ describe("getFirebaseApp / isFirebaseAvailable", () => {
     vi.unstubAllEnvs();
   });
 
+  it("reports initialization failure as unavailable and retries on the next check", async () => {
+    stubValidEnv();
+    initializeApp.mockImplementationOnce(() => {
+      throw new Error("init failed");
+    });
+    const { isFirebaseAvailable } = await import("./client");
+    expect(isFirebaseAvailable()).toBe(false);
+    expect(isFirebaseAvailable()).toBe(true);
+  });
+
+  it("initializes the default app when only a named app exists", async () => {
+    stubValidEnv();
+    getApps.mockReturnValue([{ name: "secondary" }]);
+    const { getFirebaseApp } = await import("./client");
+    expect(getFirebaseApp()).toBe(fakeApp);
+    expect(getApp).not.toHaveBeenCalled();
+    expect(initializeApp).toHaveBeenCalledTimes(1);
+  });
+
   it("Test A: env unset -> unavailable, never calls initializeApp", async () => {
     stubMissingEnv();
     const { getFirebaseApp, isFirebaseAvailable } = await import("./client");
