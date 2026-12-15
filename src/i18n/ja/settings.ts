@@ -103,7 +103,7 @@ export const settings = {
     confirmDesc: "今のゲームデータを、このファイルのデータに置き換えます。置き換える前のデータは、端末内に退避してから置き換えます。",
     exportedAt: "書き出した日時",
     reputation: "評判",
-    dex: "図鑑",
+    dex: "ピザ図鑑",
     kinds: "種類",
     separator: "・",
     ack: "今のデータが置き換わることを理解しました",
