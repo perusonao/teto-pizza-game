@@ -42,40 +42,40 @@ export function applyOps(text, ops) {
   return out;
 }
 
-/**
- * Pure: classify one test run into exactly one OUTCOME (fail-closed).
- *   pass      exit code 0                                                  -> the tests did not notice (for a mutation: MISSED)
- *   detected  exit code != 0 and at least one failure that is not a timeout (or a crash / suite-level error with nothing parsed) -> the tests noticed
- *   timeout   exit code != 0 and every parsed failure is a timeout         -> load noise: NOT a detection and NOT a miss, i.e. indeterminate
- * `messages` are the parsed failed assertions ({file, message}); `suiteFailed` is true when a test FILE failed without any failed assertion (a suite-level error).
- */
+// Match Vitest's diagnostic, without matching quoted text in assertion failures.
+const isTimeout = ({ message }) => /^(?:Error: )?(?:Test|Hook) timed out in \d+ms\b/i.test(message);
+const isDeterminate = (r) => r.outcome === "pass" || r.outcome === "detected";
+
 export function classifyRun({ code, messages, suiteFailed = false }) {
   if (code === 0) return "pass";
-  const real = messages.filter((m) => !/timed out/i.test(m.message));
-  if (messages.length > 0 && real.length === 0 && !suiteFailed) return "timeout";
+  if (code === null || (!messages.length && !suiteFailed)) return "unattributed";
+  if (!suiteFailed && messages.every(isTimeout)) return "timeout";
   return "detected";
 }
 
-function runVitest(tree, files) {
+export function runVitest(tree, files) {
   return new Promise((done) => {
     const outFile = join(mkdtempSync(join(tmpdir(), "train-kit-mut-")), "r.json");
     const child = spawn("npx", ["vitest", "run", "--project", "default", "--bail=1", "--reporter=json", `--outputFile=${outFile}`, ...files], { cwd: tree, stdio: "ignore" });
-    child.on("close", (code) => {
+    let spawnError;
+    child.once("error", (error) => { spawnError = error.message; });
+    child.once("close", (code, signal) => {
       let json = null;
       try { json = JSON.parse(readFileSync(outFile, "utf8")); } catch { /* crashed before writing */ }
       const failedFiles = json?.testResults?.filter((f) => f.assertionResults.some((a) => a.status === "failed")) ?? [];
       const messages = failedFiles.flatMap((f) => f.assertionResults.filter((a) => a.status === "failed").map((a) => ({ file: f.name.replace(`${tree}/`, ""), message: String(a.failureMessages?.[0] ?? "").split("\n")[0].slice(0, 160) })));
       const suiteFailed = (json?.testResults ?? []).some((f) => f.status === "failed" && !f.assertionResults.some((a) => a.status === "failed"));
-      const outcome = classifyRun({ code, messages, suiteFailed });
-      const real = messages.filter((m) => !/timed out/i.test(m.message));
+      const outcome = spawnError ? "unattributed" : classifyRun({ code, messages, suiteFailed });
+      const real = messages.filter((m) => !isTimeout(m));
       done({
-        outcome, // "pass" | "detected" | "timeout"
+        outcome,
+        signal,
         detected: outcome === "detected",
         timeoutOnly: outcome === "timeout",
         exitCode: code,
         failedTests: json?.numFailedTests ?? null,
         firstFailingFile: (real[0] ?? messages[0])?.file ?? null,
-        firstMessage: (real[0] ?? messages[0])?.message ?? (outcome === "detected" ? "(non-zero exit; no assertion parsed)" : null),
+        firstMessage: spawnError ?? (real[0] ?? messages[0])?.message ?? (outcome === "detected" ? "(non-zero exit; no assertion parsed)" : null),
       });
     });
   });
@@ -94,15 +94,12 @@ async function withMutation(run, tree, mutation, files) {
   }
 }
 
-/** Pure: the label of one side of a row, with the three outcomes kept apart. */
-export const labelOf = (r) => (r.outcome === "detected" ? "DETECTED" : r.outcome === "timeout" ? "TIMEOUT(indeterminate)" : "missed");
+export const labelOf = (r) => isDeterminate(r)
+  ? (r.outcome === "detected" ? "DETECTED" : "missed")
+  : r.outcome.toUpperCase() + "(indeterminate)";
 
-/**
- * Pure: judge the finished rows. FAIL-CLOSED: the run passes only when no side is indeterminate and no detection was lost.
- * `lost` is only computed from determinate outcomes; a timeout on either side makes the row indeterminate (never a miss, never a loss that can be ruled out).
- */
 export function judge(rows, control) {
-  const indeterminate = rows.filter((r) => r.old.outcome === "timeout" || r.new.outcome === "timeout").map((r) => r.id);
+  const indeterminate = rows.filter((r) => !isDeterminate(r.old) || !isDeterminate(r.new)).map((r) => r.id);
   const lost = rows.filter((r) => r.lost).map((r) => r.id);
   const controlBad = control.filter(([, r]) => r.outcome !== "pass").map(([k]) => k);
   return { controlBad, indeterminate, lost, verdict: controlBad.length === 0 && indeterminate.length === 0 && lost.length === 0 ? "PASS" : "FAIL" };
@@ -120,14 +117,14 @@ export async function mutation(flags, deps = {}) {
   console.log(`control (no mutation): old ${control[0][1].outcome}, new ${control[1][1].outcome}`);
   // The control must EXIT 0. A failing control (any failure) and a timeout-only control are both FAIL: nothing can be compared against a tree that does not pass.
   const badControl = control.filter(([, r]) => r.outcome !== "pass");
-  if (badControl.length > 0) throw new Error(`the unmutated control run did not pass (${badControl.map(([k, r]) => `${k}: ${r.outcome === "timeout" ? "timeout-only, indeterminate" : "failed"}`).join("; ")}); fix the trees / the load and rerun before comparing`);
+  if (badControl.length > 0) throw new Error(`the unmutated control run did not pass (${badControl.map(([k, r]) => `${k}: ${r.outcome === "timeout" ? "timeout-only, indeterminate" : r.firstMessage ?? r.outcome}`).join("; ")}); fix the trees / the load and rerun before comparing`);
   const rows = [];
   for (const m of mutations) {
     // Sequential by default: two vitest processes on one machine (one node_modules, one cache) are the main source of load noise. `--parallel` trades certainty for time.
     const [o, n] = flags.parallel
       ? await Promise.all([withMutation(run, trees.old, m, filesFor(trees.old)), withMutation(run, trees.new, m, filesFor(trees.new))])
       : [await withMutation(run, trees.old, m, filesFor(trees.old)), await withMutation(run, trees.new, m, filesFor(trees.new))];
-    const determinate = o.outcome !== "timeout" && n.outcome !== "timeout";
+    const determinate = isDeterminate(o) && isDeterminate(n);
     const row = { id: m.id, description: m.description, file: m.file, old: o, new: n, indeterminate: !determinate, lost: determinate && o.detected && !n.detected, gained: determinate && !o.detected && n.detected };
     rows.push(row);
     console.log(`${m.id}: old ${labelOf(o)} (${o.firstFailingFile ?? "-"}) / new ${labelOf(n)} (${n.firstFailingFile ?? "-"})${row.lost ? "  <-- LOST" : ""}${row.gained ? "  (gained)" : ""}${row.indeterminate ? "  <-- INDETERMINATE (FAIL)" : ""}`);
@@ -139,10 +136,11 @@ export async function mutation(flags, deps = {}) {
     mutations: rows.length,
     detectedOld: count("old", "detected"), detectedNew: count("new", "detected"),
     missedOld: count("old", "pass"), missedNew: count("new", "pass"),
+    unattributedOld: count("old", "unattributed"), unattributedNew: count("new", "unattributed"),
     timeoutOld: count("old", "timeout"), timeoutNew: count("new", "timeout"),
     indeterminate: j.indeterminate, lost: j.lost, gained: rows.filter((r) => r.gained).map((r) => r.id), files,
   };
   writeFileSync(resolve(flags.out), `${JSON.stringify({ summary, rows }, null, 1)}\n`);
-  console.log(`detected: old ${summary.detectedOld}/${summary.mutations}, new ${summary.detectedNew}/${summary.mutations}; missed: old ${summary.missedOld}, new ${summary.missedNew}; timeout: old ${summary.timeoutOld}, new ${summary.timeoutNew}; lost ${summary.lost.length}; indeterminate ${summary.indeterminate.length}; gained ${summary.gained.length}; verdict ${summary.verdict}`);
+  console.log(`detected: old ${summary.detectedOld}/${summary.mutations}, new ${summary.detectedNew}/${summary.mutations}; missed: old ${summary.missedOld}, new ${summary.missedNew}; timeout: old ${summary.timeoutOld}, new ${summary.timeoutNew}; unattributed: old ${summary.unattributedOld}, new ${summary.unattributedNew}; lost ${summary.lost.length}; indeterminate ${summary.indeterminate.length}; gained ${summary.gained.length}; verdict ${summary.verdict}`);
   return summary.verdict === "PASS" ? 0 : 1;
 }
