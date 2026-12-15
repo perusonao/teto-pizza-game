@@ -90,6 +90,10 @@ async function expectPrepPillPlacement(page: Page, shape: "round" | "oval" | "sq
   const sBox = { left: stage.l, top: stage.t, right: stage.r, bottom: stage.b };
   const dBox = { left: dough.l, top: dough.t, right: dough.r, bottom: dough.b };
   const pBox = { left: p.l, top: p.t, right: p.r, bottom: p.b };
+  // #1096: the entire dough frame must clear the pill, including the round dough's transparent corners.
+  if (vp.width === 360 && vp.height === 800 && shape !== "oval") {
+    expect(p.t, "pill top must clear the dough frame").toBeGreaterThanOrEqual(dough.b);
+  }
   const corner = prepPillNeedsCorner(sBox, dBox);
   const cornerName = shape === "square" ? "corner-square" : "corner";
   expect(placement ?? "band", `placement (band gap ${(stage.b - 18 - 44 - dough.b).toFixed(1)}px)`).toBe(corner ? cornerName : "band");

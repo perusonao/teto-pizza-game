@@ -192,6 +192,7 @@ test("Research loop: ORIGINAL result -> Notebook -> Hint -> retry keeps the same
 for (const [outcome, target] of [["original", FREE_BAKE], ["failed", { start: 94, end: 98 }]] as const) {
   test(`#766: research ${outcome} hint clears the fixed actions before scrolling`, async ({ page }) => {
     test.setTimeout(120_000);
+    await page.setViewportSize({ width: 390, height: 664 });
     await startResearch(page);
     await cookResearchFromPrepare(page, target);
     const panel = page.locator(`.result-panel--${outcome}`);
@@ -206,6 +207,19 @@ for (const [outcome, target] of [["original", FREE_BAKE], ["failed", { start: 94
       const box = await hint.boundingBox();
       const barBox = await actions.boundingBox();
       const label = `${width}x${height}`;
+      if (height === 664) {
+        await shot(page, `research-${outcome}-390x664`);
+      }
+      // Check the full vertical tap area without Playwright scrolling the hint into view.
+      const blockedRows = await hint.evaluate((button) => {
+        const { left, width, top, height } = button.getBoundingClientRect();
+        const blocked: number[] = [];
+        for (let y = 0.5; y < height; y++) {
+          if (!button.contains(document.elementFromPoint(left + width / 2, top + y))) blocked.push(y);
+        }
+        return blocked;
+      });
+      expect(blockedRows, label).toEqual([]);
       expect(box!.y, label).toBeGreaterThanOrEqual(0);
       expect(box!.y + box!.height, label).toBeLessThanOrEqual(barBox!.y);
       expect(barBox!.y + barBox!.height, label).toBeCloseTo(height, 0);
