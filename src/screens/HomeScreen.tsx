@@ -322,7 +322,7 @@ export function HomeScreen({
       </div>
 
       <section className="home-menu" aria-label={t("home.menuSection")}>
-        {/* Dinner Mission DM-3 (Issue #242): a wide card below the 2x2 actions. Shown even with nothing unlocked -- it says so. */}
+        {/* Dinner Mission DM-3 (Issue #242): a card below the primary actions. Shown even with nothing unlocked -- it says so. */}
         {onOpenDinner && (
           <button type="button" className="home-menu__card home-menu__card--wide home-menu__card--dinner" onClick={onOpenDinner}>
             <span className="home-menu__icon" aria-hidden="true"><UiIcon name="moon" size="button" /></span>

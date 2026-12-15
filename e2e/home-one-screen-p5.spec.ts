@@ -109,3 +109,24 @@ for (const [saveName, save] of Object.entries(SAVES)) {
     }
   });
 }
+
+test("#1248 HOME keeps a quarter screen for the shop with two promotion conditions", async ({ page }) => {
+  const save = withPlayedShop({
+    ...SAVES["menu developed"],
+    shopProgress: { reputation: 55, grantedMenuRecipeIds: [] },
+    dex: [],
+    ownedIngredientIds: ["tomato-sauce", "mozzarella", "basil"],
+  }, { rank: 3 });
+  for (const viewport of [{ width: 390, height: 844 }, { width: 375, height: 667 }]) {
+    await page.setViewportSize(viewport);
+    await openHome(page, save);
+    await expect(page.locator("[data-rank-up-row]")).toHaveCount(2);
+    await expectOneScreen(page, String(viewport.width), viewport.height);
+    const shop = await page.getByTestId("home-hero-shop").boundingBox();
+    expect(shop!.height).toBeGreaterThanOrEqual(viewport.height / 4);
+    const dinner = await page.locator(".home-menu__card--dinner").boundingBox();
+    const book = await page.getByTestId("home-open-regulars-book").boundingBox();
+    expect(book!.y).toBe(dinner!.y);
+    expect(book!.x).toBeGreaterThanOrEqual(dinner!.x + dinner!.width);
+  }
+});

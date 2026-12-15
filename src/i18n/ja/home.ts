@@ -38,12 +38,12 @@ export const home = {
   menuSection: "メニュー",
   dinner: {
     label: "特別注文",
-    subUnlocked: "時間内に指定のピザを全部作ろう！（解放 {count}）",
-    subLocked: "時間内に指定のピザを全部作ろう！ メニュー開発で解放",
+    subUnlocked: "時間内に作ろう（解放 {count}）",
+    subLocked: "メニュー開発で解放",
   },
   regulars: {
     label: "常連帳",
-    sub: "常連さんとの仲良し度を見る",
+    sub: "常連さんとの仲良し度",
   },
   tabBar: {
     aria: "ホームのタブ",

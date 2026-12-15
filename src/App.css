@@ -6710,8 +6710,11 @@ p.hint-sheet__step {
    Reuses the existing skeletons (home-menu card, pizza-select screen, mission-hud,
    mission-serve-panel, mission-overlay); Dinner only adds a light "night" accent. */
 /* One slim row (icon | label + sub) so HOME keeps the vertical slack the hero relies on. */
-.home-menu__card--wide {
+.home-menu__card--wide:only-child {
   grid-column: 1 / -1;
+}
+
+.home-menu__card--wide {
   min-height: 48px;
   display: grid;
   grid-template-columns: auto 1fr;
@@ -10635,7 +10638,7 @@ p.hint-sheet__step {
    to <= 60px at 390x844 while keeping all 5 stage illustrations cleanly framed without clipping. */
 .home-screen--tabbed .home-hero.home-hero--stage {
   flex: 1 1 256px;
-  min-height: 112px;
+  min-height: min(25dvh, 65vw);
   /* Surplus height (the CTAs are <= 64px) must not widen the hero gaps: cap at the 16:10 picture height. */
   max-height: calc(min(100vw, 430px) / 1.52 + 2px);
   margin: 4px 0 0;
@@ -10774,9 +10777,10 @@ p.hint-sheet__step {
 }
 
 .home-screen--tabbed .home-menu__card--wide {
-  /* Two wide cards (ディナー + 常連帳, #1220) stack here. At 86px each they ate the hero's slack and the 16:10 shop picture
-     shrank below the viewport width (WebKit 390x844: 330px). 56px keeps a >= 44px tap target and lets the hero reach its cap. */
-  min-height: 56px;
+  min-height: clamp(64px, 10cqh, 86px);
+  align-content: center;
+  column-gap: 6px;
+  padding-inline: 8px;
   border-radius: 16px;
 }
 
@@ -10906,6 +10910,11 @@ p.hint-sheet__step {
 }
 
 @container home-screen (max-height: 600px) {
+  /* Leave room for the controls on very short screens with safe-area insets. */
+  .home-screen--tabbed .home-hero.home-hero--stage {
+    min-height: 112px;
+  }
+
   .home-sign.home-sign--cream {
     padding: 3px 10px;
   }
@@ -12266,15 +12275,16 @@ p.hint-sheet__step {
   margin: 0;
   padding: 0;
   display: flex;
-  flex-direction: column;
-  gap: 2px;
+  flex-wrap: wrap;
+  gap: 2px 6px;
 }
 
 .home-rank-up__row {
+  flex: 1 1 auto;
   display: flex;
   align-items: baseline;
-  gap: 5px;
-  font-size: 12.5px;
+  gap: 2px;
+  font-size: 12px;
   font-weight: 700;
   line-height: 1.3;
 }
