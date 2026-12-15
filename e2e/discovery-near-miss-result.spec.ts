@@ -160,7 +160,7 @@ test.describe("Discovery Hint 2.0 near-miss RESULT (229-C)", () => {
 
     await sheet.getByRole("button", { name: "閉じる" }).click();
     await expect(sheet).toHaveCount(0);
-    await expect(page.getByTestId("dev-target-card").getByTestId("hint-button")).toBeFocused();
+    await expect(page.locator(".prepare-bake-bar").getByTestId("hint-button")).toBeFocused();
     await expect(page.locator(".pizza-stage")).toBeVisible();
   });
 });

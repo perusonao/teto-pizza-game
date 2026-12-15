@@ -215,7 +215,11 @@ test.describe("Issue #967 + #900: Menu Development target card & target selectio
       await expect(card).toContainText("3");
       await expect(card).not.toContainText("フンギ");
       await assertOneScreen(page, "single-hints DOUGH");
-      const hint = card.getByRole("button", { name: "ヒント", exact: true });
+      await expect(card.locator(".dev-target-silhouette")).toBeVisible();
+      await expect(card.locator(".mini-reference")).toHaveCount(0);
+      await expect(page.getByTestId("hint-button")).toHaveCount(1);
+      const hint = page.locator(".prepare-bake-bar").getByRole("button", { name: "ヒント", exact: true });
+      await expect(hint).toBeInViewport({ ratio: 1 });
       await hint.click();
       const sheet = page.locator(".hint-sheet");
       await expect(sheet).toBeVisible();

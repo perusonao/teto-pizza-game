@@ -18,4 +18,6 @@ export const regularsBook = {
   recipesAria: "担当レシピ",
   recipeUnknownTitle: "まだメニューにない",
   recipeUnknownSr: "まだメニューにないレシピ",
+  recipeUnknownNote: "「？」はまだメニューに入っていないピザです",
+  recipeSelectedUnknown: "？：まだメニューにないピザ（メニュー開発で増えます）",
 } as const;

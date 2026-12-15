@@ -61,7 +61,8 @@ export type UiIconName =
   | "medal2"
   | "medal3"
   | "share"
-  | "truck";
+  | "truck"
+  | "checkbox";
 
 /** "text" (16px) is for icons inside compact chips / running labels where 20px would push the row taller. */
 export type UiIconSize = "button" | "status" | "text";
@@ -460,6 +461,13 @@ const GLYPHS: Record<UiIconName, ReactNode> = {
       <path d="M4.8 8.4 H11.6" stroke="#fff1d0" strokeWidth={1.6} strokeLinecap="round" opacity={0.7} />
       <circle cx="7.4" cy="18" r="2" fill="#8a5a30" {...LINE} strokeWidth={1.2} />
       <circle cx="17.6" cy="18" r="2" fill="#8a5a30" {...LINE} strokeWidth={1.2} />
+    </>
+  ),
+  // Issue #1221 item 9: 未達チェックボックスの絵。ホーム昇格条件行の ☐ を置き換える。
+  checkbox: (
+    <>
+      <rect x="4" y="4" width="16" height="16" rx="3.2" fill="#fff7e6" {...LINE} />
+      <path d="M6.8 7.2 H13.2" stroke={WASH} strokeWidth={1.4} strokeLinecap="round" opacity={0.8} />
     </>
   ),
 };

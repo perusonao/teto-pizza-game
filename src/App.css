@@ -1414,20 +1414,37 @@
   }
 }
 
-/* Too narrow for 「✓ 短縮ラベル」: a completed tab degrades to 「✓」 alone (its formal name stays in the
-   button's aria-label). 49px is the measured 「✓ チーズ」 / 「✓ ソース」 width at 11px bold plus margin
-   for wider real-device fonts; the active / next / locked tabs never use this rule. */
+/* Issue #1221 item 9: narrow completed tabs stack 「✓」 above the compact step label instead of hiding
+   the text, so players can still tell which step is done even on 7-tab / narrow viewports while keeping
+   the exact 40px tab height and zero clipping. */
 @container (max-width: 49px) {
+  .making-step-tab--completed:not(.making-step-tab--bake) .making-step-tab__check {
+    display: block;
+    font-size: 9px;
+    line-height: 1;
+  }
   .making-step-tab--completed:not(.making-step-tab--bake) .making-step-tab__text {
-    display: none;
+    display: block;
+    font-size: 9.5px;
+    line-height: 1.15;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
 }
-/* The completed bake indicator is drawn at 11px (see `.making-step-tab--bake.making-step-tab--completed`
-   below) so 「✓ 焼く」 (about 35px) still fits the 6-tab strip at 360 and 390 wide, as it did before
-   CS-4a; only below 36px (the 7-tab strip at 390 and below) does it degrade to 「✓」. */
+/* The completed bake indicator stays single-line 「✓ 焼く」 within 6 tabs and stacks 「✓」 over 「焼く」
+   on narrower 7-tab strips (<= 35px inner width) instead of dropping to 「✓」 alone. */
 @container (max-width: 35px) {
+  .making-step-tab--bake.making-step-tab--completed .making-step-tab__check {
+    display: block;
+    font-size: 9px;
+    line-height: 1;
+  }
   .making-step-tab--bake.making-step-tab--completed .making-step-tab__text {
-    display: none;
+    display: block;
+    font-size: 9.5px;
+    line-height: 1.15;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
 }
 
@@ -10647,7 +10664,7 @@ p.hint-sheet__step {
   display: flex;
   align-items: center;
   gap: 10px;
-  margin: 10px 14px;
+  margin: 7px 14px;
   padding: 0 12px;
   border: 1px solid #dbc084;
   border-radius: 14px;
@@ -10676,7 +10693,7 @@ p.hint-sheet__step {
   flex: 0 0 auto;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   padding: 6px 14px 0;
-  gap: 11px 9px;
+  gap: 8px 9px;
 }
 
 .home-screen--tabbed .home-cta-row.home-cta-row--grid:not(:has(.home-action--research)) {
@@ -11108,23 +11125,6 @@ p.hint-sheet__step {
   flex: none;
   align-items: center;
   gap: 6px;
-}
-
-.mini-reference.dev-target-card__hint-button {
-  flex-direction: row;
-  gap: 2px;
-  min-width: 44px;
-  min-height: 44px;
-  justify-content: center;
-}
-
-.dev-target-card__hint-button:disabled {
-  opacity: 0.45;
-}
-
-.dev-target-card__hint-button .dev-target-silhouette {
-  width: 28px;
-  height: 28px;
 }
 
 .dev-target-card__change {
@@ -12226,21 +12226,23 @@ p.hint-sheet__step {
   padding: 0;
   display: flex;
   flex-wrap: wrap;
-  gap: 2px 6px;
+  gap: 2px 4px;
 }
 
 .home-rank-up__row {
   flex: 1 1 auto;
   display: flex;
-  align-items: baseline;
+  align-items: center;
   gap: 2px;
-  font-size: 12px;
+  font-size: 11.5px;
   font-weight: 700;
   line-height: 1.3;
 }
 
 .home-rank-up__box {
   flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
   color: #a7774a;
 }
 
@@ -12264,6 +12266,10 @@ p.hint-sheet__step {
 }
 
 .home-rank-up__button.cta-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
   min-height: 40px;
   padding: 6px 10px;
   font-size: 14px;
@@ -13420,6 +13426,26 @@ button.regulars-book__cell {
   border: 1.5px solid rgba(196, 127, 41, 0.45);
 }
 
+.regulars-book__recipe-button {
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  border: none;
+  border-radius: inherit;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+.regulars-book__recipe-button:focus-visible {
+  outline: 2px solid #c45d1f;
+  outline-offset: 1px;
+}
+
 .regulars-book__recipe .pizza-thumbnail {
   width: 34px;
   height: 34px;
@@ -13431,6 +13457,24 @@ button.regulars-book__cell {
   border-style: dashed;
   color: #7a4d28;
   font-weight: 800;
+}
+
+.regulars-book__recipe--selected {
+  border-color: #c45d1f;
+  border-style: solid;
+  box-shadow: 0 0 0 2px rgba(228, 87, 46, 0.22);
+}
+
+.regulars-book__recipes-note {
+  margin: 0;
+  font-size: 11.5px;
+  font-weight: 700;
+  line-height: 1.35;
+  color: #7a4d28;
+}
+
+.regulars-book__recipes-note--active {
+  color: #5c3114;
 }
 
 /* 常連帳の入口がある見出しは、狭い幅（360・375・390）でも 1 行に収める（ボード本体の高さを変えない）。
@@ -13466,6 +13510,16 @@ button.regulars-book__cell {
   }
   .app-header--with-book .order-board__balance {
     padding: 5px 7px;
+  }
+}
+
+/* 360px 以下: 残高が 5 桁でも見出し「注文ボード」が切れないよう、横の余白と並びの間をさらに詰める
+   （縮むのは見出しだけなので、WebKit のフォント幅の差を吸収する余裕を見出しに回す）。 */
+@media (max-width: 360px) {
+  .app-header--with-book {
+    gap: 3px;
+    padding-left: 8px;
+    padding-right: 8px;
   }
 }
 

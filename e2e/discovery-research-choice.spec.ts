@@ -68,7 +68,7 @@ test("targetless + 3 entries + bought facts: the picker asks to choose; the choi
   await expect(picker).toHaveCount(0);
   await page.waitForSelector(".pizza-stage");
   await expect(page.getByTestId("dev-target-title")).toContainText(CHOSEN);
-  await page.getByTestId("dev-target-card").getByTestId("hint-button").click();
+  await page.locator(".prepare-bake-bar").getByTestId("hint-button").click();
   await expect(page.getByTestId("shop-hint-board")).toBeVisible();
   await expectNoOverflow(page, "picked hint");
   await expectNoUndiscoveredIdentity(page, keysBefore, "picked Hint board");
