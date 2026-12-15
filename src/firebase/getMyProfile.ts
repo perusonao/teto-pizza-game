@@ -1,7 +1,7 @@
 import { doc, getDoc, getFirestore, type Firestore } from "firebase/firestore";
 import { getFirebaseApp } from "./client";
 import { ensureAnonymousUser } from "./auth";
-import { FALLBACK_DISPLAY_NAME } from "../shared/displayNameValidation";
+import { DisplayNameValidationError, FALLBACK_DISPLAY_NAME, normalizeAndValidateDisplayName } from "../shared/displayNameValidation";
 
 /**
  * Player Profile 1.0 Phase 1A (Issue #129). The client's one read path for a player's own
@@ -64,10 +64,10 @@ export async function getMyProfile(): Promise<GetMyProfileResult> {
     const snapshot = await getDoc(doc(db, "users", user.uid));
     if (!snapshot.exists()) return { status: "success", profile: null };
 
-    const data = snapshot.data();
-    const displayName = typeof data.displayName === "string" ? data.displayName : null;
-    return { status: "success", profile: displayName ? { displayName } : null };
+    const displayName = normalizeAndValidateDisplayName(snapshot.data().displayName);
+    return { status: "success", profile: { displayName } };
   } catch (error) {
+    if (error instanceof DisplayNameValidationError) return { status: "success", profile: null };
     return { status: "error", message: error instanceof Error ? error.message : String(error) };
   }
 }

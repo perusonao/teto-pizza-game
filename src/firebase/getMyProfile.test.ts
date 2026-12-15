@@ -135,4 +135,14 @@ describe("getMyProfile", () => {
     await getMyProfile();
     expect(getFirestore).toHaveBeenCalledTimes(1);
   });
+
+  it.each(["　 ", "\u200b", "a\nb", "a".repeat(21)])(
+    "treats an invalid stored display name %j as a missing profile",
+    async (displayName) => {
+      snapshotExists = true;
+      snapshotData = { displayName };
+      const { getMyProfile } = await import("./getMyProfile");
+      await expect(getMyProfile()).resolves.toEqual({ status: "success", profile: null });
+    },
+  );
 });
