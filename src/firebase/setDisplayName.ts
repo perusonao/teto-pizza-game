@@ -1,4 +1,5 @@
 import { getFunctions, httpsCallable, type Functions } from "firebase/functions";
+import { normalizeAndValidateDisplayName } from "../shared/displayNameValidation";
 import { getFirebaseApp } from "./client";
 import { ensureAnonymousUser } from "./auth";
 
@@ -82,7 +83,7 @@ export async function setDisplayName(input: SetDisplayNameInput): Promise<SetDis
       "setDisplayName",
     );
     const response = await callable({ displayName: input.displayName });
-    return { status: "success", displayName: response.data.displayName };
+    return { status: "success", displayName: normalizeAndValidateDisplayName(response.data.displayName) };
   } catch (error) {
     const code = functionsErrorCode(error);
     const message = error instanceof Error ? error.message : String(error);
