@@ -6,6 +6,29 @@
   width: 100%;
   overflow: hidden;
 }
+.slot-picker__intro {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  margin: 6px 12px 2px;
+  padding: 6px 10px;
+  border: 1px solid #e6cfa8;
+  border-radius: 10px;
+  background: #fff8e7;
+  color: #5c3a1e;
+  font-size: 0.75rem;
+  line-height: 1.4;
+}
+.slot-picker__intro .ui-icon {
+  flex: 0 0 auto;
+  margin-top: 1px;
+}
+.slot-picker__confirm {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
 .slot-picker__bar {
   display: flex;
   flex-wrap: wrap;

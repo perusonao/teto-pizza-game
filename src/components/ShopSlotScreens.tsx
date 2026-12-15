@@ -43,8 +43,12 @@ export function MenuSlotScreen({ view, dex, onConfirm, onClose }: CommonProps) {
         { id: "stage", labelJa: t("shopSlots.sort.newest"), orderedIds: [...ids].sort((a, b) => chapterOf(b) - chapterOf(a)) },
       ]}
       initialIds={view.needsSelection ? undefined : view.selectedIds}
+      introJa={view.needsSelection ? t("shopSlots.menu.firstOpenIntro", { slots: view.slots }) : undefined}
+      introIcon={view.needsSelection ? "receipt" : undefined}
       hintJa={t("shopSlots.menu.note")}
       onConfirm={onConfirm}
+      confirmLabelJa={view.needsSelection ? t("shopSlots.menu.confirmFirst") : undefined}
+      confirmIcon={view.needsSelection ? "receipt" : undefined}
       onClose={onClose}
       closeLabelJa={view.needsSelection ? t("shopSlots.home") : t("shopSlots.cancel")}
     />
@@ -79,6 +83,8 @@ export function SupplySlotScreen({
       })}
       sorts={[{ id: "made", labelJa: t("shopSlots.sort.mostMade"), orderedIds: supplyIdsByTimesMade(ids, menuIds, dex) }]}
       initialIds={view.needsSelection ? undefined : view.selectedIds}
+      introJa={view.needsSelection ? t("shopSlots.supply.firstOpenIntro", { slots: view.slots }) : undefined}
+      introIcon={view.needsSelection ? "cart" : undefined}
       hintJa={t("shopSlots.supply.note")}
       warningJa={(chosen) => {
         const missing = supplyWarningIngredientIds(chosen, ids, menuIds, inventory);
@@ -87,6 +93,8 @@ export function SupplySlotScreen({
         return t("shopSlots.missing", { names: names.join(t("shopSlots.separator")), more: missing.length > 3 ? t("shopSlots.moreSuffix", { n: missing.length - 3 }) : "" });
       }}
       onConfirm={onConfirm}
+      confirmLabelJa={view.needsSelection ? t("shopSlots.supply.confirmFirst") : undefined}
+      confirmIcon={view.needsSelection ? "cart" : undefined}
       onClose={onClose}
       closeLabelJa={view.needsSelection ? t("shopSlots.home") : t("shopSlots.cancel")}
     />
