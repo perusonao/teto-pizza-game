@@ -120,7 +120,7 @@ test("menu slots: first open asks to choose, closing goes HOME, deciding saves a
   await page.getByTestId("slot-picker-confirm").click();
 
   await expect(page.getByTestId("order-board")).toBeVisible();
-  await expect(page.getByTestId("order-board-edit-menu")).toContainText("メニュー 8/8");
+  await expect(page.getByTestId("order-board-edit-menu")).toContainText("お店のメニュー 8/8");
   await expect.poll(async () => (await storedSetup(page))?.menu?.recipeIds.length).toBe(8);
   await capture(page, "03-order-board");
   await hold(page, 2200);
