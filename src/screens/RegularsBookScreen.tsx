@@ -2,6 +2,7 @@ import { useState } from "react";
 import { t } from "../i18n";
 import { ModalCloseButton } from "../components/ModalSheet";
 import { PizzaThumbnail } from "../components/PizzaThumbnail";
+import { UiIcon } from "../components/UiIcon";
 import { getRecipe, type RecipeId } from "../data/recipes";
 import { MILESTONES } from "../state/regularsTuning";
 import type { RegularsBookEntry, RegularsBookView } from "../state/regularsBook";
@@ -139,11 +140,11 @@ export function RegularsBookScreen({ view, pitzBalance, onBack }: RegularsBookSc
     <div className="regulars-book" data-testid="regulars-book">
       <header className="app-header">
         <button type="button" className="app-header__home-button" data-testid="regulars-book-back" onClick={onBack}>
-          {t("regularsBook.back")}
+          <UiIcon name="arrowLeft" size="status" /> {t("regularsBook.back")}
         </button>
         <h1 className="app-header__title">{t("regularsBook.title")}</h1>
         <span className="order-board__balance">
-          {"\u{1FA99}"} {pitzBalance}
+          <UiIcon name="coin" size="text" /> {pitzBalance}
         </span>
       </header>
       <div className="regulars-book__grid" data-testid="regulars-book-grid">

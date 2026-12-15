@@ -63,22 +63,31 @@ export function useWeeklyLeaderboard(): {
 } {
   const [state, setState] = useState<WeeklyLeaderboardLoadState>({ phase: "loading" });
 
-  // The initial fetch: the effect itself never calls setState synchronously (the mount-time
-  // "loading" phase is already `state`'s own initial value above) -- only the async `.then`
-  // callback does, once the read actually resolves.
-  const fetchLeaderboard = useCallback(() => {
-    void getWeeklyLeaderboard().then((result) => setState({ phase: "loaded", result }));
-  }, []);
+  const [attempt, setAttempt] = useState(0);
   useEffect(() => {
-    fetchLeaderboard();
-  }, [fetchLeaderboard]);
+    let settled = false;
+    function finish(result: GetWeeklyLeaderboardResult) {
+      if (settled) return;
+      settled = true;
+      window.clearTimeout(timeout);
+      setState({ phase: "loaded", result });
+    }
 
-  // The retry button's own handler: a plain event-handler state update (not effect-driven),
-  // resetting to "loading" before firing the same fetch again.
+    const timeout = window.setTimeout(() => finish({ status: "error", message: "Leaderboard request timed out" }), 10_000);
+    void getWeeklyLeaderboard().then(finish, (error: unknown) => {
+      finish({ status: "error", message: String(error) });
+    });
+
+    return () => {
+      settled = true;
+      window.clearTimeout(timeout);
+    };
+  }, [attempt]);
+
   const retry = useCallback(() => {
     setState({ phase: "loading" });
-    fetchLeaderboard();
-  }, [fetchLeaderboard]);
+    setAttempt((current) => current + 1);
+  }, []);
 
   return { state, retry };
 }

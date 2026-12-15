@@ -51,6 +51,7 @@ const NAMES: UiIconName[] = [
   "medal2",
   "medal3",
   "share",
+  "truck",
 ];
 
 describe("UiIcon (#1134 pilot)", () => {

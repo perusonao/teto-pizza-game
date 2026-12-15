@@ -1,4 +1,6 @@
 import { useState } from "react";
+import { UiIcon } from "./UiIcon";
+import { IconText } from "./IconText";
 import { INGREDIENTS, type Ingredient } from "../data/ingredients";
 import {
   familiesPresent,
@@ -142,20 +144,24 @@ export function MarketPane({
                 <FamilyTag ingredientId={ingredient.id} className="shop-item__family" />
                 {view.kind === "STARTER" && (
                   <p className="market-row__refill" data-testid="market-starter-refill">
-                    {stockNum >= starterCap || msToRefill === null
-                      ? t("market.full")
-                      : t("market.untilFull", { countdown: formatStarterRefillCountdownJa(msToRefill) })}
+                    <IconText
+                      text={
+                        stockNum >= starterCap || msToRefill === null
+                          ? t("market.full")
+                          : t("market.untilFull", { countdown: formatStarterRefillCountdownJa(msToRefill) })
+                      }
+                    />
                   </p>
                 )}
                 <div className="shop-item__row">
                   <span className="shop-item__pack">
                     {view.kind === "FIRST" ? "" : "+"}
-                    {"\u{1F355}"}
+                    <UiIcon name="pizza" size="text" />
                     {packLabelJa(row)}
                   </span>
                   <div className="shop-item__buy">
                     <span className="shop-item__price">
-                      {view.kind === "FIRST" ? t("market.first") : t("market.onePack")} {"\u{1FA99}"} {view.unitPrice} Pitz
+                      {view.kind === "FIRST" ? t("market.first") : t("market.onePack")} <UiIcon name="coin" size="text" /> {view.unitPrice} Pitz
                     </span>
                     <div className="market-stepper" role="group" aria-label={t("market.packsAria", { nameJa: ingredient.nameJa })}>
                       <button
@@ -184,7 +190,7 @@ export function MarketPane({
                 </div>
                 {bought > 0 && (
                   <p className="market-row__bought" data-testid="market-bought">
-                    {"\u{1F4E6}"} {t("market.bought", { n: bought * packPizzas(row) })}
+                    <UiIcon name="box" size="text" /> {t("market.bought", { n: bought * packPizzas(row) })}
                   </p>
                 )}
                 {packs >= view.maxPacks && view.maxPacks > 1 && (
