@@ -9,7 +9,7 @@ export const orderBoard = {
     regulars: "どの注文を受ける？ 材料がそろえば作れます",
     plain: "どの注文を受ける？ 材料がそろった注文から作れます",
     declineCharges: "断れる：{n}",
-    menuSlots: "メニュー {selected}/{slots}　入れ替える",
+    menuSlots: "お店のメニュー {selected}/{slots}　入れ替える",
     noOrders: "いまは作れる注文がないみたい。市場で材料を買うか、メニューを見直してみてね",
   },
   card: {

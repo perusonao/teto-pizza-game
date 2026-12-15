@@ -69,7 +69,7 @@ describe("Issue #1221 P1-3: 常連帳の絵は専用の SVG（図鑑の本とは
     expect(book.textContent).not.toContain(OPEN_BOOK);
     const menu = screen.getByTestId("order-board-edit-menu");
     expect(icons(menu)).toEqual(["menu"]);
-    expect(menu).toHaveTextContent("メニュー 3/6");
+    expect(menu).toHaveTextContent("お店のメニュー 3/6");
     expect(menu.textContent).not.toContain(OPEN_BOOK);
   });
 
