@@ -34,6 +34,16 @@ describe("setDisplayName (client)", () => {
     vi.unstubAllEnvs();
   });
 
+  it.each([
+    ["functions/invalid-argument", "invalid-argument"],
+    ["functions/resource-exhausted", "cooldown"],
+    ["auth/invalid-argument", "failed"],
+  ])("maps SDK error %s to %s", async (code, status) => {
+    httpsCallable.mockReturnValue(vi.fn().mockRejectedValue({ code }));
+    const { setDisplayName } = await import("./setDisplayName");
+    await expect(setDisplayName({ displayName: "Bob" })).resolves.toMatchObject({ status });
+  });
+
   it("returns a typed failure when getFunctions throws during initialization", async () => {
     getFunctions.mockImplementationOnce(() => {
       throw new Error("SDK initialization failed");
