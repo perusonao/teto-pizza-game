@@ -128,6 +128,8 @@ import { SPICY_SALAMI_GLYPH_DIAMETER_RATIO, SPICY_SALAMI_ROTATION_RANGE_DEGREES 
 import { BEEF_GLYPH_DIAMETER_RATIO, BEEF_ROTATION_RANGE_DEGREES } from "./placedVisuals/beefChunksData";
 import { PAPRIKA_POWDER_GLYPH_DIAMETER_RATIO, PAPRIKA_POWDER_ROTATION_RANGE_DEGREES } from "./placedVisuals/paprikaPowderScatterData";
 import { WALNUT_GLYPH_DIAMETER_RATIO, WALNUT_ROTATION_RANGE_DEGREES } from "./placedVisuals/walnutPiecesData";
+import { LAMB_GLYPH_DIAMETER_RATIO, LAMB_ROTATION_RANGE_DEGREES } from "./placedVisuals/lambSlicesData";
+import { SWEET_POTATO_GLYPH_DIAMETER_RATIO, SWEET_POTATO_ROTATION_RANGE_DEGREES } from "./placedVisuals/sweetPotatoChunksData";
 import { BURRATA_GLYPH_DIAMETER_RATIO, burrataPlacementRotation } from "./placedVisuals/burrataTornData";
 import { SHISO_GLYPH_DIAMETER_RATIO, SHISO_ROTATION_RANGE_DEGREES } from "./placedVisuals/shisoLeafData";
 import { APPLE_GLYPH_DIAMETER_RATIO, APPLE_ROTATION_RANGE_DEGREES } from "./placedVisuals/appleSlicesData";
@@ -190,6 +192,8 @@ const DOUGH_SCALED_GLYPHS: ReadonlyMap<string, number> = new Map([
   ["spicy-salami", SPICY_SALAMI_GLYPH_DIAMETER_RATIO], // Two overlapping thin Italian spicy salami slices (~5.1-5.3 x 4.4-4.6 cm on a 30 cm pizza).
   ["apple", APPLE_GLYPH_DIAMETER_RATIO], // Two thin crescent apple slices (~4.5 cm across the arc on a 30 cm pizza).
   ["beef", BEEF_GLYPH_DIAMETER_RATIO], // Three bite-sized knife-cut beef chunks (~2.4-3.6 x 1.8-2.6 cm on a 30 cm pizza).
+  ["lamb", LAMB_GLYPH_DIAMETER_RATIO], // Three roast-lamb medallions, each about 3.4 x 2.8 cm on a 30 cm pizza.
+  ["sweet-potato", SWEET_POTATO_GLYPH_DIAMETER_RATIO], // Four roasted chunks, each about 2.2 cm across on a 30 cm pizza.
   ["walnut", WALNUT_GLYPH_DIAMETER_RATIO], // A loose pinch of three hand-broken walnut pieces: half / quarter / chunk (~3.1 / 1.8 / 1.2 cm on a 30 cm pizza).
   ["paprika-powder", PAPRIKA_POWDER_GLYPH_DIAMETER_RATIO], // Subtle dispersed dusting wisps and feathered pinch of 84 fine Hungarian paprika grains (~8-9 cm span on a 30 cm pizza).
 ]);
@@ -1786,6 +1790,12 @@ export function PizzaStage({
               ...(ingredient.id === "beef" ? {
                 "--beef-rotation": `${stablePieceRotation(t.ingredientId, t.x, t.y, BEEF_ROTATION_RANGE_DEGREES)}deg`,
               } : {}),
+              ...(ingredient.id === "lamb" ? {
+                "--lamb-rotation": `${stablePieceRotation(t.ingredientId, t.x, t.y, LAMB_ROTATION_RANGE_DEGREES)}deg`,
+              } : {}),
+              ...(ingredient.id === "sweet-potato" ? {
+                "--sweet-potato-rotation": `${stablePieceRotation(t.ingredientId, t.x, t.y, SWEET_POTATO_ROTATION_RANGE_DEGREES)}deg`,
+              } : {}),
               ...(ingredient.id === "walnut" ? {
                 "--walnut-rotation": `${stablePieceRotation(t.ingredientId, t.x, t.y, WALNUT_ROTATION_RANGE_DEGREES)}deg`,
               } : {}),
@@ -1861,6 +1871,8 @@ export function PizzaStage({
                     ingredient.id === "apple" ||
                     ingredient.id === "paprika-powder" ||
                     ingredient.id === "walnut" ||
+                    ingredient.id === "lamb" ||
+                    ingredient.id === "sweet-potato" ||
                     ingredient.id === "oregano"
                       ? bakeHeat
                       : undefined

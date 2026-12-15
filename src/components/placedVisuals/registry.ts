@@ -41,6 +41,8 @@ import { OnionSlices } from "./OnionSlices";
 import { OreganoScatter } from "./OreganoScatter";
 import { PaprikaPowderScatter } from "./PaprikaPowderScatter";
 import { WalnutPieces } from "./WalnutPieces";
+import { LambSlices } from "./LambSlices";
+import { SweetPotatoChunks } from "./SweetPotatoChunks";
 import { ParsleyScatter } from "./ParsleyScatter";
 import { ParmigianoSprinkle } from "./ParmigianoSprinkle";
 import { PekingDuckSlices } from "./PekingDuckSlices";
@@ -107,6 +109,7 @@ import { SPRINKLE_BOX_PX } from "./sprinkleLayout";
  * Goulash Pizza (Cycle 50; #50 porcini-pizza has every ingredient already covered by Cycles 21/30/44) adds beef (three bite-sized knife-cut beef chunks `BeefChunks`: faceted block silhouettes, natural thickness band, fat-cap rim, short muscle-fiber grain, delicate marbling, browned crust rims, hugging contact shadows without a floor oval, 30% dough ratio, 180° rotation dispersion, 4-stage bakeHeat from raw crimson-red through roasted mahogany to charred edges, keeping `data-ingredient-visual="beef-slices"`) and paprika-powder (subtle dispersed dusting wisps and a feathered pinch of 84 fine Hungarian paprika spice grains `PaprikaPowderScatter`: no triangular mound or floor oval, 34% dough ratio matching the herb scatters, 180° rotation dispersion, 4-stage bakeHeat, keeping `data-ingredient-visual="paprika-powder-pile"`). `ingredients.ts` and the selection icons (`beef-slices`, `paprika-powder-pile`) are untouched. Onion (Cycle 9) and sour-cream sauce are verified, not changed.
  * California Style Pizza (Cycle 55) adds goat-cheese: a loose hand-crumbled pile of six chalk-white chevre lumps and seven fine crumbs (`GoatCheeseCrumbles`: matte, granular, tiny pores, soft thickness shade, no outline ring and no melt pool; about 7 cm on a 30 cm pizza, 24% dough ratio), with 180° rotation dispersion (`--goat-cheese-rotation`), the reference views sized like the pizza, and 4-stage bakeHeat (raw chalk white -> warming ivory -> roasted cream with golden spots on the thick lumps -> charred tan with dark gold spots; the pile stays crumbled, never a pool) instead of the generic 20x20 px single-colour disc `.pizza-cheese--goat-cheese` it showed on the pizza. `ingredients.ts` is untouched, so the tray chip, Shop and Dex keep their selection art. Arugula and avocado (California greens), fresh-tomato (Cycle 24) are verified, not changed.
  * Cuban Pizza (Cycle 56) adds swiss-cheese: a pair of thin, softly rounded straw-yellow slices (one askew underneath) with the characteristic round Emmental eyes (`SwissCheeseSlices`: hugging contact shadows without a floor oval, thin edge layer, no outline ring and no melt pool; about 7.8 cm on a 30 cm pizza, 26% dough ratio), with 180° rotation dispersion (`--swiss-cheese-rotation`), the reference views sized like the pizza, and 4-stage bakeHeat (raw straw yellow -> warming deeper butter yellow -> roasted with golden-brown blisters -> charred amber with dark blisters; the slices stay slices, never a pool) instead of the generic single-colour disc `.pizza-cheese--swiss-cheese` it showed on the pizza. `ingredients.ts` is untouched, so the tray chip, Shop and Dex keep their selection art. Pork (Cycle 40), ham (Cycle 12) and pickles are verified, not changed.
+ * New Zealand Lamb Pizza (Cycle 58) adds lamb (a loose handful of three roast-lamb medallions `LambSlices`: rosy brick-red lean, creamy fat cap round the edge, herb-crust flecks, hugging contact shadows without a floor oval, 30% dough ratio, 180° rotation dispersion, 4-stage bakeHeat red -> rose-brown -> roasted brown with glossy translucent fat) and sweet-potato (a loose tumble of four roasted chunks `SweetPotatoChunks`: golden-orange flesh, purple-red skin along one side, fibrous veins, 4-stage bakeHeat to amber, caramel spots and blackened edges, 30% dough ratio, 180° rotation dispersion) instead of the whole-sheep (🐑) and whole-tuber (🍠) emoji. `ingredients.ts` is untouched, so the tray chip, Shop and Dex keep their selection art. Mozzarella and rosemary are verified, not changed.
  */
 const PLACED_VISUALS: ReadonlyMap<string, ComponentType> = new Map<string, ComponentType>([
   ["parmigiano", ParmigianoSprinkle],
@@ -163,6 +166,8 @@ const PLACED_VISUALS: ReadonlyMap<string, ComponentType> = new Map<string, Compo
   ["apple", AppleSlices],
   ["goat-cheese", GoatCheeseCrumbles],
   ["swiss-cheese", SwissCheeseSlices],
+  ["lamb", LambSlices],
+  ["sweet-potato", SweetPotatoChunks],
 ]);
 
 /** The placed drawing for an ingredient id as an element, or `null` when none is registered (the caller then draws its usual representation). */
@@ -221,6 +226,8 @@ export function renderPlacedVisual(ingredientId: string, bakeHeat?: number, reci
   if (ingredientId === "apple") return createElement<{ bakeHeat?: number }>(AppleSlices, { bakeHeat });
   if (ingredientId === "goat-cheese") return createElement<{ bakeHeat?: number }>(GoatCheeseCrumbles, { bakeHeat });
   if (ingredientId === "swiss-cheese") return createElement<{ bakeHeat?: number }>(SwissCheeseSlices, { bakeHeat });
+  if (ingredientId === "lamb") return createElement<{ bakeHeat?: number }>(LambSlices, { bakeHeat });
+  if (ingredientId === "sweet-potato") return createElement<{ bakeHeat?: number }>(SweetPotatoChunks, { bakeHeat });
   const Visual = PLACED_VISUALS.get(ingredientId);
   return Visual ? createElement(Visual) : null;
 }

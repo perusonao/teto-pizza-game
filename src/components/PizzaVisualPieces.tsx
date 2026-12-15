@@ -54,6 +54,8 @@ import { BEEF_GLYPH_DIAMETER_RATIO, BEEF_ROTATION_RANGE_DEGREES } from "./placed
 import { APPLE_GLYPH_DIAMETER_RATIO, APPLE_ROTATION_RANGE_DEGREES } from "./placedVisuals/appleSlicesData";
 import { PAPRIKA_POWDER_GLYPH_DIAMETER_RATIO, PAPRIKA_POWDER_ROTATION_RANGE_DEGREES } from "./placedVisuals/paprikaPowderScatterData";
 import { WALNUT_GLYPH_DIAMETER_RATIO, WALNUT_ROTATION_RANGE_DEGREES } from "./placedVisuals/walnutPiecesData";
+import { LAMB_GLYPH_DIAMETER_RATIO, LAMB_ROTATION_RANGE_DEGREES } from "./placedVisuals/lambSlicesData";
+import { SWEET_POTATO_GLYPH_DIAMETER_RATIO, SWEET_POTATO_ROTATION_RANGE_DEGREES } from "./placedVisuals/sweetPotatoChunksData";
 import { t } from "../i18n";
 
 export interface PizzaVisualPieceGroup {
@@ -207,7 +209,11 @@ export function renderPizzaVisualPieces({
                                                                               ? PAPRIKA_POWDER_ROTATION_RANGE_DEGREES
                                                                               : ingredient.id === "walnut"
                                                                                 ? WALNUT_ROTATION_RANGE_DEGREES
-                                                                                : undefined,
+                                                                                : ingredient.id === "lamb"
+                                                                                  ? LAMB_ROTATION_RANGE_DEGREES
+                                                                                  : ingredient.id === "sweet-potato"
+                                                                                    ? SWEET_POTATO_ROTATION_RANGE_DEGREES
+                                                                                    : undefined,
                     );
       return (
         <span
@@ -411,6 +417,14 @@ export function renderPizzaVisualPieces({
               ...(ingredient.id === "beef" ? {
                 width: `${BEEF_GLYPH_DIAMETER_RATIO * 100}%`,
                 "--beef-glyph-width": "100%",
+              } : {}),
+              ...(ingredient.id === "lamb" ? {
+                width: `${LAMB_GLYPH_DIAMETER_RATIO * 100}%`,
+                "--lamb-glyph-width": "100%",
+              } : {}),
+              ...(ingredient.id === "sweet-potato" ? {
+                width: `${SWEET_POTATO_GLYPH_DIAMETER_RATIO * 100}%`,
+                "--sweet-potato-glyph-width": "100%",
               } : {}),
               ...(ingredient.id === "walnut" ? {
                 width: `${WALNUT_GLYPH_DIAMETER_RATIO * 100}%`,

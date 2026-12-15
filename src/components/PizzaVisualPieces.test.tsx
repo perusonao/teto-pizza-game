@@ -523,13 +523,38 @@ describe("renderPizzaVisualPieces (the shared Reference boundary)", () => {
     expect(new Set(wrappers.map((w) => w.style.transform)).size).toBe(3);
   });
 
-  it("is unchanged for an ingredient with no placed drawing (mozzarella, sweet-potato)", () => {
+  it("renders the new-zealand-lamb-pizza reference with placed lamb and sweet potato (30%) with distinct rotations", () => {
+    const { container } = render(
+      <div>
+        {renderPizzaVisualPieces({
+          recipeId: "new-zealand-lamb-pizza",
+          pieceGroups: [
+            { ingredientId: "lamb", positions: [{ x: 30, y: 30 }, { x: 62, y: 40 }, { x: 44, y: 72 }] },
+            { ingredientId: "sweet-potato", positions: [{ x: 70, y: 62 }, { x: 28, y: 64 }] },
+          ],
+          wrapperClassName: (id) => `reference-piece reference-piece--${id}`,
+        })}
+      </div>,
+    );
+    const lamb = [...container.querySelectorAll<HTMLElement>(".reference-piece--lamb")];
+    for (const w of lamb) expect(parseFloat(w.style.width)).toBeCloseTo(30, 6);
+    expect(lamb.map((w) => w.style.getPropertyValue("--lamb-glyph-width"))).toEqual(["100%", "100%", "100%"]);
+    expect(container.querySelectorAll('svg.ingredient-glyph--lamb-slices[data-ingredient-visual="lamb-slices"][data-lamb-placed="true"]')).toHaveLength(3);
+    expect(new Set(lamb.map((w) => w.style.transform)).size).toBe(3);
+    const sweet = [...container.querySelectorAll<HTMLElement>(".reference-piece--sweet-potato")];
+    for (const w of sweet) expect(parseFloat(w.style.width)).toBeCloseTo(30, 6);
+    expect(sweet.map((w) => w.style.getPropertyValue("--sweet-potato-glyph-width"))).toEqual(["100%", "100%"]);
+    expect(container.querySelectorAll('svg.ingredient-glyph--sweet-potato-chunks[data-ingredient-visual="sweet-potato-chunks"][data-sweet-potato-placed="true"]')).toHaveLength(2);
+    expect(new Set(sweet.map((w) => w.style.transform)).size).toBe(2);
+  });
+
+  it("is unchanged for an ingredient with no placed drawing (mozzarella, potato)", () => {
     const { container } = render(
       <div>
         {renderPizzaVisualPieces({
           pieceGroups: [
             { ingredientId: "mozzarella", positions: [{ x: 50, y: 50 }] },
-            { ingredientId: "sweet-potato", positions: [{ x: 30, y: 30 }] },
+            { ingredientId: "potato", positions: [{ x: 30, y: 30 }] },
           ],
           wrapperClassName: (id) => `reference-piece reference-piece--${id}`,
         })}
