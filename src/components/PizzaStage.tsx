@@ -131,6 +131,8 @@ import { WALNUT_GLYPH_DIAMETER_RATIO, WALNUT_ROTATION_RANGE_DEGREES } from "./pl
 import { BURRATA_GLYPH_DIAMETER_RATIO, burrataPlacementRotation } from "./placedVisuals/burrataTornData";
 import { SHISO_GLYPH_DIAMETER_RATIO, SHISO_ROTATION_RANGE_DEGREES } from "./placedVisuals/shisoLeafData";
 import { APPLE_GLYPH_DIAMETER_RATIO, APPLE_ROTATION_RANGE_DEGREES } from "./placedVisuals/appleSlicesData";
+import { GOAT_CHEESE_GLYPH_DIAMETER_RATIO, goatCheesePlacementRotation } from "./placedVisuals/goatCheeseCrumblesData";
+import { SWISS_CHEESE_GLYPH_DIAMETER_RATIO, swissCheesePlacementRotation } from "./placedVisuals/swissCheeseSlicesData";
 import { pizzaIngredientListItems } from "./pizzaIngredientList";
 import { UiIcon } from "./UiIcon";
 
@@ -158,6 +160,8 @@ const DOUGH_SCALED_GLYPHS: ReadonlyMap<string, number> = new Map([
   ["fontina", FONTINA_GLYPH_DIAMETER_RATIO],
   ["cream-cheese", CREAM_CHEESE_GLYPH_DIAMETER_RATIO],
   ["burrata", BURRATA_GLYPH_DIAMETER_RATIO], // One torn-open, slumped burrata with its stracciatella running out (~8 cm on a 30 cm pizza).
+  ["goat-cheese", GOAT_CHEESE_GLYPH_DIAMETER_RATIO], // A loose hand-crumbled pile of chevre lumps (~7 cm on a 30 cm pizza).
+  ["swiss-cheese", SWISS_CHEESE_GLYPH_DIAMETER_RATIO], // A pair of thin Emmental-eyed slices (~7.8 cm on a 30 cm pizza).
   ["spinach", SPINACH_GLYPH_DIAMETER_RATIO],
   ["artichoke", ARTICHOKE_GLYPH_DIAMETER_RATIO],
   ["baked-beans", BAKED_BEANS_GLYPH_DIAMETER_RATIO],
@@ -1731,6 +1735,12 @@ export function PizzaStage({
               ...(ingredient.id === "burrata" ? {
                 "--burrata-rotation": `${burrataPlacementRotation(t.x, t.y)}deg`,
               } : {}),
+              ...(ingredient.id === "goat-cheese" ? {
+                "--goat-cheese-rotation": `${goatCheesePlacementRotation(t.x, t.y)}deg`,
+              } : {}),
+              ...(ingredient.id === "swiss-cheese" ? {
+                "--swiss-cheese-rotation": `${swissCheesePlacementRotation(t.x, t.y)}deg`,
+              } : {}),
               ...(ingredient.id === "spinach" ? {
                 "--spinach-rotation": `${spinachPlacementRotation(t.x, t.y)}deg`,
               } : {}),
@@ -1819,6 +1829,8 @@ export function PizzaStage({
                     ingredient.id === "fontina" ||
                     ingredient.id === "cream-cheese" ||
                     ingredient.id === "burrata" ||
+                    ingredient.id === "swiss-cheese" ||
+                    ingredient.id === "goat-cheese" ||
                     ingredient.id === "spinach" ||
                     ingredient.id === "artichoke" ||
                     ingredient.id === "baked-beans" ||

@@ -155,6 +155,44 @@ describe("renderPizzaVisualPieces (the shared Reference boundary)", () => {
     }
   });
 
+  it("renders the california-style-pizza reference with placed goat cheese (24%) and distinct rotations", () => {
+    const { container } = render(
+      <div>
+        {renderPizzaVisualPieces({
+          recipeId: "california-style-pizza",
+          pieceGroups: [{ ingredientId: "goat-cheese", positions: [{ x: 50, y: 24 }, { x: 38, y: 79 }] }],
+          wrapperClassName: (id) => `reference-piece reference-piece--${id}`,
+        })}
+      </div>,
+    );
+    const goat = [...container.querySelectorAll<HTMLElement>(".reference-piece--goat-cheese")];
+    expect(goat.map((w) => w.style.width)).toEqual(["24%", "24%"]);
+    for (const w of goat) expect(w.style.getPropertyValue("--goat-cheese-glyph-width")).toBe("100%");
+    expect(new Set(goat.map((w) => w.style.transform)).size).toBe(2);
+    expect(container.querySelectorAll('svg.ingredient-glyph--goat-cheese-crumbles[data-goat-cheese-placed="true"]')).toHaveLength(2);
+    // the generic single-colour cheese disc is not drawn on the pizza
+    expect(container.querySelectorAll(".pizza-cheese--goat-cheese:not(.pizza-cheese--glyph)")).toHaveLength(0);
+  });
+
+  it("renders the cuban-pizza reference with placed swiss cheese (26%) and distinct rotations", () => {
+    const { container } = render(
+      <div>
+        {renderPizzaVisualPieces({
+          recipeId: "cuban-pizza",
+          pieceGroups: [{ ingredientId: "swiss-cheese", positions: [{ x: 50, y: 24 }, { x: 38, y: 79 }] }],
+          wrapperClassName: (id) => `reference-piece reference-piece--${id}`,
+        })}
+      </div>,
+    );
+    const swiss = [...container.querySelectorAll<HTMLElement>(".reference-piece--swiss-cheese")];
+    expect(swiss.map((w) => w.style.width)).toEqual(["26%", "26%"]);
+    for (const w of swiss) expect(w.style.getPropertyValue("--swiss-cheese-glyph-width")).toBe("100%");
+    expect(new Set(swiss.map((w) => w.style.transform)).size).toBe(2);
+    expect(container.querySelectorAll('svg.ingredient-glyph--swiss-cheese-slices[data-swiss-cheese-placed="true"]')).toHaveLength(2);
+    // the generic single-colour cheese disc is not drawn on the pizza
+    expect(container.querySelectorAll(".pizza-cheese--swiss-cheese:not(.pizza-cheese--glyph)")).toHaveLength(0);
+  });
+
   it("renders the pesto-burrata-pizza reference with placed burrata (28%) and fresh-tomato (29%) and distinct rotations", () => {
     const { container } = render(
       <div>
