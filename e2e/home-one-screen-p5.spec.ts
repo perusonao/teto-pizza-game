@@ -117,13 +117,13 @@ test("#1248 HOME keeps 35.5% of the screen for the shop with two promotion condi
     dex: [],
     ownedIngredientIds: ["tomato-sauce", "mozzarella", "basil"],
   }, { rank: 3 });
-  for (const viewport of [{ width: 390, height: 844 }, { width: 375, height: 667 }]) {
+  for (const viewport of [{ width: 390, height: 844 }, { width: 360, height: 800 }, { width: 375, height: 667 }]) {
     await page.setViewportSize(viewport);
     await openHome(page, save);
     await expect(page.locator("[data-rank-up-row]")).toHaveCount(2);
     await expectOneScreen(page, String(viewport.width), viewport.height);
     const shop = await page.getByTestId("home-hero-shop").boundingBox();
-    expect(shop!.height).toBeGreaterThanOrEqual(viewport.height * 0.355);
+    expect(shop!.height, `shop height at ${viewport.width}x${viewport.height}`).toBeGreaterThanOrEqual(viewport.height * 0.355);
     await expect(page.locator(".home-research-hint")).toHaveCSS("height", "68px");
     await expect(page.getByTestId("home-actions").locator("button")).toHaveText([
       "注文を受ける", "メニュー開発", "ランチラッシュ", "特別注文",
