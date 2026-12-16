@@ -124,9 +124,9 @@ async function expectNoSideways(page: Page, where: string) {
   const detail = `${where}: scrollWidth ${m!.scrollWidth} / clientWidth ${m!.clientWidth} / scrollLeft ${m!.scrollLeft} / tray ${m!.trayScrollWidth}/${m!.trayClientWidth}; sticking out: ${JSON.stringify(m!.offenders)}`;
   test.info().annotations.push({ type: "measure", description: detail });
   expect(m!.docOverflow, `${detail} (page)`).toBeLessThanOrEqual(0);
-  expect(m!.scrollWidth - m!.clientWidth, detail).toBeLessThanOrEqual(1);
+  expect(m!.scrollWidth - m!.clientWidth, detail).toBe(0);
   expect(m!.scrollLeft, detail).toBe(0);
-  if (where.startsWith("sauce")) expect(m!.dockOverflow, detail).toBeLessThanOrEqual(1);
+  if (where.startsWith("sauce")) expect(m!.dockOverflow, detail).toBeLessThanOrEqual(0);
   if (m!.viewportWidth <= 389 && m!.trayClientWidth > 0) {
     expect(m!.trayScrollWidth - m!.trayClientWidth, `${detail} (tray)`).toBeLessThanOrEqual(1);
   }
