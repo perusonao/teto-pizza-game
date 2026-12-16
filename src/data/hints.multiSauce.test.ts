@@ -130,8 +130,8 @@ describe("every production recipe: step-scoped hint contract holds across all st
     const grandma = RECIPES.find((r) => r.id === "grandma-pizza")!;
     const pieces = { mozzarella: 3, garlic: 2 };
     // SAUCE step: tomato-sauce -> olive-oil -> SAUCE_DONE_HINT (never leaks mozzarella/ready into SAUCE)
-    expect(buildHintLine(grandma, pizzaWith([]), "SAUCE", false).textJa).toBe("指でなぞってトマトソースを塗ろう！");
-    expect(buildHintLine(grandma, pizzaWith(["olive-oil"], pieces), "SAUCE", false).textJa).toBe("指でなぞってトマトソースを塗ろう！");
+    expect(buildHintLine(grandma, pizzaWith([]), "SAUCE", false).textJa).toBe("指でくるくるなぞってトマトソースを塗ろう！");
+    expect(buildHintLine(grandma, pizzaWith(["olive-oil"], pieces), "SAUCE", false).textJa).toBe("指でくるくるなぞってトマトソースを塗ろう！");
     expect(buildHintLine(grandma, pizzaWith(["tomato-sauce"], pieces), "SAUCE", false).textJa).toBe("オリーブオイルも塗ってみよう！");
     expect(buildHintLine(grandma, pizzaWith(["tomato-sauce", "olive-oil"]), "SAUCE", false).textJa).toBe(SAUCE_DONE_HINT);
     // CHEESE step: asks for mozzarella regardless of sauce state, then CHEESE_DONE_HINT
