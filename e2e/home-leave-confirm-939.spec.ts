@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { completeDough2Step, enterBakePaused, landNeedleAndTakeOut, paintSauceRing, tapDoughPercent } from "./gestures";
+import { completeDough2Step, enterBakePaused, landNeedleAndTakeOut, paintSauceRing, startLunchRushMission, tapDoughPercent } from "./gestures";
 
 /**
  * Issue #939: leaving an in-progress round via 🏠ホーム uses the in-app LeaveHomeConfirmDialog
@@ -112,4 +112,26 @@ test("shop order: DOUGH leaves immediately; SAUCE/CHEESE/TOPPING/BAKE/CUT use in
   await confirmDialog(page).getByRole("button", { name: "ホームに戻る" }).click();
   await expect(page.locator(".home-screen")).toBeVisible();
   await expect(page.locator('[data-round-notice="settled"]')).toBeVisible();
+});
+
+/** #881: during a Lunch Rush run 🏠ホーム must never be a dead button -- it asks, and 続ける / ホームに戻る both work. */
+test("Lunch Rush: ホーム asks first (even on the DOUGH step), 続ける keeps the run, ホームに戻る leaves it (#881)", async ({ page }) => {
+  test.setTimeout(60_000);
+  page.on("dialog", () => {
+    throw new Error("browser confirm must not be used for HOME leave confirmation");
+  });
+  await startLunchRushMission(page, 180);
+  await homeButton(page).click();
+  await expect(confirmDialog(page)).toBeVisible();
+  await expect(confirmDialog(page)).toHaveAttribute("data-leave-kind", "unbaked");
+  await confirmDialog(page).getByRole("button", { name: "続ける" }).click();
+  await expect(confirmDialog(page)).toHaveCount(0);
+  await expect(page.locator(".pizza-stage")).toBeVisible();
+  await expect(page.locator(".home-screen")).toHaveCount(0);
+
+  await homeButton(page).click();
+  await confirmDialog(page).getByRole("button", { name: "ホームに戻る" }).click();
+  await expect(page.locator(".home-screen")).toBeVisible();
+  // the run is gone: no Lunch Rush play surface is left behind
+  await expect(page.locator(".pizza-stage")).toHaveCount(0);
 });
