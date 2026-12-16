@@ -76,6 +76,9 @@ for (const vp of VIEWPORTS) {
       const list = page.locator(".inventory-overlay__list");
       // Keyboard-operable scrollport: labelled region, focusable, PageDown scrolls it.
       await expect(page.getByRole("region", { name: "材料一覧" })).toHaveAttribute("tabindex", "0");
+      // PageDown is pressed once, so the list must already overflow when it is pressed: a press while the list is still laying out
+      // (scrollHeight == clientHeight) is dropped and the poll below can never recover (#355). Wait for that state, then press.
+      await expect.poll(() => list.evaluate((el) => el.scrollHeight - el.clientHeight), { message: "the list overflows before PageDown is pressed" }).toBeGreaterThan(0);
       await list.focus();
       expect(await list.evaluate((el) => document.activeElement === el)).toBe(true);
       await page.keyboard.press("PageDown");
