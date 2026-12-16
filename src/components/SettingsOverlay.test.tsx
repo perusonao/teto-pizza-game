@@ -75,13 +75,35 @@ describe("SettingsOverlay -- プレイヤー名", () => {
     await waitFor(() => expect(screen.getByLabelText("現在の名前")).toHaveValue("Alice"));
   });
 
-  it("Firebase unavailable: shows an offline message instead of the input", async () => {
-    getMyProfile.mockResolvedValue({ status: "unavailable" });
-    await renderOverlay();
-    await waitFor(() =>
-      expect(screen.getByText("オフラインのためプレイヤー名機能を利用できません。")).toBeInTheDocument(),
-    );
-    expect(screen.queryByLabelText("現在の名前")).not.toBeInTheDocument();
+  it("Firebase unavailable while the device is offline: shows an offline message instead of the input", async () => {
+    const onLine = vi.spyOn(window.navigator, "onLine", "get").mockReturnValue(false);
+    try {
+      getMyProfile.mockResolvedValue({ status: "unavailable" });
+      await renderOverlay();
+      await waitFor(() =>
+        expect(screen.getByText("オフラインのためプレイヤー名機能を利用できません。")).toBeInTheDocument(),
+      );
+      expect(screen.queryByLabelText("現在の名前")).not.toBeInTheDocument();
+    } finally {
+      onLine.mockRestore();
+    }
+  });
+
+  it("regression: Firebase unavailable while the device is ONLINE must not claim offline (no red offline text)", async () => {
+    const onLine = vi.spyOn(window.navigator, "onLine", "get").mockReturnValue(true);
+    try {
+      getMyProfile.mockResolvedValue({ status: "unavailable" });
+      await renderOverlay();
+      await waitFor(() =>
+        expect(screen.getByText("現在プレイヤー名機能を利用できません。")).toBeInTheDocument(),
+      );
+      expect(screen.queryByText("オフラインのためプレイヤー名機能を利用できません。")).not.toBeInTheDocument();
+      expect(screen.getByText("現在プレイヤー名機能を利用できません。")).not.toHaveClass(
+        "settings-overlay__profile-status",
+      );
+    } finally {
+      onLine.mockRestore();
+    }
   });
 
   it("save / success: saving a new name calls setDisplayName and shows the accepted name", async () => {
