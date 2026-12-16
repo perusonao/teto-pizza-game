@@ -52,7 +52,7 @@ describe("Research Board in the Notebook", () => {
     expect(text("[data-research-board-excluded]")).not.toMatch(/モッツァレラ|mozzarella|no-such/);
     expect(text("[data-research-board-excluded]")).toContain("たまご");
     expect(text("[data-research-board-unsure]")).toContain("野菜");
-    expect(text("[data-research-board-unsure]")).toContain("全部で4種類");
+    expect(text("[data-research-board-unsure]")).toContain("材料は全部で4種類");
   });
 
   it("privacy: the Board DOM carries no recipe name / id / No. / count / trial / technique wording", () => {

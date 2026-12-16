@@ -369,3 +369,16 @@ describe("feature flag OFF keeps the existing Production behavior", () => {
     vi.resetModules();
   });
 });
+
+describe("Issue #898: a trial with fewer kinds than the model still gets its ○× (no kind-count gate)", () => {
+  it("a 3-of-4 subset of pesto-pollo (pesto / mozzarella / fresh-tomato; no chicken) discloses rows and a Notebook line", () => {
+    const done = finish(start(single()), mk("pesto", "mozzarella", "fresh-tomato"));
+    expect(done.lastDiscovery?.kind).not.toBe("MATCHED");
+    expect(view(done)).toEqual(["sauce:pesto:POSITIVE", "cheese:mozzarella:POSITIVE", "topping:fresh-tomato:POSITIVE"]);
+    expect(feedbackOf(done)!.textJa).toContain(`${jaName("pesto")}○`);
+  });
+  it("the same holds when the 3 kinds include a wrong one (○ for the right, × for the wrong)", () => {
+    const done = finish(start(single()), mk("pesto", "mozzarella", "egg"));
+    expect(view(done)).toEqual(["sauce:pesto:POSITIVE", "cheese:mozzarella:POSITIVE", "topping:egg:NEGATIVE"]);
+  });
+});
