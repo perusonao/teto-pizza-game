@@ -1,6 +1,9 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, type Page } from "@playwright/test";
+import { SAUCE_RATE_PER_TICK, SAUCE_TICK_MS } from "../src/logic/sauceQuantity";
 import { completeDoughStep, startFreshMargherita, startLunchRushMission } from "./gestures";
 import { DM_A, dinnerSave, openDinnerDetail, openWithSave } from "./support/dinner";
+import { diagMouse } from "./support/diag";
+import { test } from "./support/failureEvidence"; // #394: DOM / waiting location on failure
 import { base, openWith } from "./support/familyTray";
 import { startTargetlessFreeCook } from "./support/startFreeCook";
 
@@ -52,16 +55,27 @@ test("gauge is right of the pizza, in view, and drains while holding", async ({ 
   expect(hit).toBe(false);
   if (SHOT_DIR) await page.screenshot({ path: `${SHOT_DIR}/${info.project.name}-full.png` });
 
-  // hold in the centre ~1.2s: gauge drains but not to zero yet
-  await page.mouse.move(dough.x + dough.width / 2, dough.y + dough.height / 2);
-  await page.mouse.down();
-  await page.waitForTimeout(1200);
-  const mid = Number(await gauge.getAttribute("aria-valuenow"));
-  expect(mid).toBeLessThan(100);
-  await page.mouse.up();
-  await page.waitForTimeout(100);
-  const after = Number(await gauge.getAttribute("aria-valuenow"));
-  expect(Math.abs(after - mid)).toBeLessThanOrEqual(8); // commit keeps the value (no flicker back to full)
+  // Hold in the centre until the gauge has drained a clear amount (a state signal, not a guessed wait), but not to zero yet.
+  const mouse = diagMouse(page, "gauge hold");
+  const read = async () => Number(await gauge.getAttribute("aria-valuenow"));
+  await mouse.move(dough.x + dough.width / 2, dough.y + dough.height / 2);
+  await mouse.down();
+  await expect.poll(read, { message: "the gauge drains while the sauce is held" }).toBeLessThanOrEqual(80);
+  const mid = await read();
+  const midAt = Date.now();
+  expect(mid).toBeGreaterThan(0);
+  await mouse.up();
+  const after = await read();
+  const elapsedMs = Date.now() - midAt;
+  // #570: the source keeps draining (SAUCE_RATE_PER_TICK every SAUCE_TICK_MS) for as long as the press lasts, and the time between reading `mid`
+  // and the release actually landing is the runner's, not the game's (a loaded WebKit runner took ~250 ms -> a drop of 10 against a fixed limit of 8).
+  // So the most the value may fall is what the drain rate allows for the time that really passed (plus one tick of read granularity); it must never
+  // rise (no flicker back to full), and once released it must stay put.
+  const allowedDrop = Math.ceil(elapsedMs / SAUCE_TICK_MS) * SAUCE_RATE_PER_TICK * 100 + SAUCE_RATE_PER_TICK * 100;
+  expect(after).toBeLessThanOrEqual(mid); // commit keeps the value (no flicker back to full)
+  expect(mid - after).toBeLessThanOrEqual(allowedDrop);
+  await page.waitForTimeout(300);
+  expect(await read()).toBe(after); // released: nothing more drains
   if (SHOT_DIR) await page.screenshot({ path: `${SHOT_DIR}/${info.project.name}-drained.png` });
 
   // The selected-state pizza box stays put while the remaining quantity changes.
@@ -121,18 +135,22 @@ test("holding to empty stops the sauce: 0% means nothing more comes out, and the
   const gauge = page.locator(GAUGE);
   const dough = (await page.locator(".pizza-dough--interactive").boundingBox())!;
   const centre = { x: dough.x + dough.width / 2, y: dough.y + dough.height / 2 };
-  const hold = async (ms: number) => {
-    await page.mouse.move(centre.x, centre.y);
-    await page.mouse.down();
-    await page.waitForTimeout(ms);
-    await page.mouse.up();
-    await page.waitForTimeout(150);
-  };
-  await hold(3200); // ~2.5s empties the bottle (50 ticks)
+  const mouse = diagMouse(page, "gauge hold to empty");
+  // #531: hold until the bottle is actually empty (a state signal) instead of guessing "~2.5 s of wall clock + margin" -- the press is as short as
+  // the game needs and never depends on how long a loaded runner took.
+  await mouse.move(centre.x, centre.y);
+  await mouse.down();
+  await expect(gauge).toHaveAttribute("aria-valuenow", "0");
+  await mouse.up();
   await expect(gauge).toHaveAttribute("aria-valuenow", "0");
   const heatmap = () => page.locator("canvas.pizza-sauce-heatmap").first().evaluate((el) => (el as HTMLCanvasElement).toDataURL());
   const emptied = await heatmap();
-  await hold(800); // a second press at 0%: nothing more comes out
+  // a second press at 0%: nothing more comes out (held for several tick periods, then released)
+  await mouse.move(centre.x, centre.y);
+  await mouse.down();
+  await page.waitForTimeout(800);
+  await mouse.up();
+  await page.waitForTimeout(150);
   await expect(gauge).toHaveAttribute("aria-valuenow", "0");
   expect(await heatmap()).toBe(emptied);
   const after = (await page.locator(".pizza-dough--interactive").boundingBox())!;

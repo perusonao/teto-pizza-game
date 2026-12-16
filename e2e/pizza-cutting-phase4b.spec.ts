@@ -1,6 +1,8 @@
 import { cutEvaluationCard } from "./support/resultBreakdown";
 import { seedShopOrderSave, takeShopOrder } from "./support/orderBoard";
-import { test, expect } from "@playwright/test";
+import { expect } from "@playwright/test";
+import { watched } from "./support/diag";
+import { test } from "./support/failureEvidence"; // #394 / #562: DOM and where it was waiting, on failure
 import { runOnlyOnWidth } from "./support/projectGuard";
 import {
   bakeToTarget,
@@ -71,7 +73,9 @@ test.describe("Scenario A: Margherita regression (CUT unchanged)", () => {
     await expect(page.getByRole("button", { name: /切り終わる/ })).toBeVisible();
     await cutThreeLines(page);
     await expect(page.locator(".pizza-cut-mark")).toHaveCount(3);
-    await page.getByRole("button", { name: /切り終わる/ }).click();
+    // #562: the one click that has stalled on WebKit CI (30 s in "waiting for element to be visible, enabled and stable", once, never reproduced in 80 + 20
+    // repeats). Watched, so a recurrence says whether the page was alive, what was in flight and how much budget was left -- behaviour is unchanged.
+    await watched(page, "Scenario A: 切り終わる click", () => page.getByRole("button", { name: /切り終わる/ }).click());
 
     await expect(page.locator(".result-panel")).toBeVisible();
     const cutCard = await cutEvaluationCard(page);
