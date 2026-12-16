@@ -40,7 +40,7 @@ describe("First Sauce Touch copy (Phase 4A-1B.1 Fix A)", () => {
     for (const recipe of RECIPES) {
       const hints = RECIPE_HINTS[recipe.id];
       if (!hints) continue; // fugazza has no RECIPE_HINTS entry -- out of scope, unchanged.
-      expect(hints.empty).toContain("指でなぞって");
+      expect(hints.empty).toContain("指でくるくるなぞって");
       expect(hints.empty).toMatch(/塗/);
     }
   });
@@ -49,7 +49,7 @@ describe("First Sauce Touch copy (Phase 4A-1B.1 Fix A)", () => {
     const recipe = getRecipe("margherita");
     if (!recipe) throw new Error("margherita recipe fixture is missing");
     const line = buildHintLine(recipe, createEmptyPizza(), "SAUCE");
-    expect(line.textJa).toBe("指でなぞってトマトソースを塗ろう！");
+    expect(line.textJa).toBe("指でくるくるなぞってトマトソースを塗ろう！");
   });
 
   it("the explicit hint (ヒント button) copy is unchanged -- Fix A only touches the default first-shown line", () => {

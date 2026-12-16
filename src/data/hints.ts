@@ -90,7 +90,7 @@ interface RecipeHintSet {
 
 export const RECIPE_HINTS: Record<string, RecipeHintSet> = {
   margherita: {
-    empty: "指でなぞってトマトソースを塗ろう！",
+    empty: "指でくるくるなぞってトマトソースを塗ろう！",
     emptyHint: "ピザを指でなぞると、トマトソースが塗れるよ。ふちの近くまで大胆に広げてみて！",
     missing: {
       // Issue #954: every cheese/topping (including mozzarella/basil) is placed universally by
@@ -106,7 +106,7 @@ export const RECIPE_HINTS: Record<string, RecipeHintSet> = {
     ready: DEFAULT_READY_HINT,
   },
   marinara: {
-    empty: "指でなぞってトマトソースを塗ろう！",
+    empty: "指でくるくるなぞってトマトソースを塗ろう！",
     emptyHint: "指でくるくるなぞると塗れるよ。ふちの近くまで大胆に広げてみて！",
     missing: {
       garlic: "にんにくをぱらぱらっと散らしてみて！香りが決め手だよ。",
@@ -115,7 +115,7 @@ export const RECIPE_HINTS: Record<string, RecipeHintSet> = {
     ready: "シンプルだけど本格的！そろそろ焼いちゃおう。",
   },
   "quattro-formaggi": {
-    empty: "指でなぞってオリーブオイルを塗ろう！",
+    empty: "指でくるくるなぞってオリーブオイルを塗ろう！",
     emptyHint: "指でなぞるとオリーブオイルが広がるよ。ふちの近くまでしっかり塗ってみて！",
     missing: {
       mozzarella: "まずはモッツァレラをのせて土台を作ろう！",
@@ -126,7 +126,7 @@ export const RECIPE_HINTS: Record<string, RecipeHintSet> = {
     ready: "4種のチーズが勢ぞろい！とろとろに焼き上げよう！",
   },
   genovese: {
-    empty: "指でなぞって緑のソースを塗ろう！",
+    empty: "指でくるくるなぞって緑のソースを塗ろう！",
     emptyHint: "指でなぞると緑のソースが広がるよ。ふちの近くまで大胆に塗ってみて！",
     missing: {
       mozzarella: "モッツァレラをのせて、まろやかさをプラスしよう！",
@@ -135,7 +135,7 @@ export const RECIPE_HINTS: Record<string, RecipeHintSet> = {
     ready: "彩り鮮やかになった！そろそろ焼いてみよう。",
   },
   bismarck: {
-    empty: "指でなぞってトマトソースを塗ろう！",
+    empty: "指でくるくるなぞってトマトソースを塗ろう！",
     emptyHint: "指でくるくるなぞると塗れるよ。ふちの近くまで大胆に広げてみて！",
     missing: {
       mozzarella: "モッツァレラをたっぷりのせよう！",
@@ -144,7 +144,7 @@ export const RECIPE_HINTS: Record<string, RecipeHintSet> = {
     ready: "卵がまんなかで輝いてる！焼いてみよう。",
   },
   funghi: {
-    empty: "指でなぞってトマトソースを塗ろう！",
+    empty: "指でくるくるなぞってトマトソースを塗ろう！",
     emptyHint: "指でなぞるとトマトソースが塗れるよ。ふちの近くまで大胆に広げてみて！",
     missing: {
       mozzarella: "モッツァレラをのせて土台を作ろう！",
@@ -154,7 +154,7 @@ export const RECIPE_HINTS: Record<string, RecipeHintSet> = {
   },
   // Multi-Sauce S3 / Square Dough E-2: two required sauces. The first (tomato-sauce) uses empty / emptyHint, the second (olive-oil) uses missing["olive-oil"].
   "grandma-pizza": {
-    empty: "指でなぞってトマトソースを塗ろう！",
+    empty: "指でくるくるなぞってトマトソースを塗ろう！",
     emptyHint: "指でくるくるなぞると塗れるよ。ふちの近くまで広げてみて！",
     missing: {
       "olive-oil": "オリーブオイルも塗ってみよう！",
@@ -163,7 +163,7 @@ export const RECIPE_HINTS: Record<string, RecipeHintSet> = {
   },
   // Expansion Batch 19 (#774): two required sauces, as grandma-pizza. The first sauce uses empty / emptyHint, the second (olive-oil) uses missing["olive-oil"]. The wording names no recipe (Anti-Oracle).
   "pesto-burrata-pizza": {
-    empty: "指でなぞってソースを塗ろう！",
+    empty: "指でくるくるなぞってソースを塗ろう！",
     emptyHint: "指でくるくるなぞると塗れるよ。ふちの近くまで広げてみて！",
     missing: {
       "olive-oil": "オリーブオイルも塗ってみよう！",
@@ -171,7 +171,7 @@ export const RECIPE_HINTS: Record<string, RecipeHintSet> = {
     ready: DEFAULT_READY_HINT,
   },
   "pizza-alla-crudaiola": {
-    empty: "指でなぞってソースを塗ろう！",
+    empty: "指でくるくるなぞってソースを塗ろう！",
     emptyHint: "指でくるくるなぞると塗れるよ。ふちの近くまで広げてみて！",
     missing: {
       "olive-oil": "オリーブオイルも塗ってみよう！",
@@ -180,7 +180,7 @@ export const RECIPE_HINTS: Record<string, RecipeHintSet> = {
   },
   // Expansion Batch 20-A (#790): two required sauces, as the Batch 19 recipes. The second sauce (honey) uses missing["honey"]. The wording names no recipe (Anti-Oracle).
   "pesto-noci-pizza": {
-    empty: "指でなぞってソースを塗ろう！",
+    empty: "指でくるくるなぞってソースを塗ろう！",
     emptyHint: "指でくるくるなぞると塗れるよ。ふちの近くまで広げてみて！",
     missing: {
       honey: "はちみつも塗ってみよう！",
