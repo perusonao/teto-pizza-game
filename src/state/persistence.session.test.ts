@@ -238,6 +238,31 @@ describe("#282: a stale tab never overwrites what another tab saved", () => {
     expect(loadSave(tabA).inventory).toEqual({ onion: 8 });
   });
 
+  // The #282 R2 reproduction (P3 / P4): a purchase leaves its proof in a ledger that is MERGED on save while the payment is an absolute balance that is
+  // REPLACED. Before PR-3 a stale tab's save kept the hint and gave the Pitz back (P3), and two tabs' purchases both stayed while the balance paid for one (P4).
+  it("P3: a hint bought in tab A is not refunded by tab B's later (stale) save -- B is refused, the stored Pitz and hint agree", () => {
+    const { tabA, tabB, stateA, stateB } = twoTabs({ [SAVE_STORAGE_KEY]: JSON.stringify({ schemaVersion: 2, dex: [MARGHERITA], pitzBalance: 100, ownedIngredientIds: [], missionBest: {}, inventory: {} }) });
+    expect(persistProgress(snapshotOf(stateA, { pitzBalance: 90, discoveryHintPurchases: { margherita: 1 } }), tabA).blocked).toBeUndefined();
+    const savedByA = rawOf(tabA);
+
+    expect(persistProgress(snapshotOf(stateB, { pitzBalance: 100 }), tabB).blocked).toBe("stale-save");
+
+    expect(rawOf(tabB)).toBe(savedByA);
+    const after = loadSave(tabB);
+    expect(after.pitzBalance).toBe(90);
+    expect(after.discoveryHintPurchases).toEqual({ margherita: 1 });
+  });
+
+  it("P4: two tabs each buy a 10 Pitz hint from 100 -- only the first is saved (balance 90, one hint); the second is refused, not paid for once and kept twice", () => {
+    const { tabA, tabB, stateA, stateB } = twoTabs({ [SAVE_STORAGE_KEY]: JSON.stringify({ schemaVersion: 2, dex: [MARGHERITA], pitzBalance: 100, ownedIngredientIds: [], missionBest: {}, inventory: {} }) });
+    expect(persistProgress(snapshotOf(stateA, { pitzBalance: 90, discoveryHintPurchases: { margherita: 1 } }), tabA).blocked).toBeUndefined();
+    expect(persistProgress(snapshotOf(stateB, { pitzBalance: 90, discoveryHintPurchases: { marinara: 1 } }), tabB).blocked).toBe("stale-save");
+
+    const after = loadSave(tabA);
+    expect(after.pitzBalance).toBe(90);
+    expect(after.discoveryHintPurchases).toEqual({ margherita: 1 }); // never {margherita, marinara} for a single 10 Pitz
+  });
+
   it("the refusal has no side effect: nothing quarantined, no other key written", () => {
     const { tabA, tabB, stateA, stateB } = twoTabs();
     persistProgress(snapshotOf(stateB, { pitzBalance: 5300 }), tabB);
