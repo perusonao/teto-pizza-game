@@ -39,6 +39,11 @@ import type { GameAction, MakingStep } from "./gameReducer";
  * every sauce field (`sauceIds`, `sauceOrigin`, `sauceToken`, `sauceDeposits`, `makingStep`) stays pinned.
  * Issue #1001 also changed the live speaker. Keep the historical speaker here, solely for that frozen hash.
  */
+/**
+ * #882: the live SAUCE one-liner now says "指でくるくるなぞって…" (the swirl cue). The frozen `state` hash was pinned with the original
+ * "指でなぞって…", so restore that wording here -- copy only; no sauce field, deposit or step changes. The golden file is not regenerated.
+ */
+const frozenSauceEmptyHint = (live: string) => live.replace("指でくるくるなぞって", "指でなぞって");
 const LEGACY_PRE954_MARGHERITA_MOZZARELLA = "とろっとしたモッツァレラをドラッグしてたっぷりのせよう！";
 function legacyPre954Hint(recipe: (typeof RECIPES)[number], pizza: PizzaState, makingStep: MakingStep) {
   if (makingStep === "DOUGH") {
@@ -50,7 +55,7 @@ function legacyPre954Hint(recipe: (typeof RECIPES)[number], pizza: PizzaState, m
   let text: string;
   if (missingSauce) {
     if (missingSauce === sauceReqs[0]) {
-      text = hints?.empty ?? SAUCE_FALLBACK_HINT;
+      text = hints?.empty !== undefined ? frozenSauceEmptyHint(hints.empty) : SAUCE_FALLBACK_HINT;
     } else {
       text = hints?.missing[missingSauce.ingredientId] ?? `${getIngredient(missingSauce.ingredientId)?.nameJa}も塗ってみよう！`;
     }
