@@ -5,12 +5,15 @@ import { buildCutVisual, isThroughCut } from "./cutVisual";
 import { evaluateCut } from "./evaluation";
 import { createChordCutLine, createDiameterCutLine, createGrooveCutLine } from "./fixtures";
 import { computePieceLayout } from "./pieces";
-import { computeCutRegions, isSignificantRegion } from "./regions";
+import { CIRCLE_AREA, computeCutRegions, doughOutlinePolygon, getCutSignificanceThresholds, isSignificantRegion, regionAreaInsideDough } from "./regions";
 import type { CutLine } from "./types";
 
 /**
  * #427: the CUT evaluation and the piece drawing must use the same through-cut set and the same regions. Fixed arrangements
  * (a seeded generator, no Math.random) across every dough silhouette the player can end up with.
+ *
+ * #429: a region is counted only when it is significant AND holds enough actual dough (`countsAsPiece` below); the drawing still
+ * draws every region, so "drawn - counted" is every region that is a sliver or sits (almost) wholly outside the dough.
  */
 const SHAPES: Record<string, DoughShape> = {
   ideal: createIdealDoughShape(),
@@ -40,11 +43,16 @@ function arrangement(seed: number): CutLine[] {
   });
 }
 
+function countsAsPiece(region: ReturnType<typeof computeCutRegions>[number], shape: DoughShape): boolean {
+  const minDoughArea = getCutSignificanceThresholds().areaFraction * CIRCLE_AREA;
+  return isSignificantRegion(region) && regionAreaInsideDough(region, doughOutlinePolygon(shape)) >= minDoughArea;
+}
+
 const ARRANGEMENTS = Array.from({ length: 120 }, (_, i) => arrangement(1000 + i));
 
 describe("evaluation and drawing agree (#427)", () => {
   for (const [name, shape] of Object.entries(SHAPES)) {
-    it(`${name}: the same through-cut set, and drawn - counted = not-significant regions`, () => {
+    it(`${name}: the same through-cut set, and drawn - counted = regions that are slivers or hold no dough`, () => {
       for (const lines of ARRANGEMENTS) {
         const layout = computePieceLayout(lines, shape);
         const through = lines.filter((line) => isThroughCut(line, shape));
@@ -56,9 +64,9 @@ describe("evaluation and drawing agree (#427)", () => {
 
         const regions = computeCutRegions(through);
         const counted = evaluateCut(lines, undefined, shape).actualPieceCount;
-        expect(counted).toBe(regions.filter((r) => isSignificantRegion(r)).length);
+        expect(counted).toBe(regions.filter((r) => countsAsPiece(r, shape)).length);
         expect(layout ? layout.pieces.length : 1).toBe(regions.length);
-        expect((layout ? layout.pieces.length : 1) - counted).toBe(regions.filter((r) => !isSignificantRegion(r)).length);
+        expect((layout ? layout.pieces.length : 1) - counted).toBe(regions.filter((r) => !countsAsPiece(r, shape)).length);
       }
     });
   }

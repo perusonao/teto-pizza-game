@@ -15,7 +15,14 @@ import type { DoughShape } from "../doughShape";
 import { DOUGH_RADIUS } from "../pizzaCoordinates";
 import { isThroughCut } from "./cutVisual";
 import { perpendicularDistanceFromCenter } from "./geometry";
-import { CIRCLE_AREA, computeCutRegions, getCutSignificanceThresholds, isSignificantRegion } from "./regions";
+import {
+  CIRCLE_AREA,
+  computeCutRegions,
+  doughOutlinePolygon,
+  getCutSignificanceThresholds,
+  isSignificantRegion,
+  regionAreaInsideDough,
+} from "./regions";
 import {
   resolveRequestedSliceCount,
   type CutConfig,
@@ -117,8 +124,9 @@ function uniformityOf(pieceAreas: readonly number[], requestedSliceCount: number
  *   are pieces here: `pieceAreas` / `actualPieceCount` / `uniformity` read those alone, so a fleck at the crossing of three
  *   nearly concurrent cuts is no 7th slice.
  * - Duplicate (overlapping) through cuts are NOT filtered; that is #288 (CUT-S1).
- * `shape` is the player's dough silhouette, used only for the through test (it must match what is drawn); regions stay on the
- * ideal circle (#429).
+ * `shape` is the player's dough silhouette. It decides the through test (it must match what is drawn) and, #429, whether a region
+ * is a piece at all: one with less than the area threshold of actual dough in it (a cut made out in the air beside a shrunk dough)
+ * is not counted. Region AREAS (uniformity) are still the ideal circle's -- Owner option B of #429.
  */
 export function evaluateCut(
   lines: readonly CutLine[],
@@ -128,8 +136,12 @@ export function evaluateCut(
   const requestedSliceCount = resolveRequestedSliceCount(config);
   const throughLines = lines.filter((line) => isThroughCut(line, shape));
   const thresholds = getCutSignificanceThresholds();
+  // #429: a region only counts as a piece when enough of it is dough. Without a shape (no dough record) the ideal circle is the dough.
+  const dough = shape ? doughOutlinePolygon(shape) : undefined;
+  const minDoughArea = thresholds.areaFraction * CIRCLE_AREA;
   const pieceAreas = computeCutRegions(throughLines)
     .filter((region) => isSignificantRegion(region, thresholds))
+    .filter((region) => !dough || regionAreaInsideDough(region, dough) >= minDoughArea)
     .map((region) => region.area);
   const actualPieceCount = pieceAreas.length;
   const completedCutCount = lines.length;

@@ -16,6 +16,8 @@
  */
 import { DOUGH_CENTER, DOUGH_RADIUS, type DoughPoint } from "../pizzaCoordinates";
 import { getPreviewCutThresholds } from "../../preview/cutThresholdPreview";
+import type { DoughShape } from "../doughShape";
+import { visibleEdgeRadiusAtAngle } from "./cutVisual";
 import type { CutLine } from "./types";
 
 /** Corners of the polygon standing in for the ideal circle. */
@@ -162,4 +164,44 @@ export function isSignificantRegion(
   thresholds: CutSignificanceThresholds = getCutSignificanceThresholds(),
 ): boolean {
   return region.area >= thresholds.areaFraction * CIRCLE_AREA && region.width >= thresholds.minWidth;
+}
+
+/** Corners of the polygon standing in for the player's visible dough silhouette (#429). */
+const DOUGH_OUTLINE_SIDES = 360;
+
+/** The player's visible dough silhouette (the outline the cuts are drawn against) as a polygon, star-shaped about the dough centre. */
+export function doughOutlinePolygon(shape: DoughShape): readonly DoughPoint[] {
+  return Array.from({ length: DOUGH_OUTLINE_SIDES }, (_, i) => {
+    const angle = (2 * Math.PI * i) / DOUGH_OUTLINE_SIDES;
+    const radius = visibleEdgeRadiusAtAngle(angle, shape);
+    return { x: DOUGH_CENTER + radius * Math.cos(angle), y: DOUGH_CENTER + radius * Math.sin(angle) };
+  });
+}
+
+/**
+ * #429: how much of `region` lies inside `dough` (dough units^2). `region` is convex, `dough` may not be, so the dough polygon is
+ * the subject and the region's edges are the half-planes it is clipped by; a non-convex subject can leave zero-width bridges in
+ * the result, which add nothing to the shoelace area.
+ */
+export function regionAreaInsideDough(region: Pick<CutRegion, "polygon">, dough: readonly DoughPoint[]): number {
+  const corners = region.polygon;
+  let twiceArea = 0;
+  for (let i = 0; i < corners.length; i += 1) {
+    const p = corners[i];
+    const q = corners[(i + 1) % corners.length];
+    twiceArea += p.x * q.y - q.x * p.y;
+  }
+  const keep = twiceArea >= 0 ? 1 : -1;
+  let clipped: DoughPoint[] = [...dough];
+  for (let i = 0; i < corners.length && clipped.length >= 3; i += 1) {
+    clipped = clipHalfPlane(clipped, corners[i], corners[(i + 1) % corners.length], keep);
+  }
+  if (clipped.length < 3) return 0;
+  let twice = 0;
+  for (let i = 0; i < clipped.length; i += 1) {
+    const p = clipped[i];
+    const q = clipped[(i + 1) % clipped.length];
+    twice += p.x * q.y - q.x * p.y;
+  }
+  return Math.abs(twice) / 2;
 }

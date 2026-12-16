@@ -7,7 +7,8 @@
  *
  * Still scored against the recipe's *ideal* circle (`DOUGH_CENTER`/`DOUGH_RADIUS`), never the player's D3A-distorted dough
  * silhouette (../doughShape.ts) -- the same precedent Scoring 2.0's own Sauce component set for `isInsideDough` (design doc
- * §4.2's closing note). Dough-shape-based regions are #429.
+ * §4.2's closing note). #429 (Owner option B): the regions' AREAS stay the ideal circle's; only whether a region COUNTS as a piece reads the player's
+ * silhouette (./evaluation.ts), so a cut made out in the air beside a shrunk dough is no extra slice.
  */
 import { DOUGH_CENTER, DOUGH_RADIUS, type DoughPoint } from "../pizzaCoordinates";
 import { CIRCLE_AREA, computeCutRegions } from "./regions";
