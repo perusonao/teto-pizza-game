@@ -1,6 +1,6 @@
 import "@testing-library/jest-dom/vitest";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { GetWeeklyLeaderboardResult } from "../firebase";
 
@@ -31,6 +31,25 @@ describe("WeeklyRankingOverlay", () => {
     await renderOverlay();
     expect(screen.getByRole("status")).toHaveTextContent("読み込み中");
     resolveFetch({ status: "success", periodId: "weekly_2026-W38", weekRange: WEEK_RANGE, top: [], currentUserOutsideTop: null });
+  });
+
+  it("#1115: a request that never settles ends in the error state with a retry (not 読み込み中... forever), and retry loads", async () => {
+    vi.useFakeTimers();
+    try {
+      getWeeklyLeaderboard.mockReturnValueOnce(new Promise(() => undefined));
+      await renderOverlay();
+      expect(screen.getByRole("status")).toHaveTextContent("読み込み中");
+      await act(async () => { await vi.advanceTimersByTimeAsync(9_999); });
+      expect(screen.getByRole("status")).toHaveTextContent("読み込み中");
+      await act(async () => { await vi.advanceTimersByTimeAsync(2); });
+      expect(screen.queryByRole("status")).toBeNull();
+      expect(screen.getByRole("alert")).toBeInTheDocument();
+      getWeeklyLeaderboard.mockResolvedValueOnce({ status: "success", periodId: "weekly_2026-W38", weekRange: WEEK_RANGE, top: [], currentUserOutsideTop: null });
+      await act(async () => { screen.getByRole("button", { name: "再読み込み" }).click(); });
+      expect(screen.getByText("まだ今週の記録がありません。")).toBeInTheDocument();
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("Firebase unavailable/error before load: no name/rank/score markup rendered, no crash", async () => {

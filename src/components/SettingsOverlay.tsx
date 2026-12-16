@@ -82,6 +82,9 @@ function resetFailureMessage(reason: ResetFailureReason | null): string {
   }
 }
 
+/** How long the name row waits for the profile read before it gives up (same bound as the weekly ranking read). */
+const PROFILE_LOAD_TIMEOUT_MS = 10_000;
+
 type ProfileLoadState =
   | { phase: "loading" }
   | { phase: "unavailable" }
@@ -198,8 +201,16 @@ export function SettingsOverlay({
 
   useEffect(() => {
     let cancelled = false;
+    // #971 / #1115: the read has no bound of its own (an anonymous sign-in or a Firestore read that never answers), which left the name row on
+    // 読み込み中… with the save button disabled for good. Same 10 s bound as the weekly ranking read: past it the row shows the load-failed note and saving is allowed.
+    const timeout = window.setTimeout(() => {
+      if (cancelled) return;
+      cancelled = true;
+      setProfileState({ phase: "error" });
+    }, PROFILE_LOAD_TIMEOUT_MS);
     void getMyProfile().then((result) => {
       if (cancelled) return;
+      window.clearTimeout(timeout);
       if (result.status === "unavailable") {
         setProfileState({ phase: "unavailable" });
       } else if (result.status === "error") {
@@ -211,6 +222,7 @@ export function SettingsOverlay({
     });
     return () => {
       cancelled = true;
+      window.clearTimeout(timeout);
     };
   }, []);
 
