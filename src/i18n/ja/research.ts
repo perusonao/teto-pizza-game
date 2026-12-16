@@ -15,6 +15,6 @@ export const research = {
     known: "✓ わかっている材料",
     excluded: "✗ 違うとわかった材料",
     unsure: "△ まだ絞り込めない情報",
-    total: "全部で{n}種類",
+    total: "材料は全部で{n}種類",
   },
 } as const;
