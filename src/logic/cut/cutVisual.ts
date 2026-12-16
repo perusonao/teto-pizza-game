@@ -57,7 +57,11 @@ function outlineRadiusAtAngle(outline: readonly number[], angle: number): number
  *  at an indentation is not misclassified as partial. */
 function edgeRadiusToward(p: DoughPoint, shape: DoughShape | undefined): number {
   if (!shape) return DOUGH_RADIUS;
-  const angle = Math.atan2(p.y - DOUGH_CENTER, p.x - DOUGH_CENTER);
+  return visibleEdgeRadiusAtAngle(Math.atan2(p.y - DOUGH_CENTER, p.x - DOUGH_CENTER), shape);
+}
+
+/** #429: the visible pizza edge radius at `angle` (radians) -- the one silhouette the cut drawing and the CUT piece count both read. */
+export function visibleEdgeRadiusAtAngle(angle: number, shape: DoughShape): number {
   const outline = dough2OutlineFor(shape);
   const r = outline && outline.length > 0 ? outlineRadiusAtAngle(outline, angle) : doughShapeRadiusAtAngle(shape, angle);
   return Math.min(BOX_EDGE_RADIUS, Math.max(1, r));
