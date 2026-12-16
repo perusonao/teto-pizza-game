@@ -8,7 +8,7 @@ import { dinnerMissionUnlock, type DinnerMenuMembership, type DinnerMissionDefin
 import type { DinnerAttemptView } from "../mission/dinner/dinnerResultDetection";
 import { dinnerStartBlock, remainingTargetIds, type DinnerRunState, type DinnerStartInputs } from "../mission/dinner/dinnerRun";
 import type { DexState } from "./dex";
-import { buildRecipeChapters, chapterProgress, menuCountableDex } from "./recipeChapters";
+import { buildRecipeChapters, type RecipeChapter, chapterProgress, menuCountableDex } from "./recipeChapters";
 import { t } from "../i18n";
 
 /**
@@ -148,6 +148,7 @@ export function dinnerLockedProgressView(
   cards: readonly DinnerMissionCardView[],
   dex: DexState,
   shop?: ShopProgressState,
+  isOnMenu?: DinnerMenuMembership,
 ): DinnerLockedProgressView | null {
   let closest: Extract<DinnerMissionCardView, { unlocked: false }> | null = null;
   for (const card of cards) {
@@ -161,13 +162,19 @@ export function dinnerLockedProgressView(
   const chapters = buildRecipeChapters();
   if (chapters.length === 0) return null;
   const countDex = menuCountableDex(dex, shop);
+  // The cards above count what is ON the menu (a new shop's first recipe is on it before any Dex entry), so the stage panel counts the
+  // same way -- otherwise a card reads 1/4 while the panel says 0 / 12 for one and the same menu.
+  const progressOf = (chapter: RecipeChapter) =>
+    isOnMenu
+      ? { discovered: chapter.recipes.filter((r) => isOnMenu(r.id)).length, total: chapter.recipes.length }
+      : chapterProgress(chapter, countDex);
   // Focus on the first stage/chapter that still has undeveloped menus (in shop mode all DM-A / DM-B targets sit in stage 1 見習い).
   const targetChapter =
     chapters.find((ch) => {
-      const p = chapterProgress(ch, countDex);
+      const p = progressOf(ch);
       return p.discovered < p.total;
     }) ?? chapters[0];
-  const progress = chapterProgress(targetChapter, countDex);
+  const progress = progressOf(targetChapter);
   const stageRemaining = Math.max(0, progress.total - progress.discovered);
   const progressPercent = progress.total > 0 ? Math.min(100, Math.round((progress.discovered / progress.total) * 100)) : 0;
 

@@ -319,9 +319,17 @@ export function SettingsOverlay({
       <section className="settings-overlay__section">
         <h3 className="settings-overlay__section-title">{t("settings.name.title")}</h3>
         {profileState.phase === "unavailable" ? (
-          <p className="settings-overlay__profile-status" role="status">
-            {t("settings.name.offline")}
-          </p>
+          // Only claim "offline" when the device really is. Firebase being unconfigured or the sign-in being refused while online is a
+          // different (neutral) situation, not the red offline warning.
+          typeof navigator !== "undefined" && navigator.onLine === false ? (
+            <p className="settings-overlay__profile-status" role="status">
+              {t("settings.name.offline")}
+            </p>
+          ) : (
+            <p className="settings-overlay__section-desc" role="status">
+              {t("settings.name.unavailable")}
+            </p>
+          )
         ) : (
           <>
             <p className="settings-overlay__section-desc">

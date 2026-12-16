@@ -57,7 +57,7 @@ export function DinnerMissionScreen({
 }: DinnerMissionScreenProps) {
   const [detailId, setDetailId] = useState<string | null>(null);
   const cards = missions.map((m) => dinnerMissionCardView(m, dex, isOnMenu));
-  const lockedProgress = dinnerLockedProgressView(cards, dex, shop);
+  const lockedProgress = dinnerLockedProgressView(cards, dex, shop, isOnMenu);
   // Detail resolves from the same list the cards came from, so `missions` controls the whole screen.
   const detailMission = detailId ? missions.find((m) => m.missionId === detailId) : undefined;
   const detailCard = cards.find((c) => c.missionId === detailId);
