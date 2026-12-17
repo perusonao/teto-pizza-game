@@ -54,7 +54,9 @@ for (const viewport of [{ width: 375, height: 667 }, { width: 390, height: 844 }
       const notice = page.getByTestId("starter-initial-grant-notice");
       await expect(notice).toBeInViewport({ ratio: 1 });
       await expect(page.getByTestId("home-rank-up-reputation")).toBeVisible();
-      await expect(page.getByTestId("home-rank-up-rows").locator("li")).toHaveCount(2);
+      // 一人前 -> 職人: 特別注文・種類, and since #1002 PR-E the regulars row (no regular yet) -- the 3-row maximum (design §4.1).
+      await expect(page.getByTestId("home-rank-up-rows").locator("li")).toHaveCount(3);
+      await expect(page.locator('[data-rank-up-row="REGULARS"]')).toContainText("顔なじみの常連");
       await capture(page, "notice");
       await notice.getByRole("button").click();
       await expect(notice).toHaveCount(0);
