@@ -5,14 +5,18 @@
  *
  * - Nothing about the conditions is saved (§3.4 案 A): every row is derived from records that are already saved (§1.3).
  * - The target is the SAVED rank + 1 (`nextExpansionRank`): one rank per expansion, even if the reputation is further ahead.
- * - Rows, in the table's column order: the reputation first, then key pizzas -> special orders -> kinds served -> Lunch Rush. Every
+ * - Rows, in the table's column order: the reputation first, then key pizzas -> special orders -> kinds served -> Lunch Rush ->
+ *   regulars. Every
  *   row is MONOTONIC in its records (N-4): once met, a row stays met (pinned by property tests). The fee is NOT a row (the balance
  *   goes up and down): it is `fee` / `feeMet`, shown on the button only (R-7).
- * - Regulars rows: on hold (see ./rankUpTuning.ts header) -- no regulars data is read here.
+ * - Regulars rows (PR-E, R-1 B / R-2 A): counted from the reached-milestone ledger (`regulars.byCustomer[k].ms`, union, never
+ *   removed), so the row is monotonic too. No regulars input (`regularMilestoneLevels: null`, the regulars off) means no row.
  */
 import { MENU_CATALOG } from "../../data/menuCatalog";
+import { ORDER_CUSTOMERS } from "../../data/orderCustomers";
 import { DINNER_MISSIONS } from "../../mission/dinner/dinnerMission";
 import { nextExpansionRank, reputationFloorOf, shopExpansionFee, type ShopExpansionConditions } from "../../state/save/shopExpansion";
+import type { RegularsSaveState } from "../../state/save/regularsSave";
 import type { ShopGrowthSaveState } from "../../state/save/shopGrowthSave";
 import { rankUpRequirementFor } from "./rankUpTuning";
 
@@ -26,9 +30,14 @@ export interface RankUpInputs {
   isKeyPizzaOnMenu: (recipeId: string) => boolean;
   /** Special orders cleared (`clearedDinnerMissionIds`). */
   dinnerClearedMissionIds: readonly string[];
+  /**
+   * PR-E: each known regular's reached milestone (0 = none), from `regularMilestoneLevelsOf`. Null while the regulars are off
+   * (`GameState.regulars` absent, R-2 A): the table's regulars column then makes no row.
+   */
+  regularMilestoneLevels: readonly number[] | null;
 }
 
-export type RankUpRowKind = "REPUTATION" | "KEY_PIZZAS" | "DINNER" | "SERVED_KINDS" | "LUNCH_RUSH";
+export type RankUpRowKind = "REPUTATION" | "KEY_PIZZAS" | "DINNER" | "SERVED_KINDS" | "LUNCH_RUSH" | "REGULARS";
 
 export interface RankUpRow {
   kind: RankUpRowKind;
@@ -37,6 +46,8 @@ export interface RankUpRow {
   met: boolean;
   /** KEY_PIZZAS only: each key pizza, in the table's order. */
   keyPizzas?: readonly { recipeId: string; met: boolean }[];
+  /** REGULARS only: the milestone a regular must have reached to count (1 = 顔なじみ, 2 = 常連). */
+  regularsMilestone?: number;
 }
 
 export interface RankUpStatus {
@@ -80,6 +91,16 @@ export function servedKindsCount(growth: ShopGrowthSaveState): number {
   return growth.servedOrderRecipeIds.filter((id) => ADOPTED_RECIPE_IDS.has(id)).length;
 }
 
+const KNOWN_REGULAR_KEYS = ORDER_CUSTOMERS.map((c) => c.key);
+
+/**
+ * PR-E (design §4.2 / §4.3): each of the 10 known regulars' reached milestone -- the largest level in its ledger `ms` (the ledger is
+ * a union that is never taken back, so a lower satisfaction later does not lower it). Unknown keys are not read.
+ */
+export function regularMilestoneLevelsOf(regulars: Pick<RegularsSaveState, "byCustomer">): number[] {
+  return KNOWN_REGULAR_KEYS.map((key) => (regulars.byCustomer[key]?.ms ?? []).reduce((max, m) => (Number.isInteger(m) && m > max ? m : max), 0));
+}
+
 const NO_TARGET: Omit<RankUpStatus, "fee" | "feeMet"> = Object.freeze({ targetRank: null, rows: Object.freeze([]), conditionsMet: false });
 
 export function rankUpStatus(inputs: RankUpInputs): RankUpStatus {
@@ -109,6 +130,11 @@ export function rankUpStatus(inputs: RankUpInputs): RankUpStatus {
     const current = inputs.growth.lunchRushBestServed;
     rows.push({ kind: "LUNCH_RUSH", current, target: requirement.lunchRushBestServed, met: current >= requirement.lunchRushBestServed });
   }
+  if (requirement.regulars !== undefined && inputs.regularMilestoneLevels !== null) {
+    const { milestone, count } = requirement.regulars;
+    const current = inputs.regularMilestoneLevels.filter((level) => level >= milestone).length;
+    rows.push({ kind: "REGULARS", current, target: count, met: current >= count, regularsMilestone: milestone });
+  }
 
   return {
     targetRank,
@@ -123,7 +149,7 @@ export function rankUpStatus(inputs: RankUpInputs): RankUpStatus {
  * The adapter for `checkShopExpansion` / `runShopExpansion` (`conditionsMet`, M2-3's slot): #1002's conditions for `targetRank`,
  * with the growth / reputation / Pitz the expansion is checking and the rest of the inputs from the caller.
  */
-export function rankUpConditionsFor(rest: Pick<RankUpInputs, "isKeyPizzaOnMenu" | "dinnerClearedMissionIds">): ShopExpansionConditions {
+export function rankUpConditionsFor(rest: Pick<RankUpInputs, "isKeyPizzaOnMenu" | "dinnerClearedMissionIds" | "regularMilestoneLevels">): ShopExpansionConditions {
   return (input, targetRank) => {
     const status = rankUpStatus({ ...rest, growth: input.growth, reputation: input.reputation, pitzBalance: input.pitzBalance });
     return status.targetRank === targetRank && status.conditionsMet;

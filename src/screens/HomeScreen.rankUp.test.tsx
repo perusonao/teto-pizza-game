@@ -19,7 +19,7 @@ const kinds = (n: number) => MENU_CATALOG.slice(0, n).map((e) => e.recipeId as s
 
 function viewFor(reputation: number, pitz: number, served: number, dinner: string[]): HomeRankUpView {
   const growth = { ...DEFAULT_SHOP_GROWTH_SAVE, rank: 3, servedOrderRecipeIds: kinds(served) };
-  const status = rankUpStatus({ growth, reputation, pitzBalance: pitz, isKeyPizzaOnMenu: () => true, dinnerClearedMissionIds: dinner });
+  const status = rankUpStatus({ growth, reputation, pitzBalance: pitz, isKeyPizzaOnMenu: () => true, dinnerClearedMissionIds: dinner, regularMilestoneLevels: null });
   return homeRankUpView(status, 3, reputation, pitz);
 }
 

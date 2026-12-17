@@ -14,6 +14,11 @@ export const rankUp = {
     label: "ランチラッシュ 1回で",
     count: "{current}/{target} 枚",
   },
+  regulars: {
+    labelFamiliar: "顔なじみの常連",
+    labelRegular: "常連のお客さん",
+    count: "{current}/{target} 人",
+  },
   top: "最高ランク {rank}",
   button: "{title}に昇格する（拡張費 {fee} Pitz）",
   feeShort: "拡張費 {fee} Pitz（あと {short} Pitz）",
