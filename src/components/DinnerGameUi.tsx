@@ -104,7 +104,11 @@ export function DinnerTargetRow({
               </span>
               <span className="dinner-chip__thumb" aria-hidden="true">
                 <TargetThumbnail recipeId={item.recipeId} />
-                {item.completed && <span className="dinner-chip__check">{"✓"}</span>}
+                {item.completed && (
+                  <span className="dinner-chip__check">
+                    <UiIcon name="check" size="text" />
+                  </span>
+                )}
               </span>
             </button>
             <span className="dinner-chip__name">{item.nameJa}</span>

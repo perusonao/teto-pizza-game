@@ -55,8 +55,9 @@ describe("DinnerTargetRow (R27: a reference tap is not a selection)", () => {
     const row = screen.getByTestId("dinner-target-row");
     for (const name of ["マルゲリータ", "ビスマルク", "ブレックファストピザ", "フンギ"]) expect(row).toHaveTextContent(name);
     expect(screen.getByTestId("dinner-chip-margherita")).toHaveClass("dinner-chip--done");
-    expect(screen.getByTestId("dinner-chip-margherita")).toHaveTextContent("✓");
+    expect(screen.getByTestId("dinner-chip-margherita").querySelector('[data-ui-icon="check"]')).not.toBeNull();
     expect(screen.getByTestId("dinner-chip-bismarck")).not.toHaveClass("dinner-chip--done");
+    expect(screen.getByTestId("dinner-chip-bismarck").querySelector('[data-ui-icon="check"]')).toBeNull();
   });
 
   it("a tap only asks to open that target's reference -- completed targets too, nothing else happens", () => {
@@ -85,7 +86,9 @@ describe("DinnerTargetRow: the 🔍 見本 mark (OD-DUI-1a)", () => {
       expect(lens.closest("[aria-hidden='true']")).not.toBeNull();
     }
     expect(screen.getByRole("button", { name: "ビスマルクの見本を見る" })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "マルゲリータ（完成）の見本を見る" })).toHaveTextContent("✓");
+    expect(
+      screen.getByRole("button", { name: "マルゲリータ（完成）の見本を見る" }).querySelector('[data-ui-icon="check"]'),
+    ).not.toBeNull();
   });
 });
 
