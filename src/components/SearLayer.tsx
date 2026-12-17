@@ -255,7 +255,7 @@ function SearOffer(props: SearLayerProps & { offered: string }) {
               if (event.detail === 0) open();
             }}
           >
-            <span>{t("sear.done")}</span>
+            <span><UiIcon name="check" size="text" /> {t("sear.done")}</span>
             <span className="cooking-sear-done__stage" data-testid="cooking-sear-done-stage">
               {doneLabel}
             </span>
@@ -482,7 +482,7 @@ function SearOffer(props: SearLayerProps & { offered: string }) {
             disabled={!canApplyManual}
             onClick={applyManual}
           >
-            {t("sear.confirm")}
+            <UiIcon name="check" size="text" /> {t("sear.confirm")}
           </button>
         </div>
       )}
