@@ -3,7 +3,7 @@ import { createInitialGameState, gameReducer, type GameState } from "./gameReduc
 import { EMPTY_DEX, registerScoreToDex } from "./dex";
 import { consumePizzaInventory } from "./inventory";
 import { buildIdealMargheritaSauceFixture, MARGHERITA_REFERENCE } from "../data/referencePizza";
-import { bakeCompletionFailure } from "../logic/completionGate";
+import { bakeCompletionFailure, compositionCompletionFailure } from "../logic/completionGate";
 import { LUNCH_RUSH_RULESET_VERSION, calculateLunchRushMissionScore } from "../shared/lunchRushScoring";
 import { walkPostBakeToResult } from "./testSupport/postBakeFlow";
 import { createGuidedInitialState } from "./testSupport/guidedRound";
@@ -13,7 +13,7 @@ import { createGuidedInitialState } from "./testSupport/guidedRound";
  * its bake (UNDERBAKED / OVERBAKED anywhere in `failures`) skips CUT and lands on RESULT at
  * CONFIRM_BAKE, in Guided and Lunch Rush alike. The Gate's bake window IS the window (margin 0), so
  * 生焼け / 焦げ is always FAILED; 惜しい / ジャスト (inside the window, both edges) and a
- * composition-only failure keep CUT. Margherita: bakeTarget 50-90, Completion Gate window 50-90.
+ * composition-only failure keeps CUT in Lunch Rush; Guided skips it too since #320. Margherita: bakeTarget 50-90, Completion Gate window 50-90.
  * The Dinner half is in gameReducer.dinner.test.ts / dinnerResultDetection.test.ts.
  */
 
@@ -135,6 +135,17 @@ describe("#256 C-1 / C-2: a Completion-Gate bake failure skips CUT (Guided)", ()
   });
 });
 
+describe("#320: compositionCompletionFailure reads the full failures list", () => {
+  it("null / PASS / bake-only -> null", () => {
+    expect(compositionCompletionFailure(null)).toBeNull();
+    expect(compositionCompletionFailure({ status: "PASS" })).toBeNull();
+    expect(compositionCompletionFailure({ status: "FAILED", reason: "UNDERBAKED", failures: [{ reason: "UNDERBAKED" }] })).toBeNull();
+  });
+  it.each(["MISSING_REQUIRED_INGREDIENT", "INSUFFICIENT_REQUIRED_AMOUNT", "INSUFFICIENT_SAUCE"] as const)("%s anywhere in failures", (reason) => {
+    expect(compositionCompletionFailure({ status: "FAILED", reason: "UNDERBAKED", failures: [{ reason: "UNDERBAKED" }, { reason }] })).toBe(reason);
+  });
+});
+
 describe("#256 C-3 / #482: a servable pizza (惜しい / ジャスト, inside the window) keeps CUT", () => {
   it.each([
     [50, "perfect"], // window edge (惜しい: 焼き不足)
@@ -179,19 +190,35 @@ describe("#482: a bake FAILED is never paid, scored into the Dex, or credited", 
   });
 });
 
-describe("#256 C-4 / C-5: composition failures keep CUT unless the bake failed too (OD-CUT256-2 / 6)", () => {
-  it("MISSING only (no basil, bake 70) keeps CUT, then still FAILS", () => {
-    const { after } = cook({ bake: 70, basil: false });
+describe("#256 C-4 / C-5 + #320: a Guided composition failure skips CUT too (Owner decision 2026-12-16)", () => {
+  it("MISSING only (no basil, bake 70) skips CUT and lands on RESULT, still FAILED", () => {
+    const { before, after } = cook({ bake: 70, basil: false, now: 10_000 });
     expect(failureReasons(after)).toEqual(["MISSING_REQUIRED_INGREDIENT"]);
-    expect(after.phase).toBe("POST_BAKE");
-    const result = walkPostBakeToResult(after);
-    expect(result.phase).toBe("RESULT");
-    expect(result.completion?.status).toBe("FAILED");
+    expect(after.phase).toBe("RESULT");
+    expect(after.makingStep).toBe(before.makingStep);
+    expect(after.cutState.lines).toHaveLength(0);
+    expect(after.cookingTiming?.perStepElapsedMs.CUT).toBeUndefined();
+    expect(after.inventory).toEqual(consumePizzaInventory(after.pizza, before.inventory));
+    expect(after.completion?.status).toBe("FAILED");
+    expect(after.score).not.toBeNull();
   });
 
-  it("thin sauce only (INSUFFICIENT_SAUCE, bake 70) keeps CUT", () => {
+  it("thin sauce only (INSUFFICIENT_SAUCE, bake 70) skips CUT", () => {
     const { after } = cook({ bake: 70, sauce: "thin" });
     expect(failureReasons(after)).toEqual(["INSUFFICIENT_SAUCE"]);
+    expect(after.phase).toBe("RESULT");
+  });
+
+  it("a Lunch Rush composition failure keeps CUT (Owner: Lunch Rush is out of scope, ruleset unchanged)", () => {
+    const { after } = cook({ bake: 70, basil: false, lunchRush: true });
+    expect(failureReasons(after)).toEqual(["MISSING_REQUIRED_INGREDIENT"]);
+    expect(after.phase).toBe("POST_BAKE");
+    expect(after.makingStep).toBe("CUT");
+  });
+
+  it("a servable Guided pizza (PASS) still keeps CUT", () => {
+    const { after } = cook({ bake: 70 });
+    expect(after.completion?.status).toBe("PASS");
     expect(after.phase).toBe("POST_BAKE");
   });
 
