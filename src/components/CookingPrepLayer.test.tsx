@@ -384,7 +384,8 @@ describe("after it is prepped", () => {
   it("shows the mark, not the pill, and pressing it does nothing", () => {
     const { onPrep } = setup({ preparedIngredientIds: ["beef"] });
     const done = screen.getByTestId("cooking-prep-done");
-    expect(done).toHaveTextContent("✓ 炒め済み");
+    expect(done).toHaveTextContent("炒め済み");
+    expect(done.querySelector("[data-ui-icon=\"check\"]")).not.toBeNull();
     expect(screen.queryByTestId("cooking-prep-pill")).toBeNull();
     fireEvent.click(done);
     fireEvent.pointerDown(done);
