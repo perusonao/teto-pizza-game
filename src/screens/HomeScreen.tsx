@@ -382,7 +382,11 @@ function HomeRankUpPanel({
         </span>
         <span className="home-rank-up__rep" data-testid="home-rank-up-reputation">
           {reputation}/{bar.to}
-          {bar.met && <span className="home-rank-up__check" aria-label={t("home.rank.metAria")}>{" \u{2713}"}</span>}
+          {bar.met && (
+            <span className="home-rank-up__check" aria-label={t("home.rank.metAria")}>
+              <UiIcon name="check" size="text" />
+            </span>
+          )}
         </span>
       </div>
       {button && needsPurchase ? (

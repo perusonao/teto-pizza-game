@@ -57,14 +57,24 @@ describe("HomeScreen rank-up card", () => {
     expect(screen.queryByTestId("home-rank-next")).toBeNull();
   });
 
-  it("the bar (full with ✓ once reached) and the unmet rows only", () => {
+  it("the bar (full with check icon once reached) and the unmet rows only", () => {
     renderHome(120, viewFor(120, 650, 9, []));
     expect(screen.getByTestId("home-rank-up")).toHaveTextContent("次は 職人（人気店）");
-    expect(screen.getByTestId("home-rank-up-reputation")).toHaveTextContent("120/110 ✓");
+    const rep = screen.getByTestId("home-rank-up-reputation");
+    expect(rep).toHaveTextContent("120/110");
+    expect(rep.querySelector('[data-ui-icon="check"]')).not.toBeNull();
+    expect(screen.getByLabelText("達成")).toBeInTheDocument();
     const rows = screen.getAllByRole("listitem").filter((li) => li.hasAttribute("data-rank-up-row"));
     expect(rows.map((r) => r.getAttribute("data-rank-up-row"))).toEqual(["DINNER", "SERVED_KINDS"]);
     expect(rows[1]).toHaveTextContent("提供したピザの種類9/10 種");
     expect(screen.queryByTestId("home-rank-up-button")).toBeNull();
+  });
+
+  it("unmet reputation bar does not render the check icon", () => {
+    renderHome(90, viewFor(90, 650, 9, []));
+    const rep = screen.getByTestId("home-rank-up-reputation");
+    expect(rep).toHaveTextContent("90/110");
+    expect(rep.querySelector('[data-ui-icon="check"]')).toBeNull();
   });
 
   it("all met but Pitz short: the button is disabled with 「あと N Pitz」", () => {
