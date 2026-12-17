@@ -12,9 +12,9 @@
  * recipes served counted over the whole catalog (R-4); Dinner as the number of distinct missions cleared (R-5); the Lunch Rush as the
  * best single run (K3). 駆け出し (rank 2) has no row: it comes with the reputation alone (M2 M-12).
  *
- * ON HOLD (Owner 2026-12-09 instruction "do not build on unimplemented prerequisites"): the regulars rows of R-1 (職人 = 2 顔なじみ,
- * 達人 = 2 常連, 匠 = 4 常連; design §4.3) depend on the regulars game side (satisfaction / milestone settlement, `REGULARS_ENABLED`),
- * which is not implemented. They are not in this table and the check reads no regulars data; PR-E adds them (Issue #1002 comment).
+ * Regulars (R-1 B, Owner 2026-12-09; design §4.3): 職人 = 2 regulars at 顔なじみ (milestone 1) or above, 達人 = 2 at 常連 (milestone 2)
+ * or above, 匠 = 4 at 常連 or above. Any regular counts. The column exists only while the regulars are on (R-2 A): the check gets no
+ * regulars input when `GameState.regulars` is absent and then makes no row (`./rankUpConditions.ts`). Added by #1002 PR-E.
  */
 import type { RecipeId } from "../../data/recipes";
 
@@ -31,16 +31,19 @@ export interface RankUpRequirement {
   dinnerKindsCleared?: number;
   /** Most pizzas served in one Lunch Rush, at least (K3). */
   lunchRushBestServed?: number;
+  /** Regulars whose reached milestone (`max(ms)`) is at least `milestone`, at least `count` of them (R-1 B / design §4.3). */
+  regulars?: Readonly<{ milestone: 1 | 2; count: number }>;
 }
 
 export const RANK_UP_REQUIREMENTS: Readonly<Record<RankUpTargetRank, RankUpRequirement>> = Object.freeze({
   3: Object.freeze({ targetRank: 3, keyPizzaRecipeIds: Object.freeze(["bismarck", "funghi", "pepperoni"]) as readonly RecipeId[] }),
-  4: Object.freeze({ targetRank: 4, dinnerKindsCleared: 1, servedKinds: 10 }),
-  5: Object.freeze({ targetRank: 5, dinnerKindsCleared: 2, lunchRushBestServed: 8 }),
+  4: Object.freeze({ targetRank: 4, dinnerKindsCleared: 1, servedKinds: 10, regulars: Object.freeze({ milestone: 1, count: 2 } as const) }),
+  5: Object.freeze({ targetRank: 5, dinnerKindsCleared: 2, lunchRushBestServed: 8, regulars: Object.freeze({ milestone: 2, count: 2 } as const) }),
   6: Object.freeze({
     targetRank: 6,
     keyPizzaRecipeIds: Object.freeze(["flammkuchen", "shirasu-pizza"]) as readonly RecipeId[],
     servedKinds: 40,
+    regulars: Object.freeze({ milestone: 2, count: 4 } as const),
   }),
 }) as Readonly<Record<RankUpTargetRank, RankUpRequirement>>;
 

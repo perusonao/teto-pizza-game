@@ -15,6 +15,7 @@ function status(over: Partial<RankUpInputs> = {}, onMenu: readonly string[] = []
     pitzBalance: 0,
     isKeyPizzaOnMenu: (id) => onMenu.includes(id),
     dinnerClearedMissionIds: [],
+    regularMilestoneLevels: null,
     ...over,
   });
 }
@@ -35,6 +36,31 @@ describe("homeRankUpView (§6.1)", () => {
       { kind: "SERVED_KINDS", labelJa: "提供したピザの種類", countJa: "9/10 種" },
     ]);
     expect(view.button).toBeNull();
+  });
+
+  it("PR-E: the regulars row in the regulars book's words, after the others (職人 = 顔なじみ, 達人 = 常連)", () => {
+    const tenLevels = (...reached: number[]) => [...reached, ...Array<number>(10 - reached.length).fill(0)];
+    const shokunin = homeRankUpView(
+      status({ reputation: 105, growth: growth({ rank: 3, servedOrderRecipeIds: kinds(9) }), regularMilestoneLevels: tenLevels(1) }),
+      3,
+      105,
+      650,
+    );
+    if (shokunin.kind !== "PROGRESS") throw new Error(shokunin.kind);
+    expect(shokunin.rows).toEqual([
+      { kind: "DINNER", labelJa: "特別注文をクリア", countJa: "0/1 種類" },
+      { kind: "SERVED_KINDS", labelJa: "提供したピザの種類", countJa: "9/10 種" },
+      { kind: "REGULARS", labelJa: "顔なじみの常連", countJa: "1/2 人" },
+    ]);
+    const tatsujin = homeRankUpView(
+      status({ reputation: 300, growth: growth({ rank: 4, lunchRushBestServed: 9 }), dinnerClearedMissionIds: ["dm-a", "dm-b"], regularMilestoneLevels: tenLevels(2, 1) }),
+      4,
+      300,
+      0,
+    );
+    if (tatsujin.kind !== "PROGRESS") throw new Error(tatsujin.kind);
+    expect(tatsujin.rows).toEqual([{ kind: "REGULARS", labelJa: "常連のお客さん", countJa: "1/2 人" }]);
+    expect(tatsujin.button).toBeNull();
   });
 
   it("a met row disappears; the reputation bar stops full with ✓ even when the reputation is ahead", () => {

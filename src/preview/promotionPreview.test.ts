@@ -60,7 +60,7 @@ describe("presets (what the HV shows)", () => {
     for (const preset of PROMOTION_PRESETS) expect(applyPromotionPreset(preset.id, memoryStorage())).toBe(true);
   });
 
-  it("shokunin-near: 一人前, reputation 105, 0 special orders, 9 kinds -- not ready", () => {
+  it("shokunin-near: 一人前, reputation 105, 0 special orders, 9 kinds, 1 regular at 顔なじみ -- not ready (3 rows, PR-E)", () => {
     const { state } = stateOf("shokunin-near");
     const status = rankUpStatusOf(state)!;
     expect(status.targetRank).toBe(4);
@@ -68,13 +68,15 @@ describe("presets (what the HV shows)", () => {
       ["REPUTATION", 105, false],
       ["DINNER", 0, false],
       ["SERVED_KINDS", 9, false],
+      ["REGULARS", 1, false],
     ]);
   });
 
-  it("shokunin-ready-short: every condition met, Pitz short of the fee", () => {
+  it("shokunin-ready-short: every condition met (2 regulars at 顔なじみ), Pitz short of the fee", () => {
     const { state } = stateOf("shokunin-ready-short");
     const status = rankUpStatusOf(state)!;
     expect(status).toMatchObject({ targetRank: 4, conditionsMet: true, fee: 800, feeMet: false });
+    expect(status.rows.find((r) => r.kind === "REGULARS")).toMatchObject({ current: 2, target: 2, met: true });
   });
 
   it("ichininmae-ready: 一人前's conditions met and the fee affordable", () => {

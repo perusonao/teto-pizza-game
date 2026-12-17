@@ -17,9 +17,11 @@
  */
 import { STARTER_INGREDIENT_IDS } from "../data/ingredients";
 import { emptyDinnerMissionRecord } from "../mission/dinner/dinnerSettlement";
+import type { OrderCustomerKey } from "../data/orderCustomers";
 import type { DexEntry } from "../state/dex";
 import { SAVE_STORAGE_KEY, loadSave, persistProgress, resetSave, type ProgressionSnapshot, type StorageLike } from "../state/persistence";
 import { setShopPromotionOverride } from "../state/save/shopGrowthRecords";
+import { EMPTY_REGULARS_SAVE, type RegularRecord, type RegularsSaveState } from "../state/save/regularsSave";
 import { DEFAULT_SHOP_GROWTH_SAVE, type ShopGrowthSaveState } from "../state/save/shopGrowthSave";
 import { shouldApplyHvSeed } from "./hvSeeds";
 
@@ -41,6 +43,15 @@ export interface PromotionPreset {
   /** Identified before their stage opened (in the Dex, waiting). */
   awaiting?: readonly string[];
   dinnerCleared?: readonly string[];
+  /** #1002 PR-E: regulars at 顔なじみ (milestone 1, satisfaction 15) -- the 職人 row needs 2. Written as the stored `regulars`. */
+  familiarRegulars?: readonly OrderCustomerKey[];
+}
+
+/** A regular who has just reached 顔なじみ (satisfaction 15, the milestone-1 reward already paid: `ms` [1]). */
+const FAMILIAR: RegularRecord = Object.freeze({ sat: 15, served: 4, ms: Object.freeze([1]) as readonly number[], req: 0, reqAt: 0 });
+
+function presetRegulars(keys: readonly OrderCustomerKey[]): RegularsSaveState {
+  return { ...EMPTY_REGULARS_SAVE, byCustomer: Object.fromEntries(keys.map((k) => [k, FAMILIAR])), boardServed: keys.length * 4 };
 }
 
 const MARKED = { promotionCutover: 1 } as const;
@@ -58,30 +69,33 @@ export const PROMOTION_PRESETS: readonly PromotionPreset[] = [
   },
   {
     id: "shokunin-near",
-    labelJa: "一人前・職人の手前（評判 105・特別注文 0・種類 9）",
+    labelJa: "一人前・職人の手前（評判 105・特別注文 0・種類 9・顔なじみ 1 人）",
     reputation: 105,
     pitz: 1000,
     growth: { ...DEFAULT_SHOP_GROWTH_SAVE, rank: 3, seededRank: 3, servedOrderRecipeIds: SERVED_STAGE_1_2.slice(0, 9), ...MARKED },
     developed: SERVED_STAGE_1_2,
+    familiarRegulars: ["fumi"],
   },
   {
     // The RESULT line and the whole flow in one order: serving a margherita adds the 10th kind and the last reputation.
     id: "shokunin-one-order",
-    labelJa: "一人前・あと 1 注文で職人の条件そろい（評判 108・特別注文 1・種類 9（マルゲリータ未提供）・Pitz 900）",
+    labelJa: "一人前・あと 1 注文で職人の条件そろい（評判 108・特別注文 1・種類 9（マルゲリータ未提供）・顔なじみ 2 人・Pitz 900）",
     reputation: 108,
     pitz: 900,
     growth: { ...DEFAULT_SHOP_GROWTH_SAVE, rank: 3, seededRank: 3, servedOrderRecipeIds: SERVED_STAGE_1_2.slice(1), ...MARKED },
     developed: SERVED_STAGE_1_2,
     dinnerCleared: ["dm-a"],
+    familiarRegulars: ["fumi", "sota"],
   },
   {
     id: "shokunin-ready-short",
-    labelJa: "一人前・職人の条件そろい・Pitz 不足（500 / 800）",
+    labelJa: "一人前・職人の条件そろい（顔なじみ 2 人）・Pitz 不足（500 / 800）",
     reputation: 120,
     pitz: 500,
     growth: { ...DEFAULT_SHOP_GROWTH_SAVE, rank: 3, seededRank: 3, servedOrderRecipeIds: SERVED_STAGE_1_2, ...MARKED },
     developed: SERVED_STAGE_1_2,
     dinnerCleared: ["dm-a"],
+    familiarRegulars: ["fumi", "sota"],
   },
   {
     id: "pre-cutover",
@@ -130,6 +144,7 @@ export function buildPromotionPresetSnapshot(preset: PromotionPreset): Progressi
       ...(preset.awaiting ? { awaitingMenuRecipeIds: [...preset.awaiting] } : {}),
     },
     shopGrowth: preset.growth,
+    ...(preset.familiarRegulars ? { regulars: presetRegulars(preset.familiarRegulars) } : {}),
   };
 }
 
