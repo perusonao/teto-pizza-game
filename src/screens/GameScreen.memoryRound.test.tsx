@@ -7,6 +7,7 @@ import { createGuidedInitialState } from "../state/testSupport/guidedRound";
 import { INITIAL_MISSION_STATE } from "../mission/lunchRush";
 import { emptySauceMetrics } from "../logic/sauceField";
 import { getRecipe } from "../data/recipes";
+import { CHEESE_DONE_HINT, CHEESE_EXCESS_HINT } from "../data/hints";
 import type { AdvancedOrderKind } from "../state/advancedOrdersTuning";
 import {
   MEMORY_MINI_REFERENCE_TOAST_JA,
@@ -166,5 +167,16 @@ describe("記憶注文の調理画面（PR-3）", () => {
     expect(previewPanel()).toBeNull();
     expect(screen.queryByTestId("mini-reference-memory")).toBeNull();
     expect(Array.from(document.querySelectorAll(".ingredient-chip__stock")).some((e) => /×\d/.test(e.textContent ?? ""))).toBe(true);
+  });
+
+  it("#883: the over-target cheese line is shown in a normal order but never in a memory order (it would reveal the target)", () => {
+    const over: GameState["hint"] = { speaker: "yui", id: "hint.margherita", textJa: CHEESE_EXCESS_HINT };
+    const withHint = (kind: AdvancedOrderKind | null): GameState => ({ ...round(kind), makingStep: "CHEESE", hint: over });
+    const normal = render(<Harness initial={withHint(null)} />);
+    expect(screen.getByTestId("order-card-hint").textContent).toBe(CHEESE_EXCESS_HINT);
+    normal.unmount();
+    render(<Harness initial={withHint("MEMORY")} />);
+    fireEvent.click(screen.getByTestId("memorize-start"));
+    expect(screen.getByTestId("order-card-hint").textContent).toBe(CHEESE_DONE_HINT);
   });
 });
