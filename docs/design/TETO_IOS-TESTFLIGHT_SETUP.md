@@ -86,7 +86,9 @@ Mac がある場合: キーチェーンアクセス → 証明書アシスタン
 - OS 標準の HTTPS のみを使うアプリは、Apple の案内上「免除される暗号化」に当たり、`false` の宣言でよい。独自暗号・独自 TLS ライブラリ・E2E 暗号化等を将来入れる場合は見直す。
 - なお TestFlight ビルドは Firebase 設定（`VITE_FIREBASE_*`）を渡さずにビルドするため、ランキングはオフ（オフラインでプレイ可）。アプリのオリジン（`capacitor://localhost`）から Firebase へつなぐかは別途 Owner 判断。
 
-## 5. アイコン・スプラッシュ（現状は仮素材）
+## 5. アイコン・スプラッシュ
+
+> **2026-12-19 更新**: Owner 指示により正式素材へ差し替え済み。`node scripts/generate-native-assets.cjs` で iOS / Android の全アイコン・スプラッシュを `scripts/assets/tecchan-app-icon-source.png` から再生成できる（切り抜き・縮小・中央配置のみ。背景はクリーム `#FCEBD3`）。以下は差し替え前の経緯と手順メモ。
 
 `ios/App/App/Assets.xcassets` の `AppIcon-512@2x.png`（1024×1024）と `Splash.imageset`（2732×2732 ×3）は **Capacitor テンプレートの既定画像そのもの**（`@capacitor/cli` の `ios-spm-template` とバイト一致）。TestFlight 内部テストは審査が無いので仮のままでも配布はできるが、ホーム画面には Capacitor のロゴが出る。
 
