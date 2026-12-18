@@ -2,7 +2,7 @@ import { regularsRequestPresetFromLocation } from "./preview/regularsPreview";
 import { advancedOrderPresetKindFromLocation } from "./preview/advancedOrdersPreview";
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from "react";
 import { HomeScreen } from "./screens/HomeScreen";
-import { HomeTabBar } from "./screens/HomeTabBar";
+import { HomeTabBar, type HomeTabBarTab } from "./screens/HomeTabBar";
 import { dexDiscoveredCount, menuCountableDex } from "./state/recipeChapters";
 import {
   buildHistoryState,
@@ -12,6 +12,7 @@ import {
   type AppScreen,
   type GlobalOverlay,
   type HomeTab,
+  isHomeTab,
   type NavSnapshot,
   type ShopReturnTarget,
   type TetoHistoryState,
@@ -2001,11 +2002,12 @@ function App() {
   );
   const shopBackLabel = shopBackLabelFor(shopReturnTarget);
   const openRegularsBook = state.regulars ? () => pushNav({ screen: "REGULARS", overlay: null }) : undefined;
-  const renderTabBar = (activeTab: HomeTab) => (
+  const renderTabBar = (activeTab: HomeTabBarTab) => (
     <HomeTabBar
       activeTab={activeTab}
-      onHome={() => navigateToTab("HOME")}
-      onOpenDex={() => openOverlay("DEX")}
+      // Dex is an overlay on top of the tab screen: Home from the Dex on HOME just closes it (no extra history entry).
+      onHome={() => (activeTab === "DEX" && screen === "HOME" ? closeOverlay() : navigateToTab("HOME"))}
+      onOpenDex={() => (activeTab === "DEX" ? undefined : openOverlay("DEX"))}
       onOpenRegularsBook={openRegularsBook}
       lowStock={hasAnyDiscovery && !lunchRushCookable}
       onOpenShop={() => navigateToTab("SHOP")}
@@ -2030,6 +2032,7 @@ function App() {
           })}
           pitzBalance={state.pitzBalance}
           onBack={() => navigateToTab("HOME")}
+          tabBar={renderTabBar("REGULARS")}
         />
       )}
       {screen === "HOME" && (
@@ -2431,6 +2434,9 @@ function App() {
           newlyDiscoveredId={state.justDiscovered ? state.recipe.id : null}
           newBestRecipeId={!state.justDiscovered && state.justGotNewBest ? state.recipe.id : null}
           onClose={closeOverlay}
+          // Issue #1282: footer tabs only when the Dex was opened from a tab screen (HOME / SHOP / SETTINGS / REGULARS).
+          // Opened from a result / game / order-board screen it stays the legacy sheet and "close" returns to that screen.
+          tabBar={isHomeTab(screen) || screen === "REGULARS" ? renderTabBar("DEX") : undefined}
           ownedIngredientIds={state.ownedIngredientIds}
           unlockedForShopIngredientIds={state.unlockedForShopIngredientIds}
           inventory={state.inventory}

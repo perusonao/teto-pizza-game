@@ -13651,3 +13651,31 @@ button.regulars-book__cell {
 .regulars-debug-panel__table th:first-child {
   text-align: left;
 }
+
+/* Issue #1282: Dex opened from a footer tab is a full-height tab screen with the 5-tab bar (the
+   body shrinks by the bar's height; no extra blank band). Opened from a result / game overlay it
+   keeps the legacy bottom sheet (no .dex-overlay--tab). */
+.dex-overlay--tab {
+  background: var(--teto-ground-cream);
+  align-items: stretch;
+}
+
+.dex-overlay--tab > .dex-overlay__panel {
+  height: 100%;
+  max-height: none;
+  border-radius: 0;
+}
+
+.dex-overlay--tab .dex-overlay__panel > .home-tab-bar {
+  flex: 0 0 auto;
+  position: relative;
+  bottom: auto;
+  margin-top: 0;
+}
+
+.regulars-book > .home-tab-bar {
+  flex: 0 0 auto;
+  position: relative;
+  bottom: auto;
+  margin-top: 0;
+}
