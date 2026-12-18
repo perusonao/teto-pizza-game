@@ -1,0 +1,36 @@
+name: iOS pipeline tests
+
+# Hermetic tests for the iOS TestFlight pipeline (scripts/ios/ios-testflight.test.mjs): static safety of
+# ios-testflight.yml, the committed app identity, and the CI signing-setup script. No dependencies, no secrets,
+# read-only token. Runs only when those files change; it is an extra check, not a replacement for any existing one.
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "scripts/ios/**"
+      - ".github/workflows/ios-testflight.yml"
+      - ".github/workflows/ios-scripts-tests.yml"
+      - "ios/App/App.xcodeproj/project.pbxproj"
+      - "ios/App/App/Info.plist"
+      - "capacitor.config.ts"
+
+concurrency:
+  group: ${{ github.workflow }}-pr-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  ios-pipeline-tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node --test scripts/ios/ios-testflight.test.mjs
