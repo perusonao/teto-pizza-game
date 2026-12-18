@@ -45,6 +45,8 @@ interface DexOverlayProps {
    *  shows NEW, not NEW BEST — the caller only sets one of the two per round. */
   newBestRecipeId: string | null;
   onClose: () => void;
+  /** Issue #1282: footer tab bar, passed only when the Dex was opened from a tab (not from a result / game overlay). Makes the Dex a full-height tab screen. */
+  tabBar?: ReactNode;
   /** Progression 2.0 W1 Discovery 2.0 (W1-f): inputs of the derived discovery state behind an
    *  undiscovered slot's tag. Optional (empty) so older call sites keep compiling. */
   ownedIngredientIds?: readonly string[];
@@ -250,6 +252,7 @@ export function DexOverlay({
   newlyDiscoveredId,
   newBestRecipeId,
   onClose,
+  tabBar = null,
   ownedIngredientIds = [],
   unlockedForShopIngredientIds = [],
   inventory = {},
@@ -436,7 +439,7 @@ export function DexOverlay({
 
   return (
     <div
-      className="dex-overlay dex-overlay--shop"
+      className={`dex-overlay dex-overlay--shop${tabBar ? " dex-overlay--tab" : ""}`}
       data-modal-kind="info"
       onClick={(event) => {
         if (isBackdropTap(event)) onClose();
@@ -562,6 +565,7 @@ export function DexOverlay({
             </button>
           </div>
         </div>
+        {tabBar}
       </div>
     </div>
   );
