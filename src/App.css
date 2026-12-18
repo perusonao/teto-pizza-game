@@ -11183,6 +11183,19 @@ p.hint-sheet__step {
   background: #ffefd4;
 }
 
+/* Issue #913: the 24px pill is the only way to re-pick the research target in the middle of cooking, so its TAP AREA is 44px tall
+   (like the family tab's chip) while the visible pill and the card's height stay exactly as they were: the extra 10px above/below
+   fall on the empty strip around the card, and the 6px to the right on the (non-interactive) research-points badge. */
+.dev-target-card__change {
+  position: relative;
+}
+
+.dev-target-card__change::after {
+  content: "";
+  position: absolute;
+  inset: -10px -6px;
+}
+
 .dev-target-card__rp {
   display: inline-flex;
   align-items: center;
