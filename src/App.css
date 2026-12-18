@@ -12248,12 +12248,22 @@ p.hint-sheet__step {
 
 .home-rank-up__rep {
   flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
   white-space: nowrap;
   font-weight: 900;
 }
 
 .home-rank-up__check {
+  display: inline-flex;
+  align-items: center;
   color: #2f8a3c;
+}
+
+.home-rank-up__check .ui-icon {
+  width: 1em;
+  height: 1em;
 }
 
 .home-rank-up__rows {
