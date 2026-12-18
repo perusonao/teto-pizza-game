@@ -141,27 +141,29 @@ describe("S5.1: ○ = learned now, ✓ = known before (used-ingredients list onl
   const used = ["pesto", "chicken", "egg"];
   const li = (el: HTMLElement, id: string) =>
     within(within(el).getByRole("list", { name: "使った材料" })).getAllByRole("listitem").find((n) => n.textContent?.includes(name(id)))!;
-  it("a previously known used ingredient gets ✓ and the word-form accessible name; ○ / × ingredients do not", () => {
+  it("a previously known used ingredient gets check icon and the word-form accessible name; ○ / × ingredients do not", () => {
     const el = show({ rows, toppingOverCap: false, knownIngredientIds: known }, { usedIngredientIds: used });
-    expect(li(el, "chicken").textContent).toContain("✓");
+    expect(li(el, "chicken").querySelector('[data-known-mark] [data-ui-icon="check"]')).not.toBeNull();
+    expect(li(el, "chicken").textContent).not.toContain("✓");
     expect(li(el, "chicken")).toHaveAttribute("aria-label", `${name("chicken")}、すでにわかっている材料`);
-    expect(li(el, "pesto").textContent).not.toContain("✓"); // newly ○ in this RESULT: never both
-    expect(li(el, "egg").textContent).not.toContain("✓"); // ×
+    expect(li(el, "pesto").querySelector('[data-known-mark]')).toBeNull(); // newly ○ in this RESULT: never both
+    expect(li(el, "egg").querySelector('[data-known-mark]')).toBeNull(); // ×
     expect(li(el, "pesto")).not.toHaveAttribute("aria-label");
   });
   it("the known ingredient stays out of the membership panel", () => {
     show({ rows, toppingOverCap: false, knownIngredientIds: known }, { usedIngredientIds: used });
     expect(panel()!.textContent).not.toContain(name("chicken"));
   });
-  it("with an empty known set, or no research target, or no rows state, there is no ✓", () => {
-    expect(show({ rows, toppingOverCap: false, knownIngredientIds: [] }, { usedIngredientIds: used }).textContent).not.toContain("✓");
-    expect(show({ rows, toppingOverCap: false, knownIngredientIds: known }, { usedIngredientIds: used, researchLabelJa: null }).textContent).not.toContain("✓");
-    expect(show(null, { usedIngredientIds: used }).textContent).not.toContain("✓");
+  it("with an empty known set, or no research target, or no rows state, there is no known check icon", () => {
+    expect(show({ rows, toppingOverCap: false, knownIngredientIds: [] }, { usedIngredientIds: used }).querySelector("[data-known-mark]")).toBeNull();
+    expect(show({ rows, toppingOverCap: false, knownIngredientIds: known }, { usedIngredientIds: used, researchLabelJa: null }).querySelector("[data-known-mark]")).toBeNull();
+    expect(show(null, { usedIngredientIds: used }).querySelector("[data-known-mark]")).toBeNull();
   });
   it("an all-known pizza (rows 0, no panel) still marks the known ingredients", () => {
     const el = show({ rows: [], toppingOverCap: false, knownIngredientIds: ["pesto", "chicken"] }, { usedIngredientIds: ["pesto", "chicken"] });
     expect(panel()).toBeNull();
     expect(el.querySelectorAll("[data-known-mark]")).toHaveLength(2);
+    expect(el.querySelectorAll('[data-known-mark] [data-ui-icon="check"]')).toHaveLength(2);
   });
   it("adds no oracle / count wording", () => {
     const el = show({ rows, toppingOverCap: false, knownIngredientIds: known }, { usedIngredientIds: used });

@@ -659,8 +659,7 @@ export function ResultPanel({
                     <IngredientGlyph ingredient={ingredient} /> {ingredient.nameJa}
                     {known && (
                       <span className="original-pizza__known-mark" aria-hidden="true" data-known-mark="">
-                        {" "}
-                        ✓
+                        <UiIcon name="check" size="text" />
                       </span>
                     )}
                   </>
