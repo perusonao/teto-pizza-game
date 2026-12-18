@@ -559,13 +559,11 @@ export function DexOverlay({
                 labelledBy: `dex-tab-${selectedChapter.chapter}`,
               })}
           </>
-          {!tabBar && (
-            <div className="dex-overlay__footer">
-              <button type="button" className="cta-button cta-button--primary" aria-label={t("dex.closeAria")} onClick={onClose}>
-                {t("dex.close")}
-              </button>
-            </div>
-          )}
+          <div className="dex-overlay__footer">
+            <button type="button" className="cta-button cta-button--primary" aria-label={t("dex.closeAria")} onClick={onClose}>
+              {t("dex.close")}
+            </button>
+          </div>
         </div>
         {tabBar}
       </div>
