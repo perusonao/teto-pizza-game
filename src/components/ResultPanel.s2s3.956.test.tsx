@@ -152,7 +152,8 @@ describe("Issue #956 PR-3: S2 (未発見・試作の結果)", () => {
     expect(rows.textContent).not.toContain("たまご");
 
     const used = within(frame).getByRole("list", { name: "使った材料" });
-    expect(used).toHaveTextContent("たまご ✓");
+    expect(used).toHaveTextContent("たまご");
+    expect(used.querySelector('[data-known-mark] [data-ui-icon="check"]')).not.toBeNull();
   });
 
   it("O-6: hides the explanation note until 「？」 is tapped and closes it on second tap or Escape", () => {

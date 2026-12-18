@@ -2352,6 +2352,9 @@
 }
 
 .original-pizza__ingredient {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
   padding: 2px 8px;
   border-radius: 999px;
   background: #f3ecff;
@@ -2360,8 +2363,14 @@
 }
 
 .original-pizza__known-mark {
-  font-weight: 900;
+  display: inline-flex;
+  align-items: center;
   color: #3f8f5a;
+}
+
+.original-pizza__known-mark .ui-icon {
+  width: 1em;
+  height: 1em;
 }
 
 .original-pizza__note {
