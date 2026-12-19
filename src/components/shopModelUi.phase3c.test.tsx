@@ -80,7 +80,10 @@ describe("HOME: the research point pill in the status card", () => {
 describe("RESULT: this trial's +N and the balance, on every Free Cooking card", () => {
   it("a matched trial (menu development): concise chip on screen, balance and usage note in the 内訳 modal", () => {
     result({ freeCook: true, discovery: { kind: "NEW_DISCOVERY" } as never, justDiscovered: true, researchPointGain: GAIN });
-    expect(screen.getByTestId("result-research-points")).toHaveTextContent("研究 +2");
+    const chip = screen.getByTestId("result-research-points");
+    expect(chip).toHaveTextContent("研究 +2");
+    expect(chip.querySelector('[data-ui-icon="microscope"] svg')).not.toBeNull();
+    expect(chip.textContent).not.toContain("\u{1F52C}");
     fireEvent.click(screen.getByTestId("score-breakdown-panel-details-btn"));
     const row = screen.getByTestId("pitz-row-research-points");
     expect(row).toHaveTextContent("研究ポイント");
@@ -90,12 +93,17 @@ describe("RESULT: this trial's +N and the balance, on every Free Cooking card", 
 
   it("an original pizza (Issue #956 PR-3): concise chip on screen, balance and usage note in the 「？」 popover", () => {
     result({ freeCook: true, score: null, discovery: { kind: "ORIGINAL" } as never, usedIngredientIds: ["mozzarella"], researchPointGain: GAIN });
-    expect(screen.getByTestId("result-research-points")).toHaveTextContent("研究 +2");
+    const chip = screen.getByTestId("result-research-points");
+    expect(chip).toHaveTextContent("研究 +2");
+    expect(chip.querySelector('[data-ui-icon="microscope"] svg')).not.toBeNull();
+    expect(chip.textContent).not.toContain("\u{1F52C}");
     fireEvent.click(screen.getByTestId("original-help-btn"));
     const rp = screen.getByTestId("original-help-rp");
     expect(rp).toHaveTextContent("研究ポイント +2");
     expect(rp).toHaveTextContent("（所持 9）");
     expect(rp).toHaveTextContent(NOT_YET);
+    expect(rp.querySelector('[data-ui-icon="microscope"] svg')).not.toBeNull();
+    expect(rp.textContent).not.toContain("\u{1F52C}");
   });
 
   it("a failed (burnt) trial (Issue #956): S2-aligned concise chip with accessible balance label", () => {
@@ -107,6 +115,8 @@ describe("RESULT: this trial's +N and the balance, on every Free Cooking card", 
     });
     const chip = screen.getByTestId("result-research-points");
     expect(chip).toHaveTextContent("研究 +2");
+    expect(chip.querySelector('[data-ui-icon="microscope"] svg')).not.toBeNull();
+    expect(chip.textContent).not.toContain("\u{1F52C}");
     expect(chip).toHaveAttribute("aria-label", "研究ポイント +2（所持 9）");
   });
 
