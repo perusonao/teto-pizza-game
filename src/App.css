@@ -13843,3 +13843,28 @@ button.regulars-book__cell {
   bottom: auto;
   margin-top: 0;
 }
+
+/* Issue #973: the Dex's roles read apart. 調理法 / 研究中のピザ / 集めたピザ headings keep the icon next to the text
+   (the shared chapter title spreads its two children to opposite edges), and each section gets a one-line purpose. */
+.dex-overlay__chapter-title--section {
+  justify-content: flex-start;
+  align-items: center;
+  gap: 6px;
+}
+
+.dex-overlay__collection-title {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 8px 2px 0;
+  font-size: 15px;
+  font-weight: 800;
+  color: #6b4226;
+}
+
+.dex-overlay__section-note {
+  margin: 0 2px;
+  font-size: 12px;
+  line-height: 1.4;
+  color: #8c6e4c;
+}
