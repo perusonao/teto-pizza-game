@@ -35,7 +35,7 @@ import {
 import type { WeeklyRewardsSaveState } from "./save/weeklyRewardsSave";
 import { settleWeeklyRewards, type WeeklyRewardsServerAnswer } from "./save/weeklyRewardsSettle";
 import { findOrderForRecipe, getNextFreeOrder, type NextFreeOrderOptions, type Order } from "../data/orders";
-import { getRecipe, type Recipe, type RecipeId } from "../data/recipes";
+import { getRecipe, RECIPES, type Recipe, type RecipeId } from "../data/recipes";
 import {
   freeCookingProfile,
   getCookingProfile,
@@ -51,6 +51,7 @@ import {
   addReputation,
   catalogChapterOf,
   chapterForReputation,
+  isRecipeStageOpenAt,
   markAwaitingMenu,
   settleAwaitingMenu,
   cappedReputationGain,
@@ -61,11 +62,19 @@ import {
   researchPointBalanceOf,
   researchPointsEarnedOf,
   acquiredDescriptionIdsOf,
+  lunchRushServedTotalOf,
   type ShopProgressState,
 } from "../logic/progression/shopProgress";
 import { researchPointsForStage, researchTrialStage } from "../logic/progression/researchPoints";
 import type { ShopHintItemKind } from "../logic/progression/shopHints";
 import { purchaseShopHintFor } from "./shopHintState";
+import {
+  grantDescriptionReward,
+  milestonesCrossed,
+  revokeDescriptionReward,
+  type DescriptionRewardNotice,
+  type DescriptionRewardSource,
+} from "../logic/descriptionRewardGrant";
 import { buildHintLine } from "../data/hints";
 import { undoablePlacementIndex } from "./undoPlacement";
 import { exceedsSauceCaps, planSauceCommit, sauceUsedByKind } from "./sauceLedger";
@@ -603,6 +612,9 @@ export interface GameState {
    *  `null` for every guided / practice / Lunch Rush / Dinner round and every fresh round; never saved (the
    *  points themselves are `shop.researchPointsEarned`). */
   lastResearchPointGain: ResearchPointGain | null;
+  /** Issue #945: the description reward this transition paid (special order first clear / first met advanced order / Lunch Rush
+   *  milestone), shown as one result line. `null` otherwise and on every fresh round. Never saved (the ledger is `shop`). */
+  lastDescriptionReward: DescriptionRewardNotice | null;
   /** Progression 2.0 Phase 3-1 (Issue #192): what REGISTER_TO_DEX's signature match
    *  (../logic/discovery/) concluded for this round's pizza -- a new discovery, an already
    *  discovered recipe, an original pizza (no match), an ambiguous match, or an exact match to
@@ -981,6 +993,29 @@ function registerToDexWithResearch(before: GameState, after: GameState): GameSta
 }
 
 /**
+ * Issue #945: grants one description reward (or its research point fallback) on `shop`. The pool is the shop catalog's recipes whose
+ * stage the TITLE has opened (the stage reputation, which follows the saved rank once the promotion is active). Pure; no discovery.
+ */
+function grantDescriptionOn(
+  state: Pick<GameState, "dex" | "shopGrowth">,
+  shop: ShopProgressState,
+  source: DescriptionRewardSource,
+  sourceRecipeId?: string,
+) {
+  const catalog = activeShopCatalog();
+  const floors = completeReputationTable().chapterFloors;
+  const reputation = stageShopOf({ shop, shopGrowth: state.shopGrowth }).reputation;
+  return grantDescriptionReward({
+    shop,
+    dex: state.dex,
+    source,
+    recipes: RECIPES.filter((r) => catalogChapterOf(r.id, catalog) !== null),
+    isOpen: (id) => isRecipeStageOpenAt(id, reputation, floors, catalog),
+    ...(sourceRecipeId ? { sourceRecipeId } : {}),
+  });
+}
+
+/**
  * The round's cooking profile: the recipe's own, minus CUT on a square pan (Square-Pan Dough D1-b), plus FINISH for a Free Cooking
  * round while the Free Cooking FINISH gate is open (FIN-E3a, UD-B). Every place that re-derives the profile mid-round (pan / dough
  * switches, RESET_PIZZA) goes through here, so a round never loses or gains FINISH halfway. With the gate OFF (Production) this is
@@ -1060,6 +1095,7 @@ function buildOrderState(
     lastIdentifiedAwaiting: null,
     lastMenuEntries: null,
     lastResearchPointGain: null,
+    lastDescriptionReward: null,
     lastDiscovery: null,
     lastTrialAttempt: null,
     lastResearchRows: null,
@@ -2261,7 +2297,12 @@ function baseGameReducer(state: GameState, action: GameAction, registrationModel
       // #1002 (R-6): the stages follow the saved rank once the promotion is active (no cap while it is off).
       const stageCap = stageCapOf(state);
       const settlement = reputationTable ? settleAwaitingMenu(waitingShop, reputationTable, activeShopCatalog(), stageCap, menuChapterLimit()) : null;
-      const shop = settlement ? settlement.shop : waitingShop;
+      const shopBase = settlement ? settlement.shop : waitingShop;
+      // Issue #945 (Owner Q4): the first advanced order met, per kind, pays one description reward in this same step.
+      const advancedFirstMet =
+        !!advancedCredit?.met && !!state.advancedOrders && !!state.activeAdvanced && state.advancedOrders.stats[state.activeAdvanced.kind].met === 0;
+      const descriptionGrant = advancedFirstMet ? grantDescriptionOn({ dex, shopGrowth: state.shopGrowth }, shopBase, "ADVANCED_ORDER", state.recipe.id) : null;
+      const shop = descriptionGrant ? descriptionGrant.shop : shopBase;
       const menuEntryBonusPitz = (settlement?.enteredRecipeIds.length ?? 0) * PITZ_FIRST_DISCOVERY_BONUS;
       const lastMenuEntries: MenuEntryNotice | null =
         settlement && settlement.enteredRecipeIds.length > 0
@@ -2428,6 +2469,7 @@ function baseGameReducer(state: GameState, action: GameAction, registrationModel
         shop,
         ...(shopGrowth ? { shopGrowth } : {}),
         lastReputationGain: reputationGain,
+        lastDescriptionReward: descriptionGrant?.notice ?? null,
         lastIdentifiedAwaiting: identifiedAwaiting,
         lastMenuEntries,
         lastMaterialUnlockNotice: buildMaterialUnlockNotice(entitlement.newlyUnlockedMaterialIds),
@@ -2901,10 +2943,27 @@ function baseGameReducer(state: GameState, action: GameAction, registrationModel
         state.shopGrowth && action.servedCount !== undefined
           ? recordLunchRushServed(state.shopGrowth, action.servedCount)
           : state.shopGrowth;
+      // Issue #945 (Owner Q4): the Lunch Rush orders served add to a lifetime total; each milestone it crosses pays one description
+      // reward (once per run: the runId guard above), in this same step.
+      const served = action.servedCount !== undefined && Number.isInteger(action.servedCount) && action.servedCount > 0 ? action.servedCount : 0;
+      let shop = state.shop;
+      let lastDescriptionReward: DescriptionRewardNotice | null = null;
+      if (served > 0) {
+        const before = lunchRushServedTotalOf(shop);
+        const after = before + served;
+        shop = { ...shop, lunchRushServedTotal: after };
+        for (let i = milestonesCrossed(before, after); i > 0; i -= 1) {
+          const granted = grantDescriptionOn({ dex: state.dex, shopGrowth: state.shopGrowth }, shop, "LUNCH_RUSH");
+          shop = granted.shop;
+          lastDescriptionReward = granted.notice;
+        }
+      }
       return {
         ...state,
         pitzBalance: state.pitzBalance + amount,
         lastClaimedMissionRunId: action.runId,
+        shop,
+        lastDescriptionReward,
         ...(shopGrowth ? { shopGrowth } : {}),
       };
     }
@@ -3437,6 +3496,8 @@ function dinnerRecordsRefused(state: GameState, missionIds: readonly string[]): 
     if (settlement.reputation) {
       shop = { ...shop, reputation: Math.max(0, shop.reputation - settlement.reputation) };
     }
+    // Issue #945: the description reward of the same settlement goes back with it.
+    if (settlement.descriptionReward) shop = revokeDescriptionReward(shop, settlement.descriptionReward);
     dinner = { ...dinner, settlement: { kind: "BLOCKED", runKey: settlement.runKey, pitz: 0 } };
   }
   return {
@@ -3486,6 +3547,9 @@ function dinnerSettle(state: GameState): GameState {
   const records = state.dinnerMissionRecordsState;
   const reputation = decision.schedule === "FIRST_CLEAR"
     ? SHOP_DINNER_FIRST_CLEAR_REPUTATION : 0;
+  // Issue #945 (Owner Q4): the first clear of a special order pays one description reward, in this same state step.
+  const shopAfterReputation = reputation ? { ...state.shop, reputation: state.shop.reputation + reputation } : state.shop;
+  const descriptionGrant = decision.schedule === "FIRST_CLEAR" ? grantDescriptionOn(state, shopAfterReputation, "SPECIAL_ORDER") : null;
   return withSettlement(
     {
       kind: "SETTLED",
@@ -3497,10 +3561,11 @@ function dinnerSettle(state: GameState): GameState {
       clearMs: decision.clearMs,
       newBestTime: decision.newBestTime,
       newBestTier: decision.newBestTier,
+      ...(descriptionGrant ? { descriptionReward: descriptionGrant.notice } : {}),
     },
     {
       pitzBalance: state.pitzBalance + decision.pitz,
-      ...(reputation ? { shop: { ...state.shop, reputation: state.shop.reputation + reputation } } : {}),
+      ...(descriptionGrant ? { shop: descriptionGrant.shop, lastDescriptionReward: descriptionGrant.notice } : reputation ? { shop: shopAfterReputation } : {}),
       dinnerMissionRecordsState: { ...records, records: { ...records.records, [decision.missionId]: decision.record } },
     },
   );

@@ -42,6 +42,8 @@ import "./ResultService.css";
 import { UiIcon } from "./UiIcon";
 import { IconText } from "./IconText";
 import { t } from "../i18n";
+import { DescriptionRewardLine } from "./DescriptionRewardLine";
+import type { DescriptionRewardNotice } from "../logic/descriptionRewardGrant";
 
 interface ResultPanelProps {
   /** Completion Gate Phase 1: when this is `{ status: "FAILED" }`, every prop below except
@@ -158,6 +160,8 @@ interface ResultPanelProps {
   /** B案 Phase 3c (shop model only): the research points this Free Cooking trial earned (`state.lastResearchPointGain`), shown
    *  on every Free Cooking card (matched, original, failed). `null` / absent: nothing renders (legacy, orders, practice). */
   researchPointGain?: ResearchPointGain | null;
+  /** Issue #945: the description reward this order paid (`state.lastDescriptionReward`); `null` / absent: no line. */
+  descriptionReward?: DescriptionRewardNotice | null;
   /** B案 Phase 3b (shop model only): this pizza is an exact match for a recipe whose stage is not open yet (`state.lastIdentifiedAwaiting`)
    *  -- identified, not developed. RESULT says the shop is not ready for it and when it joins the menu, instead of 「NEW MENU!」. */
   identifiedAwaiting?: { recipeNameJa: string; chapter: number; firstTime: boolean } | null;
@@ -367,6 +371,7 @@ export function ResultPanel({
   onBackToPizzaSelect,
   reputationGain = null,
   researchPointGain = null,
+  descriptionReward = null,
   identifiedAwaiting = null,
   menuEntries = null,
   onSwapMenu = null,
@@ -957,6 +962,8 @@ export function ResultPanel({
         )}
 
         {!practice && regularResult && <ResultRegularLine view={regularResult} />}
+
+        {!practice && <DescriptionRewardLine notice={descriptionReward} />}
 
         <ResultBadges bakeState={bakeState} bakeLevel5={bakeLevel5} cookingTimeMs={shownTimeMs} />
 

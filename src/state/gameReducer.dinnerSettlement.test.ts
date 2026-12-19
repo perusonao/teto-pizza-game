@@ -616,3 +616,25 @@ describe("App wiring (the one persistence effect)", () => {
     expect(startup).toContain("save.dinnerMissionRecordsState,");
   });
 });
+
+describe("説明文の入手（Issue #945・特別注文の初回クリア）", () => {
+  it("初回クリアで 1 件入り、精算ビューにも載る。2 回目以降（繰り返し）は入らない", () => {
+    const first = clearRun(withTable(started(PLENTY), TUNED), 80_000);
+    const notice = first.lastDescriptionReward;
+    expect(notice).toMatchObject({ source: "SPECIAL_ORDER", kind: "description" });
+    expect(first.shop.acquiredDescriptionIds).toEqual([(notice as { recipeId: string }).recipeId]);
+    expect(first.dinner!.settlement).toMatchObject({ kind: "SETTLED", descriptionReward: notice });
+    const home = gameReducer(first, { type: "DINNER_EXIT" });
+    const again = clearRun(withTable(startFrom(home, S, T0 + 5_000_000), TUNED), 80_000, T0 + 5_000_000);
+    expect(again.dinner!.settlement).toMatchObject({ schedule: "REPEAT_CLEAR" });
+    expect(again.shop.acquiredDescriptionIds).toEqual(first.shop.acquiredDescriptionIds);
+    expect((again.dinner!.settlement as { descriptionReward?: unknown }).descriptionReward).toBeUndefined();
+  });
+
+  it("保存が拒まれて精算が取り消されると、説明文も一緒に戻る", () => {
+    const first = clearRun(withTable(started(PLENTY), TUNED), 80_000);
+    const rolled = gameReducer(first, { type: "DINNER_RECORDS_REFUSED", missionIds: ["dm-a"] });
+    expect(rolled.shop.acquiredDescriptionIds).toBeUndefined();
+    expect(rolled.shop.reputation).toBe(first.shop.reputation - (first.dinner!.settlement as { reputation?: number }).reputation!);
+  });
+});

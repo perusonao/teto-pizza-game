@@ -1724,6 +1724,7 @@ export function GameScreen({
           onBackToPizzaSelect={onBackToPizzaSelect}
           reputationGain={state.lastReputationGain}
           researchPointGain={state.lastResearchPointGain}
+          descriptionReward={state.lastDescriptionReward}
           identifiedAwaiting={
             state.lastIdentifiedAwaiting
               ? {
@@ -1861,6 +1862,7 @@ export function GameScreen({
           endedEarly={mission.endedEarly}
           retryBlocked={!canStartLunchRush(state)}
           materialUnlockNotice={buildMaterialUnlockNotice(state.missionMaterialUnlockIds)}
+          descriptionReward={state.lastDescriptionReward}
         />
       )}
     </div>

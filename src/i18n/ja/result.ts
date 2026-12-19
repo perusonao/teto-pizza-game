@@ -1,5 +1,10 @@
 /** RESULT panel (#1176 stage 5). Text moved verbatim from `ResultPanel.tsx`. */
 export const result = {
+  /** Issue #945: the description reward line (never names the recipe). */
+  descriptionReward: {
+    description: "お客さんが、あるピザの話をしてくれた。図鑑に説明文が追加された",
+    points: "お客さんの話が参考になった。研究ポイント +{points}",
+  },
   practice: {
     retry: "🔁 同じピザを練習",
     other: "📋 ほかのピザを練習",
