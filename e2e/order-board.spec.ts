@@ -117,7 +117,7 @@ test.describe("注文ボード (shop model)", () => {
     await expect(funghi.getByText("見習いのメニュー", { exact: true })).toBeVisible();
     await expect(funghi).toHaveAttribute("data-readiness", "BUYABLE");
     await expect(funghi.getByRole("button", { name: /この注文を作る/ })).toHaveCount(0);
-    await expect(funghi.locator('[data-ingredient-id="mushroom"]')).toHaveText(/マッシュルーム 必要3（不足 ×3）/);
+    await expect(funghi.locator('[data-ingredient-id="mushroom"]')).toHaveText(/マッシュルーム 不足 ×3/);
     await expect(funghi.getByTestId("order-card-shortage")).toContainText("不足分の購入 合計 60 Pitz");
     await funghi.getByRole("button", { name: /市場で買う/ }).click();
 

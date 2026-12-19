@@ -65,10 +65,24 @@ describe("OrderBoardScreen", () => {
     expect(within(margherita).getByText(/マルゲリータをひとつちょうだい/)).toBeInTheDocument();
     expect(within(margherita).getByTestId("order-card-condition")).toHaveTextContent("★3 以上で提供（達成で +30 Pitz・評判 +1）");
     expect(within(margherita).getByTestId("order-card-reward")).toHaveTextContent("約 100 Pitz");
-    expect(funghi.querySelector('li[data-ingredient-id="mushroom"]')).toHaveTextContent("✗ マッシュルーム 必要3（不足 ×3）");
+    expect(funghi.querySelector('li[data-ingredient-id="mushroom"]')).toHaveTextContent("✗ マッシュルーム 不足 ×3");
     expect(funghi.querySelector('li[data-ingredient-id="mozzarella"]')).toHaveTextContent("✓ モッツァレラ");
     expect(within(funghi).queryByTestId("order-card-condition")).toBeNull();
     expect(within(marinara).getByTestId("order-card-condition")).toHaveTextContent("調理 60 秒以内");
+  });
+
+  it("Issue #1310: 在庫が一部ある不足行は「必要3（不足 ×2）」と必要数を併記し、在庫0なら「不足 ×N」のまま", () => {
+    render(
+      <OrderBoardScreen
+        board={{ orders: [{ id: "board-1", recipeId: "napoletana" as RecipeId, condition: null }], nextSeq: 2 }}
+        inputs={{ ...INPUTS, ownedIngredientIds: [...STARTER_INGREDIENT_IDS, "anchovy", "oregano"], unlockedForShopIngredientIds: ["anchovy", "oregano"], inventory: { anchovy: 1, oregano: 1 } }}
+        onTakeOrder={vi.fn()}
+        onOpenShop={vi.fn()}
+        onBack={vi.fn()}
+      />,
+    );
+    const napoletana = screen.getAllByTestId("order-card")[0];
+    expect(napoletana.querySelector('li[data-ingredient-id="anchovy"]')).toHaveTextContent("✗ アンチョビ 必要3（不足 ×2）");
   });
 
   it("材料がそろった注文は「この注文を作る」で開始", () => {
@@ -83,7 +97,7 @@ describe("OrderBoardScreen", () => {
     const onShop = vi.fn();
     const [, funghi, marinara] = board(vi.fn(), onShop);
     expect(within(funghi).queryByRole("button", { name: /この注文を作る/ })).toBeNull();
-    expect(funghi.querySelector('li[data-ingredient-id="mushroom"]')).toHaveTextContent("✗ マッシュルーム 必要3（不足 ×3）");
+    expect(funghi.querySelector('li[data-ingredient-id="mushroom"]')).toHaveTextContent("✗ マッシュルーム 不足 ×3");
     expect(within(funghi).getByTestId("order-card-shortage")).toHaveTextContent("不足分の購入 合計 60 Pitz");
     fireEvent.click(within(funghi).getByRole("button", { name: /市場で買う/ }));
     expect(onShop).toHaveBeenCalledWith(["mushroom"]);

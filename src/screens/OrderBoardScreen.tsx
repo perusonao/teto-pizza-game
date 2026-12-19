@@ -217,7 +217,7 @@ function OrderCard({
             {ing.ok ? (
               ing.unlimited ? null : <span className="board-order-card__stock">{t("orderBoard.card.stock", { have: ing.have ?? "", need: ing.need })}</span>
             ) : (
-              <span className="board-order-card__stock">{t("orderBoard.card.short", { need: ing.need, n: ing.need - (ing.have ?? 0) })}</span>
+              <span className="board-order-card__stock">{(ing.have ?? 0) > 0 ? t("orderBoard.card.shortPartial", { need: ing.need, n: ing.need - (ing.have ?? 0) }) : t("orderBoard.card.short", { n: ing.need })}</span>
             )}
           </li>
         ))}
