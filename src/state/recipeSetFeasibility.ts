@@ -1,6 +1,7 @@
 import { getIngredient } from "../data/ingredients";
 import type { Recipe } from "../data/recipes";
-import { finiteRequirementNeed, type GuidedRoundInputs } from "./recipeDiscoveryState";
+import { recipeMaterials } from "../data/recipeMaterials";
+import type { GuidedRoundInputs } from "./recipeDiscoveryState";
 
 /**
  * Dinner Mission DM-1 (Issue #236, docs/reports/TETO_DINNER-MISSION_Phase0_Fresh-Design.md §3 / §17):
@@ -47,10 +48,8 @@ export function aggregateFiniteNeed(recipes: readonly Recipe[]): Readonly<Record
 function finiteNeedMap(recipes: readonly Recipe[], includeStarters = false): Map<string, number> {
   const need = new Map<string, number>();
   for (const recipe of recipes) {
-    for (const { ingredientId, minCount } of recipe.requiredIngredients) {
-      const ingredient = getIngredient(ingredientId);
+    for (const { ingredientId, ingredient, need: units } of recipeMaterials(recipe)) {
       if (ingredient && !ingredient.unlockCondition && !includeStarters) continue; // starter: unlimited unless finite
-      const units = ingredient ? finiteRequirementNeed(ingredient, minCount) : 1;
       need.set(ingredientId, (need.get(ingredientId) ?? 0) + units);
     }
   }

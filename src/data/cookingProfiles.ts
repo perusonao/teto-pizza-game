@@ -14,7 +14,7 @@
  * future id) -- there is nothing to derive from in that case.
  */
 import { getRecipe, type Recipe, type RecipeId } from "./recipes";
-import { getIngredient, type IngredientCategory } from "./ingredients";
+import { recipeMaterials } from "./recipeMaterials";
 import type { MakingStep } from "../state/gameReducer";
 import type { CutConfig } from "../logic/cut/types";
 
@@ -132,23 +132,14 @@ function withCut(steps: readonly MakingStep[], cutConfig: CutConfig): CookingPro
  * too instead of silently inheriting `DEFAULT_COOKING_PROFILE` semantics).
  */
 export function deriveCoreSteps(recipe: Recipe): readonly MakingStep[] {
-  const categories = new Set<IngredientCategory>();
-  let hasPostBake = false;
-  for (const requirement of recipe.requiredIngredients) {
-    // Cooking Steps 2.0 FINISH engine (OD-CS-3 = A): a requirement met after the bake adds FINISH, not the
-    // making step of its own category. Absent `applicationPhase` (every shipped recipe) is unchanged.
-    if (requirement.applicationPhase === "POST_BAKE") {
-      hasPostBake = true;
-      continue;
-    }
-    const ingredient = getIngredient(requirement.ingredientId);
-    if (ingredient) categories.add(ingredient.category);
-  }
+  // Every recipe's steps come from the one material list (`./recipeMaterials.ts`): a POST_BAKE material adds FINISH (Cooking Steps 2.0
+  // FINISH engine, OD-CS-3 = A), any other adds the making step of its own category.
+  const stepsPresent = new Set(recipeMaterials(recipe).map((m) => m.step));
   const steps: MakingStep[] = ["DOUGH"];
-  if (categories.has("sauce")) steps.push("SAUCE");
-  if (categories.has("cheese")) steps.push("CHEESE");
-  if (categories.has("topping")) steps.push("TOPPING");
-  if (hasPostBake) steps.push("FINISH");
+  if (stepsPresent.has("SAUCE")) steps.push("SAUCE");
+  if (stepsPresent.has("CHEESE")) steps.push("CHEESE");
+  if (stepsPresent.has("TOPPING")) steps.push("TOPPING");
+  if (stepsPresent.has("FINISH")) steps.push("FINISH");
   return steps;
 }
 

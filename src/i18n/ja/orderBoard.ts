@@ -24,7 +24,10 @@ export const orderBoard = {
     decline: "断る",
     ingredientsAria: "必要な材料",
     stock: " 在庫{have}／必要{need}",
-    short: " 不足 ×{n}",
+    /** 常備材料（在庫を数えない）: 個数だけ。見本・調理画面の個数と同じ数を、どの状態でも出す（#1311）。 */
+    needOnly: " 必要{need}",
+    /** 不足: 不足分だけでなく、必要数と在庫も出す（「不足 ×2」を必要数と読み違えないため。#1311 / #1310）。 */
+    short: " 在庫{have}／必要{need} 不足 ×{n}",
     request: "\u{2B50} 依頼：{label}",
     condition: "条件：{label}",
     conditionBonus: "（達成で +{pitz} Pitz・評判 +1）",
