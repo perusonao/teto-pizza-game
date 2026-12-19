@@ -79,7 +79,8 @@ describe("W1-f Dex (shop stages)", () => {
 
   it("a complete stage is checked", () => {
     renderDex({ dex: discoveredDex(STAGE_IDS[0]) });
-    expect(chapterTitles()[0]).toBe(`${stageMenuHeading(1)}${STAGE_IDS[0].length}/${STAGE_IDS[0].length} ✓`);
+    expect(chapterTitles()[0]).toBe(`${stageMenuHeading(1)}${STAGE_IDS[0].length}/${STAGE_IDS[0].length}`);
+    expect(document.querySelector('.dex-overlay__chapter-count [data-chapter-cleared] [data-ui-icon="check"]')).not.toBeNull();
   });
 
   it("tags: palette icon for DISCOVERABLE (-> menu development), cart icon for Shop-gated (-> market), plain ？？？ otherwise", async () => {
