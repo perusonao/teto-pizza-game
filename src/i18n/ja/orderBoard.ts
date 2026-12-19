@@ -24,7 +24,7 @@ export const orderBoard = {
     decline: "断る",
     ingredientsAria: "必要な材料",
     stock: " 在庫{have}／必要{need}",
-    short: " 不足 ×{n}",
+    short: " 在庫{have}／必要{need}（不足 ×{n}）",
     request: "\u{2B50} 依頼：{label}",
     condition: "条件：{label}",
     conditionBonus: "（達成で +{pitz} Pitz・評判 +1）",

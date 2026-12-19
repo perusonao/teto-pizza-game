@@ -65,7 +65,7 @@ describe("OrderBoardScreen", () => {
     expect(within(margherita).getByText(/マルゲリータをひとつちょうだい/)).toBeInTheDocument();
     expect(within(margherita).getByTestId("order-card-condition")).toHaveTextContent("★3 以上で提供（達成で +30 Pitz・評判 +1）");
     expect(within(margherita).getByTestId("order-card-reward")).toHaveTextContent("約 100 Pitz");
-    expect(funghi.querySelector('li[data-ingredient-id="mushroom"]')).toHaveTextContent("✗ マッシュルーム 不足 ×3");
+    expect(funghi.querySelector('li[data-ingredient-id="mushroom"]')).toHaveTextContent("✗ マッシュルーム 在庫0／必要3（不足 ×3）");
     expect(funghi.querySelector('li[data-ingredient-id="mozzarella"]')).toHaveTextContent("✓ モッツァレラ");
     expect(within(funghi).queryByTestId("order-card-condition")).toBeNull();
     expect(within(marinara).getByTestId("order-card-condition")).toHaveTextContent("調理 60 秒以内");
@@ -83,7 +83,7 @@ describe("OrderBoardScreen", () => {
     const onShop = vi.fn();
     const [, funghi, marinara] = board(vi.fn(), onShop);
     expect(within(funghi).queryByRole("button", { name: /この注文を作る/ })).toBeNull();
-    expect(funghi.querySelector('li[data-ingredient-id="mushroom"]')).toHaveTextContent("✗ マッシュルーム 不足 ×3");
+    expect(funghi.querySelector('li[data-ingredient-id="mushroom"]')).toHaveTextContent("✗ マッシュルーム 在庫0／必要3（不足 ×3）");
     expect(within(funghi).getByTestId("order-card-shortage")).toHaveTextContent("不足分の購入 合計 60 Pitz");
     fireEvent.click(within(funghi).getByRole("button", { name: /市場で買う/ }));
     expect(onShop).toHaveBeenCalledWith(["mushroom"]);
