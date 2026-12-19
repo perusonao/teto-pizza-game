@@ -60,6 +60,7 @@ import {
   EMPTY_SHOP_PROGRESS,
   researchPointBalanceOf,
   researchPointsEarnedOf,
+  acquiredDescriptionIdsOf,
   type ShopProgressState,
 } from "../logic/progression/shopProgress";
 import { researchPointsForStage, researchTrialStage } from "../logic/progression/researchPoints";
@@ -805,6 +806,8 @@ export type GameAction =
   // B案 Phase 3d (shop model only): buys one research point hint item for `recipeId` (../logic/progression/shopHints.ts).
   // `expectedPrice` is the price the board showed (a double tap or a stale board is refused).
   | { type: "PURCHASE_SHOP_HINT"; recipeId: string; kind: ShopHintItemKind; expectedPrice: number }
+  /** Issue #945: grant one recipe's full description (the achievement hook is an open Owner decision; nothing dispatches this yet). */
+  | { type: "ACQUIRE_RECIPE_DESCRIPTION"; recipeId: string }
   | { type: "CLOSE_HINT" }
   // Phase 3C-4 (Lunch Rush): both below reuse this same round machinery (an ORDER phase with
   // a freshly-picked, available recipe) -- there is no separate Mission round state. See
@@ -2745,6 +2748,17 @@ function baseGameReducer(state: GameState, action: GameAction, registrationModel
     case "PURCHASE_SHOP_HINT": {
       const result = purchaseShopHintFor(state, action);
       return result.ok ? { ...state, shop: result.shop } : state;
+    }
+
+    // Issue #945: record that a recipe's full description was acquired. Refused (state unchanged) for an unknown, mysteryLock, already
+    // discovered or already acquired recipe, so it never changes discovery and a repeat is a no-op. Pure ledger write, no currency.
+    case "ACQUIRE_RECIPE_DESCRIPTION": {
+      const recipe = getRecipe(action.recipeId as RecipeId);
+      if (!recipe || recipe.mysteryLock) return state;
+      if (state.dex.some((e) => e.recipeId === recipe.id && e.discovered)) return state;
+      const owned = acquiredDescriptionIdsOf(state.shop);
+      if (owned.includes(recipe.id)) return state;
+      return { ...state, shop: { ...state.shop, acquiredDescriptionIds: [...owned, recipe.id] } };
     }
 
     case "CLOSE_HINT":

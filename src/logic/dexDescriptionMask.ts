@@ -153,3 +153,19 @@ export function maskRecipeDescriptionForBoard(
   if (!recipe) return null;
   return maskRecipeDescription(recipe, revealedIngredientIdsFromBoard(board, extraRevealedIds));
 }
+
+/**
+ * Issue #945: the description an undiscovered recipe's Dex / Research card shows. A recipe whose full description was acquired
+ * (`shop.acquiredDescriptionIds`) reads in full (own name still hidden); otherwise it is the usual P7 mask. `mysteryLock` stays hidden.
+ */
+export function describeUndiscoveredRecipe(
+  recipe: Pick<Recipe, "description" | "requiredIngredients" | "mysteryLock"> & { id?: string; nameJa?: string },
+  revealedIngredientIds: ReadonlySet<string>,
+  acquiredDescriptionIds: readonly string[] = [],
+): string | null {
+  const acquired = recipe.id !== undefined && acquiredDescriptionIds.includes(recipe.id);
+  const revealed = acquired
+    ? new Set<string>(recipe.requiredIngredients.map((r) => r.ingredientId))
+    : revealedIngredientIds;
+  return maskRecipeDescription(recipe, revealed);
+}

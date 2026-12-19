@@ -4,7 +4,7 @@ import { getIngredient } from "../data/ingredients";
 import type { DexState } from "../state/dex";
 import type { InventoryState } from "../state/inventory";
 import { activeProgressionModel } from "../logic/progression/progressionModel";
-import { EMPTY_SHOP_PROGRESS, type ShopProgressState } from "../logic/progression/shopProgress";
+import { acquiredDescriptionIdsOf, EMPTY_SHOP_PROGRESS, type ShopProgressState } from "../logic/progression/shopProgress";
 import { identifiedAwaitingDexLine, stageMenuHeading, stageTitle, stageUnlockLabel } from "../logic/progression/shopStageView";
 import {
   buildRecipeChapters,
@@ -25,7 +25,7 @@ import { IngredientGlyph } from "./IngredientGlyph";
 import { PizzaThumbnail } from "./PizzaThumbnail";
 import { ShopHintBoard } from "./ShopHintBoard";
 import type { ShopHintBoardView, ShopHintItemKind } from "../logic/progression/shopHints";
-import { maskRecipeDescription, revealedIngredientIdsFromBoard } from "../logic/dexDescriptionMask";
+import { describeUndiscoveredRecipe, revealedIngredientIdsFromBoard } from "../logic/dexDescriptionMask";
 import { AnonymousLockFrame } from "./AnonymousLockFrame";
 import { ANONYMOUS_LOCK_HINTS } from "./anonymousLockHints";
 import { isBackdropTap, useModalEscape } from "./modalDismiss";
@@ -323,7 +323,7 @@ export function DexOverlay({
     if (!entry) {
       const state = recipeDiscoveryState(recipe, inputs);
       const shownState = state === "DISCOVERED" || (aggregateUnknown && state === "DISCOVERABLE") ? "UNKNOWN" : state;
-      const maskedDescription = maskRecipeDescription(recipe, revealedIngredientIdsFromBoard(hintBoard));
+      const maskedDescription = describeUndiscoveredRecipe(recipe, revealedIngredientIdsFromBoard(hintBoard), acquiredDescriptionIdsOf(shop ?? EMPTY_SHOP_PROGRESS));
       return (
         <UndiscoveredSlot
           key={recipe.id}
@@ -503,9 +503,10 @@ export function DexOverlay({
                   const researchRecipe = getRecipe(view.recipeId as RecipeId);
                   const researchBoard = shopHint?.boardOf(view.recipeId) ?? null;
                   const researchMaskedDescription = researchRecipe
-                    ? maskRecipeDescription(
+                    ? describeUndiscoveredRecipe(
                         researchRecipe,
                         revealedIngredientIdsFromBoard(researchBoard, view.knownExactIngredientIds),
+                        acquiredDescriptionIdsOf(shop ?? EMPTY_SHOP_PROGRESS),
                       )
                     : null;
                   return (
