@@ -469,7 +469,7 @@ export function DexOverlay({
           )}
           {techniqueViews.length > 0 && (
             <section className="dex-overlay__techniques" data-dex-techniques="">
-              <h3 className="dex-overlay__chapter-title"><UiIcon name="pan" size="status" /> {t("dex.method")}</h3>
+              <h3 className="dex-overlay__chapter-title dex-overlay__chapter-title--section"><UiIcon name="pan" size="status" /> {t("dex.method")}</h3>
               <div className="dex-overlay__list">
                 {techniqueViews.map((view) =>
                   view.state === "DISCOVERED" ? (
@@ -492,7 +492,8 @@ export function DexOverlay({
           )}
           {researchEntries.length > 0 && (
             <section className="dex-overlay__research">
-              <h3 className="dex-overlay__chapter-title"><UiIcon name="search" size="status" /> {t("dex.researching")}</h3>
+              <h3 className="dex-overlay__chapter-title dex-overlay__chapter-title--section"><UiIcon name="search" size="status" /> {t("dex.researching")}</h3>
+              <p className="dex-overlay__section-note">{t("dex.researchingNote")}</p>
               <div className="dex-overlay__list">
                 {researchEntries.map((view) => {
                   const researchRecipe = getRecipe(view.recipeId as RecipeId);
@@ -524,6 +525,10 @@ export function DexOverlay({
           )}
           {/* Phase 4 UI P7 (shop model only): group tabs by owner title (見習い..匠). */}
           <>
+            <h3 className="dex-overlay__collection-title" data-testid="dex-collection-title">
+              <UiIcon name="book" size="status" /> {t("dex.collection")}
+            </h3>
+            <p className="dex-overlay__section-note">{t("dex.collectionNote")}</p>
             <div className="dex-overlay__tabs" role="tablist" aria-label={t("dex.groupsAria")}>
               {chapters.map((chapter) => {
                 const progress = chapterProgress(chapter, countDex);
