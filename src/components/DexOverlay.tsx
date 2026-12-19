@@ -423,7 +423,11 @@ export function DexOverlay({
           </span>
           <span className="dex-overlay__chapter-count">
             {progress.discovered}/{progress.total}
-            {isChapterCleared(chapter, countDex) ? " ✓" : ""}
+            {isChapterCleared(chapter, countDex) ? (
+              <span className="dex-overlay__chapter-cleared" aria-hidden="true" data-chapter-cleared="">
+                <UiIcon name="check" size="text" />
+              </span>
+            ) : null}
           </span>
         </h3>
         <div className="dex-overlay__list">
@@ -552,7 +556,11 @@ export function DexOverlay({
                     <span className="dex-overlay__tab-meta">
                       {locked ? <UiIcon name="lock" size="text" /> : null}
                       {progress.discovered}/{progress.total}
-                      {cleared ? " ✓" : ""}
+                      {cleared ? (
+                        <span className="dex-overlay__chapter-cleared" aria-hidden="true" data-chapter-cleared="">
+                          <UiIcon name="check" size="text" />
+                        </span>
+                      ) : null}
                     </span>
                   </button>
                 );
