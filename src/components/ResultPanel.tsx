@@ -941,7 +941,7 @@ export function ResultPanel({
             data-advanced-met={advancedView.met ? "true" : "false"}
           >
             <p className="result-advanced-row__text" data-testid="result-advanced-text">
-              <span aria-hidden="true">{"\u{1F393}"}</span> {advancedView.rowJa}
+              <UiIcon name="gradCap" size="text" /> {advancedView.rowJa}
             </p>
             {advancedView.canCompare && onCompareAdvancedReference && (
               <button

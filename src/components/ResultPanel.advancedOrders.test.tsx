@@ -64,7 +64,13 @@ describe("ResultPanel: 上級の行 (PR-3)", () => {
     result({ advancedCredit: credit, onCompareAdvancedReference: onCompare });
     const row = screen.getByTestId("result-advanced-row");
     expect(row).toHaveAttribute("data-advanced-met", "true");
-    expect(within(row).getByTestId("result-advanced-text")).toHaveTextContent(`上級（見本なし）：達成！ +${credit.bonusPitz} Pitz・評判 +2`);
+    const textEl = within(row).getByTestId("result-advanced-text");
+    expect(textEl).toHaveTextContent(`上級（見本なし）：達成！ +${credit.bonusPitz} Pitz・評判 +2`);
+    expect(textEl.textContent).not.toContain("\u{1F393}");
+    const icon = textEl.querySelector('[data-ui-icon="gradCap"]');
+    expect(icon).not.toBeNull();
+    expect(icon?.getAttribute("aria-hidden")).toBe("true");
+    expect(icon?.querySelector("svg")).not.toBeNull();
     fireEvent.click(within(row).getByTestId("result-advanced-compare"));
     expect(onCompare).toHaveBeenCalledTimes(1);
   });
