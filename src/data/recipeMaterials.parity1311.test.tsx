@@ -117,6 +117,14 @@ describe("Issue #1311: one material list for card / tray / 見本 / steps / hint
     }
   });
 
+  it("the short chip keeps the stock and the shortfall in its title", () => {
+    const board = { orders: [{ id: "board-1", recipeId: "napoletana" as never, condition: null }], nextSeq: 2 };
+    const { container } = render(
+      <OrderBoardScreen board={board} inputs={{ ...STOCKED, inventory: { ...STOCKED.inventory, anchovy: 1 } }} onTakeOrder={vi.fn()} onOpenShop={vi.fn()} onBack={vi.fn()} />,
+    );
+    expect(container.querySelector('li[data-ingredient-id="anchovy"] .board-order-card__stock')).toHaveAttribute("title", "在庫1／必要3（あと2足りません）");
+  });
+
   it("the rendered card prints the required count in every state: short, enough and unlimited (the #1310 napoletana anchovy case)", () => {
     const recipe = getRecipe("napoletana")!;
     expect(recipeMaterials(recipe).find((m) => m.ingredientId === "anchovy")!.need).toBe(3);
@@ -127,8 +135,10 @@ describe("Issue #1311: one material list for card / tray / 見本 / steps / hint
       unmount();
       return text;
     };
-    // 在庫 1: 「不足 ×2」だけでなく、必要 3・在庫 1 も出る（お手本の 3 と同じ数）
-    expect(textOf({ ...STOCKED, inventory: { ...STOCKED.inventory, anchovy: 1 } }, "anchovy")).toMatch(/在庫1／必要3.*不足 ×2/);
+    // 在庫 1: 差分（「不足 ×2」）ではなく必要 3 を出す（お手本の 3 と同じ数）。在庫・不足数は title
+    const short = textOf({ ...STOCKED, inventory: { ...STOCKED.inventory, anchovy: 1 } }, "anchovy");
+    expect(short).toMatch(/アンチョビ 必要3$/);
+    expect(short).not.toMatch(/×2/);
     // 在庫が足りる: 在庫と必要数
     expect(textOf({ ...STOCKED, inventory: { ...STOCKED.inventory, anchovy: 5 } }, "anchovy")).toMatch(/在庫5／必要3/);
     // 常備材料（モッツァレラ 必要 2）: 在庫を数えなくても必要数は出す
