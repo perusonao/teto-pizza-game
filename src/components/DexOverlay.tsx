@@ -128,7 +128,12 @@ function ResearchEntryCard({
       <p className="dex-card__research-sub">{t("dex.known")}</p>
       <ul className="dex-card__research-facts">
         {view.knownExactIngredientIds.map((id) => (
-          <li key={id}>✓ {t("dex.usesIngredient", { name: getIngredient(id)?.nameJa ?? "" })}</li>
+          <li key={id} className="dex-card__research-fact--known">
+            <span className="dex-card__research-known-check" aria-hidden="true" data-research-known-check="">
+              <UiIcon name="check" size="text" />
+            </span>
+            {t("dex.usesIngredient", { name: getIngredient(id)?.nameJa ?? "" })}
+          </li>
         ))}
         {view.classLinesJa.map((line, i) => (
           <li key={`class-${i}`}>{line}</li>

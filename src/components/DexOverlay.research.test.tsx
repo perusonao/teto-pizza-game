@@ -49,7 +49,7 @@ const COHORT = [...shopResearchCohorts()].sort((a, b) => b.members.length - a.me
 const MULTI = shopCohortState(COHORT);
 const multi = () => ({ dex: MULTI.dex, shop: MULTI.shop, owned: MULTI.ownedIngredientIds });
 const COHORT_NAME = getIngredient(COHORT.unlockId)!.nameJa;
-const SINGLE_UNLOCK_LINE = `✓ ${getIngredient(lastOwnedFiniteOf("pesto-pollo", SINGLE.ownedIngredientIds)!)!.nameJa}を使う`;
+const SINGLE_UNLOCK_LINE = `${getIngredient(lastOwnedFiniteOf("pesto-pollo", SINGLE.ownedIngredientIds)!)!.nameJa}を使う`;
 /** The shop research card's masked description carries this fixed test id (no recipe identity); nothing else may be tagged. */
 const MASKED_DESCRIPTION_TESTID = "dex-research-masked-description";
 function expectNoIdentityAttributes(section: HTMLElement) {
@@ -70,6 +70,8 @@ describe("Research Dex section", () => {
     expect(cards[0].querySelector("h3")?.textContent).toBe(SINGLE_LABEL);
     expect(cards[0].textContent).toContain("わかっていること");
     expect(cards[0].textContent).toContain(SINGLE_UNLOCK_LINE);
+    expect(cards[0].textContent).not.toContain("✓");
+    expect(cards[0].querySelectorAll('[data-research-known-check] [data-ui-icon="check"]')).toHaveLength(1);
     expect(cards[0].querySelector("button")).toBeNull();
   });
 
@@ -164,7 +166,9 @@ describe("S3: 「このピザを研究する」 (Research Target selection)", ()
       facts: { "pesto-pollo": ["ing:pesto", "h5:sauce", "meta:ingredient-total", "h5:structure", "cls:fresh-tomato"] },
     });
     expect(section!.textContent).toContain(SINGLE_UNLOCK_LINE);
-    expect(section!.textContent).toContain("✓ ジェノベーゼソースを使う");
+    expect(section!.textContent).toContain("ジェノベーゼソースを使う");
+    expect(section!.textContent).not.toContain("✓");
+    expect(section!.querySelectorAll('[data-research-known-check] [data-ui-icon="check"]')).toHaveLength(2);
     expect(section!.textContent).toMatch(/△ /);
     expect(section!.textContent).toMatch(/全部で 4 種類の材料を使う/);
     expect(section!.textContent).not.toContain(RECIPES.find((r) => r.id === "pesto-pollo")!.nameJa);
