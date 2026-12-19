@@ -62,7 +62,8 @@ export type UiIconName =
   | "medal3"
   | "share"
   | "truck"
-  | "checkbox";
+  | "checkbox"
+  | "gradCap";
 
 /** "text" (16px) is for icons inside compact chips / running labels where 20px would push the row taller. */
 export type UiIconSize = "button" | "status" | "text";
@@ -468,6 +469,17 @@ const GLYPHS: Record<UiIconName, ReactNode> = {
     <>
       <rect x="4" y="4" width="16" height="16" rx="3.2" fill="#fff7e6" {...LINE} />
       <path d="M6.8 7.2 H13.2" stroke={WASH} strokeWidth={1.4} strokeLinecap="round" opacity={0.8} />
+    </>
+  ),
+  // Issue #1134: 上級注文の学帽マーク（🎓 を置き換える）。
+  gradCap: (
+    <>
+      <path d="M6.4 12 V16.4 Q12 19.6 17.6 16.4 V12 Z" fill="#465796" {...LINE} />
+      <path d="M2.8 10 L12 5.2 L21.2 10 L12 14.8 Z" fill="#5e72b8" {...LINE} />
+      <path d="M6.4 9.6 L11.4 7" stroke={WASH} strokeWidth={1.2} strokeLinecap="round" opacity={0.7} fill="none" />
+      <path d="M12 10 Q16.4 10.6 19.2 12.6 V16.8" stroke="#e8a04a" strokeWidth={1.5} strokeLinecap="round" fill="none" />
+      <circle cx="19.2" cy="17.6" r="1.4" fill="#f7c948" stroke={INK} strokeWidth={1} />
+      <circle cx="12" cy="10" r="1.1" fill="#f7c948" stroke={INK} strokeWidth={0.9} />
     </>
   ),
 };

@@ -231,7 +231,7 @@ function OrderCard({
       )}
       {adv && (
         <p className="board-order-card__condition board-order-card__condition--advanced" data-testid="order-card-advanced-rule">
-          <span className="board-order-card__advanced-mark" aria-hidden="true">{"\u{1F393}"}</span> {adv.ruleJa}
+          <UiIcon name="gradCap" size="text" /> {adv.ruleJa}
           <span className="board-order-card__condition-bonus">{t("orderBoard.card.note", { text: adv.bonusHintJa })}</span>
         </p>
       )}
