@@ -29,12 +29,22 @@
 html {
   height: 100%;
   overflow: hidden;
+  /* Issue #1301: iOS (WKWebView / Safari) rubber-bands the whole page on a vertical pull even when
+     `overflow: hidden` is set. `overscroll-behavior: none` (iOS 16+) plus a fixed body below stop the
+     outer page from moving; the per-screen scroll regions keep their own `overscroll-behavior: contain`. */
+  overscroll-behavior: none;
   -webkit-text-size-adjust: 100%;
   text-size-adjust: 100%;
 }
 
 body {
   margin: 0;
+  /* Issue #1301: pinned to the viewport so nothing above `.app-frame` can be dragged. */
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  overscroll-behavior: none;
   height: 100svh;
   height: 100dvh;
   overflow: hidden;
@@ -61,4 +71,33 @@ h1, h2, h3, p {
 button {
   font-family: inherit;
   cursor: pointer;
+}
+
+/* Issue #1301: no long-press callout / link preview, no text selection, no image drag on the app UI
+   (iOS shows the copy / look-up bubble on a touch-and-hold otherwise). Form fields stay selectable so
+   typing, caret placement and paste keep working; `[data-selectable]` / `.dse` (Preview-only dev tools)
+   opt back in. Kept in sync with src/shared/nativeFeel.ts (the contextmenu / dragstart half). */
+body {
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+img,
+svg,
+canvas {
+  -webkit-user-drag: none;
+  -webkit-touch-callout: none;
+}
+
+input,
+textarea,
+[contenteditable='true'],
+[data-selectable],
+[data-selectable] *,
+.dse,
+.dse * {
+  -webkit-user-select: text;
+  user-select: text;
+  -webkit-touch-callout: default;
 }

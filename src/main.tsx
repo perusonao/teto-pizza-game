@@ -7,6 +7,7 @@ import { activateCookPrepHv } from './preview/cookPrepHv'
 import { activateCookSearHv } from './preview/cookSearHv'
 import { hasFullGameAccess } from './state/purchase/entitlement'
 import { installFullGameAccessResolver } from './state/purchase/fullGameAccess'
+import { installNativeFeel } from './shared/nativeFeel'
 
 // 本編購入 1.0 PR-2: ゲームが読む「本編を遊べるか」の判定を渡す（読むのは最初に要ったとき 1 回）。購入の機能フラグが OFF の
 // 本番では判定が常に true なので、挙動は変わらない（docs/design/TETO_PURCHASE_1.0_DESIGN_2026-12-14.md §4）。
@@ -64,6 +65,9 @@ if (import.meta.env.MODE === 'app') {
   const { initNativeStorage } = await import('./state/nativeStorageBoot')
   await initNativeStorage()
 }
+
+// Issue #1301: no OS long-press menu / image drag on the app UI (form fields excluded; see src/shared/nativeFeel.ts).
+installNativeFeel()
 
 const root = createRoot(document.getElementById('root')!)
 
