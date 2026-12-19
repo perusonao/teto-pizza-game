@@ -3914,6 +3914,31 @@
   margin: 0 0 12px;
 }
 
+/* 「保存の記録」の一覧（Issue #1221）: ここだけ規則が無く、ブラウザ既定の 16px・黒丸のまま、ほかの説明文
+   （12.5px）より大きく見えていた。説明文と同じ大きさ・色にそろえ、黒丸をやめて 1 行ずつ区切る。 */
+.settings-overlay__save-attempts {
+  list-style: none;
+  margin: 0 0 8px;
+  padding: 0;
+  font-size: 12px;
+  line-height: 1.5;
+  color: #6b4a22;
+}
+
+.settings-overlay__save-attempts:last-child {
+  margin-bottom: 0;
+}
+
+.settings-overlay__save-attempts > li {
+  padding: 4px 0;
+  border-top: 1px solid rgba(138, 106, 69, 0.18);
+  overflow-wrap: anywhere;
+}
+
+.settings-overlay__save-attempts > li:first-child {
+  border-top: 0;
+}
+
 .settings-overlay__reset-trigger {
   width: 100%;
   min-height: 48px;
