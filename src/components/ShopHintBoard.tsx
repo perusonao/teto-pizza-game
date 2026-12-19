@@ -100,7 +100,7 @@ export function ShopHintBoard({
   return (
     <div className="shop-hint" data-testid="shop-hint-board" data-shop-hint-recipe-stage={board.stage}>
       <Heading className="shop-hint__title">
-        {RESEARCH_POINTS_COPY.icon} {SHOP_HINT_COPY.title}
+        <UiIcon name="microscope" size="text" /> {SHOP_HINT_COPY.title}
       </Heading>
       <dl className="shop-hint__rows">
         <div className="shop-hint__row" data-shop-hint-row="SHAPE">
@@ -135,7 +135,7 @@ export function ShopHintBoard({
         ) : (
           <div className="shop-hint__shop">
             <p className="shop-hint__wallet" data-testid="shop-hint-wallet">
-              {RESEARCH_POINTS_COPY.icon} {RESEARCH_POINTS_COPY.label} <strong>{board.balance}</strong>
+              <UiIcon name="microscope" size="text" /> {RESEARCH_POINTS_COPY.label} <strong>{board.balance}</strong>
               <span className="shop-hint__price-note">{t("shopHint.nextHint", { price: board.free ? t("shopHint.freeWord") : t("shopHint.points", { n: board.price }) })}</span>
             </p>
             {board.free && <p className="shop-hint__free"><UiIcon name="sparkle" size="text" /> {SHOP_HINT_COPY.free}</p>}
@@ -150,7 +150,9 @@ export function ShopHintBoard({
                   onClick={() => onBuy(kind, board.price)}
                 >
                   {SHOP_HINT_COPY.buy[kind]}
-                  <span className="shop-hint__buy-price">{board.free ? t("shopHint.freeWord") : `${RESEARCH_POINTS_COPY.icon}${board.price}`}</span>
+                  <span className="shop-hint__buy-price">
+                    {board.free ? t("shopHint.freeWord") : <><UiIcon name="microscope" size="text" />{board.price}</>}
+                  </span>
                 </button>
               ))}
             </div>
@@ -182,7 +184,7 @@ export function ShopHintStrip({ board }: { board: ShopHintBoardView }) {
   return (
     <div className="shop-hint-strip" data-testid="shop-hint-strip" aria-label={`${SHOP_HINT_COPY.title}：${items.join("、")}`}>
       <span className="shop-hint-strip__icon" aria-hidden="true">
-        {RESEARCH_POINTS_COPY.icon}
+        <UiIcon name="microscope" size="text" />
       </span>
       <ul className="shop-hint-strip__items" aria-hidden="true">
         {items.map((text, i) => (

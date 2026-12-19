@@ -538,7 +538,7 @@ export function ResultPanel({
                   data-testid="result-research-points"
                   aria-label={t("result.research.pointsAria", { label: RESEARCH_POINTS_COPY.label, earned: researchPointGain.earned, balanceAfter: researchPointGain.balanceAfter })}
                 >
-                  <span aria-hidden="true">{RESEARCH_POINTS_COPY.icon}</span> {t("result.chip.research")}{" "}
+                  <UiIcon name="microscope" size="text" /> {t("result.chip.research")}{" "}
                   <strong>+{researchPointGain.earned}</strong>
                 </p>
               )}
@@ -727,7 +727,7 @@ export function ResultPanel({
                   </p>
                   {researchPointGain && (
                     <p className="result-help-popover__rp" data-testid="original-help-rp">
-                      {t("result.research.pointsLine", { icon: RESEARCH_POINTS_COPY.icon, label: RESEARCH_POINTS_COPY.label, earned: researchPointGain.earned, balance: researchPointGain.balanceAfter, usable: RESEARCH_POINTS_COPY.usable })}
+                      <IconText text={t("result.research.pointsLine", { icon: RESEARCH_POINTS_COPY.icon, label: RESEARCH_POINTS_COPY.label, earned: researchPointGain.earned, balance: researchPointGain.balanceAfter, usable: RESEARCH_POINTS_COPY.usable })} />
                     </p>
                   )}
                 </div>
@@ -772,7 +772,7 @@ export function ResultPanel({
                   data-testid="result-research-points"
                   aria-label={t("result.research.pointsAria", { label: RESEARCH_POINTS_COPY.label, earned: researchPointGain.earned, balanceAfter: researchPointGain.balanceAfter })}
                 >
-                  <span aria-hidden="true">{RESEARCH_POINTS_COPY.icon}</span> {t("result.chip.research")}{" "}
+                  <UiIcon name="microscope" size="text" /> {t("result.chip.research")}{" "}
                   <strong>+{researchPointGain.earned}</strong>
                 </p>
               )}
@@ -926,7 +926,7 @@ export function ResultPanel({
               )}
               {researchPointGain && (
                 <p className="result-chip result-chip--research" data-testid="result-research-points" aria-live="polite">
-                  <span aria-hidden="true">{RESEARCH_POINTS_COPY.icon}</span> {t("result.chip.research")} <strong>+{researchPointGain.earned}</strong>
+                  <UiIcon name="microscope" size="text" /> {t("result.chip.research")} <strong>+{researchPointGain.earned}</strong>
                 </p>
               )}
             </div>
@@ -1226,7 +1226,7 @@ export function ResultPanel({
             )}
             {researchPointGain && (
               <p className="result-chip result-chip--research" data-testid="result-research-points" aria-live="polite">
-                <span aria-hidden="true">{RESEARCH_POINTS_COPY.icon}</span> {t("result.chip.research")} <strong>+{researchPointGain.earned}</strong>
+                <UiIcon name="microscope" size="text" /> {t("result.chip.research")} <strong>+{researchPointGain.earned}</strong>
               </p>
             )}
           </div>
@@ -1424,7 +1424,7 @@ export function ResultPanel({
             )}
             {researchPointGain && (
               <p className="result-chip result-chip--research" data-testid="result-research-points" aria-live="polite">
-                <span aria-hidden="true">{RESEARCH_POINTS_COPY.icon}</span> {t("result.chip.research")} <strong>+{researchPointGain.earned}</strong>
+                <UiIcon name="microscope" size="text" /> {t("result.chip.research")} <strong>+{researchPointGain.earned}</strong>
               </p>
             )}
           </div>
@@ -1600,7 +1600,7 @@ export function ResultPanel({
             )}
             {researchPointGain && (
               <p className="result-chip result-chip--research" data-testid="result-research-points" aria-live="polite">
-                <span aria-hidden="true">{RESEARCH_POINTS_COPY.icon}</span> {t("result.chip.research")} <strong>+{researchPointGain.earned}</strong>
+                <UiIcon name="microscope" size="text" /> {t("result.chip.research")} <strong>+{researchPointGain.earned}</strong>
               </p>
             )}
           </div>

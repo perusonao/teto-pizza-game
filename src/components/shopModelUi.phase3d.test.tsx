@@ -31,8 +31,11 @@ describe("the hint sheet under the shop model: research points only", () => {
     expect(sheet).toHaveAttribute("data-hint-ladder", "shop");
     expect(sheet).not.toHaveTextContent("Pitz");
     expect(screen.queryByTestId("hint-research-points")).toBeNull();
+    const boardEl = screen.getByTestId("shop-hint-board");
+    expect(boardEl.querySelectorAll('[data-ui-icon="microscope"] svg').length).toBeGreaterThanOrEqual(3);
+    expect(boardEl.textContent).not.toContain("\u{1F52C}");
     expect(screen.getByTestId("shop-hint-wallet")).toHaveTextContent("研究ポイント 5");
-    expect(screen.getByTestId("shop-hint-board").querySelectorAll('[data-shop-hint-slot="unknown"]')).toHaveLength(2);
+    expect(boardEl.querySelectorAll('[data-shop-hint-slot="unknown"]')).toHaveLength(2);
     fireEvent.click(screen.getByRole("button", { name: /ソースを見る/ }));
     expect(onBuy).toHaveBeenCalledWith("funghi", "SAUCE", 1);
   });
@@ -88,6 +91,8 @@ describe("the board shows what was revealed, 「？」 for the rest", () => {
     )!;
     render(<ShopHintStrip board={board} />);
     const strip = screen.getByTestId("shop-hint-strip");
+    expect(strip.querySelector('[data-ui-icon="microscope"] svg')).not.toBeNull();
+    expect(strip.textContent).not.toContain("\u{1F52C}");
     expect(strip).toHaveTextContent("ソース：トマトソース");
     expect(strip).toHaveTextContent("モッツァレラ");
     expect(strip).not.toHaveTextContent("？");
