@@ -14,6 +14,7 @@ import type { BreakdownSection } from "../logic/resultBreakdownSections";
 import { ResultBadges, ResultStarsScore, ScoreBreakdownButton } from "./ResultSummaryParts";
 import { UiIcon } from "./UiIcon";
 import { t } from "../i18n";
+import { DescriptionRewardLine } from "./DescriptionRewardLine";
 
 /**
  * Dinner Mission DM-3 (Issue #242, ported from PR #243) / DM-3R-2 (Issue #250): the in-game Dinner
@@ -239,6 +240,7 @@ export function DinnerResultOverlay({
                 {settlement.reputation ? <>　{t("dinner.reputation")} <strong>+{settlement.reputation}</strong></> : null}
               </p>
             )}
+            {settlement?.kind === "SETTLED" && <DescriptionRewardLine notice={settlement.descriptionReward} />}
             {lastResult && (
               <p className="dinner-result__last" data-testid="dinner-result-last">
                 {t("dinner.lastPizza", { label: dinnerLastPizzaLabel(lastResult) })}

@@ -54,6 +54,17 @@ export interface ShopProgressState {
    * Optional; absent = empty.
    */
   hintRevealsByRecipe?: Readonly<Record<string, readonly string[]>>;
+  /**
+   * Issue #945 (Owner Q1 = A, 2026-12-19): recipes whose FULL description the player earned from an achievement (special order,
+   * hard order, Lunch Rush). A union only (never taken back). It never affects discovery (exact match stays the only way to
+   * discover) and is not a hint reveal. Optional and stored only while non-empty, so an older save reads as empty with no schema bump.
+   */
+  acquiredDescriptionIds?: readonly string[];
+  /**
+   * Issue #945 (Owner Q4, 2026-12-19): Lunch Rush orders served in total, summed over every claimed run -- a CUMULATIVE total that
+   * never goes down (max merge, like `researchPointsEarned`). It only drives the description reward milestone. Optional; absent = 0.
+   */
+  lunchRushServedTotal?: number;
 }
 
 export const EMPTY_SHOP_PROGRESS: ShopProgressState = Object.freeze({
@@ -62,6 +73,24 @@ export const EMPTY_SHOP_PROGRESS: ShopProgressState = Object.freeze({
 });
 
 const NO_IDS: readonly string[] = Object.freeze([]);
+
+/** Issue #945: the recipes whose full description was acquired (absent = none). */
+export function acquiredDescriptionIdsOf(state: ShopProgressState): readonly string[] {
+  return state.acquiredDescriptionIds ?? NO_IDS;
+}
+
+/** Issue #945: Lunch Rush orders served in total (absent = 0). */
+export function lunchRushServedTotalOf(state: ShopProgressState): number {
+  return state.lunchRushServedTotal ?? 0;
+}
+function lunchRushServedTotalField(total: number): Pick<ShopProgressState, "lunchRushServedTotal"> {
+  return total > 0 ? { lunchRushServedTotal: total } : {};
+}
+
+/** Issue #945: the ledger as a partial state, present only while non-empty. */
+function acquiredDescriptionsField(ids: readonly string[]): Pick<ShopProgressState, "acquiredDescriptionIds"> {
+  return ids.length > 0 ? { acquiredDescriptionIds: ids } : {};
+}
 
 /** Phase 3b: the awaiting / paid ledgers, absent read as empty. */
 export function awaitingMenuRecipeIdsOf(state: ShopProgressState): readonly string[] {
@@ -111,7 +140,9 @@ export function isDefaultShopProgress(state: ShopProgressState): boolean {
     menuEntryPaidRecipeIdsOf(state).length === 0 &&
     researchPointsEarnedOf(state) === 0 &&
     researchPointsSpentOf(state) === 0 &&
-    Object.keys(hintRevealsByRecipeOf(state)).length === 0
+    Object.keys(hintRevealsByRecipeOf(state)).length === 0 &&
+    acquiredDescriptionIdsOf(state).length === 0 &&
+    lunchRushServedTotalOf(state) === 0
   );
 }
 
@@ -223,6 +254,8 @@ export function sanitizeShopProgress(
     ...researchPointsField(sanitizeResearchPoints(raw.researchPointsEarned)),
     ...researchPointsSpentField(sanitizeResearchPoints(raw.researchPointsSpent)),
     ...hintRevealsField(revealsIn(raw.hintRevealsByRecipe, isKnownRecipeId)),
+    ...acquiredDescriptionsField(idsIn(raw.acquiredDescriptionIds, isKnownRecipeId)),
+    ...lunchRushServedTotalField(sanitizeResearchPoints(raw.lunchRushServedTotal)),
   };
 }
 
@@ -238,6 +271,8 @@ export function mergeShopProgress(base: ShopProgressState, more: ShopProgressSta
     ...researchPointsField(Math.max(researchPointsEarnedOf(base), researchPointsEarnedOf(more))),
     ...researchPointsSpentField(Math.max(researchPointsSpentOf(base), researchPointsSpentOf(more))),
     ...hintRevealsField(unionReveals(hintRevealsByRecipeOf(base), hintRevealsByRecipeOf(more))),
+    ...acquiredDescriptionsField(unionIds(acquiredDescriptionIdsOf(base), acquiredDescriptionIdsOf(more))),
+    ...lunchRushServedTotalField(Math.max(lunchRushServedTotalOf(base), lunchRushServedTotalOf(more))),
   };
 }
 
@@ -250,7 +285,9 @@ export function sameShopProgress(a: ShopProgressState | undefined, b: ShopProgre
     sameIds(menuEntryPaidRecipeIdsOf(a), menuEntryPaidRecipeIdsOf(b)) &&
     researchPointsEarnedOf(a) === researchPointsEarnedOf(b) &&
     researchPointsSpentOf(a) === researchPointsSpentOf(b) &&
-    sameReveals(hintRevealsByRecipeOf(a), hintRevealsByRecipeOf(b))
+    sameReveals(hintRevealsByRecipeOf(a), hintRevealsByRecipeOf(b)) &&
+    sameIds(acquiredDescriptionIdsOf(a), acquiredDescriptionIdsOf(b)) &&
+    lunchRushServedTotalOf(a) === lunchRushServedTotalOf(b)
   );
 }
 
@@ -272,6 +309,8 @@ export function shopProgressForWrite(next: ShopProgressState | undefined, stored
     ...researchPointsField(researchPointsEarnedOf(next)),
     ...researchPointsSpentField(researchPointsSpentOf(next)),
     ...hintRevealsField(unionReveals({}, hintRevealsByRecipeOf(next))),
+    ...acquiredDescriptionsField([...acquiredDescriptionIdsOf(next)]),
+    ...lunchRushServedTotalField(lunchRushServedTotalOf(next)),
   };
   if (!isPlainObject(stored)) return ours;
   const wellFormed = (id: string) => SAVE_ID_PATTERN.test(id);
@@ -290,5 +329,8 @@ export function shopProgressForWrite(next: ShopProgressState | undefined, stored
     // newer build's recipe id or item kind stays). Each written only when non-default; a stored value this build cannot read stays.
     ...researchPointsSpentField(Math.max(sanitizeResearchPoints(stored.researchPointsSpent), researchPointsSpentOf(next))),
     ...hintRevealsField(unionReveals(revealsIn(stored.hintRevealsByRecipe, wellFormed), hintRevealsByRecipeOf(next))),
+    // Issue #945: a union with what storage holds (a newer build's well-formed recipe id stays).
+    ...acquiredDescriptionsField(unionIds(idsIn(stored.acquiredDescriptionIds, wellFormed), acquiredDescriptionIdsOf(next))),
+    ...lunchRushServedTotalField(Math.max(sanitizeResearchPoints(stored.lunchRushServedTotal), lunchRushServedTotalOf(next))),
   };
 }

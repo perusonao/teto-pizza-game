@@ -13220,6 +13220,20 @@ p.hint-sheet__step {
   justify-content: flex-end;
 }
 
+/* Issue #945: 説明文の入手を伝える 1 行（結果画面・特別注文・ランチラッシュ）。1 画面に収めるため小さめ。 */
+.result-description-reward {
+  margin: 0;
+  padding: 2px 8px;
+  border-radius: 12px;
+  background: #eef6ff;
+  border: 1px solid #b9d6f2;
+  color: var(--teto-ink-brown);
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.2;
+  text-align: center;
+}
+
 /* 結果画面の客のひとこと行（常連 1.0 PR-3、設計書 §5.3）。1 行（折り返しても 2 行まで）で、内訳パネルの上の余白に収める。 */
 .result-regular {
   display: flex;
