@@ -5483,6 +5483,23 @@
   overflow-wrap: anywhere;
 }
 
+.dex-card__research-fact--known {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.dex-card__research-known-check {
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+}
+
+.dex-card__research-known-check .ui-icon {
+  width: 1.15em;
+  height: 1.15em;
+}
+
 /* #378 Option 1: a stock-blocked Research Entry's fixed notice (text only, same for every entry). */
 .dex-card__research-stock-notice {
   margin: 6px 0 0;
