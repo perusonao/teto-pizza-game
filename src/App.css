@@ -5361,10 +5361,23 @@
 }
 
 .dex-overlay__chapter-count {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
   font-size: 12px;
   font-weight: 700;
   color: #a1662f;
   white-space: nowrap;
+}
+
+.dex-overlay__chapter-cleared {
+  display: inline-flex;
+  align-items: center;
+}
+
+.dex-overlay__chapter-cleared .ui-icon {
+  width: 1.15em;
+  height: 1.15em;
 }
 
 .dex-card__no {
@@ -11185,6 +11198,10 @@ p.hint-sheet__step {
 }
 
 .dex-overlay__tab-meta {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
   font-size: 10px;
   font-weight: 700;
   line-height: 1.1;
