@@ -57,3 +57,32 @@ describe("HintSheet -- research point balance", () => {
     expect(screen.queryByTestId("hint-research-points")).toBeNull();
   });
 });
+
+describe("HintSheet -- researchDetails known-ingredient check icon (#1134)", () => {
+  it("renders dedicated check SVG for exact known ingredients without plain ✓", () => {
+    const { container } = render(
+      <HintSheet
+        view={{ kind: "TARGET" }}
+        shopHint={{ board: null }}
+        researchLabelJa="？？？ピザ（チキン）"
+        researchDetails={{
+          knownItems: [
+            { kind: "exact", textJa: "チキンを使う" },
+            { kind: "exact", textJa: "ジェノベーゼソースを使う" },
+            { kind: "other", textJa: "全部で4種類" },
+          ],
+          guidanceJa: "材料を足して試そう。",
+        }}
+        onClose={vi.fn()}
+      />,
+    );
+    const details = container.querySelector("[data-hint-research-details]")!;
+    expect(details).not.toBeNull();
+    expect(details.textContent).toContain("わかっていること：");
+    expect(details.textContent).toContain("チキンを使う");
+    expect(details.textContent).toContain("ジェノベーゼソースを使う");
+    expect(details.textContent).toContain("全部で4種類");
+    expect(details.textContent).not.toContain("✓");
+    expect(details.querySelectorAll('[data-hint-known-check] [data-ui-icon="check"] svg')).toHaveLength(2);
+  });
+});

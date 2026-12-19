@@ -8336,6 +8336,20 @@ p.hint-sheet__step {
   font-size: 13px;
   color: #4a3722;
 }
+.hint-sheet__known-exact {
+  display: inline;
+  white-space: nowrap;
+}
+.hint-sheet__known-check {
+  display: inline-flex;
+  align-items: center;
+  vertical-align: -0.2em;
+  margin-right: 3px;
+}
+.hint-sheet__known-check .ui-icon {
+  width: 1.15em;
+  height: 1.15em;
+}
 .hint-sheet__research-details > p + p {
   margin-top: 4px;
 }
