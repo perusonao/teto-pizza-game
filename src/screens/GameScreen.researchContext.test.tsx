@@ -174,6 +174,8 @@ describe("Research UX Phase 1 in PREPARE", () => {
     expect(details.textContent).toContain(RESEARCH_UX_COPY.prepareGuidance);
     expect(details.textContent).toContain("材料を足して試そう。焼くと使った材料の○×がわかるよ");
     expect(details.textContent).toContain("わかっていること：");
+    expect(details.textContent).not.toContain("✓");
+    expect(details.querySelectorAll('[data-hint-known-check] [data-ui-icon="check"] svg').length).toBeGreaterThanOrEqual(1);
     expect(screen.getByRole("dialog").textContent).toContain("試作ノート"); // the way to the notebook is the sheet's own entry
     expect(document.querySelector("[data-hint-research]")!.textContent).toContain("研究中 ？？？ピザ");
     expect(screen.queryByTestId("research-context")).toBeNull();

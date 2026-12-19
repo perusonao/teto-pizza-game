@@ -1592,11 +1592,16 @@ export function GameScreen({
               researchDetails={
                 researchResult
                   ? {
-                      knownJa: [
-                        ...researchResult.knownExactIngredientIds.map((id) => `✓ ${getIngredient(id)?.nameJa ?? ""}を使う`),
-                        ...researchResult.classLinesJa,
-                        ...(researchResult.totalIngredientCount !== null ? [`全部で${researchResult.totalIngredientCount}種類`] : []),
-                      ].join("　"),
+                      knownItems: [
+                        ...researchResult.knownExactIngredientIds.map((id) => ({
+                          kind: "exact" as const,
+                          textJa: `${getIngredient(id)?.nameJa ?? ""}を使う`,
+                        })),
+                        ...researchResult.classLinesJa.map((textJa) => ({ kind: "other" as const, textJa })),
+                        ...(researchResult.totalIngredientCount !== null
+                          ? [{ kind: "other" as const, textJa: `全部で${researchResult.totalIngredientCount}種類` }]
+                          : []),
+                      ],
                       guidanceJa:
                         RESEARCH_IDENTIFY_ENABLED && state.researchTargetValidAtStart
                           ? RESEARCH_UX_COPY.prepareGuidance

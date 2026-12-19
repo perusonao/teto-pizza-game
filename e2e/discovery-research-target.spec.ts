@@ -63,7 +63,9 @@ test("A. single entry (pesto-pollo): select -> research context -> Hint opens on
   const known = lead.locator("[data-hint-research-details]");
   await expect(ctx).toContainText("研究中");
   await expect(ctx).toContainText("？？？ピザ");
-  await expect(known).toContainText("✓ チキン");
+  await expect(known).toContainText("チキンを使う");
+  await expect(known).not.toContainText("✓");
+  await expect(known.locator('[data-hint-known-check] [data-ui-icon="check"]')).toHaveCount(1);
   await expect(ctx).not.toContainText(/全部で|残り|あと|No\./);
   await expect(known).not.toContainText(/残り|あと|No\./);
   await expectNoUndiscoveredIdentity(page, discovered, "hint lead");
