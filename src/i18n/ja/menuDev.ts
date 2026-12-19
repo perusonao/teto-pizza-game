@@ -2,7 +2,7 @@
 export const menuDev = {
   none: {
     title: "開発できるレシピ：なし",
-    hint: "🛒 市場で新しい材料を仕入れよう",
+    hint: "🛒 市場で新しい材料を買おう",
   },
   short: {
     title: "開発できるレシピ：材料不足",
