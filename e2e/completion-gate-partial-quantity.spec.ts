@@ -59,7 +59,10 @@ async function playMargherita(page: Page, mozzarella: number, bake = MARGHERITA_
 }
 
 async function starCount(page: Page, selector: string): Promise<number> {
-  const text = await page.locator(selector).first().innerText();
+  const host = page.locator(selector).first();
+  const svgStars = await host.locator('[data-ui-icon="star"]').count();
+  if (svgStars > 0 || (await host.locator('[data-ui-icon="starEmpty"]').count()) > 0) return svgStars;
+  const text = await host.innerText();
   return (text.match(/★/g) ?? []).length;
 }
 

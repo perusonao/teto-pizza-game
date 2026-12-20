@@ -2149,9 +2149,18 @@
 }
 
 .result-panel__stars {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.08em;
   font-size: 22px;
-  letter-spacing: 1px;
+  line-height: 1.1;
+  min-height: 1.2em;
   color: #f2b705;
+}
+
+.result-panel__stars .ui-icon {
+  width: 1em;
+  height: 1em;
 }
 
 .result-panel__stars-empty {
@@ -10154,13 +10163,14 @@ p.hint-sheet__step {
 
 .result-panel__headline--hero {
   gap: 4px 12px;
-  align-items: baseline;
+  align-items: center;
 }
 
 .result-panel__headline--hero .result-panel__stars {
   font-size: 34px;
   letter-spacing: 2px;
   line-height: 1;
+  min-height: 1em;
 }
 
 .result-panel__headline--hero .result-panel__score {

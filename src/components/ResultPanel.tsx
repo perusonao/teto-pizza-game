@@ -29,7 +29,7 @@ import type { ResearchPointGain } from "../state/gameReducer";
 import { RESEARCH_POINTS_COPY, ResearchPointsResultLine } from "./ResearchPointsNote";
 import { SHOP_RANKS, nextRankAbove, rankForReputation, rankLabel, type ShopRank } from "../logic/progression/shopRank";
 import { appliedCutDeductionPoints, buildResultBreakdownSections, cutDeductionNoteJa, ingredientFeedbackScore, type ResultScoringV3, orderStageBonusLabelJa, resultTotalPitz } from "../logic/resultBreakdownSections";
-import { BakeBadge, ResultBadges, ResultStarsScore, ResultTetoLine, ScoreBreakdownButton } from "./ResultSummaryParts";
+import { BakeBadge, ResultBadges, ResultStars, ResultStarsScore, ResultTetoLine, ScoreBreakdownButton } from "./ResultSummaryParts";
 import { ScoreBreakdownModal } from "./ScoreBreakdownModal";
 import { ScoreBreakdownPanel } from "./ScoreBreakdownPanel";
 import { identifiedAwaitingCopy } from "../logic/progression/shopStageView";
@@ -235,7 +235,6 @@ interface ResultPanelProps {
   cookingTimeMs?: number | null;
 }
 
-const MAX_STARS = 5;
 
 /** Issue #956 PR-4 (Owner O-2): the order / practice result's practice buttons (shop model; wording only). */
 export const ORDER_RETRY_PRACTICE_LABEL_JA = t("result.practice.retry");
@@ -1093,8 +1092,6 @@ export function ResultPanel({
       ? discovery.kind
       : null;
 
-  const filledStars = "★".repeat(score.stars);
-  const emptyStars = "☆".repeat(MAX_STARS - score.stars);
 
   // Progression 2.0 W1-d (Discovery 2.0 design §18.2 variant b, Integration Gate §7): a round
   // that just discovered a recipe (the Free Cooking matcher's NEW_DISCOVERY -- the only source of
@@ -1209,12 +1206,7 @@ export function ResultPanel({
 
         {/* P1: ★ + total score (1 row, smaller than the blessing recipe name per §2 & O-1 Plan A). */}
         <div className="result-panel__headline result-panel__headline--discovery">
-          <div className="result-panel__stars" role="img" aria-label={t("result.score.starsAria", { stars: score.stars })}>
-            {filledStars}
-            <span className="result-panel__stars-empty" aria-hidden="true">
-              {emptyStars}
-            </span>
-          </div>
+          <ResultStars stars={score.stars} ariaLabel={t("result.score.starsAria", { stars: score.stars })} />
           <div className="result-panel__score">{t("result.score.points", { n: Math.round(score.total) })}</div>
         </div>
 
@@ -1407,12 +1399,7 @@ export function ResultPanel({
 
         {/* §3.3 #5: ★ + total score (same 1-row treatment as S1) */}
         <div className="result-panel__headline result-panel__headline--discovery">
-          <div className="result-panel__stars" role="img" aria-label={t("result.score.starsAria", { stars: score.stars })}>
-            {filledStars}
-            <span className="result-panel__stars-empty" aria-hidden="true">
-              {emptyStars}
-            </span>
-          </div>
+          <ResultStars stars={score.stars} ariaLabel={t("result.score.starsAria", { stars: score.stars })} />
           <div className="result-panel__score">{t("result.score.points", { n: Math.round(score.total) })}</div>
         </div>
 
@@ -1583,12 +1570,7 @@ export function ResultPanel({
 
         {/* §3.4 #4: ★ + total score (same 1-row treatment as S1/S3) */}
         <div className="result-panel__headline result-panel__headline--discovery">
-          <div className="result-panel__stars" role="img" aria-label={t("result.score.starsAria", { stars: score.stars })}>
-            {filledStars}
-            <span className="result-panel__stars-empty" aria-hidden="true">
-              {emptyStars}
-            </span>
-          </div>
+          <ResultStars stars={score.stars} ariaLabel={t("result.score.starsAria", { stars: score.stars })} />
           <div className="result-panel__score">{t("result.score.points", { n: Math.round(score.total) })}</div>
         </div>
 
@@ -1739,16 +1721,7 @@ export function ResultPanel({
       )}
 
       <div className={`result-panel__headline${isDiscoveryResult ? " result-panel__headline--inline" : ""}`}>
-        <div
-          className="result-panel__stars"
-          role="img"
-          aria-label={t("result.score.starsAria", { stars: score.stars })}
-        >
-          {filledStars}
-          <span className="result-panel__stars-empty" aria-hidden="true">
-            {emptyStars}
-          </span>
-        </div>
+        <ResultStars stars={score.stars} ariaLabel={t("result.score.starsAria", { stars: score.stars })} />
         <div className="result-panel__score">{t("result.score.points", { n: Math.round(score.total) })}</div>
         {isDiscoveryResult && totalPitz !== null && (
           <p className="result-panel__pitz-inline">

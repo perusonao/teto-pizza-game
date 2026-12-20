@@ -64,7 +64,8 @@ export type UiIconName =
   | "truck"
   | "checkbox"
   | "gradCap"
-  | "cross";
+  | "cross"
+  | "starEmpty";
 
 /** "text" (16px) is for icons inside compact chips / running labels where 20px would push the row taller. */
 export type UiIconSize = "button" | "status" | "text";
@@ -489,6 +490,17 @@ const GLYPHS: Record<UiIconName, ReactNode> = {
       <circle cx="12" cy="12" r="9" fill="#f2a696" {...LINE} />
       <path d="M8.6 8.6 L15.4 15.4 M15.4 8.6 L8.6 15.4" stroke={INK} strokeWidth={2} strokeLinecap="round" fill="none" />
     </>
+  ),
+  // Issue #1134: 未達成スター（☆ を置き換える）。star と同じ五芒星パスで中抜き枠線。
+  starEmpty: (
+    <path
+      d="M12 3 L14.6 9 L21 9.6 L16.2 13.9 L17.6 20.3 L12 17 L6.4 20.3 L7.8 13.9 L3 9.6 L9.4 9 Z"
+      fill="none"
+      stroke="#d4be92"
+      strokeWidth={1.6}
+      strokeLinejoin="round"
+      strokeLinecap="round"
+    />
   ),
 };
 
