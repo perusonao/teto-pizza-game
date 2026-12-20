@@ -16,7 +16,7 @@ const OUT = path.join(__dirname, "../src/assets/splash/launch-splash.webp");
 const INSET = 100;
 const W = 1170;
 const H = 2532;
-const ART = 430;
+const ART = 640;
 const CREAM = { r: 252, g: 235, b: 211 };
 
 (async () => {
