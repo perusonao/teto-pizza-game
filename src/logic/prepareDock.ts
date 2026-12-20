@@ -5,6 +5,7 @@ import {
   type IngredientCategory,
 } from "../data/ingredients";
 import type { Recipe } from "../data/recipes";
+import { recipeMaterials, recipeRequiresIngredient } from "../data/recipeMaterials";
 import { isFreeCookRecipe } from "../data/freeCook";
 import { trayFamilyChoices } from "./trayFamilyFilter";
 import type { MakingStep } from "../state/gameReducer";
@@ -37,7 +38,7 @@ export function trayIngredientsFor(
   return ingredientsByCategory(category).filter(
     (i) =>
       ownedIngredientIds.includes(i.id) &&
-      (freeCook || recipe.requiredIngredients.some((requirement) => requirement.ingredientId === i.id)),
+      (freeCook || recipeRequiresIngredient(recipe, i.id)),
   );
 }
 
@@ -49,7 +50,7 @@ export function trayIngredientsFor(
  * (`canPlacePostBakeIngredient`, and PLACE_TOPPING's own FINISH category check). Lunch Rush and Dinner never reach FINISH.
  */
 export function finishTrayIngredients(recipe: Recipe, ownedIngredientIds: readonly string[]): Ingredient[] {
-  const lateIds = new Set(recipe.requiredIngredients.filter((req) => req.applicationPhase === "POST_BAKE").map((req) => req.ingredientId));
+  const lateIds = new Set(recipeMaterials(recipe).filter((m) => m.phase === "POST_BAKE").map((m) => m.ingredientId));
   const free = isFreeCookRecipe(recipe);
   return ingredientsByCategory("topping").filter(
     (i) => (free || lateIds.has(i.id)) && ownedIngredientIds.includes(i.id) && i.placement === "scatter",

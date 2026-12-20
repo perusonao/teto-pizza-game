@@ -24,6 +24,8 @@ export const orderBoard = {
     decline: "断る",
     ingredientsAria: "必要な材料",
     stock: " 在庫{have}／必要{need}",
+    /** 常備材料（在庫を数えない）: 個数だけ。見本・調理画面の個数と同じ数を、どの状態でも出す（#1311）。 */
+    needOnly: " 必要{need}",
     short: " 不足 ×{n}",
     /** 在庫が一部ある不足行: ×{n} は不足分なので、必要数を併記して「必要数」と読み違えないようにする（Issue #1310）。在庫0なら不足数＝必要数なので short のまま。 */
     shortPartial: " 必要{need}（不足 ×{n}）",

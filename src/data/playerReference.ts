@@ -21,7 +21,7 @@
  * finding 1 (a) (Owner decision 2026-12-06, Issue #176): ingredients are interleaved for every
  * total, so 1-8 pieces no longer take consecutive ring slots per ingredient.
  */
-import { getIngredient, type Ingredient } from "./ingredients";
+import { recipeMaterials } from "./recipeMaterials";
 import type { Recipe, RecipeId } from "./recipes";
 import { activePanShape } from "../preview/panShapePreview";
 import { getSquareReferenceSlots } from "../logic/pan/squareReference";
@@ -53,22 +53,18 @@ function assignSquareSlots(groups: readonly { ingredientId: string; count: numbe
  * regardless of the total.
  */
 export function getPlayerReferencePizza(recipe: Recipe): PlayerPizzaReference {
-  const sauceIngredient = recipe.requiredIngredients
-    .map((req) => getIngredient(req.ingredientId))
-    .find((ingredient): ingredient is Ingredient => ingredient?.category === "sauce");
+  const materials = recipeMaterials(recipe);
+  const sauceIngredientId = materials.find((m) => m.category === "sauce")?.ingredientId ?? null;
 
-  const groups: { ingredientId: string; count: number }[] = [];
-  for (const req of recipe.requiredIngredients) {
-    const ingredient = getIngredient(req.ingredientId);
-    if (!ingredient || ingredient.category === "sauce") continue;
-    groups.push({ ingredientId: ingredient.id, count: req.minCount });
-  }
+  // The 見本's piece groups are the order card's / tray's own material list (`./recipeMaterials.ts`): every non-sauce material,
+  // `minCount` pieces each, so the 見本 can never name or count a material the card and the tray do not.
+  const groups = materials.filter((m) => m.ingredient && m.category !== "sauce").map((m) => ({ ingredientId: m.ingredientId, count: m.pieceCount }));
   // Square Dough E-1: a recipe cooked on the square pan lays its guide on the square grid; every other recipe keeps the ring layout.
   const pieceGroups: PlayerReferencePieceGroup[] = activePanShape(recipe) === "square" ? assignSquareSlots(groups) : assignReferenceSlots(groups);
 
   return {
     recipeId: recipe.id,
-    sauceIngredientId: sauceIngredient?.id ?? null,
+    sauceIngredientId,
     pieceGroups,
   };
 }
