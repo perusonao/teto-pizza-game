@@ -47,6 +47,13 @@ function bakeTab(): HTMLElement {
   return document.querySelector<HTMLElement>(".making-step-tab--bake")!;
 }
 
+/** Issue #1134 slice 14: completed tabs show the dedicated check UiIcon SVG instead of raw ✓. */
+function expectCompletedCheck(tab: HTMLElement, label: string) {
+  expect(tab).toHaveTextContent(new RegExp(`^${label}$`));
+  expect(tab.textContent).not.toContain("✓");
+  expect(tab.querySelector('.making-step-tab__check[aria-hidden="true"] [data-ui-icon="check"][aria-hidden="true"] svg')).not.toBeNull();
+}
+
 describe("MakingStepTabs (Issue #86 UX-2)", () => {
   it("test 1: DOUGH is active on a fresh PREPARE round", () => {
     render(<Harness makingStep="DOUGH" />);
@@ -98,10 +105,10 @@ describe("MakingStepTabs (Issue #86 UX-2)", () => {
     expect(screen.getByTestId("making-step").textContent).toBe("DOUGH");
   });
 
-  it("test 7: a completed step renders with a checkmark and is disabled/non-interactive", () => {
+  it("test 7: a completed step renders with a check UiIcon SVG and is disabled/non-interactive", () => {
     render(<Harness makingStep="CHEESE" />);
     const sauceTab = screen.getByRole("tab", { name: "ソース" });
-    expect(sauceTab).toHaveTextContent("✓ ソース");
+    expectCompletedCheck(sauceTab, "ソース");
     expect(sauceTab).toBeDisabled();
     expect(sauceTab.className).toContain("making-step-tab--completed");
     fireEvent.click(sauceTab);
@@ -188,12 +195,12 @@ describe("Dynamic step derivation (Gameplay UX / Scoring 3.0 PR-A): renders exac
     expect(advanced).toBe(true);
   });
 
-  it("completed-step markers remain correct on a skipped-step strip (✓ prefix, disabled)", () => {
+  it("completed-step markers remain correct on a skipped-step strip (check SVG prefix, disabled)", () => {
     render(
       <MakingStepTabs steps={["DOUGH", "SAUCE", "TOPPING"]} currentStep="TOPPING" nextReady onAdvance={() => {}} />,
     );
     const sauceTab = screen.getByRole("tab", { name: "ソース" });
-    expect(sauceTab).toHaveTextContent("✓ ソース");
+    expectCompletedCheck(sauceTab, "ソース");
     expect(sauceTab.className).toContain("making-step-tab--completed");
     expect(sauceTab).toBeDisabled();
   });
@@ -223,7 +230,7 @@ describe("Bake tab emoji removal (Gameplay UX / Scoring 3.0 PR-A, Audit G)", () 
     expect(screen.queryByText(/\u{1F525}/u)).not.toBeInTheDocument();
   });
 
-  it("completed BAKE label is exactly '✓ 焼く' -- no 🔥", () => {
+  it("completed BAKE label shows check SVG + '焼く' -- no 🔥 or raw ✓", () => {
     render(
       <MakingStepTabs
         steps={["DOUGH", "SAUCE", "TOPPING"]}
@@ -233,7 +240,7 @@ describe("Bake tab emoji removal (Gameplay UX / Scoring 3.0 PR-A, Audit G)", () 
         onAdvance={() => {}}
       />,
     );
-    expect(bakeTab()).toHaveTextContent(/^✓ 焼く$/);
+    expectCompletedCheck(bakeTab(), "焼く");
     expect(bakeTab().textContent).not.toContain("🔥");
     expect(screen.queryByText(/\u{1F525}/u)).not.toBeInTheDocument();
   });
@@ -342,7 +349,7 @@ describe("MakingStepTabs postSteps/currentPhase (Issue #159 P0)", () => {
     );
     for (const label of ["生地", "ソース", "チーズ", "具材"]) {
       const tab = screen.getByRole("tab", { name: label });
-      expect(tab).toHaveTextContent(`✓ ${label}`);
+      expectCompletedCheck(tab, label);
       expect(tab).toBeDisabled();
       expect(tab.className).toContain("making-step-tab--completed");
     }
@@ -364,9 +371,10 @@ describe("MakingStepTabs postSteps/currentPhase (Issue #159 P0)", () => {
       />,
     );
     for (const label of ["生地", "ソース", "チーズ", "具材"]) {
-      expect(screen.getByRole("tab", { name: label })).toHaveTextContent(`✓ ${label}`);
+      expectCompletedCheck(screen.getByRole("tab", { name: label }), label);
     }
     expect(bakeTab().className).toContain("making-step-tab--completed");
+    expectCompletedCheck(bakeTab(), "焼く");
     const cutTab = screen.getByRole("tab", { name: "カット" });
     expect(cutTab).toHaveAttribute("aria-selected", "true");
     expect(cutTab.className).toContain("making-step-tab--active");
@@ -461,14 +469,16 @@ describe("7-tab fixture strip (CS-4a)", () => {
     }
   });
 
-  it("completed tabs read ✓ + short label; active / next / locked read their label with no ✓", () => {
+  it("completed tabs show check SVG + short label; active / next / locked show their label with no check icon", () => {
     renderStrip("TOPPING", "PREPARE");
     for (const name of ["生地", "ソース", "チーズ"]) {
-      expect(screen.getByRole("tab", { name })).toHaveTextContent(`✓ ${name}`);
+      expectCompletedCheck(screen.getByRole("tab", { name }), name);
     }
-    expect(screen.getByRole("tab", { name: "具材" })).toHaveTextContent(/^具材$/);
-    expect(screen.getByRole("tab", { name: "仕上げ" })).toHaveTextContent(/^仕上げ$/);
-    expect(screen.getByRole("tab", { name: "カット" })).toHaveTextContent(/^カット$/);
+    for (const name of ["具材", "仕上げ", "カット"]) {
+      const tab = screen.getByRole("tab", { name });
+      expect(tab).toHaveTextContent(new RegExp(`^${name}$`));
+      expect(tab.querySelector('[data-ui-icon="check"]')).toBeNull();
+    }
   });
 
   it("only the immediate next tab is ever tappable, at every position of the 7-step walk", () => {
@@ -531,7 +541,7 @@ describe("long formal labels on active / next tabs (CS-4a)", () => {
       <MakingStepTabs steps={["DOUGH", "EDGE_FILL", "TOPPING"]} currentStep="TOPPING" nextReady onAdvance={() => {}} />,
     );
     const done = screen.getByRole("tab", { name: "ふちづめ" });
-    expect(done).toHaveTextContent("✓ ふち");
+    expectCompletedCheck(done, "ふち");
     expect(done.querySelector(".making-step-tab__alt")).toBeNull();
   });
 

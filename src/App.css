@@ -1414,12 +1414,25 @@
   }
 }
 
-/* Issue #1221 item 9: narrow completed tabs stack 「✓」 above the compact step label instead of hiding
+.making-step-tab__check {
+  display: inline-flex;
+  align-items: center;
+  vertical-align: -0.15em;
+}
+
+.making-step-tab__check .ui-icon {
+  width: 1em;
+  height: 1em;
+}
+
+/* Issue #1221 item 9: narrow completed tabs stack the check mark above the compact step label instead of hiding
    the text, so players can still tell which step is done even on 7-tab / narrow viewports while keeping
    the exact 40px tab height and zero clipping. */
 @container (max-width: 49px) {
   .making-step-tab--completed:not(.making-step-tab--bake) .making-step-tab__check {
-    display: block;
+    display: flex;
+    justify-content: center;
+    vertical-align: baseline;
     font-size: 9px;
     line-height: 1;
   }
@@ -1431,11 +1444,13 @@
     text-overflow: ellipsis;
   }
 }
-/* The completed bake indicator stays single-line 「✓ 焼く」 within 6 tabs and stacks 「✓」 over 「焼く」
-   on narrower 7-tab strips (<= 35px inner width) instead of dropping to 「✓」 alone. */
+/* The completed bake indicator stays single-line within 6 tabs and stacks the check mark over 「焼く」
+   on narrower 7-tab strips (<= 35px inner width) instead of dropping to the check mark alone. */
 @container (max-width: 35px) {
   .making-step-tab--bake.making-step-tab--completed .making-step-tab__check {
-    display: block;
+    display: flex;
+    justify-content: center;
+    vertical-align: baseline;
     font-size: 9px;
     line-height: 1;
   }

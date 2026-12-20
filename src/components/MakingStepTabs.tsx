@@ -1,6 +1,7 @@
 import type { MakingStep } from "../state/gameReducer";
 import { STEP_LABEL, STEP_SHORT_LABEL } from "../data/makingStepLabels";
 import { t } from "../i18n";
+import { UiIcon } from "./UiIcon";
 
 /**
  * Issue #86 (UX-2): a second, primary-navigation affordance for the PREPARE making flow,
@@ -137,7 +138,11 @@ function tabState(
 function TabLabel({ done, text, fallback }: { done: boolean; text: string; fallback?: string }) {
   return (
     <span className="making-step-tab__inner">
-      {done && <span className="making-step-tab__check">✓</span>}
+      {done && (
+        <span className="making-step-tab__check" aria-hidden="true">
+          <UiIcon name="check" size="text" />
+        </span>
+      )}
       {done && " "}
       <span
         className={`making-step-tab__text${fallback ? ` making-step-tab__text--len${[...text].length}` : ""}`}
