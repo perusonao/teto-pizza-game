@@ -10,7 +10,7 @@ Owner 決定（2026-12-19）: TestFlight（iPhone 実機テスト）を前倒し
 | バージョン | `MARKETING_VERSION` 1.0（実行時の入力で上書き可） |
 | ビルド番号 | `CURRENT_PROJECT_VERSION` = `<run_number>.<run_attempt>`（実行ごとに一意・単調増加） |
 | 輸出コンプライアンス | `ITSAppUsesNonExemptEncryption = false`（下記 §4） |
-| Android | **未変更**（`com.example.tetopizza.poc` のまま。共通 ID 化は別タスク） |
+| Android | 同じ Bundle ID `com.perusonao.tecchanpizza` に統一済み（2026-12-20）。APK の作り方・入れ方: `docs/design/TETO_ANDROID-APK_SETUP.md` |
 
 ## 1. 署名方式の比較と選定
 

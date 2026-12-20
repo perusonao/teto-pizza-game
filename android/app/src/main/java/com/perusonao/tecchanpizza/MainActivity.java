@@ -1,4 +1,4 @@
-package com.example.tetopizza.poc;
+package com.perusonao.tecchanpizza;
 
 import com.getcapacitor.BridgeActivity;
 

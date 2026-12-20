@@ -1,19 +1,32 @@
 apply plugin: 'com.android.application'
 
 android {
-    namespace = "com.example.tetopizza.poc"
+    namespace = "com.perusonao.tecchanpizza"
     compileSdk = rootProject.ext.compileSdkVersion
     defaultConfig {
-        applicationId "com.example.tetopizza.poc"
+        applicationId "com.perusonao.tecchanpizza"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode 1
-        versionName "1.0"
+        // Defaults are what a plain `./gradlew assembleDebug` builds. The "Android APK (debug, manual)" workflow passes
+        // -PtetoVersionCode=<run number> / -PtetoVersionName=1.0-debug.<run number> so each sideload build is identifiable.
+        versionCode((findProperty("tetoVersionCode") ?: "1").toInteger())
+        versionName((findProperty("tetoVersionName") ?: "1.0").toString())
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
              // Default: https://android.googlesource.com/platform/frameworks/base/+/282e181b58cf72b6ca770dc7ca5f91f135444502/tools/aapt/AaptAssets.cpp#61
             ignoreAssetsPattern = '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
+        }
+    }
+    // DEBUG signing only (docs/design/TETO_ANDROID-APK_SETUP.md). debug.keystore is a throwaway key whose password is public
+    // ("android"), committed so every sideload build is signed by the same key and can be updated in place. It is NOT the
+    // Google Play upload key: never reuse it for a release, and never use a release key here.
+    signingConfigs {
+        debug {
+            storeFile file("debug.keystore")
+            storePassword "android"
+            keyAlias "androiddebugkey"
+            keyPassword "android"
         }
     }
     buildTypes {
