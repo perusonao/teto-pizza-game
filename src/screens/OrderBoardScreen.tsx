@@ -213,7 +213,10 @@ function OrderCard({
             className={`board-order-card__ingredient board-order-card__ingredient--${ing.ok ? "ok" : "short"}`}
             data-ingredient-id={ing.ingredientId}
           >
-            <span aria-hidden="true">{ing.ok ? "✓" : "✗"}</span> {ing.nameJa}
+            <span className="board-order-card__ingredient-mark" aria-hidden="true">
+              <UiIcon name={ing.ok ? "check" : "cross"} size="text" />
+            </span>{" "}
+            {ing.nameJa}
             {ing.ok ? (
               <span className="board-order-card__stock">
                 {ing.unlimited ? t("orderBoard.card.needOnly", { need: ing.need }) : t("orderBoard.card.stock", { have: ing.have ?? "", need: ing.need })}

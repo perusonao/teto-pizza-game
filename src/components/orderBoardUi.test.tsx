@@ -57,7 +57,7 @@ describe("OrderBoardScreen", () => {
     expect(screen.getByTestId("order-card").querySelector(".board-order-card__stage")).toHaveTextContent(new RegExp(`^${label}$`));
   });
 
-  it("3 枚のカード: 名前・注文文・必要材料（✓／✗）・条件・報酬の見込み", () => {
+  it("3 枚のカード: 名前・注文文・必要材料（check／cross 専用SVG）・条件・報酬の見込み", () => {
     const cards = board();
     expect(cards).toHaveLength(3);
     const [margherita, funghi, marinara] = cards;
@@ -65,8 +65,14 @@ describe("OrderBoardScreen", () => {
     expect(within(margherita).getByText(/マルゲリータをひとつちょうだい/)).toBeInTheDocument();
     expect(within(margherita).getByTestId("order-card-condition")).toHaveTextContent("★3 以上で提供（達成で +30 Pitz・評判 +1）");
     expect(within(margherita).getByTestId("order-card-reward")).toHaveTextContent("約 100 Pitz");
-    expect(funghi.querySelector('li[data-ingredient-id="mushroom"]')).toHaveTextContent("✗ マッシュルーム 不足 ×3");
-    expect(funghi.querySelector('li[data-ingredient-id="mozzarella"]')).toHaveTextContent("✓ モッツァレラ");
+    const mushroomRow = funghi.querySelector('li[data-ingredient-id="mushroom"]')!;
+    expect(mushroomRow).toHaveTextContent("マッシュルーム 不足 ×3");
+    expect(mushroomRow.textContent).not.toMatch(/[✓✗]/);
+    expect(mushroomRow.querySelector('.board-order-card__ingredient-mark[aria-hidden="true"] [data-ui-icon="cross"][aria-hidden="true"] svg')).not.toBeNull();
+    const mozzarellaRow = funghi.querySelector('li[data-ingredient-id="mozzarella"]')!;
+    expect(mozzarellaRow).toHaveTextContent("モッツァレラ");
+    expect(mozzarellaRow.textContent).not.toMatch(/[✓✗]/);
+    expect(mozzarellaRow.querySelector('.board-order-card__ingredient-mark[aria-hidden="true"] [data-ui-icon="check"][aria-hidden="true"] svg')).not.toBeNull();
     expect(within(funghi).queryByTestId("order-card-condition")).toBeNull();
     expect(within(marinara).getByTestId("order-card-condition")).toHaveTextContent("調理 60 秒以内");
   });
@@ -82,7 +88,10 @@ describe("OrderBoardScreen", () => {
       />,
     );
     const napoletana = screen.getAllByTestId("order-card")[0];
-    expect(napoletana.querySelector('li[data-ingredient-id="anchovy"]')).toHaveTextContent("✗ アンチョビ 必要3（不足 ×2）");
+    const anchovyRow = napoletana.querySelector('li[data-ingredient-id="anchovy"]')!;
+    expect(anchovyRow).toHaveTextContent("アンチョビ 必要3（不足 ×2）");
+    expect(anchovyRow.textContent).not.toMatch(/[✓✗]/);
+    expect(anchovyRow.querySelector('.board-order-card__ingredient-mark [data-ui-icon="cross"] svg')).not.toBeNull();
   });
 
   it("材料がそろった注文は「この注文を作る」で開始", () => {
@@ -97,7 +106,9 @@ describe("OrderBoardScreen", () => {
     const onShop = vi.fn();
     const [, funghi, marinara] = board(vi.fn(), onShop);
     expect(within(funghi).queryByRole("button", { name: /この注文を作る/ })).toBeNull();
-    expect(funghi.querySelector('li[data-ingredient-id="mushroom"]')).toHaveTextContent("✗ マッシュルーム 不足 ×3");
+    const mushroomRow = funghi.querySelector('li[data-ingredient-id="mushroom"]')!;
+    expect(mushroomRow).toHaveTextContent("マッシュルーム 不足 ×3");
+    expect(mushroomRow.querySelector('.board-order-card__ingredient-mark [data-ui-icon="cross"] svg')).not.toBeNull();
     expect(within(funghi).getByTestId("order-card-shortage")).toHaveTextContent("不足分の購入 合計 60 Pitz");
     fireEvent.click(within(funghi).getByRole("button", { name: /市場で買う/ }));
     expect(onShop).toHaveBeenCalledWith(["mushroom"]);

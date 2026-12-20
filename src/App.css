@@ -9635,6 +9635,17 @@ p.hint-sheet__step {
   overflow-wrap: anywhere;
 }
 
+.board-order-card__ingredient-mark {
+  display: inline-flex;
+  align-items: center;
+  vertical-align: -0.15em;
+}
+
+.board-order-card__ingredient-mark .ui-icon {
+  width: 1em;
+  height: 1em;
+}
+
 .board-order-card__ingredient--ok {
   background: #e8f3d6;
   color: #2f5a14;
