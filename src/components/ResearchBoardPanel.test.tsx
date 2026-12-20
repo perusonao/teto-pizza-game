@@ -68,7 +68,7 @@ describe("Research Board in the Notebook", () => {
     expect(html).not.toMatch(/No\.|候補|のこり|残り|試作 #|回目|テクニック|Technique|hash|cohort/i);
   });
 
-  it("Issue #1134: board headings render decorative UiIcon SVGs (menu / check / cross) instead of raw 📋 / ✓ / ✗", () => {
+  it("Issue #1134: board headings render decorative UiIcon SVGs (menu / check / cross / triangle) instead of raw 📋 / ✓ / ✗ / △", () => {
     const { container } = renderBoard({
       discoveryHintFacts: { [T]: ["ing:pesto", HINT5_RUNG_MARKER.STRUCTURE, hint5ClassFactId("fresh-tomato"), INGREDIENT_TOTAL_FACT_ID] },
       researchExclusions: { [T]: ["egg"] },
@@ -91,6 +91,8 @@ describe("Research Board in the Notebook", () => {
     expect(excludedLabel.querySelector('[data-ui-icon="cross"][aria-hidden="true"] svg')).not.toBeNull();
 
     const unsureLabel = board.querySelector("[data-research-board-unsure] .hint-sheet__row-label")!;
-    expect(unsureLabel.textContent).toContain("△ まだ絞り込めない情報");
+    expect(unsureLabel.textContent).toContain("まだ絞り込めない情報");
+    expect(unsureLabel.textContent).not.toContain("△");
+    expect(unsureLabel.querySelector('[data-ui-icon="triangle"][aria-hidden="true"] svg')).not.toBeNull();
   });
 });

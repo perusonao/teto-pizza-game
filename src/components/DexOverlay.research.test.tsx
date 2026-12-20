@@ -169,7 +169,9 @@ describe("S3: 「このピザを研究する」 (Research Target selection)", ()
     expect(section!.textContent).toContain("ジェノベーゼソースを使う");
     expect(section!.textContent).not.toContain("✓");
     expect(section!.querySelectorAll('[data-research-known-check] [data-ui-icon="check"]')).toHaveLength(2);
-    expect(section!.textContent).toMatch(/△ /);
+    expect(section!.textContent).not.toContain("△");
+    expect(section!.querySelectorAll('[data-research-class-mark][aria-hidden="true"] [data-ui-icon="triangle"] svg')).toHaveLength(1);
+    expect(section!.textContent).toMatch(/野菜/);
     expect(section!.textContent).toMatch(/全部で 4 種類の材料を使う/);
     expect(section!.textContent).not.toContain(RECIPES.find((r) => r.id === "pesto-pollo")!.nameJa);
   });

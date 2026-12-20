@@ -65,7 +65,8 @@ export type UiIconName =
   | "checkbox"
   | "gradCap"
   | "cross"
-  | "starEmpty";
+  | "starEmpty"
+  | "triangle";
 
 /** "text" (16px) is for icons inside compact chips / running labels where 20px would push the row taller. */
 export type UiIconSize = "button" | "status" | "text";
@@ -501,6 +502,13 @@ const GLYPHS: Record<UiIconName, ReactNode> = {
       strokeLinejoin="round"
       strokeLinecap="round"
     />
+  ),
+  // Issue #1134: 未絞り込み・カテゴリ情報マーク（△ を置き換える）。check / cross と対になる円バッジ。
+  triangle: (
+    <>
+      <circle cx="12" cy="12" r="9" fill="#f7d88b" {...LINE} />
+      <path d="M12 7.8 L16.4 15.4 H7.6 Z" stroke={INK} strokeWidth={1.8} strokeLinejoin="round" strokeLinecap="round" fill="none" />
+    </>
   ),
 };
 

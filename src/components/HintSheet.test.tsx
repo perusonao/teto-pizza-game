@@ -69,6 +69,7 @@ describe("HintSheet -- researchDetails known-ingredient check icon (#1134)", () 
           knownItems: [
             { kind: "exact", textJa: "チキンを使う" },
             { kind: "exact", textJa: "ジェノベーゼソースを使う" },
+            { kind: "class", textJa: "野菜" },
             { kind: "other", textJa: "全部で4種類" },
           ],
           guidanceJa: "材料を足して試そう。",
@@ -81,8 +82,11 @@ describe("HintSheet -- researchDetails known-ingredient check icon (#1134)", () 
     expect(details.textContent).toContain("わかっていること：");
     expect(details.textContent).toContain("チキンを使う");
     expect(details.textContent).toContain("ジェノベーゼソースを使う");
+    expect(details.textContent).toContain("野菜");
     expect(details.textContent).toContain("全部で4種類");
     expect(details.textContent).not.toContain("✓");
+    expect(details.textContent).not.toContain("△");
     expect(details.querySelectorAll('[data-hint-known-check] [data-ui-icon="check"] svg')).toHaveLength(2);
+    expect(details.querySelectorAll('[data-hint-known-triangle][aria-hidden="true"] [data-ui-icon="triangle"] svg')).toHaveLength(1);
   });
 });
