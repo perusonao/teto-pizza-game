@@ -13144,12 +13144,21 @@ p.hint-sheet__step {
 }
 
 .board-order-card__hearts {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.08em;
   font-size: 11px;
   line-height: 1.1;
+  min-height: 1.1em;
   letter-spacing: 0.05em;
   font-weight: 800;
   color: #d4533f;
   white-space: nowrap;
+}
+
+.board-order-card__hearts .ui-icon {
+  width: 1em;
+  height: 1em;
 }
 
 .board-order-card__hearts-empty {
@@ -13600,13 +13609,21 @@ button.regulars-book__cell {
 }
 
 .regulars-book__hearts {
-  display: block;
+  display: flex;
+  align-items: center;
+  gap: 0.08em;
   font-size: 12px;
   line-height: 1.1;
+  min-height: 1.1em;
   font-weight: 800;
   letter-spacing: 0.05em;
   color: #d4533f;
   white-space: nowrap;
+}
+
+.regulars-book__hearts .ui-icon {
+  width: 1em;
+  height: 1em;
 }
 
 .regulars-book__hearts-empty {
