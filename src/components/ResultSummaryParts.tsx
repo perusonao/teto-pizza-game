@@ -63,17 +63,24 @@ export function ResultTetoLine({ textJa, className = "" }: { textJa: string; cla
 
 const MAX_STARS = 5;
 
+/** Issue #1134: 5-star quality rating row using dedicated UiIcon SVGs (star = filled, starEmpty = outline). */
+export function ResultStars({ stars, ariaLabel }: { stars: number; ariaLabel: string }) {
+  const filled = Math.max(0, Math.min(MAX_STARS, stars));
+  return (
+    <div className="result-panel__stars" role="img" aria-label={ariaLabel} data-stars={filled}>
+      {Array.from({ length: MAX_STARS }, (_, i) => (
+        <UiIcon key={i} name={i < filled ? "star" : "starEmpty"} size="status" />
+      ))}
+    </div>
+  );
+}
+
 /** The big ★ + total. */
 export function ResultStarsScore({ stars, total }: { stars: number; total: number | null }) {
   const filled = Math.max(0, Math.min(MAX_STARS, stars));
   return (
     <div className="result-panel__headline result-panel__headline--hero">
-      <div className="result-panel__stars" role="img" aria-label={t("resultSummary.starsAria", { stars: filled })}>
-        {"★".repeat(filled)}
-        <span className="result-panel__stars-empty" aria-hidden="true">
-          {"☆".repeat(MAX_STARS - filled)}
-        </span>
-      </div>
+      <ResultStars stars={filled} ariaLabel={t("resultSummary.starsAria", { stars: filled })} />
       {total !== null && <div className="result-panel__score">{t("result.score.points", { n: Math.round(total) })}</div>}
     </div>
   );

@@ -120,7 +120,12 @@ describe("ResultPanel", () => {
       <ResultPanel {...baseProps()} score={baseScore({ total: 88, stars: 4 })} sauceScore={null} />,
     );
     expect(screen.getByText("88点")).toBeInTheDocument();
-    expect(container.querySelector(".result-panel__stars")?.textContent).toBe("★★★★☆");
+    const starsEl = container.querySelector(".result-panel__stars");
+    expect(starsEl).not.toBeNull();
+    expect(starsEl).toHaveAttribute("aria-label", "星4個 / 5個");
+    expect(starsEl!.textContent).toBe("");
+    expect(starsEl!.querySelectorAll('[data-ui-icon="star"][aria-hidden="true"] svg')).toHaveLength(4);
+    expect(starsEl!.querySelectorAll('[data-ui-icon="starEmpty"][aria-hidden="true"] svg')).toHaveLength(1);
   });
 
   it("shows the discovery banner when justDiscovered, not the BEST banner", () => {

@@ -380,7 +380,7 @@ test.describe("注文ボード (shop model)", () => {
       await card(page, "margherita").getByRole("button", { name: /この注文を作る/ }).click();
       await cookMargherita(page, { clumped: true });
 
-      const stars = (await page.locator(".result-panel__stars").textContent())!.split("★").length - 1;
+      const stars = await page.locator('.result-panel__stars [data-ui-icon="star"]').count();
       expect(stars, "the helper's margherita is ★3").toBe(3);
       const chip = page.getByTestId("result-condition-chip");
       await expect(chip).toBeVisible();

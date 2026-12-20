@@ -2149,9 +2149,17 @@
 }
 
 .result-panel__stars {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.08em;
   font-size: 22px;
-  letter-spacing: 1px;
+  line-height: 1;
   color: #f2b705;
+}
+
+.result-panel__stars .ui-icon {
+  width: 0.92em;
+  height: 0.92em;
 }
 
 .result-panel__stars-empty {
@@ -10154,7 +10162,7 @@ p.hint-sheet__step {
 
 .result-panel__headline--hero {
   gap: 4px 12px;
-  align-items: baseline;
+  align-items: center;
 }
 
 .result-panel__headline--hero .result-panel__stars {
