@@ -6,7 +6,6 @@ import { dexRecipes } from "../state/recipeChapters";
 import type { DexState } from "../state/dex";
 import type { InventoryState } from "../state/inventory";
 import { buildPizzaSelectView, type DiscoveredRecipeCard, type PizzaSelectPrompt } from "../state/pizzaSelect";
-import { starLabel } from "../logic/scoring";
 import { PracticePizzaThumbnail } from "../components/PracticePizzaThumbnail";
 import { UiIcon } from "../components/UiIcon";
 
@@ -57,8 +56,11 @@ function cardAriaLabel(card: DiscoveredRecipeCard): string {
   return `${label}${card.cookable ? "" : t("pizzaSelect.card.ariaShortSuffix")}`;
 }
 
+const MAX_STARS = 5;
+
 /** Shared between the compact grid card and the focused detail panel. */
 function CardStatusContent({ card }: { card: DiscoveredRecipeCard }) {
+  const filledStars = Math.max(0, Math.min(MAX_STARS, card.bestStars));
   return (
     <>
       <div className="pizza-select-card__mastery">
@@ -66,7 +68,16 @@ function CardStatusContent({ card }: { card: DiscoveredRecipeCard }) {
           <span className="pizza-select-card__unrated">{t("pizzaSelect.card.unrated")}</span>
         ) : (
           <>
-            <span className="pizza-select-card__stars">{starLabel(card.bestStars)}</span>
+            <span
+              className="pizza-select-card__stars"
+              role="img"
+              aria-label={t("resultSummary.starsAria", { stars: filledStars })}
+              data-stars={filledStars}
+            >
+              {Array.from({ length: MAX_STARS }, (_, i) => (
+                <UiIcon key={i} name={i < filledStars ? "star" : "starEmpty"} size="text" />
+              ))}
+            </span>
             <span className="pizza-select-card__best">BEST {Math.round(card.bestScore)}</span>
           </>
         )}
