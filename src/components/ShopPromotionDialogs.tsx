@@ -112,7 +112,7 @@ export function ShopScaleExpansionExtras({
       {slotGain && (
         <ul className="result-stage-opening" data-testid="shop-promotion-slots">
           <li className="result-stage-opening__item" data-stage-opening="menu-slots">
-            {"\u{1F4CB}"} {t("shopPromotion.menuLead")} <strong>{t("shopPromotion.menuFromTo", { from: slotGain.menu.from, to: slotGain.menu.to })}</strong> {t("shopPromotion.suffix")}
+            <UiIcon name="menu" size="text" /> {t("shopPromotion.menuLead")} <strong>{t("shopPromotion.menuFromTo", { from: slotGain.menu.from, to: slotGain.menu.to })}</strong> {t("shopPromotion.suffix")}
             {onReview && (
               <button type="button" className="shop-promotion__review" data-testid="shop-promotion-review-menu" onClick={() => onReview("menu")}>
                 {t("shopPromotion.review")}
@@ -120,7 +120,7 @@ export function ShopScaleExpansionExtras({
             )}
           </li>
           <li className="result-stage-opening__item" data-stage-opening="supply-slots">
-            {"\u{1F9FA}"} {t("shopPromotion.supplyLead")} <strong>{t("shopPromotion.supplyFromTo", { from: slotGain.supply.from, to: slotGain.supply.to })}</strong> {t("shopPromotion.suffix")}
+            <UiIcon name="basket" size="text" /> {t("shopPromotion.supplyLead")} <strong>{t("shopPromotion.supplyFromTo", { from: slotGain.supply.from, to: slotGain.supply.to })}</strong> {t("shopPromotion.suffix")}
             {onReview && (
               <button type="button" className="shop-promotion__review" data-testid="shop-promotion-review-supply" onClick={() => onReview("supply")}>
                 {t("shopPromotion.review")}
@@ -131,7 +131,7 @@ export function ShopScaleExpansionExtras({
       )}
       {openingGrant && openingGrant.items.length > 0 && (
         <p className="shop-promotion__grant" data-testid="shop-promotion-grant">
-          {"\u2728"} {t("shopPromotion.grant", { kinds: openingGrant.items.length, pizzas: openingGrant.pizzas })}
+          <UiIcon name="sparkle" size="text" /> {t("shopPromotion.grant", { kinds: openingGrant.items.length, pizzas: openingGrant.pizzas })}
         </p>
       )}
     </div>
