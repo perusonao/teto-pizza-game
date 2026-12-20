@@ -71,6 +71,20 @@ describe("OrderBoardScreen", () => {
     expect(within(marinara).getByTestId("order-card-condition")).toHaveTextContent("調理 60 秒以内");
   });
 
+  it("Issue #1310: 在庫が一部ある不足行は「必要3（不足 ×2）」と必要数を併記し、在庫0なら「不足 ×N」のまま", () => {
+    render(
+      <OrderBoardScreen
+        board={{ orders: [{ id: "board-1", recipeId: "napoletana" as RecipeId, condition: null }], nextSeq: 2 }}
+        inputs={{ ...INPUTS, ownedIngredientIds: [...STARTER_INGREDIENT_IDS, "anchovy", "oregano"], unlockedForShopIngredientIds: ["anchovy", "oregano"], inventory: { anchovy: 1, oregano: 1 } }}
+        onTakeOrder={vi.fn()}
+        onOpenShop={vi.fn()}
+        onBack={vi.fn()}
+      />,
+    );
+    const napoletana = screen.getAllByTestId("order-card")[0];
+    expect(napoletana.querySelector('li[data-ingredient-id="anchovy"]')).toHaveTextContent("✗ アンチョビ 必要3（不足 ×2）");
+  });
+
   it("材料がそろった注文は「この注文を作る」で開始", () => {
     const onTake = vi.fn();
     const [margherita] = board(onTake);

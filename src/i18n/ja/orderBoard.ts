@@ -25,6 +25,8 @@ export const orderBoard = {
     ingredientsAria: "必要な材料",
     stock: " 在庫{have}／必要{need}",
     short: " 不足 ×{n}",
+    /** 在庫が一部ある不足行: ×{n} は不足分なので、必要数を併記して「必要数」と読み違えないようにする（Issue #1310）。在庫0なら不足数＝必要数なので short のまま。 */
+    shortPartial: " 必要{need}（不足 ×{n}）",
     request: "\u{2B50} 依頼：{label}",
     condition: "条件：{label}",
     conditionBonus: "（達成で +{pitz} Pitz・評判 +1）",
