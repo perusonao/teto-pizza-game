@@ -45,6 +45,9 @@ test("android-apk.yml: debug build only, no secrets, read-only token, no privile
   assert.match(y, /assembleDebug/);
   assert.ok(!/assembleRelease|bundleRelease|bundleDebug|publish|upload-google-play|r0adkll/i.test(y), "no release / Play task");
   assert.ok(!/ref:\s*\$\{\{/.test(y), "checkout never takes a ref from an expression");
+  assert.match(y, /cache: gradle/, "Gradle dependencies are cached");
+  assert.match(y, /Received status code \(429/, "a 429 from the artifact repositories is retried");
+  assert.match(y, /for try in 1 2 3 4/);
   // No expression is interpolated into a run script (values reach scripts through env).
   const runBlocks = [...y.matchAll(/run: \|\n((?:(?:\s{10}.*)?\n)+)/g)].map((m) => m[1]).join("\n");
   assert.ok(runBlocks.length > 500, "run blocks were found");

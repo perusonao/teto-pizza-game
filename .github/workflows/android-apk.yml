@@ -56,6 +56,8 @@ jobs:
         with:
           distribution: temurin
           java-version: 21
+          # Caches ~/.gradle (keyed on the *.gradle / wrapper files) so most runs do not hit Maven Central at all.
+          cache: gradle
 
       - run: npm ci
 
@@ -79,9 +81,23 @@ jobs:
           code=$(( RUN_NUMBER * 10 + attempt ))
           echo "VERSION_CODE=$code" >> "$GITHUB_ENV"
           echo "VERSION_NAME=1.0-debug.$RUN_NUMBER" >> "$GITHUB_ENV"
-          ./gradlew --no-daemon assembleDebug \
-            -PtetoVersionCode="$code" \
-            -PtetoVersionName="1.0-debug.$RUN_NUMBER"
+          # Maven Central / Google Maven answer shared runner IPs with "429 Too Many Requests" now and then (seen on
+          # the first run on main). That is a download failure, not a build failure, so retry it -- and ONLY it: a
+          # compile / signing error fails on the first attempt.
+          log="$RUNNER_TEMP/gradle.log"
+          for try in 1 2 3 4; do
+            if ./gradlew --no-daemon assembleDebug \
+                -PtetoVersionCode="$code" \
+                -PtetoVersionName="1.0-debug.$RUN_NUMBER" 2>&1 | tee "$log"; then
+              exit 0
+            fi
+            if [ "$try" -lt 4 ] && grep -qE 'Received status code (429|5[0-9][0-9])|Could not GET|Could not HEAD|Read timed out|Connection reset' "$log"; then
+              echo "::warning::dependency download failed (attempt $try/4); retrying in $((try * 30))s"
+              sleep $((try * 30))
+            else
+              exit 1
+            fi
+          done
 
       - name: Verify the APK (package id, version, debug signature)
         run: |
