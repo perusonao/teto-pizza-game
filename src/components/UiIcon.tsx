@@ -63,7 +63,8 @@ export type UiIconName =
   | "share"
   | "truck"
   | "checkbox"
-  | "gradCap";
+  | "gradCap"
+  | "cross";
 
 /** "text" (16px) is for icons inside compact chips / running labels where 20px would push the row taller. */
 export type UiIconSize = "button" | "status" | "text";
@@ -480,6 +481,13 @@ const GLYPHS: Record<UiIconName, ReactNode> = {
       <path d="M12 10 Q16.4 10.6 19.2 12.6 V16.8" stroke="#e8a04a" strokeWidth={1.5} strokeLinecap="round" fill="none" />
       <circle cx="19.2" cy="17.6" r="1.4" fill="#f7c948" stroke={INK} strokeWidth={1} />
       <circle cx="12" cy="10" r="1.1" fill="#f7c948" stroke={INK} strokeWidth={0.9} />
+    </>
+  ),
+  // Issue #1134: 不足・除外マーク（✗ を置き換える）。check と対になる円バッジ。
+  cross: (
+    <>
+      <circle cx="12" cy="12" r="9" fill="#f2a696" {...LINE} />
+      <path d="M8.6 8.6 L15.4 15.4 M15.4 8.6 L8.6 15.4" stroke={INK} strokeWidth={2} strokeLinecap="round" fill="none" />
     </>
   ),
 };
