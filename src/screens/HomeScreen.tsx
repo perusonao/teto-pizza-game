@@ -11,7 +11,7 @@ import { UiIcon } from "../components/UiIcon";
 import { HomeTabBar } from "./HomeTabBar";
 import { shopHeroArtFor } from "./shopHeroArt";
 import { pickHomeTetoVariant } from "./homeTetoVariants";
-import type { HomeRankUpView } from "../state/rankUpView";
+import type { HomeRankUpView, RankUpKeyPizzaItem } from "../state/rankUpView";
 import { t } from "../i18n";
 
 /** HOME (#1248 / #1249). App supplies progression, inventory and navigation callbacks. */
@@ -426,12 +426,56 @@ function HomeRankUpPanel({
               <span className="home-rank-up__box" aria-hidden="true">
                 <UiIcon name="checkbox" size="text" />
               </span>
-              <span className="home-rank-up__label">{row.labelJa}</span>
+              <span className="home-rank-up__label">
+                {row.keyPizzas && row.keyPizzaProgress ? (
+                  <RankUpKeyPizzasLabel
+                    items={row.keyPizzas}
+                    current={row.keyPizzaProgress.current}
+                    target={row.keyPizzaProgress.target}
+                  />
+                ) : (
+                  row.labelJa
+                )}
+              </span>
               {row.countJa && <span className="home-rank-up__count">{row.countJa}</span>}
             </li>
           ))}
         </ul>
       )}
     </div>
+  );
+}
+
+function RankUpKeyPizzasLabel({
+  items,
+  current,
+  target,
+}: {
+  items: readonly RankUpKeyPizzaItem[];
+  current: number;
+  target: number;
+}) {
+  const placeholder = "\u0000";
+  const [prefix, suffix = ""] = t("rankUp.keyPizzas", { names: placeholder, current, target }).split(placeholder);
+  const separator = t("rankUp.separator");
+  return (
+    <>
+      {prefix}
+      {items.map((item, i) => (
+        <span key={item.recipeId} data-key-pizza-id={item.recipeId} data-key-pizza-met={item.met ? "true" : "false"}>
+          {i > 0 ? separator : null}
+          {item.nameJa}
+          {item.met && (
+            <>
+              {" "}
+              <span className="home-rank-up__check" aria-label={t("home.rank.metAria")}>
+                <UiIcon name="check" size="text" />
+              </span>
+            </>
+          )}
+        </span>
+      ))}
+      {suffix}
+    </>
   );
 }

@@ -71,11 +71,23 @@ describe("homeRankUpView (§6.1)", () => {
     expect(view.rows.map((r) => r.kind)).toEqual(["DINNER"]);
   });
 
-  it("key pizzas: one line with each one's ✓ and the count", () => {
+  it("key pizzas: one line with structured met flags (for dedicated check SVG) and the count", () => {
     const s = status({ growth: growth({ rank: 2 }), reputation: 30 }, ["bismarck"]);
     const view = homeRankUpView(s, 2, 30, 0);
     if (view.kind !== "PROGRESS") throw new Error(view.kind);
-    expect(view.rows).toEqual([{ kind: "KEY_PIZZAS", labelJa: "キーピザ：ビスマルク ✓・フンギ・ペパロニ（1/3）", countJa: "" }]);
+    expect(view.rows).toEqual([
+      {
+        kind: "KEY_PIZZAS",
+        labelJa: "キーピザ：ビスマルク・フンギ・ペパロニ（1/3）",
+        countJa: "",
+        keyPizzas: [
+          { recipeId: "bismarck", nameJa: "ビスマルク", met: true },
+          { recipeId: "funghi", nameJa: "フンギ", met: false },
+          { recipeId: "pepperoni", nameJa: "ペパロニ", met: false },
+        ],
+        keyPizzaProgress: { current: 1, target: 3 },
+      },
+    ]);
   });
 
   it("every condition met: the button instead of the rows; short of Pitz it is disabled with 「あと N Pitz」", () => {

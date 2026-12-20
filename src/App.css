@@ -12503,6 +12503,10 @@ p.hint-sheet__step {
   height: 1em;
 }
 
+.home-rank-up__label .home-rank-up__check {
+  vertical-align: -0.15em;
+}
+
 .home-rank-up__rows {
   list-style: none;
   margin: 0;

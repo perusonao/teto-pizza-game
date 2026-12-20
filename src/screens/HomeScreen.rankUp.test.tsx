@@ -164,4 +164,37 @@ describe("HomeScreen rank-up card without the full game (本編購入 1.0 PR-4)"
     expect(purchaseBtn.querySelector('[data-ui-icon="shop"] svg')).not.toBeNull();
     expect(purchaseBtn.textContent).not.toContain("\u{1F3EA}");
   });
+
+  it("Issue #1134: met key pizzas in the rank-up checklist use dedicated check UiIcon SVG instead of raw ✓", () => {
+    const growth = { ...DEFAULT_SHOP_GROWTH_SAVE, rank: 2 };
+    const status = rankUpStatus({
+      growth,
+      reputation: 30,
+      pitzBalance: 120,
+      isKeyPizzaOnMenu: (id) => id === "bismarck",
+      dinnerClearedMissionIds: [],
+      regularMilestoneLevels: null,
+    });
+    renderHome(30, homeRankUpView(status, 2, 30, 120));
+
+    const row = screen.getByTestId("home-rank-up-rows").querySelector('[data-rank-up-row="KEY_PIZZAS"]')!;
+    expect(row).not.toBeNull();
+    expect(row.textContent).toContain("キーピザ：");
+    expect(row.textContent).toContain("ビスマルク");
+    expect(row.textContent).toContain("・フンギ・ペパロニ（1/3）");
+    expect(row.textContent).not.toContain("✓");
+
+    const metItem = row.querySelector('[data-key-pizza-id="bismarck"]')!;
+    expect(metItem).toHaveAttribute("data-key-pizza-met", "true");
+    expect(metItem.querySelector('[data-ui-icon="check"][aria-hidden="true"] svg')).not.toBeNull();
+    expect(metItem.querySelector('.home-rank-up__check[aria-label="達成"]')).not.toBeNull();
+
+    const unmetFunghi = row.querySelector('[data-key-pizza-id="funghi"]')!;
+    expect(unmetFunghi).toHaveAttribute("data-key-pizza-met", "false");
+    expect(unmetFunghi.querySelector('[data-ui-icon="check"]')).toBeNull();
+
+    const unmetPepperoni = row.querySelector('[data-key-pizza-id="pepperoni"]')!;
+    expect(unmetPepperoni).toHaveAttribute("data-key-pizza-met", "false");
+    expect(unmetPepperoni.querySelector('[data-ui-icon="check"]')).toBeNull();
+  });
 });
