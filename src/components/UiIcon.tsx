@@ -71,7 +71,8 @@ export type UiIconName =
   | "triangle"
   | "arrowUp"
   | "close"
-  | "circle";
+  | "circle"
+  | "undo";
 
 /** "text" (16px) is for icons inside compact chips / running labels where 20px would push the row taller. */
 export type UiIconSize = "button" | "status" | "text";
@@ -560,6 +561,17 @@ const GLYPHS: Record<UiIconName, ReactNode> = {
       <circle cx="12" cy="12" r="9" fill="#a9d484" {...LINE} />
       <circle cx="12" cy="12" r="4.4" stroke={INK} strokeWidth={2} fill="none" />
     </>
+  ),
+  // Issue #1134: 「1つ戻す」ボタンの ↩︎ 記号を置き換える。arrowLeft / arrowUp と同じ筆致。
+  undo: (
+    <path
+      d="M9.8 5.4 L5.4 9.6 L9.8 13.8 M6.2 9.6 H14.4 A4.4 4.4 0 0 1 14.4 18.4 H9.4"
+      stroke={INK}
+      strokeWidth={2.3}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      fill="none"
+    />
   ),
 };
 
