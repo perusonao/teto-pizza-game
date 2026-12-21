@@ -69,7 +69,8 @@ export type UiIconName =
   | "heart"
   | "heartEmpty"
   | "triangle"
-  | "arrowUp";
+  | "arrowUp"
+  | "close";
 
 /** "text" (16px) is for icons inside compact chips / running labels where 20px would push the row taller. */
 export type UiIconSize = "button" | "status" | "text";
@@ -540,6 +541,17 @@ const GLYPHS: Record<UiIconName, ReactNode> = {
     <>
       <path d="M12 20 V5.6 M5.8 11 L12 4.8 L18.2 11" stroke={INK} strokeWidth={2.4} strokeLinecap="round" strokeLinejoin="round" fill="none" />
     </>
+  ),
+  // Issue #1134: 閉じるボタンの × 記号を置き換える。背景色に応じて親の color（白・茶）を継承する。
+  close: (
+    <path
+      d="M6.5 6.5 L17.5 17.5 M17.5 6.5 L6.5 17.5"
+      stroke="currentColor"
+      strokeWidth={2.4}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      fill="none"
+    />
   ),
 };
 
