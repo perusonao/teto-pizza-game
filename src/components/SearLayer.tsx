@@ -496,7 +496,7 @@ function SearOffer(props: SearLayerProps & { offered: string }) {
         </span>
       )}
       <button type="button" className="cooking-sear__close" data-testid="cooking-sear-cancel" aria-label={t("sear.cancel")} onClick={close}>
-        ×
+        <UiIcon name="close" size="status" />
       </button>
     </div>
   );

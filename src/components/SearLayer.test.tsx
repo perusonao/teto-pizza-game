@@ -159,9 +159,16 @@ describe("the long press", () => {
   it("× closes without keeping anything, also in the middle of a hold", () => {
     const { onSear } = setup();
     openScreen();
+    const cancelBtn = screen.getByTestId("cooking-sear-cancel");
+    expect(cancelBtn).toHaveAttribute("aria-label");
+    expect(cancelBtn.textContent).toBe("");
+    const closeIcon = cancelBtn.querySelector('[data-ui-icon="close"]');
+    expect(closeIcon).not.toBeNull();
+    expect(closeIcon).toHaveAttribute("aria-hidden", "true");
+    expect(closeIcon?.querySelector("svg")).not.toBeNull();
     fire("pointerdown", now() + 1);
     advance(1500);
-    fireEvent.click(screen.getByTestId("cooking-sear-cancel"));
+    fireEvent.click(cancelBtn);
     expect(sear()).toBeNull();
     advance(SEAR_DONE_MS * 2);
     expect(onSear).not.toHaveBeenCalled();
