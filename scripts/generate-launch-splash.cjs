@@ -1,34 +1,34 @@
-// In-app launch splash artwork (web + native WebView). Owner instruction 2026-12-20.
+// Launch splash artwork (in-app web/WebView splash + iOS LaunchScreen). Owner instruction 2026-12-21.
 //
-// Uses ONLY the Owner-supplied master `scripts/assets/tecchan-app-icon-source.png` -- the same crop
-// (INSET) and the same cream backdrop as scripts/generate-native-assets.cjs, i.e. the iOS LaunchScreen
-// artwork (PR #1289). Nothing is redrawn. This is a PLACEHOLDER: a portrait 1170x2532 cream canvas with
-// the artwork centred. The Owner-approved dedicated splash (Tecchan holding a pizza in front of the shop,
-// title at the bottom, portrait) replaces it by overwriting src/assets/splash/launch-splash.webp -- the
-// screen shows that one file full-bleed (object-fit: cover), so no code change is needed.
+// SINGLE SOURCE: `scripts/assets/launch-splash-source.jpg` -- the Owner-approved dedicated splash
+// (Tecchan holding a pizza in front of the shop, title "てっちゃんのピザ屋さん" at the bottom, portrait).
+// To change the splash: overwrite that one file and run
 //
-// Run: node scripts/generate-launch-splash.cjs
+//   node scripts/generate-launch-splash.cjs
+//
+// It writes:
+//   - src/assets/splash/launch-splash.webp                       (in-app splash, src/components/LaunchSplash.tsx)
+//   - ios/App/App/Assets.xcassets/Splash.imageset/*.png (x3)      (LaunchScreen.storyboard image "Splash")
+// Nothing is redrawn; the image is only re-encoded (and the iOS copies flattened to opaque PNG).
 const sharp = require("sharp");
 const path = require("path");
 
-const SRC = path.join(__dirname, "assets/tecchan-app-icon-source.png");
-const OUT = path.join(__dirname, "../src/assets/splash/launch-splash.webp");
-const INSET = 100;
-const W = 1170;
-const H = 2532;
-const ART = 640;
-const CREAM = { r: 252, g: 235, b: 211 };
+const ROOT = path.join(__dirname, "..");
+const SRC = path.join(__dirname, "assets/launch-splash-source.jpg");
+const WEB_OUT = path.join(ROOT, "src/assets/splash/launch-splash.webp");
+const IOS_DIR = path.join(ROOT, "ios/App/App/Assets.xcassets/Splash.imageset");
+// File names are fixed by Splash.imageset/Contents.json (1x / 2x / 3x slots all hold the same picture;
+// the storyboard scales it to the screen, so the slot only sets its point size).
+const IOS_FILES = ["splash-2732x2732.png", "splash-2732x2732-1.png", "splash-2732x2732-2.png"];
 
 (async () => {
-  const art = await sharp(SRC)
-    .extract({ left: INSET, top: INSET, width: 1600 - INSET * 2, height: 1600 - INSET * 2 })
-    .resize(ART, ART)
-    .removeAlpha()
-    .png()
-    .toBuffer();
-  const info = await sharp({ create: { width: W, height: H, channels: 3, background: CREAM } })
-    .composite([{ input: art, gravity: "centre" }])
-    .webp({ quality: 88 })
-    .toFile(OUT);
-  console.log("wrote", OUT, info.size, "bytes");
+  const meta = await sharp(SRC).metadata();
+  console.log("source", meta.width, "x", meta.height);
+  const web = await sharp(SRC).webp({ quality: 86 }).toFile(WEB_OUT);
+  console.log("wrote", path.relative(ROOT, WEB_OUT), web.size, "bytes");
+  const png = await sharp(SRC).removeAlpha().png({ compressionLevel: 9, palette: true, quality: 92, effort: 10 }).toBuffer();
+  for (const n of IOS_FILES) {
+    await sharp(png).toFile(path.join(IOS_DIR, n));
+    console.log("wrote", path.join(path.relative(ROOT, IOS_DIR), n), png.length, "bytes");
+  }
 })();

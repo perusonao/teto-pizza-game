@@ -22,16 +22,23 @@
   pointer-events: none;
 }
 .launch-splash__art {
-  /* 専用画像（縦長）を全面に敷く。差し替えは src/assets/splash/launch-splash.webp の上書きだけ。 */
+  /* 専用画像（縦長）。差し替えは scripts/assets/launch-splash-source.jpg を置き換えて
+     node scripts/generate-launch-splash.cjs を実行するだけ（README の手順）。
+     広い画面では切れないよう contain、スマホ縦長では全面 cover。 */
   position: absolute;
   inset: 0;
   width: 100%;
   height: 100%;
-  object-fit: cover;
+  object-fit: contain;
   object-position: center;
   user-select: none;
   -webkit-user-drag: none;
   pointer-events: none;
+}
+@media (max-aspect-ratio: 3 / 5) {
+  .launch-splash__art {
+    object-fit: cover;
+  }
 }
 @media (prefers-reduced-motion: reduce) {
   .launch-splash {
