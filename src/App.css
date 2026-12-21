@@ -5507,19 +5507,22 @@
   overflow-wrap: anywhere;
 }
 
-.dex-card__research-fact--known {
+.dex-card__research-fact--known,
+.dex-card__research-fact--class {
   display: flex;
   align-items: center;
   gap: 4px;
 }
 
-.dex-card__research-known-check {
+.dex-card__research-known-check,
+.dex-card__research-class-mark {
   display: inline-flex;
   align-items: center;
   flex-shrink: 0;
 }
 
-.dex-card__research-known-check .ui-icon {
+.dex-card__research-known-check .ui-icon,
+.dex-card__research-class-mark .ui-icon {
   width: 1.15em;
   height: 1.15em;
 }
@@ -8360,17 +8363,20 @@ p.hint-sheet__step {
   font-size: 13px;
   color: #4a3722;
 }
-.hint-sheet__known-exact {
+.hint-sheet__known-exact,
+.hint-sheet__known-class {
   display: inline;
   white-space: nowrap;
 }
-.hint-sheet__known-check {
+.hint-sheet__known-check,
+.hint-sheet__known-triangle {
   display: inline-flex;
   align-items: center;
   vertical-align: -0.2em;
   margin-right: 3px;
 }
-.hint-sheet__known-check .ui-icon {
+.hint-sheet__known-check .ui-icon,
+.hint-sheet__known-triangle .ui-icon {
   width: 1.15em;
   height: 1.15em;
 }

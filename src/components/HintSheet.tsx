@@ -79,7 +79,7 @@ export function HintSheet({
   /** The Research round's PREPARE details (they used to be a card above the pizza): what the player already knows and the one
    *  fixed guidance sentence, both already public strings. `null` renders nothing. */
   researchDetails?: {
-    knownItems: readonly { kind: "exact" | "other"; textJa: string }[];
+    knownItems: readonly { kind: "exact" | "class" | "other"; textJa: string }[];
     guidanceJa: string;
   } | null;
   /** A targetless Free Cooking round's PREPARE note (it used to be a card above the pizza): the title and the one line under it. */
@@ -153,6 +153,13 @@ export function HintSheet({
                     <span className="hint-sheet__known-exact">
                       <span className="hint-sheet__known-check" aria-hidden="true" data-hint-known-check="">
                         <UiIcon name="check" size="text" />
+                      </span>
+                      {item.textJa}
+                    </span>
+                  ) : item.kind === "class" ? (
+                    <span className="hint-sheet__known-class">
+                      <span className="hint-sheet__known-triangle" aria-hidden="true" data-hint-known-triangle="">
+                        <UiIcon name="triangle" size="text" />
                       </span>
                       {item.textJa}
                     </span>

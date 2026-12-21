@@ -234,7 +234,7 @@ function viewOf(entry: ResearchEntry, stored: readonly string[]): ResearchEntryV
       const ingredientId = parseHint5ClassFactId(id);
       if (ingredientId === null || !inRecipe.has(ingredientId) || exact.includes(ingredientId)) continue;
       const family = subToppingClass(ingredientId);
-      if (family !== null) classLines.push(`△ ${hint5ClassView(family).labelJa}`);
+      if (family !== null) classLines.push(hint5ClassView(family).labelJa);
     }
   }
   return {
