@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { act, cleanup, render, screen } from "@testing-library/react";
+import { act, cleanup, render } from "@testing-library/react";
 import { IngredientTray } from "./IngredientTray";
 import { getRecipe } from "../data/recipes";
 import { STARTER_INGREDIENT_IDS } from "../data/ingredients";
@@ -89,20 +89,24 @@ describe("Ingredient Tray scroll cue (Visual Polish 1A, P1-1)", () => {
 
   it("shows the scroll cue once the observer reports the tray's end is not yet visible above the CTA bar", () => {
     renderTray(TONNO, [...STARTER_INGREDIENT_IDS, "onion", "tuna", "mushroom", "sausage", "pepperoni", "anchovy"]);
-    expect(screen.queryByText("▼")).not.toBeInTheDocument();
+    expect(document.querySelector(".ingredient-scroll-cue")).toBeNull();
 
     fireIntersection(false);
-    expect(screen.getByText("▼")).toBeInTheDocument();
+    const cue = document.querySelector(".ingredient-scroll-cue");
+    expect(cue).toBeInTheDocument();
+    expect(cue).toHaveAttribute("aria-hidden", "true");
+    expect(cue?.querySelector('.ingredient-scroll-cue__chevron [data-ui-icon="chevronDown"] svg')).not.toBeNull();
+    expect(cue?.textContent).not.toContain("▼");
   });
 
   it("hides the scroll cue again once the observer reports the tray's end has scrolled into view", () => {
     renderTray(TONNO, [...STARTER_INGREDIENT_IDS, "onion", "tuna", "mushroom", "sausage", "pepperoni", "anchovy"]);
 
     fireIntersection(false);
-    expect(screen.getByText("▼")).toBeInTheDocument();
+    expect(document.querySelector('.ingredient-scroll-cue__chevron [data-ui-icon="chevronDown"] svg')).not.toBeNull();
 
     fireIntersection(true);
-    expect(screen.queryByText("▼")).not.toBeInTheDocument();
+    expect(document.querySelector(".ingredient-scroll-cue")).toBeNull();
   });
 
   it("never shows the cue for Margherita's simple single-row case (no regression)", () => {
@@ -111,7 +115,7 @@ describe("Ingredient Tray scroll cue (Visual Polish 1A, P1-1)", () => {
     // the real-world claim (App.css/browser verification, see the Result Report) is that a
     // short tray never overflows in the first place, so the observer never fires `false` for
     // it. This pins the cue's own default-hidden state independent of that CSS claim.
-    expect(screen.queryByText("▼")).not.toBeInTheDocument();
+    expect(document.querySelector(".ingredient-scroll-cue")).toBeNull();
   });
 
   it("does not crash when IntersectionObserver is unavailable (jsdom's real default)", () => {
@@ -119,6 +123,6 @@ describe("Ingredient Tray scroll cue (Visual Polish 1A, P1-1)", () => {
     // @ts-expect-error -- simulating an environment with no IntersectionObserver at all.
     delete window.IntersectionObserver;
     expect(() => renderTray(TONNO, [...STARTER_INGREDIENT_IDS, "onion", "tuna"])).not.toThrow();
-    expect(screen.queryByText("▼")).not.toBeInTheDocument();
+    expect(document.querySelector(".ingredient-scroll-cue")).toBeNull();
   });
 });

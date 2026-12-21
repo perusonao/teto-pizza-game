@@ -72,7 +72,10 @@ export type UiIconName =
   | "arrowUp"
   | "close"
   | "circle"
-  | "undo";
+  | "undo"
+  | "chevronLeft"
+  | "chevronRight"
+  | "chevronDown";
 
 /** "text" (16px) is for icons inside compact chips / running labels where 20px would push the row taller. */
 export type UiIconSize = "button" | "status" | "text";
@@ -571,6 +574,37 @@ const GLYPHS: Record<UiIconName, ReactNode> = {
       strokeLinecap="round"
       strokeLinejoin="round"
       fill="none"
+    />
+  ),
+  // Issue #1134: 素材トレイのページャー・スクロールキュー（◀ / ▶ / ▼）を置き換える。親の color を継承する丸角三角。
+  chevronLeft: (
+    <path
+      d="M15.4 6.2 L7.8 12 L15.4 17.8 Z"
+      fill="currentColor"
+      stroke="currentColor"
+      strokeWidth={1.8}
+      strokeLinejoin="round"
+      strokeLinecap="round"
+    />
+  ),
+  chevronRight: (
+    <path
+      d="M8.6 6.2 L16.2 12 L8.6 17.8 Z"
+      fill="currentColor"
+      stroke="currentColor"
+      strokeWidth={1.8}
+      strokeLinejoin="round"
+      strokeLinecap="round"
+    />
+  ),
+  chevronDown: (
+    <path
+      d="M6.2 8.6 L12 16.2 L17.8 8.6 Z"
+      fill="currentColor"
+      stroke="currentColor"
+      strokeWidth={1.8}
+      strokeLinejoin="round"
+      strokeLinecap="round"
     />
   ),
 };
