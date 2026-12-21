@@ -8,6 +8,8 @@ import { activateCookSearHv } from './preview/cookSearHv'
 import { hasFullGameAccess } from './state/purchase/entitlement'
 import { installFullGameAccessResolver } from './state/purchase/fullGameAccess'
 import { installNativeFeel } from './shared/nativeFeel'
+import { LaunchSplashGate } from './components/LaunchSplash'
+import { isLaunchSplashEnabled } from './components/launchSplashConfig'
 
 // 本編購入 1.0 PR-2: ゲームが読む「本編を遊べるか」の判定を渡す（読むのは最初に要ったとき 1 回）。購入の機能フラグが OFF の
 // 本番では判定が常に true なので、挙動は変わらない（docs/design/TETO_PURCHASE_1.0_DESIGN_2026-12-14.md §4）。
@@ -90,7 +92,10 @@ if (postLayerBenchRequested) {
 } else {
   root.render(
     <StrictMode>
-      <App />
+      {/* 起動スプラッシュ（約 2 秒・タップでスキップ）。App は下で普通に起動し、保存データには触れない。 */}
+      <LaunchSplashGate enabled={isLaunchSplashEnabled(navigator, window.location.search)}>
+        <App />
+      </LaunchSplashGate>
     </StrictMode>,
   )
 }

@@ -4,9 +4,7 @@
 // scripts/generate-icons.cjs) -- crop / resize / centre on a flat cream canvas; nothing is redrawn.
 //
 // - iOS icon      : AppIcon-512@2x.png, 1024x1024, opaque (no alpha), square (iOS rounds it).
-// - iOS splash    : 3 x 2732x2732, artwork centred (~1000px) on flat cream. LaunchScreen uses
-//                   scaleAspectFill, so a portrait iPhone only shows the central ~46% width; the
-//                   artwork is kept well inside that band so it never gets cut.
+// - iOS splash    : moved to scripts/generate-launch-splash.cjs (dedicated splash image, 2026-12-21).
 // - Android icon  : legacy + round mipmaps and adaptive foreground (artwork inside the 66/108 safe
 //                   zone over the cream ic_launcher_background colour).
 // - Android splash: drawable*/splash.png, artwork centred on cream (kept inside the short side).
@@ -50,11 +48,8 @@ async function main() {
   // iOS icon
   await write(await art(1024), path.join(IOS, "AppIcon.appiconset/AppIcon-512@2x.png"));
 
-  // iOS splash (3 identical files, names fixed by Splash.imageset/Contents.json)
-  const splash = await centred(2732, 2732, 1000);
-  for (const n of ["splash-2732x2732.png", "splash-2732x2732-1.png", "splash-2732x2732-2.png"]) {
-    await write(splash, path.join(IOS, "Splash.imageset", n));
-  }
+  // iOS splash: NOT generated here any more -- the Owner-approved dedicated splash image is produced by
+  // scripts/generate-launch-splash.cjs (source: scripts/assets/launch-splash-source.jpg).
 
   // Android launcher icons
   const dens = { mdpi: 48, hdpi: 72, xhdpi: 96, xxhdpi: 144, xxxhdpi: 192 };
