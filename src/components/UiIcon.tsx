@@ -65,7 +65,10 @@ export type UiIconName =
   | "checkbox"
   | "gradCap"
   | "cross"
-  | "starEmpty";
+  | "starEmpty"
+  | "heart"
+  | "heartEmpty"
+  | "triangle";
 
 /** "text" (16px) is for icons inside compact chips / running labels where 20px would push the row taller. */
 export type UiIconSize = "button" | "status" | "text";
@@ -501,6 +504,35 @@ const GLYPHS: Record<UiIconName, ReactNode> = {
       strokeLinejoin="round"
       strokeLinecap="round"
     />
+  ),
+  // Issue #1134: 常連の達成ハート（♥ を置き換える）。既存の #d4533f 色と UiIcon の温かみのある枠線・ハイライト作法に揃える。
+  heart: (
+    <>
+      <path
+        d="M12 20.2 C10.4 18.8 3.4 14.2 3.4 8.9 C3.4 6.1 5.6 4.2 8.1 4.2 C9.8 4.2 11.2 5.1 12 6.5 C12.8 5.1 14.2 4.2 15.9 4.2 C18.4 4.2 20.6 6.1 20.6 8.9 C20.6 14.2 13.6 18.8 12 20.2 Z"
+        fill="#d4533f"
+        {...LINE}
+      />
+      <path d="M6.4 8.6 Q6.8 6.8 8.4 6.4" stroke={WASH} strokeWidth={1.3} strokeLinecap="round" opacity={0.7} fill="none" />
+    </>
+  ),
+  // Issue #1134: 常連の未達成ハート（♡ を置き換える）。heart と同じパスで既存の淡い赤枠線（rgba(212, 83, 63, 0.5)）の中抜き。
+  heartEmpty: (
+    <path
+      d="M12 20.2 C10.4 18.8 3.4 14.2 3.4 8.9 C3.4 6.1 5.6 4.2 8.1 4.2 C9.8 4.2 11.2 5.1 12 6.5 C12.8 5.1 14.2 4.2 15.9 4.2 C18.4 4.2 20.6 6.1 20.6 8.9 C20.6 14.2 13.6 18.8 12 20.2 Z"
+      fill="none"
+      stroke="rgba(212, 83, 63, 0.5)"
+      strokeWidth={1.6}
+      strokeLinejoin="round"
+      strokeLinecap="round"
+    />
+  ),
+  // Issue #1134: 未絞り込み・カテゴリ情報マーク（△ を置き換える）。check / cross と対になる円バッジ。
+  triangle: (
+    <>
+      <circle cx="12" cy="12" r="9" fill="#f7d88b" {...LINE} />
+      <path d="M12 7.8 L16.4 15.4 H7.6 Z" stroke={INK} strokeWidth={1.8} strokeLinejoin="round" strokeLinecap="round" fill="none" />
+    </>
   ),
 };
 

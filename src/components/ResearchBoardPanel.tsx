@@ -66,7 +66,9 @@ export function ResearchBoardPanel({ board }: { board: ResearchBoard }) {
       )}
       {hasUnsure && (
         <div className="hint-sheet__row" data-research-board-unsure="">
-          <span className="hint-sheet__row-label">{BOARD_COPY.unsure}</span>
+          <span className="hint-sheet__row-label">
+            <UiIcon name="triangle" size="text" /> {BOARD_COPY.unsure}
+          </span>
           <span className="hint-sheet__chips">
             {board.classes.map((c, i) => (
               <span key={`${c.familyId}-${i}`} className="hint-sheet__chip">

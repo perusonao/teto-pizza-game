@@ -24,12 +24,12 @@ interface RegularsBookScreenProps {
 }
 
 function HeartsRow({ hearts }: { hearts: number }) {
+  const filled = Math.max(0, Math.min(MILESTONES.length, hearts));
   return (
     <span className="regulars-book__hearts" data-testid="regulars-book-hearts" data-hearts={hearts} aria-label={t("regularsBook.heartsAria", { n: hearts, max: MILESTONES.length })}>
-      <span aria-hidden="true">{"♥".repeat(hearts)}</span>
-      <span aria-hidden="true" className="regulars-book__hearts-empty">
-        {"♡".repeat(MILESTONES.length - hearts)}
-      </span>
+      {Array.from({ length: MILESTONES.length }, (_, i) => (
+        <UiIcon key={i} name={i < filled ? "heart" : "heartEmpty"} size="text" />
+      ))}
     </span>
   );
 }

@@ -87,12 +87,13 @@ function Hearts({ view }: { view: BoardCardRegularView }) {
       </span>
     );
   }
+  const total = 4;
+  const filled = Math.max(0, Math.min(total, view.hearts));
   return (
     <span className="board-order-card__hearts" data-testid="order-card-hearts" data-hearts={view.hearts} aria-label={t("orderBoard.hearts.aria", { n: view.hearts })}>
-      <span aria-hidden="true">{"♥".repeat(view.hearts)}</span>
-      <span aria-hidden="true" className="board-order-card__hearts-empty">
-        {"♡".repeat(4 - view.hearts)}
-      </span>
+      {Array.from({ length: total }, (_, i) => (
+        <UiIcon key={i} name={i < filled ? "heart" : "heartEmpty"} size="text" />
+      ))}
     </span>
   );
 }

@@ -14,7 +14,7 @@ export const research = {
     note: "これまでの試作で確定して、保存された情報だよ",
     known: "わかっている材料",
     excluded: "違うとわかった材料",
-    unsure: "△ まだ絞り込めない情報",
+    unsure: "まだ絞り込めない情報",
     total: "材料は全部で{n}種類",
   },
 } as const;

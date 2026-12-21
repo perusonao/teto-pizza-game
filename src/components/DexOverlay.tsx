@@ -136,7 +136,12 @@ function ResearchEntryCard({
           </li>
         ))}
         {view.classLinesJa.map((line, i) => (
-          <li key={`class-${i}`}>{line}</li>
+          <li key={`class-${i}`} className="dex-card__research-fact--class">
+            <span className="dex-card__research-class-mark" aria-hidden="true" data-research-class-mark="">
+              <UiIcon name="triangle" size="text" />
+            </span>
+            {line}
+          </li>
         ))}
         {view.totalIngredientCount !== null && <li>{t("dex.totalKinds", { n: view.totalIngredientCount })}</li>}
       </ul>
