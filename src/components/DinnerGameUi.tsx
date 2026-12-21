@@ -169,7 +169,11 @@ export function DinnerAttemptResultPanel({
       <div className="result-teto dinner-attempt__teto" data-testid="result-teto">
         <img className="result-teto__portrait" src={tetoImg} alt={t("dinner.tetoAlt")} />
         <p className="result-teto__bubble dinner-attempt__title" role="status">
-          {copy.tone === "success" ? `${"\u{2714}\u{FE0F}"} ` : ""}
+          {copy.tone === "success" && (
+            <>
+              <UiIcon name="check" size="text" />{" "}
+            </>
+          )}
           {copy.titleJa}
         </p>
       </div>

@@ -103,7 +103,13 @@ describe("DinnerAttemptResultPanel", () => {
         onNext={onNext}
       />,
     );
-    expect(screen.getByRole("status")).toHaveTextContent("ビスマルク完成！");
+    const status = screen.getByRole("status");
+    expect(status).toHaveTextContent("ビスマルク完成！");
+    expect(status.textContent).not.toContain("\u{2714}");
+    const checkIcon = status.querySelector('[data-ui-icon="check"]');
+    expect(checkIcon).not.toBeNull();
+    expect(checkIcon).toHaveAttribute("aria-hidden", "true");
+    expect(checkIcon?.querySelector("svg")).not.toBeNull();
     expect(screen.getByTestId("dinner-attempt-result")).toHaveTextContent("完成 1 / 4");
     fireEvent.click(screen.getByRole("button", { name: /次のピザを作る/ }));
     expect(onNext).toHaveBeenCalledTimes(1);
@@ -117,7 +123,10 @@ describe("DinnerAttemptResultPanel", () => {
     [{ category: "INVALID_PIZZA", reason: "OVERBAKED" }, "ピザとして完成しませんでした"],
   ] as const)("%j -> %s", (view, title) => {
     render(<DinnerAttemptResultPanel view={view} completed={0} total={4} onNext={vi.fn()} />);
-    expect(screen.getByRole("status")).toHaveTextContent(title);
+    const status = screen.getByRole("status");
+    expect(status).toHaveTextContent(title);
+    expect(status.textContent).not.toContain("\u{2714}");
+    expect(status.querySelector('[data-ui-icon="check"]')).toBeNull();
     expect(screen.getByTestId("dinner-attempt-result")).toHaveAttribute("data-category", view.category);
   });
 
