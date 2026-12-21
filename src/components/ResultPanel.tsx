@@ -294,11 +294,11 @@ function ResultRegularLine({ view }: { view: ResultRegularView }) {
   const sat =
     view.change > 0 ? (
       <span className="result-regular__sat" data-testid="result-regular-sat">
-        ♥ +{view.change}
+        <UiIcon name="heart" size="text" /> +{view.change}
       </span>
     ) : view.change < 0 ? (
       <span className="result-regular__sat result-regular__sat--down" data-testid="result-regular-sat">
-        ♥ −{Math.abs(view.change)}
+        <UiIcon name="heart" size="text" /> −{Math.abs(view.change)}
       </span>
     ) : null;
   return (
@@ -311,7 +311,7 @@ function ResultRegularLine({ view }: { view: ResultRegularView }) {
         {sat}
         {view.request && (
           <span className="result-regular__sub" data-testid="result-regular-request" data-request-met={view.request.met ? "true" : "false"}>
-            {view.request.met ? t("result.regular.requestMet") : t("result.regular.requestMissed")}
+            {view.request.met ? <IconText text={t("result.regular.requestMet")} size="text" /> : t("result.regular.requestMissed")}
           </span>
         )}
         {view.untilNext && !view.request && (
@@ -330,7 +330,7 @@ function ResultRegularMilestones({ view }: { view: ResultRegularView }) {
     <div className="result-regular-milestone" data-testid="result-regular-milestone" aria-live="polite">
       {view.milestones.map((m) => (
         <span key={m.level} data-testid="result-regular-milestone-item" data-milestone-level={m.level}>
-          <span aria-hidden="true">{"\u{1F389}"}</span> {view.nameJa}{t("result.regular.milestoneSan")} <strong>{m.nameJa}</strong> {t("result.regular.milestoneBecame")}{m.reputation}
+          <UiIcon name="sparkle" size="text" /> {view.nameJa}{t("result.regular.milestoneSan")} <strong>{m.nameJa}</strong> {t("result.regular.milestoneBecame")}{m.reputation}
           {m.pitz > 0 ? t("result.regular.milestonePitz", { pitz: m.pitz }) : ""}
           <span className="result-regular-milestone__line">「{m.lineJa}」</span>
         </span>
