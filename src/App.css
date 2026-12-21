@@ -1921,8 +1921,16 @@
 }
 
 .prepare-undo-button__icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   font-size: 15px;
   line-height: 1;
+}
+
+.prepare-undo-button__icon .ui-icon {
+  width: 1em;
+  height: 1em;
 }
 
 .prepare-undo-button__label {

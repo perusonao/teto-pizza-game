@@ -96,6 +96,11 @@ describe("↩ 1つ戻す button", () => {
     expect(undoButton()).not.toBe(reset);
     expect(reset.nextElementSibling).toBe(undoButton());
     expect(undoButton().className).toContain("prepare-undo-button");
+    expect(undoButton()).toHaveAttribute("title", "1つ戻す");
+    const iconWrap = undoButton().querySelector(".prepare-undo-button__icon");
+    expect(iconWrap).toHaveAttribute("aria-hidden", "true");
+    expect(iconWrap?.querySelector('[data-ui-icon="undo"] svg')).not.toBeNull();
+    expect(undoButton().textContent).not.toContain("\u21A9");
     expect(undoButton().querySelector(".prepare-undo-button__label")).toHaveTextContent("1つ戻す");
   });
 

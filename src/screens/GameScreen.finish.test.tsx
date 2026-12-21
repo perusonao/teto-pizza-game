@@ -123,6 +123,12 @@ describe("FINISH on the screen (Guided, profile with FINISH)", () => {
     expect(screen.getAllByRole("button", { name: "ヒント" })).toHaveLength(1);
     const undo = screen.getByRole("button", { name: "1つ戻す" });
     expect(undo).toBeInTheDocument();
+    expect(undo).toHaveAttribute("data-testid", "finish-undo");
+    expect(undo).toHaveAttribute("title", "1つ戻す");
+    const undoIconWrap = undo.querySelector(".prepare-undo-button__icon");
+    expect(undoIconWrap).toHaveAttribute("aria-hidden", "true");
+    expect(undoIconWrap?.querySelector('[data-ui-icon="undo"] svg')).not.toBeNull();
+    expect(undo.textContent).not.toContain("\u21A9");
     expect(undo.querySelector(".prepare-undo-button__label")).toHaveTextContent("1つ戻す");
     expect(screen.getByRole("button", { name: "完成" })).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /やり直す|全消し|次へ|焼く！/ })).toBeNull();
