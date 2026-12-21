@@ -12049,13 +12049,6 @@ p.hint-sheet__step {
   cursor: pointer;
 }
 
-.modal-close-x::before {
-  content: "\00D7";
-  font-size: 24px;
-  font-weight: 800;
-  line-height: 1;
-}
-
 .modal-close-x:active {
   background: #e2cca0;
   transform: scale(0.95);

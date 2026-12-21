@@ -227,8 +227,7 @@ test.describe("Issue #1038: bottom tabs as real screen transitions & modal close
 
     const closeBtn = overlay.locator('.dex-overlay__header [data-modal-close="x"]');
     await expect(closeBtn).toBeVisible();
-    const iconContent = await closeBtn.evaluate((el) => getComputedStyle(el, "::before").content);
-    expect(iconContent).toContain("×");
+    await expect(closeBtn.locator('[data-ui-icon="close"] svg')).toBeVisible();
     const boxBefore = (await closeBtn.boundingBox())!;
     expect(boxBefore.width).toBeGreaterThanOrEqual(44);
     expect(boxBefore.height).toBeGreaterThanOrEqual(44);
