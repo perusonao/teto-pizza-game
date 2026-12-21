@@ -3188,9 +3188,18 @@
 }
 
 .mission-serve-panel__stars {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.08em;
   font-size: 32px;
-  letter-spacing: 1px;
+  line-height: 1.1;
+  min-height: 1.2em;
   color: #f2b705;
+}
+
+.mission-serve-panel__stars .ui-icon {
+  width: 1em;
+  height: 1em;
 }
 
 .mission-serve-panel__stars-empty {
