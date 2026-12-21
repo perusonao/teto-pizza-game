@@ -43,15 +43,31 @@ function show(researchRows: Rows, props: Partial<Parameters<typeof ResultPanel>[
   return container;
 }
 const panel = () => screen.queryByTestId("research-rows");
-const chips = (el: HTMLElement) => within(el).queryAllByRole("listitem").map((li) => li.textContent);
+const chipEntries = (el: HTMLElement) =>
+  within(el)
+    .queryAllByRole("listitem")
+    .map((li) => ({
+      text: li.textContent,
+      icon: li.querySelector(".research-rows__mark [data-ui-icon]")?.getAttribute("data-ui-icon") ?? null,
+    }));
+const chips = (el: HTMLElement) =>
+  chipEntries(el).map(({ text, icon }) => `${text}${icon === "circle" ? "○" : icon === "cross" ? "×" : ""}`);
 afterEach(cleanup);
 
 describe("chips", () => {
-  it("positive and negative chips carry the symbol (and a word-form accessible name)", () => {
+  it("positive and negative chips render dedicated UiIcon SVGs (and a word-form accessible name)", () => {
     show({ rows: [row("pesto", "sauce", "POSITIVE"), row("egg", "topping", "NEGATIVE")], toppingOverCap: false });
-    expect(chips(panel()!)).toEqual([`${name("pesto")}○`, `${name("egg")}×`]);
-    expect(screen.getByLabelText(`${name("pesto")}、研究中ピザの材料`)).toHaveClass("research-rows__chip--positive");
-    expect(screen.getByLabelText(`${name("egg")}、研究中ピザの材料ではない`)).toHaveClass("research-rows__chip--negative");
+    expect(chipEntries(panel()!)).toEqual([
+      { text: name("pesto"), icon: "circle" },
+      { text: name("egg"), icon: "cross" },
+    ]);
+    expect(panel()!.textContent).not.toMatch(/[○×]/);
+    const positiveChip = screen.getByLabelText(`${name("pesto")}、研究中ピザの材料`);
+    const negativeChip = screen.getByLabelText(`${name("egg")}、研究中ピザの材料ではない`);
+    expect(positiveChip).toHaveClass("research-rows__chip--positive");
+    expect(negativeChip).toHaveClass("research-rows__chip--negative");
+    expect(positiveChip.querySelector('.research-rows__mark [data-ui-icon="circle"] svg')).not.toBeNull();
+    expect(negativeChip.querySelector('.research-rows__mark [data-ui-icon="cross"] svg')).not.toBeNull();
   });
   it("category order is sauce -> cheese -> topping and the given placement order is kept", () => {
     show({

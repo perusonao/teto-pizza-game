@@ -113,7 +113,11 @@ afterEach(() => {
   forced.kind = null;
 });
 const panel = () => screen.queryByTestId("research-rows");
-const chipTexts = () => [...(panel()?.querySelectorAll("li") ?? [])].map((li) => li.textContent);
+const chipTexts = () =>
+  [...(panel()?.querySelectorAll("li") ?? [])].map((li) => {
+    const icon = li.querySelector(".research-rows__mark [data-ui-icon]")?.getAttribute("data-ui-icon");
+    return `${li.textContent}${icon === "circle" ? "○" : icon === "cross" ? "×" : ""}`;
+  });
 const nm = (id: string) => getIngredient(id)!.nameJa;
 const pizza = () => mk("pesto", "fresh-tomato", "egg");
 

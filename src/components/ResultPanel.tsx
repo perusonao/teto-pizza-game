@@ -2124,7 +2124,7 @@ function ResearchRowsPanel({
                     >
                       <span aria-hidden="true">{name}</span>
                       <span className="research-rows__mark" aria-hidden="true">
-                        {positive ? "○" : "×"}
+                        <UiIcon name={positive ? "circle" : "cross"} size="text" />
                       </span>
                     </li>
                   );
