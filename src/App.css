@@ -8099,8 +8099,15 @@ p.hint-sheet__step {
 }
 
 .research-rows__mark {
+  display: inline-flex;
+  align-items: center;
   font-size: 13px;
   font-weight: 900;
+}
+
+.research-rows__mark .ui-icon {
+  width: 1em;
+  height: 1em;
 }
 
 .research-rows__note {

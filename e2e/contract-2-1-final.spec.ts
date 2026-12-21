@@ -76,7 +76,13 @@ async function cookPrepared(page: Page, { sauce = /トマトソース/, cheeses 
 
 const TOMATO = /^トマト×/;
 const chipsOf = async (page: Page) =>
-  (await page.getByTestId("research-rows").locator("li").allTextContents()).map((t) => t.replace(/\s+/g, ""));
+  page.getByTestId("research-rows").locator("li").evaluateAll((items) =>
+    items.map((li) => {
+      const text = (li.textContent ?? "").replace(/\s+/g, "");
+      const icon = li.querySelector(".research-rows__mark [data-ui-icon]")?.getAttribute("data-ui-icon");
+      return `${text}${icon === "circle" ? "○" : icon === "cross" ? "×" : ""}`;
+    }),
+  );
 const usedItem = (page: Page, text: string | RegExp) => result(page).getByRole("list", { name: "使った材料" }).getByRole("listitem").filter({ hasText: text });
 
 const FORBIDDEN = /一致しません|不一致|正解|不正解|完全一致|構成が|個中|全部で|あと[0-9０-９]|残り|おしい|近い|遠い|類似|距離|候補|ソースなし|チーズなし|ソースは使わない|チーズは使わない|[0-9０-９]+\s*[/／]\s*[0-9０-９]+|[0-9０-９]+\s*[%％]/;
@@ -279,7 +285,7 @@ test.describe("Contract 2.1 final (mobile)", () => {
     await expectResearchLead(page, "？？？ピザ");
     await cookPrepared(page, { toppings: [/ナス/, TOMATO] }); // the very same combination
     expect(await chipsOf(page)).toEqual(["トマトソース×", "ナス×"]);
-    await expect(page.getByTestId("research-rows")).not.toContainText("トマト○");
+    await expect(page.getByTestId("research-rows").getByLabel("トマト、研究中ピザの材料")).toHaveCount(0);
     await expect(usedItem(page, /^\s*.?\s*トマト\s*$/).locator('[data-known-mark] [data-ui-icon="check"]')).toHaveCount(1);
     await layout(page, "F retry");
     const nb = await openNotebook(page);

@@ -80,7 +80,13 @@ test("normal result: chips for the unknown ingredients only (the known unlock fa
   const panel = page.getByTestId("research-rows");
   await expect(panel).toBeVisible();
   const text = await panel.innerText();
-  const chips = (await panel.locator("li").allTextContents()).map((t) => t.replace(/\s+/g, ""));
+  const chips = await panel.locator("li").evaluateAll((items) =>
+    items.map((li) => {
+      const name = (li.textContent ?? "").replace(/\s+/g, "");
+      const icon = li.querySelector(".research-rows__mark [data-ui-icon]")?.getAttribute("data-ui-icon");
+      return `${name}${icon === "circle" ? "○" : icon === "cross" ? "×" : ""}`;
+    }),
+  );
   expect(chips).toContain("トマトソース×");
   expect(chips).toContain("トマト○"); // fresh tomato is a member of the researched pizza
   expect(chips).toContain("ナス×");

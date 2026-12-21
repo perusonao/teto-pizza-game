@@ -70,7 +70,8 @@ export type UiIconName =
   | "heartEmpty"
   | "triangle"
   | "arrowUp"
-  | "close";
+  | "close"
+  | "circle";
 
 /** "text" (16px) is for icons inside compact chips / running labels where 20px would push the row taller. */
 export type UiIconSize = "button" | "status" | "text";
@@ -552,6 +553,13 @@ const GLYPHS: Record<UiIconName, ReactNode> = {
       strokeLinejoin="round"
       fill="none"
     />
+  ),
+  // Issue #1134: 研究結果の正解材料マーク（○ を置き換える）。check / cross / triangle と対になる円バッジ。
+  circle: (
+    <>
+      <circle cx="12" cy="12" r="9" fill="#a9d484" {...LINE} />
+      <circle cx="12" cy="12" r="4.4" stroke={INK} strokeWidth={2} fill="none" />
+    </>
   ),
 };
 
