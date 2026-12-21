@@ -3188,9 +3188,18 @@
 }
 
 .mission-serve-panel__stars {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.08em;
   font-size: 32px;
-  letter-spacing: 1px;
+  line-height: 1.1;
+  min-height: 1.2em;
   color: #f2b705;
+}
+
+.mission-serve-panel__stars .ui-icon {
+  width: 1em;
+  height: 1em;
 }
 
 .mission-serve-panel__stars-empty {
@@ -5517,19 +5526,22 @@
   overflow-wrap: anywhere;
 }
 
-.dex-card__research-fact--known {
+.dex-card__research-fact--known,
+.dex-card__research-fact--class {
   display: flex;
   align-items: center;
   gap: 4px;
 }
 
-.dex-card__research-known-check {
+.dex-card__research-known-check,
+.dex-card__research-class-mark {
   display: inline-flex;
   align-items: center;
   flex-shrink: 0;
 }
 
-.dex-card__research-known-check .ui-icon {
+.dex-card__research-known-check .ui-icon,
+.dex-card__research-class-mark .ui-icon {
   width: 1.15em;
   height: 1.15em;
 }
@@ -8370,17 +8382,20 @@ p.hint-sheet__step {
   font-size: 13px;
   color: #4a3722;
 }
-.hint-sheet__known-exact {
+.hint-sheet__known-exact,
+.hint-sheet__known-class {
   display: inline;
   white-space: nowrap;
 }
-.hint-sheet__known-check {
+.hint-sheet__known-check,
+.hint-sheet__known-triangle {
   display: inline-flex;
   align-items: center;
   vertical-align: -0.2em;
   margin-right: 3px;
 }
-.hint-sheet__known-check .ui-icon {
+.hint-sheet__known-check .ui-icon,
+.hint-sheet__known-triangle .ui-icon {
   width: 1.15em;
   height: 1.15em;
 }
@@ -13154,12 +13169,21 @@ p.hint-sheet__step {
 }
 
 .board-order-card__hearts {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.08em;
   font-size: 11px;
   line-height: 1.1;
+  min-height: 1.1em;
   letter-spacing: 0.05em;
   font-weight: 800;
   color: #d4533f;
   white-space: nowrap;
+}
+
+.board-order-card__hearts .ui-icon {
+  width: 1em;
+  height: 1em;
 }
 
 .board-order-card__hearts-empty {
@@ -13610,13 +13634,21 @@ button.regulars-book__cell {
 }
 
 .regulars-book__hearts {
-  display: block;
+  display: flex;
+  align-items: center;
+  gap: 0.08em;
   font-size: 12px;
   line-height: 1.1;
+  min-height: 1.1em;
   font-weight: 800;
   letter-spacing: 0.05em;
   color: #d4533f;
   white-space: nowrap;
+}
+
+.regulars-book__hearts .ui-icon {
+  width: 1em;
+  height: 1em;
 }
 
 .regulars-book__hearts-empty {

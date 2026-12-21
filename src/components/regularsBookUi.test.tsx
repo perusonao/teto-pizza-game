@@ -39,7 +39,12 @@ describe("RegularsBookScreen", () => {
     render(<RegularsBookScreen view={view(1)} pitzBalance={200} onBack={vi.fn()} />);
     const fumi = screen.getAllByTestId("regulars-book-cell").find((c) => c.dataset.customerKey === "fumi")!;
     expect(within(fumi).getByText("フミさん")).toBeInTheDocument();
-    expect(within(fumi).getByTestId("regulars-book-hearts")).toHaveAttribute("data-hearts", "2");
+    const hearts = within(fumi).getByTestId("regulars-book-hearts");
+    expect(hearts).toHaveAttribute("data-hearts", "2");
+    expect(hearts).toHaveAttribute("aria-label", "なじみ度 2 / 4");
+    expect(hearts.textContent).not.toMatch(/[♥♡]/);
+    expect(hearts.querySelectorAll('[data-ui-icon="heart"][aria-hidden="true"] svg')).toHaveLength(2);
+    expect(hearts.querySelectorAll('[data-ui-icon="heartEmpty"][aria-hidden="true"] svg')).toHaveLength(2);
     expect(within(fumi).getByTestId("regulars-book-level")).toHaveTextContent("常連");
     expect(within(fumi).getByTestId("regulars-book-next")).toHaveTextContent("お得意さままで あと 35");
   });
@@ -49,6 +54,12 @@ describe("RegularsBookScreen", () => {
     fireEvent.click(screen.getAllByTestId("regulars-book-cell").find((c) => c.dataset.customerKey === "fumi")!);
     const sheet = screen.getByTestId("regulars-book-detail");
     expect(within(sheet).getByRole("heading", { name: "フミさん" })).toBeInTheDocument();
+    const sheetHearts = within(sheet).getByTestId("regulars-book-hearts");
+    expect(sheetHearts).toHaveAttribute("data-hearts", "2");
+    expect(sheetHearts).toHaveAttribute("aria-label", "なじみ度 2 / 4");
+    expect(sheetHearts.textContent).not.toMatch(/[♥♡]/);
+    expect(sheetHearts.querySelectorAll('[data-ui-icon="heart"][aria-hidden="true"] svg')).toHaveLength(2);
+    expect(sheetHearts.querySelectorAll('[data-ui-icon="heartEmpty"][aria-hidden="true"] svg')).toHaveLength(2);
     expect(within(sheet).getByTestId("regulars-book-taste")).toHaveTextContent("あっさり");
     expect(within(sheet).getByTestId("regulars-book-satisfaction")).toHaveTextContent("45");
     expect(within(sheet).getByText(/依頼成功 1 回/)).toBeInTheDocument();
@@ -146,5 +157,40 @@ describe("注文ボードの入口", () => {
       fireEvent.click(screen.getByTestId("regulars-book-back"));
       expect(ids()).toEqual(before);
     }
+  });
+
+  it("Issue #1134: order card hearts render heart/heartEmpty UiIcon SVGs while preserving data-hearts, aria-label, and first-time text", () => {
+    const board: OrderBoard = {
+      orders: [
+        { id: "board-1", recipeId: "margherita" as RecipeId, condition: null }, // fumi: 2 hearts
+        { id: "board-2", recipeId: "funghi" as RecipeId, condition: null }, // kenji: firstTime
+      ],
+      nextSeq: 3,
+    };
+    render(
+      <OrderBoardScreen
+        board={board}
+        inputs={INPUTS}
+        regulars={REGULARS}
+        regularsBook={view(1)}
+        onDeclineOrder={vi.fn()}
+        onTakeOrder={vi.fn()}
+        onOpenShop={vi.fn()}
+        onBack={vi.fn()}
+      />,
+    );
+    const [fumiCard, kenjiCard] = screen.getAllByTestId("order-card");
+    const fumiHearts = within(fumiCard).getByTestId("order-card-hearts");
+    expect(fumiHearts).toHaveAttribute("data-hearts", "2");
+    expect(fumiHearts).toHaveAttribute("aria-label", "なじみ度 2 / 4");
+    expect(fumiHearts.textContent).not.toMatch(/[♥♡]/);
+    expect(fumiHearts.querySelectorAll('[data-ui-icon="heart"][aria-hidden="true"] svg')).toHaveLength(2);
+    expect(fumiHearts.querySelectorAll('[data-ui-icon="heartEmpty"][aria-hidden="true"] svg')).toHaveLength(2);
+
+    const kenjiHearts = within(kenjiCard).getByTestId("order-card-hearts");
+    expect(kenjiHearts).toHaveAttribute("data-hearts", "0");
+    expect(kenjiHearts).toHaveAttribute("aria-label", "はじめてのお客さん");
+    expect(kenjiHearts).toHaveTextContent("はじめて");
+    expect(kenjiHearts.querySelectorAll('[data-ui-icon="heart"], [data-ui-icon="heartEmpty"]')).toHaveLength(0);
   });
 });

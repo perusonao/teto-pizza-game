@@ -75,14 +75,19 @@ export function MissionServePanel({
     );
   }
 
-  const filledStars = "★".repeat(score.stars);
-  const emptyStars = "☆".repeat(MAX_STARS - score.stars);
+  const filledStars = Math.max(0, Math.min(MAX_STARS, score.stars));
 
   return (
     <div className="mission-serve-panel">
-      <div className="mission-serve-panel__stars">
-        {filledStars}
-        <span className="mission-serve-panel__stars-empty">{emptyStars}</span>
+      <div
+        className="mission-serve-panel__stars"
+        role="img"
+        aria-label={t("resultSummary.starsAria", { stars: filledStars })}
+        data-stars={filledStars}
+      >
+        {Array.from({ length: MAX_STARS }, (_, i) => (
+          <UiIcon key={i} name={i < filledStars ? "star" : "starEmpty"} size="status" />
+        ))}
       </div>
       <div className="mission-serve-panel__score">{t("result.score.points", { n: Math.round(score.total) })}</div>
       {quantityNoteJa && <p className="mission-serve-panel__quantity-note">{quantityNoteJa}</p>}
