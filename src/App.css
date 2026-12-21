@@ -13373,13 +13373,25 @@ p.hint-sheet__step {
 }
 
 .result-regular__sat {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
   white-space: nowrap;
   font-weight: 800;
   color: #d4533f;
 }
 
+.result-regular__sat .ui-icon {
+  width: 1em;
+  height: 1em;
+}
+
 .result-regular__sat--down {
   color: #8a7a6a;
+}
+
+.result-regular__sat--down .ui-icon {
+  opacity: 0.7;
 }
 
 .result-regular__sub {
@@ -13387,6 +13399,12 @@ p.hint-sheet__step {
   font-size: 10.5px;
   font-weight: 600;
   color: #7a4d28;
+}
+
+.result-regular__sub .ui-icon {
+  width: 1em;
+  height: 1em;
+  vertical-align: -0.15em;
 }
 
 /* 常連の行が増えた結果画面（常連 1.0 の本番 ON、Owner 決定 2026-12-13）を、360×800 など高さ 810px 以下でも 1 画面に収める。
@@ -13417,6 +13435,12 @@ p.hint-sheet__step {
   font-weight: 800;
   line-height: 1.35;
   text-align: center;
+}
+
+.result-regular-milestone .ui-icon {
+  width: 1em;
+  height: 1em;
+  vertical-align: -0.15em;
 }
 
 .result-regular-milestone__line {
