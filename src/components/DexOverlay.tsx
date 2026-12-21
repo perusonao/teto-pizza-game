@@ -16,7 +16,6 @@ import {
 } from "../state/recipeChapters";
 import { recipeDiscoveryState, type RecipeDiscoveryState } from "../state/recipeDiscoveryState";
 import { totalStars } from "../logic/mastery";
-import { starLabel } from "../logic/scoring";
 import { researchEntryViews, type ResearchEntryView } from "../state/discoveryHint";
 import { discoverableHintCandidates } from "../logic/discovery/hintTarget";
 import { isResearchStockBlocked } from "../state/researchStockBlock";
@@ -388,10 +387,24 @@ export function DexOverlay({
             // Scoring 3.0 O-12: made in menu development (or discovered by another pizza) but never served -- ★ come from orders.
             <span className="dex-card__unrated">{t("dex.unrated")}</span>
           ) : (
-            <>
-              <span className="dex-card__best-stars">{starLabel(entry.bestStars)}</span>
-              <span className="dex-card__best-score">BEST {Math.round(entry.bestScore)}</span>
-            </>
+            (() => {
+              const filledStars = Math.max(0, Math.min(5, entry.bestStars));
+              return (
+                <>
+                  <span
+                    className="dex-card__best-stars"
+                    role="img"
+                    aria-label={t("resultSummary.starsAria", { stars: filledStars })}
+                    data-stars={filledStars}
+                  >
+                    {Array.from({ length: 5 }, (_, i) => (
+                      <UiIcon key={i} name={i < filledStars ? "star" : "starEmpty"} size="text" />
+                    ))}
+                  </span>
+                  <span className="dex-card__best-score">BEST {Math.round(entry.bestScore)}</span>
+                </>
+              );
+            })()
           )}
           <span className="dex-card__times-made">{t("dex.timesMade", { n: entry.timesMade })}</span>
         </div>
