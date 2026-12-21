@@ -68,7 +68,8 @@ export type UiIconName =
   | "starEmpty"
   | "heart"
   | "heartEmpty"
-  | "triangle";
+  | "triangle"
+  | "arrowUp";
 
 /** "text" (16px) is for icons inside compact chips / running labels where 20px would push the row taller. */
 export type UiIconSize = "button" | "status" | "text";
@@ -532,6 +533,12 @@ const GLYPHS: Record<UiIconName, ReactNode> = {
     <>
       <circle cx="12" cy="12" r="9" fill="#f7d88b" {...LINE} />
       <path d="M12 7.8 L16.4 15.4 H7.6 Z" stroke={INK} strokeWidth={1.8} strokeLinejoin="round" strokeLinecap="round" fill="none" />
+    </>
+  ),
+  // Issue #1134: 昇格・上向き矢印（↑ を置き換える）。arrowLeft / arrowRight と同じ筆致。
+  arrowUp: (
+    <>
+      <path d="M12 20 V5.6 M5.8 11 L12 4.8 L18.2 11" stroke={INK} strokeWidth={2.4} strokeLinecap="round" strokeLinejoin="round" fill="none" />
     </>
   ),
 };

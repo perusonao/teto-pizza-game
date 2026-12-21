@@ -233,6 +233,78 @@ describe("OrderBoardScreen", () => {
     expect(bar).toHaveTextContent("最高ランク");
     expect(bar).toHaveTextContent("匠");
     expect(within(bar).getByRole("progressbar")).toHaveAttribute("aria-valuenow", "100");
+    const badge = bar.querySelector(".order-board__rank-badge")!;
+    expect(badge).toHaveAttribute("aria-hidden", "true");
+    expect(badge.textContent).toBe("");
+    const icon = badge.querySelector('[data-ui-icon="star"]');
+    expect(icon).not.toBeNull();
+    expect(icon).toHaveAttribute("aria-hidden", "true");
+    expect(icon?.querySelector("svg")).not.toBeNull();
+    expect(bar.textContent).not.toContain("★");
+    expect(bar.textContent).not.toContain("↑");
+  });
+
+  it("Issue #1134: ランクバー左端バッジの ↑ / ★ が専用 UiIcon SVG（arrowUp / star）で描画される", () => {
+    const shopStatus = {
+      reputation: 25,
+      chapter: 2,
+      nextFloor: 40,
+      rank: { level: 2, title: "駆け出し", stage: "屋台", floor: 15 },
+      nextRank: { level: 3, title: "一人前", stage: "小さな店", floor: 40 },
+      nextMaterialRank: { level: 3, title: "一人前", stage: "小さな店", floor: 40 },
+    };
+    const { rerender } = render(
+      <OrderBoardScreen
+        board={BOARD}
+        inputs={INPUTS}
+        shopStatus={shopStatus}
+        onTakeOrder={vi.fn()}
+        onOpenShop={vi.fn()}
+        onBack={vi.fn()}
+      />,
+    );
+    let bar = screen.getByTestId("order-board-rank-bar");
+    let badge = bar.querySelector(".order-board__rank-badge")!;
+    expect(badge).toHaveAttribute("aria-hidden", "true");
+    expect(badge.textContent).toBe("");
+    expect(badge.querySelector('[data-ui-icon="arrowUp"] svg')).not.toBeNull();
+    expect(bar).toHaveAttribute("aria-label");
+
+    rerender(
+      <OrderBoardScreen
+        board={BOARD}
+        inputs={INPUTS}
+        shopStatus={shopStatus}
+        rankUp={{ textJa: "昇格まで あと15", percent: 40, rightJa: "駆け出し → 一人前", top: false }}
+        onTakeOrder={vi.fn()}
+        onOpenShop={vi.fn()}
+        onBack={vi.fn()}
+      />,
+    );
+    bar = screen.getByTestId("order-board-rank-bar");
+    expect(bar).toHaveAttribute("data-rank-up", "true");
+    expect(bar).toHaveAttribute("aria-label", "昇格まで あと15");
+    badge = bar.querySelector(".order-board__rank-badge")!;
+    expect(badge.textContent).toBe("");
+    expect(badge.querySelector('[data-ui-icon="arrowUp"] svg')).not.toBeNull();
+
+    rerender(
+      <OrderBoardScreen
+        board={BOARD}
+        inputs={INPUTS}
+        shopStatus={shopStatus}
+        rankUp={{ textJa: "最高ランク 匠", percent: 100, rightJa: "匠", top: true }}
+        onTakeOrder={vi.fn()}
+        onOpenShop={vi.fn()}
+        onBack={vi.fn()}
+      />,
+    );
+    bar = screen.getByTestId("order-board-rank-bar");
+    expect(bar).toHaveAttribute("data-rank-up", "true");
+    expect(bar).toHaveAttribute("aria-label", "最高ランク 匠");
+    badge = bar.querySelector(".order-board__rank-badge")!;
+    expect(badge.textContent).toBe("");
+    expect(badge.querySelector('[data-ui-icon="star"] svg')).not.toBeNull();
   });
 });
 

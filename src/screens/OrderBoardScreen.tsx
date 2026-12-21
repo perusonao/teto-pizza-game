@@ -307,7 +307,7 @@ function OrderBoardRankBar({ shopStatus, rankUp }: { shopStatus: ShopReputationS
     >
       <div className="order-board__rank-left">
         <span className="order-board__rank-badge" aria-hidden="true">
-          {nextRank ? "↑" : "★"}
+          <UiIcon name={nextRank ? "arrowUp" : "star"} size="text" />
         </span>
         <div className="order-board__rank-remaining">
           {nextRank ? (
@@ -344,7 +344,7 @@ function OrderBoardRankUpBar({ view }: { view: OrderBoardRankUpView }) {
     <footer className="order-board__rank-bar" data-testid="order-board-rank-bar" data-rank-up="true" aria-label={view.textJa}>
       <div className="order-board__rank-left">
         <span className="order-board__rank-badge" aria-hidden="true">
-          {view.top ? "★" : "↑"}
+          <UiIcon name={view.top ? "star" : "arrowUp"} size="text" />
         </span>
         <div className="order-board__rank-remaining">
           <strong className="order-board__rank-remaining-value order-board__rank-up-text" data-testid="order-board-rank-up-text">
