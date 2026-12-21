@@ -93,6 +93,21 @@ async function card(page: Page) {
     panel.classList.remove("result-panel--s2-has-rows");
     panel.querySelector(".result-findings-panel__used, .result-findings-panel__body")?.setAttribute("class", "result-findings-panel__content");
     const text = (sel: string) => document.querySelector(sel)?.textContent?.trim() ?? null;
+    const rowsEl = document.querySelector('[data-testid="research-rows"]') as HTMLElement | null;
+    const rows = rowsEl
+      ? [...rowsEl.querySelectorAll(".research-rows__group")]
+          .map((g) => {
+            const cat = g.querySelector(".research-rows__category")?.textContent?.trim() ?? "";
+            const chips = [...g.querySelectorAll("li")].map((li) => {
+              const name = (li.textContent ?? "").trim();
+              const icon = li.querySelector(".research-rows__mark [data-ui-icon]")?.getAttribute("data-ui-icon");
+              const mark = icon === "circle" ? "○" : icon === "cross" ? "×" : "";
+              return `${name}\n${mark}`;
+            });
+            return [cat, ...chips].join("\n");
+          })
+          .join("\n")
+      : null;
     return {
       html: panel.outerHTML,
       lead: text(".original-pizza__lead"),
@@ -100,7 +115,7 @@ async function card(page: Page) {
       advice: text(".original-pizza__advice"),
       notice: text(".original-pizza__trial-notice"),
       hintCta: !!document.querySelector(".result-near-miss__cta"),
-      rows: (document.querySelector('[data-testid="research-rows"]') as HTMLElement | null)?.innerText ?? null,
+      rows,
     };
   });
 }
