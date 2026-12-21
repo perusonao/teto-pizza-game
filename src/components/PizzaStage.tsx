@@ -1931,8 +1931,9 @@ export function PizzaStage({
           key={placement.token}
           className="pizza-reject-mark"
           style={{ left: `${placement.x}%`, top: `${placement.y}%` }}
+          aria-hidden="true"
         >
-          {"✕"}
+          <UiIcon name="cross" size="button" />
         </span>
       )}
       {/* M3A Bake Judgment: the old `pizza-bake-overlay--raw/--perfect/--burnt` swapped

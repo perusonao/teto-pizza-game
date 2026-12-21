@@ -1158,11 +1158,18 @@
 .pizza-reject-mark {
   position: absolute;
   transform: translate(-50%, -50%);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   font-size: 26px;
-  font-weight: 900;
-  color: #e4372e;
+  line-height: 1;
   pointer-events: none;
   animation: reject-pulse 0.55s ease-out forwards;
+}
+
+.pizza-reject-mark .ui-icon {
+  width: 1em;
+  height: 1em;
 }
 
 @keyframes reject-pulse {
