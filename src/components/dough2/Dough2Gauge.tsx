@@ -11,6 +11,7 @@ import {
   unitBarFill,
 } from "../../logic/dough2/dough2Readout";
 import { t } from "../../i18n";
+import { UiIcon } from "../UiIcon";
 
 /**
  * Dough Shaping 2.0 (design §6.3, Q7): the DOUGH dock's live gauges -- two bars with a word each, never a number. Round: 大きさ (with
@@ -50,7 +51,7 @@ function Bar({ label, fill, goal, word, live = false, up = false }: { label: str
         {word}
         {up && (
           <span className="dough2-gauge__up" aria-label={t("referencePreview.gauge.improved")}>
-            ↑
+            <UiIcon name="arrowUp" size="text" />
           </span>
         )}
       </span>

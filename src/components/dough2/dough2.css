@@ -157,6 +157,10 @@ svg.dough2-target--done rect {
   font-weight: 900;
   animation: dough2-up 420ms ease-out;
 }
+.dough2-gauge__up .ui-icon {
+  width: 1em;
+  height: 1em;
+}
 @keyframes dough2-up {
   from {
     transform: translateY(3px);
