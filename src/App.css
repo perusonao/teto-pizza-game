@@ -3052,9 +3052,18 @@
 }
 
 .dex-card__best-stars {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.08em;
   color: #f2b705;
   font-size: 13px;
-  letter-spacing: 1px;
+  line-height: 1.1;
+  min-height: 1.2em;
+}
+
+.dex-card__best-stars .ui-icon {
+  width: 1em;
+  height: 1em;
 }
 
 .dex-card__best-score {
