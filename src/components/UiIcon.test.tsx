@@ -57,6 +57,8 @@ const NAMES: UiIconName[] = [
   "gradCap",
   "cross",
   "starEmpty",
+  "heart",
+  "heartEmpty",
   "triangle",
 ];
 
