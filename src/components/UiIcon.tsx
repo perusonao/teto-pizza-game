@@ -75,7 +75,10 @@ export type UiIconName =
   | "undo"
   | "chevronLeft"
   | "chevronRight"
-  | "chevronDown";
+  | "chevronDown"
+  | "tomato"
+  | "dough"
+  | "grid";
 
 /** "text" (16px) is for icons inside compact chips / running labels where 20px would push the row taller. */
 export type UiIconSize = "button" | "status" | "text";
@@ -606,6 +609,47 @@ const GLYPHS: Record<UiIconName, ReactNode> = {
       strokeLinejoin="round"
       strokeLinecap="round"
     />
+  ),
+  // Issue #1134: 点数の内訳の軸アイコン（🍅 / 🫓 / ▦）を置き換える。
+  tomato: (
+    <>
+      <ellipse cx="12" cy="13.4" rx="7.6" ry="6.6" fill="#e0583f" {...LINE} />
+      <path d="M7.8 11.2 Q9.2 9.4 11.2 9.4" stroke={WASH} strokeWidth={1.4} strokeLinecap="round" opacity={0.75} fill="none" />
+      <path d="M12 4.2 V7.4" stroke={INK} strokeWidth={1.6} strokeLinecap="round" fill="none" />
+      <path
+        d="M12 7.2 L8.8 6.4 L10.4 8.6 L12 7.8 L13.6 8.6 L15.2 6.4 Z"
+        fill="#76b05c"
+        stroke={INK}
+        strokeWidth={1.2}
+        strokeLinejoin="round"
+        strokeLinecap="round"
+      />
+    </>
+  ),
+  dough: (
+    <>
+      <ellipse cx="12" cy="12.4" rx="8.6" ry="6.4" fill="#e8b86a" {...LINE} />
+      <ellipse cx="12" cy="12.2" rx="6.2" ry="4.2" fill="#f9e2b3" stroke="#c98a50" strokeWidth={1} />
+      <circle cx="9.6" cy="11.6" r="0.9" fill="#c98a50" />
+      <circle cx="13.8" cy="10.8" r="0.8" fill="#c98a50" />
+      <circle cx="14.4" cy="13.6" r="0.9" fill="#c98a50" />
+      <path d="M7.4 10.6 Q9.4 9.2 11.8 9.2" stroke={WASH} strokeWidth={1.2} strokeLinecap="round" opacity={0.75} fill="none" />
+    </>
+  ),
+  grid: (
+    <>
+      <rect x="4" y="4" width="16" height="16" rx="2.4" fill="#fff1d0" {...LINE} />
+      <rect x="4.8" y="4.8" width="4.6" height="4.6" rx="0.8" fill="#f7c948" opacity={0.65} />
+      <rect x="14.6" y="14.6" width="4.6" height="4.6" rx="0.8" fill="#f4a340" opacity={0.65} />
+      <path
+        d="M9.4 4.2 V19.8 M14.6 4.2 V19.8 M4.2 9.4 H19.8 M4.2 14.6 H19.8"
+        stroke="#c98a50"
+        strokeWidth={1.3}
+        strokeLinecap="round"
+        fill="none"
+      />
+      <rect x="4" y="4" width="16" height="16" rx="2.4" fill="none" {...LINE} />
+    </>
   ),
 };
 

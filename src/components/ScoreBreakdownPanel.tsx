@@ -1,7 +1,7 @@
 import { useId, type Ref } from "react";
 import type { BreakdownBar } from "../logic/resultBreakdownSections";
 import "./ScoreBreakdownPanel.css";
-import { UiIcon } from "./UiIcon";
+import { UiIcon, type UiIconName } from "./UiIcon";
 import { t } from "../i18n";
 
 /**
@@ -19,15 +19,15 @@ export const SCORE_BREAKDOWN_PANEL_SUBTITLE_V2_JA = t("commonUi.scoreBreakdown.s
 export const SCORE_BREAKDOWN_PANEL_SUBTITLE_V3_JA = t("commonUi.scoreBreakdown.subtitleV3");
 export const SCORE_BREAKDOWN_PANEL_DETAILS_LABEL_JA = t("commonUi.scoreBreakdown.detailsLabel");
 
-/** Axis icons aligned with the design doc §6.1 & mock (🍅 / 🍕 / ▦ / 🔥). */
-const SCORE_BREAKDOWN_AXIS_ICONS: Readonly<Record<string, string>> = {
-  sauce: "\u{1F345}",
-  dough: "\u{1FAD3}",
-  count: "\u{1F355}",
-  layout: "\u25A6",
-  ingredients: "\u{1F355}",
-  placement: "\u25A6",
-  bake: "\u{1F525}",
+/** Axis icons aligned with the design doc §6.1 & mock (🍅 / 🫓 / 🍕 / ▦ / 🔥 -> dedicated UiIcon SVGs, Issue #1134). */
+const SCORE_BREAKDOWN_AXIS_ICONS: Readonly<Record<string, UiIconName>> = {
+  sauce: "tomato",
+  dough: "dough",
+  count: "pizza",
+  layout: "grid",
+  ingredients: "pizza",
+  placement: "grid",
+  bake: "flame",
 };
 
 function clampComponentScore(raw: number): number {
@@ -117,7 +117,7 @@ export function ScoreBreakdownPanel({
               <span className="score-breakdown-panel__label">
                 {icon && (
                   <span className="score-breakdown-panel__icon" aria-hidden="true">
-                    {icon}
+                    <UiIcon name={icon} size="text" />
                   </span>
                 )}
                 <span className="score-breakdown-panel__label-text">{bar.labelJa}</span>
