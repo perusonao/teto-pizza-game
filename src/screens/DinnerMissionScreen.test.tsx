@@ -170,4 +170,14 @@ describe("Mission Detail", () => {
     expect(home.textContent?.trim()).toBe("ホーム");
     expect(home.querySelector("svg")).not.toBeNull();
   });
+
+  it("renders the detail もどる button with UiIcon arrowLeft SVG instead of raw ← (Issue #1134)", () => {
+    renderScreen(DM_A_IDS, {});
+    fireEvent.click(screen.getByRole("button", { name: /特別注文 1/ }));
+    const back = screen.getByRole("button", { name: "もどる" });
+    expect(back.textContent?.trim()).toBe("もどる");
+    expect(back.textContent).not.toContain("←");
+    expect(back.querySelector('[data-ui-icon="arrowLeft"][aria-hidden="true"] svg')).not.toBeNull();
+  });
 });
+

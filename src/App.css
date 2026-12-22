@@ -11959,6 +11959,7 @@ p.hint-sheet__step {
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  gap: 4px;
   min-height: 44px;
   padding: 0 12px;
   border: 2px solid var(--teto-ink-brown);

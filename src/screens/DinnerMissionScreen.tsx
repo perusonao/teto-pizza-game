@@ -70,7 +70,7 @@ export function DinnerMissionScreen({
           className="app-header__home-button"
           onClick={detailId ? () => setDetailId(null) : onBack}
         >
-          {detailId ? t("dinnerMission.back") : <><UiIcon name="home" size="text" /> {t("dinnerMission.home")}</>}
+          {detailId ? <><UiIcon name="arrowLeft" size="text" /> {t("dinnerMission.back")}</> : <><UiIcon name="home" size="text" /> {t("dinnerMission.home")}</>}
         </button>
         <h1 className="app-header__title"><UiIcon name="moon" size="status" /> {t("dinnerMission.title")}</h1>
       </header>

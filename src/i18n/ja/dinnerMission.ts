@@ -1,6 +1,6 @@
 /** Special order (Dinner) mission screen (#1176 stage 8). Text moved verbatim from `DinnerMissionScreen.tsx`. */
 export const dinnerMission = {
-  back: "← もどる",
+  back: "もどる",
   home: "ホーム",
   title: "特別注文",
   lead: "指定されたピザを、時間内に全部作ろう！",

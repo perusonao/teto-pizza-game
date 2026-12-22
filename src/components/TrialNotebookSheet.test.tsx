@@ -156,4 +156,14 @@ describe("Hint sheet entry", () => {
     fireEvent.click(screen.getByRole("button", { name: /試作ノートを見る/ }));
     expect(screen.getByText("試作 #1")).toBeInTheDocument();
   });
+
+  it("renders the notebook back button with UiIcon arrowLeft SVG instead of raw ← (Issue #1134)", () => {
+    render(base());
+    fireEvent.click(screen.getByRole("button", { name: /試作ノートを見る/ }));
+    const back = screen.getByRole("button", { name: "ヒントにもどる" });
+    expect(back.textContent?.trim()).toBe("ヒントにもどる");
+    expect(back.textContent).not.toContain("←");
+    expect(back.querySelector('[data-ui-icon="arrowLeft"][aria-hidden="true"] svg')).not.toBeNull();
+  });
 });
+

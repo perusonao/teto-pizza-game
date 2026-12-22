@@ -312,5 +312,16 @@ describe("PizzaSelectScreen: Issue #1134 star icons", () => {
     expect(starsEl.querySelectorAll('[data-ui-icon="star"][aria-hidden="true"] svg')).toHaveLength(5);
     expect(starsEl.querySelectorAll('[data-ui-icon="starEmpty"][aria-hidden="true"] svg')).toHaveLength(0);
   });
+
+  it("renders detail back button with UiIcon arrowLeft SVG instead of raw ← while preserving aria-label (Issue #1134)", async () => {
+    renderSelect({ dex: dexDiscovering(["margherita"]) });
+    await userEvent.click(gridCard("マルゲリータ"));
+    const back = screen.getByRole("button", { name: "レシピ一覧に戻る" });
+    expect(back).toHaveAttribute("aria-label", "レシピ一覧に戻る");
+    expect(back.textContent?.trim()).toBe("一覧へ戻る");
+    expect(back.textContent).not.toContain("←");
+    expect(back.querySelector('[data-ui-icon="arrowLeft"][aria-hidden="true"] svg')).not.toBeNull();
+  });
 });
+
 
