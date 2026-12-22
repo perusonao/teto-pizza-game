@@ -1,7 +1,7 @@
 <?xml version='1.0' encoding='utf-8'?>
 <resources>
-    <string name="app_name">Tecchan Pizza PoC</string>
-    <string name="title_activity_main">Tecchan Pizza PoC</string>
-    <string name="package_name">com.example.tetopizza.poc</string>
-    <string name="custom_url_scheme">com.example.tetopizza.poc</string>
+    <string name="app_name">てっちゃんのピザ屋さん</string>
+    <string name="title_activity_main">てっちゃんのピザ屋さん</string>
+    <string name="package_name">com.perusonao.tecchanpizza</string>
+    <string name="custom_url_scheme">com.perusonao.tecchanpizza</string>
 </resources>

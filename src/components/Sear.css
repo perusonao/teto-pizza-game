@@ -553,6 +553,10 @@
   outline: 3px solid #fde68a;
   outline-offset: 2px;
 }
+.cooking-sear__close .ui-icon {
+  width: 1em;
+  height: 1em;
+}
 /* Preview / DEV comparison only (?cookSearMs=): which hold length this page is set to. */
 .cooking-sear__tune {
   position: absolute;

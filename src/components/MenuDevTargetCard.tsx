@@ -109,7 +109,7 @@ function ConditionChipItem({ chip }: { chip: MenuDevConditionChip }) {
         </span>
       ) : chip.icon ? (
         <span className="dev-target-chip__icon" aria-hidden="true">
-          <IconText text={chip.icon} />
+          <UiIcon name={chip.icon} size="text" />
         </span>
       ) : null}
       <span className="dev-target-chip__label">{chip.labelJa}</span>
@@ -314,7 +314,7 @@ export function ResearchTargetPicker({
                               </span>
                             ) : chip.icon ? (
                               <span className="dev-target-chip__icon" aria-hidden="true">
-                                <IconText text={chip.icon} />
+                                <UiIcon name={chip.icon} size="text" />
                               </span>
                             ) : null}
                             <span className="dev-target-chip__label">{chip.labelJa}</span>
@@ -328,7 +328,13 @@ export function ResearchTargetPicker({
                   )}
                 </span>
                 <span className="research-picker__cta" aria-hidden="true">
-                  {option.selected ? t("menuDev.continue") : t("menuDev.develop")}
+                  {option.selected ? (
+                    t("menuDev.continue")
+                  ) : (
+                    <>
+                      {t("menuDev.develop")} <UiIcon name="arrowRight" size="text" />
+                    </>
+                  )}
                 </span>
               </button>
             </li>

@@ -1,6 +1,6 @@
 /** Special order (Dinner) mission screen (#1176 stage 8). Text moved verbatim from `DinnerMissionScreen.tsx`. */
 export const dinnerMission = {
-  back: "← もどる",
+  back: "もどる",
   home: "ホーム",
   title: "特別注文",
   lead: "指定されたピザを、時間内に全部作ろう！",
@@ -13,7 +13,7 @@ export const dinnerMission = {
   unlockRemain: "あと{n}品メニュー開発すると解放",
   remain: "あと{n}{unit}",
   targetSeparator: "・",
-  detailsCta: "くわしく見る →",
+  detailsCta: "くわしく見る",
   progressHeading: "メニュー開発の進み具合",
   stageCaption: "{stage}のメニュー",
   progressAria: "{caption} {done} / {total}{unit}",

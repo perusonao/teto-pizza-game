@@ -47,3 +47,14 @@ __pycache__/
 
 # Capacitor native app build (M1, #571): bundle copied into the native projects, never committed
 dist-app
+
+# iOS signing material made by scripts/ios/make-distribution-p12.sh (private key, .p12) -- never commit
+ios-signing/
+*.p12
+*.mobileprovision
+AuthKey_*.p8
+
+# Android upload keystore material -- never commit (android/app/debug.keystore is the only committed throwaway debug key)
+*.jks
+*.keystore
+!android/app/debug.keystore

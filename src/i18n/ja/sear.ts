@@ -1,7 +1,7 @@
 /** Searing (炙る) layer (#1176 stage 5). Text moved verbatim from `SearLayer.tsx`. */
 export const sear = {
   doneAria: "炙り済み（{doneLabel}）。タップして全体の炙り加減を調整",
-  done: "✓ 炙り済み",
+  done: "炙り済み",
   adjustAria: "全体の炙り加減を調整（現在：生）",
   pill: "炙る",
   raw: "生",
@@ -15,7 +15,7 @@ export const sear = {
   holdHelp: "長押しで炙る。押している間だけ焼き目がつき、離すと決まります。最大 {seconds} 秒で濃くなります",
   searing: "炙ってる…",
   holdToSear: "長押しで炙る",
-  confirm: "✓ 決定",
+  confirm: "決定",
   searingAria: "{stageLabel}。炙っています。離すと決まります",
   idleAria: "現在 {stageLabel}。スライダーや段階ボタン、または長押しで炙れます",
   tuneSeconds: "{n}秒設定",

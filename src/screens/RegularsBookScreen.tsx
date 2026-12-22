@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { t } from "../i18n";
 import { ModalCloseButton } from "../components/ModalSheet";
 import { PizzaThumbnail } from "../components/PizzaThumbnail";
@@ -19,15 +19,17 @@ interface RegularsBookScreenProps {
   view: RegularsBookView;
   pitzBalance: number;
   onBack: () => void;
+  /** Issue #1282: the footer 5-tab bar (this screen is a tab). */
+  tabBar?: ReactNode;
 }
 
 function HeartsRow({ hearts }: { hearts: number }) {
+  const filled = Math.max(0, Math.min(MILESTONES.length, hearts));
   return (
     <span className="regulars-book__hearts" data-testid="regulars-book-hearts" data-hearts={hearts} aria-label={t("regularsBook.heartsAria", { n: hearts, max: MILESTONES.length })}>
-      <span aria-hidden="true">{"♥".repeat(hearts)}</span>
-      <span aria-hidden="true" className="regulars-book__hearts-empty">
-        {"♡".repeat(MILESTONES.length - hearts)}
-      </span>
+      {Array.from({ length: MILESTONES.length }, (_, i) => (
+        <UiIcon key={i} name={i < filled ? "heart" : "heartEmpty"} size="text" />
+      ))}
     </span>
   );
 }
@@ -162,7 +164,7 @@ function DetailSheet({ entry, onClose }: { entry: RegularsBookEntry; onClose: ()
   );
 }
 
-export function RegularsBookScreen({ view, pitzBalance, onBack }: RegularsBookScreenProps) {
+export function RegularsBookScreen({ view, pitzBalance, onBack, tabBar = null }: RegularsBookScreenProps) {
   const [openKey, setOpenKey] = useState<string | null>(null);
   const open = openKey !== null ? (view.entries.find((e) => e.key === openKey && e.met) ?? null) : null;
   return (
@@ -181,6 +183,7 @@ export function RegularsBookScreen({ view, pitzBalance, onBack }: RegularsBookSc
           <RegularCell key={entry.key} entry={entry} onOpen={() => setOpenKey(entry.key)} />
         ))}
       </div>
+      {tabBar}
       {open && <DetailSheet key={open.key} entry={open} onClose={() => setOpenKey(null)} />}
     </div>
   );

@@ -62,11 +62,13 @@ afterEach(() => {
  *  scrollable body wrapper -- never a third element, and never the variable-length list/grid
  *  itself sitting directly in the panel (which would let its intrinsic height drive the panel's
  *  own box, reproducing the original bug). */
-function expectPanelShellShape(panel: HTMLElement): void {
+function expectPanelShellShape(panel: HTMLElement, { tabBar = false }: { tabBar?: boolean } = {}): void {
   const children = Array.from(panel.children);
-  expect(children).toHaveLength(2);
+  // Issue #1282: a Dex opened from a footer tab adds exactly one more fixed row -- the bottom tab bar.
+  expect(children).toHaveLength(tabBar ? 3 : 2);
   expect(children[0]).toHaveClass("dex-overlay__header");
   expect(children[1]).toHaveClass("dex-overlay__body");
+  if (tabBar) expect(children[2]).toHaveClass("home-tab-bar");
 }
 
 describe("HOME Global Overlay shell sizing (Dex/Shop/Inventory share one rule)", () => {
@@ -76,7 +78,8 @@ describe("HOME Global Overlay shell sizing (Dex/Shop/Inventory share one rule)",
     await user.click(screen.getByRole("button", { name: /ピザ図鑑/ }));
     const panel = document.querySelector<HTMLElement>(".dex-overlay__panel")!;
     expect(panel).toBeInTheDocument();
-    expectPanelShellShape(panel);
+    // Opened from HOME (a tab screen) => the tab variant: header + body + footer tab bar (Issue #1282).
+    expectPanelShellShape(panel, { tabBar: true });
     // The variable-length recipe list lives inside the scrollable body, not directly in the panel.
     expect(panel.querySelector(":scope > .dex-overlay__list")).not.toBeInTheDocument();
     // W1-f: one list per chapter section, all inside the scrollable body.

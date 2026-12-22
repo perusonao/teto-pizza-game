@@ -14,7 +14,7 @@ test.beforeEach(async ({ page }) => {
  *    (longest-match, aliases, fixed 3-char 「？？？」, mysteryLock hidden, negative statements preserved).
  * 3. Legacy 「第○章」 headings are replaced by 「{称号}のメニュー」 (見習い..匠).
  * 4. Group tabs switch between the 5 stages (12 cards per tab, 60 total) with no horizontal overflow.
- * 5. Vocabulary in the Dex uses 「食材を仕入れる」 / 「食材を仕入れると作れるかも」 (no 「お店を見る」).
+ * 5. Vocabulary in the Dex uses 「市場で買う」 / 「市場で買うと作れるかも」 (no 「お店を見る」, no 「仕入れ」; Issue #972).
  */
 
 const SAVE_KEY = "teto-pizza-save-v1";
@@ -75,7 +75,7 @@ async function noOverflow(page: Page, where: string) {
 }
 
 test.describe("Phase 4 UI P7: shop-mode Dex redesign", () => {
-  test("thumbnails, silhouettes, masked descriptions, title tabs, and 食材を仕入れる CTA", async ({ page }) => {
+  test("thumbnails, silhouettes, masked descriptions, title tabs, and 市場で買う CTA", async ({ page }) => {
     await openShopHome(page);
     await page.getByRole("button", { name: /ピザ図鑑/ }).first().click();
     await page.waitForSelector(".dex-overlay--shop");

@@ -62,7 +62,26 @@ export type UiIconName =
   | "medal3"
   | "share"
   | "truck"
-  | "checkbox";
+  | "checkbox"
+  | "gradCap"
+  | "cross"
+  | "starEmpty"
+  | "heart"
+  | "heartEmpty"
+  | "triangle"
+  | "arrowUp"
+  | "close"
+  | "circle"
+  | "undo"
+  | "chevronLeft"
+  | "chevronRight"
+  | "chevronDown"
+  | "disclosureRight"
+  | "tomato"
+  | "dough"
+  | "grid"
+  | "count"
+  | "newBadge";
 
 /** "text" (16px) is for icons inside compact chips / running labels where 20px would push the row taller. */
 export type UiIconSize = "button" | "status" | "text";
@@ -414,9 +433,10 @@ const GLYPHS: Record<UiIconName, ReactNode> = {
       <path d="M20 12 H5.6 M11 5.8 L4.8 12 L11 18.2" stroke={INK} strokeWidth={2.4} strokeLinecap="round" strokeLinejoin="round" fill="none" />
     </>
   ),
+  // Issue #1134: ナビゲーション・進行ボタンの → 記号を置き換える。背景色に応じて親の color（白・茶）を継承する。
   arrowRight: (
     <>
-      <path d="M4 12 H18.4 M13 5.8 L19.2 12 L13 18.2" stroke={INK} strokeWidth={2.4} strokeLinecap="round" strokeLinejoin="round" fill="none" />
+      <path d="M4 12 H18.4 M13 5.8 L19.2 12 L13 18.2" stroke="currentColor" strokeWidth={2.4} strokeLinecap="round" strokeLinejoin="round" fill="none" />
     </>
   ),
   soon: (
@@ -468,6 +488,216 @@ const GLYPHS: Record<UiIconName, ReactNode> = {
     <>
       <rect x="4" y="4" width="16" height="16" rx="3.2" fill="#fff7e6" {...LINE} />
       <path d="M6.8 7.2 H13.2" stroke={WASH} strokeWidth={1.4} strokeLinecap="round" opacity={0.8} />
+    </>
+  ),
+  // Issue #1134: 上級注文の学帽マーク（🎓 を置き換える）。
+  gradCap: (
+    <>
+      <path d="M6.4 12 V16.4 Q12 19.6 17.6 16.4 V12 Z" fill="#465796" {...LINE} />
+      <path d="M2.8 10 L12 5.2 L21.2 10 L12 14.8 Z" fill="#5e72b8" {...LINE} />
+      <path d="M6.4 9.6 L11.4 7" stroke={WASH} strokeWidth={1.2} strokeLinecap="round" opacity={0.7} fill="none" />
+      <path d="M12 10 Q16.4 10.6 19.2 12.6 V16.8" stroke="#e8a04a" strokeWidth={1.5} strokeLinecap="round" fill="none" />
+      <circle cx="19.2" cy="17.6" r="1.4" fill="#f7c948" stroke={INK} strokeWidth={1} />
+      <circle cx="12" cy="10" r="1.1" fill="#f7c948" stroke={INK} strokeWidth={0.9} />
+    </>
+  ),
+  // Issue #1134: 不足・除外マーク（✗ を置き換える）。check と対になる円バッジ。
+  cross: (
+    <>
+      <circle cx="12" cy="12" r="9" fill="#f2a696" {...LINE} />
+      <path d="M8.6 8.6 L15.4 15.4 M15.4 8.6 L8.6 15.4" stroke={INK} strokeWidth={2} strokeLinecap="round" fill="none" />
+    </>
+  ),
+  // Issue #1134: 未達成スター（☆ を置き換える）。star と同じ五芒星パスで中抜き枠線。
+  starEmpty: (
+    <path
+      d="M12 3 L14.6 9 L21 9.6 L16.2 13.9 L17.6 20.3 L12 17 L6.4 20.3 L7.8 13.9 L3 9.6 L9.4 9 Z"
+      fill="none"
+      stroke="#d4be92"
+      strokeWidth={1.6}
+      strokeLinejoin="round"
+      strokeLinecap="round"
+    />
+  ),
+  // Issue #1134: 常連の達成ハート（♥ を置き換える）。既存の #d4533f 色と UiIcon の温かみのある枠線・ハイライト作法に揃える。
+  heart: (
+    <>
+      <path
+        d="M12 20.2 C10.4 18.8 3.4 14.2 3.4 8.9 C3.4 6.1 5.6 4.2 8.1 4.2 C9.8 4.2 11.2 5.1 12 6.5 C12.8 5.1 14.2 4.2 15.9 4.2 C18.4 4.2 20.6 6.1 20.6 8.9 C20.6 14.2 13.6 18.8 12 20.2 Z"
+        fill="#d4533f"
+        {...LINE}
+      />
+      <path d="M6.4 8.6 Q6.8 6.8 8.4 6.4" stroke={WASH} strokeWidth={1.3} strokeLinecap="round" opacity={0.7} fill="none" />
+    </>
+  ),
+  // Issue #1134: 常連の未達成ハート（♡ を置き換える）。heart と同じパスで既存の淡い赤枠線（rgba(212, 83, 63, 0.5)）の中抜き。
+  heartEmpty: (
+    <path
+      d="M12 20.2 C10.4 18.8 3.4 14.2 3.4 8.9 C3.4 6.1 5.6 4.2 8.1 4.2 C9.8 4.2 11.2 5.1 12 6.5 C12.8 5.1 14.2 4.2 15.9 4.2 C18.4 4.2 20.6 6.1 20.6 8.9 C20.6 14.2 13.6 18.8 12 20.2 Z"
+      fill="none"
+      stroke="rgba(212, 83, 63, 0.5)"
+      strokeWidth={1.6}
+      strokeLinejoin="round"
+      strokeLinecap="round"
+    />
+  ),
+  // Issue #1134: 未絞り込み・カテゴリ情報マーク（△ を置き換える）。check / cross と対になる円バッジ。
+  triangle: (
+    <>
+      <circle cx="12" cy="12" r="9" fill="#f7d88b" {...LINE} />
+      <path d="M12 7.8 L16.4 15.4 H7.6 Z" stroke={INK} strokeWidth={1.8} strokeLinejoin="round" strokeLinecap="round" fill="none" />
+    </>
+  ),
+  // Issue #1134: 昇格・上向き矢印（↑ を置き換える）。arrowLeft / arrowRight と同じ筆致。
+  arrowUp: (
+    <>
+      <path d="M12 20 V5.6 M5.8 11 L12 4.8 L18.2 11" stroke={INK} strokeWidth={2.4} strokeLinecap="round" strokeLinejoin="round" fill="none" />
+    </>
+  ),
+  // Issue #1134: 閉じるボタンの × 記号を置き換える。背景色に応じて親の color（白・茶）を継承する。
+  close: (
+    <path
+      d="M6.5 6.5 L17.5 17.5 M17.5 6.5 L6.5 17.5"
+      stroke="currentColor"
+      strokeWidth={2.4}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      fill="none"
+    />
+  ),
+  // Issue #1134: 研究結果の正解材料マーク（○ を置き換える）。check / cross / triangle と対になる円バッジ。
+  circle: (
+    <>
+      <circle cx="12" cy="12" r="9" fill="#a9d484" {...LINE} />
+      <circle cx="12" cy="12" r="4.4" stroke={INK} strokeWidth={2} fill="none" />
+    </>
+  ),
+  // Issue #1134: 「1つ戻す」ボタンの ↩︎ 記号を置き換える。arrowLeft / arrowUp と同じ筆致。
+  undo: (
+    <path
+      d="M9.8 5.4 L5.4 9.6 L9.8 13.8 M6.2 9.6 H14.4 A4.4 4.4 0 0 1 14.4 18.4 H9.4"
+      stroke={INK}
+      strokeWidth={2.3}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      fill="none"
+    />
+  ),
+  // Issue #1134: 素材トレイのページャー・スクロールキュー（◀ / ▶ / ▼）を置き換える。親の color を継承する丸角三角。
+  chevronLeft: (
+    <path
+      d="M15.4 6.2 L7.8 12 L15.4 17.8 Z"
+      fill="currentColor"
+      stroke="currentColor"
+      strokeWidth={1.8}
+      strokeLinejoin="round"
+      strokeLinecap="round"
+    />
+  ),
+  chevronRight: (
+    <path
+      d="M8.6 6.2 L16.2 12 L8.6 17.8 Z"
+      fill="currentColor"
+      stroke="currentColor"
+      strokeWidth={1.8}
+      strokeLinejoin="round"
+      strokeLinecap="round"
+    />
+  ),
+  chevronDown: (
+    <path
+      d="M6.2 8.6 L12 16.2 L17.8 8.6 Z"
+      fill="currentColor"
+      stroke="currentColor"
+      strokeWidth={1.8}
+      strokeLinejoin="round"
+      strokeLinecap="round"
+    />
+  ),
+  // Issue #1134: 遷移バナー・イベントスロットの右シェブロン記号（›）を置き換える。親の color を継承する線画シェブロン。
+  disclosureRight: (
+    <path
+      d="M9.2 5.8 L15.4 12 L9.2 18.2"
+      stroke="currentColor"
+      strokeWidth={2.2}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      fill="none"
+    />
+  ),
+  // Issue #1134: 点数の内訳の軸アイコン（🍅 / 🫓 / ▦）を置き換える。
+  tomato: (
+    <>
+      <ellipse cx="12" cy="13.4" rx="7.6" ry="6.6" fill="#e0583f" {...LINE} />
+      <path d="M7.8 11.2 Q9.2 9.4 11.2 9.4" stroke={WASH} strokeWidth={1.4} strokeLinecap="round" opacity={0.75} fill="none" />
+      <path d="M12 4.2 V7.4" stroke={INK} strokeWidth={1.6} strokeLinecap="round" fill="none" />
+      <path
+        d="M12 7.2 L8.8 6.4 L10.4 8.6 L12 7.8 L13.6 8.6 L15.2 6.4 Z"
+        fill="#76b05c"
+        stroke={INK}
+        strokeWidth={1.2}
+        strokeLinejoin="round"
+        strokeLinecap="round"
+      />
+    </>
+  ),
+  dough: (
+    <>
+      <ellipse cx="12" cy="12.4" rx="8.6" ry="6.4" fill="#e8b86a" {...LINE} />
+      <ellipse cx="12" cy="12.2" rx="6.2" ry="4.2" fill="#f9e2b3" stroke="#c98a50" strokeWidth={1} />
+      <circle cx="9.6" cy="11.6" r="0.9" fill="#c98a50" />
+      <circle cx="13.8" cy="10.8" r="0.8" fill="#c98a50" />
+      <circle cx="14.4" cy="13.6" r="0.9" fill="#c98a50" />
+      <path d="M7.4 10.6 Q9.4 9.2 11.8 9.2" stroke={WASH} strokeWidth={1.2} strokeLinecap="round" opacity={0.75} fill="none" />
+    </>
+  ),
+  grid: (
+    <>
+      <rect x="4" y="4" width="16" height="16" rx="2.4" fill="#fff1d0" {...LINE} />
+      <rect x="4.8" y="4.8" width="4.6" height="4.6" rx="0.8" fill="#f7c948" opacity={0.65} />
+      <rect x="14.6" y="14.6" width="4.6" height="4.6" rx="0.8" fill="#f4a340" opacity={0.65} />
+      <path
+        d="M9.4 4.2 V19.8 M14.6 4.2 V19.8 M4.2 9.4 H19.8 M4.2 14.6 H19.8"
+        stroke="#c98a50"
+        strokeWidth={1.3}
+        strokeLinecap="round"
+        fill="none"
+      />
+      <rect x="4" y="4" width="16" height="16" rx="2.4" fill="none" {...LINE} />
+    </>
+  ),
+  // Issue #1134: メニュー開発の条件チップ（個数 🔢）を置き換える。1〜4 の点が入った 2×2 の温かい水彩調タイル。
+  count: (
+    <>
+      <rect x="3.4" y="3.4" width="7.6" height="7.6" rx="1.8" fill="#f7c948" {...LINE} strokeWidth={1.3} />
+      <rect x="13" y="3.4" width="7.6" height="7.6" rx="1.8" fill="#f4a340" {...LINE} strokeWidth={1.3} />
+      <rect x="3.4" y="13" width="7.6" height="7.6" rx="1.8" fill="#8fbf6a" {...LINE} strokeWidth={1.3} />
+      <rect x="13" y="13" width="7.6" height="7.6" rx="1.8" fill="#8fcbe4" {...LINE} strokeWidth={1.3} />
+      <circle cx="7.2" cy="7.2" r="0.95" fill={INK} />
+      <circle cx="15.4" cy="7.2" r="0.85" fill={INK} />
+      <circle cx="18.2" cy="7.2" r="0.85" fill={INK} />
+      <circle cx="5.7" cy="18.2" r="0.8" fill={INK} />
+      <circle cx="7.2" cy="15.5" r="0.8" fill={INK} />
+      <circle cx="8.7" cy="18.2" r="0.8" fill={INK} />
+      <circle cx="15.4" cy="15.5" r="0.8" fill={INK} />
+      <circle cx="18.2" cy="15.5" r="0.8" fill={INK} />
+      <circle cx="15.4" cy="18.2" r="0.8" fill={INK} />
+      <circle cx="18.2" cy="18.2" r="0.8" fill={INK} />
+    </>
+  ),
+  // Issue #1134: 新材料入荷通知の 🆕 アイコンを置き換える。温かいトマト色の角丸バッジに線画の NEW。
+  newBadge: (
+    <>
+      <rect x="2.8" y="5.2" width="18.4" height="13.6" rx="3.2" fill="#e0583f" {...LINE} />
+      <path d="M5.4 7.1 H18.6" stroke={WASH} strokeWidth={1.1} strokeLinecap="round" opacity={0.55} fill="none" />
+      <path
+        d="M5.4 14.8 V9.4 L8.4 14.8 V9.4 M10.4 9.4 V14.8 M10.4 9.4 H12.8 M10.4 12.1 H12.4 M10.4 14.8 H12.8 M14.4 9.4 L15.3 14.8 L16.5 11.4 L17.7 14.8 L18.6 9.4"
+        stroke={WASH}
+        strokeWidth={1.45}
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        fill="none"
+      />
     </>
   ),
 };

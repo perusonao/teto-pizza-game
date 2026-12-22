@@ -46,7 +46,8 @@ test("A. single entry (pesto-pollo): select -> research context -> Hint opens on
   await expect(section.locator(".dex-research-card")).toHaveCount(1);
   await section.scrollIntoViewIfNeeded();
   await expect(section.locator(".dex-research-card h3")).toHaveText("？？？ピザ（チキン）");
-  await expect(section).toContainText("✓ チキンを使う");
+  await expect(section).toContainText("チキンを使う");
+  await expect(section.locator('[data-research-known-check] [data-ui-icon="check"]')).toHaveCount(1);
   await expectNoOverflow(page, "dex");
   await shot(page, "01-dex-research-card");
   await section.getByRole("button", { name: /^？？？ピザ（[^（）]+）を研究する$/ }).click();
@@ -62,7 +63,9 @@ test("A. single entry (pesto-pollo): select -> research context -> Hint opens on
   const known = lead.locator("[data-hint-research-details]");
   await expect(ctx).toContainText("研究中");
   await expect(ctx).toContainText("？？？ピザ");
-  await expect(known).toContainText("✓ チキン");
+  await expect(known).toContainText("チキンを使う");
+  await expect(known).not.toContainText("✓");
+  await expect(known.locator('[data-hint-known-check] [data-ui-icon="check"]')).toHaveCount(1);
   await expect(ctx).not.toContainText(/全部で|残り|あと|No\./);
   await expect(known).not.toContainText(/残り|あと|No\./);
   await expectNoUndiscoveredIdentity(page, discovered, "hint lead");
@@ -141,7 +144,8 @@ test("E. a bought hint survives a reload and shows on the research card (the sho
   await page.waitForSelector(".app-frame");
   await openDex(page);
   const card = page.locator(".dex-overlay__research .dex-research-card");
-  await expect(card).toContainText("✓ チキンを使う");
+  await expect(card).toContainText("チキンを使う");
+  await expect(card.locator('[data-research-known-check] [data-ui-icon="check"]')).toHaveCount(1);
   await expect(card).toContainText("ジェノベーゼソース");
   const stored = await page.evaluate((k) => JSON.parse(localStorage.getItem(k)!), SAVE_KEY);
   expect(stored.shopProgress.hintRevealsByRecipe).toEqual({ "pesto-pollo": ["sauce"] });

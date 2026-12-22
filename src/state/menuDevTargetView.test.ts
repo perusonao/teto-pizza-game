@@ -4,7 +4,7 @@ import { STARTER_INGREDIENT_IDS } from "../data/ingredients";
 import { RECIPES } from "../data/recipes";
 import { EMPTY_SHOP_PROGRESS, type ShopProgressState } from "../logic/progression/shopProgress";
 import { createInitialGameState, gameReducer, type GameAction, type GameState } from "./gameReducer";
-import { menuDevTargetView } from "./menuDevTargetView";
+import { menuDevConditionChips, menuDevTargetView } from "./menuDevTargetView";
 import { discoveredDex } from "./testSupport/guidedRound";
 
 const act = (s: GameState, ...actions: GameAction[]) => actions.reduce(gameReducer, s);
@@ -168,5 +168,31 @@ describe("menuDevTargetView (Issue #967 + #900, shop model)", () => {
     expect(view.requiresSelection).toBe(false);
     expect(view.status).toEqual({ kind: "EMPTY", emptyKind: "SHOP_NEW" });
     expect(view.researchPointBalance).toBe(2);
+  });
+
+  it("Issue #1134: emits UiIconName values (dough / ban / flame / count) for non-ingredient condition chips", () => {
+    const chips = menuDevConditionChips({
+      recipeId: "test-recipe",
+      stage: 1,
+      anyRevealed: true,
+      complete: false,
+      shape: "round",
+      sauceIds: [],
+      method: { dough: "standard", lateCount: 0, searCount: 0 },
+      slots: [{ ingredientId: null, count: 2, late: false, sear: false, carriedOver: false }],
+      countRevealed: true,
+      totalKinds: 1,
+      forSale: [],
+      price: 1,
+      free: false,
+      balance: 0,
+      affordable: false,
+    });
+    expect(chips.map((c) => ({ kind: c.kind, icon: c.icon }))).toEqual([
+      { kind: "SHAPE", icon: "dough" },
+      { kind: "SAUCE", icon: "ban" },
+      { kind: "METHOD", icon: "flame" },
+      { kind: "COUNT", icon: "count" },
+    ]);
   });
 });

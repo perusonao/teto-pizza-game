@@ -87,12 +87,13 @@ function Hearts({ view }: { view: BoardCardRegularView }) {
       </span>
     );
   }
+  const total = 4;
+  const filled = Math.max(0, Math.min(total, view.hearts));
   return (
     <span className="board-order-card__hearts" data-testid="order-card-hearts" data-hearts={view.hearts} aria-label={t("orderBoard.hearts.aria", { n: view.hearts })}>
-      <span aria-hidden="true">{"♥".repeat(view.hearts)}</span>
-      <span aria-hidden="true" className="board-order-card__hearts-empty">
-        {"♡".repeat(4 - view.hearts)}
-      </span>
+      {Array.from({ length: total }, (_, i) => (
+        <UiIcon key={i} name={i < filled ? "heart" : "heartEmpty"} size="text" />
+      ))}
     </span>
   );
 }
@@ -213,11 +214,16 @@ function OrderCard({
             className={`board-order-card__ingredient board-order-card__ingredient--${ing.ok ? "ok" : "short"}`}
             data-ingredient-id={ing.ingredientId}
           >
-            <span aria-hidden="true">{ing.ok ? "✓" : "✗"}</span> {ing.nameJa}
+            <span className="board-order-card__ingredient-mark" aria-hidden="true">
+              <UiIcon name={ing.ok ? "check" : "cross"} size="text" />
+            </span>{" "}
+            {ing.nameJa}
             {ing.ok ? (
-              ing.unlimited ? null : <span className="board-order-card__stock">{t("orderBoard.card.stock", { have: ing.have ?? "", need: ing.need })}</span>
+              <span className="board-order-card__stock">
+                {ing.unlimited ? t("orderBoard.card.needOnly", { need: ing.need }) : t("orderBoard.card.stock", { have: ing.have ?? "", need: ing.need })}
+              </span>
             ) : (
-              <span className="board-order-card__stock">{t("orderBoard.card.short", { n: ing.need - (ing.have ?? 0) })}</span>
+              <span className="board-order-card__stock">{(ing.have ?? 0) > 0 ? t("orderBoard.card.shortPartial", { need: ing.need, n: ing.need - (ing.have ?? 0) }) : t("orderBoard.card.short", { n: ing.need })}</span>
             )}
           </li>
         ))}
@@ -231,7 +237,7 @@ function OrderCard({
       )}
       {adv && (
         <p className="board-order-card__condition board-order-card__condition--advanced" data-testid="order-card-advanced-rule">
-          <span className="board-order-card__advanced-mark" aria-hidden="true">{"\u{1F393}"}</span> {adv.ruleJa}
+          <UiIcon name="gradCap" size="text" /> {adv.ruleJa}
           <span className="board-order-card__condition-bonus">{t("orderBoard.card.note", { text: adv.bonusHintJa })}</span>
         </p>
       )}
@@ -301,7 +307,7 @@ function OrderBoardRankBar({ shopStatus, rankUp }: { shopStatus: ShopReputationS
     >
       <div className="order-board__rank-left">
         <span className="order-board__rank-badge" aria-hidden="true">
-          {nextRank ? "↑" : "★"}
+          <UiIcon name={nextRank ? "arrowUp" : "star"} size="text" />
         </span>
         <div className="order-board__rank-remaining">
           {nextRank ? (
@@ -338,7 +344,7 @@ function OrderBoardRankUpBar({ view }: { view: OrderBoardRankUpView }) {
     <footer className="order-board__rank-bar" data-testid="order-board-rank-bar" data-rank-up="true" aria-label={view.textJa}>
       <div className="order-board__rank-left">
         <span className="order-board__rank-badge" aria-hidden="true">
-          {view.top ? "★" : "↑"}
+          <UiIcon name={view.top ? "star" : "arrowUp"} size="text" />
         </span>
         <div className="order-board__rank-remaining">
           <strong className="order-board__rank-remaining-value order-board__rank-up-text" data-testid="order-board-rank-up-text">

@@ -9,12 +9,12 @@ import { SHOP_RANKS } from "./shopRank";
  * every one, so a value changes only together with this test, the design's §4.1 / §7.1 tables, and a recorded decision.
  */
 describe("rank-up tuning gate (#1002, provisional values)", () => {
-  it("holds exactly the design's §7.1 table (regulars rows on hold: not present)", () => {
+  it("holds exactly the design's §4.1 / §7.1 table, the regulars column included (R-1 B, PR-E)", () => {
     expect(RANK_UP_REQUIREMENTS).toEqual({
       3: { targetRank: 3, keyPizzaRecipeIds: ["bismarck", "funghi", "pepperoni"] },
-      4: { targetRank: 4, dinnerKindsCleared: 1, servedKinds: 10 },
-      5: { targetRank: 5, dinnerKindsCleared: 2, lunchRushBestServed: 8 },
-      6: { targetRank: 6, keyPizzaRecipeIds: ["flammkuchen", "shirasu-pizza"], servedKinds: 40 },
+      4: { targetRank: 4, dinnerKindsCleared: 1, servedKinds: 10, regulars: { milestone: 1, count: 2 } },
+      5: { targetRank: 5, dinnerKindsCleared: 2, lunchRushBestServed: 8, regulars: { milestone: 2, count: 2 } },
+      6: { targetRank: 6, keyPizzaRecipeIds: ["flammkuchen", "shirasu-pizza"], servedKinds: 40, regulars: { milestone: 2, count: 4 } },
     });
     expect(Object.isFrozen(RANK_UP_REQUIREMENTS)).toBe(true);
   });

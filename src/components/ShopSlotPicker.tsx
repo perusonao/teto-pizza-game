@@ -143,7 +143,7 @@ export function ShopSlotPicker({
                 onClick={() => toggle(id)}
               >
                 <span className="slot-picker__check" aria-hidden="true">
-                  {on ? "✓" : ""}
+                  {on ? <UiIcon name="check" size="text" /> : null}
                 </span>
                 {item.icon}
                 <span className="slot-picker__name">{item.nameJa}</span>

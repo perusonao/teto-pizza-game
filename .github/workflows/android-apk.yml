@@ -1,0 +1,150 @@
+name: Android APK (debug, manual)
+
+# Builds a DEBUG-signed Android APK that can be sideloaded straight onto a phone, without Google Play
+# (Owner decision 2026-12-20). Setup and the Owner's install steps: docs/design/TETO_ANDROID-APK_SETUP.md.
+#
+# This is NOT a release pipeline:
+# - Only `assembleDebug` runs. No release / bundle task, no Play upload, no secrets of any kind.
+# - The APK is signed with android/app/debug.keystore, a throwaway key whose password is public. It must never be
+#   submitted to Google Play (Play needs its own upload key, created later and kept in Secrets).
+#
+# Triggers: workflow_dispatch (Actions -> "Android APK (debug, manual)" -> Run workflow) for the Owner, and a
+# path-filtered pull_request run so a change to the Android project or this file is built before it merges.
+# No pull_request_target / push / schedule; permissions are read-only and nothing here reads a secret.
+# The APK is uploaded as a workflow artifact (zip, 14 days).
+
+on:
+  workflow_dispatch:
+  pull_request:
+    branches: [main]
+    paths:
+      - "android/**"
+      - "scripts/android/**"
+      - ".github/workflows/android-apk.yml"
+      - "capacitor.config.ts"
+      - "docs/design/TETO_ANDROID-APK_SETUP.md"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && format('pr-{0}', github.event.pull_request.number) || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  apk:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    env:
+      APP_ID: com.perusonao.tecchanpizza
+      # SHA-256 of the committed debug.keystore certificate. The build fails if the APK is signed by anything else.
+      EXPECTED_CERT_SHA256: AD780DE5581E42474913566072EA3C4C5E7A92BF7C2FF41FD0A410912295AE9F
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Static checks of the Android identity and this workflow
+        run: node --test scripts/android/android-apk.test.mjs
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+          # Caches ~/.gradle (keyed on the *.gradle / wrapper files) so most runs do not hit Maven Central at all.
+          cache: gradle
+
+      - run: npm ci
+
+      # Firebase env is intentionally NOT passed (same as the iOS build): the app runs in the supported
+      # "Firebase unconfigured" state, i.e. offline play with ranking off.
+      - name: Build web bundle for the app
+        run: npm run build:app
+
+      - name: Sync Capacitor Android project
+        run: npx cap sync android
+
+      - name: Build debug APK
+        env:
+          RUN_NUMBER: ${{ github.run_number }}
+          RUN_ATTEMPT: ${{ github.run_attempt }}
+        working-directory: android
+        run: |
+          set -euo pipefail
+          # versionCode must grow for an in-place update; run_number * 10 + attempt (<= 9) keeps re-runs ordered.
+          attempt=$(( RUN_ATTEMPT > 9 ? 9 : RUN_ATTEMPT ))
+          code=$(( RUN_NUMBER * 10 + attempt ))
+          echo "VERSION_CODE=$code" >> "$GITHUB_ENV"
+          echo "VERSION_NAME=1.0-debug.$RUN_NUMBER" >> "$GITHUB_ENV"
+          # Maven Central / Google Maven answer shared runner IPs with "429 Too Many Requests" now and then (seen on
+          # the first run on main). That is a download failure, not a build failure, so retry it -- and ONLY it: a
+          # compile / signing error fails on the first attempt.
+          log="$RUNNER_TEMP/gradle.log"
+          for try in 1 2 3 4; do
+            if ./gradlew --no-daemon assembleDebug \
+                -PtetoVersionCode="$code" \
+                -PtetoVersionName="1.0-debug.$RUN_NUMBER" 2>&1 | tee "$log"; then
+              exit 0
+            fi
+            if [ "$try" -lt 4 ] && grep -qE 'Received status code (429|5[0-9][0-9])|Could not GET|Could not HEAD|Read timed out|Connection reset' "$log"; then
+              echo "::warning::dependency download failed (attempt $try/4); retrying in $((try * 30))s"
+              sleep $((try * 30))
+            else
+              exit 1
+            fi
+          done
+
+      - name: Verify the APK (package id, version, debug signature)
+        run: |
+          set -euo pipefail
+          apk="android/app/build/outputs/apk/debug/app-debug.apk"
+          test -f "$apk"
+          bt="$ANDROID_HOME/build-tools/$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -1)"
+          echo "build-tools: $bt"
+
+          badging="$("$bt/aapt2" dump badging "$apk")"
+          head -3 <<< "$badging"
+          grep -q "^package: name='$APP_ID' versionCode='$VERSION_CODE' versionName='$VERSION_NAME'" <<< "$badging" \
+            || { echo "::error::unexpected package / version in the APK"; exit 1; }
+
+          certs="$("$bt/apksigner" verify --verbose --print-certs "$apk")"
+          echo "$certs"
+          # minSdk 24 -> the APK carries a v2 signature only, so the line reads "V2 Signer: certificate SHA-256 digest: ...".
+          [ "$(grep -c 'Signer: certificate SHA-256 digest: ' <<< "$certs")" = "1" ] || { echo "::error::expected exactly one signer"; exit 1; }
+          got="$(sed -n 's/^.*Signer: certificate SHA-256 digest: //p' <<< "$certs" | tr 'a-f' 'A-F')"
+          want="$(tr -d ' ' <<< "$EXPECTED_CERT_SHA256")"
+          [ "$got" = "$want" ] || { echo "::error::APK is not signed by the committed debug key ($got)"; exit 1; }
+
+      - name: Collect the artifact
+        env:
+          COMMIT: ${{ github.sha }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          set -euo pipefail
+          out="$RUNNER_TEMP/apk-out"
+          mkdir -p "$out"
+          name="tecchanpizza-debug-$VERSION_NAME.apk"
+          cp android/app/build/outputs/apk/debug/app-debug.apk "$out/$name"
+          {
+            echo "DEBUG-SIGNED BUILD FOR SIDELOADING. NOT FOR GOOGLE PLAY."
+            echo "file:        $name"
+            echo "package:     $APP_ID"
+            echo "version:     $VERSION_NAME (versionCode $VERSION_CODE)"
+            echo "commit:      $COMMIT"
+            echo "run:         $RUN_URL"
+            echo "apk sha256:  $(sha256sum "$out/$name" | cut -d' ' -f1)"
+            echo "cert sha256: $(tr -d ' ' <<< "$EXPECTED_CERT_SHA256") (debug.keystore, public password)"
+          } | tee "$out/BUILD-INFO.txt"
+          echo "APK_DIR=$out" >> "$GITHUB_ENV"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: tecchanpizza-debug-apk
+          path: ${{ env.APK_DIR }}
+          if-no-files-found: error
+          retention-days: 14

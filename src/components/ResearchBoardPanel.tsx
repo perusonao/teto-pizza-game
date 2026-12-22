@@ -2,6 +2,7 @@ import { getIngredient } from "../data/ingredients";
 import type { ResearchBoard, ResearchBoardMark } from "../logic/discovery/researchBoard";
 import { IngredientGlyph } from "./IngredientGlyph";
 import { BOARD_COPY } from "./researchBoardCopy";
+import { UiIcon } from "./UiIcon";
 
 /**
  * Research Board (Phase 2 / S4): renders the S1 read model of the current Research Target, and nothing else.
@@ -43,23 +44,31 @@ export function ResearchBoardPanel({ board }: { board: ResearchBoard }) {
   if (known.length === 0 && excluded.length === 0 && !hasUnsure) return null;
   return (
     <div className="research-board" data-research-board="">
-      <p className="research-board__title">{BOARD_COPY.title}</p>
+      <p className="research-board__title">
+        <UiIcon name="menu" size="text" /> {BOARD_COPY.title}
+      </p>
       <p className="research-board__note">{BOARD_COPY.note}</p>
       {known.length > 0 && (
         <div className="hint-sheet__row" data-research-board-known="">
-          <span className="hint-sheet__row-label">{BOARD_COPY.known}</span>
+          <span className="hint-sheet__row-label">
+            <UiIcon name="check" size="text" /> {BOARD_COPY.known}
+          </span>
           <Chips ids={known} />
         </div>
       )}
       {excluded.length > 0 && (
         <div className="hint-sheet__row" data-research-board-excluded="">
-          <span className="hint-sheet__row-label">{BOARD_COPY.excluded}</span>
+          <span className="hint-sheet__row-label">
+            <UiIcon name="cross" size="text" /> {BOARD_COPY.excluded}
+          </span>
           <Chips ids={excluded} />
         </div>
       )}
       {hasUnsure && (
         <div className="hint-sheet__row" data-research-board-unsure="">
-          <span className="hint-sheet__row-label">{BOARD_COPY.unsure}</span>
+          <span className="hint-sheet__row-label">
+            <UiIcon name="triangle" size="text" /> {BOARD_COPY.unsure}
+          </span>
           <span className="hint-sheet__chips">
             {board.classes.map((c, i) => (
               <span key={`${c.familyId}-${i}`} className="hint-sheet__chip">

@@ -1,12 +1,17 @@
 import { MATERIAL_UNLOCK_NOTICE_LEAD_JA, type MaterialUnlockNotice } from "../state/materialEntitlement";
 import type { MissionResultStats } from "../logic/missionResultStats";
 import { UiIcon } from "./UiIcon";
+import { IconText } from "./IconText";
 import { t } from "../i18n";
+import { DescriptionRewardLine } from "./DescriptionRewardLine";
+import type { DescriptionRewardNotice } from "../logic/descriptionRewardGrant";
 
 interface MissionResultOverlayProps {
   /** Batch 6 PR-3 (OD-B6-PR3-1): the materials this run's serves newly unlocked (a star gate crossed), or
    *  `null`. Message only -- the Shop CTA is not repeated here (the run result keeps its CTAs). */
   materialUnlockNotice?: MaterialUnlockNotice | null;
+  /** Issue #945: the description reward a Lunch Rush milestone paid (`state.lastDescriptionReward`), or `null`. */
+  descriptionReward?: DescriptionRewardNotice | null;
   /** Lunch Rush Phase 4 (Result Summary): `deriveMissionResultStats(mission.serves)` --
    *  attempts/successes/failures/successRatePercent for this run, PASS-vs-FAILED per the
    *  Completion Gate (../logic/completionGate.ts). `stats.successes` is what the old standalone
@@ -62,6 +67,7 @@ export function MissionResultOverlay({
   endedEarly = false,
   retryBlocked = false,
   materialUnlockNotice = null,
+  descriptionReward = null,
 }: MissionResultOverlayProps) {
   return (
     <div className="mission-overlay mission-overlay--lunch">
@@ -110,10 +116,11 @@ export function MissionResultOverlay({
         <p className="mission-result__balance">
           {t("missionResult.balance")} <UiIcon name="coin" size="text" /> {pitzBalance} Pitz
         </p>
+        <DescriptionRewardLine notice={descriptionReward} />
         {materialUnlockNotice && (
           <div className="material-unlock-notice material-unlock-notice--mission" aria-live="polite">
             <p className="material-unlock-notice__message">
-              {MATERIAL_UNLOCK_NOTICE_LEAD_JA}
+              <IconText text={MATERIAL_UNLOCK_NOTICE_LEAD_JA} />
               {materialUnlockNotice.namesJa.map((name, i) => (
                 <span key={materialUnlockNotice.ingredientIds[i]} className="material-unlock-notice__name">
                   {name}

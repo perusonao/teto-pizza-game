@@ -5,6 +5,7 @@ import type { DinnerAttemptView, DinnerBakePlan } from "./dinnerResultDetection"
 import type { DinnerClearTier, DinnerRewardTable } from "./dinnerReward";
 import type { DinnerRunState } from "./dinnerRun";
 import type { DinnerPaySchedule } from "./dinnerSettlement";
+import type { DescriptionRewardNotice } from "../../logic/descriptionRewardGrant";
 
 /**
  * DM-4-3: what this run's CLEAR settlement did -- written once, by the reducer transition that
@@ -28,6 +29,8 @@ export type DinnerSettlementView =
       clearMs: number;
       newBestTime: boolean;
       newBestTier: boolean;
+      /** Issue #945: the description reward this first clear paid (rolled back with the settlement). */
+      descriptionReward?: DescriptionRewardNotice;
     }
   | { kind: "BLOCKED"; runKey: string; pitz: 0 }
   | { kind: "REFUSED"; runKey: string; pitz: 0; problems: readonly string[] };

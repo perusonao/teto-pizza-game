@@ -5,7 +5,7 @@
  * commit does, `runShopExpansion`).
  *
  * The copy is the design's (§6.1-§6.4). Rows are the unmet conditions other than the reputation and the fee, in the table's order;
- * every rank has at most 3 (§4.1), so the card never overflows. The regulars row (R-1 B) is not here: PR-E adds it with the check.
+ * every rank has at most 3 (§4.1), so the card never overflows. The regulars row (R-1 B) came with PR-E.
  */
 import { getRecipe } from "../data/recipes";
 import { SHOP_RANKS, rankLabel, type ShopRank } from "../logic/progression/shopRank";
@@ -19,12 +19,22 @@ export function shopRankOfLevel(level: number): ShopRank {
   return SHOP_RANKS[i];
 }
 
+export interface RankUpKeyPizzaItem {
+  recipeId: string;
+  nameJa: string;
+  met: boolean;
+}
+
 export interface RankUpChecklistRow {
   kind: Exclude<RankUpRow["kind"], "REPUTATION">;
-  /** 「特別注文をクリア」 / 「キーピザ：ビスマルク ✓・フンギ・ペパロニ（1/3）」 */
+  /** 「特別注文をクリア」 / 「キーピザ：ビスマルク・フンギ・ペパロニ（1/3）」 */
   labelJa: string;
   /** 「0/1 種類」; empty for the key pizzas (their count is in the label). */
   countJa: string;
+  /** KEY_PIZZAS only: each key pizza and whether it is on the menu, so HomeScreen renders the dedicated check SVG. */
+  keyPizzas?: readonly RankUpKeyPizzaItem[];
+  /** KEY_PIZZAS only: progress counts matching `rankUp.keyPizzas`. */
+  keyPizzaProgress?: { current: number; target: number };
 }
 
 export interface RankUpButtonView {
@@ -64,8 +74,19 @@ function checklistRow(row: RankUpRow): RankUpChecklistRow | null {
     case "REPUTATION":
       return null;
     case "KEY_PIZZAS": {
-      const names = (row.keyPizzas ?? []).map((k) => `${recipeNameJa(k.recipeId)}${k.met ? " ✓" : ""}`).join(t("rankUp.separator"));
-      return { kind: row.kind, labelJa: t("rankUp.keyPizzas", { names, current: row.current, target: row.target }), countJa: "" };
+      const keyPizzas = (row.keyPizzas ?? []).map((k) => ({
+        recipeId: k.recipeId,
+        nameJa: recipeNameJa(k.recipeId),
+        met: k.met,
+      }));
+      const names = keyPizzas.map((k) => k.nameJa).join(t("rankUp.separator"));
+      return {
+        kind: row.kind,
+        labelJa: t("rankUp.keyPizzas", { names, current: row.current, target: row.target }),
+        countJa: "",
+        keyPizzas,
+        keyPizzaProgress: { current: row.current, target: row.target },
+      };
     }
     case "DINNER":
       return { kind: row.kind, labelJa: t("rankUp.dinner.label"), countJa: t("rankUp.dinner.count", { current: row.current, target: row.target }) };
@@ -73,6 +94,13 @@ function checklistRow(row: RankUpRow): RankUpChecklistRow | null {
       return { kind: row.kind, labelJa: t("rankUp.served.label"), countJa: t("rankUp.served.count", { current: row.current, target: row.target }) };
     case "LUNCH_RUSH":
       return { kind: row.kind, labelJa: t("rankUp.lunch.label"), countJa: t("rankUp.lunch.count", { current: Math.min(row.current, row.target), target: row.target }) };
+    case "REGULARS":
+      // Design §4.3: the regulars book's own words -- 顔なじみ (milestone 1) / 常連 (milestone 2 and above).
+      return {
+        kind: row.kind,
+        labelJa: (row.regularsMilestone ?? 1) >= 2 ? t("rankUp.regulars.labelRegular") : t("rankUp.regulars.labelFamiliar"),
+        countJa: t("rankUp.regulars.count", { current: Math.min(row.current, row.target), target: row.target }),
+      };
   }
 }
 

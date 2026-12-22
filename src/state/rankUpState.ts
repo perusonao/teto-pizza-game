@@ -9,18 +9,20 @@
  *   the field never appears (N-5).
  */
 import { activeProgressionModel } from "../logic/progression/progressionModel";
-import { clearedDinnerMissionIds, rankUpConditionsFor, rankUpStatus, type RankUpInputs, type RankUpStatus } from "../logic/progression/rankUpConditions";
+import { clearedDinnerMissionIds, rankUpConditionsFor, regularMilestoneLevelsOf, rankUpStatus, type RankUpInputs, type RankUpStatus } from "../logic/progression/rankUpConditions";
 import type { GameState } from "./gameReducer";
 import type { ShopExpansionConditions } from "./save/shopExpansion";
 
-type RankUpStateInputs = Pick<GameState, "dex" | "shop" | "shopGrowth" | "pitzBalance" | "dinnerMissionRecordsState">;
+type RankUpStateInputs = Pick<GameState, "dex" | "shop" | "shopGrowth" | "pitzBalance" | "dinnerMissionRecordsState" | "regulars">;
 
-function sideInputsOf(state: RankUpStateInputs): Pick<RankUpInputs, "isKeyPizzaOnMenu" | "dinnerClearedMissionIds"> {
+function sideInputsOf(state: RankUpStateInputs): Pick<RankUpInputs, "isKeyPizzaOnMenu" | "dinnerClearedMissionIds" | "regularMilestoneLevels"> {
   const progression = activeProgressionModel();
   return {
     // R-3: "on the menu" -- the same rule as every other menu reader (the stages follow the saved rank once active).
     isKeyPizzaOnMenu: (recipeId) => progression.isOnMenu(recipeId, state),
     dinnerClearedMissionIds: clearedDinnerMissionIds(state.dinnerMissionRecordsState),
+    // PR-E (R-2 A): `regulars` is present exactly while the regulars are on (startup, ./regularsFlag.ts); absent -> no regulars row.
+    regularMilestoneLevels: state.regulars ? regularMilestoneLevelsOf(state.regulars) : null,
   };
 }
 

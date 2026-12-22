@@ -82,12 +82,12 @@ describe("HOME dedicated icons (#1134 pilot)", () => {
   it("none of the replaced emoji remain on HOME; every icon is decorative and the buttons keep text names", () => {
     renderHome({ withDinnerAndChangelog: true });
     const home = document.querySelector(".home-screen")!;
-    for (const emoji of ["🍕", "⭐", "🪙", "📋", "🚩", "🔬", "🧾", "🎨", "🛒", "⏱", "🌙", "🏠", "🔔", "🛍", "⚙"]) {
+    for (const emoji of ["🍕", "⭐", "🪙", "📋", "🚩", "🔬", "🧾", "🎨", "🛒", "⏱", "🌙", "🏠", "🔔", "🛍", "⚙", "›"]) {
       expect(home.textContent, emoji).not.toContain(emoji);
     }
     const icons = Array.from(home.querySelectorAll("[data-ui-icon]"));
     expect(icons.map((i) => i.getAttribute("data-ui-icon"))).toEqual([
-      "pizza", "bell", "star", "coin", "menu", "flag", "microscope", "receipt", "palette", "stopwatch", "moon", "bulb", "home", "bag", "book", "gear",
+      "pizza", "bell", "star", "coin", "menu", "flag", "microscope", "receipt", "palette", "stopwatch", "moon", "bulb", "disclosureRight", "home", "bag", "book", "gear",
     ]);
     for (const icon of icons) expect(icon).toHaveAttribute("aria-hidden", "true");
     // The accessible names come from text, never from an icon glyph.

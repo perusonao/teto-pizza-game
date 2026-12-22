@@ -1158,11 +1158,18 @@
 .pizza-reject-mark {
   position: absolute;
   transform: translate(-50%, -50%);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   font-size: 26px;
-  font-weight: 900;
-  color: #e4372e;
+  line-height: 1;
   pointer-events: none;
   animation: reject-pulse 0.55s ease-out forwards;
+}
+
+.pizza-reject-mark .ui-icon {
+  width: 1em;
+  height: 1em;
 }
 
 @keyframes reject-pulse {
@@ -1266,10 +1273,19 @@
 }
 
 .ingredient-scroll-cue__chevron {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   font-size: 14px;
+  line-height: 1;
   color: #a04a27;
   opacity: 0.85;
   animation: ingredient-scroll-cue-bounce 1.4s ease-in-out infinite;
+}
+
+.ingredient-scroll-cue__chevron .ui-icon {
+  width: 1em;
+  height: 1em;
 }
 
 @keyframes ingredient-scroll-cue-bounce {
@@ -1414,12 +1430,25 @@
   }
 }
 
-/* Issue #1221 item 9: narrow completed tabs stack 「✓」 above the compact step label instead of hiding
+.making-step-tab__check {
+  display: inline-flex;
+  align-items: center;
+  vertical-align: -0.15em;
+}
+
+.making-step-tab__check .ui-icon {
+  width: 1em;
+  height: 1em;
+}
+
+/* Issue #1221 item 9: narrow completed tabs stack the check mark above the compact step label instead of hiding
    the text, so players can still tell which step is done even on 7-tab / narrow viewports while keeping
    the exact 40px tab height and zero clipping. */
 @container (max-width: 49px) {
   .making-step-tab--completed:not(.making-step-tab--bake) .making-step-tab__check {
-    display: block;
+    display: flex;
+    justify-content: center;
+    vertical-align: baseline;
     font-size: 9px;
     line-height: 1;
   }
@@ -1431,11 +1460,13 @@
     text-overflow: ellipsis;
   }
 }
-/* The completed bake indicator stays single-line 「✓ 焼く」 within 6 tabs and stacks 「✓」 over 「焼く」
-   on narrower 7-tab strips (<= 35px inner width) instead of dropping to 「✓」 alone. */
+/* The completed bake indicator stays single-line within 6 tabs and stacks the check mark over 「焼く」
+   on narrower 7-tab strips (<= 35px inner width) instead of dropping to the check mark alone. */
 @container (max-width: 35px) {
   .making-step-tab--bake.making-step-tab--completed .making-step-tab__check {
-    display: block;
+    display: flex;
+    justify-content: center;
+    vertical-align: baseline;
     font-size: 9px;
     line-height: 1;
   }
@@ -1619,6 +1650,9 @@
 }
 
 .ingredient-page-nav__button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   min-width: 36px;
   min-height: 28px;
   border: none;
@@ -1627,6 +1661,12 @@
   color: #6b4226;
   font-size: 12px;
   font-weight: 700;
+  line-height: 1;
+}
+
+.ingredient-page-nav__button .ui-icon {
+  width: 1em;
+  height: 1em;
 }
 
 .ingredient-page-nav__button:disabled {
@@ -1899,8 +1939,16 @@
 }
 
 .prepare-undo-button__icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   font-size: 15px;
   line-height: 1;
+}
+
+.prepare-undo-button__icon .ui-icon {
+  width: 1em;
+  height: 1em;
 }
 
 .prepare-undo-button__label {
@@ -2134,9 +2182,18 @@
 }
 
 .result-panel__stars {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.08em;
   font-size: 22px;
-  letter-spacing: 1px;
+  line-height: 1.1;
+  min-height: 1.2em;
   color: #f2b705;
+}
+
+.result-panel__stars .ui-icon {
+  width: 1em;
+  height: 1em;
 }
 
 .result-panel__stars-empty {
@@ -2352,6 +2409,9 @@
 }
 
 .original-pizza__ingredient {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
   padding: 2px 8px;
   border-radius: 999px;
   background: #f3ecff;
@@ -2360,8 +2420,14 @@
 }
 
 .original-pizza__known-mark {
-  font-weight: 900;
+  display: inline-flex;
+  align-items: center;
   color: #3f8f5a;
+}
+
+.original-pizza__known-mark .ui-icon {
+  width: 1em;
+  height: 1em;
 }
 
 .original-pizza__note {
@@ -3019,9 +3085,18 @@
 }
 
 .dex-card__best-stars {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.08em;
   color: #f2b705;
   font-size: 13px;
-  letter-spacing: 1px;
+  line-height: 1.1;
+  min-height: 1.2em;
+}
+
+.dex-card__best-stars .ui-icon {
+  width: 1em;
+  height: 1em;
 }
 
 .dex-card__best-score {
@@ -3155,9 +3230,18 @@
 }
 
 .mission-serve-panel__stars {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.08em;
   font-size: 32px;
-  letter-spacing: 1px;
+  line-height: 1.1;
+  min-height: 1.2em;
   color: #f2b705;
+}
+
+.mission-serve-panel__stars .ui-icon {
+  width: 1em;
+  height: 1em;
 }
 
 .mission-serve-panel__stars-empty {
@@ -3905,6 +3989,31 @@
   margin: 0 0 12px;
 }
 
+/* 「保存の記録」の一覧（Issue #1221）: ここだけ規則が無く、ブラウザ既定の 16px・黒丸のまま、ほかの説明文
+   （12.5px）より大きく見えていた。説明文と同じ大きさ・色にそろえ、黒丸をやめて 1 行ずつ区切る。 */
+.settings-overlay__save-attempts {
+  list-style: none;
+  margin: 0 0 8px;
+  padding: 0;
+  font-size: 12px;
+  line-height: 1.5;
+  color: #6b4a22;
+}
+
+.settings-overlay__save-attempts:last-child {
+  margin-bottom: 0;
+}
+
+.settings-overlay__save-attempts > li {
+  padding: 4px 0;
+  border-top: 1px solid rgba(138, 106, 69, 0.18);
+  overflow-wrap: anywhere;
+}
+
+.settings-overlay__save-attempts > li:first-child {
+  border-top: 0;
+}
+
 .settings-overlay__reset-trigger {
   width: 100%;
   min-height: 48px;
@@ -4614,8 +4723,18 @@
 }
 
 .pizza-select-card__stars {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.08em;
   font-size: 18px;
+  line-height: 1.1;
+  min-height: 1.2em;
   color: #f2b705;
+}
+
+.pizza-select-card__stars .ui-icon {
+  width: 1em;
+  height: 1em;
 }
 
 .pizza-select-card__best {
@@ -5352,10 +5471,23 @@
 }
 
 .dex-overlay__chapter-count {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
   font-size: 12px;
   font-weight: 700;
   color: #a1662f;
   white-space: nowrap;
+}
+
+.dex-overlay__chapter-cleared {
+  display: inline-flex;
+  align-items: center;
+}
+
+.dex-overlay__chapter-cleared .ui-icon {
+  width: 1.15em;
+  height: 1.15em;
 }
 
 .dex-card__no {
@@ -5434,6 +5566,26 @@
   font-size: 13px;
   color: #3b4a63;
   overflow-wrap: anywhere;
+}
+
+.dex-card__research-fact--known,
+.dex-card__research-fact--class {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.dex-card__research-known-check,
+.dex-card__research-class-mark {
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+}
+
+.dex-card__research-known-check .ui-icon,
+.dex-card__research-class-mark .ui-icon {
+  width: 1.15em;
+  height: 1.15em;
 }
 
 /* #378 Option 1: a stock-blocked Research Entry's fixed notice (text only, same for every entry). */
@@ -6769,7 +6921,12 @@ p.hint-sheet__step {
 .dinner-screen__body--has-progress {
   flex: 1;
   min-height: 0;
-  gap: 12px;
+  padding: 10px 16px calc(10px + env(safe-area-inset-bottom, 0px));
+  gap: 8px;
+}
+
+.dinner-screen__body--has-progress .dinner-mission-list {
+  gap: 8px;
 }
 
 .dinner-mission-card--locked {
@@ -6778,8 +6935,8 @@ p.hint-sheet__step {
   background: rgba(255, 250, 238, 0.94);
   box-shadow: none;
   opacity: 1;
-  gap: 8px;
-  padding: 12px 14px;
+  gap: 6px;
+  padding: 9px 12px;
 }
 
 .dinner-mission-card__head {
@@ -6805,7 +6962,7 @@ p.hint-sheet__step {
   width: 100%;
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 4px;
 }
 
 .dinner-mission-card__spec-row {
@@ -6816,7 +6973,7 @@ p.hint-sheet__step {
 }
 
 .dinner-mission-card__spec-row--lock {
-  padding-top: 6px;
+  padding-top: 4px;
   border-top: 1px dashed #e2d4b2;
 }
 
@@ -6866,8 +7023,8 @@ p.hint-sheet__step {
   width: 100%;
   display: flex;
   flex-direction: column;
-  gap: 5px;
-  padding: 7px 10px 8px;
+  gap: 4px;
+  padding: 6px 9px;
   border-radius: 10px;
   background: rgba(243, 228, 195, 0.52);
   border: 1px solid #e7d6b1;
@@ -6910,7 +7067,7 @@ p.hint-sheet__step {
   display: flex;
   gap: 5px;
   width: 100%;
-  height: 7px;
+  height: 6px;
 }
 
 .dinner-mission-card__segment {
@@ -6926,25 +7083,31 @@ p.hint-sheet__step {
 
 .dinner-mission-card__cta {
   align-self: flex-end;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
   font-size: 13px;
   font-weight: 800;
   color: var(--dinner-night);
 }
 
-/* ---------- Issue #965 / #982: locked Special Order goal / menu-development progress area ---------- */
+/* ---------- Issue #965 / #982 / #1287: locked Special Order goal / menu-development progress area ---------- */
 .dinner-goal-area {
   flex: 1;
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 10px;
   min-height: 0;
 }
 
 .dinner-progress-card {
+  flex: 1.25 1 auto;
+  max-height: 220px;
   display: flex;
   flex-direction: column;
-  gap: 11px;
-  padding: 16px 16px 15px;
+  justify-content: center;
+  gap: 8px;
+  padding: 12px 15px;
   border-radius: 18px;
   border: 1.5px solid #d5bc8f;
   background: linear-gradient(180deg, #f3e3c3 0%, #ead3a8 100%);
@@ -6959,15 +7122,15 @@ p.hint-sheet__step {
 }
 
 .dinner-progress-card__icon {
-  width: 24px;
-  height: 24px;
+  width: 22px;
+  height: 22px;
   flex-shrink: 0;
   color: #a1773a;
 }
 
 .dinner-progress-card__title {
   margin: 0;
-  font-size: 17px;
+  font-size: 16.5px;
   font-weight: 800;
   color: #4a2e1b;
   line-height: 1.25;
@@ -6981,7 +7144,7 @@ p.hint-sheet__step {
 }
 
 .dinner-progress-card__fraction {
-  font-size: 21px;
+  font-size: 20px;
   font-weight: 900;
   color: #3f2412;
   letter-spacing: 0.01em;
@@ -7002,7 +7165,7 @@ p.hint-sheet__step {
 
 .dinner-progress-bar {
   width: 100%;
-  height: 18px;
+  height: 15px;
   padding: 2px;
   border-radius: 999px;
   border: 2px solid #fffaf0;
@@ -7020,32 +7183,34 @@ p.hint-sheet__step {
 }
 
 .dinner-progress-card__next-pill {
-  margin: 4px 0 0;
-  padding: 10px 14px;
+  margin: 2px 0 0;
+  padding: 8px 13px;
   border-radius: 999px;
   background: #fdf4dc;
   border: 1px solid #ead8ae;
   color: #4a2e1b;
-  font-size: 14px;
+  font-size: 13.5px;
   font-weight: 800;
   text-align: center;
   line-height: 1.35;
 }
 
 .dinner-preview-card {
+  flex: 1 1 auto;
+  max-height: 165px;
   display: flex;
   align-items: center;
-  gap: 14px;
-  padding: 18px 15px;
+  gap: 12px;
+  padding: 12px 14px;
   border-radius: 18px;
   border: 2px dashed #c1b6a1;
   background: rgba(226, 219, 204, 0.72);
 }
 
 .dinner-preview-card__emblem {
-  flex: 0 0 68px;
-  width: 68px;
-  height: 68px;
+  flex: 0 0 58px;
+  width: 58px;
+  height: 58px;
   color: #9e9380;
 }
 
@@ -7060,12 +7225,12 @@ p.hint-sheet__step {
   min-width: 0;
   display: flex;
   flex-direction: column;
-  gap: 5px;
+  gap: 4px;
 }
 
 .dinner-preview-card__title {
   margin: 0;
-  font-size: 15.5px;
+  font-size: 15px;
   font-weight: 800;
   color: #4a3b2a;
   line-height: 1.3;
@@ -7076,13 +7241,13 @@ p.hint-sheet__step {
   font-size: 12.5px;
   font-weight: 600;
   color: #665745;
-  line-height: 1.45;
+  line-height: 1.4;
 }
 
 .dinner-preview-card__badge {
   align-self: flex-end;
-  margin-top: 4px;
-  padding: 3px 12px;
+  margin-top: 2px;
+  padding: 2px 11px;
   border-radius: 999px;
   background: #cfc6b4;
   color: #554837;
@@ -7093,12 +7258,12 @@ p.hint-sheet__step {
 
 .dinner-progress-footer {
   margin: auto 0 0;
-  padding: 6px 0 2px;
+  padding: 4px 0 2px;
   text-align: center;
-  font-size: 13.5px;
+  font-size: 13px;
   font-weight: 700;
   color: #5c3d22;
-  line-height: 1.4;
+  line-height: 1.35;
 }
 
 .dinner-progress-footer strong {
@@ -7108,44 +7273,40 @@ p.hint-sheet__step {
 
 @media (max-height: 810px) {
   .dinner-screen__body--has-progress {
-    padding-top: 10px;
-    padding-bottom: calc(10px + env(safe-area-inset-bottom, 0px));
-    gap: 10px;
-  }
-
-  .dinner-screen__body--has-progress .dinner-mission-list {
+    padding-top: 8px;
+    padding-bottom: calc(8px + env(safe-area-inset-bottom, 0px));
     gap: 8px;
   }
 
+  .dinner-screen__body--has-progress .dinner-mission-list {
+    gap: 7px;
+  }
+
   .dinner-screen__body--has-progress .dinner-mission-card--locked {
-    padding: 9px 12px;
-    gap: 6px;
+    padding: 8px 12px;
+    gap: 5px;
   }
 
   .dinner-screen__body--has-progress .dinner-mission-card__specs {
-    gap: 4px;
+    gap: 3px;
   }
 
   .dinner-screen__body--has-progress .dinner-mission-card__spec-row--lock {
-    padding-top: 4px;
+    padding-top: 3px;
   }
 
   .dinner-screen__body--has-progress .dinner-mission-card__progress {
-    padding: 6px 9px;
+    padding: 5px 9px;
     gap: 4px;
   }
 
-  .dinner-screen__body--has-progress .dinner-mission-card__meter {
-    height: 6px;
-  }
-
   .dinner-goal-area {
-    gap: 12px;
+    gap: 8px;
   }
 
   .dinner-progress-card {
-    padding: 16px 14px 15px;
-    gap: 10px;
+    padding: 11px 14px;
+    gap: 7px;
   }
 
   .dinner-progress-card__title {
@@ -7153,32 +7314,31 @@ p.hint-sheet__step {
   }
 
   .dinner-progress-card__fraction {
-    font-size: 19.5px;
+    font-size: 19px;
   }
 
   .dinner-progress-bar {
-    height: 17px;
+    height: 14px;
   }
 
   .dinner-progress-card__next-pill {
-    margin-top: 2px;
-    padding: 9px 12px;
-    font-size: 13.5px;
+    padding: 7px 12px;
+    font-size: 13px;
   }
 
   .dinner-preview-card {
-    padding: 16px 14px;
-    gap: 12px;
+    padding: 11px 13px;
+    gap: 11px;
   }
 
   .dinner-preview-card__emblem {
-    flex-basis: 60px;
-    width: 60px;
-    height: 60px;
+    flex-basis: 54px;
+    width: 54px;
+    height: 54px;
   }
 
   .dinner-preview-card__title {
-    font-size: 15px;
+    font-size: 14.5px;
   }
 
   .dinner-preview-card__desc {
@@ -7186,8 +7346,145 @@ p.hint-sheet__step {
   }
 
   .dinner-progress-footer {
-    padding: 4px 0 2px;
+    padding: 2px 0;
+    font-size: 12.5px;
+  }
+}
+
+/* Issue #1287: compact rhythm for browser-chrome mobile viewports (e.g. 390x664 / 360x640) */
+@media (max-height: 700px) {
+  .dinner-screen__body--has-progress {
+    padding: 6px 12px calc(6px + env(safe-area-inset-bottom, 0px));
+    gap: 5px;
+  }
+
+  .dinner-screen__lead {
+    font-size: 12px;
+    line-height: 1.3;
+  }
+
+  .dinner-screen__body--has-progress .dinner-mission-list {
+    gap: 5px;
+  }
+
+  .dinner-screen__body--has-progress .dinner-mission-card {
+    padding: 8px 11px;
+    gap: 2px;
+  }
+
+  .dinner-screen__body--has-progress .dinner-mission-card--locked {
+    padding: 6px 10px;
+    gap: 4px;
+  }
+
+  .dinner-screen__body--has-progress .dinner-mission-card__title {
+    font-size: 14.5px;
+  }
+
+  .dinner-screen__body--has-progress .dinner-mission-card__specs {
+    gap: 2px;
+  }
+
+  .dinner-screen__body--has-progress .dinner-mission-card__spec-row--lock {
+    padding-top: 2px;
+  }
+
+  .dinner-screen__body--has-progress .dinner-mission-card__progress {
+    padding: 4px 8px;
+    gap: 3px;
+  }
+
+  .dinner-screen__body--has-progress .dinner-mission-card__meter {
+    height: 5px;
+  }
+
+  .dinner-goal-area {
+    gap: 5px;
+  }
+
+  .dinner-progress-card {
+    padding: 8px 12px;
+    gap: 4px;
+    border-radius: 14px;
+  }
+
+  .dinner-progress-card__icon {
+    width: 18px;
+    height: 18px;
+  }
+
+  .dinner-progress-card__title {
+    font-size: 14.5px;
+  }
+
+  .dinner-progress-card__fraction {
+    font-size: 17px;
+  }
+
+  .dinner-progress-bar {
+    height: 12px;
+  }
+
+  .dinner-progress-card__next-pill {
+    margin-top: 0;
+    padding: 5px 10px;
+    font-size: 12.5px;
+  }
+
+  .dinner-preview-card {
+    padding: 8px 12px;
+    gap: 10px;
+    border-radius: 14px;
+  }
+
+  .dinner-preview-card__emblem {
+    flex-basis: 44px;
+    width: 44px;
+    height: 44px;
+  }
+
+  .dinner-preview-card__content {
+    gap: 2px;
+  }
+
+  .dinner-preview-card__title {
+    font-size: 13.5px;
+  }
+
+  .dinner-preview-card__desc {
+    font-size: 11.5px;
+    line-height: 1.3;
+  }
+
+  .dinner-preview-card__badge {
+    margin-top: 0;
+    padding: 1px 9px;
+    font-size: 11px;
+  }
+
+  .dinner-progress-footer {
+    padding: 2px 0 0;
+    font-size: 12px;
+    line-height: 1.3;
+  }
+
+  .dinner-detail__body {
+    padding: 10px 14px;
+    gap: 7px;
+  }
+
+  .dinner-detail__target {
+    padding: 7px 9px;
     font-size: 13px;
+  }
+
+  .dinner-detail__shortage {
+    padding: 8px 10px;
+    gap: 4px;
+  }
+
+  .dinner-detail__cta-bar {
+    padding: 6px 14px calc(8px + env(safe-area-inset-bottom, 0px));
   }
 }
 
@@ -7424,13 +7721,10 @@ p.hint-sheet__step {
   top: -3px;
   width: 16px;
   height: 16px;
-  border-radius: 50%;
-  background: #2f7a3b;
-  color: #fff;
-  font-size: 11px;
-  font-weight: 900;
-  line-height: 16px;
-  text-align: center;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  line-height: 0;
 }
 
 /* OD-DUI-2a: up to 2 lines at 9px, so every current recipe name (25 / 25) shows in full on a 60px
@@ -7834,8 +8128,15 @@ p.hint-sheet__step {
 }
 
 .research-rows__mark {
+  display: inline-flex;
+  align-items: center;
   font-size: 13px;
   font-weight: 900;
+}
+
+.research-rows__mark .ui-icon {
+  width: 1em;
+  height: 1em;
 }
 
 .research-rows__note {
@@ -8132,6 +8433,23 @@ p.hint-sheet__step {
   margin: 0;
   font-size: 13px;
   color: #4a3722;
+}
+.hint-sheet__known-exact,
+.hint-sheet__known-class {
+  display: inline;
+  white-space: nowrap;
+}
+.hint-sheet__known-check,
+.hint-sheet__known-triangle {
+  display: inline-flex;
+  align-items: center;
+  vertical-align: -0.2em;
+  margin-right: 3px;
+}
+.hint-sheet__known-check .ui-icon,
+.hint-sheet__known-triangle .ui-icon {
+  width: 1.15em;
+  height: 1.15em;
 }
 .hint-sheet__research-details > p + p {
   margin-top: 4px;
@@ -9403,6 +9721,17 @@ p.hint-sheet__step {
   overflow-wrap: anywhere;
 }
 
+.board-order-card__ingredient-mark {
+  display: inline-flex;
+  align-items: center;
+  vertical-align: -0.15em;
+}
+
+.board-order-card__ingredient-mark .ui-icon {
+  width: 1em;
+  height: 1em;
+}
+
 .board-order-card__ingredient--ok {
   background: #e8f3d6;
   color: #2f5a14;
@@ -9911,13 +10240,14 @@ p.hint-sheet__step {
 
 .result-panel__headline--hero {
   gap: 4px 12px;
-  align-items: baseline;
+  align-items: center;
 }
 
 .result-panel__headline--hero .result-panel__stars {
   font-size: 34px;
   letter-spacing: 2px;
   line-height: 1;
+  min-height: 1em;
 }
 
 .result-panel__headline--hero .result-panel__score {
@@ -10707,9 +11037,11 @@ p.hint-sheet__step {
   margin-bottom: 2px;
 }
 
-.home-research-hint span:last-child {
+.home-research-hint > span:last-child {
+  display: inline-flex;
+  align-items: center;
   margin-left: auto;
-  font-size: 22px;
+  line-height: 1;
 }
 
 /* Soft rounded storybook 1+3 action grid on shop HOME.
@@ -11037,6 +11369,10 @@ p.hint-sheet__step {
 }
 
 .dex-overlay__tab-meta {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
   font-size: 10px;
   font-weight: 700;
   line-height: 1.1;
@@ -11186,6 +11522,19 @@ p.hint-sheet__step {
   background: #ffefd4;
 }
 
+/* Issue #913: the 24px pill is the only way to re-pick the research target in the middle of cooking, so its TAP AREA is 44px tall
+   (like the family tab's chip) while the visible pill and the card's height stay exactly as they were: the extra 10px above/below
+   fall on the empty strip around the card, and the 6px to the right on the (non-interactive) research-points badge. */
+.dev-target-card__change {
+  position: relative;
+}
+
+.dev-target-card__change::after {
+  content: "";
+  position: absolute;
+  inset: -10px -6px;
+}
+
 .dev-target-card__rp {
   display: inline-flex;
   align-items: center;
@@ -11311,6 +11660,7 @@ p.hint-sheet__step {
   line-height: 1;
 }
 
+.dev-target-chip__icon .ui-icon,
 .dev-target-chip__icon svg {
   width: 14px;
   height: 14px;
@@ -11507,6 +11857,9 @@ p.hint-sheet__step {
 
 .research-picker__cta {
   flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
   padding: 6px 10px;
   border-radius: 999px;
   background: #d97706;
@@ -11514,6 +11867,11 @@ p.hint-sheet__step {
   font-size: 11.5px;
   font-weight: 900;
   white-space: nowrap;
+}
+
+.research-picker__cta .ui-icon {
+  width: 13px;
+  height: 13px;
 }
 
 @media (max-width: 375px) {
@@ -11614,6 +11972,7 @@ p.hint-sheet__step {
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  gap: 4px;
   min-height: 44px;
   padding: 0 12px;
   border: 2px solid var(--teto-ink-brown);
@@ -11736,13 +12095,6 @@ p.hint-sheet__step {
   line-height: 1;
   flex-shrink: 0;
   cursor: pointer;
-}
-
-.modal-close-x::before {
-  content: "\00D7";
-  font-size: 24px;
-  font-weight: 800;
-  line-height: 1;
 }
 
 .modal-close-x:active {
@@ -12251,12 +12603,26 @@ p.hint-sheet__step {
 
 .home-rank-up__rep {
   flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
   white-space: nowrap;
   font-weight: 900;
 }
 
 .home-rank-up__check {
+  display: inline-flex;
+  align-items: center;
   color: #2f8a3c;
+}
+
+.home-rank-up__check .ui-icon {
+  width: 1em;
+  height: 1em;
+}
+
+.home-rank-up__label .home-rank-up__check {
+  vertical-align: -0.15em;
 }
 
 .home-rank-up__rows {
@@ -12860,12 +13226,21 @@ p.hint-sheet__step {
 }
 
 .board-order-card__hearts {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.08em;
   font-size: 11px;
   line-height: 1.1;
+  min-height: 1.1em;
   letter-spacing: 0.05em;
   font-weight: 800;
   color: #d4533f;
   white-space: nowrap;
+}
+
+.board-order-card__hearts .ui-icon {
+  width: 1em;
+  height: 1em;
 }
 
 .board-order-card__hearts-empty {
@@ -12918,19 +13293,6 @@ p.hint-sheet__step {
 
 .board-order-card__condition--advanced {
   background: #dfe4ff;
-}
-
-/* #1160 × #1141: 通常の条件行のアイコンは UiIcon（.ui-icon--text、16px 固定・vertical-align: middle）になった。
-   上級の行の 🎓 はまだ専用 SVG がないので、同じ 16px の固定ボックスに入れて行の高さを条件行とそろえる
-   （絵文字フォントの行高で上級の行だけ高さが変わらないように）。 */
-.board-order-card__advanced-mark {
-  display: inline-block;
-  width: 16px;
-  height: 16px;
-  vertical-align: middle;
-  font-size: 13px;
-  line-height: 16px;
-  text-align: center;
 }
 
 .board-order-card__downgrade {
@@ -12989,6 +13351,20 @@ p.hint-sheet__step {
   justify-content: flex-end;
 }
 
+/* Issue #945: 説明文の入手を伝える 1 行（結果画面・特別注文・ランチラッシュ）。1 画面に収めるため小さめ。 */
+.result-description-reward {
+  margin: 0;
+  padding: 2px 8px;
+  border-radius: 12px;
+  background: #eef6ff;
+  border: 1px solid #b9d6f2;
+  color: var(--teto-ink-brown);
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.2;
+  text-align: center;
+}
+
 /* 結果画面の客のひとこと行（常連 1.0 PR-3、設計書 §5.3）。1 行（折り返しても 2 行まで）で、内訳パネルの上の余白に収める。 */
 .result-regular {
   display: flex;
@@ -13038,13 +13414,25 @@ p.hint-sheet__step {
 }
 
 .result-regular__sat {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
   white-space: nowrap;
   font-weight: 800;
   color: #d4533f;
 }
 
+.result-regular__sat .ui-icon {
+  width: 1em;
+  height: 1em;
+}
+
 .result-regular__sat--down {
   color: #8a7a6a;
+}
+
+.result-regular__sat--down .ui-icon {
+  opacity: 0.7;
 }
 
 .result-regular__sub {
@@ -13052,6 +13440,12 @@ p.hint-sheet__step {
   font-size: 10.5px;
   font-weight: 600;
   color: #7a4d28;
+}
+
+.result-regular__sub .ui-icon {
+  width: 1em;
+  height: 1em;
+  vertical-align: -0.15em;
 }
 
 /* 常連の行が増えた結果画面（常連 1.0 の本番 ON、Owner 決定 2026-12-13）を、360×800 など高さ 810px 以下でも 1 画面に収める。
@@ -13082,6 +13476,12 @@ p.hint-sheet__step {
   font-weight: 800;
   line-height: 1.35;
   text-align: center;
+}
+
+.result-regular-milestone .ui-icon {
+  width: 1em;
+  height: 1em;
+  vertical-align: -0.15em;
 }
 
 .result-regular-milestone__line {
@@ -13315,13 +13715,21 @@ button.regulars-book__cell {
 }
 
 .regulars-book__hearts {
-  display: block;
+  display: flex;
+  align-items: center;
+  gap: 0.08em;
   font-size: 12px;
   line-height: 1.1;
+  min-height: 1.1em;
   font-weight: 800;
   letter-spacing: 0.05em;
   color: #d4533f;
   white-space: nowrap;
+}
+
+.regulars-book__hearts .ui-icon {
+  width: 1em;
+  height: 1em;
 }
 
 .regulars-book__hearts-empty {
@@ -13643,4 +14051,57 @@ button.regulars-book__cell {
 
 .regulars-debug-panel__table th:first-child {
   text-align: left;
+}
+
+/* Issue #1282: Dex opened from a footer tab is a full-height tab screen with the 5-tab bar (the
+   body shrinks by the bar's height; no extra blank band). Opened from a result / game overlay it
+   keeps the legacy bottom sheet (no .dex-overlay--tab). */
+.dex-overlay--tab {
+  background: var(--teto-ground-cream);
+  align-items: stretch;
+}
+
+.dex-overlay--tab > .dex-overlay__panel {
+  height: 100%;
+  max-height: none;
+  border-radius: 0;
+}
+
+.dex-overlay--tab .dex-overlay__panel > .home-tab-bar {
+  flex: 0 0 auto;
+  position: relative;
+  bottom: auto;
+  margin-top: 0;
+}
+
+.regulars-book > .home-tab-bar {
+  flex: 0 0 auto;
+  position: relative;
+  bottom: auto;
+  margin-top: 0;
+}
+
+/* Issue #973: the Dex's roles read apart. 調理法 / 研究中のピザ / 集めたピザ headings keep the icon next to the text
+   (the shared chapter title spreads its two children to opposite edges), and each section gets a one-line purpose. */
+.dex-overlay__chapter-title--section {
+  justify-content: flex-start;
+  align-items: center;
+  gap: 6px;
+}
+
+.dex-overlay__collection-title {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 8px 2px 0;
+  font-size: 15px;
+  font-weight: 800;
+  color: #6b4226;
+}
+
+.dex-overlay__section-note {
+  margin: 0 2px;
+  font-size: 12px;
+  line-height: 1.4;
+  color: #8c6e4c;
 }

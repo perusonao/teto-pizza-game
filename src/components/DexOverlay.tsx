@@ -4,7 +4,7 @@ import { getIngredient } from "../data/ingredients";
 import type { DexState } from "../state/dex";
 import type { InventoryState } from "../state/inventory";
 import { activeProgressionModel } from "../logic/progression/progressionModel";
-import { EMPTY_SHOP_PROGRESS, type ShopProgressState } from "../logic/progression/shopProgress";
+import { acquiredDescriptionIdsOf, EMPTY_SHOP_PROGRESS, type ShopProgressState } from "../logic/progression/shopProgress";
 import { identifiedAwaitingDexLine, stageMenuHeading, stageTitle, stageUnlockLabel } from "../logic/progression/shopStageView";
 import {
   buildRecipeChapters,
@@ -16,7 +16,6 @@ import {
 } from "../state/recipeChapters";
 import { recipeDiscoveryState, type RecipeDiscoveryState } from "../state/recipeDiscoveryState";
 import { totalStars } from "../logic/mastery";
-import { starLabel } from "../logic/scoring";
 import { researchEntryViews, type ResearchEntryView } from "../state/discoveryHint";
 import { discoverableHintCandidates } from "../logic/discovery/hintTarget";
 import { isResearchStockBlocked } from "../state/researchStockBlock";
@@ -25,7 +24,7 @@ import { IngredientGlyph } from "./IngredientGlyph";
 import { PizzaThumbnail } from "./PizzaThumbnail";
 import { ShopHintBoard } from "./ShopHintBoard";
 import type { ShopHintBoardView, ShopHintItemKind } from "../logic/progression/shopHints";
-import { maskRecipeDescription, revealedIngredientIdsFromBoard } from "../logic/dexDescriptionMask";
+import { describeUndiscoveredRecipe, revealedIngredientIdsFromBoard } from "../logic/dexDescriptionMask";
 import { AnonymousLockFrame } from "./AnonymousLockFrame";
 import { ANONYMOUS_LOCK_HINTS } from "./anonymousLockHints";
 import { isBackdropTap, useModalEscape } from "./modalDismiss";
@@ -45,6 +44,8 @@ interface DexOverlayProps {
    *  shows NEW, not NEW BEST — the caller only sets one of the two per round. */
   newBestRecipeId: string | null;
   onClose: () => void;
+  /** Issue #1282: footer tab bar, passed only when the Dex was opened from a tab (not from a result / game overlay). Makes the Dex a full-height tab screen. */
+  tabBar?: ReactNode;
   /** Progression 2.0 W1 Discovery 2.0 (W1-f): inputs of the derived discovery state behind an
    *  undiscovered slot's tag. Optional (empty) so older call sites keep compiling. */
   ownedIngredientIds?: readonly string[];
@@ -126,10 +127,20 @@ function ResearchEntryCard({
       <p className="dex-card__research-sub">{t("dex.known")}</p>
       <ul className="dex-card__research-facts">
         {view.knownExactIngredientIds.map((id) => (
-          <li key={id}>✓ {t("dex.usesIngredient", { name: getIngredient(id)?.nameJa ?? "" })}</li>
+          <li key={id} className="dex-card__research-fact--known">
+            <span className="dex-card__research-known-check" aria-hidden="true" data-research-known-check="">
+              <UiIcon name="check" size="text" />
+            </span>
+            {t("dex.usesIngredient", { name: getIngredient(id)?.nameJa ?? "" })}
+          </li>
         ))}
         {view.classLinesJa.map((line, i) => (
-          <li key={`class-${i}`}>{line}</li>
+          <li key={`class-${i}`} className="dex-card__research-fact--class">
+            <span className="dex-card__research-class-mark" aria-hidden="true" data-research-class-mark="">
+              <UiIcon name="triangle" size="text" />
+            </span>
+            {line}
+          </li>
         ))}
         {view.totalIngredientCount !== null && <li>{t("dex.totalKinds", { n: view.totalIngredientCount })}</li>}
       </ul>
@@ -250,6 +261,7 @@ export function DexOverlay({
   newlyDiscoveredId,
   newBestRecipeId,
   onClose,
+  tabBar = null,
   ownedIngredientIds = [],
   unlockedForShopIngredientIds = [],
   inventory = {},
@@ -320,7 +332,7 @@ export function DexOverlay({
     if (!entry) {
       const state = recipeDiscoveryState(recipe, inputs);
       const shownState = state === "DISCOVERED" || (aggregateUnknown && state === "DISCOVERABLE") ? "UNKNOWN" : state;
-      const maskedDescription = maskRecipeDescription(recipe, revealedIngredientIdsFromBoard(hintBoard));
+      const maskedDescription = describeUndiscoveredRecipe(recipe, revealedIngredientIdsFromBoard(hintBoard), acquiredDescriptionIdsOf(shop ?? EMPTY_SHOP_PROGRESS));
       return (
         <UndiscoveredSlot
           key={recipe.id}
@@ -380,10 +392,24 @@ export function DexOverlay({
             // Scoring 3.0 O-12: made in menu development (or discovered by another pizza) but never served -- ★ come from orders.
             <span className="dex-card__unrated">{t("dex.unrated")}</span>
           ) : (
-            <>
-              <span className="dex-card__best-stars">{starLabel(entry.bestStars)}</span>
-              <span className="dex-card__best-score">BEST {Math.round(entry.bestScore)}</span>
-            </>
+            (() => {
+              const filledStars = Math.max(0, Math.min(5, entry.bestStars));
+              return (
+                <>
+                  <span
+                    className="dex-card__best-stars"
+                    role="img"
+                    aria-label={t("resultSummary.starsAria", { stars: filledStars })}
+                    data-stars={filledStars}
+                  >
+                    {Array.from({ length: 5 }, (_, i) => (
+                      <UiIcon key={i} name={i < filledStars ? "star" : "starEmpty"} size="text" />
+                    ))}
+                  </span>
+                  <span className="dex-card__best-score">BEST {Math.round(entry.bestScore)}</span>
+                </>
+              );
+            })()
           )}
           <span className="dex-card__times-made">{t("dex.timesMade", { n: entry.timesMade })}</span>
         </div>
@@ -420,7 +446,11 @@ export function DexOverlay({
           </span>
           <span className="dex-overlay__chapter-count">
             {progress.discovered}/{progress.total}
-            {isChapterCleared(chapter, countDex) ? " ✓" : ""}
+            {isChapterCleared(chapter, countDex) ? (
+              <span className="dex-overlay__chapter-cleared" aria-hidden="true" data-chapter-cleared="">
+                <UiIcon name="check" size="text" />
+              </span>
+            ) : null}
           </span>
         </h3>
         <div className="dex-overlay__list">
@@ -436,7 +466,7 @@ export function DexOverlay({
 
   return (
     <div
-      className="dex-overlay dex-overlay--shop"
+      className={`dex-overlay dex-overlay--shop${tabBar ? " dex-overlay--tab" : ""}`}
       data-modal-kind="info"
       onClick={(event) => {
         if (isBackdropTap(event)) onClose();
@@ -466,7 +496,7 @@ export function DexOverlay({
           )}
           {techniqueViews.length > 0 && (
             <section className="dex-overlay__techniques" data-dex-techniques="">
-              <h3 className="dex-overlay__chapter-title"><UiIcon name="pan" size="status" /> {t("dex.method")}</h3>
+              <h3 className="dex-overlay__chapter-title dex-overlay__chapter-title--section"><UiIcon name="pan" size="status" /> {t("dex.method")}</h3>
               <div className="dex-overlay__list">
                 {techniqueViews.map((view) =>
                   view.state === "DISCOVERED" ? (
@@ -489,15 +519,17 @@ export function DexOverlay({
           )}
           {researchEntries.length > 0 && (
             <section className="dex-overlay__research">
-              <h3 className="dex-overlay__chapter-title"><UiIcon name="search" size="status" /> {t("dex.researching")}</h3>
+              <h3 className="dex-overlay__chapter-title dex-overlay__chapter-title--section"><UiIcon name="search" size="status" /> {t("dex.researching")}</h3>
+              <p className="dex-overlay__section-note">{t("dex.researchingNote")}</p>
               <div className="dex-overlay__list">
                 {researchEntries.map((view) => {
                   const researchRecipe = getRecipe(view.recipeId as RecipeId);
                   const researchBoard = shopHint?.boardOf(view.recipeId) ?? null;
                   const researchMaskedDescription = researchRecipe
-                    ? maskRecipeDescription(
+                    ? describeUndiscoveredRecipe(
                         researchRecipe,
                         revealedIngredientIdsFromBoard(researchBoard, view.knownExactIngredientIds),
+                        acquiredDescriptionIdsOf(shop ?? EMPTY_SHOP_PROGRESS),
                       )
                     : null;
                   return (
@@ -521,6 +553,10 @@ export function DexOverlay({
           )}
           {/* Phase 4 UI P7 (shop model only): group tabs by owner title (見習い..匠). */}
           <>
+            <h3 className="dex-overlay__collection-title" data-testid="dex-collection-title">
+              <UiIcon name="book" size="status" /> {t("dex.collection")}
+            </h3>
+            <p className="dex-overlay__section-note">{t("dex.collectionNote")}</p>
             <div className="dex-overlay__tabs" role="tablist" aria-label={t("dex.groupsAria")}>
               {chapters.map((chapter) => {
                 const progress = chapterProgress(chapter, countDex);
@@ -544,7 +580,11 @@ export function DexOverlay({
                     <span className="dex-overlay__tab-meta">
                       {locked ? <UiIcon name="lock" size="text" /> : null}
                       {progress.discovered}/{progress.total}
-                      {cleared ? " ✓" : ""}
+                      {cleared ? (
+                        <span className="dex-overlay__chapter-cleared" aria-hidden="true" data-chapter-cleared="">
+                          <UiIcon name="check" size="text" />
+                        </span>
+                      ) : null}
                     </span>
                   </button>
                 );
@@ -562,6 +602,7 @@ export function DexOverlay({
             </button>
           </div>
         </div>
+        {tabBar}
       </div>
     </div>
   );

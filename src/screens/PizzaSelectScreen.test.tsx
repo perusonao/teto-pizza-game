@@ -273,3 +273,55 @@ describe("PizzaSelectScreen scalability (the whole adopted menu)", () => {
     expect(document.querySelectorAll(".pizza-select-grid").length).toBeGreaterThan(0);
   });
 });
+
+describe("PizzaSelectScreen: Issue #1134 star icons", () => {
+  it("renders filled and empty stars as decorative UiIcon SVGs on both grid and detail cards", async () => {
+    renderSelect({
+      dex: dexDiscovering(["margherita", "bismarck"], 4),
+      ownedIngredientIds: [...STARTER_INGREDIENT_IDS, "egg"],
+      inventory: { egg: 10 },
+    });
+    const card = gridCard("ビスマルク");
+    expect(card).toHaveAccessibleName("ビスマルク、最高評価4つ星、BEST 80");
+    const gridStars = card.querySelector(".pizza-select-card__stars");
+    expect(gridStars).not.toBeNull();
+    expect(gridStars).toHaveAttribute("role", "img");
+    expect(gridStars).toHaveAttribute("aria-label", "星4個 / 5個");
+    expect(gridStars).toHaveAttribute("data-stars", "4");
+    expect(gridStars!.textContent).toBe("");
+    expect(gridStars!.querySelectorAll('[data-ui-icon="star"][aria-hidden="true"] svg')).toHaveLength(4);
+    expect(gridStars!.querySelectorAll('[data-ui-icon="starEmpty"][aria-hidden="true"] svg')).toHaveLength(1);
+
+    await userEvent.click(card);
+    const detailStars = detailPanel().querySelector(".pizza-select-card__stars");
+    expect(detailStars).not.toBeNull();
+    expect(detailStars).toHaveAttribute("role", "img");
+    expect(detailStars).toHaveAttribute("aria-label", "星4個 / 5個");
+    expect(detailStars).toHaveAttribute("data-stars", "4");
+    expect(detailStars!.textContent).toBe("");
+    expect(detailStars!.querySelectorAll('[data-ui-icon="star"][aria-hidden="true"] svg')).toHaveLength(4);
+    expect(detailStars!.querySelectorAll('[data-ui-icon="starEmpty"][aria-hidden="true"] svg')).toHaveLength(1);
+  });
+
+  it("renders 5 filled star SVGs and 0 empty star SVGs for a 5-star best record", () => {
+    renderSelect({ dex: dexDiscovering(["margherita"], 5) });
+    const starsEl = gridCard("マルゲリータ").querySelector(".pizza-select-card__stars")!;
+    expect(starsEl).toHaveAttribute("aria-label", "星5個 / 5個");
+    expect(starsEl).toHaveAttribute("data-stars", "5");
+    expect(starsEl.textContent).toBe("");
+    expect(starsEl.querySelectorAll('[data-ui-icon="star"][aria-hidden="true"] svg')).toHaveLength(5);
+    expect(starsEl.querySelectorAll('[data-ui-icon="starEmpty"][aria-hidden="true"] svg')).toHaveLength(0);
+  });
+
+  it("renders detail back button with UiIcon arrowLeft SVG instead of raw ← while preserving aria-label (Issue #1134)", async () => {
+    renderSelect({ dex: dexDiscovering(["margherita"]) });
+    await userEvent.click(gridCard("マルゲリータ"));
+    const back = screen.getByRole("button", { name: "レシピ一覧に戻る" });
+    expect(back).toHaveAttribute("aria-label", "レシピ一覧に戻る");
+    expect(back.textContent?.trim()).toBe("一覧へ戻る");
+    expect(back.textContent).not.toContain("←");
+    expect(back.querySelector('[data-ui-icon="arrowLeft"][aria-hidden="true"] svg')).not.toBeNull();
+  });
+});
+
+

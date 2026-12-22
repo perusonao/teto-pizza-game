@@ -29,7 +29,7 @@ import type { ResearchPointGain } from "../state/gameReducer";
 import { RESEARCH_POINTS_COPY, ResearchPointsResultLine } from "./ResearchPointsNote";
 import { SHOP_RANKS, nextRankAbove, rankForReputation, rankLabel, type ShopRank } from "../logic/progression/shopRank";
 import { appliedCutDeductionPoints, buildResultBreakdownSections, cutDeductionNoteJa, ingredientFeedbackScore, type ResultScoringV3, orderStageBonusLabelJa, resultTotalPitz } from "../logic/resultBreakdownSections";
-import { BakeBadge, ResultBadges, ResultStarsScore, ResultTetoLine, ScoreBreakdownButton } from "./ResultSummaryParts";
+import { BakeBadge, ResultBadges, ResultStars, ResultStarsScore, ResultTetoLine, ScoreBreakdownButton } from "./ResultSummaryParts";
 import { ScoreBreakdownModal } from "./ScoreBreakdownModal";
 import { ScoreBreakdownPanel } from "./ScoreBreakdownPanel";
 import { identifiedAwaitingCopy } from "../logic/progression/shopStageView";
@@ -42,6 +42,8 @@ import "./ResultService.css";
 import { UiIcon } from "./UiIcon";
 import { IconText } from "./IconText";
 import { t } from "../i18n";
+import { DescriptionRewardLine } from "./DescriptionRewardLine";
+import type { DescriptionRewardNotice } from "../logic/descriptionRewardGrant";
 
 interface ResultPanelProps {
   /** Completion Gate Phase 1: when this is `{ status: "FAILED" }`, every prop below except
@@ -158,6 +160,8 @@ interface ResultPanelProps {
   /** B案 Phase 3c (shop model only): the research points this Free Cooking trial earned (`state.lastResearchPointGain`), shown
    *  on every Free Cooking card (matched, original, failed). `null` / absent: nothing renders (legacy, orders, practice). */
   researchPointGain?: ResearchPointGain | null;
+  /** Issue #945: the description reward this order paid (`state.lastDescriptionReward`); `null` / absent: no line. */
+  descriptionReward?: DescriptionRewardNotice | null;
   /** B案 Phase 3b (shop model only): this pizza is an exact match for a recipe whose stage is not open yet (`state.lastIdentifiedAwaiting`)
    *  -- identified, not developed. RESULT says the shop is not ready for it and when it joins the menu, instead of 「NEW MENU!」. */
   identifiedAwaiting?: { recipeNameJa: string; chapter: number; firstTime: boolean } | null;
@@ -231,7 +235,6 @@ interface ResultPanelProps {
   cookingTimeMs?: number | null;
 }
 
-const MAX_STARS = 5;
 
 /** Issue #956 PR-4 (Owner O-2): the order / practice result's practice buttons (shop model; wording only). */
 export const ORDER_RETRY_PRACTICE_LABEL_JA = t("result.practice.retry");
@@ -291,11 +294,11 @@ function ResultRegularLine({ view }: { view: ResultRegularView }) {
   const sat =
     view.change > 0 ? (
       <span className="result-regular__sat" data-testid="result-regular-sat">
-        ♥ +{view.change}
+        <UiIcon name="heart" size="text" /> +{view.change}
       </span>
     ) : view.change < 0 ? (
       <span className="result-regular__sat result-regular__sat--down" data-testid="result-regular-sat">
-        ♥ −{Math.abs(view.change)}
+        <UiIcon name="heart" size="text" /> −{Math.abs(view.change)}
       </span>
     ) : null;
   return (
@@ -308,7 +311,7 @@ function ResultRegularLine({ view }: { view: ResultRegularView }) {
         {sat}
         {view.request && (
           <span className="result-regular__sub" data-testid="result-regular-request" data-request-met={view.request.met ? "true" : "false"}>
-            {view.request.met ? t("result.regular.requestMet") : t("result.regular.requestMissed")}
+            {view.request.met ? <IconText text={t("result.regular.requestMet")} size="text" /> : t("result.regular.requestMissed")}
           </span>
         )}
         {view.untilNext && !view.request && (
@@ -327,7 +330,7 @@ function ResultRegularMilestones({ view }: { view: ResultRegularView }) {
     <div className="result-regular-milestone" data-testid="result-regular-milestone" aria-live="polite">
       {view.milestones.map((m) => (
         <span key={m.level} data-testid="result-regular-milestone-item" data-milestone-level={m.level}>
-          <span aria-hidden="true">{"\u{1F389}"}</span> {view.nameJa}{t("result.regular.milestoneSan")} <strong>{m.nameJa}</strong> {t("result.regular.milestoneBecame")}{m.reputation}
+          <UiIcon name="sparkle" size="text" /> {view.nameJa}{t("result.regular.milestoneSan")} <strong>{m.nameJa}</strong> {t("result.regular.milestoneBecame")}{m.reputation}
           {m.pitz > 0 ? t("result.regular.milestonePitz", { pitz: m.pitz }) : ""}
           <span className="result-regular-milestone__line">「{m.lineJa}」</span>
         </span>
@@ -367,6 +370,7 @@ export function ResultPanel({
   onBackToPizzaSelect,
   reputationGain = null,
   researchPointGain = null,
+  descriptionReward = null,
   identifiedAwaiting = null,
   menuEntries = null,
   onSwapMenu = null,
@@ -538,7 +542,7 @@ export function ResultPanel({
                   data-testid="result-research-points"
                   aria-label={t("result.research.pointsAria", { label: RESEARCH_POINTS_COPY.label, earned: researchPointGain.earned, balanceAfter: researchPointGain.balanceAfter })}
                 >
-                  <span aria-hidden="true">{RESEARCH_POINTS_COPY.icon}</span> {t("result.chip.research")}{" "}
+                  <UiIcon name="microscope" size="text" /> {t("result.chip.research")}{" "}
                   <strong>+{researchPointGain.earned}</strong>
                 </p>
               )}
@@ -659,8 +663,7 @@ export function ResultPanel({
                     <IngredientGlyph ingredient={ingredient} /> {ingredient.nameJa}
                     {known && (
                       <span className="original-pizza__known-mark" aria-hidden="true" data-known-mark="">
-                        {" "}
-                        ✓
+                        <UiIcon name="check" size="text" />
                       </span>
                     )}
                   </>
@@ -728,7 +731,7 @@ export function ResultPanel({
                   </p>
                   {researchPointGain && (
                     <p className="result-help-popover__rp" data-testid="original-help-rp">
-                      {t("result.research.pointsLine", { icon: RESEARCH_POINTS_COPY.icon, label: RESEARCH_POINTS_COPY.label, earned: researchPointGain.earned, balance: researchPointGain.balanceAfter, usable: RESEARCH_POINTS_COPY.usable })}
+                      <IconText text={t("result.research.pointsLine", { icon: RESEARCH_POINTS_COPY.icon, label: RESEARCH_POINTS_COPY.label, earned: researchPointGain.earned, balance: researchPointGain.balanceAfter, usable: RESEARCH_POINTS_COPY.usable })} />
                     </p>
                   )}
                 </div>
@@ -773,7 +776,7 @@ export function ResultPanel({
                   data-testid="result-research-points"
                   aria-label={t("result.research.pointsAria", { label: RESEARCH_POINTS_COPY.label, earned: researchPointGain.earned, balanceAfter: researchPointGain.balanceAfter })}
                 >
-                  <span aria-hidden="true">{RESEARCH_POINTS_COPY.icon}</span> {t("result.chip.research")}{" "}
+                  <UiIcon name="microscope" size="text" /> {t("result.chip.research")}{" "}
                   <strong>+{researchPointGain.earned}</strong>
                 </p>
               )}
@@ -927,7 +930,7 @@ export function ResultPanel({
               )}
               {researchPointGain && (
                 <p className="result-chip result-chip--research" data-testid="result-research-points" aria-live="polite">
-                  <span aria-hidden="true">{RESEARCH_POINTS_COPY.icon}</span> {t("result.chip.research")} <strong>+{researchPointGain.earned}</strong>
+                  <UiIcon name="microscope" size="text" /> {t("result.chip.research")} <strong>+{researchPointGain.earned}</strong>
                 </p>
               )}
             </div>
@@ -942,7 +945,7 @@ export function ResultPanel({
             data-advanced-met={advancedView.met ? "true" : "false"}
           >
             <p className="result-advanced-row__text" data-testid="result-advanced-text">
-              <span aria-hidden="true">{"\u{1F393}"}</span> {advancedView.rowJa}
+              <UiIcon name="gradCap" size="text" /> {advancedView.rowJa}
             </p>
             {advancedView.canCompare && onCompareAdvancedReference && (
               <button
@@ -958,6 +961,8 @@ export function ResultPanel({
         )}
 
         {!practice && regularResult && <ResultRegularLine view={regularResult} />}
+
+        {!practice && <DescriptionRewardLine notice={descriptionReward} />}
 
         <ResultBadges bakeState={bakeState} bakeLevel5={bakeLevel5} cookingTimeMs={shownTimeMs} />
 
@@ -989,7 +994,7 @@ export function ResultPanel({
         {showMaterialEvent && materialUnlockNotice && (
           <div className="material-unlock-notice" aria-live="polite">
             <p className="material-unlock-notice__message">
-              {MATERIAL_UNLOCK_NOTICE_LEAD_JA}
+              <IconText text={MATERIAL_UNLOCK_NOTICE_LEAD_JA} />
               {materialUnlockNotice.namesJa.map((name, i) => (
                 <span key={materialUnlockNotice.ingredientIds[i]} className="material-unlock-notice__name">
                   {name}
@@ -1087,8 +1092,6 @@ export function ResultPanel({
       ? discovery.kind
       : null;
 
-  const filledStars = "★".repeat(score.stars);
-  const emptyStars = "☆".repeat(MAX_STARS - score.stars);
 
   // Progression 2.0 W1-d (Discovery 2.0 design §18.2 variant b, Integration Gate §7): a round
   // that just discovered a recipe (the Free Cooking matcher's NEW_DISCOVERY -- the only source of
@@ -1172,7 +1175,7 @@ export function ResultPanel({
         </span>
         {onOpenDex && (
           <span className="dex-registration-row__chevron" aria-hidden="true">
-            ›
+            <UiIcon name="disclosureRight" size="text" />
           </span>
         )}
       </>
@@ -1203,12 +1206,7 @@ export function ResultPanel({
 
         {/* P1: ★ + total score (1 row, smaller than the blessing recipe name per §2 & O-1 Plan A). */}
         <div className="result-panel__headline result-panel__headline--discovery">
-          <div className="result-panel__stars" role="img" aria-label={t("result.score.starsAria", { stars: score.stars })}>
-            {filledStars}
-            <span className="result-panel__stars-empty" aria-hidden="true">
-              {emptyStars}
-            </span>
-          </div>
+          <ResultStars stars={score.stars} ariaLabel={t("result.score.starsAria", { stars: score.stars })} />
           <div className="result-panel__score">{t("result.score.points", { n: Math.round(score.total) })}</div>
         </div>
 
@@ -1227,7 +1225,7 @@ export function ResultPanel({
             )}
             {researchPointGain && (
               <p className="result-chip result-chip--research" data-testid="result-research-points" aria-live="polite">
-                <span aria-hidden="true">{RESEARCH_POINTS_COPY.icon}</span> {t("result.chip.research")} <strong>+{researchPointGain.earned}</strong>
+                <UiIcon name="microscope" size="text" /> {t("result.chip.research")} <strong>+{researchPointGain.earned}</strong>
               </p>
             )}
           </div>
@@ -1277,7 +1275,7 @@ export function ResultPanel({
                 ))}
               </span>
               <span className="result-event-slot__chevron" aria-hidden="true">
-                ›
+                <UiIcon name="disclosureRight" size="text" />
               </span>
             </button>
           ) : (
@@ -1401,12 +1399,7 @@ export function ResultPanel({
 
         {/* §3.3 #5: ★ + total score (same 1-row treatment as S1) */}
         <div className="result-panel__headline result-panel__headline--discovery">
-          <div className="result-panel__stars" role="img" aria-label={t("result.score.starsAria", { stars: score.stars })}>
-            {filledStars}
-            <span className="result-panel__stars-empty" aria-hidden="true">
-              {emptyStars}
-            </span>
-          </div>
+          <ResultStars stars={score.stars} ariaLabel={t("result.score.starsAria", { stars: score.stars })} />
           <div className="result-panel__score">{t("result.score.points", { n: Math.round(score.total) })}</div>
         </div>
 
@@ -1425,7 +1418,7 @@ export function ResultPanel({
             )}
             {researchPointGain && (
               <p className="result-chip result-chip--research" data-testid="result-research-points" aria-live="polite">
-                <span aria-hidden="true">{RESEARCH_POINTS_COPY.icon}</span> {t("result.chip.research")} <strong>+{researchPointGain.earned}</strong>
+                <UiIcon name="microscope" size="text" /> {t("result.chip.research")} <strong>+{researchPointGain.earned}</strong>
               </p>
             )}
           </div>
@@ -1459,7 +1452,7 @@ export function ResultPanel({
                 ))}
               </span>
               <span className="result-event-slot__chevron" aria-hidden="true">
-                ›
+                <UiIcon name="disclosureRight" size="text" />
               </span>
             </button>
           ) : (
@@ -1577,12 +1570,7 @@ export function ResultPanel({
 
         {/* §3.4 #4: ★ + total score (same 1-row treatment as S1/S3) */}
         <div className="result-panel__headline result-panel__headline--discovery">
-          <div className="result-panel__stars" role="img" aria-label={t("result.score.starsAria", { stars: score.stars })}>
-            {filledStars}
-            <span className="result-panel__stars-empty" aria-hidden="true">
-              {emptyStars}
-            </span>
-          </div>
+          <ResultStars stars={score.stars} ariaLabel={t("result.score.starsAria", { stars: score.stars })} />
           <div className="result-panel__score">{t("result.score.points", { n: Math.round(score.total) })}</div>
         </div>
 
@@ -1601,7 +1589,7 @@ export function ResultPanel({
             )}
             {researchPointGain && (
               <p className="result-chip result-chip--research" data-testid="result-research-points" aria-live="polite">
-                <span aria-hidden="true">{RESEARCH_POINTS_COPY.icon}</span> {t("result.chip.research")} <strong>+{researchPointGain.earned}</strong>
+                <UiIcon name="microscope" size="text" /> {t("result.chip.research")} <strong>+{researchPointGain.earned}</strong>
               </p>
             )}
           </div>
@@ -1638,7 +1626,7 @@ export function ResultPanel({
                 ))}
               </span>
               <span className="result-event-slot__chevron" aria-hidden="true">
-                ›
+                <UiIcon name="disclosureRight" size="text" />
               </span>
             </button>
           ) : (
@@ -1733,16 +1721,7 @@ export function ResultPanel({
       )}
 
       <div className={`result-panel__headline${isDiscoveryResult ? " result-panel__headline--inline" : ""}`}>
-        <div
-          className="result-panel__stars"
-          role="img"
-          aria-label={t("result.score.starsAria", { stars: score.stars })}
-        >
-          {filledStars}
-          <span className="result-panel__stars-empty" aria-hidden="true">
-            {emptyStars}
-          </span>
-        </div>
+        <ResultStars stars={score.stars} ariaLabel={t("result.score.starsAria", { stars: score.stars })} />
         <div className="result-panel__score">{t("result.score.points", { n: Math.round(score.total) })}</div>
         {isDiscoveryResult && totalPitz !== null && (
           <p className="result-panel__pitz-inline">
@@ -1849,7 +1828,7 @@ export function ResultPanel({
               separator ends the *previous* run: a line may break after "・" but never before it
               (UAX #14), so a leading separator would glue every name into one unbreakable run. */}
           <p className="material-unlock-notice__message">
-            {MATERIAL_UNLOCK_NOTICE_LEAD_JA}
+            <IconText text={MATERIAL_UNLOCK_NOTICE_LEAD_JA} />
             {materialUnlockNotice.namesJa.map((name, i) => (
               <span key={materialUnlockNotice.ingredientIds[i]} className="material-unlock-notice__name">
                 {name}
@@ -2145,7 +2124,7 @@ function ResearchRowsPanel({
                     >
                       <span aria-hidden="true">{name}</span>
                       <span className="research-rows__mark" aria-hidden="true">
-                        {positive ? "○" : "×"}
+                        <UiIcon name={positive ? "circle" : "cross"} size="text" />
                       </span>
                     </li>
                   );

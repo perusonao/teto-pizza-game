@@ -58,3 +58,38 @@ describe("MissionServePanel: Issue #215 (LR-A / OD-4b)", () => {
     expect(container.querySelector(".mission-serve-panel__quantity-note")).toBeNull();
   });
 });
+
+describe("MissionServePanel: Issue #1134 star icons", () => {
+  it("renders filled and empty stars as decorative UiIcon SVGs with accessible label and data-stars", () => {
+    const { container } = render(
+      <MissionServePanel
+        score={{ ...SCORE, total: 68, stars: 3 }}
+        servedCount={1}
+        completion={{ status: "PASS" }}
+        cutEvaluation={null}
+        onNext={vi.fn()}
+      />,
+    );
+    const starsEl = container.querySelector(".mission-serve-panel__stars");
+    expect(starsEl).not.toBeNull();
+    expect(starsEl).toHaveAttribute("role", "img");
+    expect(starsEl).toHaveAttribute("aria-label", "星3個 / 5個");
+    expect(starsEl).toHaveAttribute("data-stars", "3");
+    expect(starsEl!.textContent).toBe("");
+    expect(starsEl!.querySelectorAll('[data-ui-icon="star"][aria-hidden="true"] svg')).toHaveLength(3);
+    expect(starsEl!.querySelectorAll('[data-ui-icon="starEmpty"][aria-hidden="true"] svg')).toHaveLength(2);
+  });
+
+  it("renders 5 filled star SVGs and 0 empty star SVGs for a 5-star pizza", () => {
+    const { container } = render(
+      <MissionServePanel score={SCORE} servedCount={0} completion={{ status: "PASS" }} cutEvaluation={null} onNext={vi.fn()} />,
+    );
+    const starsEl = container.querySelector(".mission-serve-panel__stars")!;
+    expect(starsEl).toHaveAttribute("aria-label", "星5個 / 5個");
+    expect(starsEl).toHaveAttribute("data-stars", "5");
+    expect(starsEl.textContent).toBe("");
+    expect(starsEl.querySelectorAll('[data-ui-icon="star"][aria-hidden="true"] svg')).toHaveLength(5);
+    expect(starsEl.querySelectorAll('[data-ui-icon="starEmpty"][aria-hidden="true"] svg')).toHaveLength(0);
+  });
+});
+

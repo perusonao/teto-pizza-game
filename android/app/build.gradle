@@ -1,14 +1,16 @@
 apply plugin: 'com.android.application'
 
 android {
-    namespace = "com.example.tetopizza.poc"
+    namespace = "com.perusonao.tecchanpizza"
     compileSdk = rootProject.ext.compileSdkVersion
     defaultConfig {
-        applicationId "com.example.tetopizza.poc"
+        applicationId "com.perusonao.tecchanpizza"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode 1
-        versionName "1.0"
+        // Defaults are what a plain `./gradlew assembleDebug` builds. The "Android APK (debug, manual)" workflow passes
+        // -PtetoVersionCode=<run number> / -PtetoVersionName=1.0-debug.<run number> so each sideload build is identifiable.
+        versionCode((findProperty("tetoVersionCode") ?: "1").toInteger())
+        versionName((findProperty("tetoVersionName") ?: "1.0").toString())
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
@@ -16,8 +18,38 @@ android {
             ignoreAssetsPattern = '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
         }
     }
+    def uploadKeystorePath = System.getenv("ANDROID_UPLOAD_KEYSTORE_PATH")
+    def uploadKeystorePassword = System.getenv("ANDROID_UPLOAD_KEYSTORE_PASSWORD")
+    def uploadKeyAlias = System.getenv("ANDROID_UPLOAD_KEY_ALIAS")
+    def uploadKeyPassword = System.getenv("ANDROID_UPLOAD_KEY_PASSWORD")
+    def hasReleaseSigning = [uploadKeystorePath, uploadKeystorePassword, uploadKeyAlias, uploadKeyPassword].every {
+        it != null && !it.trim().isEmpty()
+    }
+
+    // DEBUG signing uses the committed throwaway android/app/debug.keystore (docs/design/TETO_ANDROID-APK_SETUP.md).
+    // RELEASE signing is enabled ONLY when all upload-key environment variables are set (docs/design/TETO_ANDROID-AAB_SETUP.md).
+    // Never hardcode release credentials or reuse debug.keystore for release.
+    signingConfigs {
+        debug {
+            storeFile file("debug.keystore")
+            storePassword "android"
+            keyAlias "androiddebugkey"
+            keyPassword "android"
+        }
+        if (hasReleaseSigning) {
+            release {
+                storeFile file(uploadKeystorePath)
+                storePassword uploadKeystorePassword
+                keyAlias uploadKeyAlias
+                keyPassword uploadKeyPassword
+            }
+        }
+    }
     buildTypes {
         release {
+            if (hasReleaseSigning) {
+                signingConfig signingConfigs.release
+            }
             minifyEnabled false
             proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
         }

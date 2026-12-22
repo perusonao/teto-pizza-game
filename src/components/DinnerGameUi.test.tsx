@@ -55,8 +55,9 @@ describe("DinnerTargetRow (R27: a reference tap is not a selection)", () => {
     const row = screen.getByTestId("dinner-target-row");
     for (const name of ["マルゲリータ", "ビスマルク", "ブレックファストピザ", "フンギ"]) expect(row).toHaveTextContent(name);
     expect(screen.getByTestId("dinner-chip-margherita")).toHaveClass("dinner-chip--done");
-    expect(screen.getByTestId("dinner-chip-margherita")).toHaveTextContent("✓");
+    expect(screen.getByTestId("dinner-chip-margherita").querySelector('[data-ui-icon="check"]')).not.toBeNull();
     expect(screen.getByTestId("dinner-chip-bismarck")).not.toHaveClass("dinner-chip--done");
+    expect(screen.getByTestId("dinner-chip-bismarck").querySelector('[data-ui-icon="check"]')).toBeNull();
   });
 
   it("a tap only asks to open that target's reference -- completed targets too, nothing else happens", () => {
@@ -85,7 +86,9 @@ describe("DinnerTargetRow: the 🔍 見本 mark (OD-DUI-1a)", () => {
       expect(lens.closest("[aria-hidden='true']")).not.toBeNull();
     }
     expect(screen.getByRole("button", { name: "ビスマルクの見本を見る" })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "マルゲリータ（完成）の見本を見る" })).toHaveTextContent("✓");
+    expect(
+      screen.getByRole("button", { name: "マルゲリータ（完成）の見本を見る" }).querySelector('[data-ui-icon="check"]'),
+    ).not.toBeNull();
   });
 });
 
@@ -100,9 +103,18 @@ describe("DinnerAttemptResultPanel", () => {
         onNext={onNext}
       />,
     );
-    expect(screen.getByRole("status")).toHaveTextContent("ビスマルク完成！");
+    const status = screen.getByRole("status");
+    expect(status).toHaveTextContent("ビスマルク完成！");
+    expect(status.textContent).not.toContain("\u{2714}");
+    const checkIcon = status.querySelector('[data-ui-icon="check"]');
+    expect(checkIcon).not.toBeNull();
+    expect(checkIcon).toHaveAttribute("aria-hidden", "true");
+    expect(checkIcon?.querySelector("svg")).not.toBeNull();
     expect(screen.getByTestId("dinner-attempt-result")).toHaveTextContent("完成 1 / 4");
-    fireEvent.click(screen.getByRole("button", { name: /次のピザを作る/ }));
+    const nextBtn = screen.getByRole("button", { name: /次のピザを作る/ });
+    expect(nextBtn.textContent).not.toContain("→");
+    expect(nextBtn.querySelector('[data-ui-icon="arrowRight"][aria-hidden="true"] svg')).not.toBeNull();
+    fireEvent.click(nextBtn);
     expect(onNext).toHaveBeenCalledTimes(1);
   });
 
@@ -114,7 +126,10 @@ describe("DinnerAttemptResultPanel", () => {
     [{ category: "INVALID_PIZZA", reason: "OVERBAKED" }, "ピザとして完成しませんでした"],
   ] as const)("%j -> %s", (view, title) => {
     render(<DinnerAttemptResultPanel view={view} completed={0} total={4} onNext={vi.fn()} />);
-    expect(screen.getByRole("status")).toHaveTextContent(title);
+    const status = screen.getByRole("status");
+    expect(status).toHaveTextContent(title);
+    expect(status.textContent).not.toContain("\u{2714}");
+    expect(status.querySelector('[data-ui-icon="check"]')).toBeNull();
     expect(screen.getByTestId("dinner-attempt-result")).toHaveAttribute("data-category", view.category);
   });
 

@@ -19,7 +19,7 @@ const kinds = (n: number) => MENU_CATALOG.slice(0, n).map((e) => e.recipeId as s
 
 function viewFor(reputation: number, pitz: number, served: number, dinner: string[]): HomeRankUpView {
   const growth = { ...DEFAULT_SHOP_GROWTH_SAVE, rank: 3, servedOrderRecipeIds: kinds(served) };
-  const status = rankUpStatus({ growth, reputation, pitzBalance: pitz, isKeyPizzaOnMenu: () => true, dinnerClearedMissionIds: dinner });
+  const status = rankUpStatus({ growth, reputation, pitzBalance: pitz, isKeyPizzaOnMenu: () => true, dinnerClearedMissionIds: dinner, regularMilestoneLevels: null });
   return homeRankUpView(status, 3, reputation, pitz);
 }
 
@@ -57,14 +57,24 @@ describe("HomeScreen rank-up card", () => {
     expect(screen.queryByTestId("home-rank-next")).toBeNull();
   });
 
-  it("the bar (full with ✓ once reached) and the unmet rows only", () => {
+  it("the bar (full with check icon once reached) and the unmet rows only", () => {
     renderHome(120, viewFor(120, 650, 9, []));
     expect(screen.getByTestId("home-rank-up")).toHaveTextContent("次は 職人（人気店）");
-    expect(screen.getByTestId("home-rank-up-reputation")).toHaveTextContent("120/110 ✓");
+    const rep = screen.getByTestId("home-rank-up-reputation");
+    expect(rep).toHaveTextContent("120/110");
+    expect(rep.querySelector('[data-ui-icon="check"]')).not.toBeNull();
+    expect(screen.getByLabelText("達成")).toBeInTheDocument();
     const rows = screen.getAllByRole("listitem").filter((li) => li.hasAttribute("data-rank-up-row"));
     expect(rows.map((r) => r.getAttribute("data-rank-up-row"))).toEqual(["DINNER", "SERVED_KINDS"]);
     expect(rows[1]).toHaveTextContent("提供したピザの種類9/10 種");
     expect(screen.queryByTestId("home-rank-up-button")).toBeNull();
+  });
+
+  it("unmet reputation bar does not render the check icon", () => {
+    renderHome(90, viewFor(90, 650, 9, []));
+    const rep = screen.getByTestId("home-rank-up-reputation");
+    expect(rep).toHaveTextContent("90/110");
+    expect(rep.querySelector('[data-ui-icon="check"]')).toBeNull();
   });
 
   it("all met but Pitz short: the button is disabled with 「あと N Pitz」", () => {
@@ -153,5 +163,38 @@ describe("HomeScreen rank-up card without the full game (本編購入 1.0 PR-4)"
     const purchaseBtn = screen.getByTestId("home-rank-up-purchase");
     expect(purchaseBtn.querySelector('[data-ui-icon="shop"] svg')).not.toBeNull();
     expect(purchaseBtn.textContent).not.toContain("\u{1F3EA}");
+  });
+
+  it("Issue #1134: met key pizzas in the rank-up checklist use dedicated check UiIcon SVG instead of raw ✓", () => {
+    const growth = { ...DEFAULT_SHOP_GROWTH_SAVE, rank: 2 };
+    const status = rankUpStatus({
+      growth,
+      reputation: 30,
+      pitzBalance: 120,
+      isKeyPizzaOnMenu: (id) => id === "bismarck",
+      dinnerClearedMissionIds: [],
+      regularMilestoneLevels: null,
+    });
+    renderHome(30, homeRankUpView(status, 2, 30, 120));
+
+    const row = screen.getByTestId("home-rank-up-rows").querySelector('[data-rank-up-row="KEY_PIZZAS"]')!;
+    expect(row).not.toBeNull();
+    expect(row.textContent).toContain("キーピザ：");
+    expect(row.textContent).toContain("ビスマルク");
+    expect(row.textContent).toContain("・フンギ・ペパロニ（1/3）");
+    expect(row.textContent).not.toContain("✓");
+
+    const metItem = row.querySelector('[data-key-pizza-id="bismarck"]')!;
+    expect(metItem).toHaveAttribute("data-key-pizza-met", "true");
+    expect(metItem.querySelector('[data-ui-icon="check"][aria-hidden="true"] svg')).not.toBeNull();
+    expect(metItem.querySelector('.home-rank-up__check[aria-label="達成"]')).not.toBeNull();
+
+    const unmetFunghi = row.querySelector('[data-key-pizza-id="funghi"]')!;
+    expect(unmetFunghi).toHaveAttribute("data-key-pizza-met", "false");
+    expect(unmetFunghi.querySelector('[data-ui-icon="check"]')).toBeNull();
+
+    const unmetPepperoni = row.querySelector('[data-key-pizza-id="pepperoni"]')!;
+    expect(unmetPepperoni).toHaveAttribute("data-key-pizza-met", "false");
+    expect(unmetPepperoni.querySelector('[data-ui-icon="check"]')).toBeNull();
   });
 });

@@ -2,8 +2,11 @@ import { t } from "../i18n";
 import { UiIcon } from "../components/UiIcon";
 import type { HomeTab } from "../state/appNavigation";
 
+/** Every footer tab: the four tab screens plus the Dex (overlay) and the regulars book. */
+export type HomeTabBarTab = HomeTab | "DEX" | "REGULARS";
+
 interface HomeTabBarProps {
-  activeTab: HomeTab;
+  activeTab: HomeTabBarTab;
   onHome: () => void;
   onOpenShop: () => void;
   onOpenDex: () => void;

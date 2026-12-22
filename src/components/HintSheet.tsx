@@ -1,5 +1,5 @@
 import { ResearchPointsHintBalance } from "./ResearchPointsNote";
-import { useEffect, useId, useRef, useState } from "react";
+import { Fragment, useEffect, useId, useRef, useState } from "react";
 import { ShopHintBoard } from "./ShopHintBoard";
 import type { ShopHintBoardView, ShopHintItemKind } from "../logic/progression/shopHints";
 import type { HintEmptyKind } from "../logic/discovery/hintTarget";
@@ -78,7 +78,10 @@ export function HintSheet({
   researchBoard?: ResearchBoard | null;
   /** The Research round's PREPARE details (they used to be a card above the pizza): what the player already knows and the one
    *  fixed guidance sentence, both already public strings. `null` renders nothing. */
-  researchDetails?: { knownJa: string; guidanceJa: string } | null;
+  researchDetails?: {
+    knownItems: readonly { kind: "exact" | "class" | "other"; textJa: string }[];
+    guidanceJa: string;
+  } | null;
   /** A targetless Free Cooking round's PREPARE note (it used to be a card above the pizza): the title and the one line under it. */
   freeCookNote?: { titleJa: string; bodyJa: string } | null;
   /** The research point hint board of the session target. A sheet with a target shows this board (Pitz never buys a hint).
@@ -141,7 +144,31 @@ export function HintSheet({
         )}
         {researchLabelJa && researchDetails && (
           <div className="hint-sheet__research-details" data-hint-research-details="">
-            <p className="hint-sheet__note-line">{t("hintSheet.known")}{researchDetails.knownJa}</p>
+            <p className="hint-sheet__note-line">
+              {t("hintSheet.known")}
+              {researchDetails.knownItems.map((item, i) => (
+                <Fragment key={`${item.kind}-${i}`}>
+                  {i > 0 ? "　" : null}
+                  {item.kind === "exact" ? (
+                    <span className="hint-sheet__known-exact">
+                      <span className="hint-sheet__known-check" aria-hidden="true" data-hint-known-check="">
+                        <UiIcon name="check" size="text" />
+                      </span>
+                      {item.textJa}
+                    </span>
+                  ) : item.kind === "class" ? (
+                    <span className="hint-sheet__known-class">
+                      <span className="hint-sheet__known-triangle" aria-hidden="true" data-hint-known-triangle="">
+                        <UiIcon name="triangle" size="text" />
+                      </span>
+                      {item.textJa}
+                    </span>
+                  ) : (
+                    item.textJa
+                  )}
+                </Fragment>
+              ))}
+            </p>
             <p className="hint-sheet__note-line">{researchDetails.guidanceJa}</p>
           </div>
         )}

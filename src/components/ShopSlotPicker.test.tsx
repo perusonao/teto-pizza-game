@@ -39,6 +39,9 @@ describe("ShopSlotPicker（§4.9）", () => {
   it("初回はおすすめの先頭から枠の数だけチェックし、決めるまで何も呼ばない（Q-9b）", () => {
     const { onConfirm } = renderPicker();
     expect(IDS.map((id) => card(id).getAttribute("aria-pressed"))).toEqual(["true", "false", "true"]);
+    expect(card("a").querySelector('[data-ui-icon="check"]')).not.toBeNull();
+    expect(card("b").querySelector('[data-ui-icon="check"]')).toBeNull();
+    expect(card("c").querySelector('[data-ui-icon="check"]')).not.toBeNull();
     expect(onConfirm).not.toHaveBeenCalled();
     expect(screen.queryByTestId("slot-picker-intro")).toBeNull();
     expect(confirmButton().textContent).toBe("この内容で決める");

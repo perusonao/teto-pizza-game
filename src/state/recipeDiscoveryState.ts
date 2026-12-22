@@ -1,6 +1,7 @@
 import type { ShopGrowthSaveState } from "./save/shopGrowthSave";
-import { getIngredient, type Ingredient } from "../data/ingredients";
+import { getIngredient } from "../data/ingredients";
 import { getRecipe, type Recipe, type RecipeId } from "../data/recipes";
+import { recipeMaterials } from "../data/recipeMaterials";
 import { activeProgressionModel } from "../logic/progression/progressionModel";
 import type { ShopProgressState } from "../logic/progression/shopProgress";
 import { isDiscovered, type DexState } from "./dex";
@@ -109,9 +110,7 @@ export function isRecipeCookable(recipe: Recipe, inputs: Omit<GuidedRoundInputs,
  * need rule shared by `recipeStockShortage` and the Dinner Mission recipe-set check
  * (./recipeSetFeasibility.ts), so the two can never disagree about a single recipe.
  */
-export function finiteRequirementNeed(ingredient: Pick<Ingredient, "placement">, minCount: number): number {
-  return ingredient.placement === "scatter" ? Math.max(1, minCount) : 1;
-}
+export { finiteRequirementNeed } from "../data/recipeMaterials";
 
 /** One required ingredient `recipe` is short of: `need` units for one pizza, `have` usable now. */
 export interface IngredientShortage {
@@ -136,21 +135,18 @@ export function recipeStockShortage(
 ): IngredientShortage[] {
   const owned = new Set(inputs.ownedIngredientIds);
   const shortages: IngredientShortage[] = [];
-  for (const { ingredientId, minCount } of recipe.requiredIngredients) {
-    const ingredient = getIngredient(ingredientId);
+  for (const { ingredientId, ingredient, need } of recipeMaterials(recipe)) {
     if (!ingredient) {
       shortages.push({ ingredientId, need: 1, have: 0 });
       continue;
     }
     if (!ingredient.unlockCondition) {
       if (inputs.starterStock === undefined) continue;
-      const need = finiteRequirementNeed(ingredient, minCount);
       const rawHave = inputs.starterStock[ingredientId];
       const have = typeof rawHave === "number" && Number.isFinite(rawHave) && rawHave > 0 ? Math.floor(rawHave) : 0;
       if (have < need) shortages.push({ ingredientId, need, have });
       continue;
     }
-    const need = finiteRequirementNeed(ingredient, minCount);
     const have = owned.has(ingredientId) ? stockOf(ingredientId, inputs.inventory) : 0;
     if (have < need) shortages.push({ ingredientId, need, have });
   }

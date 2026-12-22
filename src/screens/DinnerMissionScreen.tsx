@@ -70,7 +70,7 @@ export function DinnerMissionScreen({
           className="app-header__home-button"
           onClick={detailId ? () => setDetailId(null) : onBack}
         >
-          {detailId ? t("dinnerMission.back") : <><UiIcon name="home" size="text" /> {t("dinnerMission.home")}</>}
+          {detailId ? <><UiIcon name="arrowLeft" size="text" /> {t("dinnerMission.back")}</> : <><UiIcon name="home" size="text" /> {t("dinnerMission.home")}</>}
         </button>
         <h1 className="app-header__title"><UiIcon name="moon" size="status" /> {t("dinnerMission.title")}</h1>
       </header>
@@ -172,7 +172,9 @@ function DinnerMissionCard({ card, onOpen }: { card: DinnerMissionCardView; onOp
       </span>
       <span className="dinner-mission-card__count">{t("dinnerMission.pizzaCount", { n: card.totalTargets })}</span>
       <span className="dinner-mission-card__targets">{card.targets.map((target) => target.nameJa).join(t("dinnerMission.targetSeparator"))}</span>
-      <span className="dinner-mission-card__cta">{t("dinnerMission.detailsCta")}</span>
+      <span className="dinner-mission-card__cta">
+        {t("dinnerMission.detailsCta")} <UiIcon name="arrowRight" size="text" />
+      </span>
     </button>
   );
 }

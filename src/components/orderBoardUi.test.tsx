@@ -57,7 +57,7 @@ describe("OrderBoardScreen", () => {
     expect(screen.getByTestId("order-card").querySelector(".board-order-card__stage")).toHaveTextContent(new RegExp(`^${label}$`));
   });
 
-  it("3 枚のカード: 名前・注文文・必要材料（✓／✗）・条件・報酬の見込み", () => {
+  it("3 枚のカード: 名前・注文文・必要材料（check／cross 専用SVG）・条件・報酬の見込み", () => {
     const cards = board();
     expect(cards).toHaveLength(3);
     const [margherita, funghi, marinara] = cards;
@@ -65,10 +65,33 @@ describe("OrderBoardScreen", () => {
     expect(within(margherita).getByText(/マルゲリータをひとつちょうだい/)).toBeInTheDocument();
     expect(within(margherita).getByTestId("order-card-condition")).toHaveTextContent("★3 以上で提供（達成で +30 Pitz・評判 +1）");
     expect(within(margherita).getByTestId("order-card-reward")).toHaveTextContent("約 100 Pitz");
-    expect(funghi.querySelector('li[data-ingredient-id="mushroom"]')).toHaveTextContent("✗ マッシュルーム 不足 ×3");
-    expect(funghi.querySelector('li[data-ingredient-id="mozzarella"]')).toHaveTextContent("✓ モッツァレラ");
+    const mushroomRow = funghi.querySelector('li[data-ingredient-id="mushroom"]')!;
+    expect(mushroomRow).toHaveTextContent("マッシュルーム 不足 ×3");
+    expect(mushroomRow.textContent).not.toMatch(/[✓✗]/);
+    expect(mushroomRow.querySelector('.board-order-card__ingredient-mark[aria-hidden="true"] [data-ui-icon="cross"][aria-hidden="true"] svg')).not.toBeNull();
+    const mozzarellaRow = funghi.querySelector('li[data-ingredient-id="mozzarella"]')!;
+    expect(mozzarellaRow).toHaveTextContent("モッツァレラ");
+    expect(mozzarellaRow.textContent).not.toMatch(/[✓✗]/);
+    expect(mozzarellaRow.querySelector('.board-order-card__ingredient-mark[aria-hidden="true"] [data-ui-icon="check"][aria-hidden="true"] svg')).not.toBeNull();
     expect(within(funghi).queryByTestId("order-card-condition")).toBeNull();
     expect(within(marinara).getByTestId("order-card-condition")).toHaveTextContent("調理 60 秒以内");
+  });
+
+  it("Issue #1310: 在庫が一部ある不足行は「必要3（不足 ×2）」と必要数を併記し、在庫0なら「不足 ×N」のまま", () => {
+    render(
+      <OrderBoardScreen
+        board={{ orders: [{ id: "board-1", recipeId: "napoletana" as RecipeId, condition: null }], nextSeq: 2 }}
+        inputs={{ ...INPUTS, ownedIngredientIds: [...STARTER_INGREDIENT_IDS, "anchovy", "oregano"], unlockedForShopIngredientIds: ["anchovy", "oregano"], inventory: { anchovy: 1, oregano: 1 } }}
+        onTakeOrder={vi.fn()}
+        onOpenShop={vi.fn()}
+        onBack={vi.fn()}
+      />,
+    );
+    const napoletana = screen.getAllByTestId("order-card")[0];
+    const anchovyRow = napoletana.querySelector('li[data-ingredient-id="anchovy"]')!;
+    expect(anchovyRow).toHaveTextContent("アンチョビ 必要3（不足 ×2）");
+    expect(anchovyRow.textContent).not.toMatch(/[✓✗]/);
+    expect(anchovyRow.querySelector('.board-order-card__ingredient-mark [data-ui-icon="cross"] svg')).not.toBeNull();
   });
 
   it("材料がそろった注文は「この注文を作る」で開始", () => {
@@ -83,7 +106,9 @@ describe("OrderBoardScreen", () => {
     const onShop = vi.fn();
     const [, funghi, marinara] = board(vi.fn(), onShop);
     expect(within(funghi).queryByRole("button", { name: /この注文を作る/ })).toBeNull();
-    expect(funghi.querySelector('li[data-ingredient-id="mushroom"]')).toHaveTextContent("✗ マッシュルーム 不足 ×3");
+    const mushroomRow = funghi.querySelector('li[data-ingredient-id="mushroom"]')!;
+    expect(mushroomRow).toHaveTextContent("マッシュルーム 不足 ×3");
+    expect(mushroomRow.querySelector('.board-order-card__ingredient-mark [data-ui-icon="cross"] svg')).not.toBeNull();
     expect(within(funghi).getByTestId("order-card-shortage")).toHaveTextContent("不足分の購入 合計 60 Pitz");
     fireEvent.click(within(funghi).getByRole("button", { name: /市場で買う/ }));
     expect(onShop).toHaveBeenCalledWith(["mushroom"]);
@@ -208,6 +233,78 @@ describe("OrderBoardScreen", () => {
     expect(bar).toHaveTextContent("最高ランク");
     expect(bar).toHaveTextContent("匠");
     expect(within(bar).getByRole("progressbar")).toHaveAttribute("aria-valuenow", "100");
+    const badge = bar.querySelector(".order-board__rank-badge")!;
+    expect(badge).toHaveAttribute("aria-hidden", "true");
+    expect(badge.textContent).toBe("");
+    const icon = badge.querySelector('[data-ui-icon="star"]');
+    expect(icon).not.toBeNull();
+    expect(icon).toHaveAttribute("aria-hidden", "true");
+    expect(icon?.querySelector("svg")).not.toBeNull();
+    expect(bar.textContent).not.toContain("★");
+    expect(bar.textContent).not.toContain("↑");
+  });
+
+  it("Issue #1134: ランクバー左端バッジの ↑ / ★ が専用 UiIcon SVG（arrowUp / star）で描画される", () => {
+    const shopStatus = {
+      reputation: 25,
+      chapter: 2,
+      nextFloor: 40,
+      rank: { level: 2, title: "駆け出し", stage: "屋台", floor: 15 },
+      nextRank: { level: 3, title: "一人前", stage: "小さな店", floor: 40 },
+      nextMaterialRank: { level: 3, title: "一人前", stage: "小さな店", floor: 40 },
+    };
+    const { rerender } = render(
+      <OrderBoardScreen
+        board={BOARD}
+        inputs={INPUTS}
+        shopStatus={shopStatus}
+        onTakeOrder={vi.fn()}
+        onOpenShop={vi.fn()}
+        onBack={vi.fn()}
+      />,
+    );
+    let bar = screen.getByTestId("order-board-rank-bar");
+    let badge = bar.querySelector(".order-board__rank-badge")!;
+    expect(badge).toHaveAttribute("aria-hidden", "true");
+    expect(badge.textContent).toBe("");
+    expect(badge.querySelector('[data-ui-icon="arrowUp"] svg')).not.toBeNull();
+    expect(bar).toHaveAttribute("aria-label");
+
+    rerender(
+      <OrderBoardScreen
+        board={BOARD}
+        inputs={INPUTS}
+        shopStatus={shopStatus}
+        rankUp={{ textJa: "昇格まで あと15", percent: 40, rightJa: "駆け出し → 一人前", top: false }}
+        onTakeOrder={vi.fn()}
+        onOpenShop={vi.fn()}
+        onBack={vi.fn()}
+      />,
+    );
+    bar = screen.getByTestId("order-board-rank-bar");
+    expect(bar).toHaveAttribute("data-rank-up", "true");
+    expect(bar).toHaveAttribute("aria-label", "昇格まで あと15");
+    badge = bar.querySelector(".order-board__rank-badge")!;
+    expect(badge.textContent).toBe("");
+    expect(badge.querySelector('[data-ui-icon="arrowUp"] svg')).not.toBeNull();
+
+    rerender(
+      <OrderBoardScreen
+        board={BOARD}
+        inputs={INPUTS}
+        shopStatus={shopStatus}
+        rankUp={{ textJa: "最高ランク 匠", percent: 100, rightJa: "匠", top: true }}
+        onTakeOrder={vi.fn()}
+        onOpenShop={vi.fn()}
+        onBack={vi.fn()}
+      />,
+    );
+    bar = screen.getByTestId("order-board-rank-bar");
+    expect(bar).toHaveAttribute("data-rank-up", "true");
+    expect(bar).toHaveAttribute("aria-label", "最高ランク 匠");
+    badge = bar.querySelector(".order-board__rank-badge")!;
+    expect(badge.textContent).toBe("");
+    expect(badge.querySelector('[data-ui-icon="star"] svg')).not.toBeNull();
   });
 });
 

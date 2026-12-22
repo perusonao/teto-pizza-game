@@ -289,8 +289,15 @@ describe("the pan screen", () => {
   it("× cancels at any moment: nothing is dispatched, the pill is back, and a pending result never fires", () => {
     const { onPrep } = setup();
     const t0 = openPan();
+    const cancelBtn = screen.getByTestId("cooking-prep-cancel");
+    expect(cancelBtn).toHaveAttribute("aria-label");
+    expect(cancelBtn.textContent).toBe("");
+    const closeIcon = cancelBtn.querySelector('[data-ui-icon="close"]');
+    expect(closeIcon).not.toBeNull();
+    expect(closeIcon).toHaveAttribute("aria-hidden", "true");
+    expect(closeIcon?.querySelector("svg")).not.toBeNull();
     advance(500);
-    fireEvent.click(screen.getByTestId("cooking-prep-cancel")); // while running
+    fireEvent.click(cancelBtn); // while running
     expect(pan()).toBeNull();
     expect(pill()).toBeInTheDocument();
     advance(PAN_TOTAL_MS + 1000);
@@ -384,7 +391,8 @@ describe("after it is prepped", () => {
   it("shows the mark, not the pill, and pressing it does nothing", () => {
     const { onPrep } = setup({ preparedIngredientIds: ["beef"] });
     const done = screen.getByTestId("cooking-prep-done");
-    expect(done).toHaveTextContent("✓ 炒め済み");
+    expect(done).toHaveTextContent("炒め済み");
+    expect(done.querySelector("[data-ui-icon=\"check\"]")).not.toBeNull();
     expect(screen.queryByTestId("cooking-prep-pill")).toBeNull();
     fireEvent.click(done);
     fireEvent.pointerDown(done);

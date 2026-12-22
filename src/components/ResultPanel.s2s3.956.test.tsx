@@ -147,12 +147,18 @@ describe("Issue #956 PR-3: S2 (未発見・試作の結果)", () => {
     const frame = screen.getByTestId("result-findings-panel");
     expect(within(frame).getByText(/研究で分かったこと/)).toBeInTheDocument();
     const rows = within(frame).getByTestId("research-rows");
-    expect(rows).toHaveTextContent("トマトソース○");
-    expect(rows).toHaveTextContent("バジル×");
+    const positiveChip = within(rows).getByLabelText("トマトソース、研究中ピザの材料");
+    const negativeChip = within(rows).getByLabelText("バジル、研究中ピザの材料ではない");
+    expect(positiveChip).toHaveTextContent("トマトソース");
+    expect(positiveChip.querySelector('.research-rows__mark [data-ui-icon="circle"]')).not.toBeNull();
+    expect(negativeChip).toHaveTextContent("バジル");
+    expect(negativeChip.querySelector('.research-rows__mark [data-ui-icon="cross"]')).not.toBeNull();
+    expect(rows.textContent).not.toMatch(/[○×]/);
     expect(rows.textContent).not.toContain("たまご");
 
     const used = within(frame).getByRole("list", { name: "使った材料" });
-    expect(used).toHaveTextContent("たまご ✓");
+    expect(used).toHaveTextContent("たまご");
+    expect(used.querySelector('[data-known-mark] [data-ui-icon="check"]')).not.toBeNull();
   });
 
   it("O-6: hides the explanation note until 「？」 is tapped and closes it on second tap or Escape", () => {

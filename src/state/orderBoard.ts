@@ -13,6 +13,7 @@
  * - 数値（段階係数・条件ボーナス・付与確率・時間条件の余裕）は下の定数だけが持つ（すべて Owner 仮置き値）。
  */
 import { getIngredient } from "../data/ingredients";
+import { recipeMaterials } from "../data/recipeMaterials";
 import { findOrderForRecipe } from "../data/orders";
 import { getRecipe, type Recipe, type RecipeId } from "../data/recipes";
 import { efficiencyThresholdsForRecipe } from "../logic/efficiency";
@@ -497,12 +498,12 @@ export function orderBoardCardView(order: BoardOrder, inputs: OrderBoardInputs, 
   if (!recipe || !line) return null;
   const feasibility = orderFeasibility(recipe, inputs);
   const short = new Map(feasibility.shortages.map((s) => [s.ingredientId, s]));
-  const ingredients: OrderCardIngredient[] = recipe.requiredIngredients.map(({ ingredientId, minCount }) => {
-    const ingredient = getIngredient(ingredientId);
+  // The card lists the recipe's material list (`../data/recipeMaterials.ts`) -- the same one the tray, the 見本, the step hints and
+  // the stock check read -- and prints its `need` in EVERY state (Issue #1311: a short card used to print only the shortfall).
+  const ingredients: OrderCardIngredient[] = recipeMaterials(recipe).map(({ ingredientId, ingredient, nameJa, need }) => {
     const isStarter = !!ingredient && !ingredient.unlockCondition;
     const unlimited = isStarter && inputs.starterStock === undefined;
     const shortage = short.get(ingredientId);
-    const need = shortage?.need ?? (ingredient?.placement === "scatter" ? Math.max(1, minCount) : 1);
     const have = unlimited
       ? null
       : shortage
@@ -512,7 +513,7 @@ export function orderBoardCardView(order: BoardOrder, inputs: OrderBoardInputs, 
           : inputs.ownedIngredientIds.includes(ingredientId)
             ? (inputs.inventory[ingredientId] ?? 0)
             : 0;
-    return { ingredientId, nameJa: ingredient?.nameJa ?? ingredientId, need, unlimited, have, ok: !shortage };
+    return { ingredientId, nameJa, need, unlimited, have, ok: !shortage };
   });
   return {
     order,

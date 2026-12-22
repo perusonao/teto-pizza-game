@@ -22,6 +22,7 @@ interface TabInfo {
   textShown: boolean;
   clipped: boolean;
   text: string;
+  hasCheckIcon: boolean;
 }
 
 async function open(page: Page, pre: string, post: string, step: string, phase: string) {
@@ -46,6 +47,7 @@ async function readTabs(page: Page): Promise<TabInfo[]> {
         textShown: getComputedStyle(text).display !== "none",
         clipped: inner.scrollWidth > inner.clientWidth + 1,
         text: (inner.textContent ?? "").trim(),
+        hasCheckIcon: Boolean(tab.querySelector('.making-step-tab__check [data-ui-icon="check"] svg')),
       };
     }),
   );
@@ -89,9 +91,10 @@ test.describe("CS-4a: 7-tab fixture strip (DOUGH/SAUCE/CHEESE/TOPPING + 焼く +
           expect(t.textShown).toBe(true);
         }
         if (t.state === "completed") {
-          // either 「✓ 短縮ラベル」 fully shown, or 「✓」 alone -- never a half-clipped label
+          // check SVG + short label fully shown -- never a half-clipped label
           if (t.textShown) expect(t.clipped, `${t.name} completed label must not be clipped`).toBe(false);
-          expect(t.text.startsWith("✓")).toBe(true);
+          expect(t.hasCheckIcon).toBe(true);
+          expect(t.text).not.toContain("✓");
         }
         expect(t.width, `${t.name} stays wide enough to read`).toBeGreaterThanOrEqual(30);
       }
@@ -136,19 +139,21 @@ test.describe("CS-4a: 7-tab fixture strip (DOUGH/SAUCE/CHEESE/TOPPING + 焼く +
 });
 
 test.describe("CS-4a: strips within today's 6-tab ceiling keep their completed labels", () => {
-  test("6 tabs (full recipe + カット): completed tabs still read 「✓ 短縮ラベル」, nothing clipped", async ({ page }) => {
+  test("6 tabs (full recipe + カット): completed tabs show check SVG + short label, nothing clipped", async ({ page }) => {
     await open(page, FULL, "CUT", "CUT", "POST_BAKE");
     const tabs = await expectStripFits(page, 6);
     for (const t of tabs.filter((x) => x.state === "completed" && !x.isBake)) {
       expect(t.textShown, `${t.name} keeps its label with 6 tabs`).toBe(true);
       expect(t.clipped).toBe(false);
-      expect(t.text).toBe(`✓ ${t.name}`);
+      expect(t.hasCheckIcon).toBe(true);
+      expect(t.text).toBe(t.name);
     }
-    // the completed BAKE indicator also keeps 「✓ 焼く」 within today's ceiling (as before CS-4a)
+    // the completed BAKE indicator also keeps check SVG + 「焼く」 within today's ceiling (as before CS-4a)
     const bake = tabs.find((t) => t.isBake)!;
     expect(bake.textShown, "completed 焼く keeps its label with 6 tabs").toBe(true);
     expect(bake.clipped).toBe(false);
-    expect(bake.text).toBe("✓ 焼く");
+    expect(bake.hasCheckIcon).toBe(true);
+    expect(bake.text).toBe("焼く");
     const active = tabs.find((t) => t.state === "active")!;
     expect(active.name).toBe("カット");
     expect(active.clipped).toBe(false);

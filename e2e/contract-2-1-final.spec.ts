@@ -76,7 +76,13 @@ async function cookPrepared(page: Page, { sauce = /トマトソース/, cheeses 
 
 const TOMATO = /^トマト×/;
 const chipsOf = async (page: Page) =>
-  (await page.getByTestId("research-rows").locator("li").allTextContents()).map((t) => t.replace(/\s+/g, ""));
+  page.getByTestId("research-rows").locator("li").evaluateAll((items) =>
+    items.map((li) => {
+      const text = (li.textContent ?? "").replace(/\s+/g, "");
+      const icon = li.querySelector(".research-rows__mark [data-ui-icon]")?.getAttribute("data-ui-icon");
+      return `${text}${icon === "circle" ? "○" : icon === "cross" ? "×" : ""}`;
+    }),
+  );
 const usedItem = (page: Page, text: string | RegExp) => result(page).getByRole("list", { name: "使った材料" }).getByRole("listitem").filter({ hasText: text });
 
 const FORBIDDEN = /一致しません|不一致|正解|不正解|完全一致|構成が|個中|全部で|あと[0-9０-９]|残り|おしい|近い|遠い|類似|距離|候補|ソースなし|チーズなし|ソースは使わない|チーズは使わない|[0-9０-９]+\s*[/／]\s*[0-9０-９]+|[0-9０-９]+\s*[%％]/;
@@ -188,11 +194,11 @@ test.describe("Contract 2.1 final (mobile)", () => {
     await startResearch(page);
     await cookPrepared(page, { cheeses: [/モッツァレラ/], toppings: [/チキン/, /ナス/, TOMATO] });
     expect(await chipsOf(page)).toEqual(["トマトソース×", "モッツァレラ○", "ナス×"]);
-    await expect(usedItem(page, "チキン")).toContainText("✓");
+    await expect(usedItem(page, "チキン").locator('[data-known-mark] [data-ui-icon="check"]')).toHaveCount(1);
     await expect(usedItem(page, "チキン")).toHaveAttribute("aria-label", "チキン、すでにわかっている材料");
-    await expect(usedItem(page, /^\s*.?\s*トマト\s*✓/)).toHaveCount(1); // known tomato
-    await expect(usedItem(page, "ナス")).not.toContainText("✓");
-    await expect(usedItem(page, "モッツァレラ")).not.toContainText("✓"); // ○ now, never also ✓
+    await expect(usedItem(page, /^\s*.?\s*トマト\s*$/).locator('[data-known-mark] [data-ui-icon="check"]')).toHaveCount(1); // known tomato
+    await expect(usedItem(page, "ナス").locator("[data-known-mark]")).toHaveCount(0);
+    await expect(usedItem(page, "モッツァレラ").locator("[data-known-mark]")).toHaveCount(0); // ○ now, never also ✓
     await expect(page.getByTestId("research-rows").getByLabel("モッツァレラ、研究中ピザの材料")).toBeVisible();
     await expect(page.getByTestId("research-rows").getByLabel("ナス、研究中ピザの材料ではない")).toBeVisible();
     await expect(page.getByTestId("research-rows")).not.toContainText("チキン");
@@ -256,7 +262,7 @@ test.describe("Contract 2.1 final (mobile)", () => {
     await startResearch(page);
     await cookPrepared(page, { sauce: /ジェノベーゼ|ペスト/, toppings: [/チキン/, TOMATO] });
     await expect(page.getByTestId("research-rows")).toHaveCount(0);
-    for (const n of ["チキン", "トマト", "ジェノベーゼ"]) await expect(usedItem(page, n)).toContainText("✓");
+    for (const n of ["チキン", "トマト", "ジェノベーゼ"]) await expect(usedItem(page, n).locator('[data-known-mark] [data-ui-icon="check"]')).toHaveCount(1);
     await layout(page, "D all-known");
     await shot(page, "s6-all-known");
     const nb = await openNotebook(page);
@@ -274,13 +280,13 @@ test.describe("Contract 2.1 final (mobile)", () => {
     await startResearch(page);
     await cookPrepared(page, { toppings: [/ナス/, TOMATO] });
     expect(await chipsOf(page)).toEqual(["トマトソース×", "ナス×", "トマト○"]);
-    await expect(usedItem(page, /トマト$/).last()).not.toContainText("✓");
+    await expect(usedItem(page, /トマト$/).last().locator("[data-known-mark]")).toHaveCount(0);
     await result(page).getByRole("button", { name: "もう一度試す" }).click();
     await expectResearchLead(page, "？？？ピザ");
     await cookPrepared(page, { toppings: [/ナス/, TOMATO] }); // the very same combination
     expect(await chipsOf(page)).toEqual(["トマトソース×", "ナス×"]);
-    await expect(page.getByTestId("research-rows")).not.toContainText("トマト○");
-    await expect(usedItem(page, /トマト\s*✓/)).toHaveCount(1);
+    await expect(page.getByTestId("research-rows").getByLabel("トマト、研究中ピザの材料")).toHaveCount(0);
+    await expect(usedItem(page, /^\s*.?\s*トマト\s*$/).locator('[data-known-mark] [data-ui-icon="check"]')).toHaveCount(1);
     await layout(page, "F retry");
     const nb = await openNotebook(page);
     await expect(nb.locator("[data-trial-entry]")).toHaveCount(1); // same combination = one entry, latest feedback

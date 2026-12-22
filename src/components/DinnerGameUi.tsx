@@ -14,6 +14,7 @@ import type { BreakdownSection } from "../logic/resultBreakdownSections";
 import { ResultBadges, ResultStarsScore, ScoreBreakdownButton } from "./ResultSummaryParts";
 import { UiIcon } from "./UiIcon";
 import { t } from "../i18n";
+import { DescriptionRewardLine } from "./DescriptionRewardLine";
 
 /**
  * Dinner Mission DM-3 (Issue #242, ported from PR #243) / DM-3R-2 (Issue #250): the in-game Dinner
@@ -104,7 +105,11 @@ export function DinnerTargetRow({
               </span>
               <span className="dinner-chip__thumb" aria-hidden="true">
                 <TargetThumbnail recipeId={item.recipeId} />
-                {item.completed && <span className="dinner-chip__check">{"✓"}</span>}
+                {item.completed && (
+                  <span className="dinner-chip__check">
+                    <UiIcon name="check" size="text" />
+                  </span>
+                )}
               </span>
             </button>
             <span className="dinner-chip__name">{item.nameJa}</span>
@@ -164,7 +169,11 @@ export function DinnerAttemptResultPanel({
       <div className="result-teto dinner-attempt__teto" data-testid="result-teto">
         <img className="result-teto__portrait" src={tetoImg} alt={t("dinner.tetoAlt")} />
         <p className="result-teto__bubble dinner-attempt__title" role="status">
-          {copy.tone === "success" ? `${"\u{2714}\u{FE0F}"} ` : ""}
+          {copy.tone === "success" && (
+            <>
+              <UiIcon name="check" size="text" />{" "}
+            </>
+          )}
           {copy.titleJa}
         </p>
       </div>
@@ -183,7 +192,7 @@ export function DinnerAttemptResultPanel({
       <ResultBadges bakeState={bakeState} bakeLevel5={bakeLevel5} cookingTimeMs={cookingTimeMs} />
       {ratedStars !== null && <ScoreBreakdownButton sections={breakdownSections} />}
       <button type="button" className="cta-button cta-button--primary" onClick={onNext}>
-        {t("dinner.nextPizza")} {"→"}
+        {t("dinner.nextPizza")} <UiIcon name="arrowRight" size="text" />
       </button>
     </div>
   );
@@ -235,6 +244,7 @@ export function DinnerResultOverlay({
                 {settlement.reputation ? <>　{t("dinner.reputation")} <strong>+{settlement.reputation}</strong></> : null}
               </p>
             )}
+            {settlement?.kind === "SETTLED" && <DescriptionRewardLine notice={settlement.descriptionReward} />}
             {lastResult && (
               <p className="dinner-result__last" data-testid="dinner-result-last">
                 {t("dinner.lastPizza", { label: dinnerLastPizzaLabel(lastResult) })}

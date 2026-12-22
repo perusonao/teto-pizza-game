@@ -1317,7 +1317,7 @@ export function GameScreen({
               onClick={cutConfirmPress.guardClick(onConfirmMakingStep)}
               disabled={!cutConfirmReady}
             >
-              切り終わる {"→"}
+              切り終わる <UiIcon name="arrowRight" size="text" />
             </button>
           </div>
         </>
@@ -1374,7 +1374,9 @@ export function GameScreen({
             disabled={!undoAvailable}
             title="1つ戻す"
           >
-            <span className="prepare-undo-button__icon" aria-hidden="true">{"\u21A9\uFE0E"}</span>
+            <span className="prepare-undo-button__icon" aria-hidden="true">
+              <UiIcon name="undo" size="text" />
+            </span>
             <span className="prepare-undo-button__label">1つ戻す</span>
           </button>
           <button type="button" className="cta-button cta-button--bake" data-testid="finish-complete" onPointerDown={finishCompletePress.onPointerDown} onPointerCancel={finishCompletePress.onPointerCancel} onClick={finishCompletePress.guardClick(handleCompleteFinish)}>
@@ -1537,7 +1539,9 @@ export function GameScreen({
                 disabled={!undoAvailable}
                 title="1つ戻す"
               >
-                <span className="prepare-undo-button__icon" aria-hidden="true">{"\u21A9\uFE0E"}</span>
+                <span className="prepare-undo-button__icon" aria-hidden="true">
+                  <UiIcon name="undo" size="text" />
+                </span>
                 <span className="prepare-undo-button__label">1つ戻す</span>
               </button>
             )}
@@ -1557,7 +1561,7 @@ export function GameScreen({
                 disabled={!nextStepReady}
                 aria-describedby={state.makingStep === "DOUGH" ? "dough-size-status" : undefined}
               >
-                次へ {"→"}
+                次へ <UiIcon name="arrowRight" size="text" />
               </button>
             )}
             {state.dinner === null && (
@@ -1592,11 +1596,16 @@ export function GameScreen({
               researchDetails={
                 researchResult
                   ? {
-                      knownJa: [
-                        ...researchResult.knownExactIngredientIds.map((id) => `✓ ${getIngredient(id)?.nameJa ?? ""}を使う`),
-                        ...researchResult.classLinesJa,
-                        ...(researchResult.totalIngredientCount !== null ? [`全部で${researchResult.totalIngredientCount}種類`] : []),
-                      ].join("　"),
+                      knownItems: [
+                        ...researchResult.knownExactIngredientIds.map((id) => ({
+                          kind: "exact" as const,
+                          textJa: `${getIngredient(id)?.nameJa ?? ""}を使う`,
+                        })),
+                        ...researchResult.classLinesJa.map((textJa) => ({ kind: "class" as const, textJa })),
+                        ...(researchResult.totalIngredientCount !== null
+                          ? [{ kind: "other" as const, textJa: `全部で${researchResult.totalIngredientCount}種類` }]
+                          : []),
+                      ],
                       guidanceJa:
                         RESEARCH_IDENTIFY_ENABLED && state.researchTargetValidAtStart
                           ? RESEARCH_UX_COPY.prepareGuidance
@@ -1724,6 +1733,7 @@ export function GameScreen({
           onBackToPizzaSelect={onBackToPizzaSelect}
           reputationGain={state.lastReputationGain}
           researchPointGain={state.lastResearchPointGain}
+          descriptionReward={state.lastDescriptionReward}
           identifiedAwaiting={
             state.lastIdentifiedAwaiting
               ? {
@@ -1861,6 +1871,7 @@ export function GameScreen({
           endedEarly={mission.endedEarly}
           retryBlocked={!canStartLunchRush(state)}
           materialUnlockNotice={buildMaterialUnlockNotice(state.missionMaterialUnlockIds)}
+          descriptionReward={state.lastDescriptionReward}
         />
       )}
     </div>

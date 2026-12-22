@@ -1,12 +1,13 @@
 import { describe, expect, it } from "vitest";
 import { MENU_CATALOG } from "../../data/menuCatalog";
+import { ORDER_CUSTOMERS } from "../../data/orderCustomers";
 import { DINNER_MISSIONS } from "../../mission/dinner/dinnerMission";
 import { emptyDinnerMissionRecord } from "../../mission/dinner/dinnerSettlement";
 import { EMPTY_DINNER_MISSION_RECORDS_STATE, type DinnerMissionRecordsState } from "../../state/dinnerMissionRecordsSave";
 import { checkShopExpansion } from "../../state/save/shopExpansion";
 import { DEFAULT_SHOP_GROWTH_SAVE, type ShopGrowthSaveState } from "../../state/save/shopGrowthSave";
 import { completeReputationTable } from "./progressionModel";
-import { clearedDinnerMissionIds, rankUpConditionsFor, rankUpStatus, servedKindsCount, type RankUpInputs } from "./rankUpConditions";
+import { clearedDinnerMissionIds, rankUpConditionsFor, rankUpStatus, regularMilestoneLevelsOf, servedKindsCount, type RankUpInputs } from "./rankUpConditions";
 import { RANK_UP_REQUIREMENTS, type RankUpTargetRank } from "./rankUpTuning";
 import { chapterForReputation } from "./shopProgression";
 import { SHOP_RANKS } from "./shopRank";
@@ -26,6 +27,7 @@ function inputs(over: Partial<RankUpInputs> = {}, onMenu: readonly string[] = []
     pitzBalance: 0,
     isKeyPizzaOnMenu: (id) => onMenu.includes(id),
     dinnerClearedMissionIds: [],
+    regularMilestoneLevels: null,
     ...over,
   };
 }
@@ -131,9 +133,67 @@ describe("special orders cleared (R-5)", () => {
   });
 });
 
+describe("regulars (PR-E: R-1 B / R-2 A, design §4.2 / §4.3)", () => {
+  const levels = (...reached: number[]) => [...reached, ...Array<number>(ORDER_CUSTOMERS.length - reached.length).fill(0)];
+  const shokuninReady = { growth: growth({ rank: 3, servedOrderRecipeIds: adoptedIds(10, 2) }), reputation: 110, dinnerClearedMissionIds: ["dm-a"] };
+
+  it("the regulars off (no input): no regulars row at any rank, as before PR-E", () => {
+    for (const rank of [2, 3, 4, 5]) {
+      expect(rankUpStatus(inputs({ growth: growth({ rank }) })).rows.map((r) => r.kind)).not.toContain("REGULARS");
+    }
+    expect(rankUpStatus(inputs(shokuninReady)).conditionsMet).toBe(true);
+  });
+
+  it("一人前 has no regulars row even with the regulars on", () => {
+    expect(rankUpStatus(inputs({ regularMilestoneLevels: levels() })).rows.map((r) => r.kind)).toEqual(["REPUTATION", "KEY_PIZZAS"]);
+  });
+
+  it("職人: 2 regulars at 顔なじみ or above; the row comes last", () => {
+    const one = rankUpStatus(inputs({ ...shokuninReady, regularMilestoneLevels: levels(1) }));
+    expect(one.rows.map((r) => r.kind)).toEqual(["REPUTATION", "DINNER", "SERVED_KINDS", "REGULARS"]);
+    expect(one.rows[3]).toEqual({ kind: "REGULARS", current: 1, target: 2, met: false, regularsMilestone: 1 });
+    expect(one.conditionsMet).toBe(false);
+    const two = rankUpStatus(inputs({ ...shokuninReady, regularMilestoneLevels: levels(1, 3) }));
+    expect(two.rows[3]).toMatchObject({ current: 2, met: true });
+    expect(two.conditionsMet).toBe(true);
+  });
+
+  it("達人: 2 regulars at 常連 (milestone 2) or above -- 顔なじみ does not count", () => {
+    const g = growth({ rank: 4, lunchRushBestServed: 8 });
+    const base = { growth: g, reputation: 210, dinnerClearedMissionIds: ["dm-a", "dm-b"] };
+    const familiar = rankUpStatus(inputs({ ...base, regularMilestoneLevels: levels(1, 1, 1, 2) }));
+    expect(familiar.rows.map((r) => r.kind)).toEqual(["REPUTATION", "DINNER", "LUNCH_RUSH", "REGULARS"]);
+    expect(familiar.rows[3]).toEqual({ kind: "REGULARS", current: 1, target: 2, met: false, regularsMilestone: 2 });
+    expect(rankUpStatus(inputs({ ...base, regularMilestoneLevels: levels(2, 4) })).conditionsMet).toBe(true);
+  });
+
+  it("匠: 4 regulars at 常連 or above", () => {
+    const g = growth({ rank: 5, servedOrderRecipeIds: adoptedIds(40) });
+    const base = { growth: g, reputation: 340 };
+    const onMenu = ["flammkuchen", "shirasu-pizza"];
+    expect(rankUpStatus(inputs({ ...base, regularMilestoneLevels: levels(2, 2, 2) }, onMenu)).rows.at(-1)).toMatchObject({
+      kind: "REGULARS",
+      current: 3,
+      target: 4,
+      met: false,
+    });
+    expect(rankUpStatus(inputs({ ...base, regularMilestoneLevels: levels(2, 2, 3, 4) }, onMenu)).conditionsMet).toBe(true);
+  });
+
+  it("regularMilestoneLevelsOf: the largest reached milestone of each of the 10 known regulars; unknown keys ignored", () => {
+    const rec = (ms: number[]) => ({ sat: 0, served: 0, ms, req: 0, reqAt: 0 });
+    const got = regularMilestoneLevelsOf({ byCustomer: { fumi: rec([1, 2]), gen: rec([1]), ...({ stranger: rec([4]) } as object) } });
+    expect(got).toHaveLength(ORDER_CUSTOMERS.length);
+    expect(got[ORDER_CUSTOMERS.findIndex((c) => c.key === "fumi")]).toBe(2);
+    expect(got[ORDER_CUSTOMERS.findIndex((c) => c.key === "gen")]).toBe(1);
+    expect(got.reduce((a, b) => a + b, 0)).toBe(3);
+    expect(regularMilestoneLevelsOf({ byCustomer: {} })).toEqual(ORDER_CUSTOMERS.map(() => 0));
+  });
+});
+
 describe("the expansion adapter (M2-3's conditionsMet slot)", () => {
   it("accepts only when the status for that target rank has every row met", () => {
-    const conditions = rankUpConditionsFor({ isKeyPizzaOnMenu: () => true, dinnerClearedMissionIds: [] });
+    const conditions = rankUpConditionsFor({ isKeyPizzaOnMenu: () => true, dinnerClearedMissionIds: [], regularMilestoneLevels: null });
     expect(checkShopExpansion({ growth: growth({ rank: 2 }), reputation: 40, pitzBalance: 300 }, conditions)).toEqual({ ok: true, targetRank: 3, fee: 300 });
     expect(checkShopExpansion({ growth: growth({ rank: 2 }), reputation: 39, pitzBalance: 300 }, conditions)).toMatchObject({ ok: false, reason: "conditions" });
     expect(checkShopExpansion({ growth: growth({ rank: 3 }), reputation: 400, pitzBalance: 9999 }, conditions)).toMatchObject({ ok: false, reason: "conditions" });
@@ -150,7 +210,7 @@ describe("properties (§7.4-3: hold for any values)", () => {
   it("each rank has at most 3 conditions besides the reputation and the fee (§6.1: 3 rows)", () => {
     for (const t of targets) {
       const r = RANK_UP_REQUIREMENTS[t];
-      const count = [r.keyPizzaRecipeIds, r.servedKinds, r.dinnerKindsCleared, r.lunchRushBestServed].filter((v) => v !== undefined).length;
+      const count = [r.keyPizzaRecipeIds, r.servedKinds, r.dinnerKindsCleared, r.lunchRushBestServed, r.regulars].filter((v) => v !== undefined).length;
       expect(count).toBeLessThanOrEqual(3);
     }
   });
@@ -172,6 +232,15 @@ describe("properties (§7.4-3: hold for any values)", () => {
     }
   });
 
+  it("the regulars asked for never exceed the regulars who have appeared before the promotion (design §4.3: 6 / 8 / 9)", () => {
+    for (const t of targets) {
+      const req = RANK_UP_REQUIREMENTS[t].regulars;
+      if (req === undefined) continue;
+      const appeared = ORDER_CUSTOMERS.filter((c) => c.debutStage <= openChapterBefore(t)).length;
+      expect(req.count, `rank ${t}`).toBeLessThanOrEqual(appeared);
+    }
+  });
+
   it("the special-order kinds never exceed the special orders that exist", () => {
     for (const t of targets) expect(RANK_UP_REQUIREMENTS[t].dinnerKindsCleared ?? 0).toBeLessThanOrEqual(DINNER_MISSIONS.length);
   });
@@ -190,9 +259,10 @@ describe("properties (§7.4-3: hold for any values)", () => {
       const menu: string[] = [];
       const cleared: string[] = [];
       let pitz = random(5000);
-      let before = rankUpStatus(inputs({ growth: g, reputation, pitzBalance: pitz, dinnerClearedMissionIds: cleared }, menu));
+      const levels = ORDER_CUSTOMERS.map(() => 0);
+      let before = rankUpStatus(inputs({ growth: g, reputation, pitzBalance: pitz, dinnerClearedMissionIds: cleared, regularMilestoneLevels: [...levels] }, menu));
       for (let step = 0; step < 40; step += 1) {
-        switch (random(6)) {
+        switch (random(7)) {
           case 0:
             reputation += random(30);
             break;
@@ -208,10 +278,18 @@ describe("properties (§7.4-3: hold for any values)", () => {
           case 4:
             cleared.push(DINNER_MISSIONS[random(DINNER_MISSIONS.length)].missionId);
             break;
+          case 5: {
+            // a regular reaches a further milestone (the ledger only grows)
+            const i = random(levels.length);
+            levels[i] = Math.min(4, levels[i] + 1);
+            break;
+          }
           default:
             pitz = random(5000); // the balance moves both ways: not a row
         }
-        const after = rankUpStatus(inputs({ growth: g, reputation, pitzBalance: pitz, dinnerClearedMissionIds: [...cleared] }, [...menu]));
+        const after = rankUpStatus(
+          inputs({ growth: g, reputation, pitzBalance: pitz, dinnerClearedMissionIds: [...cleared], regularMilestoneLevels: [...levels] }, [...menu]),
+        );
         before.rows.forEach((row, i) => {
           if (row.met) expect(after.rows[i].met).toBe(true);
         });

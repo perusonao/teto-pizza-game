@@ -127,4 +127,4 @@ PR-2 の配線（`src/state/purchase/fullGameAccess.ts`）。鍵は「読むと�
 - ストアの購入シートと合わせて、特定商取引法の最終確認画面の 6 項目を満たすと見てよいか。
 - アプリストアで売る場合に特定商取引法に基づく表記が要るか（要るなら内容は Owner が決める）。
 - 消費税の申告・納付の要否（税理士への確認事項）。
-- 配信名・Bundle ID（いまは仮の `com.example.tetopizza.poc`）・開発者アカウント・有料アプリの契約・RevenueCat のアカウント（Owner の作業）。
+- 配信名・Bundle ID（iOS・Android とも `com.perusonao.tecchanpizza` に統一済み）・開発者アカウント・有料アプリの契約・RevenueCat のアカウント（Owner の作業）。

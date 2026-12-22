@@ -136,7 +136,7 @@ export function TrialNotebookSheet({
             <IconText text={NOTEBOOK_COPY.title} size="status" />
           </h2>
           <button ref={backRef} type="button" className="hint-sheet__close trial-notebook__back" onClick={onBack}>
-            {"\u{2190}"} {backLabel}
+            <UiIcon name="arrowLeft" size="text" /> {backLabel}
           </button>
         </div>
         {researchLabelJa && (

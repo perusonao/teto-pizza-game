@@ -75,10 +75,12 @@ describe("OrderBoardScreen: 上級のカード (PR-3)", () => {
     const rule = within(c).getByTestId("order-card-advanced-rule").textContent ?? "";
     expect(rule).toContain("上級：見本を一度だけ見て作る");
     expect(rule).toContain("★3 以上で +40〜");
-    // #1160 × #1141: 🎓 は条件行の UiIcon と同じ固定ボックスに入り、読み上げない。
-    const mark = within(c).getByTestId("order-card-advanced-rule").querySelector(".board-order-card__advanced-mark");
-    expect(mark?.textContent).toBe("\u{1F393}");
+    // #1134: 上級行の学帽アイコンは専用 SVG（UiIcon name="gradCap"）で描画し、絵文字 🎓 を残さない。
+    expect(rule).not.toContain("\u{1F393}");
+    const mark = within(c).getByTestId("order-card-advanced-rule").querySelector('[data-ui-icon="gradCap"]');
+    expect(mark).not.toBeNull();
     expect(mark?.getAttribute("aria-hidden")).toBe("true");
+    expect(mark?.querySelector("svg")).not.toBeNull();
     expect(within(c).queryByTestId("order-card-condition")).toBeNull();
     expect(within(c).getByTestId("order-card-line").textContent).toContain("見本なし");
     expect(within(c).getByTestId("order-card-downgrade").textContent).toBe("普通に作る");

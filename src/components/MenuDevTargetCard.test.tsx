@@ -12,7 +12,7 @@ const TARGET_VIEW: MenuDevTargetView = {
     recipeId: "funghi",
     targetLabelJa: "？？？ピザ（マッシュルーム）",
     chips: [
-      { kind: "SHAPE", icon: "\u{1FAD3}", labelJa: "生地：まる型" },
+      { kind: "SHAPE", icon: "dough", labelJa: "生地：まる型" },
       { kind: "SAUCE", ingredientId: "tomato-sauce", labelJa: "ソース：トマトソース" },
       { kind: "INGREDIENT", ingredientId: "mushroom", labelJa: "マッシュルーム" },
     ],
@@ -60,6 +60,65 @@ describe("MenuDevTargetCard", () => {
 
     fireEvent.click(screen.getByTestId("dev-target-change-button"));
     expect(onChangeTarget).toHaveBeenCalledTimes(1);
+  });
+
+  it("Issue #1134: renders condition chip icons via dedicated UiIcon SVG without raw emojis", () => {
+    const allIconChips = [
+      { kind: "SHAPE" as const, icon: "dough" as const, labelJa: "生地：まる型" },
+      { kind: "SAUCE" as const, icon: "ban" as const, labelJa: "ソース：なし" },
+      { kind: "METHOD" as const, icon: "flame" as const, labelJa: "焼き方：ふつう生地" },
+      { kind: "COUNT" as const, icon: "count" as const, labelJa: "ほか×2" },
+    ];
+    const viewWithAllChips: MenuDevTargetView = {
+      ...TARGET_VIEW,
+      status: {
+        kind: "TARGET",
+        recipeId: "funghi",
+        targetLabelJa: "？？？ピザ（マッシュルーム）",
+        chips: allIconChips,
+        stockShortage: false,
+      },
+      pickerOptions: [
+        {
+          ...TARGET_VIEW.pickerOptions[0],
+          chips: allIconChips,
+        },
+      ],
+    };
+
+    const { container: cardContainer } = render(<MenuDevTargetCard view={viewWithAllChips} />);
+    const strip = screen.getByTestId("shop-hint-strip");
+    for (const iconName of ["dough", "ban", "flame", "count"]) {
+      const iconEl = strip.querySelector(`[data-ui-icon="${iconName}"]`);
+      expect(iconEl).not.toBeNull();
+      expect(iconEl).toHaveAttribute("aria-hidden", "true");
+      expect(iconEl?.querySelector("svg")).not.toBeNull();
+      expect(iconEl?.parentElement).toHaveAttribute("aria-hidden", "true");
+    }
+    for (const rawEmoji of ["\u{1FAD3}", "\u{1F6AB}", "\u{1F525}", "\u{1F522}"]) {
+      expect(cardContainer.textContent).not.toContain(rawEmoji);
+    }
+
+    cleanup();
+    const { container: pickerContainer } = render(
+      <ResearchTargetPicker
+        view={viewWithAllChips}
+        mandatory={false}
+        onSelectTarget={vi.fn()}
+        onGoHome={vi.fn()}
+        onClose={vi.fn()}
+      />,
+    );
+    const picker = screen.getByTestId("research-target-picker");
+    for (const iconName of ["dough", "ban", "flame", "count"]) {
+      const iconEl = picker.querySelector(`[data-ui-icon="${iconName}"]`);
+      expect(iconEl).not.toBeNull();
+      expect(iconEl).toHaveAttribute("aria-hidden", "true");
+      expect(iconEl?.querySelector("svg")).not.toBeNull();
+    }
+    for (const rawEmoji of ["\u{1FAD3}", "\u{1F6AB}", "\u{1F525}", "\u{1F522}"]) {
+      expect(pickerContainer.textContent).not.toContain(rawEmoji);
+    }
   });
 
   it("shows a calm hint prompt when no condition chips are revealed yet", () => {
@@ -130,5 +189,27 @@ describe("ResearchTargetPicker", () => {
     expect(onClose).toHaveBeenCalledTimes(1);
     fireEvent.click(screen.getByRole("button", { name: "閉じる" }));
     expect(onClose).toHaveBeenCalledTimes(2);
+  });
+
+  it("renders arrowRight UiIcon SVG on the develop CTA pill without raw →", () => {
+    render(
+      <ResearchTargetPicker
+        view={TARGET_VIEW}
+        mandatory={false}
+        onSelectTarget={vi.fn()}
+        onGoHome={vi.fn()}
+        onClose={vi.fn()}
+      />,
+    );
+    const developBtn = screen.getByRole("button", { name: "？？？ピザ（たまご）を研究する" });
+    const developCta = developBtn.querySelector(".research-picker__cta")!;
+    expect(developCta).toHaveTextContent("開発する");
+    expect(developCta.textContent).not.toContain("→");
+    expect(developCta.querySelector('[data-ui-icon="arrowRight"][aria-hidden="true"] svg')).not.toBeNull();
+
+    const selectedBtn = screen.getByRole("button", { name: "？？？ピザ（マッシュルーム）を研究する" });
+    const selectedCta = selectedBtn.querySelector(".research-picker__cta")!;
+    expect(selectedCta).toHaveTextContent("続ける");
+    expect(selectedCta.querySelector('[data-ui-icon="arrowRight"]')).toBeNull();
   });
 });

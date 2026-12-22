@@ -8,6 +8,7 @@ import { buildIdealSauceFixture, getReferencePizza } from "../data/referencePizz
 import { createEmptyPizza, type PizzaState } from "./pizzaState";
 import { walkPostBakeToResult } from "./testSupport/postBakeFlow";
 import { activeProgressionModel } from "../logic/progression/progressionModel";
+import { activeShopCatalog, catalogChapterOf } from "../logic/progression/shopProgression";
 import { EMPTY_SHOP_PROGRESS, type ShopProgressState } from "../logic/progression/shopProgress";
 import type { QualityStars } from "../logic/scoring";
 import type { DexEntry, DexState } from "./dex";
@@ -282,5 +283,38 @@ describe("Completion Gate の失敗（§5.2.4・A-11）", () => {
     expect(result.completion?.status).toBe("FAILED");
     expect(result.advancedOrders!.stats.BAKE?.failed ?? 0).toBe(0);
     expect(result.advancedOrders!.stats.MEMORY?.failed ?? 0).toBe(0);
+  });
+});
+
+describe("説明文の入手（Issue #945・上級注文の初回達成）", () => {
+  it("その種類で初めて達成（★3+）したとき 1 件だけ説明文が入る。評判・Pitz のボーナスは別のまま", () => {
+    noAdvancedRng();
+    const { after } = serve(withBoard(fresh(withMarks([{ orderId: "board-2", kind: "MEMORY" }])), BOARD3), "board-2", 4);
+    expect(after.lastDescriptionReward).toMatchObject({ source: "ADVANCED_ORDER", kind: "description" });
+    const id = (after.lastDescriptionReward as { recipeId: string }).recipeId;
+    expect(after.shop.acquiredDescriptionIds).toEqual([id]);
+    expect(STAGE1).not.toContain(id); // 発見済みのレシピは候補にならない
+    expect(after.dex.some((e) => e.recipeId === id)).toBe(false); // 発見は変えない
+  });
+
+  it("同じ種類の 2 回目の達成・未達（★2）・別の種類の初回: 2 回目と未達は何も入らず、別の種類は入る", () => {
+    noAdvancedRng();
+    const metOnce: AdvancedOrdersSaveState = {
+      ...EMPTY_ADVANCED_ORDERS_SAVE,
+      onBoard: [{ orderId: "board-2", kind: "MEMORY" }],
+      stats: { ...EMPTY_ADVANCED_ORDERS_SAVE.stats, MEMORY: { ...EMPTY_ADVANCED_ORDERS_SAVE.stats.MEMORY, met: 1, served: 1, taken: 1 } },
+    };
+    expect(serve(withBoard(fresh(metOnce), BOARD3), "board-2", 4).after.lastDescriptionReward).toBeNull();
+    expect(serve(withBoard(fresh(withMarks([{ orderId: "board-2", kind: "BAKE" }])), BOARD3), "board-2", 2).after.lastDescriptionReward).toBeNull();
+    expect(serve(withBoard(fresh({ ...metOnce, onBoard: [{ orderId: "board-2", kind: "BAKE" }] }), BOARD3), "board-2", 4).after.lastDescriptionReward).toMatchObject({ kind: "description" });
+  });
+
+  it("候補は称号で開いている段階まで（一人前＝評判 40 では 3 章以降は入らない）", () => {
+    noAdvancedRng();
+    const { after } = serve(withBoard(fresh(withMarks([{ orderId: "board-2", kind: "MEMORY" }])), BOARD3), "board-2", 4);
+    const id = (after.lastDescriptionReward as { recipeId: string }).recipeId;
+    const chapter = catalogChapterOf(id, activeShopCatalog());
+    expect(chapter).not.toBeNull();
+    expect(chapter!).toBeLessThanOrEqual(2);
   });
 });

@@ -120,7 +120,12 @@ describe("ResultPanel", () => {
       <ResultPanel {...baseProps()} score={baseScore({ total: 88, stars: 4 })} sauceScore={null} />,
     );
     expect(screen.getByText("88点")).toBeInTheDocument();
-    expect(container.querySelector(".result-panel__stars")?.textContent).toBe("★★★★☆");
+    const starsEl = container.querySelector(".result-panel__stars");
+    expect(starsEl).not.toBeNull();
+    expect(starsEl).toHaveAttribute("aria-label", "星4個 / 5個");
+    expect(starsEl!.textContent).toBe("");
+    expect(starsEl!.querySelectorAll('[data-ui-icon="star"][aria-hidden="true"] svg')).toHaveLength(4);
+    expect(starsEl!.querySelectorAll('[data-ui-icon="starEmpty"][aria-hidden="true"] svg')).toHaveLength(1);
   });
 
   it("shows the discovery banner when justDiscovered, not the BEST banner", () => {
@@ -170,7 +175,9 @@ describe("ResultPanel", () => {
       />,
     );
     const message = document.querySelector(".material-unlock-notice__message")!;
-    expect(message.textContent).toBe("\u{1F195} 新しい材料が入荷：たまご");
+    expect(message.textContent?.trim()).toBe("新しい材料が入荷：たまご");
+    expect(message.textContent).not.toContain("\u{1F195}");
+    expect(message.querySelector('[data-ui-icon="newBadge"][aria-hidden="true"] svg')).not.toBeNull();
     await userEvent.click(screen.getByRole("button", { name: /市場へ/ }));
     expect(onOpenShop).toHaveBeenCalledTimes(1);
   });
@@ -178,7 +185,9 @@ describe("ResultPanel", () => {
   it("names every material a single discovery unlocked", () => {
     render(<ResultPanel {...baseProps()} materialUnlockNotice={buildMaterialUnlockNotice(["black-olive", "oregano"])} onOpenShop={vi.fn()} />);
     const message = document.querySelector(".material-unlock-notice__message")!;
-    expect(message.textContent).toBe("\u{1F195} 新しい材料が入荷：ブラックオリーブ・オレガノ");
+    expect(message.textContent?.trim()).toBe("新しい材料が入荷：ブラックオリーブ・オレガノ");
+    expect(message.textContent).not.toContain("\u{1F195}");
+    expect(message.querySelector('[data-ui-icon="newBadge"][aria-hidden="true"] svg')).not.toBeNull();
     // Each name is its own non-breaking run, so no name can split across lines.
     const names = Array.from(message.querySelectorAll(".material-unlock-notice__name")).map((e) => e.textContent);
     // "・" closes the previous run (a line may break after it, never before it).

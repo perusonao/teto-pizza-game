@@ -119,6 +119,11 @@
   line-height: 1;
 }
 
+.score-breakdown-panel__icon .ui-icon {
+  width: 15px;
+  height: 15px;
+}
+
 .score-breakdown-panel__label-text {
   /* #1172: an axis name is never truncated -- if a font runs wide it spills into the row gap instead of showing 「…」. */
   flex: none;

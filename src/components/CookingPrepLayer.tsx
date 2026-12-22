@@ -227,7 +227,7 @@ function CookingPrepOffer(props: CookingPrepLayerProps & { offered: string }) {
             anchorRef.current = el;
           }}
           className="cooking-prep-done" role="status" data-testid="cooking-prep-done" data-placement={placement}>
-          <span>✓</span> <span>{t("cookingPrep.done")}</span>
+          <UiIcon name="check" size="text" /> <span>{t("cookingPrep.done")}</span>
         </span>
         {guard && <div className="cooking-prep-guard" data-testid="cooking-prep-guard" />}
       </>
@@ -361,7 +361,7 @@ function CookingPrepOffer(props: CookingPrepLayerProps & { offered: string }) {
         {copy ? copy.label : t("cookingPrep.aria")}
       </span>
       <button type="button" className="cooking-prep-pan__close" data-testid="cooking-prep-cancel" aria-label={t("cookingPrep.cancel")} onClick={cancel} disabled={finished?.grade === "best"}>
-        ×
+        <UiIcon name="close" size="status" />
       </button>
     </div>
   );

@@ -270,6 +270,10 @@
   outline: 3px solid #fde68a;
   outline-offset: 2px;
 }
+.cooking-prep-pan__close .ui-icon {
+  width: 1em;
+  height: 1em;
+}
 /* Behind the pan screen: everything but the stage (and the header's ホーム) steps back -- lighter, not darker, and out of reach of a finger.
    GameScreen adds the class while the pan screen / its input guard is up and also makes the bake bar and the dock `inert`. */
 .game-screen--prep-busy > :not(.pizza-stage):not(.app-header) {

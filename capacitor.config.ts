@@ -1,10 +1,14 @@
 import type { CapacitorConfig } from '@capacitor/cli'
 
-// M1 PoC only (#571). `appId` / `appName` are PROVISIONAL placeholders: the store name, Bundle ID and release country are
-// Owner decisions for M3 and must not be treated as final.
+// iOS TestFlight (Owner decision 2026-12-19): `appId` / `appName` are the values registered in App Store Connect
+// (Bundle ID `com.perusonao.tecchanpizza`, app name 「てっちゃんのピザ屋さん」). The iOS project
+// (ios/App/App.xcodeproj PRODUCT_BUNDLE_IDENTIFIER, ios/App/App/Info.plist CFBundleDisplayName) carries the same values.
+// Android (2026-12-20): the same Bundle ID / name are used by android/app/build.gradle (namespace / applicationId), the Java
+// package of MainActivity and res/values/strings.xml. `npx cap sync android` does not rewrite those files.
+
 const config: CapacitorConfig = {
-  appId: 'com.example.tetopizza.poc',
-  appName: 'Tecchan Pizza PoC',
+  appId: 'com.perusonao.tecchanpizza',
+  appName: 'てっちゃんのピザ屋さん',
   webDir: 'dist-app',
 }
 

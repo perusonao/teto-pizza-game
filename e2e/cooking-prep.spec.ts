@@ -497,7 +497,7 @@ test.describe("Cooking Prep Phase 1B: timing game", () => {
     await page.clock.runFor(699);
     await expect(pan(page)).toBeVisible();
     await page.clock.runFor(1);
-    await expect(page.getByTestId("cooking-prep-done")).toHaveText("✓ 炒め済み");
+    await expect(page.getByTestId("cooking-prep-done")).toHaveText(/^\s*炒め済み$/);
     await expect(pan(page)).toHaveCount(0);
     expect(await beefFill(page)).toBe("rgb(138, 71, 41)");
     expect(await beefPieces(page)).toBe(2);
@@ -539,7 +539,7 @@ test.describe("Cooking Prep Phase 1B: timing game", () => {
     await armFinishedPanChoices(page);
     await shot(page, "1b-overdone-choices");
     await page.getByTestId("cooking-prep-use").click();
-    await expect(page.getByTestId("cooking-prep-done")).toHaveText("✓ 炒め済み");
+    await expect(page.getByTestId("cooking-prep-done")).toHaveText(/^\s*炒め済み$/);
     expect(await beefFill(page)).toBe("rgb(58, 34, 24)"); // burnt (provisional colour)
     expect(await readSave(page)).toEqual(saveBefore);
     expect(await page.locator("[data-testid=cooking-prep-pan]").count()).toBe(0);

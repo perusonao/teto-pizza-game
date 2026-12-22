@@ -219,7 +219,7 @@ test.describe("Issue #1038: bottom tabs as real screen transitions & modal close
     await expect(page.locator(".home-screen")).toBeVisible();
   });
 
-  test("Dex keeps fixed 44x44 × close button visible after scrolling and closes on backdrop tap", async ({ page }) => {
+  test("Dex keeps fixed 44x44 × close button visible after scrolling and closes via ×", async ({ page }) => {
     await openShopHome(page);
     await page.getByRole("button", { name: /ピザ図鑑を開く/ }).click();
     const overlay = page.locator('.dex-overlay[data-modal-kind="info"]');
@@ -227,8 +227,7 @@ test.describe("Issue #1038: bottom tabs as real screen transitions & modal close
 
     const closeBtn = overlay.locator('.dex-overlay__header [data-modal-close="x"]');
     await expect(closeBtn).toBeVisible();
-    const iconContent = await closeBtn.evaluate((el) => getComputedStyle(el, "::before").content);
-    expect(iconContent).toContain("×");
+    await expect(closeBtn.locator('[data-ui-icon="close"] svg')).toBeVisible();
     const boxBefore = (await closeBtn.boundingBox())!;
     expect(boxBefore.width).toBeGreaterThanOrEqual(44);
     expect(boxBefore.height).toBeGreaterThanOrEqual(44);
@@ -246,8 +245,11 @@ test.describe("Issue #1038: bottom tabs as real screen transitions & modal close
     expect(boxAfter.y).toBeGreaterThanOrEqual(0);
     expect(boxAfter.y + boxAfter.height).toBeLessThanOrEqual(vp.height);
 
-    // Clicking backdrop above the sheet closes Dex cleanly
-    await overlay.click({ position: { x: 12, y: 8 } });
+    // Issue #1282: opened from the HOME tab the Dex is a full-height tab screen (footer tab bar, no backdrop),
+    // so it closes via the × button; the bottom-tab bar stays visible and active on 図鑑.
+    await expect(overlay).toHaveClass(/dex-overlay--tab/);
+    await expect(overlay.getByTestId("home-tab-bar")).toHaveAttribute("data-active-tab", "DEX");
+    await closeBtn.click();
     await expect(overlay).toHaveCount(0);
   });
 

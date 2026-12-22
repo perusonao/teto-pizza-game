@@ -2,7 +2,7 @@
 export const menuDev = {
   none: {
     title: "開発できるレシピ：なし",
-    hint: "🛒 市場で新しい材料を仕入れよう",
+    hint: "🛒 市場で新しい材料を買おう",
   },
   short: {
     title: "開発できるレシピ：材料不足",
@@ -28,5 +28,5 @@ export const menuDev = {
   research: "{labelJa}を研究する",
   selected: "選択中",
   continue: "続ける",
-  develop: "開発する →",
+  develop: "開発する",
 } as const;

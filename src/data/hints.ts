@@ -1,4 +1,5 @@
 import { getIngredient } from "./ingredients";
+import { recipeMaterialsOfCategory } from "./recipeMaterials";
 import type { Recipe } from "./recipes";
 import { isRequiredSauceTooThin } from "../logic/completionGate";
 import { countUsedIngredient } from "../logic/scoring";
@@ -223,10 +224,9 @@ export function buildHintLine(
 
   const hints = RECIPE_HINTS[recipe.id];
   const readyText = hints?.ready ?? DEFAULT_READY_HINT;
-  const preBakeReqs = recipe.requiredIngredients.filter((req) => req.applicationPhase !== "POST_BAKE");
-  const sauceReqs = preBakeReqs.filter((req) => getIngredient(req.ingredientId)?.category === "sauce");
-  const cheeseReqs = preBakeReqs.filter((req) => getIngredient(req.ingredientId)?.category === "cheese");
-  const toppingReqs = preBakeReqs.filter((req) => getIngredient(req.ingredientId)?.category === "topping");
+  const sauceReqs = recipeMaterialsOfCategory(recipe, "sauce", { preBakeOnly: true });
+  const cheeseReqs = recipeMaterialsOfCategory(recipe, "cheese", { preBakeOnly: true });
+  const toppingReqs = recipeMaterialsOfCategory(recipe, "topping", { preBakeOnly: true });
 
   // Issue #954: each PREPARE step only inspects its own category's pre-bake requirements, so an
   // untouched earlier step never bleeds forward (e.g. SAUCE text lingering on CHEESE) and a

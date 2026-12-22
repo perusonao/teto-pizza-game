@@ -394,7 +394,7 @@ export function ShopOverlay({
               data-testid="shop-return-button"
               onClick={backAction.onBack}
             >
-              {"\u2190"} {backAction.label}
+              <UiIcon name="arrowLeft" size="text" /> {backAction.label}
             </button>
           )}
           <h1 className="tab-screen__title"><UiIcon name="cart" size="status" /> {t("shop.title")}</h1>

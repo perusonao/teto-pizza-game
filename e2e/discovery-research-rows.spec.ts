@@ -80,7 +80,13 @@ test("normal result: chips for the unknown ingredients only (the known unlock fa
   const panel = page.getByTestId("research-rows");
   await expect(panel).toBeVisible();
   const text = await panel.innerText();
-  const chips = (await panel.locator("li").allTextContents()).map((t) => t.replace(/\s+/g, ""));
+  const chips = await panel.locator("li").evaluateAll((items) =>
+    items.map((li) => {
+      const name = (li.textContent ?? "").replace(/\s+/g, "");
+      const icon = li.querySelector(".research-rows__mark [data-ui-icon]")?.getAttribute("data-ui-icon");
+      return `${name}${icon === "circle" ? "○" : icon === "cross" ? "×" : ""}`;
+    }),
+  );
   expect(chips).toContain("トマトソース×");
   expect(chips).toContain("トマト○"); // fresh tomato is a member of the researched pizza
   expect(chips).toContain("ナス×");
@@ -89,9 +95,9 @@ test("normal result: chips for the unknown ingredients only (the known unlock fa
   await expect(page.locator(".result-panel--original").getByRole("list", { name: "使った材料" })).toContainText("チキン"); // the used-ingredients list is a separate fact and keeps the known one
   // S5.1: ✓ (known before) only in the used list; the newly-judged トマト / ナス get none
   const usedList = page.locator(".result-panel--original").getByRole("list", { name: "使った材料" });
-  await expect(usedList.getByRole("listitem").filter({ hasText: "チキン" })).toContainText("✓");
-  await expect(usedList.getByRole("listitem").filter({ hasText: "ナス" })).not.toContainText("✓");
-  await expect(usedList.getByRole("listitem").filter({ hasText: /^.?\s?トマト$/ })).not.toContainText("✓");
+  await expect(usedList.getByRole("listitem").filter({ hasText: "チキン" }).locator('[data-known-mark] [data-ui-icon="check"]')).toHaveCount(1);
+  await expect(usedList.getByRole("listitem").filter({ hasText: "ナス" }).locator("[data-known-mark]")).toHaveCount(0);
+  await expect(usedList.getByRole("listitem").filter({ hasText: /^.?\s?トマト$/ }).locator("[data-known-mark]")).toHaveCount(0);
   await expectLayout(page, "normal");
   await shot(page, "rows-normal");
   await page.locator(".result-panel--original").getByRole("button", { name: /試作ノート/ }).click();

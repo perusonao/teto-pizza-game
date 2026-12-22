@@ -110,13 +110,28 @@ for (const [saveName, save] of Object.entries(SAVES)) {
   });
 }
 
+/** #1002 PR-E: regulars at 顔なじみ (milestone 1). Two of them meet 職人's regulars row; none leaves it unmet (the 3rd row). */
+const familiarRegulars = (keys: readonly string[]) => ({
+  v: 1,
+  byCustomer: Object.fromEntries(keys.map((k) => [k, { sat: 15, served: 4, ms: [1], req: 0, reqAt: 0 }])),
+  boardServed: keys.length * 4,
+  declineAt: 0,
+  reqGapAt: 0,
+  requests: [],
+  nextRequestSeq: 1,
+});
+
+const PROMOTION_SAVE = {
+  ...SAVES["menu developed"],
+  shopProgress: { reputation: 55, grantedMenuRecipeIds: [] },
+  dex: [],
+  ownedIngredientIds: ["tomato-sauce", "mozzarella", "basil"],
+};
+
 test("#1248 HOME keeps 35.5% of the screen for the shop with two promotion conditions", async ({ page }) => {
-  const save = withPlayedShop({
-    ...SAVES["menu developed"],
-    shopProgress: { reputation: 55, grantedMenuRecipeIds: [] },
-    dex: [],
-    ownedIngredientIds: ["tomato-sauce", "mozzarella", "basil"],
-  }, { rank: 3 });
+  // 一人前 -> 職人 with the special order and the kinds unmet; since #1002 PR-E 職人 also has a regulars row, met here (2 顔なじみ)
+  // so the scenario stays "two promotion conditions". The three-row case is the next test.
+  const save = withPlayedShop({ ...PROMOTION_SAVE, regulars: familiarRegulars(["fumi", "sota"]) }, { rank: 3 });
   for (const viewport of [{ width: 390, height: 844 }, { width: 360, height: 800 }, { width: 375, height: 667 }]) {
     await page.setViewportSize(viewport);
     await openHome(page, save);
@@ -133,3 +148,27 @@ test("#1248 HOME keeps 35.5% of the screen for the shop with two promotion condi
     ]);
   }
 });
+
+/**
+ * #1002 PR-E (design §4.1 / §6.1): with the regulars row, 職人 can have three unmet conditions -- the most any rank has. HOME still
+ * fits one screen at every size with the primary actions visible. The shop's share is checked against #1248's own target (at least
+ * 25% of the screen); whether the three-row case must also keep the 35.5% of the two-row test is an open question in the PR (at
+ * 375x667 it measured 34.4% on Chromium).
+ */
+test("#1002 PR-E HOME fits one screen with three promotion conditions (職人: special order, kinds, regulars)", async ({ page }) => {
+  const save = withPlayedShop({ ...PROMOTION_SAVE, regulars: familiarRegulars([]) }, { rank: 3 });
+  for (const viewport of [...VIEWPORTS, { width: 375, height: 667 }]) {
+    await page.setViewportSize(viewport);
+    await openHome(page, save);
+    await expect(page.locator("[data-rank-up-row]")).toHaveCount(3);
+    await expect(page.locator('[data-rank-up-row="REGULARS"]')).toContainText("顔なじみの常連");
+    await expect(page.locator('[data-rank-up-row="REGULARS"]')).toContainText("0/2 人");
+    await expectOneScreen(page, `${viewport.width}x${viewport.height}`, viewport.height);
+    const shop = await page.getByTestId("home-hero-shop").boundingBox();
+    expect(shop!.height, `shop height at ${viewport.width}x${viewport.height}`).toBeGreaterThanOrEqual(viewport.height * 0.25);
+    for (const name of ["注文を受ける", "メニュー開発", "ランチラッシュ", "特別注文"]) {
+      await expect(page.getByTestId("home-actions").getByRole("button", { name }), `${name} at ${viewport.width}x${viewport.height}`).toBeInViewport({ ratio: 1 });
+    }
+  }
+});
+
