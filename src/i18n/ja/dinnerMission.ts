@@ -13,7 +13,7 @@ export const dinnerMission = {
   unlockRemain: "あと{n}品メニュー開発すると解放",
   remain: "あと{n}{unit}",
   targetSeparator: "・",
-  detailsCta: "くわしく見る →",
+  detailsCta: "くわしく見る",
   progressHeading: "メニュー開発の進み具合",
   stageCaption: "{stage}のメニュー",
   progressAria: "{caption} {done} / {total}{unit}",

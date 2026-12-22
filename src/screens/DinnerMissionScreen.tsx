@@ -172,7 +172,9 @@ function DinnerMissionCard({ card, onOpen }: { card: DinnerMissionCardView; onOp
       </span>
       <span className="dinner-mission-card__count">{t("dinnerMission.pizzaCount", { n: card.totalTargets })}</span>
       <span className="dinner-mission-card__targets">{card.targets.map((target) => target.nameJa).join(t("dinnerMission.targetSeparator"))}</span>
-      <span className="dinner-mission-card__cta">{t("dinnerMission.detailsCta")}</span>
+      <span className="dinner-mission-card__cta">
+        {t("dinnerMission.detailsCta")} <UiIcon name="arrowRight" size="text" />
+      </span>
     </button>
   );
 }

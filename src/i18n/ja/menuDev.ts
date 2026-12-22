@@ -28,5 +28,5 @@ export const menuDev = {
   research: "{labelJa}を研究する",
   selected: "選択中",
   continue: "続ける",
-  develop: "開発する →",
+  develop: "開発する",
 } as const;

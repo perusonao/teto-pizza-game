@@ -7083,6 +7083,9 @@ p.hint-sheet__step {
 
 .dinner-mission-card__cta {
   align-self: flex-end;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
   font-size: 13px;
   font-weight: 800;
   color: var(--dinner-night);
@@ -11852,6 +11855,9 @@ p.hint-sheet__step {
 
 .research-picker__cta {
   flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
   padding: 6px 10px;
   border-radius: 999px;
   background: #d97706;
@@ -11859,6 +11865,11 @@ p.hint-sheet__step {
   font-size: 11.5px;
   font-weight: 900;
   white-space: nowrap;
+}
+
+.research-picker__cta .ui-icon {
+  width: 13px;
+  height: 13px;
 }
 
 @media (max-width: 375px) {

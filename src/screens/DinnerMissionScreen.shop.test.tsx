@@ -130,7 +130,9 @@ describe("DinnerMissionScreen (shop mode, Issue #965)", () => {
 
     const unlockedBtn = screen.getByRole("button", { name: /特別注文 1/ });
     expect(unlockedBtn).toHaveTextContent("マルゲリータ・ビスマルク・ブレックファストピザ・フンギ");
-    expect(unlockedBtn).toHaveTextContent("くわしく見る →");
+    expect(unlockedBtn).toHaveTextContent("くわしく見る");
+    expect(unlockedBtn.textContent).not.toContain("→");
+    expect(unlockedBtn.querySelector('.dinner-mission-card__cta [data-ui-icon="arrowRight"][aria-hidden="true"] svg')).not.toBeNull();
 
     const lockedCards = container.querySelectorAll(".dinner-mission-card--locked");
     expect(lockedCards).toHaveLength(1);

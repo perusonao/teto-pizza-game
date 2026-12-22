@@ -1317,7 +1317,7 @@ export function GameScreen({
               onClick={cutConfirmPress.guardClick(onConfirmMakingStep)}
               disabled={!cutConfirmReady}
             >
-              切り終わる {"→"}
+              切り終わる <UiIcon name="arrowRight" size="text" />
             </button>
           </div>
         </>
@@ -1561,7 +1561,7 @@ export function GameScreen({
                 disabled={!nextStepReady}
                 aria-describedby={state.makingStep === "DOUGH" ? "dough-size-status" : undefined}
               >
-                次へ {"→"}
+                次へ <UiIcon name="arrowRight" size="text" />
               </button>
             )}
             {state.dinner === null && (
