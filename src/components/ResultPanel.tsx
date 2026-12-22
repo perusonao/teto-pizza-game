@@ -994,7 +994,7 @@ export function ResultPanel({
         {showMaterialEvent && materialUnlockNotice && (
           <div className="material-unlock-notice" aria-live="polite">
             <p className="material-unlock-notice__message">
-              {MATERIAL_UNLOCK_NOTICE_LEAD_JA}
+              <IconText text={MATERIAL_UNLOCK_NOTICE_LEAD_JA} />
               {materialUnlockNotice.namesJa.map((name, i) => (
                 <span key={materialUnlockNotice.ingredientIds[i]} className="material-unlock-notice__name">
                   {name}
@@ -1828,7 +1828,7 @@ export function ResultPanel({
               separator ends the *previous* run: a line may break after "・" but never before it
               (UAX #14), so a leading separator would glue every name into one unbreakable run. */}
           <p className="material-unlock-notice__message">
-            {MATERIAL_UNLOCK_NOTICE_LEAD_JA}
+            <IconText text={MATERIAL_UNLOCK_NOTICE_LEAD_JA} />
             {materialUnlockNotice.namesJa.map((name, i) => (
               <span key={materialUnlockNotice.ingredientIds[i]} className="material-unlock-notice__name">
                 {name}

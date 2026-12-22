@@ -175,7 +175,9 @@ describe("ResultPanel", () => {
       />,
     );
     const message = document.querySelector(".material-unlock-notice__message")!;
-    expect(message.textContent).toBe("\u{1F195} 新しい材料が入荷：たまご");
+    expect(message.textContent?.trim()).toBe("新しい材料が入荷：たまご");
+    expect(message.textContent).not.toContain("\u{1F195}");
+    expect(message.querySelector('[data-ui-icon="newBadge"][aria-hidden="true"] svg')).not.toBeNull();
     await userEvent.click(screen.getByRole("button", { name: /市場へ/ }));
     expect(onOpenShop).toHaveBeenCalledTimes(1);
   });
@@ -183,7 +185,9 @@ describe("ResultPanel", () => {
   it("names every material a single discovery unlocked", () => {
     render(<ResultPanel {...baseProps()} materialUnlockNotice={buildMaterialUnlockNotice(["black-olive", "oregano"])} onOpenShop={vi.fn()} />);
     const message = document.querySelector(".material-unlock-notice__message")!;
-    expect(message.textContent).toBe("\u{1F195} 新しい材料が入荷：ブラックオリーブ・オレガノ");
+    expect(message.textContent?.trim()).toBe("新しい材料が入荷：ブラックオリーブ・オレガノ");
+    expect(message.textContent).not.toContain("\u{1F195}");
+    expect(message.querySelector('[data-ui-icon="newBadge"][aria-hidden="true"] svg')).not.toBeNull();
     // Each name is its own non-breaking run, so no name can split across lines.
     const names = Array.from(message.querySelectorAll(".material-unlock-notice__name")).map((e) => e.textContent);
     // "・" closes the previous run (a line may break after it, never before it).

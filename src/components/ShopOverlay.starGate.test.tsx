@@ -83,7 +83,10 @@ describe("Lunch Rush run result overlay", () => {
   it("shows the notice once when a material was unlocked in the run", () => {
     render(<MissionResultOverlay {...base} materialUnlockNotice={buildMaterialUnlockNotice(["goat-cheese"])} />);
     expect(document.querySelectorAll(".material-unlock-notice")).toHaveLength(1);
-    expect(document.querySelector(".material-unlock-notice")).toHaveTextContent(`新しい材料が入荷：${GOAT}`);
+    const notice = document.querySelector(".material-unlock-notice")!;
+    expect(notice).toHaveTextContent(`新しい材料が入荷：${GOAT}`);
+    expect(notice.textContent).not.toContain("\u{1F195}");
+    expect(notice.querySelector('[data-ui-icon="newBadge"][aria-hidden="true"] svg')).not.toBeNull();
   });
   it("shows nothing without an unlock (layout unchanged)", () => {
     render(<MissionResultOverlay {...base} />);
