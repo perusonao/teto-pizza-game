@@ -18,9 +18,17 @@ android {
             ignoreAssetsPattern = '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
         }
     }
-    // DEBUG signing only (docs/design/TETO_ANDROID-APK_SETUP.md). debug.keystore is a throwaway key whose password is public
-    // ("android"), committed so every sideload build is signed by the same key and can be updated in place. It is NOT the
-    // Google Play upload key: never reuse it for a release, and never use a release key here.
+    def uploadKeystorePath = System.getenv("ANDROID_UPLOAD_KEYSTORE_PATH")
+    def uploadKeystorePassword = System.getenv("ANDROID_UPLOAD_KEYSTORE_PASSWORD")
+    def uploadKeyAlias = System.getenv("ANDROID_UPLOAD_KEY_ALIAS")
+    def uploadKeyPassword = System.getenv("ANDROID_UPLOAD_KEY_PASSWORD")
+    def hasReleaseSigning = [uploadKeystorePath, uploadKeystorePassword, uploadKeyAlias, uploadKeyPassword].every {
+        it != null && !it.trim().isEmpty()
+    }
+
+    // DEBUG signing uses the committed throwaway android/app/debug.keystore (docs/design/TETO_ANDROID-APK_SETUP.md).
+    // RELEASE signing is enabled ONLY when all upload-key environment variables are set (docs/design/TETO_ANDROID-AAB_SETUP.md).
+    // Never hardcode release credentials or reuse debug.keystore for release.
     signingConfigs {
         debug {
             storeFile file("debug.keystore")
@@ -28,9 +36,20 @@ android {
             keyAlias "androiddebugkey"
             keyPassword "android"
         }
+        if (hasReleaseSigning) {
+            release {
+                storeFile file(uploadKeystorePath)
+                storePassword uploadKeystorePassword
+                keyAlias uploadKeyAlias
+                keyPassword uploadKeyPassword
+            }
+        }
     }
     buildTypes {
         release {
+            if (hasReleaseSigning) {
+                signingConfig signingConfigs.release
+            }
             minifyEnabled false
             proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
         }
