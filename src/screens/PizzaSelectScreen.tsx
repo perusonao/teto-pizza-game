@@ -161,7 +161,7 @@ function RecipeDetail({
         onClick={onBackToGrid}
         aria-label={t("pizzaSelect.detail.backAria")}
       >
-        {"←"} {t("pizzaSelect.detail.back")}
+        <UiIcon name="arrowLeft" size="text" /> {t("pizzaSelect.detail.back")}
       </button>
 
       <div

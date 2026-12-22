@@ -249,4 +249,28 @@ describe("W1-b: no undiscovered recipe name anywhere in the Shop", () => {
     expect(egg).toHaveTextContent("在庫 0");
     expect(egg).not.toHaveTextContent("これを買うと");
   });
+
+  it("renders back button with UiIcon arrowLeft SVG instead of raw ← while preserving data-testid (Issue #1134)", () => {
+    const { getByTestId } = render(
+      <ShopOverlay
+        dex={discovered(1)}
+        ownedIngredientIds={[...STARTER_INGREDIENT_IDS]}
+        unlockedForShopIngredientIds={[]}
+        pitzBalance={100}
+        inventory={{}}
+        onPurchase={vi.fn()}
+        onRestock={vi.fn()}
+        onClose={vi.fn()}
+        variant="screen"
+        tabBar={<nav aria-label="tab" />}
+        backAction={{ label: "注文へ戻る", onBack: vi.fn() }}
+      />,
+    );
+    const back = getByTestId("shop-return-button");
+    expect(back).toHaveAccessibleName("注文へ戻る");
+    expect(back.textContent?.trim()).toBe("注文へ戻る");
+    expect(back.textContent).not.toContain("←");
+    expect(back.querySelector('[data-ui-icon="arrowLeft"][aria-hidden="true"] svg')).not.toBeNull();
+  });
 });
+
