@@ -11655,6 +11655,7 @@ p.hint-sheet__step {
   line-height: 1;
 }
 
+.dev-target-chip__icon .ui-icon,
 .dev-target-chip__icon svg {
   width: 14px;
   height: 14px;

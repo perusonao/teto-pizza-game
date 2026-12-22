@@ -78,7 +78,8 @@ export type UiIconName =
   | "chevronDown"
   | "tomato"
   | "dough"
-  | "grid";
+  | "grid"
+  | "count";
 
 /** "text" (16px) is for icons inside compact chips / running labels where 20px would push the row taller. */
 export type UiIconSize = "button" | "status" | "text";
@@ -649,6 +650,25 @@ const GLYPHS: Record<UiIconName, ReactNode> = {
         fill="none"
       />
       <rect x="4" y="4" width="16" height="16" rx="2.4" fill="none" {...LINE} />
+    </>
+  ),
+  // Issue #1134: メニュー開発の条件チップ（個数 🔢）を置き換える。1〜4 の点が入った 2×2 の温かい水彩調タイル。
+  count: (
+    <>
+      <rect x="3.4" y="3.4" width="7.6" height="7.6" rx="1.8" fill="#f7c948" {...LINE} strokeWidth={1.3} />
+      <rect x="13" y="3.4" width="7.6" height="7.6" rx="1.8" fill="#f4a340" {...LINE} strokeWidth={1.3} />
+      <rect x="3.4" y="13" width="7.6" height="7.6" rx="1.8" fill="#8fbf6a" {...LINE} strokeWidth={1.3} />
+      <rect x="13" y="13" width="7.6" height="7.6" rx="1.8" fill="#8fcbe4" {...LINE} strokeWidth={1.3} />
+      <circle cx="7.2" cy="7.2" r="0.95" fill={INK} />
+      <circle cx="15.4" cy="7.2" r="0.85" fill={INK} />
+      <circle cx="18.2" cy="7.2" r="0.85" fill={INK} />
+      <circle cx="5.7" cy="18.2" r="0.8" fill={INK} />
+      <circle cx="7.2" cy="15.5" r="0.8" fill={INK} />
+      <circle cx="8.7" cy="18.2" r="0.8" fill={INK} />
+      <circle cx="15.4" cy="15.5" r="0.8" fill={INK} />
+      <circle cx="18.2" cy="15.5" r="0.8" fill={INK} />
+      <circle cx="15.4" cy="18.2" r="0.8" fill={INK} />
+      <circle cx="18.2" cy="18.2" r="0.8" fill={INK} />
     </>
   ),
 };

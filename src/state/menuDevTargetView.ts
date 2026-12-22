@@ -16,6 +16,7 @@ import { selectHintTarget, type HintEmptyKind } from "../logic/discovery/hintTar
 import type { ShopHintBoardView } from "../logic/progression/shopHints";
 import { researchPointBalanceOf } from "../logic/progression/shopProgress";
 import { SHOP_HINT_COPY } from "../components/ShopHintBoard";
+import type { UiIconName } from "../components/UiIcon";
 import {
   isValidResearchTarget,
   researchableEntryIds,
@@ -33,8 +34,8 @@ export interface MenuDevConditionChip {
   labelJa: string;
   /** Present when the chip should render `<IngredientGlyph>` for this ingredient. */
   ingredientId?: string;
-  /** Decorative emoji fallback when no `ingredientId` is attached. */
-  icon?: string;
+  /** Decorative dedicated `UiIcon` fallback when no `ingredientId` is attached. */
+  icon?: UiIconName;
 }
 
 export interface MenuDevPickerOption {
@@ -98,7 +99,7 @@ export function menuDevConditionChips(board: ShopHintBoardView | null): MenuDevC
   if (board.shape !== null) {
     chips.push({
       kind: "SHAPE",
-      icon: "\u{1FAD3}",
+      icon: "dough",
       labelJa: board.shape === "square" ? t("stateCopy.menuDevTarget.shapeSquare") : t("stateCopy.menuDevTarget.shapeRound"),
     });
   }
@@ -107,7 +108,7 @@ export function menuDevConditionChips(board: ShopHintBoardView | null): MenuDevC
     if (board.sauceIds.length === 0) {
       chips.push({
         kind: "SAUCE",
-        icon: "\u{1F6AB}",
+        icon: "ban",
         labelJa: t("stateCopy.menuDevTarget.sauce", { sauce: SHOP_HINT_COPY.sauce, value: SHOP_HINT_COPY.sauceNone }),
       });
     } else {
@@ -126,7 +127,7 @@ export function menuDevConditionChips(board: ShopHintBoardView | null): MenuDevC
     const labelJa = t("stateCopy.menuDevTarget.method", { base, late, sear });
     chips.push({
       kind: "METHOD",
-      icon: "\u{1F525}",
+      icon: "flame",
       labelJa,
     });
   }
@@ -147,7 +148,7 @@ export function menuDevConditionChips(board: ShopHintBoardView | null): MenuDevC
     if (unknownCounts.length > 0) {
       chips.push({
         kind: "COUNT",
-        icon: "\u{1F522}",
+        icon: "count",
         labelJa: t("stateCopy.menuDevTarget.others", { counts: unknownCounts.join(t("stateCopy.menuDevTarget.othersJoin")) }),
       });
     }
