@@ -246,4 +246,18 @@ describe("family filter placement (Issue #399)", () => {
       unmount();
     }
   });
+
+  it("pager buttons render chevronLeft/chevronRight UiIcon SVGs without raw ◀/▶ symbols (#1134)", () => {
+    for (const placement of ["inline", "above"] as const) {
+      const { container, unmount } = renderTray({ familyPlacement: placement });
+      const prev = screen.getByRole("button", { name: "前のページ" });
+      const next = screen.getByRole("button", { name: "次のページ" });
+      expect(prev.querySelector('[data-ui-icon="chevronLeft"] svg')).not.toBeNull();
+      expect(next.querySelector('[data-ui-icon="chevronRight"] svg')).not.toBeNull();
+      expect(prev.textContent).not.toContain("◀");
+      expect(next.textContent).not.toContain("▶");
+      expect(container.querySelector(".ingredient-page-nav__pager")?.textContent).not.toMatch(/[◀▶]/);
+      unmount();
+    }
+  });
 });

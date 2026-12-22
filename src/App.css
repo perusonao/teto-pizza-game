@@ -1273,10 +1273,19 @@
 }
 
 .ingredient-scroll-cue__chevron {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   font-size: 14px;
+  line-height: 1;
   color: #a04a27;
   opacity: 0.85;
   animation: ingredient-scroll-cue-bounce 1.4s ease-in-out infinite;
+}
+
+.ingredient-scroll-cue__chevron .ui-icon {
+  width: 1em;
+  height: 1em;
 }
 
 @keyframes ingredient-scroll-cue-bounce {
@@ -1641,6 +1650,9 @@
 }
 
 .ingredient-page-nav__button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   min-width: 36px;
   min-height: 28px;
   border: none;
@@ -1649,6 +1661,12 @@
   color: #6b4226;
   font-size: 12px;
   font-weight: 700;
+  line-height: 1;
+}
+
+.ingredient-page-nav__button .ui-icon {
+  width: 1em;
+  height: 1em;
 }
 
 .ingredient-page-nav__button:disabled {

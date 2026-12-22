@@ -23,6 +23,7 @@ import { trayStockDisplay } from "../logic/trayStockDisplay";
 import type { PizzaState } from "../state/pizzaState";
 import { IngredientGlyph } from "./IngredientGlyph";
 import { ShelfChipRow } from "./ShelfChipRow";
+import { UiIcon } from "./UiIcon";
 import { ingredientShelfLabel, SHELF_ALL_LABEL_JA, type FamilyFilter } from "../data/ingredientShelf";
 import { applyTrayFamily, resolveTrayFamily, trayFamilyChoices } from "../logic/trayFamilyFilter";
 
@@ -662,7 +663,7 @@ export function IngredientTray({
               tabIndex={pageCount > 1 ? undefined : -1}
               aria-label="前のページ"
             >
-              {"◀"}
+              <UiIcon name="chevronLeft" size="text" />
             </button>
             <span className="ingredient-page-nav__label">
               {currentPage + 1} / {pageCount}
@@ -675,7 +676,7 @@ export function IngredientTray({
               tabIndex={pageCount > 1 ? undefined : -1}
               aria-label="次のページ"
             >
-              {"▶"}
+              <UiIcon name="chevronRight" size="text" />
             </button>
           </div>
         </div>
@@ -695,7 +696,7 @@ export function IngredientTray({
                 disabled={currentPage === 0}
                 aria-label="前のページ"
               >
-                {"◀"}
+                <UiIcon name="chevronLeft" size="text" />
               </button>
               <span className="ingredient-page-nav__label">
                 {currentPage + 1} / {pageCount}
@@ -707,17 +708,17 @@ export function IngredientTray({
                 disabled={currentPage === pageCount - 1}
                 aria-label="次のページ"
               >
-                {"▶"}
+                <UiIcon name="chevronRight" size="text" />
               </button>
             </div>
           ) : (
             <div className="ingredient-page-nav__pager" aria-hidden="true">
               <button type="button" className="ingredient-page-nav__button" disabled tabIndex={-1}>
-                {"◀"}
+                <UiIcon name="chevronLeft" size="text" />
               </button>
               <span className="ingredient-page-nav__label">1 / 1</span>
               <button type="button" className="ingredient-page-nav__button" disabled tabIndex={-1}>
-                {"▶"}
+                <UiIcon name="chevronRight" size="text" />
               </button>
             </div>
           )}
@@ -731,7 +732,9 @@ export function IngredientTray({
       <div ref={contentEndRef} className="ingredient-panel__content-end" aria-hidden="true" />
       {hasMoreBelow && (
         <div className="ingredient-scroll-cue" aria-hidden="true">
-          <span className="ingredient-scroll-cue__chevron">{"▼"}</span>
+          <span className="ingredient-scroll-cue__chevron">
+            <UiIcon name="chevronDown" size="text" />
+          </span>
         </div>
       )}
 
