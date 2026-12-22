@@ -20,6 +20,7 @@ export const EMOJI_ICON: Readonly<Record<string, UiIconName>> = {
   "\u{1F69A}": "truck",
   "\u{2610}": "checkbox",
   "\u{1F393}": "gradCap",
+  "\u{2665}": "heart",
 };
 
 const PATTERN = new RegExp(

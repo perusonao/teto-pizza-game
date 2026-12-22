@@ -231,8 +231,10 @@ function OrderCard({
 
       {card.conditionLabelJa && isRequest && (
         <p className="board-order-card__condition board-order-card__condition--request" data-testid="order-card-condition">
-          {t("orderBoard.card.request", { label: card.conditionLabelJa })}
-          <span className="board-order-card__condition-bonus">{t("orderBoard.card.note", { text: requestRewardLabelJa(card.recipeStage) })}</span>
+          <IconText text={t("orderBoard.card.request", { label: card.conditionLabelJa })} size="text" />
+          <span className="board-order-card__condition-bonus">
+            <IconText text={t("orderBoard.card.note", { text: requestRewardLabelJa(card.recipeStage) })} size="text" />
+          </span>
         </p>
       )}
       {adv && (
