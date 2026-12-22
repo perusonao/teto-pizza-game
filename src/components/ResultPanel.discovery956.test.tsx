@@ -212,6 +212,11 @@ describe("Issue #956 PR-2: Event slot (§3.5)", () => {
     const slot1 = screen.getByTestId("result-event-slot");
     expect(slot1.tagName).toBe("BUTTON");
     expect(slot1).toHaveTextContent("新しい材料が入荷：ベーコン");
+    expect(slot1.textContent).not.toContain("›");
+    expect(slot1.querySelector('.result-event-slot__chevron[aria-hidden="true"] [data-ui-icon="disclosureRight"][aria-hidden="true"] svg')).not.toBeNull();
+    const dexRow = screen.getByTestId("dex-registration-row");
+    expect(dexRow.textContent).not.toContain("›");
+    expect(dexRow.querySelector('.dex-registration-row__chevron[aria-hidden="true"] [data-ui-icon="disclosureRight"][aria-hidden="true"] svg')).not.toBeNull();
     fireEvent.click(slot1);
     expect(first.onOpenShop).toHaveBeenCalledTimes(1);
     first.unmount();
@@ -224,6 +229,7 @@ describe("Issue #956 PR-2: Event slot (§3.5)", () => {
     expect(slot2.tagName).toBe("DIV");
     expect(slot2).toHaveTextContent("新しい材料が入荷：ベーコン");
     expect(slot2.textContent).not.toContain("›");
+    expect(slot2.querySelector('[data-ui-icon="disclosureRight"]')).toBeNull();
     expect(second.onOpenShop).not.toHaveBeenCalled();
   });
 });

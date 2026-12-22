@@ -320,7 +320,9 @@ export function HomeScreen({
       <button type="button" className="home-research-hint" onClick={onOpenDex}>
         <UiIcon name="bulb" size="button" />
         <span><strong>{t("home.researchHint.title")}</strong>{t("home.researchHint.body")}</span>
-        <span aria-hidden="true">›</span>
+        <span className="home-research-hint__chevron" aria-hidden="true">
+          <UiIcon name="disclosureRight" size="status" />
+        </span>
       </button>
 
       <HomeTabBar

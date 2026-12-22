@@ -67,6 +67,7 @@ const NAMES: UiIconName[] = [
   "chevronLeft",
   "chevronRight",
   "chevronDown",
+  "disclosureRight",
   "tomato",
   "dough",
   "grid",

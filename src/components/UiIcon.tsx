@@ -76,6 +76,7 @@ export type UiIconName =
   | "chevronLeft"
   | "chevronRight"
   | "chevronDown"
+  | "disclosureRight"
   | "tomato"
   | "dough"
   | "grid"
@@ -610,6 +611,17 @@ const GLYPHS: Record<UiIconName, ReactNode> = {
       strokeWidth={1.8}
       strokeLinejoin="round"
       strokeLinecap="round"
+    />
+  ),
+  // Issue #1134: 遷移バナー・イベントスロットの右シェブロン記号（›）を置き換える。親の color を継承する線画シェブロン。
+  disclosureRight: (
+    <path
+      d="M9.2 5.8 L15.4 12 L9.2 18.2"
+      stroke="currentColor"
+      strokeWidth={2.2}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      fill="none"
     />
   ),
   // Issue #1134: 点数の内訳の軸アイコン（🍅 / 🫓 / ▦）を置き換える。

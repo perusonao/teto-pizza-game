@@ -62,4 +62,12 @@ describe("HomeScreen CTA layout (1+3 grid)", () => {
     expect(rush).toBeEnabled();
     expect(screen.queryByText(/まずメニューを1品開発しよう/)).toBeNull();
   });
+
+  it("Issue #1134: renders the research hint disclosure chevron as a decorative UiIcon SVG without raw ›", () => {
+    renderHome(false);
+    const hint = document.querySelector<HTMLButtonElement>(".home-research-hint")!;
+    expect(hint).not.toBeNull();
+    expect(hint.textContent).not.toContain("›");
+    expect(hint.querySelector('.home-research-hint__chevron[aria-hidden="true"] [data-ui-icon="disclosureRight"][aria-hidden="true"] svg')).not.toBeNull();
+  });
 });
