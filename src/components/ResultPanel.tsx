@@ -1175,7 +1175,7 @@ export function ResultPanel({
         </span>
         {onOpenDex && (
           <span className="dex-registration-row__chevron" aria-hidden="true">
-            ›
+            <UiIcon name="disclosureRight" size="text" />
           </span>
         )}
       </>
@@ -1275,7 +1275,7 @@ export function ResultPanel({
                 ))}
               </span>
               <span className="result-event-slot__chevron" aria-hidden="true">
-                ›
+                <UiIcon name="disclosureRight" size="text" />
               </span>
             </button>
           ) : (
@@ -1452,7 +1452,7 @@ export function ResultPanel({
                 ))}
               </span>
               <span className="result-event-slot__chevron" aria-hidden="true">
-                ›
+                <UiIcon name="disclosureRight" size="text" />
               </span>
             </button>
           ) : (
@@ -1626,7 +1626,7 @@ export function ResultPanel({
                 ))}
               </span>
               <span className="result-event-slot__chevron" aria-hidden="true">
-                ›
+                <UiIcon name="disclosureRight" size="text" />
               </span>
             </button>
           ) : (
