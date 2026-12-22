@@ -127,7 +127,9 @@ test.describe("Issue #965 / #982: Special Order locked screen layout, fill and p
     await openWithSave(page, shopSave([...DM_A], 30), SHOP);
     await page.getByRole("button", { name: /特別注文/ }).click();
 
-    await expect(page.getByRole("button", { name: /特別注文 1/ })).toContainText("くわしく見る →");
+    const unlockedCard = page.getByRole("button", { name: /特別注文 1/ });
+    await expect(unlockedCard).toContainText("くわしく見る");
+    await expect(unlockedCard.locator('.dinner-mission-card__cta [data-ui-icon="arrowRight"] svg')).toBeVisible();
     const lockedCards = page.locator(".dinner-mission-card--locked");
     await expect(lockedCards).toHaveCount(1);
     await expect(lockedCards.nth(0).getByTestId("dinner-mission-progress")).toContainText("メニュー入り 2/4品");

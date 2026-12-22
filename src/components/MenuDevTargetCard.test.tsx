@@ -190,4 +190,26 @@ describe("ResearchTargetPicker", () => {
     fireEvent.click(screen.getByRole("button", { name: "閉じる" }));
     expect(onClose).toHaveBeenCalledTimes(2);
   });
+
+  it("renders arrowRight UiIcon SVG on the develop CTA pill without raw →", () => {
+    render(
+      <ResearchTargetPicker
+        view={TARGET_VIEW}
+        mandatory={false}
+        onSelectTarget={vi.fn()}
+        onGoHome={vi.fn()}
+        onClose={vi.fn()}
+      />,
+    );
+    const developBtn = screen.getByRole("button", { name: "？？？ピザ（たまご）を研究する" });
+    const developCta = developBtn.querySelector(".research-picker__cta")!;
+    expect(developCta).toHaveTextContent("開発する");
+    expect(developCta.textContent).not.toContain("→");
+    expect(developCta.querySelector('[data-ui-icon="arrowRight"][aria-hidden="true"] svg')).not.toBeNull();
+
+    const selectedBtn = screen.getByRole("button", { name: "？？？ピザ（マッシュルーム）を研究する" });
+    const selectedCta = selectedBtn.querySelector(".research-picker__cta")!;
+    expect(selectedCta).toHaveTextContent("続ける");
+    expect(selectedCta.querySelector('[data-ui-icon="arrowRight"]')).toBeNull();
+  });
 });

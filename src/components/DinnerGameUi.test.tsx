@@ -111,7 +111,10 @@ describe("DinnerAttemptResultPanel", () => {
     expect(checkIcon).toHaveAttribute("aria-hidden", "true");
     expect(checkIcon?.querySelector("svg")).not.toBeNull();
     expect(screen.getByTestId("dinner-attempt-result")).toHaveTextContent("完成 1 / 4");
-    fireEvent.click(screen.getByRole("button", { name: /次のピザを作る/ }));
+    const nextBtn = screen.getByRole("button", { name: /次のピザを作る/ });
+    expect(nextBtn.textContent).not.toContain("→");
+    expect(nextBtn.querySelector('[data-ui-icon="arrowRight"][aria-hidden="true"] svg')).not.toBeNull();
+    fireEvent.click(nextBtn);
     expect(onNext).toHaveBeenCalledTimes(1);
   });
 

@@ -143,7 +143,10 @@ describe("quattro-formaggi (no TOPPING step): CTA bar", () => {
     const atSauce = confirm(preparedFor("quattro-formaggi")); // DOUGH -> SAUCE
     expect(atSauce.makingStep).toBe("SAUCE");
     renderAt(atSauce);
-    expect(screen.getByRole("button", { name: /次へ/ })).toBeInTheDocument();
+    const nextBtn = screen.getByRole("button", { name: /次へ/ });
+    expect(nextBtn).toBeInTheDocument();
+    expect(nextBtn.textContent).not.toContain("→");
+    expect(nextBtn.querySelector('[data-ui-icon="arrowRight"][aria-hidden="true"] svg')).not.toBeNull();
     expect(screen.queryByRole("button", { name: /焼く！/ })).not.toBeInTheDocument();
   });
 });

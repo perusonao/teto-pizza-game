@@ -68,8 +68,11 @@ describe("Issue #1114: 「切り終わる」 ignores a click that did not start 
     const initial = cutReady();
     expect(initial.cutState.lines.length).toBeGreaterThan(0);
     render(<Harness initial={initial} />);
-    expect(cutButton()).toBeEnabled();
-    fireEvent.click(cutButton(), { detail: 0 });
+    const btn = cutButton();
+    expect(btn).toBeEnabled();
+    expect(btn.textContent).not.toContain("→");
+    expect(btn.querySelector('[data-ui-icon="arrowRight"][aria-hidden="true"] svg')).not.toBeNull();
+    fireEvent.click(btn, { detail: 0 });
     expect(screen.getByTestId("phase")).toHaveTextContent("RESULT");
   });
 

@@ -328,7 +328,13 @@ export function ResearchTargetPicker({
                   )}
                 </span>
                 <span className="research-picker__cta" aria-hidden="true">
-                  {option.selected ? t("menuDev.continue") : t("menuDev.develop")}
+                  {option.selected ? (
+                    t("menuDev.continue")
+                  ) : (
+                    <>
+                      {t("menuDev.develop")} <UiIcon name="arrowRight" size="text" />
+                    </>
+                  )}
                 </span>
               </button>
             </li>

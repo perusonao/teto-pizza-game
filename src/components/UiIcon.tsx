@@ -431,9 +431,10 @@ const GLYPHS: Record<UiIconName, ReactNode> = {
       <path d="M20 12 H5.6 M11 5.8 L4.8 12 L11 18.2" stroke={INK} strokeWidth={2.4} strokeLinecap="round" strokeLinejoin="round" fill="none" />
     </>
   ),
+  // Issue #1134: ナビゲーション・進行ボタンの → 記号を置き換える。背景色に応じて親の color（白・茶）を継承する。
   arrowRight: (
     <>
-      <path d="M4 12 H18.4 M13 5.8 L19.2 12 L13 18.2" stroke={INK} strokeWidth={2.4} strokeLinecap="round" strokeLinejoin="round" fill="none" />
+      <path d="M4 12 H18.4 M13 5.8 L19.2 12 L13 18.2" stroke="currentColor" strokeWidth={2.4} strokeLinecap="round" strokeLinejoin="round" fill="none" />
     </>
   ),
   soon: (

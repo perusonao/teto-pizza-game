@@ -192,7 +192,7 @@ export function DinnerAttemptResultPanel({
       <ResultBadges bakeState={bakeState} bakeLevel5={bakeLevel5} cookingTimeMs={cookingTimeMs} />
       {ratedStars !== null && <ScoreBreakdownButton sections={breakdownSections} />}
       <button type="button" className="cta-button cta-button--primary" onClick={onNext}>
-        {t("dinner.nextPizza")} {"→"}
+        {t("dinner.nextPizza")} <UiIcon name="arrowRight" size="text" />
       </button>
     </div>
   );
