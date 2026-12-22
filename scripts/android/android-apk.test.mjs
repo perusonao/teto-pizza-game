@@ -54,12 +54,13 @@ test("android-apk.yml: debug build only, no secrets, read-only token, no privile
   assert.ok(!/\$\{\{/.test(runBlocks), "no expression interpolation inside run scripts");
 });
 
-test("build.gradle signs debug with the committed debug.keystore and never configures release signing", () => {
+test("build.gradle signs debug with the committed debug.keystore and keeps release signing strictly env-gated", () => {
   const gradle = read("android/app/build.gradle");
   assert.match(gradle, /signingConfigs \{\s*debug \{\s*storeFile file\("debug\.keystore"\)/);
-  const signingBlock = gradle.slice(gradle.indexOf("signingConfigs"), gradle.indexOf("buildTypes"));
-  assert.ok(!/release/i.test(signingBlock), "no release signing config");
-  assert.ok(!/signingConfig\s+signingConfigs\.release/.test(gradle), "release build type does not use a signing config");
+  const releaseSigning = gradle.match(/if \(hasReleaseSigning\)\s*\{\s*release \{([\s\S]*?)\}\s*\}/);
+  assert.ok(releaseSigning, "release signing config is gated by hasReleaseSigning");
+  assert.ok(!/debug\.keystore|androiddebugkey|"android"/.test(releaseSigning[1]), "release signing never uses debug.keystore");
+  assert.match(gradle, /buildTypes \{[\s\S]*release \{[\s\S]*if \(hasReleaseSigning\) \{\s*signingConfig signingConfigs\.release\s*\}/);
   assert.ok(fs.existsSync(path.join(root, "android/app/debug.keystore")));
 });
 
