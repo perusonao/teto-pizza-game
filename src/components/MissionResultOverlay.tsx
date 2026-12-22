@@ -1,6 +1,7 @@
 import { MATERIAL_UNLOCK_NOTICE_LEAD_JA, type MaterialUnlockNotice } from "../state/materialEntitlement";
 import type { MissionResultStats } from "../logic/missionResultStats";
 import { UiIcon } from "./UiIcon";
+import { IconText } from "./IconText";
 import { t } from "../i18n";
 import { DescriptionRewardLine } from "./DescriptionRewardLine";
 import type { DescriptionRewardNotice } from "../logic/descriptionRewardGrant";
@@ -119,7 +120,7 @@ export function MissionResultOverlay({
         {materialUnlockNotice && (
           <div className="material-unlock-notice material-unlock-notice--mission" aria-live="polite">
             <p className="material-unlock-notice__message">
-              {MATERIAL_UNLOCK_NOTICE_LEAD_JA}
+              <IconText text={MATERIAL_UNLOCK_NOTICE_LEAD_JA} />
               {materialUnlockNotice.namesJa.map((name, i) => (
                 <span key={materialUnlockNotice.ingredientIds[i]} className="material-unlock-notice__name">
                   {name}
