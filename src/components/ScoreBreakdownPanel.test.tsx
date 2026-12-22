@@ -29,17 +29,19 @@ describe("ScoreBreakdownPanel (Issue #956 PR-1)", () => {
     const rows = Array.from(container.querySelectorAll<HTMLLIElement>(".score-breakdown-panel__row"));
     expect(rows.map((r) => r.getAttribute("data-bar"))).toEqual(["sauce", "ingredients", "placement", "bake"]);
 
-    // Owner decision O-10: keep current 2.0 labels (ソース / 具材の数 / 並べ方 / 焼き) and §6.1 icons.
+    // Owner decision O-10: keep current 2.0 labels (ソース / 具材の数 / 並べ方 / 焼き) and §6.1 icons (UiIcon SVGs, #1134).
     const expected = [
-      { key: "sauce", icon: "\u{1F345}", label: "ソース", value: 72 },
-      { key: "ingredients", icon: "\u{1F355}", label: "具材の数", value: 83 },
-      { key: "placement", icon: "\u25A6", label: "並べ方", value: 53 },
-      { key: "bake", icon: "\u{1F525}", label: "焼き", value: 100 },
+      { key: "sauce", icon: "tomato", label: "ソース", value: 72 },
+      { key: "ingredients", icon: "pizza", label: "具材の数", value: 83 },
+      { key: "placement", icon: "grid", label: "並べ方", value: 53 },
+      { key: "bake", icon: "flame", label: "焼き", value: 100 },
     ];
     for (const [idx, item] of expected.entries()) {
       const row = rows[idx];
-      expect(row.querySelector(".score-breakdown-panel__icon")).toHaveTextContent(item.icon);
-      expect(row.querySelector(".score-breakdown-panel__icon")).toHaveAttribute("aria-hidden", "true");
+      const iconEl = row.querySelector(".score-breakdown-panel__icon");
+      expect(iconEl).toHaveAttribute("aria-hidden", "true");
+      expect(iconEl?.querySelector(`[data-ui-icon="${item.icon}"] svg`)).not.toBeNull();
+      expect(iconEl?.textContent).toBe("");
       expect(row.querySelector(".score-breakdown-panel__label-text")).toHaveTextContent(item.label);
 
       const valueEl = screen.getByTestId(`score-breakdown-value-${item.key}`);
@@ -53,6 +55,30 @@ describe("ScoreBreakdownPanel (Issue #956 PR-1)", () => {
       expect(progressbar).toHaveAttribute("aria-valuenow", String(item.value));
       const fill = progressbar.querySelector<HTMLDivElement>(".score-breakdown-panel__fill");
       expect(fill).toHaveStyle({ width: `${item.value}%` });
+    }
+  });
+
+  it("renders dedicated UiIcon SVGs for dough, count, and layout axis keys too (#1134)", () => {
+    const { container } = render(
+      <ScoreBreakdownPanel
+        bars={[
+          { key: "dough", labelJa: "生地", value: 90 },
+          { key: "count", labelJa: "具材の数", value: 80 },
+          { key: "layout", labelJa: "レイアウト", value: 70 },
+        ]}
+      />,
+    );
+    const expected = [
+      { key: "dough", icon: "dough" },
+      { key: "count", icon: "pizza" },
+      { key: "layout", icon: "grid" },
+    ];
+    for (const item of expected) {
+      const row = container.querySelector(`[data-bar="${item.key}"]`);
+      const iconEl = row?.querySelector(".score-breakdown-panel__icon");
+      expect(iconEl).toHaveAttribute("aria-hidden", "true");
+      expect(iconEl?.querySelector(`[data-ui-icon="${item.icon}"] svg`)).not.toBeNull();
+      expect(iconEl?.textContent).toBe("");
     }
   });
 
