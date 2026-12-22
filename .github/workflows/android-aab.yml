@@ -1,0 +1,221 @@
+name: Android AAB (Google Play internal)
+
+# Builds a release-signed Android App Bundle (.aab) for Google Play Internal Testing.
+# Setup, Secrets list, and artifact download / Play Console upload steps: docs/design/TETO_ANDROID-AAB_SETUP.md.
+#
+# Safety (this repository is public):
+# - Triggered via workflow_dispatch (manual) or path-filtered pull_request targeting main.
+# - The job refuses to run for fork PRs (only workflow_dispatch or same-repo PRs can run), and GitHub never
+#   exposes repository secrets to fork pull_request runs.
+# - permissions: contents: read only, persist-credentials: false.
+# - Secrets are passed ONLY through step env mappings (never interpolated inside run scripts, never echoed).
+# - The decoded upload keystore lives in $RUNNER_TEMP with umask 077 and is deleted in an always() step.
+# - Only the signed .aab and BUILD-INFO.txt are uploaded as an artifact; no keystore or secret is ever uploaded.
+
+on:
+  workflow_dispatch:
+    inputs:
+      version_name:
+        description: "Optional versionName override, e.g. 1.0.1 (empty = 1.0.<run_number>)"
+        type: string
+        default: ""
+  pull_request:
+    branches: [main]
+    paths:
+      - "android/**"
+      - "scripts/android/**"
+      - ".github/workflows/android-aab.yml"
+      - "capacitor.config.ts"
+      - "docs/design/TETO_ANDROID-AAB_SETUP.md"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && format('pr-{0}', github.event.pull_request.number) || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  aab:
+    if: github.event_name == 'workflow_dispatch' || github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    env:
+      APP_ID: com.perusonao.tecchanpizza
+      # Public SHA-256 fingerprint of the Google Play upload key certificate (not a secret).
+      # The build fails if the AAB is unsigned, signed by debug.keystore, or signed by any other key.
+      EXPECTED_UPLOAD_CERT_SHA256: FA31C212C20EE328BDA86786224062D4460FE51664F66FDA458A88A52593D5A9
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Check required secrets and inputs (names only, values are never printed)
+        env:
+          ANDROID_UPLOAD_KEYSTORE_BASE64: ${{ secrets.ANDROID_UPLOAD_KEYSTORE_BASE64 }}
+          ANDROID_UPLOAD_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_UPLOAD_KEYSTORE_PASSWORD }}
+          ANDROID_UPLOAD_KEY_ALIAS: ${{ secrets.ANDROID_UPLOAD_KEY_ALIAS }}
+          ANDROID_UPLOAD_KEY_PASSWORD: ${{ secrets.ANDROID_UPLOAD_KEY_PASSWORD }}
+          VERSION_NAME_INPUT: ${{ inputs.version_name }}
+        run: |
+          set -euo pipefail
+          missing=()
+          for name in \
+            ANDROID_UPLOAD_KEYSTORE_BASE64 \
+            ANDROID_UPLOAD_KEYSTORE_PASSWORD \
+            ANDROID_UPLOAD_KEY_ALIAS \
+            ANDROID_UPLOAD_KEY_PASSWORD; do
+            [ -n "${!name}" ] || missing+=("$name")
+          done
+          if [ "${#missing[@]}" -gt 0 ]; then
+            echo "::error::Missing repository secrets: ${missing[*]} (see docs/design/TETO_ANDROID-AAB_SETUP.md)"
+            exit 1
+          fi
+          if [ -n "$VERSION_NAME_INPUT" ] && ! [[ "$VERSION_NAME_INPUT" =~ ^[0-9]+(\.[0-9]+){0,2}(-[0-9A-Za-z.-]+)?$ ]]; then
+            echo "::error::version_name must look like 1.0 or 1.0.1 (optional -suffix)"
+            exit 1
+          fi
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Static checks of the Android AAB pipeline
+        run: node --test scripts/android/android-aab.test.mjs
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+          # Caches ~/.gradle (keyed on the *.gradle / wrapper files) so most runs do not hit Maven Central at all.
+          cache: gradle
+
+      - run: npm ci
+
+      # Firebase env is intentionally NOT passed (same as iOS TestFlight and Android debug APK):
+      # the app runs in the supported "Firebase unconfigured" state (offline play with ranking off).
+      - name: Build web bundle for the app
+        run: npm run build:app
+
+      - name: Sync Capacitor Android project
+        run: npx cap sync android
+
+      - name: Decode upload keystore to runner temp
+        env:
+          ANDROID_UPLOAD_KEYSTORE_BASE64: ${{ secrets.ANDROID_UPLOAD_KEYSTORE_BASE64 }}
+        run: |
+          set -euo pipefail
+          umask 077
+          ks_dir="$RUNNER_TEMP/android-upload-signing"
+          mkdir -p "$ks_dir"
+          ks_path="$ks_dir/upload-keystore.jks"
+          printf '%s' "$ANDROID_UPLOAD_KEYSTORE_BASE64" | base64 --decode > "$ks_path"
+          test -s "$ks_path"
+          echo "ANDROID_UPLOAD_KEYSTORE_PATH=$ks_path" >> "$GITHUB_ENV"
+
+      - name: Build signed release AAB
+        env:
+          ANDROID_UPLOAD_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_UPLOAD_KEYSTORE_PASSWORD }}
+          ANDROID_UPLOAD_KEY_ALIAS: ${{ secrets.ANDROID_UPLOAD_KEY_ALIAS }}
+          ANDROID_UPLOAD_KEY_PASSWORD: ${{ secrets.ANDROID_UPLOAD_KEY_PASSWORD }}
+          RUN_NUMBER: ${{ github.run_number }}
+          RUN_ATTEMPT: ${{ github.run_attempt }}
+          VERSION_NAME_INPUT: ${{ inputs.version_name }}
+        working-directory: android
+        run: |
+          set -euo pipefail
+          # versionCode must strictly increase for every Google Play upload; run_number * 10 + attempt (<= 9) keeps re-runs ordered.
+          attempt=$(( RUN_ATTEMPT > 9 ? 9 : RUN_ATTEMPT ))
+          code=$(( RUN_NUMBER * 10 + attempt ))
+          version_name="${VERSION_NAME_INPUT:-1.0.$RUN_NUMBER}"
+          echo "VERSION_CODE=$code" >> "$GITHUB_ENV"
+          echo "VERSION_NAME=$version_name" >> "$GITHUB_ENV"
+          # Retry transient Maven Central / Google Maven 429 or 5xx download failures only.
+          log="$RUNNER_TEMP/gradle-aab.log"
+          for try in 1 2 3 4; do
+            if ./gradlew --no-daemon bundleRelease \
+                -PtetoVersionCode="$code" \
+                -PtetoVersionName="$version_name" 2>&1 | tee "$log"; then
+              exit 0
+            fi
+            if [ "$try" -lt 4 ] && grep -qE 'Received status code (429|5[0-9][0-9])|Could not GET|Could not HEAD|Read timed out|Connection reset' "$log"; then
+              echo "::warning::dependency download failed (attempt $try/4); retrying in $((try * 30))s"
+              sleep $((try * 30))
+            else
+              exit 1
+            fi
+          done
+
+      - name: Verify signed AAB (signature, upload key fingerprint, package id, version)
+        run: |
+          set -euo pipefail
+          aab="android/app/build/outputs/bundle/release/app-release.aab"
+          test -f "$aab"
+
+          verify_out="$(jarsigner -verify "$aab")"
+          echo "$verify_out"
+          grep -q 'jar verified\.' <<< "$verify_out" || { echo "::error::AAB JAR signature verification failed"; exit 1; }
+
+          certs="$(keytool -printcert -jarfile "$aab")"
+          signer_count="$(grep -c '^Signer #' <<< "$certs")"
+          [ "$signer_count" = "1" ] || { echo "::error::expected exactly 1 signer, got $signer_count"; exit 1; }
+          got="$(sed -n 's/^[[:space:]]*SHA256:[[:space:]]*//p' <<< "$certs" | head -1 | tr -d ':' | tr 'a-f' 'A-F')"
+          want="$(tr -d ' :' <<< "$EXPECTED_UPLOAD_CERT_SHA256" | tr 'a-f' 'A-F')"
+          echo "AAB signer SHA-256: $got"
+          [ "$got" = "$want" ] || { echo "::error::AAB is not signed by the expected Google Play upload key ($got)"; exit 1; }
+
+          python3 - "$aab" "$APP_ID" "$VERSION_CODE" "$VERSION_NAME" << 'PY'
+          import glob, sys, xml.etree.ElementTree as ET, zipfile
+
+          aab_path, app_id, version_code, version_name = sys.argv[1:5]
+          with zipfile.ZipFile(aab_path) as zf:
+              names = set(zf.namelist())
+              for required in ("base/manifest/AndroidManifest.xml", "base/dex/classes.dex", "base/assets/public/index.html"):
+                  assert required in names, f"missing {required} in AAB"
+              manifest_bytes = zf.read("base/manifest/AndroidManifest.xml")
+              assert app_id.encode("utf-8") in manifest_bytes, f"{app_id} not found in AAB manifest"
+              assert version_name.encode("utf-8") in manifest_bytes, f"{version_name} not found in AAB manifest"
+
+          manifests = glob.glob("android/app/build/intermediates/merged_manifests/release/**/AndroidManifest.xml", recursive=True)
+          assert manifests, "merged release AndroidManifest.xml not found"
+          root = ET.parse(manifests[0]).getroot()
+          ns = "{http://schemas.android.com/apk/res/android}"
+          assert root.attrib.get("package") == app_id, f"unexpected package: {root.attrib.get('package')}"
+          assert root.attrib.get(f"{ns}versionCode") == version_code, f"unexpected versionCode: {root.attrib.get(f'{ns}versionCode')}"
+          assert root.attrib.get(f"{ns}versionName") == version_name, f"unexpected versionName: {root.attrib.get(f'{ns}versionName')}"
+          print(f"Verified AAB manifest: package={app_id} versionCode={version_code} versionName={version_name}")
+          PY
+
+      - name: Remove decoded upload keystore
+        if: always()
+        run: rm -rf "$RUNNER_TEMP/android-upload-signing"
+
+      - name: Collect the AAB artifact
+        env:
+          COMMIT: ${{ github.sha }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          set -euo pipefail
+          out="$RUNNER_TEMP/aab-out"
+          mkdir -p "$out"
+          name="tecchanpizza-play-$VERSION_NAME-vc$VERSION_CODE.aab"
+          cp android/app/build/outputs/bundle/release/app-release.aab "$out/$name"
+          {
+            echo "RELEASE-SIGNED AAB FOR GOOGLE PLAY INTERNAL TESTING."
+            echo "file:        $name"
+            echo "package:     $APP_ID"
+            echo "version:     $VERSION_NAME (versionCode $VERSION_CODE)"
+            echo "commit:      $COMMIT"
+            echo "run:         $RUN_URL"
+            echo "aab sha256:  $(sha256sum "$out/$name" | cut -d' ' -f1)"
+            echo "cert sha256: $(tr -d ' :' <<< "$EXPECTED_UPLOAD_CERT_SHA256") (Google Play upload key)"
+          } | tee "$out/BUILD-INFO.txt"
+          echo "AAB_DIR=$out" >> "$GITHUB_ENV"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: tecchanpizza-play-internal-aab
+          path: ${{ env.AAB_DIR }}
+          if-no-files-found: error
+          retention-days: 14
