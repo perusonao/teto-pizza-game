@@ -53,3 +53,8 @@ ios-signing/
 *.p12
 *.mobileprovision
 AuthKey_*.p8
+
+# Android upload keystore material -- never commit (android/app/debug.keystore is the only committed throwaway debug key)
+*.jks
+*.keystore
+!android/app/debug.keystore

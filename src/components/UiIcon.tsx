@@ -80,7 +80,8 @@ export type UiIconName =
   | "tomato"
   | "dough"
   | "grid"
-  | "count";
+  | "count"
+  | "newBadge";
 
 /** "text" (16px) is for icons inside compact chips / running labels where 20px would push the row taller. */
 export type UiIconSize = "button" | "status" | "text";
@@ -682,6 +683,21 @@ const GLYPHS: Record<UiIconName, ReactNode> = {
       <circle cx="18.2" cy="15.5" r="0.8" fill={INK} />
       <circle cx="15.4" cy="18.2" r="0.8" fill={INK} />
       <circle cx="18.2" cy="18.2" r="0.8" fill={INK} />
+    </>
+  ),
+  // Issue #1134: 新材料入荷通知の 🆕 アイコンを置き換える。温かいトマト色の角丸バッジに線画の NEW。
+  newBadge: (
+    <>
+      <rect x="2.8" y="5.2" width="18.4" height="13.6" rx="3.2" fill="#e0583f" {...LINE} />
+      <path d="M5.4 7.1 H18.6" stroke={WASH} strokeWidth={1.1} strokeLinecap="round" opacity={0.55} fill="none" />
+      <path
+        d="M5.4 14.8 V9.4 L8.4 14.8 V9.4 M10.4 9.4 V14.8 M10.4 9.4 H12.8 M10.4 12.1 H12.4 M10.4 14.8 H12.8 M14.4 9.4 L15.3 14.8 L16.5 11.4 L17.7 14.8 L18.6 9.4"
+        stroke={WASH}
+        strokeWidth={1.45}
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        fill="none"
+      />
     </>
   ),
 };

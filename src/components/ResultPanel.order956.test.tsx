@@ -263,7 +263,10 @@ describe("unchanged on the order result", () => {
   it("a material arrival without a promotion keeps its notice and 「市場へ」 (legacy's discovery ladder)", () => {
     const onOpenShop = vi.fn();
     order({ materialUnlockNotice: buildMaterialUnlockNotice(["egg"]), onOpenShop });
-    expect(document.querySelector(".material-unlock-notice__message")).toHaveTextContent("新しい材料が入荷：たまご");
+    const message = document.querySelector(".material-unlock-notice__message")!;
+    expect(message).toHaveTextContent("新しい材料が入荷：たまご");
+    expect(message.textContent).not.toContain("\u{1F195}");
+    expect(message.querySelector('[data-ui-icon="newBadge"][aria-hidden="true"] svg')).not.toBeNull();
     fireEvent.click(screen.getByRole("button", { name: /市場へ/ }));
     expect(onOpenShop).toHaveBeenCalledTimes(1);
   });
