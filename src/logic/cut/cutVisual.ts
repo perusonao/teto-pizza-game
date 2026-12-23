@@ -90,6 +90,19 @@ export function rayToRadius(from: DoughPoint, dir: DoughPoint, radius: number): 
   return t <= 0 ? from : { x: from.x + dir.x * t, y: from.y + dir.y * t };
 }
 
+/** Exit intersection of the line `from + t * dir` with the circle of `radius` around the centre
+ *  (unlike `rayToRadius`, allows `t < 0` when the traced endpoint already lies outside a shrunk edge). */
+function lineExitAtRadius(from: DoughPoint, dir: DoughPoint, radius: number): DoughPoint {
+  const ox = from.x - DOUGH_CENTER;
+  const oy = from.y - DOUGH_CENTER;
+  const b = ox * dir.x + oy * dir.y;
+  const c = ox * ox + oy * oy - radius * radius;
+  const disc = b * b - c;
+  if (disc < 0) return from;
+  const t = -b + Math.sqrt(disc);
+  return { x: from.x + dir.x * t, y: from.y + dir.y * t };
+}
+
 function unit(dx: number, dy: number): DoughPoint | null {
   const len = Math.hypot(dx, dy);
   return len < 1e-9 ? null : { x: dx / len, y: dy / len };
@@ -106,7 +119,7 @@ export function buildCutVisual(line: CutLine, shape?: DoughShape): CutVisual {
   const dirB = unit(last.x - base[base.length - 2].x, last.y - base[base.length - 2].y) ?? chord;
 
   const reach = (p: DoughPoint, dir: DoughPoint) => rayToRadius(p, dir, THROUGH_OVERSHOOT_RADIUS);
-  const tipOf = (p: DoughPoint, dir: DoughPoint) => rayToRadius(p, dir, edgeRadiusToward(reach(p, dir), shape));
+  const tipOf = (p: DoughPoint, dir: DoughPoint) => lineExitAtRadius(p, dir, edgeRadiusToward(reach(p, dir), shape));
   return {
     points: [reach(first, dirA), ...base, reach(last, dirB)],
     through: true,
