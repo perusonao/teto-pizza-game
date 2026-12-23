@@ -195,6 +195,21 @@ describe("write failure is reported", () => {
     expect(backend.store.get("k")).toBe("1"); // the write that failed is not lost: it is retried and lands first
   });
 
+  it("flushes a write enqueued synchronously inside the recovery listener instead of stranding it", async () => {
+    const backend = fakeBackend();
+    const storage = await hydrateNativeStorage(backend);
+    storage.subscribe((error) => {
+      if (error === null) storage.setItem("afterRecovery", "2");
+    });
+    backend.failSet = true;
+    storage.setItem("k", "1");
+    await storage.flush().catch(() => undefined);
+    backend.failSet = false;
+    await storage.flush();
+    expect(storage.getItem("afterRecovery")).toBe("2");
+    expect(backend.store.get("afterRecovery")).toBe("2");
+  });
+
   it("heals by itself: a refused write retries the queue, and after it lands the adapter accepts writes again", async () => {
     const backend = fakeBackend();
     const storage = await hydrateNativeStorage(backend);

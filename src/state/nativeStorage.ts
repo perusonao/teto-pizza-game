@@ -114,6 +114,9 @@ export function createNativeStorage(backend: AsyncKeyValueBackend, initial: Read
     if (!pump) {
       pump = run().finally(() => {
         pump = null;
+        if (ops.length > 0 && writeError === null) {
+          void ensurePump();
+        }
       });
     }
     return pump;
