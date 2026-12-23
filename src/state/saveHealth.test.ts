@@ -79,6 +79,14 @@ describe("inspectSaveHealth: the four situations stay apart", () => {
     expect(inspectSaveHealth(s, null).notice).toEqual({ kind: "storage-unavailable" });
   });
 
+  it("an unreadable storage with no backups reports storage-unavailable and quarantineCount 0", () => {
+    const s = faultyStorage(memory(), { getThrows: () => true });
+    expect(inspectSaveHealth(s, null)).toEqual({
+      notice: { kind: "storage-unavailable" },
+      quarantineCount: 0,
+    });
+  });
+
   it("a real write against a failing quarantine is reported as backup-failed end to end", () => {
     const inner = memory();
     inner.setItem(SAVE_STORAGE_KEY, BROKEN);

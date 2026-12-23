@@ -173,8 +173,11 @@ export function summarizeQuarantine(storage: StorageLike | null, saveKey: string
   for (const slot of ["latest", "first"] as const) {
     const read = readQuarantine(storage, slot, saveKey);
     if (read.kind === "none") continue;
+    if (read.kind === "error") {
+      summary.unreadable = true;
+      continue;
+    }
     summary.count += 1;
-    if (read.kind === "error") summary.unreadable = true;
     if (read.kind === "ok" && !read.entry.acknowledged && summary.unacknowledgedKind === null) {
       summary.unacknowledgedKind = read.entry.kind;
     }

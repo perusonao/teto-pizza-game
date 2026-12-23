@@ -143,8 +143,14 @@ export function advanceStepTiming(
             (timing.perStepElapsedMs[timing.activeStep] ?? 0) + stepElapsedMs(timing, now),
         }
       : timing.perStepElapsedMs;
+  // Once the whole-round clock is finalized (`completedMs !== null`), `pauseCookingTiming` /
+  // `resumeCookingTiming` are permanent no-ops. Clear any stale pre-BAKE `pausedAt` after the
+  // outgoing PREPARE step has been finalized above so post-BAKE steps (`FINISH`/`CUT`) and
+  // `excludeActiveStepSpan` are not stuck at the pre-BAKE pause timestamp.
+  const effectivePausedAt = timing.completedMs !== null ? null : timing.pausedAt;
   return {
     ...timing,
+    pausedAt: effectivePausedAt,
     perStepElapsedMs,
     activeStep: nextStep,
     // Fresh Merge Gate fix (PR #125): if a step boundary fires while still paused
@@ -161,7 +167,7 @@ export function advanceStepTiming(
     // Anchoring `stepStartedAt` at `pausedAt` instead makes the pause's whole span fall *within*
     // the new step's own window by construction, so the same delta subtraction removes exactly
     // the paused time and nothing more.
-    stepStartedAt: nextStep !== null ? (timing.pausedAt ?? now) : null,
+    stepStartedAt: nextStep !== null ? (effectivePausedAt ?? now) : null,
     stepStartAccumulatedPauseMs:
       nextStep !== null ? timing.accumulatedPauseMs : timing.stepStartAccumulatedPauseMs,
   };

@@ -40,4 +40,21 @@ describe("deliverSharePicture (share images PR-2)", () => {
     vi.stubGlobal("navigator", { ...navigator, canShare: () => false, share: vi.fn() });
     await expect(deliverSharePicture(png, "a.png", true)).resolves.toBe("unavailable");
   });
+
+  it("the app build: a throwing or non-function canShare resolves to unavailable instead of rejecting", async () => {
+    const share = vi.fn();
+    vi.stubGlobal("navigator", {
+      ...navigator,
+      canShare: vi.fn(() => {
+        throw new Error("canShare threw");
+      }),
+      share,
+    });
+    await expect(deliverSharePicture(png, "a.png", true)).resolves.toBe("unavailable");
+    expect(share).not.toHaveBeenCalled();
+
+    vi.stubGlobal("navigator", { ...navigator, canShare: true as unknown as Navigator["canShare"], share });
+    await expect(deliverSharePicture(png, "a.png", true)).resolves.toBe("unavailable");
+    expect(share).not.toHaveBeenCalled();
+  });
 });
