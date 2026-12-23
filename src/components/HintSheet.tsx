@@ -210,7 +210,7 @@ export function HintSheet({
             {view.kind === "CHOOSE_RESEARCH" && onChooseResearch && (
               <div className="hint-sheet__open-pool-actions">
                 <button type="button" className="cta-button hint-sheet__pantry-entry" onClick={onChooseResearch}>
-                  {CHOOSE_RESEARCH_COPY.button}
+                  <IconText text={CHOOSE_RESEARCH_COPY.button} size="status" />
                 </button>
               </div>
             )}
