@@ -180,4 +180,38 @@ describe("excludeActiveStepSpan (Issue #453)", () => {
     const closed = advanceStepTiming(timing, 2_000, null);
     expect(excludeActiveStepSpan(closed, 5_000, 1_000)).toBe(closed);
   });
+
+  it("still records post-BAKE step timing and excludes spans when START_BAKE finished while paused", () => {
+    let timing = startCookingTiming(0, "DOUGH");
+    timing = pauseCookingTiming(timing, 4_000);
+    // START_BAKE while paused: finishCookingTiming -> advanceStepTiming(null), matching gameReducer.ts
+    timing = finishCookingTiming(timing, 10_000);
+    timing = advanceStepTiming(timing, 10_000, null);
+    expect(timing.completedMs).toBe(4_000);
+    expect(timing.perStepElapsedMs.DOUGH).toBe(4_000);
+    expect(timing.pausedAt).toBeNull();
+    // resume after completion is a no-op
+    timing = resumeCookingTiming(timing, 12_000);
+    // CONFIRM_BAKE enters POST_BAKE ("CUT")
+    timing = advanceStepTiming(timing, 20_000, "CUT");
+    expect(timing.stepStartedAt).toBe(20_000);
+    // Cancelled HOME-leave dialog during CUT
+    timing = excludeActiveStepSpan(timing, 25_000, 2_000);
+    timing = advanceStepTiming(timing, 28_000, null);
+    expect(timing.perStepElapsedMs.CUT).toBe(6_000);
+    expect(timing.completedMs).toBe(4_000);
+  });
+
+  it("clears stale pausedAt when entering post-BAKE even if advanceStepTiming(null) ran before finishCookingTiming", () => {
+    let timing = startCookingTiming(0, "DOUGH");
+    timing = pauseCookingTiming(timing, 4_000);
+    timing = advanceStepTiming(timing, 10_000, null);
+    timing = finishCookingTiming(timing, 10_000);
+    timing = advanceStepTiming(timing, 20_000, "CUT");
+    expect(timing.pausedAt).toBeNull();
+    expect(timing.stepStartedAt).toBe(20_000);
+    timing = advanceStepTiming(timing, 26_000, null);
+    expect(timing.perStepElapsedMs.DOUGH).toBe(4_000);
+    expect(timing.perStepElapsedMs.CUT).toBe(6_000);
+  });
 });
