@@ -1,4 +1,6 @@
 import { useMemo, useState } from "react";
+import { IconText } from "../components/IconText";
+import { UiIcon } from "../components/UiIcon";
 import type { StorageLike } from "../state/persistence";
 import { applyEditableState, type ApplyFailureReason, type ApplyResult, type SaveInspection } from "./apply";
 import type { EditorCatalog } from "./editorCatalog";
@@ -95,17 +97,23 @@ export function ReviewPanel({ storage, catalog, base, draft, inspection, origina
         <div className="dse-warn" role="group" aria-label="警告">
           {errors.map((i) => (
             <p key={`${i.code}-${i.message}`} className="dse-warn__item dse-warn__item--error">
-              ⛔ {i.message}
+              <UiIcon name="ban" size="text" /> {i.message}
             </p>
           ))}
           {warnings.map((i) => (
             <p key={`${i.code}-${i.message}`} className="dse-warn__item">
-              ⚠ {i.message}
+              <UiIcon name="warning" size="text" /> {i.message}
             </p>
           ))}
-          {orderChanged && <p className="dse-warn__item">⚠ 取得順を変えると、Research Entry の unlock fact（最後に取得した材料）が変わります。</p>}
+          {orderChanged && (
+            <p className="dse-warn__item">
+              <UiIcon name="warning" size="text" /> 取得順を変えると、Research Entry の unlock fact（最後に取得した材料）が変わります。
+            </p>
+          )}
           {unreadable && (
-            <p className="dse-warn__item dse-warn__item--error">⛔ 現在の save は {inspection.kind === "corrupt" ? "JSON として読めません" : "このビルドで読めない schema です"}。適用するとゲームが読める save で置き換わります（原文は backup されます）。</p>
+            <p className="dse-warn__item dse-warn__item--error">
+              <UiIcon name="ban" size="text" /> 現在の save は {inspection.kind === "corrupt" ? "JSON として読めません" : "このビルドで読めない schema です"}。適用するとゲームが読める save で置き換わります（原文は backup されます）。
+            </p>
           )}
         </div>
       )}
@@ -139,7 +147,7 @@ export function ReviewPanel({ storage, catalog, base, draft, inspection, origina
 
       {result && (
         <p className={result.ok ? "dse-result dse-result--ok" : "dse-result dse-result--error"} role="status">
-          {result.text}
+          <IconText text={result.text} size="text" />
         </p>
       )}
       {result?.ok && (
