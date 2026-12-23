@@ -13,8 +13,9 @@ export async function deliverSharePicture(
   if (appBuild) {
     const nav = typeof navigator === "undefined" ? undefined : navigator;
     const file = typeof File === "undefined" ? null : new File([png], fileName, { type: "image/png" });
-    if (!file || !nav?.canShare?.({ files: [file] }) || !nav.share) return "unavailable";
+    if (!file || typeof nav?.share !== "function" || typeof nav.canShare !== "function") return "unavailable";
     try {
+      if (!nav.canShare({ files: [file] })) return "unavailable";
       await nav.share({ files: [file] });
       return "shared";
     } catch (error) {
