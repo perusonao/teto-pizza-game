@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { discoveredRecipeIds, EMPTY_DEX, isDiscovered, registerScoreToDex } from "./dex";
+import { discoveredRecipeIds, EMPTY_DEX, isDiscovered, registerScoreToDex, registerUnratedToDex, type DexState } from "./dex";
 import type { ScoreBreakdown, QualityStars } from "../logic/scoring";
 
 function scoreOf(total: number, stars: QualityStars): ScoreBreakdown {
@@ -124,5 +124,26 @@ describe("discoveredRecipeIds / isDiscovered", () => {
   it("report nothing discovered for an empty dex", () => {
     expect(discoveredRecipeIds(EMPTY_DEX)).toEqual([]);
     expect(isDiscovered(EMPTY_DEX, "margherita")).toBe(false);
+  });
+
+  it("reports wasNewDiscovery=true when registering over an existing undiscovered entry", () => {
+    const undiscovered: DexState = [
+      { recipeId: "margherita", discovered: false, bestScore: 0, bestStars: 1, timesMade: 0 },
+    ];
+    const rated = registerScoreToDex(undiscovered, "margherita", scoreOf(75, 3));
+    expect(rated.wasNewDiscovery).toBe(true);
+    expect(rated.dex[0]).toEqual({
+      recipeId: "margherita",
+      discovered: true,
+      bestScore: 75,
+      bestStars: 3,
+      timesMade: 1,
+    });
+
+    const unrated = registerUnratedToDex(undiscovered, "margherita");
+    expect(unrated.wasNewDiscovery).toBe(true);
+    expect(unrated.isNewBest).toBe(false);
+    expect(unrated.dex[0]?.discovered).toBe(true);
+    expect(unrated.dex[0]?.timesMade).toBe(1);
   });
 });

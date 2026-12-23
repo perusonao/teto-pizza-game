@@ -99,7 +99,7 @@ export function registerScoreToDex(
     timesMade: existing.timesMade + 1,
   };
   const nextDex = dex.map((e) => (e.recipeId === recipeId ? updated : e));
-  return { dex: nextDex, wasNewDiscovery: false, isNewBest };
+  return { dex: nextDex, wasNewDiscovery: !existing.discovered, isNewBest };
 }
 
 /** Placeholder BEST of an unrated entry (`DexEntry.unrated`): valid for every save validator, never shown. */
@@ -126,7 +126,7 @@ export function registerUnratedToDex(dex: DexState, recipeId: string): DexRegist
     return { dex: [...dex, entry], wasNewDiscovery: true, isNewBest: false };
   }
   const updated: DexEntry = { ...existing, discovered: true, timesMade: existing.timesMade + 1 };
-  return { dex: dex.map((e) => (e.recipeId === recipeId ? updated : e)), wasNewDiscovery: false, isNewBest: false };
+  return { dex: dex.map((e) => (e.recipeId === recipeId ? updated : e)), wasNewDiscovery: !existing.discovered, isNewBest: false };
 }
 
 /** True when the entry has a rating to show (`DexEntry.unrated` absent). */
