@@ -21,7 +21,7 @@
 | 38 | 新材料入荷通知の `🆕`（`newBadge`） | Merged (#1346) | `IconText.tsx`, `UiIcon.tsx`, `MissionResultOverlay.tsx`, `ResultPanel.tsx` 等 |
 | 39 | 注文ボード常連リクエスト条件行の `⭐ / ♥`（`star` / `heart`） | Open Draft (#1347) | `IconText.tsx`, `OrderBoardScreen.tsx`, `UiIcon.test.tsx`, `regularsBookUi.test.tsx` |
 | 40 | 開発用パネル見出しの `🧪 / ✂`（`flask` / `scissors`） | Open Draft (#1350) | `RegularsDebugPanel.tsx`, `AdvancedOrdersDebugPanel.tsx`, `CutDebugPanel.tsx`, `SauceMetricsPanel.tsx` + 各テスト |
-| **41** | **本編購入モーダル自動案内バナーの `⭐ / 🎉`（`star` / `sparkle`、`IconText` 経由）** | **In Progress（本スライス）** | **`src/components/PurchaseSheet.tsx`, `src/components/PurchaseSheet.test.tsx`, `docs/reports/TETO_UI-ICON-EMOJI_1134_Progress.md`** |
+| **41** | **本編購入モーダル自動案内バナーの `⭐ / 🎉`（`star` / `sparkle`、`IconText` 経由）** | **Open Draft (#1351)** | **`src/components/PurchaseSheet.tsx`, `src/components/PurchaseSheet.test.tsx`, `docs/reports/TETO_UI-ICON-EMOJI_1134_Progress.md`** |
 
 ## 2. 41スライス目の確定対象範囲（作業範囲限定）
 
