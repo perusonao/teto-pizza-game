@@ -93,6 +93,12 @@ describe("buildCutVisual", () => {
     const v = buildCutVisual(throughLine, shape);
     for (const e of v.ends) expect(radius(e.tip)).toBeCloseTo(49, 6);
   });
+  it("puts the tip on the visible edge even when the shrunk dough is smaller than the traced endpoints", () => {
+    const shape = { radii: new Array(8).fill(36) };
+    const v = buildCutVisual(throughLine, shape);
+    expect(v.through).toBe(true);
+    for (const e of v.ends) expect(radius(e.tip)).toBeCloseTo(36, 6);
+  });
 });
 
 describe("rayToRadius", () => {

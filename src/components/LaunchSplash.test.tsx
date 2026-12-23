@@ -1,6 +1,6 @@
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { LaunchSplashGate } from './LaunchSplash'
+import { LaunchSplash, LaunchSplashGate } from './LaunchSplash'
 import { LAUNCH_SPLASH_DURATION_MS, LAUNCH_SPLASH_FADE_MS, isLaunchSplashEnabled } from './launchSplashConfig'
 
 describe('LaunchSplash', () => {
@@ -67,6 +67,35 @@ describe('LaunchSplash', () => {
     expect(set).not.toHaveBeenCalled()
     expect(remove).not.toHaveBeenCalled()
     expect(get).not.toHaveBeenCalled()
+  })
+
+  it('does not reset the auto-dismiss timer when onDone reference changes during wait', () => {
+    const firstDone = vi.fn()
+    const secondDone = vi.fn()
+    const { rerender } = render(<LaunchSplash onDone={firstDone} />)
+
+    act(() => void vi.advanceTimersByTime(LAUNCH_SPLASH_DURATION_MS / 2))
+    rerender(<LaunchSplash onDone={secondDone} />)
+
+    act(() => void vi.advanceTimersByTime(LAUNCH_SPLASH_DURATION_MS / 2 + LAUNCH_SPLASH_FADE_MS))
+    expect(firstDone).not.toHaveBeenCalled()
+    expect(secondDone).toHaveBeenCalledTimes(1)
+  })
+
+  it('does not cancel the fade-out timer when onDone reference changes after dismiss starts', () => {
+    const firstDone = vi.fn()
+    const secondDone = vi.fn()
+    const { rerender } = render(<LaunchSplash onDone={firstDone} />)
+
+    fireEvent.click(screen.getByTestId('launch-splash'))
+    expect(screen.getByTestId('launch-splash')).toHaveAttribute('data-leaving', 'true')
+
+    act(() => void vi.advanceTimersByTime(LAUNCH_SPLASH_FADE_MS / 2))
+    rerender(<LaunchSplash onDone={secondDone} />)
+
+    act(() => void vi.advanceTimersByTime(LAUNCH_SPLASH_FADE_MS / 2))
+    expect(firstDone).not.toHaveBeenCalled()
+    expect(secondDone).toHaveBeenCalledTimes(1)
   })
 })
 

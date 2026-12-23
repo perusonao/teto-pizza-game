@@ -17,13 +17,17 @@ export function LaunchSplash({ durationMs = LAUNCH_SPLASH_DURATION_MS, fadeMs = 
   const [leaving, setLeaving] = useState(false)
   const leavingRef = useRef(false)
   const timers = useRef<number[]>([])
+  const onDoneRef = useRef(onDone)
+  useEffect(() => {
+    onDoneRef.current = onDone
+  }, [onDone])
 
   const dismiss = useCallback(() => {
     if (leavingRef.current) return
     leavingRef.current = true
     setLeaving(true)
-    timers.current.push(window.setTimeout(onDone, fadeMs))
-  }, [fadeMs, onDone])
+    timers.current.push(window.setTimeout(() => onDoneRef.current(), fadeMs))
+  }, [fadeMs])
 
   useEffect(() => {
     const pending = timers.current
