@@ -34,6 +34,21 @@ describe('nativeFeel (Issue #1301)', () => {
     expect(fire(document.getElementById('d')!, 'dragstart')).toBe(false)
   })
 
+  it('prevents dragging when dragstart targets a Text node inside a link', () => {
+    document.body.innerHTML = '<a id="l" href="#">link text</a><div id="d">plain text</div>'
+    off = installNativeFeel(document)
+    const linkText = document.getElementById('l')!.firstChild!
+    const plainText = document.getElementById('d')!.firstChild!
+
+    const linkEvent = new Event('dragstart', { bubbles: true, cancelable: true })
+    linkText.dispatchEvent(linkEvent)
+    expect(linkEvent.defaultPrevented).toBe(true)
+
+    const plainEvent = new Event('dragstart', { bubbles: true, cancelable: true })
+    plainText.dispatchEvent(plainEvent)
+    expect(plainEvent.defaultPrevented).toBe(false)
+  })
+
   it('stops guarding after the returned disposer runs', () => {
     document.body.innerHTML = '<div id="d"></div>'
     installNativeFeel(document)()
