@@ -342,3 +342,19 @@
 .dse-bar .dse-btn {
   flex: 1 1 0;
 }
+
+/* Issue #1134: StateEditorShell does not import App.css, so scope the UiIcon box sizing inside .dse. */
+.dse .ui-icon {
+  display: inline-block;
+  flex: none;
+  vertical-align: -0.15em;
+  line-height: 0;
+}
+.dse .ui-icon--text {
+  width: 16px;
+  height: 16px;
+}
+.dse .ui-icon > svg {
+  display: block;
+  overflow: visible;
+}
