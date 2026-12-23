@@ -1,3 +1,4 @@
+import { UiIcon } from "./UiIcon";
 import { advancedStatsRows, formatRate, isAdvancedDebugQueryOn } from "../state/advancedOrdersStats";
 import type { AdvancedOrdersSaveState } from "../state/save/advancedOrdersSave";
 
@@ -13,7 +14,7 @@ export function AdvancedOrdersDebugPanel({ advancedOrders }: { advancedOrders: A
   const rows = advancedStatsRows(advancedOrders);
   return (
     <div className="advanced-debug-panel" data-testid="advanced-debug-panel">
-      <p className="advanced-debug-panel__heading">🧪 上級注文 stats（開発用）</p>
+      <p className="advanced-debug-panel__heading"><UiIcon name="flask" size="text" /> 上級注文 stats（開発用）</p>
       <table className="advanced-debug-panel__table">
         <thead>
           <tr>

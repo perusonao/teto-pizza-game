@@ -29,6 +29,11 @@ describe("RegularsDebugPanel（PR-5・§6.6-6）", () => {
     render(<RegularsDebugPanel regulars={state} />);
     const panel = screen.getByTestId("regulars-debug-panel");
     expect(panel.querySelectorAll("tbody tr")).toHaveLength(10);
+    // Issue #1134 (slice 40): the 🧪 heading glyph is the flask UiIcon SVG, not a raw emoji.
+    const heading = panel.querySelector(".regulars-debug-panel__heading")!;
+    expect(heading.querySelector('[data-ui-icon="flask"][aria-hidden="true"] svg')).not.toBeNull();
+    expect(heading.textContent).not.toContain("\u{1F9EA}");
+    expect(heading.textContent).toContain("常連 stats（開発用）");
     expect(panel.querySelector('tr[data-regular="fumi"]')!.textContent).toContain("40");
     expect(screen.getByTestId("regulars-debug-globals").textContent).toContain("ボード提供 12");
     expect(screen.getByTestId("regulars-debug-globals").textContent).toContain("ボードのリクエスト なし");

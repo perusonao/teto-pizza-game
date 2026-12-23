@@ -1,3 +1,4 @@
+import { UiIcon } from "./UiIcon";
 import { regularsStatsView, isRegularsDebugQueryOn } from "../state/regularsStats";
 import type { RegularsSaveState } from "../state/save/regularsSave";
 
@@ -13,7 +14,7 @@ export function RegularsDebugPanel({ regulars }: { regulars: RegularsSaveState |
   const view = regularsStatsView(regulars);
   return (
     <div className="regulars-debug-panel" data-testid="regulars-debug-panel">
-      <p className="regulars-debug-panel__heading">🧪 常連 stats（開発用）</p>
+      <p className="regulars-debug-panel__heading"><UiIcon name="flask" size="text" /> 常連 stats（開発用）</p>
       <p className="regulars-debug-panel__globals" data-testid="regulars-debug-globals">
         ボード提供 {view.boardServed}・リクエストの間隔 あと{view.requestGapOrders}・断る あと{view.declineOrders}・ボードのリクエスト{" "}
         {view.activeRequests.length === 0 ? "なし" : view.activeRequests.map((q) => `${q.nameJa}(${q.orderId})`).join("、")}

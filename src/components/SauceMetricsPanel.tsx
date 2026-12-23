@@ -1,3 +1,4 @@
+import { UiIcon } from "./UiIcon";
 import { useState } from "react";
 import type { ReferenceSauce } from "../data/referencePizza";
 import type { SauceMetrics } from "../logic/sauceField";
@@ -109,7 +110,7 @@ export function SauceMetricsPanel({
             aria-expanded={expanded}
             aria-label={t("sauceMetrics.protoAria")}
           >
-            {"\u{1F9EA}"} {t("sauceMetrics.dev")} {expanded ? "▴" : "▾"}
+            <UiIcon name="flask" size="text" /> {t("sauceMetrics.dev")} {expanded ? "▴" : "▾"}
           </button>
         )}
       </div>
