@@ -6,6 +6,7 @@ import {
   quarantineKey,
   quarantineRaw,
   readQuarantine,
+  summarizeQuarantine,
   type QuarantineEntry,
 } from "./saveQuarantine";
 import type { StorageLike } from "./persistence";
@@ -220,5 +221,32 @@ describe("discardQuarantine (the only deletion)", () => {
     expect(discardQuarantine(faultyStorage(inner, { removeThrows: () => true }), KEY)).toBe(false);
     expect(discardQuarantine(faultyStorage(inner, { removeDrops: () => true }), KEY)).toBe(false);
     expect(entryOf(inner, "first").raw).toBe("one");
+  });
+});
+
+describe("summarizeQuarantine", () => {
+  it("marks storage read errors as unreadable without counting them as held slots", () => {
+    const throwing = faultyStorage(memoryStorage(), { getThrows: () => true });
+    expect(summarizeQuarantine(throwing, KEY)).toEqual({
+      count: 0,
+      unacknowledgedKind: null,
+      unreadable: true,
+    });
+  });
+
+  it("still counts corrupt text held in a slot, and counts only actually held slots when another slot throws", () => {
+    const inner = memoryStorage({ [FIRST]: "{not an entry" });
+    expect(summarizeQuarantine(inner, KEY)).toEqual({
+      count: 1,
+      unacknowledgedKind: null,
+      unreadable: false,
+    });
+
+    const mixed = faultyStorage(inner, { getThrows: (key) => key === LATEST });
+    expect(summarizeQuarantine(mixed, KEY)).toEqual({
+      count: 1,
+      unacknowledgedKind: null,
+      unreadable: true,
+    });
   });
 });
