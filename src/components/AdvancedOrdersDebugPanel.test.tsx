@@ -30,6 +30,11 @@ describe("AdvancedOrdersDebugPanel（PR-5・§6.5-3）", () => {
     window.history.replaceState(null, "", "/?debug=1");
     render(<AdvancedOrdersDebugPanel advancedOrders={stats} />);
     const panel = screen.getByTestId("advanced-debug-panel");
+    // Issue #1134 (slice 40): the 🧪 heading glyph is the flask UiIcon SVG, not a raw emoji.
+    const heading = panel.querySelector(".advanced-debug-panel__heading")!;
+    expect(heading.querySelector('[data-ui-icon="flask"][aria-hidden="true"] svg')).not.toBeNull();
+    expect(heading.textContent).not.toContain("\u{1F9EA}");
+    expect(heading.textContent).toContain("上級注文 stats（開発用）");
     expect(panel.querySelector('tr[data-kind="MEMORY"]')!.textContent).toBe("記憶96254" + "1");
     expect(screen.getByTestId("advanced-debug-rates-MEMORY").textContent).toBe("記憶: 普通に戻した 25%・失敗 17%・達成 80%");
     expect(screen.getByTestId("advanced-debug-rates-BAKE").textContent).toContain("普通に戻した 38%");

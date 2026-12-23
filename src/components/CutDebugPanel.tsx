@@ -1,3 +1,4 @@
+import { UiIcon } from "./UiIcon";
 import type { DoughShape } from "../logic/doughShape";
 import { isThroughCut } from "../logic/cut/cutVisual";
 import { computeCutRegions, getCutSignificanceThresholds, isSignificantRegion } from "../logic/cut/regions";
@@ -43,7 +44,7 @@ export function CutDebugPanel({ evaluation, lines, shape }: CutDebugPanelProps) 
 
   return (
     <div className="cut-debug-panel">
-      <p className="cut-debug-panel__heading">{"✂️"} CUT Debug（開発用）</p>
+      <p className="cut-debug-panel__heading"><UiIcon name="scissors" size="text" /> CUT Debug（開発用）</p>
       <p className="cut-debug-panel__total">cutScore: {round(evaluation.cutScore)} / 100</p>
       <div className="cut-debug-panel__row">
         <span className="cut-debug-panel__chip">

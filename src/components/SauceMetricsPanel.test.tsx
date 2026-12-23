@@ -154,7 +154,11 @@ describe("Production Prototype Metrics hiding (Phase 4A-1B.1 Fix C)", () => {
         reference={REFERENCE}
       />,
     );
-    expect(screen.getByRole("button", { name: /Prototype Metrics/ })).toBeInTheDocument();
+    const toggle = screen.getByRole("button", { name: /Prototype Metrics/ });
+    expect(toggle).toBeInTheDocument();
+    // Issue #1134 (slice 40): the 🧪 toggle glyph is the flask UiIcon SVG, not a raw emoji.
+    expect(toggle.querySelector('[data-ui-icon="flask"][aria-hidden="true"] svg')).not.toBeNull();
+    expect(toggle.textContent).not.toContain("\u{1F9EA}");
   });
 
   it.each(["?debug=0", "?debug=true"])("Preview + %s hides the Prototype Metrics toggle", (search) => {

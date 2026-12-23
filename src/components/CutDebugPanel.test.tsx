@@ -74,6 +74,10 @@ describe("Production/Preview gating (mirrors ScoringV2DebugPanel's pattern)", ()
     setUrlSearch("?debug=1");
     render(<CutDebugPanel evaluation={idealEvaluation()} />);
     expect(screen.getByText(/CUT Debug/)).toBeInTheDocument();
+    // Issue #1134 (slice 40): the ✂ heading glyph is the scissors UiIcon SVG, not a raw emoji.
+    const heading = document.querySelector(".cut-debug-panel__heading")!;
+    expect(heading.querySelector('[data-ui-icon="scissors"][aria-hidden="true"] svg')).not.toBeNull();
+    expect(heading.textContent).not.toContain("\u2702");
     expect(screen.getByText(/cutScore: \d+ \/ 100/)).toBeInTheDocument();
   });
 
