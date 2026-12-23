@@ -90,3 +90,23 @@ describe("HintSheet -- researchDetails known-ingredient check icon (#1134)", () 
     expect(details.querySelectorAll('[data-hint-known-triangle][aria-hidden="true"] [data-ui-icon="triangle"] svg')).toHaveLength(1);
   });
 });
+
+describe("HintSheet -- CHOOSE_RESEARCH button search icon (#1134)", () => {
+  it("renders dedicated search SVG on the choose-research button without raw 🔎 emoji", () => {
+    const onChooseResearch = vi.fn();
+    render(
+      <HintSheet
+        view={{ kind: "CHOOSE_RESEARCH" }}
+        shopHint={{ board: null }}
+        onChooseResearch={onChooseResearch}
+        onClose={vi.fn()}
+      />,
+    );
+    const button = screen.getByRole("button", { name: "研究するピザを選ぶ" });
+    expect(button.textContent).toContain("研究するピザを選ぶ");
+    expect(button.textContent).not.toContain("\u{1F50E}");
+    expect(button.querySelector('[data-ui-icon="search"][aria-hidden="true"] svg')).not.toBeNull();
+    fireEvent.click(button);
+    expect(onChooseResearch).toHaveBeenCalledTimes(1);
+  });
+});
