@@ -8,6 +8,7 @@ import type { ShopReputationStatus } from "../logic/progression/shopStatus";
 import { RESEARCH_POINTS_COPY } from "../components/ResearchPointsNote";
 import { rankLabel } from "../logic/progression/shopRank";
 import { UiIcon } from "../components/UiIcon";
+import { IconText } from "../components/IconText";
 import { HomeTabBar } from "./HomeTabBar";
 import { shopHeroArtFor } from "./shopHeroArt";
 import { pickHomeTetoVariant } from "./homeTetoVariants";
@@ -310,10 +311,10 @@ export function HomeScreen({
           </button>
         )}
         {lunchRushLocked && (
-          <p className="home-lunch-rush-hint">{t("home.lunchRush.locked")}</p>
+          <p className="home-lunch-rush-hint"><IconText text={t("home.lunchRush.locked")} /></p>
         )}
         {!lunchRushLocked && lunchRushNoCookable && (
-          <p className="home-lunch-rush-hint home-lunch-rush-hint--no-stock">{t("home.lunchRush.noStock")}</p>
+          <p className="home-lunch-rush-hint home-lunch-rush-hint--no-stock"><IconText text={t("home.lunchRush.noStock")} /></p>
         )}
       </div>
 
