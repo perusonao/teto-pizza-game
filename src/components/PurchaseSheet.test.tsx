@@ -66,9 +66,19 @@ describe("PurchaseSheet", () => {
     expect(screen.queryByTestId("purchase-sheet-restore")).toBeNull();
   });
 
-  it("the auto prompt's line (D-8)", () => {
+  it("the auto prompt's line (D-8) renders dedicated UiIcon SVGs without raw emoji (#1134)", () => {
     setup({ autoPrompt: "conditions" });
-    expect(screen.getByTestId("purchase-sheet-auto")).toHaveTextContent("職人の条件がそろったよ！昇格は本編で遊べるよ");
+    const conditionsBanner = screen.getByTestId("purchase-sheet-auto");
+    expect(conditionsBanner).toHaveTextContent("職人の条件がそろったよ！昇格は本編で遊べるよ");
+    expect(conditionsBanner.textContent).not.toContain("🎉");
+    expect(conditionsBanner.querySelector('[data-ui-icon="sparkle"][aria-hidden="true"] svg')).not.toBeNull();
+    cleanup();
+
+    setup({ autoPrompt: "reputation" });
+    const reputationBanner = screen.getByTestId("purchase-sheet-auto");
+    expect(reputationBanner).toHaveTextContent("評判が職人の目安に届いたよ！職人からの続きは本編で遊べるよ");
+    expect(reputationBanner.textContent).not.toContain("⭐");
+    expect(reputationBanner.querySelector('[data-ui-icon="star"][aria-hidden="true"] svg')).not.toBeNull();
   });
 
   it("buying: writes the record, tells App, and thanks", async () => {

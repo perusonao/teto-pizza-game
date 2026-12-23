@@ -8,6 +8,7 @@ import {
 } from "../state/purchase/store";
 import type { PurchaseAutoPrompt } from "../state/purchase/purchaseView";
 import { isBackdropTap, useModalEscape } from "./modalDismiss";
+import { IconText } from "./IconText";
 import { ModalCloseButton } from "./ModalSheet";
 import { t } from "../i18n";
 import "./PurchaseSheet.css";
@@ -163,7 +164,7 @@ export function PurchaseSheet({ store, waitingCount, owned = false, autoPrompt, 
           <>
             {autoPrompt && (
               <p className="purchase-sheet__auto" data-testid="purchase-sheet-auto">
-                {t(autoPrompt === "conditions" ? "purchase.auto.conditions" : "purchase.auto.reputation")}
+                <IconText text={t(autoPrompt === "conditions" ? "purchase.auto.conditions" : "purchase.auto.reputation")} />
               </p>
             )}
             <h2 id="purchase-sheet-title" className="purchase-sheet__title">
