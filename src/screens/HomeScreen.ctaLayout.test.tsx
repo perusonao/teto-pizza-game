@@ -12,7 +12,7 @@ afterEach(cleanup);
  * Row-major DOM order stays 注文を受ける / メニュー開発 / ランチラッシュ / 特別注文; before the first
  * menu is developed, メニュー開発 also takes primary lead emphasis and ランチラッシュ is LOCKED.
  */
-function renderHome(lunchRushLocked: boolean) {
+function renderHome(lunchRushLocked: boolean, lunchRushNoCookable = false) {
   render(
     <HomeScreen
       {...FRESH_HOME_SHOP_PROPS}
@@ -22,6 +22,7 @@ function renderHome(lunchRushLocked: boolean) {
       onStartLunchRush={vi.fn()}
       onStartFreeCook={vi.fn()}
       lunchRushLocked={lunchRushLocked}
+      lunchRushNoCookable={lunchRushNoCookable}
       onOpenDinner={vi.fn()}
       onOpenDex={vi.fn()}
       onOpenShop={vi.fn()}
@@ -69,5 +70,23 @@ describe("HomeScreen CTA layout (1+3 grid)", () => {
     expect(hint).not.toBeNull();
     expect(hint.textContent).not.toContain("›");
     expect(hint.querySelector('.home-research-hint__chevron[aria-hidden="true"] [data-ui-icon="disclosureRight"][aria-hidden="true"] svg')).not.toBeNull();
+  });
+
+  it("Issue #1134 (slice 42): renders the HOME locked lunch-rush hint with decorative lock UiIcon SVG without raw 🔒", () => {
+    renderHome(true);
+    const hint = document.querySelector<HTMLParagraphElement>(".home-lunch-rush-hint")!;
+    expect(hint).not.toBeNull();
+    expect(hint.querySelector('[data-ui-icon="lock"][aria-hidden="true"] svg')).not.toBeNull();
+    expect(hint.textContent).not.toContain("\u{1F512}");
+    expect(hint.textContent).toContain("まずメニューを1品開発しよう");
+  });
+
+  it("Issue #1134 (slice 42): renders the HOME no-stock lunch-rush hint with decorative cart UiIcon SVG without raw 🛒", () => {
+    renderHome(false, true);
+    const hint = document.querySelector<HTMLParagraphElement>(".home-lunch-rush-hint--no-stock")!;
+    expect(hint).not.toBeNull();
+    expect(hint.querySelector('[data-ui-icon="cart"][aria-hidden="true"] svg')).not.toBeNull();
+    expect(hint.textContent).not.toContain("\u{1F6D2}");
+    expect(hint.textContent).toContain("材料不足でランチラッシュできません");
   });
 });
