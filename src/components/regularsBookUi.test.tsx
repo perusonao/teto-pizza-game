@@ -193,4 +193,42 @@ describe("注文ボードの入口", () => {
     expect(kenjiHearts).toHaveTextContent("はじめて");
     expect(kenjiHearts.querySelectorAll('[data-ui-icon="heart"], [data-ui-icon="heartEmpty"]')).toHaveLength(0);
   });
+
+  it("Issue #1134: regular request condition line renders star and heart UiIcon SVGs without raw ⭐/♥", () => {
+    const board: OrderBoard = {
+      orders: [{ id: "board-1", recipeId: "margherita" as RecipeId, condition: { kind: "QUALITY", minStars: 3 } }],
+      nextSeq: 2,
+    };
+    const regularsWithRequest: RegularsSaveState = {
+      ...REGULARS,
+      requests: [{ kind: "KODAWARI", id: "rq-1", customer: "fumi", orderId: "board-1", line: 0 }],
+    };
+    render(
+      <OrderBoardScreen
+        board={board}
+        inputs={INPUTS}
+        regulars={regularsWithRequest}
+        regularsBook={view(1)}
+        onDeclineOrder={vi.fn()}
+        onTakeOrder={vi.fn()}
+        onOpenShop={vi.fn()}
+        onBack={vi.fn()}
+      />,
+    );
+    const card = screen.getByTestId("order-card");
+    expect(card).toHaveAttribute("data-request", "true");
+    expect(card).toHaveAttribute("aria-label");
+
+    const condition = within(card).getByTestId("order-card-condition");
+    expect(condition).toHaveClass("board-order-card__condition--request");
+    expect(condition.textContent).not.toMatch(/[⭐♥]/);
+    expect(condition.textContent).toContain("依頼：");
+    expect(condition.querySelector('[data-ui-icon="star"][aria-hidden="true"] svg')).not.toBeNull();
+
+    const bonus = condition.querySelector(".board-order-card__condition-bonus")!;
+    expect(bonus).not.toBeNull();
+    expect(bonus.textContent).not.toContain("♥");
+    expect(bonus.textContent).toContain("成功で");
+    expect(bonus.querySelector('[data-ui-icon="heart"][aria-hidden="true"] svg')).not.toBeNull();
+  });
 });

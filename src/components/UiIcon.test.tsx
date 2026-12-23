@@ -1,5 +1,6 @@
 import { render } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
+import { IconText } from "./IconText";
 import { UiIcon, type UiIconName } from "./UiIcon";
 
 const NAMES: UiIconName[] = [
@@ -94,5 +95,14 @@ describe("UiIcon (#1134 pilot)", () => {
     );
     expect(container.querySelector(".ui-icon--button")).not.toBeNull();
     expect(container.querySelector(".ui-icon--status")).not.toBeNull();
+  });
+
+  it("IconText renders ♥ as decorative heart UiIcon SVG without raw ♥", () => {
+    const { container } = render(<IconText text="成功で +60 Pitz・評判 +1・♥ +3" size="text" />);
+    const heart = container.querySelector('[data-ui-icon="heart"][aria-hidden="true"] svg');
+    expect(heart).not.toBeNull();
+    expect(container.textContent).not.toContain("♥");
+    expect(container.textContent).toContain("成功で +60 Pitz・評判 +1・");
+    expect(container.textContent).toContain("+3");
   });
 });
