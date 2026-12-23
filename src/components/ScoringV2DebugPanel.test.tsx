@@ -100,4 +100,16 @@ describe("Production/Preview gating (mirrors SauceMetricsPanel's Fix C pattern)"
     expect(screen.getByText("Reference unavailable")).toBeInTheDocument();
     expect(screen.queryByText(/Total:/)).not.toBeInTheDocument();
   });
+
+  it("Preview + ?debug=1 renders the heading flask icon as UiIcon SVG without raw 🧪 emoji (Issue #1134)", () => {
+    vi.stubEnv("VITE_PREVIEW_MODE", "true");
+    setUrlSearch("?debug=1");
+    const result = referenceResult();
+    const { container } = render(<ScoringV2DebugPanel result={result} />);
+    const heading = container.querySelector(".scoring-v2-panel__heading");
+    expect(heading).not.toBeNull();
+    expect(heading!.querySelector('[data-ui-icon="flask"][aria-hidden="true"] svg')).not.toBeNull();
+    expect(heading!.textContent).not.toContain("\u{1F9EA}");
+    expect(heading!.textContent).toContain(`Scoring 2.0 Debug（開発用・${result.rulesetVersion}）`);
+  });
 });

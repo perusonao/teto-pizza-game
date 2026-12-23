@@ -1,3 +1,4 @@
+import { UiIcon } from "./UiIcon";
 import type {
   PieceGroupScoreV2,
   ScoringV2Components,
@@ -73,7 +74,7 @@ export function ScoringV2DebugPanel({ result }: ScoringV2DebugPanelProps) {
   return (
     <div className="scoring-v2-panel">
       <p className="scoring-v2-panel__heading">
-        {"\u{1F9EA}"} Scoring 2.0 Debug（開発用・{result.rulesetVersion}）
+        <UiIcon name="flask" size="text" /> Scoring 2.0 Debug（開発用・{result.rulesetVersion}）
       </p>
 
       {!result.available && (
