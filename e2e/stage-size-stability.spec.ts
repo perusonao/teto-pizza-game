@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { runOnlyOnWidth } from "./support/projectGuard";
-import { completeDoughStep, cutThreeLines, enterBakePaused, landNeedleAndTakeOut, tapDoughPercent } from "./gestures";
+import { completeDoughStep, cutThreeLines, enterBakePaused, landNeedleAndTakeOut, paintSauceRing, tapDoughPercent } from "./gestures";
 
 /**
  * DM-3R-0 Cooking Stage Size Stability (Issue #245): pointer / gesture smoke at the size the
@@ -92,6 +92,9 @@ for (const [label, width, height] of [
     expect(Math.abs(dab!.x - 35), `${label}: sauce dab x (${dab!.x.toFixed(1)}%)`).toBeLessThanOrEqual(4);
     expect(Math.abs(dab!.y - 40), `${label}: sauce dab y (${dab!.y.toFixed(1)}%)`).toBeLessThanOrEqual(4);
     for (const [x, y] of [[50, 30], [65, 50], [50, 70], [35, 55]] as const) await tapDoughPercent(page, x, y);
+    // Issue #320: a Guided pizza that fails on its composition skips CUT, so this round is completed to margherita's order
+    // (enough sauce here, the third mozzarella and the second basil below; playFullMargheritaRound's ring and pieces).
+    await paintSauceRing(page, 25, 16);
     await page.locator(".prepare-bake-bar").getByRole("button", { name: /次へ/ }).click();
 
     // CHEESE / TOPPING: taps at known dough percentages.
@@ -102,12 +105,14 @@ for (const [label, width, height] of [
       const at = await lastToppingPercent(page);
       expect(Math.hypot(at.x - x, at.y - y), `${label}: mozzarella at ${x},${y} landed at ${at.x.toFixed(1)},${at.y.toFixed(1)}`).toBeLessThanOrEqual(3);
     }
+    await tapDoughPercent(page, 50, 70); // #320: margherita's third mozzarella
     await page.locator(".prepare-bake-bar").getByRole("button", { name: /次へ/ }).click();
     expect(await doughWidth(page), `${label}: TOPPING keeps the DOUGH diameter`).toBeCloseTo(dough, 0);
     await page.getByRole("button", { name: /バジル/ }).click();
     await tapDoughPercent(page, 50, 28);
     const basil = await lastToppingPercent(page);
     expect(Math.hypot(basil.x - 50, basil.y - 28), `${label}: basil landed at ${basil.x.toFixed(1)},${basil.y.toFixed(1)}`).toBeLessThanOrEqual(3);
+    await tapDoughPercent(page, 55, 45); // #320: margherita's second basil
 
     // BAKE -> CUT: three drag-across lines register at the post-bake size.
     await enterBakePaused(page);
