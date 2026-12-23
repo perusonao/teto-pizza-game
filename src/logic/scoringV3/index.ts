@@ -21,6 +21,7 @@ import { sanitizeToppings } from "../scoringV2/boundary";
 import { computeScoringV2, type ComputeScoringV2Options } from "../scoringV2";
 import type { ScoringReferencePizza } from "../scoringV2/types";
 import { getReferencePizza } from "../../data/referencePizza";
+import { recipePieceCountTargets } from "../../data/recipeMaterials";
 import { scoreBakeAxisV3 } from "./bakeAxis";
 import { combineAxesV3 } from "./combine";
 import { SCORING_V3_RULESET_VERSION, SCORING_V3_WEIGHT_PROFILES } from "./constants";
@@ -91,9 +92,13 @@ export function computeScoringV3(recipe: Recipe, pizza: PizzaState, options: Com
   }
 
   const toppings = sanitizeToppings(safePizza.toppings);
+  const authoritativeCounts = new Map(recipePieceCountTargets(recipe).map((t) => [t.ingredientId, t.targetCount]));
   const count = scoreCountAxisV3(
     toppings,
-    groups.map((g) => ({ ingredientId: g.ingredientId, targetCount: g.positions.length })),
+    groups.map((g) => ({
+      ingredientId: g.ingredientId,
+      targetCount: authoritativeCounts.get(g.ingredientId) ?? g.positions.length,
+    })),
   );
   const layout = scoreLayoutAxisV3(
     toppings,

@@ -79,3 +79,15 @@ export function recipeMaterialsOfCategory(
 export function recipeRequiresIngredient(recipe: Recipe, ingredientId: string): boolean {
   return recipeMaterials(recipe).some((m) => m.ingredientId === ingredientId);
 }
+
+/**
+ * Authoritative required piece counts for every non-sauce material of `recipe`,
+ * derived from `recipeMaterials` so order cards, player references, and scoring
+ * all read the same single source of truth.
+ */
+export function recipePieceCountTargets(recipe: Recipe): readonly { ingredientId: string; targetCount: number }[] {
+  return recipeMaterials(recipe)
+    .filter((m) => m.ingredient !== undefined && m.category !== "sauce")
+    .map((m) => ({ ingredientId: m.ingredientId, targetCount: m.pieceCount }));
+}
+
