@@ -17,8 +17,9 @@ export async function deliverExportFile(text: string, fileName: string, appBuild
   if (appBuild) {
     const file = shareableFile(text, fileName);
     const nav = typeof navigator === "undefined" ? undefined : navigator;
-    if (!file || !nav?.canShare?.({ files: [file] }) || !nav.share) return "unavailable";
+    if (!file || typeof nav?.canShare !== "function" || typeof nav.share !== "function") return "unavailable";
     try {
+      if (!nav.canShare({ files: [file] })) return "unavailable";
       await nav.share({ files: [file], title: fileName });
       return "shared";
     } catch (error) {
