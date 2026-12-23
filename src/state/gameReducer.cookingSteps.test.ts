@@ -6,6 +6,7 @@ import { buildIdealSauceFixture, getReferencePizza } from "../data/referencePizz
 import { createEmptyPizza, type PizzaState } from "./pizzaState";
 import { DOUGH_CENTER, DOUGH_RADIUS } from "../logic/pizzaCoordinates";
 import { createGuidedInitialState } from "./testSupport/guidedRound";
+import { withReferenceComposition } from "./testSupport/referenceComposition";
 
 /**
  * Recipe Cooking Steps 1.0 Phase 1A (docs/design/TETO_RECIPE-COOKING-STEPS_1.0.md §8/§18):
@@ -54,9 +55,11 @@ function idealCutLinesState(state: GameState, count: number): GameState {
   return next;
 }
 
+/** Walks DOUGH -> TOPPING, then bakes the Reference margherita composition (since #320 a Guided pizza that fails on its
+ *  composition skips every post-BAKE step, so the post-BAKE fixtures below need one that passes). */
 function baked(state: GameState): GameState {
   const preppedThroughTopping = confirm(confirm(confirm(state))); // -> TOPPING
-  const baking = gameReducer(preppedThroughTopping, { type: "START_BAKE" });
+  const baking = gameReducer(withReferenceComposition(preppedThroughTopping), { type: "START_BAKE" });
   return gameReducer(baking, { type: "CONFIRM_BAKE", value: 70 });
 }
 

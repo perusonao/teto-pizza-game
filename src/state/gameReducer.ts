@@ -2037,8 +2037,8 @@ function baseGameReducer(state: GameState, action: GameAction, registrationModel
       // (UNDERBAKED / OVERBAKED anywhere in `failures`, e.g. MISSING + UNDERBAKED too) skips the
       // post-BAKE steps (CUT) and lands on RESULT -- its outcome is already certain and CUT never
       // changes it. The verdict is `completion` above, read through `bakeCompletionFailure`; no
-      // band is computed here. A servable pizza (PASS, incl. a ★4 "生焼け / 焦げ" badge) and a
-      // composition-only failure keep CUT. A Dinner round forwards the same verdict to Stage B
+      // band is computed here. A servable pizza (PASS, incl. a ★4 "生焼け / 焦げ" badge) keeps CUT; a
+      // composition-only failure keeps it outside Guided / Practice (#320 below). A Dinner round forwards the same verdict to Stage B
       // (`dinnerGuardedReducer`), so its CUT gate stays consistent.
       // A failed bake skips FINISH together with CUT (OD-CS-7 = A): the provisional result is then the final one. A
       // round that does not run FINISH never enters it.

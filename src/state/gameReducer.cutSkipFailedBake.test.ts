@@ -7,6 +7,7 @@ import { bakeCompletionFailure, compositionCompletionFailure } from "../logic/co
 import { LUNCH_RUSH_RULESET_VERSION, calculateLunchRushMissionScore } from "../shared/lunchRushScoring";
 import { walkPostBakeToResult } from "./testSupport/postBakeFlow";
 import { createGuidedInitialState } from "./testSupport/guidedRound";
+import { referencePizzaFor } from "./testSupport/confirmBakeMatrix";
 
 /**
  * Issue #256 (OD-CUT256-1..6) as revised by Issue #482 (OD-B1): a pizza the Completion Gate fails for
@@ -34,16 +35,21 @@ interface Cook {
   sauce?: "ideal" | "thin" | "none";
   basil?: boolean;
   lunchRush?: boolean;
+  /** A PRACTICE round (Pizza Select: SELECT_RECIPE) instead of the guided ORDER round. */
+  practice?: boolean;
   now?: number;
 }
 
 /** PREPARE -> BAKE for margherita, returning the BAKE state (before CONFIRM_BAKE). */
-function atBake({ sauce = "ideal", basil = true, lunchRush = false, now }: Omit<Cook, "bake">): GameState {
+function atBake({ sauce = "ideal", basil = true, lunchRush = false, practice = false, now }: Omit<Cook, "bake">): GameState {
   let state: GameState = lunchRush
     ? gameReducer(createInitialGameState(MARGHERITA_DISCOVERED_DEX), { type: "MISSION_RESET_ORDER" })
     : createGuidedInitialState();
   const t = (ms: number) => (now === undefined ? undefined : now + ms);
-  state = gameReducer(state, { type: "BEGIN_PREPARE", now: t(0) });
+  // SELECT_RECIPE lands on PREPARE itself (a PRACTICE round); the ORDER rounds start PREPARE with BEGIN_PREPARE.
+  state = practice
+    ? gameReducer(state, { type: "SELECT_RECIPE", recipeId: "margherita", now: t(0) })
+    : gameReducer(state, { type: "BEGIN_PREPARE", now: t(0) });
   state = gameReducer(state, { type: "CONFIRM_MAKING_STEP", now: t(1_000) }); // DOUGH -> SAUCE
   if (sauce !== "none") {
     const deposits = buildIdealMargheritaSauceFixture();
@@ -234,6 +240,80 @@ describe("#256 C-4 / C-5 + #320: a Guided composition failure skips CUT too (Own
     expect(failureReasons(after)).toContain("MISSING_REQUIRED_INGREDIENT");
     expect(failureReasons(after)).toContain("OVERBAKED");
     expect(after.phase).toBe("RESULT");
+  });
+});
+
+describe("#320: a PRACTICE round (Pizza Select) follows the Guided rule", () => {
+  it("SELECT_RECIPE starts the round as PRACTICE", () => {
+    expect(atBake({ practice: true }).roundKind).toBe("PRACTICE");
+  });
+
+  it("MISSING only (no basil, bake 70) skips CUT and lands on RESULT, still FAILED and never registered", () => {
+    const { before, after } = cook({ bake: 70, basil: false, practice: true, now: 10_000 });
+    expect(after.roundKind).toBe("PRACTICE");
+    expect(failureReasons(after)).toEqual(["MISSING_REQUIRED_INGREDIENT"]);
+    expect(after.phase).toBe("RESULT");
+    expect(after.cutState.lines).toHaveLength(0);
+    expect(after.cookingTiming?.perStepElapsedMs.CUT).toBeUndefined();
+    expect(after.inventory).toEqual(consumePizzaInventory(after.pizza, before.inventory));
+    expect(after.score).not.toBeNull();
+    expect(gameReducer(after, { type: "REGISTER_TO_DEX" })).toBe(after);
+  });
+
+  it("thin sauce only (INSUFFICIENT_SAUCE, bake 70) skips CUT", () => {
+    const { after } = cook({ bake: 70, sauce: "thin", practice: true });
+    expect(failureReasons(after)).toEqual(["INSUFFICIENT_SAUCE"]);
+    expect(after.phase).toBe("RESULT");
+  });
+
+  it("a servable PRACTICE pizza (PASS) keeps CUT", () => {
+    const { after } = cook({ bake: 70, practice: true });
+    expect(after.completion?.status).toBe("PASS");
+    expect(after.phase).toBe("POST_BAKE");
+    expect(after.makingStep).toBe("CUT");
+  });
+});
+
+describe("#320: a Guided recipe with a late (FINISH) requirement", () => {
+  // bbq-chicken-pizza: bbq-sauce, mozzarella 2, onion 1, chicken 3 before the bake; cilantro 2 in FINISH (applicationPhase POST_BAKE).
+  const RECIPE = "bbq-chicken-pizza" as const;
+
+  /** A Guided bbq-chicken round baked in band with its Reference composition, minus the pieces of `drop`. */
+  function cookBbq(drop: readonly string[]): { before: GameState; after: GameState } {
+    // createGuidedInitialState re-targets the initial round to RECIPE but keeps that round's kind, so the kind is set to GUIDED here.
+    const prepared: GameState = { ...gameReducer(createGuidedInitialState(RECIPE), { type: "BEGIN_PREPARE" }), roundKind: "GUIDED" };
+    const reference = referencePizzaFor(RECIPE);
+    const pizza = {
+      ...prepared.pizza,
+      sauceIds: reference.sauceIds,
+      sauceDeposits: reference.sauceDeposits,
+      toppings: reference.toppings.filter((t) => !drop.includes(t.ingredientId)),
+    };
+    const before = gameReducer({ ...prepared, pizza }, { type: "START_BAKE" });
+    const { start, end } = before.recipe.bakeTarget;
+    return { before, after: gameReducer(before, { type: "CONFIRM_BAKE", value: Math.round((start + end) / 2) }) };
+  }
+
+  it("the late garnish not placed yet is not a composition failure: CONFIRM_BAKE still enters FINISH", () => {
+    const { before, after } = cookBbq(["cilantro"]);
+    expect(before.roundKind).toBe("GUIDED");
+    expect(after.recipe.id).toBe(RECIPE);
+    // The PROVISIONAL Completion Gate leaves the late requirement out, so nothing here reads as missing.
+    expect(compositionCompletionFailure(after.completion)).toBeNull();
+    expect(after.phase).toBe("POST_BAKE");
+    expect(after.makingStep).toBe("FINISH");
+  });
+
+  it("a pre-bake requirement missing (no chicken) skips FINISH and CUT: RESULT at CONFIRM_BAKE, the late stock untouched", () => {
+    const { before, after } = cookBbq(["cilantro", "chicken"]);
+    expect(failureReasons(after)).toContain("MISSING_REQUIRED_INGREDIENT");
+    expect(after.completion?.status === "FAILED" && after.completion.failures.map((f) => f.ingredientId)).toContain("chicken");
+    expect(after.phase).toBe("RESULT");
+    expect(after.makingStep).not.toBe("FINISH");
+    expect(after.cutState.lines).toHaveLength(0);
+    expect(after.inventory.cilantro).toBe(before.inventory.cilantro);
+    expect(after.score).not.toBeNull();
+    expect(gameReducer(after, { type: "REGISTER_TO_DEX" })).toBe(after);
   });
 });
 

@@ -3,7 +3,7 @@ import { FREE_COOK_BAKE_TARGET } from "../data/freeCook";
 import { RECIPES } from "../data/recipes";
 import { postBakeSteps } from "../data/cookingProfiles";
 import { classifyBake } from "../logic/bake";
-import { bakeCompletionFailure, evaluatePizzaCompletion } from "../logic/completionGate";
+import { bakeCompletionFailure, compositionCompletionFailure, evaluatePizzaCompletion } from "../logic/completionGate";
 import { withFreeCookBakeWindow } from "../logic/discovery/freeCook";
 import { computeScoringV2, toLegacyScoreBreakdown } from "../logic/scoringV2";
 import { finalizeRound, resolveMenuDevelopmentPizza, usesScoringV3, type FinalizeRoundInput } from "./finalizeRound";
@@ -228,7 +228,7 @@ describe("Free Cooking pizzas the matcher does not resolve (the non-MATCHED bran
 });
 
 describe("what stays in CONFIRM_BAKE (phase, CUT skip, exactly-once, purity)", () => {
-  it("lands on RESULT when the bake failed (#256), else on the first post-BAKE step; never both", () => {
+  it("lands on RESULT when the bake failed (#256) or a Guided composition failed (#320), else on the first post-BAKE step; never both", () => {
     for (const mode of ["guided", "lunchRush"] as RoundMode[]) {
       for (const recipe of RECIPES) {
         for (const level of BAKE_LEVELS) {
@@ -236,7 +236,12 @@ describe("what stays in CONFIRM_BAKE (phase, CUT skip, exactly-once, purity)", (
           const after = confirmBake(before, bakeValueFor(mode, before, level));
           // FINISH is entered only by a round that runs it (Guided); a Lunch Rush round carrying the profile skips it (E5: ikura in Lunch Rush).
           const steps = postBakeSteps(before.cookingProfile).filter((step) => step !== "FINISH" || roundRunsFinish(before));
-          const skipped = bakeCompletionFailure(after.completion!) !== null;
+          // #320: a Guided round also skips them for a composition failure; Lunch Rush does not (Owner, 2026-12-16). (Some
+          // Reference fixtures fail composition here: they model one sauce, so a recipe that also asks for an oil or a second
+          // sauce misses it -- e.g. pizza-radicchio-noci / pizza-salad, which have FINISH.)
+          const skipped =
+            bakeCompletionFailure(after.completion!) !== null ||
+            (mode === "guided" && compositionCompletionFailure(after.completion!) !== null);
           const label = `${mode} / ${recipe.id} / ${level}`;
           if (skipped || steps.length === 0) {
             expect(after.phase, label).toBe("RESULT");

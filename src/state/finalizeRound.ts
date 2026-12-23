@@ -52,8 +52,8 @@ export interface FinalizeRoundInput {
    * site). `"PROVISIONAL"` = CONFIRM_BAKE of a recipe with late requirements: they are left out of the Completion Gate
    * only. Scoring 2.0 keeps the full recipe (its Reference is loaded by recipe id), so the provisional score reads the
    * late ingredient as missing -- it is exactly what the FINAL pass would score on the same pre-bake pizza. It is shown
-   * only when a failed bake skips FINISH (the late ingredient then never reaches the pizza, so that IS the final
-   * score); otherwise FINISH replaces it. `"FINAL"` = the FINISH confirmation: the full recipe is judged on the finished pizza, and only
+   * only when FINISH is skipped -- a failed bake, or (Issue #320) a Guided / Practice pizza that already failed on its pre-bake
+   * composition (the late ingredient then never reaches the pizza, so that IS the final score); otherwise FINISH replaces it. `"FINAL"` = the FINISH confirmation: the full recipe is judged on the finished pizza, and only
    * the pieces placed in FINISH are consumed (the rest were consumed provisionally). For a recipe with no late
    * requirement PROVISIONAL judges exactly like SINGLE.
    *

@@ -7,6 +7,7 @@ import { requiredCutCount } from "../logic/cut/evaluation";
 import { resolveRequestedSliceCount, type CutLine } from "../logic/cut/types";
 import { DOUGH_CENTER, DOUGH_RADIUS } from "../logic/pizzaCoordinates";
 import { createGuidedInitialState } from "./testSupport/guidedRound";
+import { withReferenceComposition } from "./testSupport/referenceComposition";
 
 const MARGHERITA_DISCOVERED_DEX = registerScoreToDex(EMPTY_DEX, "margherita", {
   total: 80,
@@ -209,6 +210,7 @@ describe("9. future fixture: CONFIRM_BAKE -> POST_BAKE starts post-bake timing",
     state = confirmAt(state, 5_000);
     state = confirmAt(state, 9_000);
     state = confirmAt(state, 12_000);
+    state = withReferenceComposition(state); // #320: a Guided composition failure would skip the post-BAKE steps
     state = gameReducer(state, { type: "START_BAKE", now: 20_000 });
     return gameReducer(state, { type: "CONFIRM_BAKE", value: 70, now: 25_000 });
   }
@@ -245,6 +247,7 @@ describe("10. FINISH -> CUT: FINISH captured, CUT starts", () => {
     state = confirmAt(state, 5_000);
     state = confirmAt(state, 9_000);
     state = confirmAt(state, 12_000);
+    state = withReferenceComposition(state); // #320: a Guided composition failure would skip the post-BAKE steps
     state = gameReducer(state, { type: "START_BAKE", now: 20_000 });
     state = gameReducer(state, { type: "CONFIRM_BAKE", value: 70, now: 25_000 }); // FINISH starts at 25000
     state = confirmAt(state, 30_000); // FINISH: 5s
@@ -265,6 +268,7 @@ describe("11. CUT -> RESULT: CUT captured", () => {
     state = confirmAt(state, 5_000);
     state = confirmAt(state, 9_000);
     state = confirmAt(state, 12_000);
+    state = withReferenceComposition(state); // #320: a Guided composition failure would skip the post-BAKE steps
     state = gameReducer(state, { type: "START_BAKE", now: 20_000 });
     state = gameReducer(state, { type: "CONFIRM_BAKE", value: 70, now: 25_000 });
     state = confirmAt(state, 30_000); // FINISH -> CUT

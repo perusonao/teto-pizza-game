@@ -45,11 +45,13 @@ function completeDoughStep() {
   completeDough2Step();
 }
 
+/** 16 deposits on a ring (radius 25%), enough sauce for margherita's Completion Gate -- the same ring App.test.tsx paints for a
+ *  PASS. Since #320 a Guided pizza with too little sauce skips CUT, and the POST_BAKE/CUT case below needs CUT. */
 async function paintSauce(user: ReturnType<typeof userEvent.setup>) {
   await user.click(screen.getByRole("button", { name: /トマトソース/ }));
   const dough = mockDoughRect();
-  for (let i = 0; i < 8; i += 1) {
-    const angle = (i / 8) * Math.PI * 2;
+  for (let i = 0; i < 16; i += 1) {
+    const angle = (i / 16) * Math.PI * 2;
     const clientX = ((50 + Math.cos(angle) * 25) / 100) * 300;
     const clientY = ((50 + Math.sin(angle) * 25) / 100) * 300;
     fireEvent.pointerDown(dough, { pointerId: 100 + i, isPrimary: true, pointerType: "touch", clientX, clientY });
