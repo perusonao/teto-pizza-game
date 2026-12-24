@@ -104,7 +104,9 @@ async function expectL1(page: Page, where: string) {
   const card = page.locator(".result-panel--original");
   await expect(card, where).toBeVisible();
   const line = page.getByTestId("result-how-layer");
-  await expect(line, where).toHaveText(HOW_LAYER_LINE_E2E);
+  // Issue #1134 (slice 46): the leading 🤏 is rendered as the decorative pinch UiIcon SVG, so only the text remains.
+  await expect(line, where).toHaveText(HOW_LAYER_LINE_E2E.replace(/^\u{1F90F}\s*/u, ""));
+  await expect(line.locator('[data-ui-icon="pinch"]'), where).toHaveCount(1);
   await expect(page.locator(".result-near-miss__text"), where).toHaveCount(1);
   await expect(line.locator("xpath=..").getByRole("button", { name: /ヒントを見る/ }), where).toBeVisible();
   // One shortcut: the pan / sear notices step aside; no near/far wording, no axis.
