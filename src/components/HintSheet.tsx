@@ -39,6 +39,10 @@ const EMPTY_COPY: Record<HintEmptyKind, { title: string; body: string }> = {
     title: t("hintSheet.refill.title"),
     body: t("hintSheet.refill.body"),
   },
+  STAGE_LOCKED: {
+    title: t("hintSheet.stageLocked.title"),
+    body: t("hintSheet.stageLocked.body"),
+  },
   OPEN_POOL: {
     title: t("hintSheet.develop.title"),
     body: t("hintSheet.develop.body"),
