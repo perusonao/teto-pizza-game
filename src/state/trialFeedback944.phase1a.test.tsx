@@ -255,7 +255,7 @@ describe.each(IDS)("%s: right ingredients, default way of cooking, as the resear
     // Phase 4 (F-6): the second time for this label and this combination is L2 -- L1 + the fixed list of ways of cooking.
     expect(second.lastResearchRows!.howLayer).toBe(2);
     const el = card(second);
-    expect(el.querySelector("[data-testid=result-how-layer]")).toHaveTextContent(HOW_LAYER_LINE_JA);
+    expect(el.querySelector("[data-testid=result-how-layer]")).toHaveTextContent(HOW_LAYER_LINE_JA.replace(/^\u{1F90F}\s*/u, ""));
     expect(el.querySelector("[data-testid=result-how-layer-methods]")).toHaveTextContent(L2_LINE);
     expect(trial(id, second).lastResearchRows!.howLayer).toBe(2); // and stays at L2
     expect(el.querySelector(".original-pizza__trial-notice")).toHaveTextContent("試作#1");
