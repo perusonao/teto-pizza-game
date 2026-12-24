@@ -122,6 +122,7 @@ import { effectivePanShape } from "../logic/pan/effectivePan";
 import { isTrayAffordanceOpenNow, panSwitchOffered, type PanChoice } from "../state/panSelection";
 import { howLayerMethodsLineJa } from "../state/howLayerMethods";
 import { isDinnerRound } from "../state/roundKind";
+import { missingSauceWarning } from "../logic/sauceSelectionGate";
 import { PanSwitch } from "../components/PanSwitch";
 import { DoughKindSwitch, DOUGH_CHIP_OTHER_JA } from "../components/DoughKindSwitch";
 import { resolveDoughKind, type DoughKind } from "../logic/dough/doughKind";
@@ -422,6 +423,8 @@ export function GameScreen({
     [state.freeCook, state.recipe],
   );
   const [confirmSaucelessBake, setConfirmSaucelessBake] = useState(false);
+  // Menu development / special order: leaving the SAUCE step with no sauce chosen asks first (see `missingSauceWarning`).
+  const [confirmSauceUnselected, setConfirmSauceUnselected] = useState(false);
   const [pizzaResetToken, setPizzaResetToken] = useState(0);
   // Issue #1114: the CUT 「切り終わる」 / FINISH 「完成」 buttons take a click only if it started on them (see useFreshPress).
   const cutConfirmPress = useFreshPress();
@@ -745,6 +748,17 @@ export function GameScreen({
         )
       : [];
   const needsSaucelessConfirmation = outOfStockSauces.length > 0;
+  const unselectedSauceIds =
+    state.phase === "PREPARE"
+      ? missingSauceWarning({
+          roundKind: state.roundKind,
+          recipe: state.recipe,
+          makingStep: state.makingStep,
+          pizza: state.pizza,
+          disclosedSauceIds: state.freeCook ? (shopHintBoardFor(state, state.researchTargetId)?.sauceIds ?? []) : [],
+        })
+      : null;
+  const startBakeChecked = () => (needsSaucelessConfirmation ? setConfirmSaucelessBake(true) : onStartBake());
   const selectedIngredientForGate = selectedIngredientId ? getIngredient(selectedIngredientId) : undefined;
   const selectedIngredientPlaceable =
     !selectedIngredientForGate ||
@@ -1549,7 +1563,7 @@ export function GameScreen({
               <button
                 type="button"
                 className="cta-button cta-button--bake"
-                onClick={needsSaucelessConfirmation ? () => setConfirmSaucelessBake(true) : onStartBake}
+                onClick={unselectedSauceIds ? () => setConfirmSauceUnselected(true) : startBakeChecked}
               >
                 <UiIcon name="flame" size="status" /> 焼く！
               </button>
@@ -1557,7 +1571,7 @@ export function GameScreen({
               <button
                 type="button"
                 className="cta-button cta-button--bake"
-                onClick={onConfirmMakingStep}
+                onClick={unselectedSauceIds ? () => setConfirmSauceUnselected(true) : onConfirmMakingStep}
                 disabled={!nextStepReady}
                 aria-describedby={state.makingStep === "DOUGH" ? "dough-size-status" : undefined}
               >
@@ -1674,6 +1688,21 @@ export function GameScreen({
         />
       )}
 
+      {unselectedSauceIds && confirmSauceUnselected && (
+        <ConfirmDialog
+          id="sauce-unselected-confirm"
+          title="ソースが選ばれていません"
+          body={`このレシピにはソースが必要です：${unselectedSauceIds.map((id) => getIngredient(id)?.nameJa ?? id).join("、")}`}
+          continueLabel="ソースを選ぶ"
+          confirmLabel="ソースなしで進む"
+          onContinue={() => setConfirmSauceUnselected(false)}
+          onConfirm={() => {
+            setConfirmSauceUnselected(false);
+            if (isLastPrepareStep) startBakeChecked();
+            else onConfirmMakingStep();
+          }}
+        />
+      )}
       {needsSaucelessConfirmation && confirmSaucelessBake && (
         <ConfirmDialog
           id="sauceless-bake-confirm"

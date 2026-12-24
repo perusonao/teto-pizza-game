@@ -13,7 +13,7 @@ describe("rank-up tuning gate (#1002, provisional values)", () => {
     expect(RANK_UP_REQUIREMENTS).toEqual({
       3: { targetRank: 3, keyPizzaRecipeIds: ["bismarck", "funghi", "pepperoni"] },
       4: { targetRank: 4, dinnerKindsCleared: 1, servedKinds: 10, regulars: { milestone: 1, count: 2 } },
-      5: { targetRank: 5, dinnerKindsCleared: 2, lunchRushBestServed: 8, regulars: { milestone: 2, count: 2 } },
+      5: { targetRank: 5, dinnerKindsCleared: 2, lunchRushBestServed: 5, regulars: { milestone: 2, count: 2 } },
       6: { targetRank: 6, keyPizzaRecipeIds: ["flammkuchen", "shirasu-pizza"], servedKinds: 40, regulars: { milestone: 2, count: 4 } },
     });
     expect(Object.isFrozen(RANK_UP_REQUIREMENTS)).toBe(true);

@@ -85,15 +85,15 @@ describe("rows (order, boundaries)", () => {
     expect(rankUpStatus(belowFloor).conditionsMet).toBe(false);
   });
 
-  it("達人: special orders 2 kinds and the Lunch Rush best 8", () => {
-    const status = rankUpStatus(inputs({ growth: growth({ rank: 4, lunchRushBestServed: 7 }), reputation: 210, dinnerClearedMissionIds: ["dm-a", "dm-a"] }));
+  it("達人: special orders 2 kinds and the Lunch Rush best 5", () => {
+    const status = rankUpStatus(inputs({ growth: growth({ rank: 4, lunchRushBestServed: 4 }), reputation: 210, dinnerClearedMissionIds: ["dm-a", "dm-a"] }));
     expect(status.rows.map((r) => [r.kind, r.current, r.target, r.met])).toEqual([
       ["REPUTATION", 210, 210, true],
       ["DINNER", 1, 2, false],
-      ["LUNCH_RUSH", 7, 8, false],
+      ["LUNCH_RUSH", 4, 5, false],
     ]);
     expect(
-      rankUpStatus(inputs({ growth: growth({ rank: 4, lunchRushBestServed: 8 }), reputation: 210, dinnerClearedMissionIds: ["dm-a", "dm-b"] })).conditionsMet,
+      rankUpStatus(inputs({ growth: growth({ rank: 4, lunchRushBestServed: 5 }), reputation: 210, dinnerClearedMissionIds: ["dm-a", "dm-b"] })).conditionsMet,
     ).toBe(true);
   });
 
@@ -159,7 +159,7 @@ describe("regulars (PR-E: R-1 B / R-2 A, design §4.2 / §4.3)", () => {
   });
 
   it("達人: 2 regulars at 常連 (milestone 2) or above -- 顔なじみ does not count", () => {
-    const g = growth({ rank: 4, lunchRushBestServed: 8 });
+    const g = growth({ rank: 4, lunchRushBestServed: 5 });
     const base = { growth: g, reputation: 210, dinnerClearedMissionIds: ["dm-a", "dm-b"] };
     const familiar = rankUpStatus(inputs({ ...base, regularMilestoneLevels: levels(1, 1, 1, 2) }));
     expect(familiar.rows.map((r) => r.kind)).toEqual(["REPUTATION", "DINNER", "LUNCH_RUSH", "REGULARS"]);

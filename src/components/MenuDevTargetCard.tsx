@@ -32,6 +32,10 @@ const EMPTY_CARD_COPY: Record<MenuDevEmptyKind, { titleJa: string; chipJa: strin
     titleJa: t("menuDev.short.title"),
     chipJa: t("menuDev.short.hint"),
   },
+  STAGE_LOCKED: {
+    titleJa: t("menuDev.stageLocked.title"),
+    chipJa: t("menuDev.stageLocked.hint"),
+  },
   COMPLETE: {
     titleJa: t("menuDev.complete.title"),
     chipJa: t("menuDev.complete.hint"),

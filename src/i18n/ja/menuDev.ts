@@ -8,6 +8,10 @@ export const menuDev = {
     title: "開発できるレシピ：材料不足",
     hint: "📦 市場で材料を補充しよう",
   },
+  stageLocked: {
+    title: "開発できるレシピ：称号ロック",
+    hint: "🔒 店を昇格して称号を上げよう",
+  },
   complete: {
     title: "メニュー開発コンプリート！",
     hint: "🏆 自由に試作できます",

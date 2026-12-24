@@ -11,6 +11,8 @@ import { findOrderForRecipe } from "../data/orders";
 import { buildHint5Ladder, isKeyFreeHintRoles } from "../logic/discovery/hint5Ladder";
 import { discoverableHintCandidates, selectHintTarget } from "../logic/discovery/hintTarget";
 import { activeShopCatalog, catalogRecipes } from "../logic/progression/shopProgression";
+import { REPUTATION_TABLE } from "../logic/progression/reputationTable";
+import { EMPTY_SHOP_PROGRESS } from "../logic/progression/shopProgress";
 import { diffCombination } from "../logic/discovery/trialNotebookDiff";
 import { notebookView } from "../logic/discovery/trialNotebook";
 import { discoveredRecipeCount } from "../logic/discoveryLadder";
@@ -172,8 +174,12 @@ describe("No.27 step-25 pool (production functions)", () => {
   it("after the discovery: pesto-pollo is DISCOVERED; COMPLETE once calabresa and aussie are found too", () => {
     const done = stateAfter([...W1_DONE, CAL, AUS, CHI, GRA, ID], { chickenBought: true });
     expect(pool(done)).toEqual([]);
-    // Expansion Slice 1: pesto-gamberi (shrimp, step 26) is now the next undiscovered recipe.
-    expect(target(done)).toBe("SHOP_NEW");
+    // Expansion Slice 1: pesto-gamberi (shrimp, step 26) is now the next undiscovered recipe. It is a chapter-3 recipe: at
+    // reputation 0 (no `shop` here) no open stage has anything undiscovered left, so the title lock is the real blocker; once
+    // chapter 3 is open, buying its material is.
+    expect(target(done)).toBe("STAGE_LOCKED");
+    const chapter3Open = { ...done, shop: { ...EMPTY_SHOP_PROGRESS, reputation: REPUTATION_TABLE.chapterFloors[2]! } };
+    expect(target(chapter3Open)).toBe("SHOP_NEW");
     const calOnly = stateAfter([...W1_DONE, AUS, CHI, GRA, ID], { chickenBought: true });
     expect(pool(calOnly)).toEqual([CAL]);
   });

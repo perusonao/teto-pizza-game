@@ -25,6 +25,8 @@ import { RECIPES, type Recipe, type RecipeId } from "../../data/recipes";
 import { recipeKeyStep } from "../../state/recipeChapters";
 import { recipeDiscoveryState, type RecipeDiscoveryInputs } from "../../state/recipeDiscoveryState";
 import { activeProgressionModel } from "../progression/progressionModel";
+import { activeShopCatalog, catalogChapterOf } from "../progression/shopProgression";
+import { currentFullGameAccess, isMenuChapterAllowed } from "../../state/purchase/fullGameAccess";
 
 export type HintTargetSource = "auto" | "dex" | "research";
 
@@ -36,7 +38,11 @@ export interface HintTarget {
   source: HintTargetSource;
 }
 
-export type HintEmptyKind = "SHOP_NEW" | "REFILL" | "COMPLETE" | "OPEN_POOL";
+/**
+ * `STAGE_LOCKED` (title lock): every undiscovered recipe that is still open to research on materials alone sits in a stage the
+ * shop has not reached (e.g. waiting for 達人 / 匠), so neither buying nor refilling materials is what blocks the player.
+ */
+export type HintEmptyKind = "SHOP_NEW" | "REFILL" | "COMPLETE" | "OPEN_POOL" | "STAGE_LOCKED";
 
 export interface HintEmpty {
   kind: HintEmptyKind;
@@ -96,13 +102,27 @@ export function discoverableHintCandidates(
 function emptyKind(inputs: RecipeDiscoveryInputs, recipes: readonly Recipe[]): HintEmptyKind {
   const states = recipes.map((recipe) => recipeDiscoveryState(recipe, inputs));
   if (states.every((s) => s === "DISCOVERED")) return "COMPLETE";
+  // Name the REAL limiting reason: a recipe whose stage the shop's TITLE has not reached is not blocked by materials, whatever its
+  // material state. So the material reasons (SHOP_NEW / REFILL) are judged over the title-open recipes only; when nothing undiscovered
+  // is left below the title line, the lock itself is what stops the player (STAGE_LOCKED). A stage closed only because the full game is
+  // not purchased is a different reason (not a title one) and keeps its previous reading.
+  const model = activeProgressionModel();
+  const titleLocked = recipes.map(
+    (recipe) =>
+      !model.isRecipeStageOpen(recipe.id, inputs) &&
+      (currentFullGameAccess() || isMenuChapterAllowed(catalogChapterOf(recipe.id, activeShopCatalog()), false)),
+  );
+  const undiscoveredOpen = states.some((s, i) => s !== "DISCOVERED" && !titleLocked[i]);
+  const undiscoveredLocked = states.some((s, i) => s !== "DISCOVERED" && titleLocked[i]);
+  if (!undiscoveredOpen && undiscoveredLocked) return "STAGE_LOCKED";
   const owned = new Set(inputs.ownedIngredientIds);
   const needsPurchase = recipes.some(
     (recipe, i) =>
+      !titleLocked[i] &&
       states[i] === "KNOWN_BUT_MISSING_MATERIAL" &&
       recipe.requiredIngredients.some((r) => !!getIngredient(r.ingredientId)?.unlockCondition && !owned.has(r.ingredientId)),
   );
-  const onlyRefill = states.some((s) => s === "KNOWN_BUT_MISSING_MATERIAL") && !needsPurchase;
+  const onlyRefill = states.some((s, i) => !titleLocked[i] && s === "KNOWN_BUT_MISSING_MATERIAL") && !needsPurchase;
   // Only UNKNOWN left: not expected on the shipped ladder (each step's key recipe is DISCOVERABLE or
   // KBMM). The ladder only moves forward through the Shop, so point there without naming a recipe.
   return onlyRefill ? "REFILL" : "SHOP_NEW";

@@ -202,6 +202,8 @@ test("Issue #1053 / F1: short visible heights keep the menu development board wi
   await completeDoughStep(devPage);
   await devNext();
   await devNext();
+  // The sauce is disclosed by the bought hint and none is chosen, so leaving SAUCE asks first (missingSauceWarning).
+  await devPage.getByRole("alertdialog", { name: "ソースが選ばれていません" }).getByRole("button", { name: "ソースなしで進む" }).click();
   await devNext();
   await expect(devPage.locator(".ingredient-chip").first()).toBeVisible();
 

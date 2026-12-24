@@ -288,6 +288,8 @@ test.describe("Issue #967 + #900: Menu Development target card & target selectio
     if (STRICT) await assertOneScreen(page, "heavy SAUCE");
 
     await page.locator(".prepare-bake-bar").getByRole("button", { name: /次へ/ }).click();
+    // The sauce is disclosed by the bought hint and none is chosen, so leaving SAUCE asks first (missingSauceWarning).
+    await page.getByRole("alertdialog", { name: "ソースが選ばれていません" }).getByRole("button", { name: "ソースなしで進む" }).click();
     if (STRICT) await assertOneScreen(page, "heavy CHEESE");
 
     await page.locator(".prepare-bake-bar").getByRole("button", { name: /次へ/ }).click();
