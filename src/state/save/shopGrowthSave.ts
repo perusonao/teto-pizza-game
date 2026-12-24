@@ -74,7 +74,7 @@ export interface ShopGrowthSaveState {
   expansionsPaid: Readonly<Record<string, number>>;
   /** Recipes served as normal orders (#1002 "注文の種類"). Well-formed ids, known or not. */
   servedOrderRecipeIds: readonly string[];
-  /** The most pizzas served in one Lunch Rush that ended normally (#1002 "1 回で 8 枚"). */
+  /** The most pizzas served in one Lunch Rush that ended normally (#1002 "1 回で 5 枚"). */
   lunchRushBestServed: number;
   /** P1-a (Q-3b / §6.2): starter ingredient cumulative in/out ledger. Omitted when empty. */
   starterLedger?: StarterLedger;

@@ -3,6 +3,8 @@
  * reputation floor and the expansion fee -- one row per rank promoted TO. Constants only; `./rankUpConditions.ts` reads this table
  * and nothing else, so adjusting a value is a change here (and the gate test `rankUpTuning.gate.test.ts`, and the design's tables).
  *
+ * Owner 2026-12-24: the 達人 Lunch Rush best went from 8 to 5 (a value change only; the saved shape is unchanged).
+ *
  * Every value is PROVISIONAL (Issue #1002, Owner 2026-12-04): it is measured and adjusted with the shop-scale design (2027-01).
  * The other two places a rank-up value lives:
  * - the reputation floors: `SHOP_RANKS` (./shopRank.ts) -- 40 / 110 / 210 / 340;
@@ -38,7 +40,7 @@ export interface RankUpRequirement {
 export const RANK_UP_REQUIREMENTS: Readonly<Record<RankUpTargetRank, RankUpRequirement>> = Object.freeze({
   3: Object.freeze({ targetRank: 3, keyPizzaRecipeIds: Object.freeze(["bismarck", "funghi", "pepperoni"]) as readonly RecipeId[] }),
   4: Object.freeze({ targetRank: 4, dinnerKindsCleared: 1, servedKinds: 10, regulars: Object.freeze({ milestone: 1, count: 2 } as const) }),
-  5: Object.freeze({ targetRank: 5, dinnerKindsCleared: 2, lunchRushBestServed: 8, regulars: Object.freeze({ milestone: 2, count: 2 } as const) }),
+  5: Object.freeze({ targetRank: 5, dinnerKindsCleared: 2, lunchRushBestServed: 5, regulars: Object.freeze({ milestone: 2, count: 2 } as const) }),
   6: Object.freeze({
     targetRank: 6,
     keyPizzaRecipeIds: Object.freeze(["flammkuchen", "shirasu-pizza"]) as readonly RecipeId[],

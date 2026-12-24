@@ -1,5 +1,6 @@
 #!/usr/bin/env node
-// 達人（rank 5）条件「ランチラッシュ 1 回 N 枚」の緩和案シミュレーション（Issue/PR: ランチラッシュ条件緩和の提案。数値変更は含まない）。
+// 達人（rank 5）条件「ランチラッシュ 1 回 N 枚」の緩和案シミュレーション。
+// Owner 決定（2026-12-24）: 8 → 5 枚を採用（rankUpTuning.ts）。8 は変更前の値として比較に残している。
 // 使い方: node tools/sim/lunchRushRankUpSim.mjs   （決定的。seed 固定）
 //
 // 前提（コードで確認済み）: 1 回 = 180 秒（src/mission/lunchRush.ts DEFAULT_MISSION_DURATION_SECONDS）。焼きは 3 秒（src/logic/bakeProgress.ts）。
