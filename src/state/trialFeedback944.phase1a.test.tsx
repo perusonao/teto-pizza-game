@@ -202,7 +202,10 @@ describe.each(IDS)("%s: right ingredients, default way of cooking, as the resear
     expect(resultNearMiss(done)).toEqual({ kind: "NEUTRAL", textJa: NEAR_MISS_FAR_GENERIC_COPY });
     const el = card(done);
     const line = el.querySelector("[data-testid=result-how-layer]");
-    expect(line).toHaveTextContent(HOW_LAYER_LINE_JA);
+    // Issue #1134 (slice 46): the leading 🤏 is shown as the dedicated pinch UiIcon SVG, so the text is the line without it.
+    expect(line).toHaveTextContent(HOW_LAYER_LINE_JA.replace(/^\u{1F90F}\s*/u, ""));
+    expect(line!.querySelector('[data-ui-icon="pinch"][aria-hidden="true"] svg')).not.toBeNull();
+    expect(line!.textContent).not.toContain("\u{1F90F}");
     expect(el.querySelectorAll(".result-near-miss__text")).toHaveLength(1);
     expect(line!.closest(".result-near-miss")!.querySelector(".result-near-miss__cta")).toHaveTextContent("ヒントを見る");
     expect(el.textContent).not.toContain(NEAR_MISS_FAR_GENERIC_COPY);

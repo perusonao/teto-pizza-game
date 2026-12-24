@@ -74,6 +74,7 @@ const NAMES: UiIconName[] = [
   "grid",
   "count",
   "newBadge",
+  "pinch",
 ];
 
 describe("UiIcon (#1134 pilot)", () => {
