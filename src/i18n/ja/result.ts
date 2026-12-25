@@ -46,6 +46,7 @@ export const result = {
   action: {
     hint: "ヒントを見る",
     tryAgain: "もう一度試す",
+    rebake: "もう一度焼く",
     makeAgain: "もう一度つくる",
     pickRecipe: "レシピを選んで作る",
     nextOrder: "次の注文へ",

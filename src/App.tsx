@@ -2397,6 +2397,7 @@ function App() {
             )
           }
           onRetrySameRecipe={handleRetrySameRecipe}
+          onRebake={() => dispatch({ type: "REBAKE" })}
           onNextOrder={handleTakeOrder}
           onSwapMenu={canSwapMenuFromResult ? handleSwapMenuFromResult : null}
           onBackToPizzaSelect={handleBackToPizzaSelectFromDiscovered}

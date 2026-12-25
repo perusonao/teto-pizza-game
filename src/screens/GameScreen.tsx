@@ -27,6 +27,7 @@ import { isThroughCut } from "../logic/cut/cutVisual";
 import { requiredCutCount } from "../logic/cut/evaluation";
 import { resolveRequestedSliceCount, type CutLine } from "../logic/cut/types";
 import { BakeOverlay } from "../components/BakeOverlay";
+import { StepTimingDebugPanel } from "../components/StepTimingDebugPanel";
 import { preloadBakeAssets } from "../logic/bakeAssetPreload";
 import { ResultPanel } from "../components/ResultPanel";
 import { ShareEntryButton, SharePictureSheet } from "../components/SharePictureSheet";
@@ -121,6 +122,7 @@ import { doughOutlineOf } from "../logic/dough/doughOutline";
 import { effectivePanShape } from "../logic/pan/effectivePan";
 import { isTrayAffordanceOpenNow, panSwitchOffered, type PanChoice } from "../state/panSelection";
 import { howLayerMethodsLineJa } from "../state/howLayerMethods";
+import { canRebake } from "../state/rebake";
 import { isDinnerRound } from "../state/roundKind";
 import { missingSauceWarning } from "../logic/sauceSelectionGate";
 import { PanSwitch } from "../components/PanSwitch";
@@ -241,6 +243,8 @@ interface GameScreenProps {
    *  (RETRY_SAME_RECIPE), replacing the old single "もう一度作る" button that always started a
    *  *different* recipe. */
   onRetrySameRecipe: () => void;
+  /** Issue #886: practice only -- bake the same pizza again after a failed bake. */
+  onRebake?: () => void;
   /** B案 Phase 2a (shop model only): RESULT's 「次の注文へ」 (App's `handleTakeOrder`). Absent under the legacy model. */
   onNextOrder?: () => void;
   /** Issue #47 Finding D: DISCOVERED's "別のピザを作る" -- returns to Pizza Select so the
@@ -383,6 +387,7 @@ export function GameScreen({
   onConfirmBake,
   roundNotices = null,
   onRetrySameRecipe,
+  onRebake,
   onNextOrder,
   onBackToPizzaSelect,
   onOpenShop,
@@ -1759,6 +1764,7 @@ export function GameScreen({
           usedIngredientIds={usedIngredientIds(state.pizza)}
           quantityNoteJa={buildQuantityNote(state.scoringV2Result)}
           onRetrySameRecipe={onRetrySameRecipe}
+          onRebake={canRebake(state) ? onRebake : null}
           onBackToPizzaSelect={onBackToPizzaSelect}
           reputationGain={state.lastReputationGain}
           researchPointGain={state.lastResearchPointGain}
@@ -1855,6 +1861,13 @@ export function GameScreen({
           Mission's still-separate RESULT (`isMissionPlaying`, MissionServePanel) is unchanged. */}
       {(isFreeResultScreen || (state.phase === "RESULT" && isMissionPlaying)) && (
         <ScoringV2DebugPanel result={state.scoringV2Result} />
+      )}
+      {/* Issue #886: 工程ごとの秒数（Preview／DEV の `?debug=1` のときだけ）。失敗した焼きの結果にも出る。 */}
+      {(state.phase === "RESULT" || state.phase === "DISCOVERED") && (
+        <StepTimingDebugPanel
+          rows={stepTimingRows(state.cookingProfile.steps, state.cookingTiming?.perStepElapsedMs)}
+          prepareTotalMs={state.cookingTiming?.completedMs ?? null}
+        />
       )}
       {/* 上級注文 1.0 PR-5（§6.5-3）: stats の一覧（Preview／DEV の `?debug=1` のときだけ。フラグ OFF では `advancedOrders` が無く何も出ない）。 */}
       {isFreeResultScreen && <AdvancedOrdersDebugPanel advancedOrders={state.advancedOrders} />}

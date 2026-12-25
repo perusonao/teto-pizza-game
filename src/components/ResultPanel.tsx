@@ -142,6 +142,8 @@ interface ResultPanelProps {
   onRetrySameRecipe: () => void;
   /** Issue #47 Finding D: returns to Pizza Select so the player can choose a different recipe. */
   onBackToPizzaSelect: () => void;
+  /** Issue #886: bake the same pizza again (REBAKE). Passed only when `canRebake` -- a practice round failed by its bake alone. */
+  onRebake?: (() => void) | null;
   /** B案 Phase 2a (shop model only): what this round added to the reputation (`state.lastReputationGain`). A zero gain or
    *  `null` renders nothing, so the legacy model's RESULT is unchanged. */
   reputationGain?: ReputationGain | null;
@@ -377,6 +379,7 @@ export function ResultPanel({
   rankUpLine = null,
   onNextOrder: onNextOrderProp,
   practice = false,
+  onRebake = null,
   dexRegistration = null,
   onOpenDex,
   nearMiss: nearMissLine = null,
@@ -619,7 +622,21 @@ export function ResultPanel({
           </p>
         </div>
 
-        {actions}
+        {onRebake ? (
+          <div className="action-row action-row--column result-panel__actions">
+            <button type="button" className="cta-button cta-button--primary" onClick={onRebake}>
+              <UiIcon name="flame" size="status" /> {t("result.action.rebake")}
+            </button>
+            <button type="button" className="cta-button cta-button--secondary" onClick={onRetrySameRecipe}>
+              <IconText text={retryLabel} size="status" />
+            </button>
+            <button type="button" className="cta-button cta-button--secondary" onClick={onBackToPizzaSelect}>
+              <IconText text={backLabel} size="status" />
+            </button>
+          </div>
+        ) : (
+          actions
+        )}
       </div>
     );
   }
