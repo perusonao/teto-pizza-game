@@ -1,8 +1,8 @@
 import { ingredientFamilyDisplay, type IngredientFamilyDisplay } from "../data/familyDisplay";
 import { UiIcon, type UiIconName } from "./UiIcon";
 
-/** Issue #1134: the card draws the class mark as a dedicated SVG instead of the OS emoji. `FAMILY_DISPLAY.symbol`
- *  stays the text authority for the places that still print it (Research board, Hint ladder lines). */
+/** Issue #1134: the class mark is a dedicated SVG instead of the OS emoji. `FAMILY_DISPLAY.symbol` is unchanged data
+ *  (still carried by the Hint 5.0 view model, which no screen renders). */
 const FAMILY_ICON: Readonly<Record<IngredientFamilyDisplay["id"], UiIconName>> = {
   meat: "familyMeat",
   seafood: "familySeafood",
@@ -12,6 +12,11 @@ const FAMILY_ICON: Readonly<Record<IngredientFamilyDisplay["id"], UiIconName>> =
   fruit: "familyFruit",
   other: "sparkle",
 };
+
+/** The decorative class mark alone (card line and Research Board chip). */
+export function FamilyMark({ familyId }: { familyId: IngredientFamilyDisplay["id"] }) {
+  return <UiIcon name={FAMILY_ICON[familyId]} size="text" />;
+}
 
 /**
  * The family line on a 具材 card (Market row / Inventory card / Shop item): the class mark (SVG) + the family label
@@ -25,7 +30,7 @@ export function FamilyTag({ ingredientId, className }: { ingredientId: string; c
   return (
     <span className={`family-tag${className ? ` ${className}` : ""}`} data-family={family.id}>
       <span className="family-tag__symbol" aria-hidden="true">
-        <UiIcon name={FAMILY_ICON[family.id]} size="text" />
+        <FamilyMark familyId={family.id} />
       </span>
       <span className="family-tag__label">{family.labelJa}</span>
     </span>

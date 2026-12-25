@@ -95,4 +95,13 @@ describe("Research Board in the Notebook", () => {
     expect(unsureLabel.textContent).not.toContain("△");
     expect(unsureLabel.querySelector('[data-ui-icon="triangle"][aria-hidden="true"] svg')).not.toBeNull();
   });
+
+  it("Issue #1134: a 「もしかして」 class chip draws the family UiIcon SVG instead of the class emoji", () => {
+    const { container } = renderBoard({
+      discoveryHintFacts: { [T]: [HINT5_RUNG_MARKER.STRUCTURE, hint5ClassFactId("fresh-tomato")] },
+    });
+    const chip = container.querySelector("[data-research-board-unsure] .hint-sheet__chip")!;
+    expect(chip.textContent).toBe("野菜・きのこ系");
+    expect(chip.querySelector('[data-ui-icon="familyVegetable"][aria-hidden="true"] svg')).not.toBeNull();
+  });
 });
