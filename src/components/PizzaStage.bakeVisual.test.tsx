@@ -1,4 +1,6 @@
 import "@testing-library/jest-dom/vitest";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, render } from "@testing-library/react";
 import { PizzaStage } from "./PizzaStage";
@@ -294,5 +296,60 @@ describe("PizzaStage topping roast visual (PR-E)", () => {
     renderStage(70, { pizza: pizzaWithMixedToppings(), makingStep: "CUT" });
     expect(document.querySelector(".pizza-cut-layer")).not.toBeNull();
     expect(toppingEmojiFilter("pepperoni")).toContain("drop-shadow(");
+  });
+});
+
+describe("PizzaStage crust / sauce tint across the window edges (Issue #1026 finding A)", () => {
+  afterEach(cleanup);
+
+  const tint = () => {
+    const el = document.querySelector<HTMLElement>(".pizza-dough")!;
+    return {
+      saturate: Number(el.style.getPropertyValue("--bake-crust-saturate")),
+      sauce: Number(el.style.getPropertyValue("--bake-sauce-post")),
+      classes: el.className,
+    };
+  };
+
+  it.each([
+    ["start", RECIPE.bakeTarget.start],
+    ["end", RECIPE.bakeTarget.end],
+  ])("the judged class changes at the window %s but the tint does not jump", (_name, edge) => {
+    renderStage(edge - 0.1);
+    const before = tint();
+    cleanup();
+    renderStage(edge);
+    const at = tint();
+    cleanup();
+    renderStage(edge + 0.1);
+    const after = tint();
+    expect(new Set([before.classes, at.classes, after.classes]).size).toBeGreaterThan(1); // judgement is unchanged
+    for (const [a, b] of [
+      [before, at],
+      [at, after],
+    ]) {
+      expect(Math.abs(a.saturate - b.saturate)).toBeLessThan(0.01);
+      expect(Math.abs(a.sauce - b.sauce)).toBeLessThan(0.01);
+    }
+  });
+
+  it("sets no tint before the oven", () => {
+    renderStage(null);
+    expect(document.querySelector<HTMLElement>(".pizza-dough")!.getAttribute("style")).toBeNull();
+  });
+});
+
+describe("App.css bake-state rules carry no fixed look of their own (Issue #1026 finding A)", () => {
+  const css = readFileSync(join(__dirname, "..", "App.css"), "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
+  const rules = [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)].filter(([, selector]) => /\.pizza-dough--(raw|perfect|burnt)\b/.test(selector));
+
+  it("every filter / border / background declared under a state class reads the continuous variables", () => {
+    expect(rules.length).toBeGreaterThan(0);
+    for (const [, selector, body] of rules) {
+      expect(body, selector).not.toMatch(/transition/);
+      for (const declaration of body.split(";").filter((d) => d.trim() !== "")) {
+        expect(declaration, selector).toContain("var(--bake-");
+      }
+    }
   });
 });

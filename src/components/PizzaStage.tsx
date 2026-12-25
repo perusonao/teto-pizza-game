@@ -32,6 +32,7 @@ import type { MakingStep } from "../state/gameReducer";
 import { classifyBake } from "../logic/bake";
 import {
   charIntensity,
+  bakeTintVars,
   cheeseVisualFrame,
   computeBakeHeat,
   doughVisualColors,
@@ -1221,6 +1222,8 @@ export function PizzaStage({
         background: `radial-gradient(circle at 40% 35%, ${doughColors.colorA}, ${doughColors.colorB} 85%)`,
       }
     : undefined;
+  // Issue #1026 (finding A): the crust / sauce tint the classes below used to switch at the window edges, now continuous.
+  const bakeTintStyle = bakeProgress === null ? undefined : (bakeTintVars(bakeHeat) as CSSProperties);
   const cheeseFrame = bakeProgress === null ? null : cheeseVisualFrame(bakeHeat);
   const cheeseStyle: CSSProperties | undefined = cheeseFrame
     ? ({
@@ -2078,6 +2081,7 @@ export function PizzaStage({
         tabIndex={isKeyboardPlaceable ? 0 : -1}
         aria-label={isKeyboardPlaceable ? "ピザ。選択中の素材を置くにはEnterまたはスペース" : "ピザ"}
         aria-describedby={resultRevealed && resultIngredientItems.length > 0 ? ingredientListId : undefined}
+        style={bakeTintStyle}
         className={`pizza-dough ${interactive ? "pizza-dough--interactive" : ""} ${
           bakeState ? `pizza-dough--${bakeState}` : ""
         } ${showDoughShape && !squarePan ? "pizza-dough--has-shape-layer" : ""}${squarePan ? " pizza-dough--square-pan" : ""}${oval ? " pizza-dough--oval" : ""}${dough2Enabled ? " pizza-dough--shaping" : ""}${dough2Outline && !squarePan && !dough2Enabled ? " pizza-dough--own-outline" : ""}`}
