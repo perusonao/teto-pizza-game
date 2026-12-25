@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { getRecipe, RECIPES, type Recipe, type RecipeId } from "../data/recipes";
 import { getIngredient } from "../data/ingredients";
 import type { DexState } from "../state/dex";
@@ -319,6 +319,16 @@ export function DexOverlay({
     const card = bodyRef.current?.querySelector<HTMLElement>(".dex-card--new");
     card?.scrollIntoView?.({ block: "center" });
   }, []);
+  // #973: a tab tapped from deep in one stage's list (the tabs are sticky) starts the next stage at its top, so its heading and
+  // unlock condition are not left above the screen. Higher up (the panel still below the tabs) the scroll position is kept.
+  useLayoutEffect(() => {
+    const body = bodyRef.current;
+    const tabs = body?.querySelector<HTMLElement>(".dex-overlay__tabs");
+    const panel = body?.querySelector<HTMLElement>('[role="tabpanel"]');
+    if (!body || !tabs || !panel) return;
+    const hidden = tabs.getBoundingClientRect().bottom - panel.getBoundingClientRect().top;
+    if (hidden > 0) body.scrollTop -= hidden;
+  }, [activeChapter]);
 
   function renderSlot(recipe: Recipe, slot: number) {
     const entry = dex.find((e) => e.recipeId === recipe.id && e.discovered);

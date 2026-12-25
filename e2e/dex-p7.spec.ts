@@ -135,4 +135,32 @@ test.describe("Phase 4 UI P7: shop-mode Dex redesign", () => {
     await shopSlot.getByRole("button", { name: "市場で買う" }).click();
     await expect(page.getByRole("heading", { name: /市場/ })).toBeVisible();
   });
+
+  test("#973: a stage tab tapped from deep in the list starts the next stage at its top", async ({ page }) => {
+    await openShopHome(page);
+    await page.getByRole("button", { name: /ピザ図鑑/ }).first().click();
+    await page.waitForSelector(".dex-overlay--shop");
+    const body = page.locator(".dex-overlay__body");
+    const tabs = page.locator(".dex-overlay__tabs");
+    const title = page.locator(".dex-overlay__chapter .dex-overlay__chapter-title");
+    // How far the stage heading sits above the sticky tabs (positive: hidden behind / above them).
+    const headingHidden = async () => (await tabs.boundingBox())!.y + (await tabs.boundingBox())!.height - (await title.boundingBox())!.y;
+
+    for (const tabLabel of ["職人", "見習い"]) {
+      await body.evaluate((el) => {
+        el.scrollTop = el.scrollHeight - el.clientHeight - 200;
+      });
+      expect(await headingHidden(), "precondition: heading scrolled out").toBeGreaterThan(0);
+      await page.getByRole("tab", { name: new RegExp(`^${tabLabel}`) }).click();
+      await expect(title).toContainText(`${tabLabel}のメニュー`);
+      expect(await headingHidden(), `${tabLabel}: heading below the tabs`).toBeLessThanOrEqual(1);
+    }
+
+    // Before the tabs stick (nothing of the stage hidden), switching tabs keeps the scroll position.
+    await tabs.evaluate((el) => el.scrollIntoView({ block: "center" }));
+    const before = await body.evaluate((el) => el.scrollTop);
+    await page.getByRole("tab", { name: /^一人前/ }).click();
+    await expect(title).toContainText("一人前のメニュー");
+    expect(await body.evaluate((el) => el.scrollTop)).toBe(before);
+  });
 });
