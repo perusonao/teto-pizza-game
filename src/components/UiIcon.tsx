@@ -82,7 +82,13 @@ export type UiIconName =
   | "grid"
   | "count"
   | "newBadge"
-  | "pinch";
+  | "pinch"
+  | "familyMeat"
+  | "familySeafood"
+  | "familyVegetable"
+  | "familyHerb"
+  | "familySpice"
+  | "familyFruit";
 
 /** "text" (16px) is for icons inside compact chips / running labels where 20px would push the row taller. */
 export type UiIconSize = "button" | "status" | "text";
@@ -707,6 +713,58 @@ const GLYPHS: Record<UiIconName, ReactNode> = {
       <path d="M3.6 16.2 C6.4 14.6 8.6 12.2 10.4 9.8 C11.4 8.4 13.2 8.6 13.4 10 C13.6 11 13 11.8 12.2 12.6 L10.8 14" fill="#f3c9a0" {...LINE} />
       <path d="M4.2 20 C8 20.6 12.6 19.4 16.6 16 C18.4 14.4 19.4 12.6 20.2 10.6 C20.7 9.2 19.2 8.4 18.2 9.4 C16.8 10.8 15.2 12 13.2 12.8" fill="#f3c9a0" {...LINE} />
       <path d="M13.2 5.2 L14 3.4 M16.6 6.2 L18 5 M15.2 7 L15.4 6" stroke="#f7c948" strokeWidth={1.4} strokeLinecap="round" fill="none" />
+    </>
+  ),
+  // Topping family marks (FamilyTag). They name a class, not an ingredient, so none of them copies an ingredient's art.
+  familyMeat: (
+    <>
+      <path d="M4 14.6 C3.2 9.4 7.6 5 13 5.2 C18.2 5.4 21.2 8.6 20.6 12.4 C20 16.4 16.4 19.2 11.6 19.4 C7.2 19.6 4.5 17.8 4 14.6 Z" fill="#d95b43" {...LINE} />
+      <path d="M7 14.4 C6.8 11.2 9.4 8.4 13 8.2" stroke="#fff1d0" strokeWidth={1.6} strokeLinecap="round" fill="none" />
+      <circle cx="14.6" cy="12.6" r="2.4" fill="#fff1d0" {...LINE} strokeWidth={1} />
+    </>
+  ),
+  familySeafood: (
+    <>
+      <path d="M3 17.4 C4.4 9.8 9 5 15.2 5 C19 5 21 7.4 20.6 9.8 C19.2 8.4 16.2 8.4 15.2 10.8 C14.2 13.4 16.8 15.6 21 15 C19.6 18.2 16.6 19.8 12 19.8 C8 19.8 5.2 19 3 17.4 Z" fill="#6fb3d9" {...LINE} />
+      <path d="M7 15.6 C7.6 11.8 10 9 13 8.2" stroke={WASH} strokeWidth={1.3} strokeLinecap="round" fill="none" opacity={0.8} />
+    </>
+  ),
+  familyVegetable: (
+    <>
+      <path d="M9.4 12.4 L7.4 19 C7 20.6 9 21.4 12 21.4 C15 21.4 17 20.6 16.6 19 L14.6 12.4 Z" fill="#fff1d0" {...LINE} />
+      <path d="M8 13.2 C4.6 13.4 3 10.6 4.6 8.4 C4.2 5.6 7 4 9.2 5.2 C10.2 2.8 13.8 2.8 14.8 5.2 C17 4 19.8 5.6 19.4 8.4 C21 10.6 19.4 13.4 16 13.2 C13.6 14.4 10.4 14.4 8 13.2 Z" fill="#7cb45a" {...LINE} />
+      <path d="M12 13.4 V19 M12 16.4 L10.4 14.4" stroke="#9cbf74" strokeWidth={1.2} strokeLinecap="round" fill="none" />
+    </>
+  ),
+  familyHerb: (
+    <>
+      <path d="M12 21 V8" stroke={INK} strokeWidth={1.6} strokeLinecap="round" fill="none" />
+      <path d="M12 9.4 C9.4 7.4 9.6 4.6 12 2.6 C14.4 4.6 14.6 7.4 12 9.4 Z" fill="#8cc46a" {...LINE} />
+      <path d="M12 15 C8 15.8 4.6 13.6 3.8 9.6 C8 9.2 11.2 11.2 12 15 Z" fill="#6fa84f" {...LINE} />
+      <path d="M12 18.4 C13 14.6 16 12.8 20.2 13 C19.4 17 16.2 19 12 18.4 Z" fill="#8cc46a" {...LINE} />
+    </>
+  ),
+  familySpice: (
+    <>
+      <path d="M7 10 H17 L18 19.4 C18.1 20.6 17.2 21.4 16 21.4 H8 C6.8 21.4 5.9 20.6 6 19.4 Z" fill="#fff1d0" {...LINE} />
+      <rect x="7" y="5.4" width="10" height="4.6" rx="1.6" fill="#c98a50" {...LINE} />
+      <circle cx="10" cy="3" r="0.9" fill={INK} />
+      <circle cx="14" cy="3" r="0.9" fill={INK} />
+      <circle cx="10.2" cy="17" r="1.1" fill="#d95b43" />
+      <circle cx="13.8" cy="17.8" r="1.1" fill="#d95b43" />
+      <circle cx="13" cy="14" r="1.1" fill="#d95b43" />
+    </>
+  ),
+  familyFruit: (
+    <>
+      <path d="M12 7.4 Q11.6 4.4 13.8 2.8" stroke={INK} strokeWidth={1.4} strokeLinecap="round" fill="none" />
+      <path d="M13 4.8 C14.8 3.2 17.4 3.2 18.8 4.6 C17.2 6.4 14.6 6.6 13 4.8 Z" fill="#7cb45a" {...LINE} strokeWidth={1.1} />
+      <circle cx="8" cy="10.4" r="3.1" fill="#9a6cb4" {...LINE} />
+      <circle cx="16" cy="10.4" r="3.1" fill="#9a6cb4" {...LINE} />
+      <circle cx="12" cy="11.6" r="3.1" fill="#b183c9" {...LINE} />
+      <circle cx="10" cy="15.6" r="3.1" fill="#9a6cb4" {...LINE} />
+      <circle cx="14" cy="15.6" r="3.1" fill="#9a6cb4" {...LINE} />
+      <circle cx="12" cy="19" r="2.6" fill="#b183c9" {...LINE} />
     </>
   ),
 };

@@ -3645,6 +3645,16 @@
   color: #a1662f;
 }
 
+.family-tag__symbol {
+  align-self: center;
+  display: inline-flex;
+}
+
+.family-tag__symbol .ui-icon {
+  width: 1.3em;
+  height: 1.3em;
+}
+
 .shop-item__family {
   align-self: flex-start;
   justify-content: flex-start;
