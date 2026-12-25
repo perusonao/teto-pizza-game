@@ -27,6 +27,7 @@ import { isThroughCut } from "../logic/cut/cutVisual";
 import { requiredCutCount } from "../logic/cut/evaluation";
 import { resolveRequestedSliceCount, type CutLine } from "../logic/cut/types";
 import { BakeOverlay } from "../components/BakeOverlay";
+import { StepTimingDebugPanel } from "../components/StepTimingDebugPanel";
 import { preloadBakeAssets } from "../logic/bakeAssetPreload";
 import { ResultPanel } from "../components/ResultPanel";
 import { ShareEntryButton, SharePictureSheet } from "../components/SharePictureSheet";
@@ -1855,6 +1856,13 @@ export function GameScreen({
           Mission's still-separate RESULT (`isMissionPlaying`, MissionServePanel) is unchanged. */}
       {(isFreeResultScreen || (state.phase === "RESULT" && isMissionPlaying)) && (
         <ScoringV2DebugPanel result={state.scoringV2Result} />
+      )}
+      {/* Issue #886: 工程ごとの秒数（Preview／DEV の `?debug=1` のときだけ）。失敗した焼きの結果にも出る。 */}
+      {(state.phase === "RESULT" || state.phase === "DISCOVERED") && (
+        <StepTimingDebugPanel
+          rows={stepTimingRows(state.cookingProfile.steps, state.cookingTiming?.perStepElapsedMs)}
+          prepareTotalMs={state.cookingTiming?.completedMs ?? null}
+        />
       )}
       {/* 上級注文 1.0 PR-5（§6.5-3）: stats の一覧（Preview／DEV の `?debug=1` のときだけ。フラグ OFF では `advancedOrders` が無く何も出ない）。 */}
       {isFreeResultScreen && <AdvancedOrdersDebugPanel advancedOrders={state.advancedOrders} />}
