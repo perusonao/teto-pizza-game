@@ -123,3 +123,11 @@
 .reference-mini-pizza--square .reference-mini-pizza__target-guide {
   border-radius: 4px;
 }
+
+/* Olive oil's gloss (`.pizza-sauce-oil-sheen`, App.css, #159 P1) is a round layer with a bright inner ring "just inside the dough's own edge": on the
+   square pan it drew a large white circle over the tray. Here it takes the pan's own box (6% .. 94% of the dough's border box, the same formula as the
+   wall frame above) and corner, so the ring traces the pan's edge. The box is moved rather than clipped: a clip-path would cut the inset ring away. */
+.pizza-dough--square-pan .pizza-sauce-oil-sheen {
+  inset: calc(6% - 0.88 * var(--dough-border-width, 10px));
+  border-radius: 3.41%;
+}
