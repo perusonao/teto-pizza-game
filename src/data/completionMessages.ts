@@ -51,3 +51,10 @@ export function buildCompletionFailureMessage(failed: PizzaCompletionFailed): st
     }
   }
 }
+
+/** Issue #1375: what to do about a sear failure, shown under the reason line. The bake result is shown separately, so this says
+ *  searing is its own step. Null for every other reason. */
+export function buildCompletionFailureRemedy(failed: PizzaCompletionFailed): string | null {
+  if (failed.reason !== "UNDERSEARED" && failed.reason !== "OVERSEARED") return null;
+  return "焼き加減とは別だよ。「炙る」で こんがりにしよう。";
+}

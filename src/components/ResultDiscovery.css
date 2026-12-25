@@ -1959,8 +1959,8 @@
 
 .result-panel.result-panel--failed-free .result-panel__failed-reason {
   margin: 0;
-  font-size: 14px;
-  font-weight: 700;
+  font-size: 17px;
+  font-weight: 800;
   line-height: 1.3;
   text-align: center;
 }
@@ -2274,7 +2274,7 @@
   }
 
   .result-panel.result-panel--failed-free .result-panel__failed-reason {
-    font-size: 13px;
+    font-size: 16px;
   }
 
   .result-panel.result-panel--failed-free .result-findings-panel {
@@ -2657,7 +2657,7 @@
   }
 
   .result-panel.result-panel--failed-free .result-panel__failed-reason {
-    font-size: 12.5px;
+    font-size: 15px;
     line-height: 1.25;
   }
 

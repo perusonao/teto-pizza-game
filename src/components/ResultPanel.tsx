@@ -9,7 +9,7 @@ import { ADVANCED_RESULT_COMPARE_JA, advancedResultView } from "../state/advance
 import type { StepTimingRow } from "../logic/cookingTimingDisplay";
 import { MATERIAL_UNLOCK_NOTICE_LEAD_JA, type MaterialUnlockNotice } from "../state/materialEntitlement";
 import type { PizzaCompletionResult } from "../logic/completionGate";
-import { buildCompletionFailureMessage } from "../data/completionMessages";
+import { buildCompletionFailureMessage, buildCompletionFailureRemedy } from "../data/completionMessages";
 import type { CutEvaluation } from "../logic/cut/types";
 import { STEP_LABEL } from "../data/makingStepLabels";
 import type { DiscoveryOutcome } from "../logic/discovery/matcher";
@@ -473,6 +473,7 @@ export function ResultPanel({
   // 1-row chips, 2-row bottom CTA bar) without altering any copy; non-freeCook FAILED stays untouched.
   if (completion?.status === "FAILED") {
     const failureMessage = buildCompletionFailureMessage(completion);
+    const failureRemedy = buildCompletionFailureRemedy(completion);
     // OD-R3-1: a bake-FAILED Research trial that used an ingredient discloses the same ○× panel as the ORIGINAL card
     // (rows are only ever set by the reducer for such a trial); nothing else about the failed card changes.
     const failedResearch = freeCook && researchLabelJa !== null && researchRows !== null;
@@ -598,6 +599,11 @@ export function ResultPanel({
           <p className="result-panel__failed-reason" role="alert">
             {failureMessage}
           </p>
+          {failureRemedy && (
+            <p className="result-panel__failed-remedy" data-testid="failed-remedy">
+              {failureRemedy}
+            </p>
+          )}
           {advancedFailedTetoJa && (
             <p className="result-panel__failed-teto" data-testid="advanced-failed-teto">
               {advancedFailedTetoJa}

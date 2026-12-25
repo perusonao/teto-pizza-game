@@ -133,6 +133,7 @@ import { ConfirmDialog } from "../components/LeaveHomeConfirmDialog";
 import { canPlaceIngredient, canPlacePostBakeIngredient } from "../state/inventory";
 import { activeStarterStockForRound } from "../state/starterPantry";
 import { isLunchRushRound, isPracticeRound, isRecipeFirstRound } from "../state/roundKind";
+import { searHintJa } from "../state/searNotice";
 import { recipeSearTarget } from "../logic/sear/searWindow";
 import { searNoticeJa } from "../state/searNotice";
 import { CookingPrepLayer } from "../components/CookingPrepLayer";
@@ -336,7 +337,7 @@ function hintButtonActive(state: GameState, squareDoughRound: boolean, isFinishS
   }
   if (state.freeCook) return state.phase === "PREPARE";
   if (state.phase !== "PREPARE") return false;
-  const explicit = buildHintLine(state.recipe, state.pizza, state.makingStep, true, state.preDiscoveryFreeCookAttempts);
+  const explicit = buildHintLine(state.recipe, state.pizza, state.makingStep, true, state.preDiscoveryFreeCookAttempts, searHintJa(state, state.pizza));
   return orderCardHintText(state, explicit, squareDoughRound) !== orderCardHintText(state, state.hint, squareDoughRound);
 }
 
