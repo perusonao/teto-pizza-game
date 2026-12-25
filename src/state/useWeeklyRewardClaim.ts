@@ -46,6 +46,12 @@ export function useWeeklyRewardClaim({ active, state, dispatch, claim = claimWee
     stateRef.current = state;
     activeRef.current = active;
   });
+  useEffect(
+    () => () => {
+      activeRef.current = false;
+    },
+    [],
+  );
 
   useEffect(() => {
     if (!active || inFlightRef.current || stoppedRef.current) return;

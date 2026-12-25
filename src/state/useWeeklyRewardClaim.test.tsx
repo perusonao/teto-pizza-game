@@ -95,6 +95,16 @@ describe("useWeeklyRewardClaim", () => {
     expect(result.current.state.pitzBalance).toBe(1600);
   });
 
+  it("R-7: an answer that arrives after unmount pays nothing and leaves the save untouched", async () => {
+    let resolve!: (value: ClaimWeeklyRankRewardResult) => void;
+    const claim = vi.fn<() => Promise<ClaimWeeklyRankRewardResult>>(() => new Promise((r) => (resolve = r)));
+    const { unmount } = setup(claim);
+    unmount();
+    await act(async () => resolve(ok(TWO)));
+    expect(loadSave().pitzBalance).toBe(1000);
+    expect(loadSave().weeklyRewards).toBeUndefined();
+  });
+
   it("R-9: an answer with nothing to pay shows no dialog, pays nothing, and the same HOME is not asked again", async () => {
     const claim = vi.fn(() => Promise.resolve(ok([])));
     const { result, rerender } = setup(claim);
