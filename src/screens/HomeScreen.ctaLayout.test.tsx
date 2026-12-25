@@ -49,6 +49,12 @@ describe("HomeScreen CTA layout (1+3 grid)", () => {
     expect(screen.getByText(/まずメニューを1品開発しよう/)).toBeInTheDocument();
   });
 
+  it("Issue #1134 (slice 50): the order CTA ends with the disclosureRight SVG, not a text chevron glyph", () => {
+    const [order] = renderHome(false);
+    expect(order.querySelector('.home-action__chevron [data-ui-icon="disclosureRight"][aria-hidden="true"] svg')).not.toBeNull();
+    expect(order.textContent?.trim()).toBe("注文を受ける");
+  });
+
   it("after the first menu: primary 注文を受ける, secondary メニュー開発 and 特別注文, enabled ランチラッシュ", () => {
     const [order, develop, rush, dinner] = renderHome(false);
     expect(screen.getAllByRole("button", { name: "市場" })).toHaveLength(1);
