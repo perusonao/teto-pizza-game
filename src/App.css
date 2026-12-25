@@ -13474,6 +13474,29 @@ p.hint-sheet__step {
   color: #5a5f7a;
 }
 
+/* Issue #1375: the one reason a round failed was plain body text. It is the card's main line now, with the remedy under it.
+   Order rounds only: the menu-development FAILED card stacks its headline in a column (./components/ResultDiscovery.css), where
+   a 100% flex-basis would stretch the line, and it sets its own sizes. */
+.result-panel--failed:not(.result-panel--failed-free) .result-panel__failed-reason {
+  flex-basis: 100%;
+  margin: 0;
+  font-size: 20px;
+  font-weight: 800;
+  line-height: 1.35;
+  text-align: center;
+  color: #9a2a12;
+}
+
+.result-panel__failed-remedy {
+  flex-basis: 100%;
+  margin: 0;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.4;
+  text-align: center;
+  color: #6b4226;
+}
+
 .result-panel__failed-teto {
   margin: 4px 0 0;
   font-size: 12px;

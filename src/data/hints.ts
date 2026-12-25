@@ -196,6 +196,8 @@ export function buildHintLine(
   makingStep: MakingStep,
   isExplicitHint = false,
   preDiscoveryFreeCookAttempts = 0,
+  /** Issue #1375: replaces the TOPPING step's ready line while baking would still fail (../state/searNotice.ts `searHintJa`). */
+  notReadyText?: string | null,
 ): DialogueLine {
   if (makingStep === "DOUGH") {
     return {
@@ -270,7 +272,7 @@ export function buildHintLine(
         ? (hints?.missingHint?.[missingTopping.ingredientId] ?? defaultToppingExplicitHint(missingTopping.ingredientId, name))
         : (hints?.missing[missingTopping.ingredientId] ?? `${name}をのせてみよう！`);
     } else {
-      text = readyText;
+      text = notReadyText ?? readyText;
     }
   } else {
     text = readyText;

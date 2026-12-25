@@ -9,6 +9,11 @@ export const stateCopy = {
     underseared: "炙り加減が浅いかも。もう少ししっかり炙ってみよう。",
     overseared: "炙り加減が強すぎたかも。焦げる手前で止めてみよう。",
     method: "材料だけでなく、炙り加減などの調理法も見直してみよう。",
+    // Issue #1375: the order card line while the sear gate would refuse the pizza. 「炙る」 / 「炙り済み」 are the stage buttons.
+    cardNeeded: "焼く前に「炙る」で{name}をこんがりさせよう！",
+    cardShallow: "{name}の炙りが浅いよ。「炙り済み」を押して足そう！",
+    cardBurnt: "{name}が焦げてるよ。「炙り済み」を押して直そう！",
+    cardFallbackName: "具材",
   },
   navigation: {
     backToOrders: "注文へ戻る",

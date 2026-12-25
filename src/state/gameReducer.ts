@@ -206,6 +206,8 @@ import { findOpenSpotOnPan } from "../logic/pan/panPlacement";
 import { canPrepIngredient } from "../data/prepIngredients";
 import { canSearIngredient } from "../data/searIngredients";
 import { searExperienceEnabled } from "../data/searExperienceGate";
+import { recipeSearTarget } from "../logic/sear/searWindow";
+import { searHintJa } from "./searNotice";
 import { canSteamIngredient } from "../data/steamIngredients";
 import { steamExperienceEnabled } from "../data/steamExperienceGate";
 import { prepExperienceEnabled } from "../data/prepExperienceGate";
@@ -1257,6 +1259,15 @@ function startFreeCook(carry: ProgressionCarry, now?: number): GameState {
   return startPreparing(buildOrderState(FREE_COOK_ORDER, carry, false, true), now);
 }
 
+/** Issue #1375: after a sear, rebuild the order card's line -- only for a recipe that sear-gates that ingredient. */
+function withSearHint(state: GameState, ingredientId: string): GameState {
+  if (!recipeSearTarget(state.recipe, ingredientId)) return state;
+  return {
+    ...state,
+    hint: buildHintLine(state.recipe, state.pizza, state.makingStep, false, state.preDiscoveryFreeCookAttempts, searHintJa(state, state.pizza)),
+  };
+}
+
 function startPreparing(orderState: GameState, now?: number): GameState {
   return {
     ...orderState,
@@ -1601,7 +1612,9 @@ function baseGameReducer(state: GameState, action: GameAction, registrationModel
         ...state,
         pizza,
         // FINISH has no hint yet (D2): the hint of the step before it is left as it was.
-        hint: inFinish ? state.hint : buildHintLine(state.recipe, pizza, state.makingStep, false, state.preDiscoveryFreeCookAttempts),
+        hint: inFinish
+          ? state.hint
+          : buildHintLine(state.recipe, pizza, state.makingStep, false, state.preDiscoveryFreeCookAttempts, searHintJa(state, pizza)),
         placement: {
           status: wasAdjusted ? "adjusted" : "placed",
           x: spot.x,
@@ -1646,11 +1659,11 @@ function baseGameReducer(state: GameState, action: GameAction, registrationModel
         const { [action.ingredientId]: _removed, ...restLook } = state.searedLook;
         if (Object.keys(restLook).length === 0) {
           const { searedLook: _dropped, ...restState } = state;
-          return restState;
+          return withSearHint(restState, action.ingredientId);
         }
-        return { ...state, searedLook: restLook };
+        return withSearHint({ ...state, searedLook: restLook }, action.ingredientId);
       }
-      return { ...state, searedLook: { ...(state.searedLook ?? {}), [action.ingredientId]: clamped } };
+      return withSearHint({ ...state, searedLook: { ...(state.searedLook ?? {}), [action.ingredientId]: clamped } }, action.ingredientId);
     }
 
     case "STEAM_INGREDIENT": {
@@ -1679,7 +1692,10 @@ function baseGameReducer(state: GameState, action: GameAction, registrationModel
       return {
         ...state,
         pizza,
-        hint: state.makingStep === "FINISH" ? state.hint : buildHintLine(state.recipe, pizza, state.makingStep, false, state.preDiscoveryFreeCookAttempts),
+        hint:
+          state.makingStep === "FINISH"
+            ? state.hint
+            : buildHintLine(state.recipe, pizza, state.makingStep, false, state.preDiscoveryFreeCookAttempts, searHintJa(state, pizza)),
         placement: null,
       };
     }
@@ -1914,7 +1930,7 @@ function baseGameReducer(state: GameState, action: GameAction, registrationModel
         ...(state.pendingRound && state.phase === "POST_BAKE" && state.makingStep === "FINISH"
           ? { pendingRound: withJournalPizza(state.pendingRound, finalPatch.pizza ?? state.pizza) }
           : {}),
-        hint: buildHintLine(state.recipe, state.pizza, makingStep, false, state.preDiscoveryFreeCookAttempts),
+        hint: buildHintLine(state.recipe, state.pizza, makingStep, false, state.preDiscoveryFreeCookAttempts, searHintJa(state, state.pizza)),
         // Phase 1A-T (§22.2): finalizes the outgoing step's elapsed ms and starts the incoming
         // one's window. Same back-compat no-op convention as above.
         cookingTiming:
@@ -2805,6 +2821,7 @@ function baseGameReducer(state: GameState, action: GameAction, registrationModel
           state.makingStep,
           true,
           state.preDiscoveryFreeCookAttempts,
+          searHintJa(state, state.pizza),
         ),
       };
 
