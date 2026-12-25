@@ -279,6 +279,9 @@ export function HomeScreen({
         <button type="button" className="cta-button cta-button--primary cta-button--home home-action--order" onClick={onTakeOrder}>
           <span className="home-action__icon" aria-hidden="true"><UiIcon name="receipt" size="button" /></span>{" "}
           <span className="home-action__label">{t("home.action.order")}</span>
+          <span className="home-action__chevron">
+            <UiIcon name="disclosureRight" size="text" />
+          </span>
         </button>
         {onStartFreeCook && (
           <button

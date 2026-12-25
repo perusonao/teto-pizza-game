@@ -67,3 +67,21 @@
 - **前後比較・遷移表現の `→`（文言・数値変化）**: `TrialNotebookSheet.tsx` L77, `ResultPanel.tsx` L1784/L1921, `OrderBoardScreen.tsx` L335, `rankUpView.ts` L168/L170, `resultBreakdownSections.ts` L274/L358, `shopPromotion.ts` L17/L21, `shopScale.ts` L14, `smallPanels.ts` L37/L39
 - **文章中・Canvas・SNS シェアの `★ / ☆`**: `scoring.ts`, `renderShareCard.ts`, `snsShare.ts`, `dinnerView.ts`, `roundNoticeCopy.ts`, `src/i18n/ja/*.ts`
 - **食材系統シンボル（Issue #1134 対象外）**: `src/data/familyDisplay.ts` L26-32（`🥩` / `🌊` / `🥬` / `🪴` / `🧂` / `🍇` / `✨`）
+
+## 4. 50スライス目（2026-12-25、基準 `origin/main` `c0bcfff`）
+
+§3 の候補 1〜4 は 42〜45 スライス目で、文頭の `🤏` は 46 スライス目で対応済み。
+
+### 置換
+- HOME「注文を受ける」ボタン末尾の `▸`（`src/App.css` の `::after`）→ 既存 `UiIcon` `disclosureRight`（`aria-hidden`、「研究ヒント」行などと同じ形）。新規 SVG なし。
+- Before/After: `docs/reports/screenshots/ui-icons-home-order-chevron-1134/`（390×844 / 360×800）。
+
+### 残存の棚卸し（`src/` の文字列リテラル・JSX テキスト・CSS `content` を走査し、描画先を確認）
+- **画面に出る生の絵文字は見つからなかった。** 絵文字を含む文言の描画先は `IconText` 経由、`aria-label` に使う文言に絵文字はない。
+- `👀`（`hintCopy.nearMiss.close`）は `IconText` の表に無いが、本番の `resultNearMiss` はこの文を返さない（`legacyResultNearMiss` はテスト・シミュレータ専用）。置換していない。
+- `TrialNotebookSheet` の `entry.feedback.textJa` は `IconText` を通らないが、現在保存される文（研究 ○× の行）に絵文字はない。
+- `.result-panel__details-summary` の `▾ / ▴`: `ResultPanel` の最後の分岐にあり、通常のプレイで到達する経路は確認できていないため未変更。
+- 開発用パネルの `▴ / ▾`（`SauceMetricsPanel`）・`↑ / ↓`（`IngredientsPanel`）: 本番に出ないため未変更。
+- `★ ☆ ✓ ✗ ✕ → × ＋ −`: 文章中の文字記号。Issue コメント項目 1 の Owner 判断待ち。
+- 系統記号（`familyDisplay.ts`）・食材の絵文字: 画面未描画、または対象外。
+
