@@ -12,6 +12,7 @@ import { computeCutRegions, isStraightCut } from "../logic/cut/regions";
 import { getRecipe, type Recipe, type RecipeId } from "../data/recipes";
 import { walkPostBakeToResult } from "./testSupport/postBakeFlow";
 import { createGuidedInitialState } from "./testSupport/guidedRound";
+import { withReferenceComposition } from "./testSupport/referenceComposition";
 
 const MARGHERITA_DISCOVERED_DEX = registerScoreToDex(EMPTY_DEX, "margherita", {
   total: 80,
@@ -308,6 +309,7 @@ describe("16/17. CUT confirm -> RESULT, finalizes perStepElapsedMs.CUT", () => {
     state = gameReducer(state, { type: "CONFIRM_MAKING_STEP", now: 1_000 });
     state = gameReducer(state, { type: "CONFIRM_MAKING_STEP", now: 2_000 });
     state = gameReducer(state, { type: "CONFIRM_MAKING_STEP", now: 3_000 });
+    state = withReferenceComposition(state); // #320: a Guided composition failure would skip CUT
     state = gameReducer(state, { type: "START_BAKE", now: 4_000 });
     state = gameReducer(state, { type: "CONFIRM_BAKE", value: 70, now: 5_000 }); // CUT starts at 5000
     expect(state.phase).toBe("POST_BAKE");
@@ -493,8 +495,13 @@ describe("27. Completion Gate is never perturbed by CUT", () => {
     expect(afterCut.completion?.status).toBe("PASS");
   });
 
-  function emptyMargheritaBakedAt(value: number): GameState {
-    let state = preparedMargheritaState();
+  /** An empty margherita (composition FAILED) baked at `value`, as a Guided round or as a Lunch Rush order. */
+  function emptyMargheritaBakedAt(value: number, lunchRush = false): GameState {
+    let state = lunchRush
+      ? gameReducer(gameReducer(createInitialGameState(MARGHERITA_DISCOVERED_DEX), { type: "MISSION_RESET_ORDER" }), {
+          type: "BEGIN_PREPARE",
+        })
+      : preparedMargheritaState();
     state = gameReducer(state, { type: "CONFIRM_MAKING_STEP" });
     state = gameReducer(state, { type: "CONFIRM_MAKING_STEP" });
     state = gameReducer(state, { type: "CONFIRM_MAKING_STEP" });
@@ -502,13 +509,23 @@ describe("27. Completion Gate is never perturbed by CUT", () => {
     return gameReducer(state, { type: "CONFIRM_BAKE", value });
   }
 
-  it("CUT never gates completion: a composition-FAILED (empty) margherita baked in band still walks CUT to RESULT", () => {
-    const state = emptyMargheritaBakedAt(70);
+  // Since #320 a Guided composition failure skips CUT (below); Lunch Rush keeps CUT for it (Owner, 2026-12-16), so that is where
+  // a composition-FAILED pizza still walks CUT.
+  it("CUT never gates completion: a composition-FAILED (empty) Lunch Rush margherita baked in band still walks CUT to RESULT", () => {
+    const state = emptyMargheritaBakedAt(70, true);
+    expect(state.isMissionRound).toBe(true);
     expect(state.phase).toBe("POST_BAKE");
     expect(state.completion?.status).toBe("FAILED");
     const result = walkPostBakeToResult(state);
     expect(result.phase).toBe("RESULT");
     expect(result.completion?.status).toBe("FAILED");
+  });
+
+  it("Issue #320: the same empty margherita in a Guided round (composition FAILED, bake in band) skips CUT", () => {
+    const state = emptyMargheritaBakedAt(70);
+    expect(state.phase).toBe("RESULT");
+    expect(state.completion?.status).toBe("FAILED");
+    expect(state.cutState.lines).toHaveLength(0);
   });
 
   it("Issue #256: an empty margherita whose bake also failed (value 5, UNDERBAKED in failures) skips CUT", () => {

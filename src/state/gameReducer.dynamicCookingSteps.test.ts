@@ -9,6 +9,7 @@ import { createEmptyPizza, type PizzaState } from "./pizzaState";
 import { getCookingProfile } from "../data/cookingProfiles";
 import { createCutState } from "../logic/cut/state";
 import { createGuidedInitialState } from "./testSupport/guidedRound";
+import { withReferenceComposition } from "./testSupport/referenceComposition";
 import { walkPostBakeToResult } from "./testSupport/postBakeFlow";
 import { startCookingTiming } from "../logic/cookingTiming";
 
@@ -102,6 +103,9 @@ describe("marinara (no required cheese): DOUGH -> SAUCE -> TOPPING, CHEESE never
     let state = preparedFor("marinara");
     state = confirm(confirm(state)); // -> TOPPING
     expect(state.phase).toBe("PREPARE");
+    // marinara's Reference (sauce + its toppings, no cheese): since #320 a Guided pizza that fails on its composition skips CUT.
+    state = withReferenceComposition(state);
+    expect(state.pizza.toppings.some((t) => t.ingredientId === "mozzarella")).toBe(false);
     state = gameReducer(state, { type: "START_BAKE" });
     expect(state.phase).toBe("BAKE");
     state = gameReducer(state, { type: "CONFIRM_BAKE", value: 55 });
@@ -142,6 +146,8 @@ describe("quattro-formaggi (no required topping): DOUGH -> SAUCE -> CHEESE, TOPP
   it("BAKE -> POST_BAKE/CUT -> RESULT works with zero topping ever placed", () => {
     let state = preparedFor("quattro-formaggi");
     state = confirm(confirm(state)); // -> CHEESE
+    // quattro-formaggi's Reference (its cheeses, no topping): since #320 a Guided pizza that fails on its composition skips CUT.
+    state = withReferenceComposition(state);
     state = gameReducer(state, { type: "START_BAKE" });
     expect(state.phase).toBe("BAKE");
     state = gameReducer(state, { type: "CONFIRM_BAKE", value: 75 });
@@ -232,6 +238,8 @@ describe("margherita (full-step recipe, regression baseline): DOUGH -> SAUCE -> 
     expect(state.makingStep).toBe("CHEESE");
     state = confirm(state);
     expect(state.makingStep).toBe("TOPPING");
+    // Since #320 a Guided pizza that fails on its composition skips CUT, so the Reference composition is baked.
+    state = withReferenceComposition(state);
     state = gameReducer(state, { type: "START_BAKE" });
     state = gameReducer(state, { type: "CONFIRM_BAKE", value: 70 });
     expect(state.phase).toBe("POST_BAKE");

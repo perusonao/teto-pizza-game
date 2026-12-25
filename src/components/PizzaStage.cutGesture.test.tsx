@@ -4,6 +4,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { gameReducer, type GameState } from "../state/gameReducer";
 import { createGuidedInitialState } from "../state/testSupport/guidedRound";
+import { withReferenceComposition } from "../state/testSupport/referenceComposition";
 import { PizzaStage } from "./PizzaStage";
 import type { CutLine } from "../logic/cut/types";
 
@@ -23,13 +24,15 @@ const DOUGH_RECT = {
   bottom: 300,
 } as DOMRect;
 
-/** margherita, fresh off CONFIRM_BAKE -- POST_BAKE, makingStep "CUT", zero committed lines. */
+/** margherita, fresh off CONFIRM_BAKE -- POST_BAKE, makingStep "CUT", zero committed lines. Its Reference sauce and pieces are
+ *  on the pizza: since #320 a Guided pizza that fails on its composition skips CUT. */
 function preparedCutState(): GameState {
   let state = createGuidedInitialState();
   state = gameReducer(state, { type: "BEGIN_PREPARE" });
   state = gameReducer(state, { type: "CONFIRM_MAKING_STEP" }); // DOUGH -> SAUCE
   state = gameReducer(state, { type: "CONFIRM_MAKING_STEP" }); // SAUCE -> CHEESE
   state = gameReducer(state, { type: "CONFIRM_MAKING_STEP" }); // CHEESE -> TOPPING
+  state = withReferenceComposition(state);
   state = gameReducer(state, { type: "START_BAKE" });
   state = gameReducer(state, { type: "CONFIRM_BAKE", value: 70 });
   return state;

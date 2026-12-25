@@ -214,6 +214,10 @@ for (const { name, width, height } of VIEWPORTS) {
       await page.getByRole("button", { name: /次へ/ }).click();
       await assertOneScreen(page, `${name} TOPPING`);
       await assertNavFitsViewport(page, `${name} TOPPING`);
+      // Issue #320: a Guided pizza missing an ingredient skips CUT, so the basil goes on (as in playFullMargheritaRound).
+      await page.getByRole("button", { name: /バジル/ }).click();
+      await tapDoughPercent(page, 45, 55);
+      await tapDoughPercent(page, 55, 45);
 
       // Issue #256: CUT now follows only a bake inside the Completion Gate band, so the take-out is
       // landed on the virtual clock (70, far from the band edges) instead of after a real-time wait

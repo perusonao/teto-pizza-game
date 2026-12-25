@@ -100,6 +100,7 @@ import {
 import type { ScoringV2Result } from "../logic/scoringV2";
 import {
   bakeCompletionFailure,
+  compositionCompletionFailure,
   type BakeCompletionFailure,
   type PizzaCompletionResult,
 } from "../logic/completionGate";
@@ -2076,12 +2077,18 @@ function baseGameReducer(state: GameState, action: GameAction, registrationModel
       // (UNDERBAKED / OVERBAKED anywhere in `failures`, e.g. MISSING + UNDERBAKED too) skips the
       // post-BAKE steps (CUT) and lands on RESULT -- its outcome is already certain and CUT never
       // changes it. The verdict is `completion` above, read through `bakeCompletionFailure`; no
-      // band is computed here. A servable pizza (PASS, incl. a ★4 "生焼け / 焦げ" badge) and a
-      // composition-only failure keep CUT. A Dinner round forwards the same verdict to Stage B
+      // band is computed here. A servable pizza (PASS, incl. a ★4 "生焼け / 焦げ" badge) keeps CUT; a
+      // composition-only failure keeps it outside Guided / Practice (#320 below). A Dinner round forwards the same verdict to Stage B
       // (`dinnerGuardedReducer`), so its CUT gate stays consistent.
       // A failed bake skips FINISH together with CUT (OD-CS-7 = A): the provisional result is then the final one. A
       // round that does not run FINISH never enters it.
-      const postBake = bakeCompletionFailure(completion)
+      // Issue #320 (Owner decision 2026-12-16): a GUIDED round (practice / shop order) whose pizza already failed on its composition
+      // (missing ingredient / below the ordered amount / too little sauce) skips CUT (and FINISH) too -- the outcome is certain.
+      // Lunch Rush (competition time / ruleset), Dinner (Stage B classification, CUT waiver) and Free Cooking are NOT affected,
+      // and BELOW_MINIMUM_STARS keeps CUT (not a Completion Gate failure).
+      const skipsCutForComposition =
+        !state.isMissionRound && !state.freeCook && !isDinnerRound(state) && compositionCompletionFailure(completion) !== null;
+      const postBake = bakeCompletionFailure(completion) || skipsCutForComposition
         ? []
         : postBakeSteps(state.cookingProfile).filter((step) => step !== "FINISH" || runsFinish);
       // Phase 1A-T (§22.2/§22.14): starts timing `postBake[0]` the instant the round actually

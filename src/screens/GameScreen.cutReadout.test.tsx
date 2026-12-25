@@ -4,6 +4,7 @@ import { cleanup, render, screen } from "@testing-library/react";
 import { GameScreen } from "./GameScreen";
 import { gameReducer, type GameState } from "../state/gameReducer";
 import { createGuidedInitialState } from "../state/testSupport/guidedRound";
+import { withReferenceComposition } from "../state/testSupport/referenceComposition";
 import { INITIAL_MISSION_STATE } from "../mission/lunchRush";
 import { emptySauceMetrics } from "../logic/sauceField";
 import { createIdealDoughShape } from "../logic/doughShape";
@@ -15,6 +16,8 @@ import { createDiameterCutLine, createGrooveCutLine } from "../logic/cut/fixture
  * CTA enabled at `requiredCutCount` so players can never be soft-locked at `cutLimit`.
  */
 
+/** margherita at CUT. Its Reference sauce and pieces are on the pizza: since #320 a Guided pizza that fails on its composition
+ *  skips CUT. */
 function margheritaAtCut(): GameState {
   let state = createGuidedInitialState();
   state = gameReducer(state, { type: "BEGIN_PREPARE" });
@@ -22,6 +25,7 @@ function margheritaAtCut(): GameState {
   state = gameReducer(state, { type: "CONFIRM_MAKING_STEP" }); // DOUGH -> SAUCE
   state = gameReducer(state, { type: "CONFIRM_MAKING_STEP" }); // SAUCE -> CHEESE
   state = gameReducer(state, { type: "CONFIRM_MAKING_STEP" }); // CHEESE -> TOPPING
+  state = withReferenceComposition(state);
   state = gameReducer(state, { type: "START_BAKE" });
   state = gameReducer(state, { type: "CONFIRM_BAKE", value: 70 });
   return state;

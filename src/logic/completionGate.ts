@@ -355,6 +355,32 @@ export function bakeCompletionFailure(
   return null;
 }
 
+/** The composition failures (#320): the pizza is not the dish -- an ingredient is missing / below the ordered amount, or the sauce is too thin. */
+export type CompositionCompletionFailure = Extract<
+  CompletionFailureReason,
+  "MISSING_REQUIRED_INGREDIENT" | "INSUFFICIENT_REQUIRED_AMOUNT" | "INSUFFICIENT_SAUCE"
+>;
+
+/**
+ * Issue #320: the composition failure recorded in an existing Completion Gate result, or null. Like `bakeCompletionFailure` it only
+ * reads `failures` (no threshold is evaluated here). Callers decide which round kinds may act on it.
+ */
+export function compositionCompletionFailure(
+  completion: PizzaCompletionResult | null | undefined,
+): CompositionCompletionFailure | null {
+  if (completion?.status !== "FAILED") return null;
+  for (const failure of completion.failures) {
+    if (
+      failure.reason === "MISSING_REQUIRED_INGREDIENT" ||
+      failure.reason === "INSUFFICIENT_REQUIRED_AMOUNT" ||
+      failure.reason === "INSUFFICIENT_SAUCE"
+    ) {
+      return failure.reason;
+    }
+  }
+  return null;
+}
+
 /** Convenience re-export so callers that only need an ingredient's display name for a failure
  *  don't need their own import of ../data/ingredients. */
 export function completionFailureIngredientName(ingredientId: string | undefined): string | null {
