@@ -115,7 +115,7 @@ import { calculateMissionReward } from "../logic/economy";
 import type { PieceReferenceMetrics } from "../logic/referenceMatching";
 import type { DoughPoint } from "../logic/pizzaCoordinates";
 import { createInitialSquareDough, type SquareDough } from "../logic/pan/squareDough";
-import { DOUGH2_HINT, DOUGH2_HINT_EXPLICIT, LEGACY_DOUGH_HINT, LEGACY_DOUGH_HINT_EXPLICIT, buildHintLine } from "../data/hints";
+import { CHEESE_DONE_HINT, CHEESE_EXCESS_HINT, DOUGH2_HINT, DOUGH2_HINT_EXPLICIT, LEGACY_DOUGH_HINT, LEGACY_DOUGH_HINT_EXPLICIT, buildHintLine } from "../data/hints";
 import { createLumpySquareDough } from "../logic/pan/squareDoughFixtures";
 import { wantsLumpySquareStart } from "../preview/panShapePreview";
 import { doughOutlineOf } from "../logic/dough/doughOutline";
@@ -320,6 +320,8 @@ const SQUARE_DOUGH_ORDER_TEXT = "四すみまで生地を広げよう";
 /** The PREPARE order card's line for `hint` (the one place that maps the reducer's hint to the words on the card). */
 function orderCardHintText(state: GameState, hint: GameState["hint"], squareDoughRound: boolean): string {
   if (state.makingStep === "DOUGH" && squareDoughRound && (hint === null || hint.textJa === DOUGH2_HINT || hint.textJa === LEGACY_DOUGH_HINT)) return SQUARE_DOUGH_ORDER_TEXT;
+  // #883 (Owner): a memory order must not reveal that the cheese is past the target -- show the usual "のったよ" line instead.
+  if (hint?.textJa === CHEESE_EXCESS_HINT && isMemoryRound(state.activeAdvanced) && !state.freeCook && state.dinner === null) return CHEESE_DONE_HINT;
   return dough2HintText(hint?.textJa) ?? hint?.textJa ?? state.recipe.description;
 }
 

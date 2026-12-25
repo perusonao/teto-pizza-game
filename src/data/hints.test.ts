@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   buildHintLine,
   CHEESE_DONE_HINT,
+  CHEESE_EXCESS_HINT,
   DEFAULT_READY_HINT,
   DOUGH2_HINT,
   LEGACY_DOUGH_HINT,
@@ -120,6 +121,16 @@ describe("Issue #954 & PR #957: step-scoped order-card hints and CHEESE normal/e
     expect(normal.textJa).toBe(CHEESE_DONE_HINT);
     expect(explicit.textJa).toBe(CHEESE_DONE_HINT);
     expect(normal.textJa).not.toContain("バジル");
+  });
+
+  it("#883: CHEESE warns once a required cheese is past minCount, and not at exactly minCount", () => {
+    const min = margherita.requiredIngredients.find((r) => r.ingredientId === "mozzarella")!.minCount;
+    const at = buildHintLine(margherita, pizzaWith(["tomato-sauce"], { mozzarella: min }), "CHEESE", false);
+    const over = buildHintLine(margherita, pizzaWith(["tomato-sauce"], { mozzarella: min + 1 }), "CHEESE", false);
+    expect(at.textJa).toBe(CHEESE_DONE_HINT);
+    expect(over.textJa).toBe(CHEESE_EXCESS_HINT);
+    expect(buildHintLine(margherita, pizzaWith(["tomato-sauce"], { mozzarella: min + 1 }), "CHEESE", true).textJa).toBe(CHEESE_EXCESS_HINT);
+    expect(over.textJa).not.toMatch(/\d/); // no target count is revealed
   });
 
   it("CHEESE returns ready copy when CHEESE is the recipe's last pre-bake step (quattro-formaggi)", () => {

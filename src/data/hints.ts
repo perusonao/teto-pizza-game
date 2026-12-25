@@ -67,6 +67,8 @@ export const SAUCE_DONE_HINT = "ソースが塗れたよ！準備ができたら
 export const SAUCE_THIN_HINT = "ソースがまだ少ないよ。もっと広く塗ってみよう！";
 export const SAUCE_THIN_HINT_EXPLICIT = "ソースがまだ少ないよ。指をはなさずに、ふちの近くまでくるくる広げてみて！";
 export const CHEESE_DONE_HINT = "チーズがのったよ！準備ができたら「次へ」を押そう。";
+/** #883: a required cheese is past the amount the recipe asks for (the same `minCount` the Reference / quantity score uses). A warning only -- placing is never blocked (extra cheese is allowed and only costs a little, see scoringV2/quantityComponent.ts). */
+export const CHEESE_EXCESS_HINT = "チーズがのりすぎかも。多いと少し点が下がるよ。準備ができたら「次へ」を押そう。";
 export const STEP_NEXT_FALLBACK_HINT = "準備ができたら「次へ」を押そう。";
 export const DEFAULT_READY_HINT = "いい感じ！「焼く！」を押してみよう。";
 
@@ -259,6 +261,9 @@ export function buildHintLine(
       text = isExplicitHint
         ? (hints?.missingHint?.[missingCheese.ingredientId] ?? defaultCheeseExplicitHint(name))
         : (hints?.missing[missingCheese.ingredientId] ?? `${name}をのせてみよう！`);
+    } else if (cheeseReqs.some((req) => countUsedIngredient(pizza, req.ingredientId) > req.minCount)) {
+      // #883: over the target -- say so during the step, not only on the RESULT screen.
+      text = CHEESE_EXCESS_HINT;
     } else if (toppingReqs.length > 0) {
       text = cheeseReqs.length > 0 ? CHEESE_DONE_HINT : STEP_NEXT_FALLBACK_HINT;
     } else {
