@@ -9296,12 +9296,11 @@ p.hint-sheet__step {
 }
 
 .dex-card__shop-hint {
-  margin-top: 6px;
   width: 100%;
 }
 
 .dex-card__shop-hint-summary {
-  min-height: 32px;
+  min-height: 44px; /* #973 / #1141: 44px tap target */
   display: flex;
   align-items: center;
   cursor: pointer;
@@ -14054,6 +14053,14 @@ button.regulars-book__cell {
   font-size: 15px;
   font-weight: 800;
   color: #6b4226;
+}
+
+/* #973: 「研究中のピザ」「集めたピザ」 start a new role, so each is set apart by more than the gap between two cards. */
+.dex-overlay__research,
+.dex-overlay__collection-title {
+  margin-top: 18px;
+  border-top: 1.5px solid #e6d5ae;
+  padding-top: 10px;
 }
 
 .dex-overlay__section-note {
