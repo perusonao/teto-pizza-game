@@ -164,6 +164,26 @@ test.describe("Issue #419 Bake Human Feel", () => {
     await page.clock.resume();
   });
 
+  test("Issue #1026: the needle is drawn at its full 26px, also at the right end (not clipped by the track)", async ({ page }) => {
+    await reachBake(page);
+    await page.clock.runFor((BAKE_DURATION_S + 1) * 1000);
+    await flush(page);
+    const hit = await page.evaluate(() => {
+      const needle = document.querySelector<HTMLElement>(".bake-gauge__needle")!;
+      const r = needle.getBoundingClientRect();
+      // 2px inside the part that sticks out above / below the 18px track, and the half that passes the right end
+      return {
+        height: r.height,
+        above: document.elementFromPoint(r.left + r.width / 2, r.top + 2) === needle,
+        below: document.elementFromPoint(r.left + r.width / 2, r.bottom - 2) === needle,
+        right: document.elementFromPoint(r.right - 1, r.top + r.height / 2) === needle,
+        docScrolls: document.documentElement.scrollWidth > window.innerWidth,
+      };
+    });
+    expect(hit).toEqual({ height: 26, above: true, below: true, right: true, docScrolls: false });
+    await page.clock.resume();
+  });
+
   test("needle colour, caption and CTA never change with the position (no answer is announced)", async ({ page }) => {
     await reachBake(page);
     const first = await snapshot(page);

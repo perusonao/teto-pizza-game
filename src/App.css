@@ -408,28 +408,15 @@
   -webkit-touch-callout: none;
 }
 
-.pizza-dough--raw {
-  background: radial-gradient(circle at 40% 35%, #faf1dc, #f0e2bc 85%);
-  filter: saturate(0.85) brightness(1.03);
-  /* Pale crust: the ring stays visible even on sauce-heavy recipes where the dough
-     face itself is mostly hidden, so raw is still readable without the RESULT text. */
-  border-color: #ecd9a3;
-  transition: filter 0.4s ease, border-color 0.4s ease;
-}
-
-.pizza-dough--perfect {
-  background: radial-gradient(circle at 40% 35%, #eec27a, #c9863c 85%);
-  filter: saturate(1.12) brightness(0.99);
-  /* Golden-brown crust: perfect's key "looks tasty" signal, independent of sauce coverage. */
-  border-color: #a06a2b;
-  transition: filter 0.4s ease, border-color 0.4s ease;
-}
-
+/* Baked pizza (BAKE and after). Issue #1026: the three state classes no longer carry their own look -- one rule reads the
+   continuous `--bake-*` values PizzaStage sets from the bake position (../logic/bakeVisual.ts `bakeTintVars`), so nothing snaps at
+   the judged window's start / end. No `transition`: the values change every frame, and easing them would lag behind the needle. */
+.pizza-dough--raw,
+.pizza-dough--perfect,
 .pizza-dough--burnt {
-  background: radial-gradient(circle at 40% 35%, #8f6236, #4d2f16 85%);
-  filter: saturate(0.85) brightness(0.88) contrast(1.12);
-  border-color: #3a2211;
-  transition: filter 0.4s ease, border-color 0.4s ease;
+  background: radial-gradient(circle at 40% 35%, var(--bake-crust-a), var(--bake-crust-b) 85%);
+  filter: saturate(var(--bake-crust-saturate)) brightness(var(--bake-crust-brightness)) contrast(var(--bake-crust-contrast));
+  border-color: var(--bake-crust-border);
 }
 
 /* Gameplay UX PR-E (Finished Pizza Visual 2.0): the old discrete 3-bucket wrapper filter that
@@ -498,20 +485,16 @@
 
 /* Sauce warms/deepens as it bakes; stays vivid and "raw-looking" until then.
    :not(oil) keeps olive oil's own gloss layer (below) untouched here. */
-.pizza-dough--raw .pizza-sauce-layer:not(.pizza-sauce-layer--oil) {
-  filter: saturate(1.18) brightness(1.06);
+.pizza-dough--raw .pizza-sauce-layer:not(.pizza-sauce-layer--oil),
+.pizza-dough--perfect .pizza-sauce-layer:not(.pizza-sauce-layer--oil),
+.pizza-dough--burnt .pizza-sauce-layer:not(.pizza-sauce-layer--oil) {
+  filter: saturate(var(--bake-layer-saturate)) brightness(var(--bake-layer-brightness)) hue-rotate(var(--bake-sauce-hue));
 }
 
-.pizza-dough--perfect .pizza-sauce-layer:not(.pizza-sauce-layer--oil) {
-  filter: saturate(1.08) brightness(0.95) hue-rotate(-6deg);
-}
-
-.pizza-dough--raw .pizza-sauce-layer--oil {
-  filter: brightness(1.04);
-}
-
-.pizza-dough--perfect .pizza-sauce-layer--oil {
-  filter: brightness(0.97) saturate(1.08);
+.pizza-dough--raw .pizza-sauce-layer--oil,
+.pizza-dough--perfect .pizza-sauce-layer--oil,
+.pizza-dough--burnt .pizza-sauce-layer--oil {
+  filter: brightness(var(--bake-layer-oil-brightness)) saturate(var(--bake-layer-oil-saturate));
 }
 
 .pizza-char-spots {
@@ -2067,13 +2050,15 @@
   height: 18px;
   background: #e6d5ae;
   border-radius: 999px;
-  overflow: hidden;
 }
 
 /* Issue #419: the target zone + its raw / burnt flanks share one layer (always visible while baking). */
 .bake-gauge__zones {
   position: absolute;
   inset: 0;
+  /* Issue #1026 (finding B): the zones carry the pill clip, not `.bake-gauge`, so the taller needle is not cut to 18px. */
+  border-radius: inherit;
+  overflow: hidden;
 }
 
 /* 上級注文 1.0 PR-4（焼き上級）: 「目安なし」の印。既存のキャプション行の中（行は増やさない）。 */
@@ -4878,16 +4863,11 @@
    `.pizza-dough--raw/--perfect .pizza-sauce-layer` above, applied to the canvas instead --
    each one keeps the blur(3px) above (a `filter` list replaces, it doesn't merge with the
    base rule's; see Fix B's comment on that rule for why it's 3px now, not 1px). */
-.pizza-dough--raw .pizza-sauce-heatmap--raw {
-  filter: blur(3px) saturate(1.18) brightness(1.06);
-}
-
-.pizza-dough--perfect .pizza-sauce-heatmap--perfect {
-  filter: blur(3px) saturate(1.08) brightness(0.95) hue-rotate(-6deg);
-}
-
+.pizza-dough--raw .pizza-sauce-heatmap--raw,
+.pizza-dough--perfect .pizza-sauce-heatmap--perfect,
 .pizza-dough--burnt .pizza-sauce-heatmap--burnt {
-  filter: blur(3px) brightness(0.55) saturate(0.7) sepia(0.25);
+  filter: blur(3px) brightness(var(--bake-sauce-pre)) saturate(var(--bake-sauce-saturate)) brightness(var(--bake-sauce-post))
+    sepia(var(--bake-sauce-sepia)) hue-rotate(var(--bake-sauce-hue));
 }
 
 /* Issue #32 Fresh Audit Finding 2-A/2-B (olive-oil visibility): the heatmap canvas already
@@ -4917,38 +4897,15 @@
     drop-shadow(0 0 3px rgba(255, 246, 214, 0.65));
 }
 
-/* Same combined intent as `.pizza-dough--raw/--perfect/--burnt .pizza-sauce-heatmap--raw/
-   --perfect/--burnt` above, for when the committed sauce is *also* olive oil (both classes
-   land on the same canvas at once, see PizzaStage.tsx) -- each keeps this rule's own
-   saturate/contrast/brightness/drop-shadow read instead of losing it to the plain bake-state
-   rule's own filter list (a three-class selector here outranks both two-class alternatives on
-   specificity, so this always wins whichever order the classes happen to be declared in). */
-.pizza-dough--raw .pizza-sauce-heatmap--oil.pizza-sauce-heatmap--raw {
-  filter:
-    blur(3px)
-    saturate(2.3)
-    contrast(1.4)
-    brightness(0.86)
-    drop-shadow(0 0 3px rgba(255, 246, 214, 0.65));
-}
-
-.pizza-dough--perfect .pizza-sauce-heatmap--oil.pizza-sauce-heatmap--perfect {
-  filter:
-    blur(3px)
-    saturate(2.1)
-    contrast(1.4)
-    brightness(0.78)
-    hue-rotate(-4deg)
-    drop-shadow(0 0 3px rgba(255, 246, 214, 0.55));
-}
-
+/* Same combined intent as the bake-tint rule above, for when the committed sauce is *also* olive oil (both classes land on the
+   same canvas at once, see PizzaStage.tsx): the oil keeps its own saturate / contrast / drop-shadow read (a three-class selector
+   here outranks the two-class rules, so this always wins whichever order they are declared in). */
+.pizza-dough--raw .pizza-sauce-heatmap--oil.pizza-sauce-heatmap--raw,
+.pizza-dough--perfect .pizza-sauce-heatmap--oil.pizza-sauce-heatmap--perfect,
 .pizza-dough--burnt .pizza-sauce-heatmap--oil.pizza-sauce-heatmap--burnt {
-  filter:
-    blur(3px)
-    brightness(0.58)
-    saturate(1.6)
-    contrast(1.25)
-    sepia(0.18);
+  filter: blur(3px) brightness(var(--bake-oil-pre)) saturate(var(--bake-oil-saturate)) contrast(var(--bake-oil-contrast))
+    brightness(var(--bake-oil-post)) sepia(var(--bake-oil-sepia)) hue-rotate(var(--bake-oil-hue))
+    drop-shadow(0 0 3px rgba(255, 246, 214, var(--bake-oil-glow)));
 }
 
 /* Issue #159 P1 (olive oil visibility): a purely decorative gloss layer, clipped to the dough

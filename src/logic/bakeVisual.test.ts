@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { BakeTarget } from "../data/recipes";
 import {
+  bakeTintVars,
   bakeVisualStage,
   cheeseVisualFrame,
   charIntensity,
@@ -196,5 +197,54 @@ describe("toppingVisualFrame", () => {
     expect(toppingVisualFrame(50, false)).toEqual(toppingVisualFrame(2, false));
     expect(toppingVisualFrame(-5, true)).toEqual(toppingVisualFrame(0, true));
     expect(toppingVisualFrame(50, true)).toEqual(toppingVisualFrame(2, true));
+  });
+});
+
+describe("bakeTintVars (Issue #1026 finding A)", () => {
+  const numbers = (vars: Record<string, string>) =>
+    Object.values(vars).flatMap((v) => (v.match(/-?\d+(\.\d+)?/g) ?? []).map(Number));
+
+  it("reproduces the old raw / perfect / burnt class looks at heat 0 / 1 / 2", () => {
+    expect(bakeTintVars(0)).toMatchObject({
+      "--bake-crust-saturate": "0.85",
+      "--bake-crust-brightness": "1.03",
+      "--bake-crust-contrast": "1",
+      "--bake-crust-border": "rgb(236, 217, 163)",
+      "--bake-sauce-saturate": "1.18",
+      "--bake-sauce-post": "1.06",
+      "--bake-oil-saturate": "2.3",
+    });
+    expect(bakeTintVars(1)).toMatchObject({
+      "--bake-crust-saturate": "1.12",
+      "--bake-crust-brightness": "0.99",
+      "--bake-sauce-saturate": "1.08",
+      "--bake-sauce-post": "0.95",
+      "--bake-sauce-hue": "-6deg",
+      "--bake-oil-hue": "-4deg",
+    });
+    expect(bakeTintVars(2)).toMatchObject({
+      "--bake-crust-saturate": "0.85",
+      "--bake-crust-brightness": "0.88",
+      "--bake-crust-contrast": "1.12",
+      "--bake-sauce-pre": "0.55",
+      "--bake-sauce-sepia": "0.25",
+      "--bake-oil-glow": "0",
+    });
+  });
+
+  it("has no jump anywhere on the gauge, including every window edge", () => {
+    for (const target of [TARGET, { start: 35, end: 75 }, { start: 55, end: 95 }, { start: 50, end: 90 }]) {
+      let previous = numbers(bakeTintVars(computeBakeHeat(0, target)));
+      for (let tenth = 1; tenth <= 1000; tenth += 1) {
+        const next = numbers(bakeTintVars(computeBakeHeat(tenth / 10, target)));
+        expect(next).toHaveLength(previous.length);
+        // 0.1 gauge point moves no filter amount by more than 0.03, no hue by 0.03deg, no colour channel by 1
+        next.forEach((value, i) => expect(Math.abs(value - previous[i])).toBeLessThanOrEqual(1));
+        next.forEach((value, i) => {
+          if (Math.abs(value) <= 3) expect(Math.abs(value - previous[i])).toBeLessThanOrEqual(0.03);
+        });
+        previous = next;
+      }
+    }
   });
 });

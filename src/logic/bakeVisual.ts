@@ -262,3 +262,60 @@ function interpolateToppingFrames(
 export function toppingVisualFrame(heat: number, roastResistant: boolean): ToppingVisualFrame {
   return interpolateToppingFrames(roastResistant ? HERB_FRAMES : TOPPING_FRAMES, heat);
 }
+
+/**
+ * Issue #1026 (finding A): the whole-pizza crust filter / rim colour and the sauce layers' filters used to be picked by the
+ * `pizza-dough--raw/perfect/burnt` classes, so they swapped exactly at the judged window's `start` / `end`. They are now the same
+ * continuous function of `heat` as the dough colour: the old raw / perfect / burnt class values are the anchors at heat 0 / 1 / 2
+ * (nothing new is authored), linear in between. Returned as CSS custom properties that App.css's `.pizza-dough--*` rules read, so
+ * every canvas / piece copy under the pizza follows without a per-element style.
+ */
+type TintAnchors = readonly [raw: number, good: number, burnt: number];
+
+const BAKE_TINT_NUMBERS: Record<string, TintAnchors> = {
+  // the whole pizza (crust, toppings and all)
+  "--bake-crust-saturate": [0.85, 1.12, 0.85],
+  "--bake-crust-brightness": [1.03, 0.99, 0.88],
+  "--bake-crust-contrast": [1, 1, 1.12],
+  // sauce canvas. `pre` / `post` brightness sit before / after saturate + contrast: brightness does not commute with contrast, and
+  // the old burnt rule applied it first while raw / perfect applied it last.
+  "--bake-sauce-pre": [1, 1, 0.55],
+  "--bake-sauce-saturate": [1.18, 1.08, 0.7],
+  "--bake-sauce-post": [1.06, 0.95, 1],
+  "--bake-sauce-sepia": [0, 0, 0.25],
+  // olive-oil sauce canvas
+  "--bake-oil-pre": [1, 1, 0.58],
+  "--bake-oil-saturate": [2.3, 2.1, 1.6],
+  "--bake-oil-contrast": [1.4, 1.4, 1.25],
+  "--bake-oil-post": [0.86, 0.78, 1],
+  "--bake-oil-sepia": [0, 0, 0.18],
+  "--bake-oil-glow": [0.65, 0.55, 0],
+  // the flat (non-canvas) sauce layer: its burnt look never had a rule of its own
+  "--bake-layer-saturate": [1.18, 1.08, 1],
+  "--bake-layer-brightness": [1.06, 0.95, 1],
+  "--bake-layer-oil-saturate": [1, 1.08, 1],
+  "--bake-layer-oil-brightness": [1.04, 0.97, 1],
+};
+
+/** Hue rotations (deg) of the perfect anchor: tomato-type sauces warm, olive oil a little. */
+const BAKE_TINT_DEGREES: Record<string, TintAnchors> = {
+  "--bake-sauce-hue": [0, -6, 0],
+  "--bake-oil-hue": [0, -4, 0],
+};
+
+const BAKE_TINT_COLORS: Record<string, readonly [string, string, string]> = {
+  "--bake-crust-border": ["#ecd9a3", "#a06a2b", "#3a2211"],
+};
+
+export function bakeTintVars(heat: number): Record<string, string> {
+  const t = Math.min(2, Math.max(0, heat));
+  const at = ([raw, good, burnt]: TintAnchors) => +(t <= 1 ? lerp(raw, good, t) : lerp(good, burnt, t - 1)).toFixed(3);
+  const vars: Record<string, string> = {};
+  for (const [name, anchors] of Object.entries(BAKE_TINT_NUMBERS)) vars[name] = String(at(anchors));
+  for (const [name, anchors] of Object.entries(BAKE_TINT_DEGREES)) vars[name] = `${at(anchors)}deg`;
+  for (const [name, [raw, good, burnt]] of Object.entries(BAKE_TINT_COLORS)) vars[name] = lerpDoughColor(t, raw, good, burnt);
+  const dough = doughVisualColors(t);
+  vars["--bake-crust-a"] = dough.colorA;
+  vars["--bake-crust-b"] = dough.colorB;
+  return vars;
+}
