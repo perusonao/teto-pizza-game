@@ -49,11 +49,10 @@ export function searNoticeJa(
   return SEAR_METHOD_NOTICE_JA;
 }
 
-/** Issue #1375: the order card lines for a sear-gated ingredient outside its window. `{name}` is the ingredient;
- *  「炙る」 / 「炙り済み」 are the sear buttons on the stage. */
-export const searNeededHint = (name: string) => `焼く前に「炙る」で${name}をこんがりさせよう！`;
-export const searShallowHint = (name: string) => `${name}の炙りが浅いよ。「炙り済み」を押して足そう！`;
-export const searBurntHint = (name: string) => `${name}が焦げてるよ。「炙り済み」を押して直そう！`;
+/** Issue #1375: the order card lines for a sear-gated ingredient outside its window (text in ../i18n/ja/stateCopy.ts). */
+export const searNeededHint = (name: string) => t("stateCopy.sear.cardNeeded", { name });
+export const searShallowHint = (name: string) => t("stateCopy.sear.cardShallow", { name });
+export const searBurntHint = (name: string) => t("stateCopy.sear.cardBurnt", { name });
 
 /** Issue #1375: the line for the first placed ingredient the Completion Gate's sear check would refuse, or `null`. Only a
  *  recipe-first round with the sear experience on is ever told (Lunch Rush / Dinner have no sear gate; Free Cooking never
@@ -68,7 +67,7 @@ export function searHintJa(
     const amount = state.searedLook?.[req.ingredientId];
     const verdict = evaluateSearAmount(amount, req.searTarget);
     if (verdict === "IN_WINDOW") continue;
-    const name = getIngredient(req.ingredientId)?.nameJa ?? "具材";
+    const name = getIngredient(req.ingredientId)?.nameJa ?? t("stateCopy.sear.cardFallbackName");
     if (verdict === "OVERSEARED") return searBurntHint(name);
     return amount === undefined ? searNeededHint(name) : searShallowHint(name);
   }
