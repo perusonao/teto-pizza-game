@@ -163,4 +163,19 @@ test.describe("Phase 4 UI P7: shop-mode Dex redesign", () => {
     await expect(title).toContainText("一人前のメニュー");
     expect(await body.evaluate((el) => el.scrollTop)).toBe(before);
   });
+
+  test("#973: role sections are set apart and the hint fold is a 44px tap target", async ({ page }) => {
+    await openShopHome(page);
+    await page.getByRole("button", { name: /ピザ図鑑/ }).first().click();
+    await page.waitForSelector(".dex-overlay--shop");
+    // Space above a section's rule must be wider than the 10px between two cards of one list.
+    for (const selector of [".dex-overlay__research", ".dex-overlay__collection-title"]) {
+      const gap = await page.locator(selector).evaluate((el) => el.getBoundingClientRect().top - el.previousElementSibling!.getBoundingClientRect().bottom);
+      expect(gap, `${selector}: gap above the section`).toBeGreaterThanOrEqual(16);
+    }
+    const summaries = page.locator(".dex-card__shop-hint summary");
+    expect(await summaries.count()).toBeGreaterThan(0);
+    expect((await summaries.first().boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    await noOverflow(page, "Dex sections");
+  });
 });
