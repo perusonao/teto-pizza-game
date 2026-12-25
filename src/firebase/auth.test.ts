@@ -152,4 +152,17 @@ describe("firebase/auth", () => {
     await ensureAnonymousUser();
     expect(signInAnonymously).toHaveBeenCalledTimes(1);
   });
+
+  it("handles a synchronous onAuthStateChanged callback without TDZ error and still unsubscribes", async () => {
+    getFirebaseApp.mockReturnValue({});
+    const unsubscribe = vi.fn();
+    onAuthStateChanged.mockImplementationOnce((_auth, onNext) => {
+      onNext({ uid: "sync-user" });
+      return unsubscribe;
+    });
+    const { ensureAnonymousUser } = await import("./auth");
+    await expect(ensureAnonymousUser()).resolves.toEqual({ uid: "sync-user" });
+    expect(unsubscribe).toHaveBeenCalledTimes(1);
+    expect(signInAnonymously).not.toHaveBeenCalled();
+  });
 });

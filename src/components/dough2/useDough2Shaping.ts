@@ -389,11 +389,11 @@ export function useDough2Shaping(options: Dough2ShapingOptions) {
   // ---------------------------------------------------------------------------------------------------- cancel paths
 
   const cancel = useCallback((pointerId: number | null) => {
-    if (gestureRef.current.pointerId === null) return;
     const id = gestureRef.current.pointerId;
+    if (id === null || (pointerId !== null && pointerId !== id)) return;
     step({ type: "cancel", pointerId });
     try {
-      if (captureRef.current && id !== null) captureRef.current.releasePointerCapture(id);
+      if (captureRef.current) captureRef.current.releasePointerCapture(id);
     } catch {
       // already released
     }

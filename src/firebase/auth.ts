@@ -40,17 +40,16 @@ export function getCurrentAuthUser(): User | null {
  *  duplicate `signInAnonymously` call just because `auth.currentUser` hasn't hydrated yet. */
 function waitForInitialAuthState(auth: Auth): Promise<User | null> {
   return new Promise((resolve) => {
-    const unsubscribe = onAuthStateChanged(
-      auth,
-      (user) => {
-        unsubscribe();
-        resolve(user);
-      },
-      () => {
-        unsubscribe();
-        resolve(null);
-      },
-    );
+    let settled = false;
+    let unsubscribe: (() => void) | undefined;
+    const finish = (user: User | null) => {
+      if (settled) return;
+      settled = true;
+      unsubscribe?.();
+      resolve(user);
+    };
+    unsubscribe = onAuthStateChanged(auth, finish, () => finish(null));
+    if (settled) unsubscribe();
   });
 }
 
