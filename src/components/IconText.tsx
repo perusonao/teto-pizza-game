@@ -22,6 +22,7 @@ export const EMOJI_ICON: Readonly<Record<string, UiIconName>> = {
   "\u{1F393}": "gradCap",
   "\u{1F195}": "newBadge",
   "\u{2665}": "heart",
+  "\u{1F90F}": "pinch",
 };
 
 const PATTERN = new RegExp(

@@ -32,6 +32,23 @@ const original = { kind: "ORIGINAL", blockedTargetIds: [] } as const;
 const nearMiss = { kind: "ADD_ONE", textJa: "🤏 おしい！ 材料をあと1つ足すと、何か見つかりそう！" } as const;
 
 describe("ResultPanel duplicate notice", () => {
+  it("Issue #1134 (slice 46): the how-layer hint line shows the pinch UiIcon SVG instead of a raw \u{1F90F}", () => {
+    render(
+      <ResultPanel
+        {...base()}
+        score={null}
+        discovery={original}
+        researchLabelJa="マルゲリータ"
+        researchRows={{ rows: [], toppingOverCap: false, howLayer: 1 }}
+        onShowHint={() => {}}
+      />,
+    );
+    const line = document.querySelector('[data-testid="result-how-layer"]')!;
+    expect(line.querySelector('[data-ui-icon="pinch"][aria-hidden="true"] svg')).not.toBeNull();
+    expect(line.textContent).not.toContain("\u{1F90F}");
+    expect(line).toHaveTextContent("材料はそろっているみたい。違いは\"作り方\"のほうにありそう。");
+  });
+
   it("shows the notice with the stable number on a free-cook ORIGINAL card", () => {
     render(<ResultPanel {...base()} score={null} discovery={original} nearMiss={nearMiss} trialNoticeNumber={4} onShowHint={() => {}} />);
     expect(document.querySelector(NOTICE)).toHaveTextContent("前にも同じ材料の組み合わせで作ったよ（試作#4）");

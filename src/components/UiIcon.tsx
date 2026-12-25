@@ -81,7 +81,8 @@ export type UiIconName =
   | "dough"
   | "grid"
   | "count"
-  | "newBadge";
+  | "newBadge"
+  | "pinch";
 
 /** "text" (16px) is for icons inside compact chips / running labels where 20px would push the row taller. */
 export type UiIconSize = "button" | "status" | "text";
@@ -698,6 +699,14 @@ const GLYPHS: Record<UiIconName, ReactNode> = {
         strokeLinejoin="round"
         fill="none"
       />
+    </>
+  ),
+  // Issue #1134: 「おしい！」ニアミスヒント・作り方ヒントの 🤏 を置き換える。親指と人差し指がほんの少しの隙間をつまむ線画。
+  pinch: (
+    <>
+      <path d="M3.6 16.2 C6.4 14.6 8.6 12.2 10.4 9.8 C11.4 8.4 13.2 8.6 13.4 10 C13.6 11 13 11.8 12.2 12.6 L10.8 14" fill="#f3c9a0" {...LINE} />
+      <path d="M4.2 20 C8 20.6 12.6 19.4 16.6 16 C18.4 14.4 19.4 12.6 20.2 10.6 C20.7 9.2 19.2 8.4 18.2 9.4 C16.8 10.8 15.2 12 13.2 12.8" fill="#f3c9a0" {...LINE} />
+      <path d="M13.2 5.2 L14 3.4 M16.6 6.2 L18 5 M15.2 7 L15.4 6" stroke="#f7c948" strokeWidth={1.4} strokeLinecap="round" fill="none" />
     </>
   ),
 };
