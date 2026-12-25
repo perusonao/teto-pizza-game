@@ -1,5 +1,6 @@
 import { getIngredient } from "../data/ingredients";
 import type { ResearchBoard, ResearchBoardMark } from "../logic/discovery/researchBoard";
+import { FamilyMark } from "./FamilyTag";
 import { IngredientGlyph } from "./IngredientGlyph";
 import { BOARD_COPY } from "./researchBoardCopy";
 import { UiIcon } from "./UiIcon";
@@ -72,7 +73,8 @@ export function ResearchBoardPanel({ board }: { board: ResearchBoard }) {
           <span className="hint-sheet__chips">
             {board.classes.map((c, i) => (
               <span key={`${c.familyId}-${i}`} className="hint-sheet__chip">
-                {c.symbol} {c.labelJa}
+                <FamilyMark familyId={c.familyId} />
+                {c.labelJa}
               </span>
             ))}
             {board.totalIngredientCount !== null && (

@@ -1,5 +1,5 @@
 import { getIngredient } from "../../data/ingredients";
-import { FAMILY_DISPLAY, ingredientFamilyDisplay } from "../../data/familyDisplay";
+import { FAMILY_DISPLAY, ingredientFamilyDisplay, type IngredientFamilyDisplay } from "../../data/familyDisplay";
 import { getRecipe, RECIPES, type Recipe, type RecipeId } from "../../data/recipes";
 import { deriveResearchEntries, researchEntryLabel, type ResearchEntry, type ResearchInputs } from "./researchEntry";
 
@@ -50,7 +50,7 @@ export interface ResearchBoardGroup {
 
 export interface ResearchBoardClass {
   /** The existing attribute family id (meat / seafood / ...); never an ingredient. */
-  familyId: string;
+  familyId: IngredientFamilyDisplay["id"];
   symbol: string;
   labelJa: string;
 }
