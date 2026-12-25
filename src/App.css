@@ -2050,13 +2050,15 @@
   height: 18px;
   background: #e6d5ae;
   border-radius: 999px;
-  overflow: hidden;
 }
 
 /* Issue #419: the target zone + its raw / burnt flanks share one layer (always visible while baking). */
 .bake-gauge__zones {
   position: absolute;
   inset: 0;
+  /* Issue #1026 (finding B): the zones carry the pill clip, not `.bake-gauge`, so the taller needle is not cut to 18px. */
+  border-radius: inherit;
+  overflow: hidden;
 }
 
 /* 上級注文 1.0 PR-4（焼き上級）: 「目安なし」の印。既存のキャプション行の中（行は増やさない）。 */
