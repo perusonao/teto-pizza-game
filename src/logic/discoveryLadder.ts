@@ -91,14 +91,15 @@ export function ladderUnlockedMaterialIds(
   discoveredCount: number,
   totalStars = 0,
 ): string[] {
-  const ids: string[] = [];
+  // A Set, not `ids.includes` (Issue #685): insertion order is kept, membership is O(1).
+  const ids = new Set<string>();
   for (const step of reachedLadderSteps(ladder, discoveredCount)) {
     if (step.kind !== "MATERIAL") continue;
     for (const id of step.ingredientIds) {
-      if (!ids.includes(id) && meetsStarGate(totalStars, step.starGates?.[id])) ids.push(id);
+      if (!ids.has(id) && meetsStarGate(totalStars, step.starGates?.[id])) ids.add(id);
     }
   }
-  return ids;
+  return [...ids];
 }
 
 export interface ResolveMaterialUnlocksInput {
@@ -134,14 +135,13 @@ export function resolveMaterialUnlocks({
   totalStars = 0,
   alreadyUnlockedMaterialIds,
 }: ResolveMaterialUnlocksInput): MaterialUnlockResolution {
-  const unlockedMaterialIds: string[] = [];
+  const prior = new Set<string>();
   for (const id of alreadyUnlockedMaterialIds) {
-    if (typeof id === "string" && id !== "" && !unlockedMaterialIds.includes(id)) {
-      unlockedMaterialIds.push(id);
-    }
+    if (typeof id === "string" && id !== "") prior.add(id);
   }
+  const unlockedMaterialIds = [...prior];
   const newlyUnlockedMaterialIds = ladderUnlockedMaterialIds(ladder, discoveredCount, totalStars).filter(
-    (id) => !unlockedMaterialIds.includes(id),
+    (id) => !prior.has(id),
   );
   return {
     unlockedMaterialIds: [...unlockedMaterialIds, ...newlyUnlockedMaterialIds],

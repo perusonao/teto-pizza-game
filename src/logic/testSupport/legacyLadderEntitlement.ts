@@ -18,6 +18,18 @@ function isFiniteMaterial(id: string): boolean {
   return !!getIngredient(id)?.unlockCondition;
 }
 
+// Issue #685: `countsTowardLadder` scans RECIPES per call, and the resolver asks it once per Dex entry on every call. The catalog
+// never changes at runtime, so the answer per id is kept. It still calls the same function; an injected predicate is used as is.
+const creditById = new Map<string, boolean>();
+function countsTowardLadderCached(recipeId: string): boolean {
+  let counts = creditById.get(recipeId);
+  if (counts === undefined) {
+    counts = recipeCountsTowardLadder(recipeId);
+    creditById.set(recipeId, counts);
+  }
+  return counts;
+}
+
 /**
  * The ladder's own input from play: how many discovered recipes advance the ladder (`countsTowardLadder`,
  * so a `ladderCredit: false` recipe is not counted). Cooking Techniques TQ-1D (OD-TQ1D-2): the technique
@@ -26,7 +38,7 @@ function isFiniteMaterial(id: string): boolean {
  */
 export function creditedDiscoveredCount(
   dex: DexState,
-  countsTowardLadder: (recipeId: string) => boolean = recipeCountsTowardLadder,
+  countsTowardLadder: (recipeId: string) => boolean = countsTowardLadderCached,
 ): number {
   return discoveredRecipeCount(dex, countsTowardLadder);
 }
@@ -36,7 +48,7 @@ export function resolveShopEntitlement(
   ownedIngredientIds: readonly string[],
   unlockedForShopIngredientIds: readonly string[],
   ladder: DiscoveryLadder = DISCOVERY_LADDER,
-  countsTowardLadder: (recipeId: string) => boolean = recipeCountsTowardLadder,
+  countsTowardLadder: (recipeId: string) => boolean = countsTowardLadderCached,
 ): ShopEntitlementResult {
   const discoveredCount = discoveredRecipeCount(dex, countsTowardLadder);
   const resolved = resolveMaterialUnlocks({
@@ -51,8 +63,10 @@ export function resolveShopEntitlement(
     ],
   });
   // Compatibility floor for late materials (see LATE_ENTITLEMENT_FLOORS): only ids the given ladder actually sells, so an OFF / custom ladder is untouched.
+  // The cheap checks go first (Issue #685): the ladder is only searched for a floor that is due and not already unlocked.
+  const alreadyResolved = new Set(resolved.unlockedMaterialIds);
   const floored = Object.entries(LATE_ENTITLEMENT_FLOORS)
-    .filter(([id, floor]) => discoveredCount >= floor && ladder.steps.some((s) => s.ingredientIds.includes(id)) && !resolved.unlockedMaterialIds.includes(id))
+    .filter(([id, floor]) => discoveredCount >= floor && !alreadyResolved.has(id) && ladder.steps.some((s) => s.ingredientIds.includes(id)))
     .map(([id]) => id);
   const unlockedMaterialIds = [...resolved.unlockedMaterialIds, ...floored];
   const newlyUnlockedMaterialIds = [...resolved.newlyUnlockedMaterialIds, ...floored];
