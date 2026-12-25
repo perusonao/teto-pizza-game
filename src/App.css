@@ -1019,6 +1019,14 @@
   pointer-events: none;
 }
 
+/* テストプレイ88回目: in the 見本 views (popover / thumbnail) a white mozzarella on the pale unsauced dough had no edge and was
+   easy to miss. A thin warm rim, only there; the pizza being cooked is unchanged. */
+.reference-mini-pizza .pizza-cheese--mozzarella,
+.player-reference-mini-pizza .pizza-cheese--mozzarella,
+.reference-thumbnail .pizza-cheese--mozzarella {
+  box-shadow: 0 0 0 1.5px rgba(255, 255, 255, 0.8), 0 0 0 3px rgba(138, 94, 36, 0.6), 0 2px 4px rgba(30, 16, 4, 0.3), inset 0 -3px 4px rgba(255, 255, 255, 0.55);
+}
+
 /* Legacy discrete melt look -- PizzaStage's own live bake path no longer applies these
    classNames (see `.pizza-cheese`'s own `--bake-melt-scale` comment above); kept only for
    IngredientPieceVisual's generic className passthrough contract (its own test still exercises
@@ -1749,6 +1757,30 @@
 /* Issue #86 (Inventory表示): finite ingredients show their remaining count ("×27"), unlimited
    (Starter) ingredients show "∞" -- `IngredientTray.tsx`'s `renderChip`, sourced from the
    existing EP1/EP3 `remainingStock` (src/state/inventory.ts), never a re-derived count. */
+/* Lunch Rush: 「置いた数/必要数」 beside the stock badge, on the badge's one line (the chip keeps its height). */
+.ingredient-chip__meta {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  line-height: 9px;
+}
+
+.ingredient-chip__need {
+  font-size: 10px;
+  font-weight: 800;
+  color: #3d2a16;
+  white-space: nowrap;
+}
+
+.ingredient-chip__need--met {
+  color: #2f6b23;
+}
+
+.ingredient-chip__need--over {
+  color: #b23a12;
+}
+
 .ingredient-chip__stock {
   font-size: 9px;
   color: #a04a27;
@@ -5722,9 +5754,7 @@
   --readout-block: 62px;
   display: flex;
   flex-direction: column;
-  /* The tray hugs the CTA bar, so its chips sit at the same height in every step; spare
-     reserved space (DOUGH, or a one-row step in a round that also has a two-row step) opens
-     between the pizza and the tray instead. */
+  /* DOUGH (no tray) keeps its status / gauges against the CTA bar. With a tray, see below. */
   justify-content: flex-end;
   min-height: max(
     calc(
@@ -5738,6 +5768,18 @@
         var(--dock-pager, 0) * var(--pager-h) + var(--dock-family, 0) * var(--family-h)
     )
   );
+}
+
+/* テストプレイ88回目: the tray's first row sits at the same height in every step of a round. It used to hug the CTA bar, so a
+   two-row step started one row higher than a one-row step. Spare reserved space now opens below the tray (and below the
+   ソースのでき readout, which follows the tray). The FINISH dock is a single step and keeps hugging its bar. */
+.prepare-dock:not(.prepare-dock--finish):has(.ingredient-panel) {
+  justify-content: flex-start;
+}
+
+/* A step without the family row, in a round whose 具材 step has it above the tray, keeps its place. */
+.prepare-dock--family-above .ingredient-panel:not(:has(.tray-family-row)) {
+  padding-top: var(--family-h);
 }
 
 /* Issue #474 A-1: DOUGH's status line. Fixed 20px, pinned to the top of the dock (just under the
@@ -5787,7 +5829,7 @@
 
 .prepare-dock .sauce-metrics-panel {
   box-sizing: border-box;
-  margin: 0 16px 4px;
+  margin: 4px 16px 0;
   padding: 6px 12px;
 }
 

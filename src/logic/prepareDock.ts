@@ -144,3 +144,15 @@ export function prepareDockReserve(options: {
   }
   return reserve;
 }
+
+/** The reservation that holds every one of `reserves` (field-wise maximum). Lunch Rush uses it over its whole order pool so
+ *  that the dock keeps one height from order to order. */
+export function maxDockReserve(reserves: readonly PrepareDockReserve[]): PrepareDockReserve {
+  return reserves.reduce((a, b) => ({
+    sauceRows: Math.max(a.sauceRows, b.sauceRows),
+    otherRows: Math.max(a.otherRows, b.otherRows),
+    pager: a.pager || b.pager,
+    readout: a.readout || b.readout,
+    familyRow: a.familyRow || b.familyRow,
+  }));
+}
