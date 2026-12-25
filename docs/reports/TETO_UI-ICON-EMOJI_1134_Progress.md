@@ -85,3 +85,9 @@
 - `★ ☆ ✓ ✗ ✕ → × ＋ −`: 文章中の文字記号。Issue コメント項目 1 の Owner 判断待ち。
 - 系統記号（`familyDisplay.ts`）・食材の絵文字: 画面未描画、または対象外。
 
+## 5. 51スライス目（2026-12-26、基準 `origin/main` `49d4f8f`）
+
+- 50スライス目（#1379）マージ後の現行 `main` に対して `src/`（TS/TSX/CSS）・`src/i18n/ja/`・`index.html` の全数棚卸しを再実施。
+- **結論: 置換対象となる生の絵文字 UI アイコンは 0 件（コード変更なし）。**
+- ユーザー向け絵文字文言はすべて `<IconText>` 経由または `<UiIcon>` 直接描画済み。未描画・対象外・Owner 判断待ち項目の内訳は `docs/reports/TETO_UI-ICONS_1134_SLICE51_FINAL-AUDIT_Result.md` に記録して終了。
+
