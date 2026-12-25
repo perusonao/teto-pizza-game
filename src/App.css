@@ -5754,7 +5754,8 @@
   --readout-block: 62px;
   display: flex;
   flex-direction: column;
-  /* DOUGH (no tray) keeps its status / gauges against the CTA bar. With a tray, see below. */
+  /* The tray hugs the CTA bar; spare reserved space (DOUGH) opens between the pizza and the dock's content. A one-row step
+     in a round that also has a two-row step keeps the two-row height, see below. */
   justify-content: flex-end;
   min-height: max(
     calc(
@@ -5770,16 +5771,24 @@
   );
 }
 
-/* テストプレイ88回目: the tray's first row sits at the same height in every step of a round. It used to hug the CTA bar, so a
-   two-row step started one row higher than a one-row step. Spare reserved space now opens below the tray (and below the
-   ソースのでき readout, which follows the tray). The FINISH dock is a single step and keeps hugging its bar. */
-.prepare-dock:not(.prepare-dock--finish):has(.ingredient-panel) {
-  justify-content: flex-start;
+/* テストプレイ88回目: the tray's first row sits at the same height in every step of a round. The dock hugs the CTA bar, so a
+   two-row step used to start one row higher than a one-row step. Every step's chip grid now takes the height of the round's
+   tallest one (chips at its top); the tallest step is laid out as before. In SAUCE the ソースのでき readout sits under the
+   tray and fills part of that height. The FINISH dock is a single step and is left alone. */
+.prepare-dock:not(.prepare-dock--finish) .ingredient-tray {
+  --tray-rows-h: max(
+    calc(var(--dock-other-rows, 0) * (var(--chip-h) + var(--tray-gap)) - var(--tray-gap)),
+    calc(
+      var(--dock-readout, 0) * var(--readout-block) +
+        var(--dock-sauce-rows, 0) * (var(--chip-h) + var(--tray-gap)) - var(--tray-gap)
+    )
+  );
+  min-height: var(--tray-rows-h);
+  align-content: start;
 }
 
-/* A step without the family row, in a round whose 具材 step has it above the tray, keeps its place. */
-.prepare-dock--family-above .ingredient-panel:not(:has(.tray-family-row)) {
-  padding-top: var(--family-h);
+.prepare-dock .ingredient-panel:has(+ .sauce-metrics-panel) .ingredient-tray {
+  min-height: calc(var(--tray-rows-h) - var(--readout-block));
 }
 
 /* Issue #474 A-1: DOUGH's status line. Fixed 20px, pinned to the top of the dock (just under the
