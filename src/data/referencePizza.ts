@@ -524,8 +524,7 @@ export const SALSICCIA_REFERENCE: ReferencePizza = {
       ingredientId: "mozzarella",
       positions: [
         { x: 35, y: 35 },
-        // テストプレイ88回目: (65, 65) sat under the sausage at (70, 62), so the 見本 showed only one of the two mozzarella.
-        { x: 54, y: 74 },
+        { x: 65, y: 65 },
       ],
       interaction: {
         family: "TAP_PLACE",

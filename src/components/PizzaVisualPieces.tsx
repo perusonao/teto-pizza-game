@@ -73,6 +73,22 @@ export interface RenderPizzaVisualPiecesOptions {
   wrapperClassName: (ingredientId: string) => string;
 }
 
+/** Dough percent: a topping piece this close to a mozzarella piece hides it (テストプレイ88回目「モッツァレラが見えない」). */
+export const MOZZARELLA_COVER_DISTANCE = 8;
+
+/** Whether a topping drawn after the mozzarella would hide the piece at `position`. Such a piece is drawn on top in the 見本:
+ *  display only, so the Reference positions Scoring measures against stay as they are. */
+export function isMozzarellaCovered(
+  position: { x: number; y: number },
+  pieceGroups: readonly PizzaVisualPieceGroup[],
+): boolean {
+  return pieceGroups.some(
+    (group) =>
+      getIngredient(group.ingredientId)?.category === "topping" &&
+      group.positions.some((p) => Math.hypot(p.x - position.x, p.y - position.y) < MOZZARELLA_COVER_DISTANCE),
+  );
+}
+
 /**
  * Issue #167 PR-B: the "モッツァレラ3個とバジル2個" caption-text builder -- byte-identical logic
  * previously duplicated in ReferencePreview.tsx and PlayerReferencePreview.tsx (the same
@@ -225,6 +241,7 @@ export function renderPizzaVisualPieces({
               top: `${position.y}%`,
               transform: `translate(-50%, -50%) rotate(${rotationDeg}deg)`,
               "--piece-rank-scale": activeToppingRankScale(group.ingredientId),
+              ...(ingredient.id === "mozzarella" && isMozzarellaCovered(position, pieceGroups) ? { zIndex: 1 } : {}),
               // Reference positions and sizes share the same percentage coordinate system.
               ...(ingredient.id === "gorgonzola" ? {
                 width: `${GORGONZOLA_GLYPH_DIAMETER_RATIO * 100}%`,
