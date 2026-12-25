@@ -87,7 +87,7 @@ describe("HOME dedicated icons (#1134 pilot)", () => {
     }
     const icons = Array.from(home.querySelectorAll("[data-ui-icon]"));
     expect(icons.map((i) => i.getAttribute("data-ui-icon"))).toEqual([
-      "pizza", "bell", "star", "coin", "menu", "flag", "microscope", "receipt", "palette", "stopwatch", "moon", "bulb", "disclosureRight", "home", "bag", "book", "gear",
+      "pizza", "bell", "star", "coin", "menu", "flag", "microscope", "receipt", "disclosureRight", "palette", "stopwatch", "moon", "bulb", "disclosureRight", "home", "bag", "book", "gear",
     ]);
     for (const icon of icons) expect(icon).toHaveAttribute("aria-hidden", "true");
     // The accessible names come from text, never from an icon glyph.

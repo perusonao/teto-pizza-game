@@ -11131,10 +11131,10 @@ p.hint-sheet__step {
   letter-spacing: 0.03em;
 }
 
-.home-screen--tabbed .home-cta-row--grid .home-action--order::after {
-  content: "\25B8";
+/* Issue #1134: the order CTA's trailing chevron is the shared disclosureRight SVG, not a "▸" text glyph. */
+.home-screen--tabbed .home-cta-row--grid .home-action--order .home-action__chevron {
+  display: inline-flex;
   margin-left: 2px;
-  font-size: 14px;
   opacity: 0.85;
 }
 
