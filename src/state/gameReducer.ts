@@ -135,6 +135,7 @@ import {
 import { FREE_COOK_BAKE_TARGET, FREE_COOK_ORDER, FREE_COOK_RECIPE, isFreeCookRecipe } from "../data/freeCook";
 import { finalizeRound, resolveMenuDevelopmentPizza, type UnmatchedFreeCookFinalization } from "./finalizeRound";
 import { buildPendingRound, withJournalPizza, type PendingRound } from "./pendingRound";
+import { canRebake } from "./rebake";
 import { RESEARCH_IDENTIFY_ENABLED } from "../logic/discovery/researchIdentifyFlag";
 import { addResearchExclusions, type ResearchExclusions } from "./researchExclusions";
 import { researchResultRows, type ResearchResultRow } from "../logic/discovery/researchResultRows";
@@ -522,6 +523,9 @@ export interface GameState {
    *  against the same bake. `null` in every other situation -- always for a recipe without FINISH -- and reset to `null`
    *  the moment FINAL has run, which is also what makes FINAL run at most once. Transient: never persisted. */
   bakeValue: number | null;
+  /** Issue #886: set by `REBAKE` (practice only). This pizza already paid its stock at the first CONFIRM_BAKE, so baking it
+   *  again consumes nothing. Absent on every fresh round (`buildOrderState` never carries it over). Never persisted. */
+  bakeStockPaid?: true;
   /** Save R8 (Issue #617, J-B): the journal of the round in progress, held from the moment a bake that still has post-BAKE steps
    *  (CUT / FINISH) is confirmed until the round reaches RESULT. It is what the save holds besides the consumed stock, so the
    *  round can be completed from the save alone (./pendingRoundSettle.ts). Only a Guided or Free Cooking round has one (Lunch
@@ -773,6 +777,8 @@ export type GameAction =
   // clock -- `activeStep`/`stepStartedAt` carry straight through a discard/redo (§22.11).
   | { type: "RESET_PIZZA" }
   | { type: "START_BAKE"; now?: number }
+  // Issue #886: bake the same practice pizza again after a failed bake (./rebake.ts's `canRebake`).
+  | { type: "REBAKE" }
   // Recipe Cooking Steps 1.0 Phase 1A-T: `now` is optional, same convention as above -- when
   // present and the recipe's profile lands the round on POST_BAKE (none of the 15 shipped
   // recipes do), starts timing that phase's first step. No-op for `cookingTiming` on every
@@ -1953,6 +1959,23 @@ function baseGameReducer(state: GameState, action: GameAction, registrationModel
       return { ...state, phase: "BAKE", cookingTiming };
     }
 
+    case "REBAKE": {
+      if (!canRebake(state)) return state;
+      // Back to BAKE with the pizza as it was: only the first bake's verdict is cleared. The clock stays finished (BAKE is
+      // never timed) and the stock stays consumed (`bakeStockPaid`).
+      return {
+        ...state,
+        phase: "BAKE",
+        pizza: { ...state.pizza, bakeResult: null },
+        score: null,
+        bakeState: null,
+        scoringV2Result: null,
+        scoringV3Result: null,
+        completion: null,
+        bakeStockPaid: true,
+      };
+    }
+
     case "CONFIRM_BAKE": {
       // Economy & Progression 1.0 EP2: CONFIRM_BAKE is the sole inventory-consumption
       // transaction boundary (the SSOT's explicit decision -- PREPARE-time placement never
@@ -2023,7 +2046,8 @@ function baseGameReducer(state: GameState, action: GameAction, registrationModel
       if (finalized.kind === "UNMATCHED_FREE_COOK") {
         return { ...state, ...unmatchedFreeCookPatch(state, finalized), phase: "RESULT" };
       }
-      const { recipe, pizza, score, bakeState, scoringV2Result, scoringV3Result, completion, inventory } = finalized;
+      const { recipe, pizza, score, bakeState, scoringV2Result, scoringV3Result, completion } = finalized;
+      const inventory = state.bakeStockPaid ? state.inventory : finalized.inventory;
       // Recipe Cooking Steps 1.0 Phase 1A (docs/design/TETO_RECIPE-COOKING-STEPS_1.0.md §8):
       // `postBake` is empty for every one of the 15 shipped recipes (`DEFAULT_COOKING_PROFILE`
       // has no post-BAKE steps), so `phase` below is always "RESULT" and `makingStep` is left

@@ -122,6 +122,7 @@ import { doughOutlineOf } from "../logic/dough/doughOutline";
 import { effectivePanShape } from "../logic/pan/effectivePan";
 import { isTrayAffordanceOpenNow, panSwitchOffered, type PanChoice } from "../state/panSelection";
 import { howLayerMethodsLineJa } from "../state/howLayerMethods";
+import { canRebake } from "../state/rebake";
 import { isDinnerRound } from "../state/roundKind";
 import { missingSauceWarning } from "../logic/sauceSelectionGate";
 import { PanSwitch } from "../components/PanSwitch";
@@ -242,6 +243,8 @@ interface GameScreenProps {
    *  (RETRY_SAME_RECIPE), replacing the old single "もう一度作る" button that always started a
    *  *different* recipe. */
   onRetrySameRecipe: () => void;
+  /** Issue #886: practice only -- bake the same pizza again after a failed bake. */
+  onRebake?: () => void;
   /** B案 Phase 2a (shop model only): RESULT's 「次の注文へ」 (App's `handleTakeOrder`). Absent under the legacy model. */
   onNextOrder?: () => void;
   /** Issue #47 Finding D: DISCOVERED's "別のピザを作る" -- returns to Pizza Select so the
@@ -384,6 +387,7 @@ export function GameScreen({
   onConfirmBake,
   roundNotices = null,
   onRetrySameRecipe,
+  onRebake,
   onNextOrder,
   onBackToPizzaSelect,
   onOpenShop,
@@ -1760,6 +1764,7 @@ export function GameScreen({
           usedIngredientIds={usedIngredientIds(state.pizza)}
           quantityNoteJa={buildQuantityNote(state.scoringV2Result)}
           onRetrySameRecipe={onRetrySameRecipe}
+          onRebake={canRebake(state) ? onRebake : null}
           onBackToPizzaSelect={onBackToPizzaSelect}
           reputationGain={state.lastReputationGain}
           researchPointGain={state.lastResearchPointGain}
