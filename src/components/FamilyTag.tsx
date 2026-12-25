@@ -1,10 +1,9 @@
-import { ingredientFamilyDisplay } from "../data/familyDisplay";
-import type { AttributeFamilyId } from "../data/ingredientTaxonomy";
+import { ingredientFamilyDisplay, type IngredientFamilyDisplay } from "../data/familyDisplay";
 import { UiIcon, type UiIconName } from "./UiIcon";
 
 /** Issue #1134: the card draws the class mark as a dedicated SVG instead of the OS emoji. `FAMILY_DISPLAY.symbol`
  *  stays the text authority for the places that still print it (Research board, Hint ladder lines). */
-const FAMILY_ICON: Readonly<Record<AttributeFamilyId, UiIconName>> = {
+const FAMILY_ICON: Readonly<Record<IngredientFamilyDisplay["id"], UiIconName>> = {
   meat: "familyMeat",
   seafood: "familySeafood",
   vegetable: "familyVegetable",
