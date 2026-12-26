@@ -272,8 +272,13 @@ function OrderCard({
               )}
             </p>
           )}
-          <p className="board-order-card__reward" data-testid="order-card-reward">
+          <p className={`board-order-card__reward${adv ? " board-order-card__reward--advanced" : ""}`} data-testid="order-card-reward">
             <UiIcon name="coin" size="text" /> {t("orderBoard.card.reward")} <strong>{card.rewardEstimatePitz}</strong> Pitz
+            {adv && (
+              <span className="board-order-card__reward-bonus" data-testid="order-card-reward-bonus">
+                {adv.rewardBonusJa}
+              </span>
+            )}
           </p>
         </div>
         {ready ? (

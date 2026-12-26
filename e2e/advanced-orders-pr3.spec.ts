@@ -48,6 +48,7 @@ test.describe("上級注文 1.0 PR-3 注文ボード", () => {
     await expect(page.getByTestId("order-card-advanced-ribbon")).toHaveCount(0);
     await expect(page.getByTestId("order-card-advanced-rule")).toHaveCount(0);
     await expect(page.getByTestId("order-card-downgrade")).toHaveCount(0);
+    await expect(page.getByTestId("order-card-reward-bonus")).toHaveCount(0);
   });
 
   for (const vp of [
@@ -55,7 +56,7 @@ test.describe("上級注文 1.0 PR-3 注文ボード", () => {
     { width: 360, height: 800 },
     { width: 375, height: 667 },
   ]) {
-    test(`flag ON ${vp.width}x${vp.height}: 3 cards + rank bar fit one screen, the advanced card has ribbon / row / 普通に作る`, async ({ page }) => {
+    test(`flag ON ${vp.width}x${vp.height}: 3 cards + rank bar fit one screen, the advanced card has ribbon / row / reward bonus / 普通に作る`, async ({ page }) => {
       await page.setViewportSize(vp);
       await openBoard(page, "?advancedOrdersPreview=on");
       await expect(page.getByTestId("order-card")).toHaveCount(3);
@@ -64,6 +65,10 @@ test.describe("上級注文 1.0 PR-3 注文ボード", () => {
       await expect(c.getByTestId("order-card-advanced-rule")).toContainText("上級：見本を一度だけ見て作る");
       await expect(c.getByTestId("order-card-downgrade")).toHaveText("普通に作る");
       await expect(c.getByTestId("order-card-condition")).toHaveCount(0);
+      await expect(c.getByTestId("order-card-reward")).toContainText("報酬 約 100 Pitz");
+      await expect(c.getByTestId("order-card-reward-bonus")).toHaveText("＋上級ボーナス 40〜90（★3以上）");
+      await expect(c.getByTestId("order-card-reward-bonus")).toBeInViewport({ ratio: 1 });
+      await expect(card(page, "board-2").getByTestId("order-card-reward-bonus")).toHaveCount(0);
       // 1 画面: 縦横ともスクロールしない。最後のカードの下端がビューポートの中。
       const dims = await page.evaluate(() => ({
         sx: document.documentElement.scrollWidth - window.innerWidth,
@@ -91,6 +96,7 @@ test.describe("上級注文 1.0 PR-3 注文ボード", () => {
     await expect(c.getByTestId("order-card-advanced-ribbon")).toHaveCount(0);
     await expect(c.getByTestId("order-card-downgrade")).toHaveCount(0);
     await expect(c.getByTestId("order-card-condition")).toHaveCount(0);
+    await expect(c.getByTestId("order-card-reward-bonus")).toHaveCount(0);
   });
 });
 

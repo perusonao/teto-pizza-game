@@ -77,6 +77,8 @@ export interface AdvancedCardView {
   ruleJa: string;
   /** 「（★3 以上で +40〜）」の括弧の中身（段階係数込みの最低額）。 */
   bonusHintJa: string;
+  /** 報酬欄に添える上級ボーナスの案内（例: `＋上級ボーナス 40〜90（★3以上）`、段階係数込み）。 */
+  rewardBonusJa: string;
 }
 
 /** 上級ボーナスの最低額（★3 の額 × 注文レシピの段階係数、四捨五入。`evaluateAdvancedCredit` と同じ式）。 */
@@ -84,8 +86,21 @@ export function advancedMinBonusPitz(recipeStage: number): number {
   return Math.round(ADVANCED_BONUS_PITZ_BY_STARS[ADVANCED_MET_MIN_STARS - 1] * orderStagePitzMultiplier(recipeStage));
 }
 
+/** 上級ボーナスの最大額（★5 の額 × 注文レシピの段階係数、四捨五入。`evaluateAdvancedCredit` と同じ式）。 */
+export function advancedMaxBonusPitz(recipeStage: number): number {
+  return Math.round(ADVANCED_BONUS_PITZ_BY_STARS[ADVANCED_BONUS_PITZ_BY_STARS.length - 1] * orderStagePitzMultiplier(recipeStage));
+}
+
 export function advancedBonusHintJa(recipeStage: number): string {
   return t("advancedOrders.bonusHint", { minStars: ADVANCED_MET_MIN_STARS, pitz: advancedMinBonusPitz(recipeStage) });
+}
+
+export function advancedRewardBonusJa(recipeStage: number): string {
+  return t("advancedOrders.rewardBonus", {
+    min: advancedMinBonusPitz(recipeStage),
+    max: advancedMaxBonusPitz(recipeStage),
+    minStars: ADVANCED_MET_MIN_STARS,
+  });
 }
 
 /** ボードの注文 `orderId` の上級のカード表示（印が無い・未知の種類・上級が無効なら `null`）。 */
@@ -103,6 +118,7 @@ export function advancedCardView(
     customerLineJa: ADVANCED_CUSTOMER_LINE_JA[kind],
     ruleJa: ADVANCED_RULE_JA[kind],
     bonusHintJa: advancedBonusHintJa(recipeStage),
+    rewardBonusJa: advancedRewardBonusJa(recipeStage),
   };
 }
 

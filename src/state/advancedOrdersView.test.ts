@@ -5,8 +5,10 @@ import {
   ADVANCED_RULE_JA,
   advancedBonusHintJa,
   advancedCardView,
+  advancedMaxBonusPitz,
   advancedMinBonusPitz,
   advancedResultView,
+  advancedRewardBonusJa,
   isMemoryRound,
 } from "./advancedOrdersView";
 import { evaluateAdvancedCredit } from "./advancedOrders";
@@ -35,19 +37,25 @@ describe("advancedCardView (PR-3 board card)", () => {
     expect(memory.ribbonJa).toBe("上級・見本なし");
     expect(memory.ruleJa).toBe("上級：見本を一度だけ見て作る");
     expect(memory.customerLineJa).toBe(ADVANCED_CUSTOMER_LINE_JA.MEMORY);
+    expect(memory.rewardBonusJa).toBe("＋上級ボーナス 40〜90（★3以上）");
     const bake = advancedCardView(marked("BAKE"), "board-1", 1)!;
     expect(bake.ribbonJa).toBe("上級・目安なし");
     expect(bake.ruleJa).toBe("上級：焼きの目安が途中で消える");
+    expect(bake.rewardBonusJa).toBe("＋上級ボーナス 40〜90（★3以上）");
     expect(ADVANCED_RIBBON_JA.MEMORY).not.toBe(ADVANCED_RIBBON_JA.BAKE);
     expect(ADVANCED_RULE_JA.MEMORY).not.toBe(ADVANCED_RULE_JA.BAKE);
   });
 
-  it("the shown minimum bonus is exactly what a ★3 serve pays (same formula as evaluateAdvancedCredit)", () => {
+  it("the shown minimum and maximum bonuses match what ★3 and ★5 serves pay (same formula as evaluateAdvancedCredit)", () => {
     for (const stage of [1, 2, 3, 4, 5]) {
       expect(advancedMinBonusPitz(stage)).toBe(evaluateAdvancedCredit({ kind: "MEMORY", stars: 3, recipeStage: stage }).bonusPitz);
       expect(advancedMinBonusPitz(stage)).toBe(Math.round(ADVANCED_BONUS_PITZ_BY_STARS[2] * orderStagePitzMultiplier(stage)));
+      expect(advancedMaxBonusPitz(stage)).toBe(evaluateAdvancedCredit({ kind: "MEMORY", stars: 5, recipeStage: stage }).bonusPitz);
+      expect(advancedMaxBonusPitz(stage)).toBe(Math.round(ADVANCED_BONUS_PITZ_BY_STARS[4] * orderStagePitzMultiplier(stage)));
     }
     expect(advancedBonusHintJa(1)).toBe("★3 以上で +40〜");
+    expect(advancedRewardBonusJa(1)).toBe("＋上級ボーナス 40〜90（★3以上）");
+    expect(advancedRewardBonusJa(2)).toBe("＋上級ボーナス 44〜99（★3以上）");
   });
 });
 
