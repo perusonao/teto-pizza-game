@@ -23,7 +23,7 @@ export function validatePanProfileRegistry(registry: PanProfileRegistryInput): r
   const seenIds = new Set<string>();
 
   for (const id of PAN_PROFILE_IDS) {
-    if (!(id in registry)) issues.push({ code: "MISSING_PROFILE", profileId: id, detail: `registry is missing ${id}` });
+    if (!Object.prototype.hasOwnProperty.call(registry, id)) issues.push({ code: "MISSING_PROFILE", profileId: id, detail: `registry is missing ${id}` });
   }
 
   for (const [key, value] of Object.entries(registry)) {
@@ -39,7 +39,7 @@ export function validatePanProfileRegistry(registry: PanProfileRegistryInput): r
     if (seenIds.has(id)) issues.push({ code: "DUPLICATE_PROFILE_ID", profileId: id, detail: `profile id ${id} occurs more than once` });
     seenIds.add(id);
     if (key !== id) issues.push({ code: "ID_KEY_MISMATCH", profileId: id, detail: `key ${key} does not match id ${id}` });
-    if (!knownVessels.has(String(profile.vessel)) || !knownDepths.has(String(profile.depth)) || typeof profile.directHeatContact !== "boolean") {
+    if (typeof profile.vessel !== "string" || !knownVessels.has(profile.vessel) || typeof profile.depth !== "string" || !knownDepths.has(profile.depth) || typeof profile.directHeatContact !== "boolean") {
       issues.push({ code: "INVALID_FIELD", profileId: id, detail: "vessel, depth or directHeatContact is invalid" });
     }
     if (knownProfileIds.has(id)) {
@@ -65,7 +65,10 @@ export function validatePanProfileRegistry(registry: PanProfileRegistryInput): r
       if (!knownShapeTargetIds.has(targetId)) issues.push({ code: "UNKNOWN_SHAPE_TARGET", profileId: id, detail: `unknown target ${targetId}` });
     }
     const defaultId = profile.defaultDoughShapeTargetId;
-    if (typeof defaultId !== "string" || !knownShapeTargetIds.has(defaultId)) issues.push({ code: "UNKNOWN_DEFAULT_SHAPE_TARGET", profileId: id, detail: `unknown default target ${String(defaultId)}` });
+    if (typeof defaultId !== "string" || !knownShapeTargetIds.has(defaultId)) {
+      const label = typeof defaultId === "string" ? defaultId : `<${typeof defaultId}>`;
+      issues.push({ code: "UNKNOWN_DEFAULT_SHAPE_TARGET", profileId: id, detail: `unknown default target ${label}` });
+    }
     if (typeof defaultId === "string" && !shapes.has(defaultId as DoughShapeTargetId)) issues.push({ code: "DEFAULT_NOT_COMPATIBLE", profileId: id, detail: `${defaultId} is not compatible` });
     if (profile.vessel === "none" && profile.depth !== "none") issues.push({ code: "INVALID_DEPTH", profileId: id, detail: `${profile.vessel} must have depth none` });
     if ((profile.vessel === "sheet" || profile.vessel === "pan" || profile.vessel === "round-pan" || profile.vessel === "steel-pan") && profile.depth === "none") issues.push({ code: "INVALID_DEPTH", profileId: id, detail: `${profile.vessel} must declare depth` });

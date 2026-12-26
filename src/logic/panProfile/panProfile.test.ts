@@ -90,6 +90,45 @@ describe("pure validator", () => {
     const input = { ...PAN_PROFILE_REGISTRY, [id]: { ...PAN_PROFILE_REGISTRY[id], ...mutation } };
     expect(validatePanProfileRegistry(input)).toEqual(expect.arrayContaining([expect.objectContaining({ code: "INVALID_PROFILE_SEMANTICS", profileId: id })]));
   });
+
+  it("reports MISSING_PROFILE when a required profile is only inherited from the prototype chain", () => {
+    const inherited = Object.create(PAN_PROFILE_REGISTRY) as Record<string, unknown>;
+    const issues = validatePanProfileRegistry(inherited);
+    for (const id of PAN_PROFILE_IDS) {
+      expect(issues).toEqual(expect.arrayContaining([expect.objectContaining({ code: "MISSING_PROFILE", profileId: id })]));
+    }
+  });
+
+  it("returns issues instead of throwing or coercing when vessel, depth, or defaultDoughShapeTargetId are non-strings or null-prototype objects", () => {
+    const nullProto = Object.create(null);
+    const withNullProto = {
+      ...PAN_PROFILE_REGISTRY,
+      tray: {
+        ...PAN_PROFILE_REGISTRY.tray,
+        vessel: nullProto,
+        depth: nullProto,
+        defaultDoughShapeTargetId: nullProto,
+      },
+    };
+    expect(() => validatePanProfileRegistry(withNullProto)).not.toThrow();
+    const nullProtoIssues = validatePanProfileRegistry(withNullProto);
+    expect(nullProtoIssues).toEqual(expect.arrayContaining([
+      expect.objectContaining({ code: "INVALID_FIELD", profileId: "tray" }),
+      expect.objectContaining({ code: "UNKNOWN_DEFAULT_SHAPE_TARGET", profileId: "tray" }),
+    ]));
+
+    const withCoerced = {
+      ...PAN_PROFILE_REGISTRY,
+      tray: {
+        ...PAN_PROFILE_REGISTRY.tray,
+        vessel: ["sheet"],
+        depth: ["shallow"],
+      },
+    };
+    expect(validatePanProfileRegistry(withCoerced)).toEqual(
+      expect.arrayContaining([expect.objectContaining({ code: "INVALID_FIELD", profileId: "tray" })]),
+    );
+  });
 });
 
 describe("legacy-round / tray / square adapter", () => {
