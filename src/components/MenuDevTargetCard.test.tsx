@@ -212,4 +212,31 @@ describe("ResearchTargetPicker", () => {
     expect(selectedCta).toHaveTextContent("続ける");
     expect(selectedCta.querySelector('[data-ui-icon="arrowRight"]')).toBeNull();
   });
+
+  it("closes on window Escape even when focus is outside the dialog, respects defaultPrevented, and calls preventDefault (#1002)", () => {
+    const onClose = vi.fn();
+    render(
+      <ResearchTargetPicker
+        view={TARGET_VIEW}
+        mandatory={false}
+        onSelectTarget={vi.fn()}
+        onGoHome={vi.fn()}
+        onClose={onClose}
+      />,
+    );
+
+    // Move focus outside the dialog (e.g., to document.body).
+    (document.activeElement as HTMLElement | null)?.blur?.();
+
+    const alreadyHandled = new KeyboardEvent("keydown", { key: "Escape", cancelable: true });
+    alreadyHandled.preventDefault();
+    window.dispatchEvent(alreadyHandled);
+    expect(onClose).not.toHaveBeenCalled();
+
+    const freshEscape = new KeyboardEvent("keydown", { key: "Escape", cancelable: true });
+    window.dispatchEvent(freshEscape);
+    expect(freshEscape.defaultPrevented).toBe(true);
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
 });
+
