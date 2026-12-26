@@ -32,6 +32,8 @@ describe("searPillNeedsCorner: measured from the live rects", () => {
   it("not laid out yet (zero / non-finite rects) keeps the band", () => {
     expect(searPillNeedsCorner(box(0, 0, 0, 0), box(0, 0, 0, 0))).toBe(false);
     expect(searPillNeedsCorner(box(0, 0, 390, NaN), box(50, 0, 340, 290))).toBe(false);
+    expect(searPillNeedsCorner(box(0, 100, 390, 100), box(50, 0, 340, 290))).toBe(false);
+    expect(searPillNeedsCorner(box(0, 200, 390, 100), box(50, 0, 340, 290))).toBe(false);
   });
 
   it("clearanceToCircle: negative when overlapping, positive when apart", () => {

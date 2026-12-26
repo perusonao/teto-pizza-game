@@ -86,6 +86,6 @@ export const SEARED_PIECE_CLASS = "ingredient-piece--seared";
 
 /** The class + variables a placed piece of `ingredientId` draws when it was seared at `amount`; `null` when nothing applies (not sausage / not seared). */
 export function searedPieceVisual(ingredientId: string, amount: number | undefined): { className: string; style: CSSProperties } | null {
-  if (ingredientId !== "sausage" || amount === undefined) return null;
+  if (ingredientId !== "sausage" || amount === undefined || !Number.isFinite(amount)) return null;
   return { className: SEARED_PIECE_CLASS, style: sausageSearStyle(amount) };
 }

@@ -68,8 +68,11 @@ describe("sausage sear colours", () => {
     const keys = Object.keys(sausageSearStyle(0.4));
     expect(keys.every((k) => k.startsWith("--sear-"))).toBe(true);
   });
-  it("searedPieceVisual: only sausage, only when seared", () => {
+  it("searedPieceVisual: only sausage, only when seared with a finite amount", () => {
     expect(searedPieceVisual("sausage", undefined)).toBeNull();
+    expect(searedPieceVisual("sausage", NaN)).toBeNull();
+    expect(searedPieceVisual("sausage", Infinity)).toBeNull();
+    expect(searedPieceVisual("sausage", -Infinity)).toBeNull();
     expect(searedPieceVisual("beef", 0.5)).toBeNull();
     expect(searedPieceVisual("sausage", 0.5)?.className).toBe("ingredient-piece--seared");
   });
