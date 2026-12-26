@@ -452,6 +452,14 @@ describe("first-pizza bake assist", () => {
 });
 
 describe("BakeOverlay rAF timestamp resilience (#1026)", () => {
+  function runFrameAt(timestamp: number) {
+    const cb = rafCallback;
+    rafCallback = null;
+    act(() => {
+      cb?.(timestamp);
+    });
+  }
+
   it("does not freeze the needle if a single rAF callback delivers a non-finite timestamp", () => {
     render(<BakeOverlay targetStart={40} targetEnd={60} onConfirm={vi.fn()} />);
     tick(300); // 0.3s -> 10%
@@ -459,11 +467,7 @@ describe("BakeOverlay rAF timestamp resilience (#1026)", () => {
     expect(before).toBeGreaterThan(0);
 
     // Deliver a non-finite timestamp on one frame.
-    const badCb = rafCallback;
-    rafCallback = null;
-    act(() => {
-      badCb?.(Number.NaN);
-    });
+    runFrameAt(Number.NaN);
     expect(needleLeft()).toBeCloseTo(before, 5);
 
     // Subsequent normal frames must keep advancing from `before` instead of freezing at NaN.
@@ -472,21 +476,17 @@ describe("BakeOverlay rAF timestamp resilience (#1026)", () => {
     expect(needleLeft()).toBeCloseTo(before + (0.15 / BAKE_DURATION_S) * 100, 3);
   });
 
-  it("does not pull the reference clock backwards when an rAF timestamp regresses", () => {
+  it("resyncs cleanly without freezing when rAF timestamps use an earlier clock origin than performance.now()", () => {
     render(<BakeOverlay targetStart={40} targetEnd={60} onConfirm={vi.fn()} />);
     tick(200); // now = 200ms
     const before = needleLeft();
 
-    // Deliver a regressed timestamp (e.g. rAF frame timestamp earlier than performance.now()).
-    const regressedCb = rafCallback;
-    rafCallback = null;
-    act(() => {
-      regressedCb?.(100);
-    });
+    // Simulate WebKit rAF delivering a finite timestamp earlier than performance.now() (e.g. after resume).
+    runFrameAt(100);
     expect(needleLeft()).toBeCloseTo(before, 5);
 
-    // Next frame at now = 250ms (+50ms from 200ms, NOT +150ms from 100ms).
-    tick(50);
+    // Next frame on the rAF timeline (100ms -> 150ms, +50ms) must advance smoothly without freezing.
+    runFrameAt(150);
     expect(needleLeft()).toBeCloseTo(before + (0.05 / BAKE_DURATION_S) * 100, 3);
   });
 });

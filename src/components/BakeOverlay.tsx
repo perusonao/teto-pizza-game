@@ -142,7 +142,7 @@ export function BakeOverlay({
     function tick(now: number) {
       if (Number.isFinite(now)) {
         const dt = now - last;
-        if (now > last) last = now;
+        last = now;
         if (!isPaused && !heldRef.current) {
           elapsedRef.current = Math.min(BAKE_DURATION_S, elapsedRef.current + clampBakeFrameDt(dt / 1000));
           positionRef.current = bakePositionAt(elapsedRef.current);
