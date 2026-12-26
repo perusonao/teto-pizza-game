@@ -83,6 +83,10 @@ export function meetsStarGate(totalStars: number, starGate: number | undefined):
   return stars >= starGate;
 }
 
+function ownStarGate(starGates: Readonly<Record<string, number>> | undefined, id: string): number | undefined {
+  return starGates !== undefined && Object.prototype.hasOwnProperty.call(starGates, id) ? starGates[id] : undefined;
+}
+
 /** Materials the ladder alone grants at `discoveredCount` and `totalStars` (no entitlement
  *  history). A material with a `starGates` entry needs its step reached AND `totalStars` at or
  *  above the gate; `totalStars` defaults to 0, so gated materials stay locked unless it is given. */
@@ -96,7 +100,7 @@ export function ladderUnlockedMaterialIds(
   for (const step of reachedLadderSteps(ladder, discoveredCount)) {
     if (step.kind !== "MATERIAL") continue;
     for (const id of step.ingredientIds) {
-      if (!ids.has(id) && meetsStarGate(totalStars, step.starGates?.[id])) ids.add(id);
+      if (!ids.has(id) && meetsStarGate(totalStars, ownStarGate(step.starGates, id))) ids.add(id);
     }
   }
   return [...ids];
@@ -235,7 +239,7 @@ export function appendLadderSteps(
 function sameStarGates(a: ProgressionStep, b: ProgressionStep): boolean {
   const ea = Object.entries(a.starGates ?? {});
   const gb = b.starGates ?? {};
-  return ea.length === Object.keys(gb).length && ea.every(([id, gate]) => gb[id] === gate);
+  return ea.length === Object.keys(gb).length && ea.every(([id, gate]) => Object.prototype.hasOwnProperty.call(gb, id) && gb[id] === gate);
 }
 
 function sameStep(a: ProgressionStep, b: ProgressionStep): boolean {
