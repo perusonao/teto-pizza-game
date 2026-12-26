@@ -141,4 +141,29 @@ test.describe("Lunch Rush material shortage (Issue #212)", () => {
     expect(JSON.parse(stored).inventory.egg).toBe(0);
     expect(stored).not.toMatch(/soldOut|SoldOut/);
   });
+
+  // Test play 90: on a screen too short for the whole order screen (landscape, zoomed or in-app browsers) the skip CTA was pushed
+  // below the frame, which does not scroll, so a short order could not be left.
+  for (const [width, height] of [
+    [844, 390],
+    [667, 320],
+  ] as const) {
+    test(`short screen ${width}x${height}: the skip CTA stays on screen and leads to the next order`, async ({ page }) => {
+      await page.setViewportSize({ width, height });
+      await openWithSave(page, SHORT_BISMARCK);
+      await startRun(page);
+
+      const skip = page.getByRole("button", { name: "この注文をスキップ" });
+      await expect(skip).toBeVisible();
+      await expectInViewport(page, ".mission-shortage-panel .cta-button");
+      await expectNoPageScroll(page);
+      // The frame clips its overflow, so also hit-test: a click at the CTA's centre must reach it.
+      await skip.click({ trial: true });
+      await skip.click();
+
+      await expect(page.locator(".making-step-tabs")).toBeVisible();
+      await expect(page.locator(".mission-shortage-panel")).toHaveCount(0);
+      await expect(page.locator(".order-card")).toContainText("マルゲリータ");
+    });
+  }
 });
