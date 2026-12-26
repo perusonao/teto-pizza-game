@@ -122,7 +122,8 @@ export function trailAnchor(points: readonly TrailPoint[]): TrailPoint {
 /** The point `fraction` (0..1) of the way along the polyline, by length. */
 export function trailPointAt(points: readonly TrailPoint[], fraction: number): TrailPoint {
   if (points.length === 0) return { x: 50, y: 50 };
-  const target = Math.min(1, Math.max(0, fraction)) * trailLength(points);
+  const clamped = Number.isFinite(fraction) ? Math.min(1, Math.max(0, fraction)) : 0;
+  const target = clamped * trailLength(points);
   let length = 0;
   for (let i = 1; i < points.length; i += 1) {
     const segment = Math.hypot(points[i].x - points[i - 1].x, points[i].y - points[i - 1].y);
@@ -144,6 +145,7 @@ export function anchorCandidates(points: readonly TrailPoint[]): TrailPoint[] {
 
 /** The stroke's polyline cut into points at most `step` apart (its own vertices kept): what "which pieces does this line cross" samples, so a straight stroke made of two far-apart samples is not judged by its two ends alone. */
 export function densifyTrail(points: readonly TrailPoint[], step: number = 1.5): TrailPoint[] {
+  if (!Number.isFinite(step) || step <= 0) return points.map((p) => ({ x: p.x, y: p.y }));
   const out: TrailPoint[] = [];
   for (let i = 0; i < points.length; i += 1) {
     if (i > 0) {
