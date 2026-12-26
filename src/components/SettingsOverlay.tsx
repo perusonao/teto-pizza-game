@@ -198,6 +198,13 @@ export function SettingsOverlay({
   const [saveState, setSaveState] = useState<SaveState>({ phase: "idle" });
   // Same synchronous double-tap guard pattern as `resetInFlightRef` above.
   const saveInFlightRef = useRef(false);
+  const mountedRef = useRef(true);
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+    };
+  }, []);
 
   useEffect(() => {
     let cancelled = false;
@@ -208,18 +215,27 @@ export function SettingsOverlay({
       cancelled = true;
       setProfileState({ phase: "error" });
     }, PROFILE_LOAD_TIMEOUT_MS);
-    void getMyProfile().then((result) => {
-      if (cancelled) return;
-      window.clearTimeout(timeout);
-      if (result.status === "unavailable") {
-        setProfileState({ phase: "unavailable" });
-      } else if (result.status === "error") {
+    void getMyProfile().then(
+      (result) => {
+        if (cancelled) return;
+        cancelled = true;
+        window.clearTimeout(timeout);
+        if (result.status === "unavailable") {
+          setProfileState({ phase: "unavailable" });
+        } else if (result.status === "error") {
+          setProfileState({ phase: "error" });
+        } else {
+          const displayName = result.profile?.displayName ?? null;
+          setProfileState({ phase: "loaded", displayName });
+        }
+      },
+      () => {
+        if (cancelled) return;
+        cancelled = true;
+        window.clearTimeout(timeout);
         setProfileState({ phase: "error" });
-      } else {
-        const displayName = result.profile?.displayName ?? null;
-        setProfileState({ phase: "loaded", displayName });
-      }
-    });
+      },
+    );
     return () => {
       cancelled = true;
       window.clearTimeout(timeout);
@@ -247,8 +263,16 @@ export function SettingsOverlay({
 
     saveInFlightRef.current = true;
     setSaveState({ phase: "saving" });
-    const result = await callSetDisplayName({ displayName: normalized });
-    saveInFlightRef.current = false;
+    let result: Awaited<ReturnType<typeof callSetDisplayName>>;
+    try {
+      result = await callSetDisplayName({ displayName: normalized });
+    } catch {
+      if (mountedRef.current) setSaveState({ phase: "error" });
+      return;
+    } finally {
+      saveInFlightRef.current = false;
+    }
+    if (!mountedRef.current) return;
 
     if (result.status === "success") {
       setDraftName(null);

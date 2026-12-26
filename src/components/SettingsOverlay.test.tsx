@@ -251,6 +251,39 @@ describe("SettingsOverlay -- プレイヤー名", () => {
     await user.click(screen.getByRole("button", { name: "最初からやり直す" }));
     expect(onResetGameData).toHaveBeenCalledTimes(1);
   });
+
+  it("recovers immediately when getMyProfile rejects instead of hanging until timeout", async () => {
+    getMyProfile.mockRejectedValue(new Error("profile read crash"));
+    await renderOverlay();
+
+    await waitFor(() =>
+      expect(screen.getByText("名前の読み込みに失敗しました。")).toBeInTheDocument(),
+    );
+    expect(screen.getByRole("button", { name: "保存" })).not.toBeDisabled();
+  });
+
+  it("releases the save lock and shows an error when setDisplayName rejects, allowing retry", async () => {
+    const user = userEvent.setup();
+    getMyProfile.mockResolvedValue({ status: "success", profile: null });
+    setDisplayName
+      .mockRejectedValueOnce(new Error("rpc crash"))
+      .mockResolvedValueOnce({ status: "success", displayName: "Bob" });
+    await renderOverlay();
+
+    const input = await screen.findByLabelText("現在の名前");
+    await user.type(input, "Bob");
+    await user.click(screen.getByRole("button", { name: "保存" }));
+
+    await waitFor(() =>
+      expect(screen.getByText("保存に失敗しました。もう一度お試しください。")).toBeInTheDocument(),
+    );
+    const saveBtn = screen.getByRole("button", { name: "保存" });
+    expect(saveBtn).not.toBeDisabled();
+
+    await user.click(saveBtn);
+    await waitFor(() => expect(screen.getByText("保存しました。")).toBeInTheDocument());
+    expect(setDisplayName).toHaveBeenCalledTimes(2);
+  });
 });
 
 describe("SettingsOverlay -- 本編（本編購入 1.0 PR-4）", () => {
