@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { createMidBakeState, midBakeReducer, type MidBakeEvent, type MidBakePlan, type MidBakeState } from "./midBakeState";
+import { createMidBakeState, midBakeReducer, midBakeRequirementsMet, type MidBakeEvent, type MidBakePlan, type MidBakeState } from "./midBakeState";
 
 const PLAN: MidBakePlan = {
   recipeId: "natto-pizza",
@@ -106,5 +106,28 @@ describe("MID_BAKE state transitions", () => {
     expect(midBakeReducer(running, { type: "CANCEL" })).toEqual({ status: "idle", plan: PLAN });
     expect(() => createMidBakeState({ ...PLAN, requirements: [] })).toThrow("at least one");
     expect(() => createMidBakeState({ ...PLAN, totalBakeMs: 0 })).toThrow("Invalid MID_BAKE plan");
+  });
+
+  it("midBakeRequirementsMet enforces requirement.requiredState on additions", () => {
+    const lomo: MidBakePlan = {
+      recipeId: "pizza-de-lomo-saltado",
+      totalBakeMs: 10000,
+      requirements: [{ ingredientId: "french-fries", count: 1, requiredState: "fried" }],
+    };
+    expect(
+      midBakeRequirementsMet(lomo, [{ ingredientId: "french-fries", ingredientState: "ready", atProgress: 0.7, input: "direct" }]),
+    ).toBe(false);
+    expect(
+      midBakeRequirementsMet(lomo, [{ ingredientId: "french-fries", ingredientState: "fried", atProgress: 0.7, input: "direct" }]),
+    ).toBe(true);
+  });
+
+  it("START derives initial stage from the plan window when window.start === 0", () => {
+    const immediateWindowPlan: MidBakePlan = {
+      ...PLAN,
+      window: { start: 0, end: 0.5 },
+    };
+    const started = reduce([{ type: "START", now: 1000 }], immediateWindowPlan);
+    expect(started).toMatchObject({ status: "baking", progress: 0, stage: "window-open" });
   });
 });
