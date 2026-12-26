@@ -4,6 +4,7 @@ import { t } from "../i18n";
 export type BakeState = "raw" | "perfect" | "burnt";
 
 export function classifyBake(value: number, target: BakeTarget): BakeState {
+  if (!Number.isFinite(value)) return "raw";
   if (value < target.start) return "raw";
   if (value > target.end) return "burnt";
   return "perfect";
