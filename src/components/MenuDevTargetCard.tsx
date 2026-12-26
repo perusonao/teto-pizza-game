@@ -17,6 +17,7 @@ import type {
 } from "../state/menuDevTargetView";
 import { IngredientGlyph } from "./IngredientGlyph";
 import { ModalCloseButton } from "./ModalSheet";
+import { useModalEscape } from "./modalDismiss";
 import { ResearchLabel } from "./ResearchLabel";
 import { RESEARCH_POINTS_COPY } from "./ResearchPointsNote";
 import { UiIcon } from "./UiIcon";
@@ -233,6 +234,8 @@ export function ResearchTargetPicker({
     firstOptionRef.current?.focus();
   }, []);
 
+  useModalEscape(() => onClose?.(), !mandatory && Boolean(onClose));
+
   const handleBackdropClick = () => {
     if (!mandatory && onClose) onClose();
   };
@@ -252,12 +255,6 @@ export function ResearchTargetPicker({
         data-testid="research-target-picker"
         data-mandatory={mandatory ? "true" : "false"}
         onClick={(event) => event.stopPropagation()}
-        onKeyDown={(event) => {
-          if (event.key === "Escape" && !mandatory && onClose) {
-            event.stopPropagation();
-            onClose();
-          }
-        }}
       >
         <div className="research-picker__header">
           <div className="research-picker__header-main">
