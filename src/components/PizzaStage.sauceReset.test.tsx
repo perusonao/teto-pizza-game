@@ -294,4 +294,93 @@ describe("PizzaStage Sauce reset invalidation", () => {
     expectSauceEmpty();
     expect(onCommitAttempt).not.toHaveBeenCalled();
   });
+
+  it("window pointerup fallback calls the latest onDispenseCommit and onDispenseProgress after rerender", () => {
+    const state = preparedRecipeState("margherita", false);
+    const ingredient = getIngredient("tomato-sauce")!;
+    const commit1 = vi.fn();
+    const progress1 = vi.fn();
+    const commit2 = vi.fn();
+    const progress2 = vi.fn();
+
+    const makeProps = (onDispenseCommit: typeof commit1, onDispenseProgress: typeof progress1) => ({
+      pizza: state.pizza,
+      recipe: state.recipe,
+      interactive: true,
+      activeIngredient: ingredient,
+      bakeProgress: null,
+      placement: null,
+      resultRevealed: false,
+      referenceModeEnabled: false,
+      resetToken: 0,
+      makingStepToken: state.makingStepToken,
+      makingStep: state.makingStep,
+      showDoughShape: true,
+      onTap: () => {},
+      onDispenseCommit,
+      onDispenseProgress,
+      onDoughStretchProgress: () => {},
+      onDoughStretchCommit: () => {},
+      cutState: state.cutState,
+      onAddCutLine: () => {},
+    });
+
+    const { rerender } = render(<PizzaStage {...makeProps(commit1, progress1)} />);
+    rerender(<PizzaStage {...makeProps(commit2, progress2)} />);
+
+    const element = dough();
+    pointerDown(element, 1);
+    progress1.mockClear();
+    progress2.mockClear();
+
+    fireEvent.pointerUp(window, { pointerId: 1, clientX: 150, clientY: 150 });
+
+    expect(commit1).not.toHaveBeenCalled();
+    expect(progress1).not.toHaveBeenCalled();
+    expect(commit2).toHaveBeenCalledTimes(1);
+    expect(progress2).toHaveBeenLastCalledWith([]);
+  });
+
+  it("window blur abort calls the latest onDispenseProgress after rerender", () => {
+    const state = preparedRecipeState("margherita", false);
+    const ingredient = getIngredient("tomato-sauce")!;
+    const progress1 = vi.fn();
+    const progress2 = vi.fn();
+
+    const makeProps = (onDispenseProgress: typeof progress1) => ({
+      pizza: state.pizza,
+      recipe: state.recipe,
+      interactive: true,
+      activeIngredient: ingredient,
+      bakeProgress: null,
+      placement: null,
+      resultRevealed: false,
+      referenceModeEnabled: false,
+      resetToken: 0,
+      makingStepToken: state.makingStepToken,
+      makingStep: state.makingStep,
+      showDoughShape: true,
+      onTap: () => {},
+      onDispenseCommit: () => {},
+      onDispenseProgress,
+      onDoughStretchProgress: () => {},
+      onDoughStretchCommit: () => {},
+      cutState: state.cutState,
+      onAddCutLine: () => {},
+    });
+
+    const { rerender } = render(<PizzaStage {...makeProps(progress1)} />);
+    rerender(<PizzaStage {...makeProps(progress2)} />);
+
+    const element = dough();
+    pointerDown(element, 1);
+    progress1.mockClear();
+    progress2.mockClear();
+
+    fireEvent(window, new Event("blur"));
+
+    expect(progress1).not.toHaveBeenCalled();
+    expect(progress2).toHaveBeenLastCalledWith([]);
+  });
 });
+
