@@ -50,4 +50,36 @@ describe("settleWeeklyRewards (the pure half of R-3's save-side guard)", () => {
     const settled = settleWeeklyRewards({ checkedThrough: "weekly_2027-W09", claimed: {} }, { finalizedThrough: "weekly_2027-W05", rewards: [] });
     expect(settled.weeklyRewards.checkedThrough).toBe("weekly_2027-W09");
   });
+
+  it("excludes malformed reward entries rejected by save normalization from newRewards and totalPitz", () => {
+    const settled = settleWeeklyRewards(undefined, {
+      finalizedThrough: "weekly_2027-W05",
+      rewards: [
+        { periodId: "not-a-period", rank: 1, pitz: 500 },
+        { periodId: "weekly_2027-W05", rank: 1, pitz: Number.NaN },
+        { periodId: "weekly_2027-W04", rank: 0, pitz: 300 },
+        { periodId: "weekly_2027-W03", rank: 2, pitz: -100 },
+        { periodId: "weekly_2027-W02", rank: 3, pitz: 200 },
+      ],
+    });
+    expect(settled.newRewards).toEqual([{ periodId: "weekly_2027-W02", rank: 3, pitz: 200 }]);
+    expect(settled.totalPitz).toBe(200);
+    expect(settled.weeklyRewards.claimed).toEqual({
+      "weekly_2027-W02": { rank: 3, pitz: 200 },
+    });
+  });
+
+  it("keeps newRewards and claimed markers consistent so re-settling malformed responses never double-pays", () => {
+    const malformed = {
+      finalizedThrough: "weekly_2027-W05",
+      rewards: [
+        { periodId: "bad-id", rank: 1, pitz: 500 },
+        { periodId: "weekly_2027-W05", rank: 99, pitz: 500 },
+      ],
+    };
+    const first = settleWeeklyRewards(undefined, malformed);
+    expect(first.newRewards).toEqual([]);
+    expect(first.totalPitz).toBe(0);
+    expect(first.weeklyRewards.claimed).toEqual({});
+  });
 });
