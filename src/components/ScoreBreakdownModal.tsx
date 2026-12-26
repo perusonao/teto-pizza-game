@@ -35,12 +35,19 @@ export function ScoreBreakdownModal({ sections, onClose }: { sections: readonly 
   const rootRef = useRef<HTMLDivElement>(null);
   const panelRef = useRef<HTMLDivElement>(null);
   const closeRef = useRef<HTMLButtonElement>(null);
+  const onCloseRef = useRef(onClose);
+  useEffect(() => {
+    onCloseRef.current = onClose;
+  });
+
   useEffect(() => {
     const undoInert = rootRef.current ? makeOutsideInert(rootRef.current) : () => {};
     closeRef.current?.focus();
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
-        onClose();
+        if (e.defaultPrevented) return;
+        e.preventDefault();
+        onCloseRef.current();
         return;
       }
       // Focus trap: Tab / Shift+Tab cycle inside the dialog.
@@ -64,7 +71,7 @@ export function ScoreBreakdownModal({ sections, onClose }: { sections: readonly 
       window.removeEventListener("keydown", onKey);
       undoInert();
     };
-  }, [onClose]);
+  }, []);
 
   return (
     <div
