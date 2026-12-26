@@ -6,7 +6,7 @@ import { ScoreBreakdownModal } from "./ScoreBreakdownModal";
 
 const SECTIONS: BreakdownSection[] = [
   {
-    id: "score",
+    id: "total",
     titleJa: "点数",
     headlineJa: "85点",
     rows: [{ key: "bake", labelJa: "焼き", valueJa: "18/20" }],
