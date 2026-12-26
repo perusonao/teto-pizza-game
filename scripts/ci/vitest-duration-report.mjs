@@ -48,7 +48,7 @@ export function summariseDurations(records) {
     .map((path) => {
       const samples = byPath.get(path) ?? [];
       const measuredMs = samples.length ? median(samples.map((sample) => sample.durationMs)) : null;
-      const committedMs = DURATION_WEIGHTS_MS[path] ?? null;
+      const committedMs = Object.prototype.hasOwnProperty.call(DURATION_WEIGHTS_MS, path) ? DURATION_WEIGHTS_MS[path] : null;
       const deltaMs = measuredMs === null || committedMs === null ? null : measuredMs - committedMs;
       const driftLimitMs = committedMs === null ? null : Math.max(DRIFT_ABSOLUTE_MS, Math.round(committedMs * DRIFT_RATIO));
       const action =
@@ -114,6 +114,10 @@ function selfTest() {
   assert.equal(summary.find((row) => row.path === "src/b.test.ts")?.action, "add");
   assert.match(formatMarkdown(summary, records.length, 1), /src\/b\.test\.ts/);
   assert.match(formatTypeScript(summary), /"src\/a\.test\.ts": 6_550/);
+  const protoRow = summariseDurations([{ path: "toString", durationMs: 1_000 }]).find((row) => row.path === "toString");
+  assert.equal(protoRow?.committedMs, null);
+  assert.equal(protoRow?.deltaMs, null);
+  assert.equal(protoRow?.action, "below threshold");
   console.log("PASS vitest-duration-report self-test");
 }
 

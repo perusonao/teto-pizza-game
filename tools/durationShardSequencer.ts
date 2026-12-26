@@ -67,9 +67,11 @@ export interface DurationShard<T> {
 }
 
 const normalise = (path: string): string => path.replaceAll("\\", "/").replace(/^\.\//, "");
+const hasOwn = (obj: Readonly<Record<string, unknown>>, key: string): boolean => Object.prototype.hasOwnProperty.call(obj, key);
 
 export function durationWeight(path: string): number {
-  return DURATION_WEIGHTS_MS[normalise(path)] ?? DEFAULT_SPEC_WEIGHT_MS;
+  const key = normalise(path);
+  return hasOwn(DURATION_WEIGHTS_MS, key) ? DURATION_WEIGHTS_MS[key] : DEFAULT_SPEC_WEIGHT_MS;
 }
 
 /** Deterministic LPT partition: largest estimated job goes to the lightest shard. */
@@ -81,7 +83,8 @@ export function partitionDurationShards<T>(items: readonly DurationShardItem<T>[
 
   const unpinned: DurationShardItem<T>[] = [];
   for (const item of ordered) {
-    const affinity = count === 3 ? DURATION_SHARD_3_AFFINITY[normalise(item.path)] : undefined;
+    const key = normalise(item.path);
+    const affinity = count === 3 && hasOwn(DURATION_SHARD_3_AFFINITY, key) ? DURATION_SHARD_3_AFFINITY[key] : undefined;
     if (!affinity) {
       unpinned.push(item);
       continue;
