@@ -1,4 +1,4 @@
-import { useId, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import type { SaveImportResult, SaveImportRefusal, ParsedSaveImport } from "../state/saveExport";
 import { buildSaveExport, MAX_SAVE_IMPORT_TEXT_LENGTH, parseSaveImport } from "../state/saveExport";
 import { getDefaultStorage } from "../state/persistence";
@@ -88,8 +88,18 @@ export function SaveTransferSection({ onImportSave }: SaveTransferSectionProps) 
   const [pasted, setPasted] = useState("");
   const fileInput = useRef<HTMLInputElement>(null);
   const importInFlight = useRef(false);
+  const mountedRef = useRef(true);
+  const importSessionGenRef = useRef(0);
   const titleId = useId();
   const bodyId = useId();
+
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+      importSessionGenRef.current += 1;
+    };
+  }, []);
 
   function exportNow(): string | null {
     const built = buildSaveExport(getDefaultStorage(), new Date());
@@ -106,7 +116,13 @@ export function SaveTransferSection({ onImportSave }: SaveTransferSectionProps) 
       setExportStatus({ tone: "error", message: exportErrorMessage(built.reason) });
       return;
     }
-    const outcome = await deliverExportFile(built.text, built.fileName);
+    let outcome: Awaited<ReturnType<typeof deliverExportFile>>;
+    try {
+      outcome = await deliverExportFile(built.text, built.fileName);
+    } catch {
+      outcome = "unavailable";
+    }
+    if (!mountedRef.current) return;
     if (outcome === "downloaded") setExportStatus({ tone: "ok", message: t("settings.transfer.export.doneNamed", { fileName: built.fileName }) });
     else if (outcome === "shared") setExportStatus({ tone: "ok", message: t("settings.transfer.export.done") });
     else if (outcome === "cancelled") setExportStatus(null);
@@ -116,20 +132,29 @@ export function SaveTransferSection({ onImportSave }: SaveTransferSectionProps) 
   async function handleCopy() {
     const text = exportNow();
     if (text === null) return;
+    let copied = false;
+    try {
+      copied = await copyExportText(text);
+    } catch {
+      copied = false;
+    }
+    if (!mountedRef.current) return;
     setExportStatus(
-      (await copyExportText(text))
+      copied
         ? { tone: "ok", message: t("settings.transfer.copy.done") }
         : { tone: "error", message: t("settings.transfer.copy.failed") },
     );
   }
 
   function openImport() {
+    importSessionGenRef.current += 1;
     setPasted("");
     setStep({ kind: "pick", error: null, reading: false });
   }
 
   function closeImport() {
     if (step.kind === "confirm" && step.importing) return;
+    importSessionGenRef.current += 1;
     setStep({ kind: "closed" });
   }
 
@@ -141,21 +166,37 @@ export function SaveTransferSection({ onImportSave }: SaveTransferSectionProps) 
 
   async function handleFile(file: File | undefined) {
     if (!file) return;
+    const gen = importSessionGenRef.current;
     setStep({ kind: "pick", error: null, reading: true });
-    const text = await readPickedFile(file, MAX_SAVE_IMPORT_TEXT_LENGTH * 2);
+    let text: string | null = null;
+    try {
+      text = await readPickedFile(file, MAX_SAVE_IMPORT_TEXT_LENGTH * 2);
+    } catch {
+      text = null;
+    }
     if (fileInput.current) fileInput.current.value = "";
+    if (!mountedRef.current || importSessionGenRef.current !== gen) return;
     if (text === null) setStep({ kind: "pick", error: refusalMessage("unreadable-file"), reading: false });
     else check(text);
   }
 
   async function confirmImport() {
     if (step.kind !== "confirm" || !step.acknowledged || importInFlight.current) return;
+    const confirmedStep = step;
     importInFlight.current = true;
-    setStep({ ...step, importing: true, error: null });
-    const outcome = await onImportSave(step.parsed.raw);
-    importInFlight.current = false;
+    setStep({ ...confirmedStep, importing: true, error: null });
+    let outcome: ImportSaveOutcome;
+    try {
+      outcome = await onImportSave(confirmedStep.parsed.raw);
+    } catch {
+      outcome = { ok: false, reason: "write-failed" };
+    } finally {
+      importInFlight.current = false;
+    }
     // On success the page is reloading; nothing more to show.
-    if (!outcome.ok) setStep({ ...step, importing: false, error: importFailureMessage(outcome) });
+    if (!outcome.ok && mountedRef.current) {
+      setStep({ ...confirmedStep, importing: false, error: importFailureMessage(outcome) });
+    }
   }
 
   const summary = step.kind === "confirm" ? step.parsed.summary : null;

@@ -173,4 +173,50 @@ describe("PurchaseSheet", () => {
     }
     expect(footer).not.toContainElement(screen.getByTestId("purchase-sheet-terms"));
   });
+
+  it("ignores same-tick double-click on buy and concurrent buy+restore clicks", async () => {
+    let resolvePurchase: (v: { kind: "cancelled" }) => void = () => {};
+    const store = createMockStore();
+    const purchaseSpy = vi.fn(() => new Promise<{ kind: "cancelled" }>((r) => (resolvePurchase = r)));
+    const restoreSpy = vi.fn(async () => ({ kind: "not-found" as const }));
+    store.purchase = purchaseSpy;
+    store.restore = restoreSpy;
+
+    setup({ store });
+    const buyBtn = await screen.findByText("¥1,000で本編を買う");
+    const restoreBtn = screen.getByTestId("purchase-sheet-restore");
+
+    // Dispatch two clicks on buy and one on restore in the same synchronous tick (before React re-renders disabled)
+    buyBtn.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+    buyBtn.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+    restoreBtn.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+
+    expect(purchaseSpy).toHaveBeenCalledTimes(1);
+    expect(restoreSpy).not.toHaveBeenCalled();
+
+    // After the in-flight purchase settles, the lock is released and restore works normally
+    resolvePurchase({ kind: "cancelled" });
+    await screen.findByText("購入をやめました。お支払いはされていません。");
+    fireEvent.click(restoreBtn);
+    await screen.findByText(/復元できる購入が見つかりませんでした/);
+    expect(restoreSpy).toHaveBeenCalledTimes(1);
+  });
+
+  it("ignores same-tick double-click on restore", async () => {
+    let resolveRestore: (v: { kind: "not-found" }) => void = () => {};
+    const store = createMockStore();
+    const restoreSpy = vi.fn(() => new Promise<{ kind: "not-found" }>((r) => (resolveRestore = r)));
+    store.restore = restoreSpy;
+
+    setup({ store });
+    const restoreBtn = screen.getByTestId("purchase-sheet-restore");
+
+    restoreBtn.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+    restoreBtn.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+
+    expect(restoreSpy).toHaveBeenCalledTimes(1);
+
+    resolveRestore({ kind: "not-found" });
+    await screen.findByText(/復元できる購入が見つかりませんでした/);
+  });
 });

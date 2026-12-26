@@ -57,7 +57,16 @@ export function PurchaseSheet({ store, waitingCount, owned = false, autoPrompt, 
   const failureMessage = (reason: string, fallbackKey: "purchase.status.failed" | "purchase.status.restoreFailed") =>
     reason === "not-allowed" ? t("purchase.status.notAllowed") : t(fallbackKey);
   const okRef = useRef<HTMLButtonElement>(null);
+  const inFlightRef = useRef(false);
+  const mountedRef = useRef(true);
   const storeName = storeNameOf(store);
+
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+    };
+  }, []);
 
   useEffect(() => {
     if (!store.canPurchase) return;
@@ -80,62 +89,78 @@ export function PurchaseSheet({ store, waitingCount, owned = false, autoPrompt, 
   }, [status.kind]);
 
   const close = () => {
-    if (!busy) onClose();
+    if (!busy && !inFlightRef.current) onClose();
   };
   useModalEscape(close);
 
   async function handleBuy() {
-    if (busy || product.kind !== "ready") return;
+    if (busy || inFlightRef.current || product.kind !== "ready") return;
+    inFlightRef.current = true;
     setStatus({ kind: "busy", message: t("purchase.status.processing") });
-    let outcome;
     try {
-      outcome = await store.purchase();
-    } catch {
-      outcome = { kind: "failed", reason: "unknown" } as const;
-    }
-    switch (outcome.kind) {
-      case "purchased":
-        applyPurchaseOutcome(outcome, now());
-        if (outcome.entitlement.fullGame) onEntitlementGranted();
-        setStatus({ kind: "done", message: t("purchase.status.purchased") });
-        return;
-      case "pending":
-        setStatus({ kind: "message", message: t("purchase.status.pending"), tone: "info" });
-        return;
-      case "cancelled":
-        setStatus({ kind: "message", message: t("purchase.status.cancelled"), tone: "info" });
-        return;
-      case "failed":
-        setStatus({ kind: "message", message: failureMessage(outcome.reason, "purchase.status.failed"), tone: "error" });
-        return;
+      let outcome;
+      try {
+        outcome = await store.purchase();
+      } catch {
+        outcome = { kind: "failed", reason: "unknown" } as const;
+      }
+      switch (outcome.kind) {
+        case "purchased":
+          applyPurchaseOutcome(outcome, now());
+          if (outcome.entitlement.fullGame) onEntitlementGranted();
+          if (mountedRef.current) setStatus({ kind: "done", message: t("purchase.status.purchased") });
+          return;
+        case "pending":
+          if (mountedRef.current) setStatus({ kind: "message", message: t("purchase.status.pending"), tone: "info" });
+          return;
+        case "cancelled":
+          if (mountedRef.current) setStatus({ kind: "message", message: t("purchase.status.cancelled"), tone: "info" });
+          return;
+        case "failed":
+          if (mountedRef.current) {
+            setStatus({ kind: "message", message: failureMessage(outcome.reason, "purchase.status.failed"), tone: "error" });
+          }
+          return;
+      }
+    } finally {
+      inFlightRef.current = false;
     }
   }
 
   async function handleRestore() {
-    if (busy) return;
+    if (busy || inFlightRef.current) return;
+    inFlightRef.current = true;
     setStatus({ kind: "busy", message: t("purchase.status.restoring") });
-    let outcome;
     try {
-      outcome = await store.restore();
-    } catch {
-      outcome = { kind: "failed", reason: "unknown" } as const;
-    }
-    switch (outcome.kind) {
-      case "restored":
-        applyRestoreOutcome(outcome, now());
-        if (outcome.entitlement.fullGame) {
-          onEntitlementGranted();
-          setStatus({ kind: "done", message: t("purchase.status.restored") });
-        } else {
-          setStatus({ kind: "message", message: t("purchase.status.notFound", { store: storeName }), tone: "info" });
-        }
-        return;
-      case "not-found":
-        setStatus({ kind: "message", message: t("purchase.status.notFound", { store: storeName }), tone: "info" });
-        return;
-      case "failed":
-        setStatus({ kind: "message", message: failureMessage(outcome.reason, "purchase.status.restoreFailed"), tone: "error" });
-        return;
+      let outcome;
+      try {
+        outcome = await store.restore();
+      } catch {
+        outcome = { kind: "failed", reason: "unknown" } as const;
+      }
+      switch (outcome.kind) {
+        case "restored":
+          applyRestoreOutcome(outcome, now());
+          if (outcome.entitlement.fullGame) {
+            onEntitlementGranted();
+            if (mountedRef.current) setStatus({ kind: "done", message: t("purchase.status.restored") });
+          } else if (mountedRef.current) {
+            setStatus({ kind: "message", message: t("purchase.status.notFound", { store: storeName }), tone: "info" });
+          }
+          return;
+        case "not-found":
+          if (mountedRef.current) {
+            setStatus({ kind: "message", message: t("purchase.status.notFound", { store: storeName }), tone: "info" });
+          }
+          return;
+        case "failed":
+          if (mountedRef.current) {
+            setStatus({ kind: "message", message: failureMessage(outcome.reason, "purchase.status.restoreFailed"), tone: "error" });
+          }
+          return;
+      }
+    } finally {
+      inFlightRef.current = false;
     }
   }
 
