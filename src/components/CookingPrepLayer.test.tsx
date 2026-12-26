@@ -91,6 +91,30 @@ describe("the pill", () => {
     fireEvent.click(pill(), { detail: 1 });
     expect(screen.queryByTestId("cooking-prep-pan")).toBeNull();
   });
+
+  it("ignores pointercancel / pointerup from a second pointer while the first pointer is pressing the pill", () => {
+    setup();
+    vi.spyOn(pill(), "getBoundingClientRect").mockReturnValue({ left: 100, right: 220, top: 400, bottom: 444, width: 120, height: 44, x: 100, y: 400, toJSON: () => ({}) });
+    const dispatchPointer = (type: string, pointerId: number, clientX = 150, clientY = 420) => {
+      const event = new MouseEvent(type, { bubbles: true, cancelable: true, clientX, clientY });
+      Object.defineProperty(event, "pointerId", { value: pointerId });
+      act(() => void pill().dispatchEvent(event));
+    };
+
+    dispatchPointer("pointerdown", 1, 150, 420);
+    // Second pointer cancels or releases (inside or outside): must not clear or hijack pointer 1.
+    dispatchPointer("pointerdown", 2, 160, 420);
+    dispatchPointer("pointercancel", 2, 160, 420);
+    expect(screen.queryByTestId("cooking-prep-pan")).toBeNull();
+    dispatchPointer("pointerup", 2, 150, 420);
+    expect(screen.queryByTestId("cooking-prep-pan")).toBeNull();
+    dispatchPointer("pointerup", 2, 300, 420);
+    expect(screen.queryByTestId("cooking-prep-pan")).toBeNull();
+
+    // Releasing the original pointer 1 on the pill still opens the pan.
+    dispatchPointer("pointerup", 1, 150, 420);
+    expect(screen.getByTestId("cooking-prep-pan")).toBeInTheDocument();
+  });
 });
 
 describe("the pan screen", () => {

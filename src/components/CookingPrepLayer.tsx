@@ -123,7 +123,7 @@ function CookingPrepOffer(props: CookingPrepLayerProps & { offered: string }) {
   const [armed, setArmed] = useState(false);
   const [resultArmed, setResultArmed] = useState(false);
   const [guard, setGuard] = useState(false);
-  const downOnPill = useRef(false);
+  const activePillPointerId = useRef<number | null>(null);
   const guardTimer = useRef<number | undefined>(undefined);
   const takeRef = useRef<HTMLButtonElement>(null);
   const anchorRef = useRef<HTMLElement | null>(null);
@@ -250,13 +250,21 @@ function CookingPrepOffer(props: CookingPrepLayerProps & { offered: string }) {
   };
 
   if (mode === "idle") {
+    const pointerIdOf = (event: ReactPointerEvent<HTMLButtonElement>): number =>
+      typeof event.pointerId === "number" ? event.pointerId : 0;
+    const onPillPointerDown = (event: ReactPointerEvent<HTMLButtonElement>) => {
+      if (activePillPointerId.current === null) activePillPointerId.current = pointerIdOf(event);
+    };
     const onPillPointerUp = (event: ReactPointerEvent<HTMLButtonElement>) => {
-      const startedHere = downOnPill.current;
-      downOnPill.current = false;
-      if (!startedHere) return;
+      const pid = pointerIdOf(event);
+      if (activePillPointerId.current === null || activePillPointerId.current !== pid) return;
+      activePillPointerId.current = null;
       // Start only when the finger is released ON the pill (AC-16 b).
       const r = event.currentTarget.getBoundingClientRect();
       if (event.clientX >= r.left && event.clientX <= r.right && event.clientY >= r.top && event.clientY <= r.bottom) open();
+    };
+    const onPillPointerCancel = (event: ReactPointerEvent<HTMLButtonElement>) => {
+      if (activePillPointerId.current === pointerIdOf(event)) activePillPointerId.current = null;
     };
     return (
       <>
@@ -268,13 +276,9 @@ function CookingPrepOffer(props: CookingPrepLayerProps & { offered: string }) {
           className="cooking-prep-pill"
           data-testid="cooking-prep-pill"
           data-placement={placement}
-          onPointerDown={() => {
-            downOnPill.current = true;
-          }}
+          onPointerDown={onPillPointerDown}
           onPointerUp={onPillPointerUp}
-          onPointerCancel={() => {
-            downOnPill.current = false;
-          }}
+          onPointerCancel={onPillPointerCancel}
           onClick={(event) => {
             // Keyboard (Enter / Space) only: a pointer press is handled by pointerup above.
             if (event.detail === 0) open();
