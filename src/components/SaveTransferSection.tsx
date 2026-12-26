@@ -120,7 +120,7 @@ export function SaveTransferSection({ onImportSave }: SaveTransferSectionProps) 
     try {
       outcome = await deliverExportFile(built.text, built.fileName);
     } catch {
-      outcome = "failed";
+      outcome = "unavailable";
     }
     if (!mountedRef.current) return;
     if (outcome === "downloaded") setExportStatus({ tone: "ok", message: t("settings.transfer.export.doneNamed", { fileName: built.fileName }) });
