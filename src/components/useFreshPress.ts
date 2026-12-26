@@ -10,18 +10,22 @@ import { useRef, type MouseEvent, type PointerEvent } from "react";
  * and programmatic clicks carry `detail === 0` and are never filtered. No clock is read, so a paused / virtual clock cannot stall it.
  */
 export function useFreshPress() {
-  const pressedRef = useRef(false);
+  const activePointersRef = useRef<Set<number>>(new Set());
   return {
-    onPointerDown: (_event: PointerEvent<HTMLElement>) => {
-      pressedRef.current = true;
+    onPointerDown: (event: PointerEvent<HTMLElement>) => {
+      activePointersRef.current.add(typeof event.pointerId === "number" ? event.pointerId : -1);
     },
-    onPointerCancel: () => {
-      pressedRef.current = false;
+    onPointerCancel: (event: PointerEvent<HTMLElement>) => {
+      if (typeof event.pointerId === "number") {
+        activePointersRef.current.delete(event.pointerId);
+      } else {
+        activePointersRef.current.clear();
+      }
     },
     /** Wraps the button's click handler; `handler` runs only for a click that really started here. */
     guardClick: (handler: () => void) => (event: MouseEvent<HTMLElement>) => {
-      const startedHere = pressedRef.current;
-      pressedRef.current = false;
+      const startedHere = activePointersRef.current.size > 0;
+      activePointersRef.current.clear();
       if (event.detail > 0 && !startedHere) return;
       handler();
     },
