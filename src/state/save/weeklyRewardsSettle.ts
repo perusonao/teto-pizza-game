@@ -31,13 +31,20 @@ export interface WeeklyRewardsSettlement {
 /** Applies a server answer to the held `weeklyRewards` (absent = nothing claimed). Pure; idempotent: settling the result again pays nothing. */
 export function settleWeeklyRewards(current: WeeklyRewardsSaveState | undefined, answer: WeeklyRewardsServerAnswer): WeeklyRewardsSettlement {
   const base = current ?? DEFAULT_WEEKLY_REWARDS_SAVE;
-  const newRewards: WeeklyRewardsSettlement["newRewards"] = [];
+  const candidateOrder: string[] = [];
   const markers: Record<string, { rank: number; pitz: number }> = {};
   for (const reward of answer.rewards) {
     if (base.claimed[reward.periodId] !== undefined || markers[reward.periodId] !== undefined) continue;
-    newRewards.push({ periodId: reward.periodId, rank: reward.rank, pitz: reward.pitz });
+    candidateOrder.push(reward.periodId);
     markers[reward.periodId] = { rank: reward.rank, pitz: reward.pitz };
   }
-  const weeklyRewards = mergeWeeklyRewardsSave(base, normalizeWeeklyRewardsSave({ checkedThrough: answer.finalizedThrough, claimed: markers }));
+  const normalized = normalizeWeeklyRewardsSave({ checkedThrough: answer.finalizedThrough, claimed: markers });
+  const weeklyRewards = mergeWeeklyRewardsSave(base, normalized);
+  const newRewards: WeeklyRewardsSettlement["newRewards"] = [];
+  for (const periodId of candidateOrder) {
+    const marker = normalized.claimed[periodId];
+    if (marker === undefined || weeklyRewards.claimed[periodId] === undefined) continue;
+    newRewards.push({ periodId, rank: marker.rank, pitz: marker.pitz });
+  }
   return { newRewards, totalPitz: newRewards.reduce((sum, reward) => sum + reward.pitz, 0), weeklyRewards };
 }

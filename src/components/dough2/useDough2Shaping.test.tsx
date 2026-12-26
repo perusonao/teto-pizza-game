@@ -79,4 +79,119 @@ describe("useDough2Shaping", () => {
     expect(Array.from(dough.xs)).toEqual(initialX);
     expect(Array.from(dough.ys)).toEqual(initialY);
   });
+
+  it("cancels the pending tick rAF on pointerup so a rapid second press never spawns duplicate tick loops", () => {
+    const committedRound: DoughShape = { radii: [18, 18, 18, 18, 18, 18, 18, 18] };
+    const { el } = makeTarget();
+    let nextId = 1;
+    const pending = new Map<number, FrameRequestCallback>();
+    const rafSpy = vi.spyOn(globalThis, "requestAnimationFrame").mockImplementation((cb) => {
+      const id = nextId++;
+      pending.set(id, cb);
+      return id;
+    });
+    const cafSpy = vi.spyOn(globalThis, "cancelAnimationFrame").mockImplementation((id) => {
+      pending.delete(id);
+    });
+
+    try {
+      const { result, unmount } = renderHook(() =>
+        useDough2Shaping({
+          enabled: true,
+          walls: "round",
+          interactive: true,
+          committedRound,
+          committedSquare: undefined,
+          onCommitRound: vi.fn(),
+          onProgressRound: vi.fn(),
+          onCommitSquare: undefined,
+          resetToken: 0,
+        }),
+      );
+
+      // Flush initial draw rAF scheduled on mount.
+      act(() => {
+        const initial = Array.from(pending.entries());
+        pending.clear();
+        for (const [, cb] of initial) cb(16);
+      });
+      pending.clear();
+
+      // Press -> release before rAF fires -> press again immediately.
+      act(() => {
+        result.current.handlers.onPointerDown(pointerEvent(el, 1, 100, 100));
+        result.current.handlers.onPointerUp(pointerEvent(el, 1, 100, 100));
+        result.current.handlers.onPointerDown(pointerEvent(el, 2, 100, 100));
+      });
+
+      // Flush queued callbacks once; only a single tick loop should remain active (not two).
+      act(() => {
+        const queued = Array.from(pending.entries());
+        pending.clear();
+        for (const [, cb] of queued) cb(32);
+      });
+
+      expect(pending.size).toBe(1);
+      unmount();
+    } finally {
+      rafSpy.mockRestore();
+      cafSpy.mockRestore();
+    }
+  });
+
+  it("cancels the pending tick rAF on pointercancel so a rapid second press never spawns duplicate tick loops", () => {
+    const committedRound: DoughShape = { radii: [18, 18, 18, 18, 18, 18, 18, 18] };
+    const { el } = makeTarget();
+    let nextId = 1;
+    const pending = new Map<number, FrameRequestCallback>();
+    const rafSpy = vi.spyOn(globalThis, "requestAnimationFrame").mockImplementation((cb) => {
+      const id = nextId++;
+      pending.set(id, cb);
+      return id;
+    });
+    const cafSpy = vi.spyOn(globalThis, "cancelAnimationFrame").mockImplementation((id) => {
+      pending.delete(id);
+    });
+
+    try {
+      const { result, unmount } = renderHook(() =>
+        useDough2Shaping({
+          enabled: true,
+          walls: "round",
+          interactive: true,
+          committedRound,
+          committedSquare: undefined,
+          onCommitRound: vi.fn(),
+          onProgressRound: vi.fn(),
+          onCommitSquare: undefined,
+          resetToken: 0,
+        }),
+      );
+
+      act(() => {
+        const initial = Array.from(pending.entries());
+        pending.clear();
+        for (const [, cb] of initial) cb(16);
+      });
+      pending.clear();
+
+      act(() => {
+        result.current.handlers.onPointerDown(pointerEvent(el, 1, 100, 100));
+        result.current.handlers.onPointerCancel(pointerEvent(el, 1, 100, 100));
+        result.current.handlers.onPointerDown(pointerEvent(el, 2, 100, 100));
+      });
+
+      act(() => {
+        const queued = Array.from(pending.entries());
+        pending.clear();
+        for (const [, cb] of queued) cb(32);
+      });
+
+      expect(pending.size).toBe(1);
+      unmount();
+    } finally {
+      rafSpy.mockRestore();
+      cafSpy.mockRestore();
+    }
+  });
 });

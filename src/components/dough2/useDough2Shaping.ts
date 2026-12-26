@@ -378,6 +378,13 @@ export function useDough2Shaping(options: Dough2ShapingOptions) {
 
   // ---------------------------------------------------------------------------------------------------- hold ticks
 
+  function stopTickLoop(): void {
+    if (tickRafRef.current !== null) {
+      cancelAnimationFrame(tickRafRef.current);
+      tickRafRef.current = null;
+    }
+  }
+
   function tickLoop(): void {
     tickRafRef.current = null;
     const phase = gestureRef.current.phase;
@@ -391,6 +398,7 @@ export function useDough2Shaping(options: Dough2ShapingOptions) {
   const cancel = useCallback((pointerId: number | null) => {
     const id = gestureRef.current.pointerId;
     if (id === null || (pointerId !== null && pointerId !== id)) return;
+    stopTickLoop();
     step({ type: "cancel", pointerId });
     try {
       if (captureRef.current) captureRef.current.releasePointerCapture(id);
@@ -436,6 +444,7 @@ export function useDough2Shaping(options: Dough2ShapingOptions) {
 
   function finish(pointerId: number): void {
     if (gestureRef.current.pointerId !== pointerId) return;
+    stopTickLoop();
     const t = nowMs();
     step({ type: "tick", t });
     step({ type: "up", pointerId, t });
@@ -471,6 +480,7 @@ export function useDough2Shaping(options: Dough2ShapingOptions) {
     } catch {
       captureRef.current = null; // the window-level fallback still ends the gesture
     }
+    stopTickLoop();
     if (typeof requestAnimationFrame === "function") tickRafRef.current = requestAnimationFrame(tickLoop);
     return true;
   }
