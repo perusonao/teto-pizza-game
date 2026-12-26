@@ -58,6 +58,7 @@ describe("OrderBoardScreen: 上級のカード (PR-3)", () => {
     expect(screen.queryByTestId("order-card-advanced-ribbon")).toBeNull();
     expect(screen.queryByTestId("order-card-advanced-rule")).toBeNull();
     expect(screen.queryByTestId("order-card-downgrade")).toBeNull();
+    expect(screen.queryByTestId("order-card-reward-bonus")).toBeNull();
     expect(within(card("board-2")).getByTestId("order-card-condition").textContent).toContain("条件");
   });
 
@@ -65,9 +66,10 @@ describe("OrderBoardScreen: 上級のカード (PR-3)", () => {
     renderBoard({ advancedOrders: EMPTY_ADVANCED_ORDERS_SAVE });
     expect(screen.queryByTestId("order-card-advanced-ribbon")).toBeNull();
     expect(screen.queryByTestId("order-card-downgrade")).toBeNull();
+    expect(screen.queryByTestId("order-card-reward-bonus")).toBeNull();
   });
 
-  it("a MEMORY card shows the ribbon, the advanced row (replacing the condition row) and 普通に作る", () => {
+  it("a MEMORY card shows the ribbon, the advanced row (replacing the condition row), reward bonus and 普通に作る", () => {
     renderBoard({ advancedOrders: advanced({ kind: "MEMORY", orderId: "board-1" }) });
     const c = card("board-1");
     expect(c.getAttribute("data-advanced")).toBe("MEMORY");
@@ -84,16 +86,30 @@ describe("OrderBoardScreen: 上級のカード (PR-3)", () => {
     expect(within(c).queryByTestId("order-card-condition")).toBeNull();
     expect(within(c).getByTestId("order-card-line").textContent).toContain("見本なし");
     expect(within(c).getByTestId("order-card-downgrade").textContent).toBe("普通に作る");
+    expect(within(c).getByTestId("order-card-reward").textContent).toContain("報酬 約 100 Pitz");
+    expect(within(c).getByTestId("order-card-reward-bonus").textContent).toBe("＋上級ボーナス 40〜90（★3以上）");
     // 他のカードは変わらない。
     expect(card("board-3").getAttribute("data-advanced")).toBeNull();
     expect(within(card("board-3")).queryByTestId("order-card-advanced-ribbon")).toBeNull();
+    expect(within(card("board-3")).queryByTestId("order-card-reward-bonus")).toBeNull();
   });
 
-  it("a BAKE card shows its own ribbon and wording", () => {
-    renderBoard({ advancedOrders: advanced({ kind: "BAKE", orderId: "board-3" }) });
-    const c = card("board-3");
+  it("a BAKE card shows its own ribbon, wording, and stage-scaled reward bonus", () => {
+    renderBoard({
+      board: {
+        orders: [
+          { id: "board-1", recipeId: "margherita", condition: null },
+          { id: "board-2", recipeId: "napoletana", condition: null },
+          { id: "board-3", recipeId: "bismarck", condition: null },
+        ],
+        nextSeq: 4,
+      },
+      advancedOrders: advanced({ kind: "BAKE", orderId: "board-2" }),
+    });
+    const c = card("board-2");
     expect(within(c).getByTestId("order-card-advanced-ribbon").textContent).toBe("上級・目安なし");
     expect(within(c).getByTestId("order-card-advanced-rule").textContent).toContain("上級：焼きの目安が途中で消える");
+    expect(within(c).getByTestId("order-card-reward-bonus").textContent).toBe("＋上級ボーナス 44〜99（★3以上）");
   });
 
   it("普通に作る dispatches the downgrade for that card only (no confirmation dialog)", () => {

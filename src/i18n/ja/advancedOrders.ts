@@ -25,6 +25,7 @@ export const advancedOrders = {
   declineLabel: "普通に作る",
   intro: "お店にも慣れてきたね。これからは、ときどき『上級注文』が来るよ。むずかしかったら、普通に作っても大丈夫だからね",
   bonusHint: "★{minStars} 以上で +{pitz}〜",
+  rewardBonus: "＋上級ボーナス {min}〜{max}（★{minStars}以上）",
   kind: {
     memory: "見本なし",
   },
