@@ -119,4 +119,61 @@ describe("LeaveHomeConfirmDialog (Issue #939)", () => {
     expect(document.activeElement).toBe(trigger);
     await user.keyboard("{Enter}");
   });
+
+  it("ignores already-prevented Escape events and calls preventDefault on fresh Escape (#886)", () => {
+    const onContinue = vi.fn();
+    render(<LeaveHomeConfirmDialog baked={false} onContinue={onContinue} onConfirm={vi.fn()} />);
+
+    const alreadyHandled = new KeyboardEvent("keydown", { key: "Escape", cancelable: true });
+    alreadyHandled.preventDefault();
+    window.dispatchEvent(alreadyHandled);
+    expect(onContinue).not.toHaveBeenCalled();
+
+    const freshEscape = new KeyboardEvent("keydown", { key: "Escape", cancelable: true });
+    window.dispatchEvent(freshEscape);
+    expect(freshEscape.defaultPrevented).toBe(true);
+    expect(onContinue).toHaveBeenCalledTimes(1);
+  });
+
+  it("does not steal focus back to the previous trigger on unmount if focus already moved outside the dialog (#886)", () => {
+    const { rerender } = render(
+      <div className="app-frame">
+        <div data-testid="behind">
+          <button type="button">ホーム</button>
+        </div>
+        <button type="button">次のフォーカス先</button>
+      </div>,
+    );
+    const trigger = screen.getByRole("button", { name: "ホーム" });
+    const nextTarget = screen.getByRole("button", { name: "次のフォーカス先" });
+    trigger.focus();
+    expect(document.activeElement).toBe(trigger);
+
+    rerender(
+      <div className="app-frame">
+        <div data-testid="behind">
+          <button type="button">ホーム</button>
+        </div>
+        <button type="button">次のフォーカス先</button>
+        <LeaveHomeConfirmDialog baked={false} onContinue={vi.fn()} onConfirm={vi.fn()} />
+      </div>,
+    );
+    expect(document.activeElement).toBe(screen.getByRole("button", { name: "続ける" }));
+
+    // Simulate another element taking focus before/during dialog unmount.
+    nextTarget.removeAttribute("inert");
+    nextTarget.focus();
+    expect(document.activeElement).toBe(nextTarget);
+
+    rerender(
+      <div className="app-frame">
+        <div data-testid="behind">
+          <button type="button">ホーム</button>
+        </div>
+        <button type="button">次のフォーカス先</button>
+      </div>,
+    );
+    expect(document.activeElement).toBe(nextTarget);
+  });
 });
+

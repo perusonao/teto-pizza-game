@@ -85,11 +85,13 @@ export function ConfirmDialog({
 
   useEffect(() => {
     const previouslyFocused = document.activeElement;
-    const undoInert = rootRef.current ? makeOutsideInert(rootRef.current) : () => {};
+    const root = rootRef.current;
+    const undoInert = root ? makeOutsideInert(root) : () => {};
     continueRef.current?.focus();
 
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
+        if (e.defaultPrevented) return;
         e.preventDefault();
         onContinueRef.current();
         return;
@@ -114,7 +116,12 @@ export function ConfirmDialog({
     return () => {
       window.removeEventListener("keydown", onKey);
       undoInert();
-      if (previouslyFocused instanceof HTMLElement && previouslyFocused.isConnected) {
+      const active = document.activeElement;
+      const shouldRestoreFocus =
+        !active ||
+        active === document.body ||
+        (root !== null && root.contains(active));
+      if (shouldRestoreFocus && previouslyFocused instanceof HTMLElement && previouslyFocused.isConnected) {
         previouslyFocused.focus();
       }
     };
