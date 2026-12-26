@@ -21,6 +21,8 @@ export function tracePathLength(path: readonly DoughPoint[]): number {
   return total;
 }
 
+const isFinitePoint = (p: DoughPoint): boolean => Number.isFinite(p.x) && Number.isFinite(p.y);
+
 /**
  * The part of the straight drag `start -> end` that lies on the pizza: `[from, to]` in drag order,
  * or `null` if the drag misses the pizza or is shorter than `TRACE_MIN_LENGTH` there. Either point
@@ -28,16 +30,17 @@ export function tracePathLength(path: readonly DoughPoint[]): number {
  * the rim along the same line, never bent or extended. A point inside the pizza is kept exactly.
  */
 export function buildDragCutPath(start: DoughPoint, end: DoughPoint): readonly [DoughPoint, DoughPoint] | null {
+  if (!isFinitePoint(start) || !isFinitePoint(end)) return null;
   const dx = end.x - start.x;
   const dy = end.y - start.y;
   const a = dx * dx + dy * dy;
-  if (a === 0) return null;
+  if (!Number.isFinite(a) || a === 0) return null;
   const ox = start.x - DOUGH_CENTER;
   const oy = start.y - DOUGH_CENTER;
   const b = 2 * (ox * dx + oy * dy);
   const c = ox * ox + oy * oy - DOUGH_RADIUS * DOUGH_RADIUS;
   const disc = b * b - 4 * a * c;
-  if (disc <= 0) return null;
+  if (!Number.isFinite(disc) || disc <= 0) return null;
   const root = Math.sqrt(disc);
   const lo = Math.max(0, (-b - root) / (2 * a));
   const hi = Math.min(1, (-b + root) / (2 * a));
@@ -54,7 +57,9 @@ export function buildDragCutPath(start: DoughPoint, end: DoughPoint): readonly [
  * the same line run out to the rim, which is what evaluation and the piece regions use.
  */
 export function buildTracedCutLine(path: readonly DoughPoint[]): CutLine | null {
-  if (path.length < 2 || tracePathLength(path) < TRACE_MIN_LENGTH) return null;
+  if (path.length < 2 || !path.every(isFinitePoint)) return null;
+  const length = tracePathLength(path);
+  if (!Number.isFinite(length) || length < TRACE_MIN_LENGTH) return null;
   const chord = buildRimToRimCutLine(path[0], path[path.length - 1]);
   return chord ? { ...chord, path } : null;
 }
