@@ -106,7 +106,10 @@ export function BakeOverlay({
     function sync() {
       const nextPaused = hidden || blurred || externalPausedRef.current || waitingForAssets;
       // Coming back from any pause: the next frame measures from "now", so time away is never counted.
-      if (isPaused && !nextPaused) last = performance.now();
+      if (isPaused && !nextPaused) {
+        const resumedAt = performance.now();
+        if (Number.isFinite(resumedAt)) last = resumedAt;
+      }
       isPaused = nextPaused;
     }
     syncPauseRef.current = sync;
@@ -137,13 +140,15 @@ export function BakeOverlay({
     }
 
     function tick(now: number) {
-      const dt = now - last;
-      last = now;
-      if (!isPaused && !heldRef.current) {
-        elapsedRef.current = Math.min(BAKE_DURATION_S, elapsedRef.current + clampBakeFrameDt(dt / 1000));
-        positionRef.current = bakePositionAt(elapsedRef.current);
-        setElapsed(elapsedRef.current);
-        onTickRef.current?.(positionRef.current);
+      if (Number.isFinite(now)) {
+        const dt = now - last;
+        if (now > last) last = now;
+        if (!isPaused && !heldRef.current) {
+          elapsedRef.current = Math.min(BAKE_DURATION_S, elapsedRef.current + clampBakeFrameDt(dt / 1000));
+          positionRef.current = bakePositionAt(elapsedRef.current);
+          setElapsed(elapsedRef.current);
+          onTickRef.current?.(positionRef.current);
+        }
       }
       raf = requestAnimationFrame(tick);
     }

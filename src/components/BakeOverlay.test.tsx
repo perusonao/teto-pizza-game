@@ -450,3 +450,44 @@ describe("first-pizza bake assist", () => {
     expect(onConfirm.mock.calls[0][0]).toBeCloseTo(50, 5);
   });
 });
+
+describe("BakeOverlay rAF timestamp resilience (#1026)", () => {
+  it("does not freeze the needle if a single rAF callback delivers a non-finite timestamp", () => {
+    render(<BakeOverlay targetStart={40} targetEnd={60} onConfirm={vi.fn()} />);
+    tick(300); // 0.3s -> 10%
+    const before = needleLeft();
+    expect(before).toBeGreaterThan(0);
+
+    // Deliver a non-finite timestamp on one frame.
+    const badCb = rafCallback;
+    rafCallback = null;
+    act(() => {
+      badCb?.(Number.NaN);
+    });
+    expect(needleLeft()).toBeCloseTo(before, 5);
+
+    // Subsequent normal frames must keep advancing from `before` instead of freezing at NaN.
+    tick(150);
+    expect(needleLeft()).toBeGreaterThan(before);
+    expect(needleLeft()).toBeCloseTo(before + (0.15 / BAKE_DURATION_S) * 100, 3);
+  });
+
+  it("does not pull the reference clock backwards when an rAF timestamp regresses", () => {
+    render(<BakeOverlay targetStart={40} targetEnd={60} onConfirm={vi.fn()} />);
+    tick(200); // now = 200ms
+    const before = needleLeft();
+
+    // Deliver a regressed timestamp (e.g. rAF frame timestamp earlier than performance.now()).
+    const regressedCb = rafCallback;
+    rafCallback = null;
+    act(() => {
+      regressedCb?.(100);
+    });
+    expect(needleLeft()).toBeCloseTo(before, 5);
+
+    // Next frame at now = 250ms (+50ms from 200ms, NOT +150ms from 100ms).
+    tick(50);
+    expect(needleLeft()).toBeCloseTo(before + (0.05 / BAKE_DURATION_S) * 100, 3);
+  });
+});
+
