@@ -140,7 +140,8 @@ export interface ShelfSelection {
 export const SELECTION_ALL: ShelfSelection = Object.freeze({ major: "all", family: "all" });
 
 export function majorLabel(major: MajorFilter): string {
-  return major === "all" ? SHELF_ALL_LABEL_JA : CATEGORY_LABEL[major];
+  if (major === "all") return SHELF_ALL_LABEL_JA;
+  return Object.prototype.hasOwnProperty.call(CATEGORY_LABEL, major) ? CATEGORY_LABEL[major] : "";
 }
 
 function majorOfShelf(shelf: IngredientShelfId): MajorShelfId {
@@ -166,8 +167,12 @@ export function familiesPresent(items: readonly { id: string }[]): AttributeFami
  */
 export function shelvesForSelection(selection: ShelfSelection): readonly IngredientShelfId[] | null {
   if (selection.major === "all") return null;
-  if (selection.major === "topping") return selection.family === "all" ? FAMILY_SHELF_IDS : [selection.family];
-  return [selection.major];
+  if (selection.major === "sauce" || selection.major === "cheese") return [selection.major];
+  if (selection.major === "topping") {
+    if (selection.family === "all") return FAMILY_SHELF_IDS;
+    return FAMILY_SHELF_IDS.includes(selection.family) ? [selection.family] : [];
+  }
+  return [];
 }
 
 /** Display filter for a selection; input order kept, always a new array. */

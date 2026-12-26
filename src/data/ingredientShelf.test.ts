@@ -21,6 +21,8 @@ import {
   ingredientShelfLabel,
   isIngredientShelfId,
   shelvesPresent,
+  type FamilyFilter,
+  type MajorFilter,
 } from "./ingredientShelf";
 import { CATEGORY_LABEL, INGREDIENTS } from "./ingredients";
 import { ATTRIBUTE_FAMILIES, ingredientAttributeFamily, TAXONOMY_INGREDIENT_IDS } from "./ingredientTaxonomy";
@@ -305,6 +307,9 @@ describe("two-tier selection (OD-1 / OD-5 / OD-D)", () => {
     expect(majorLabel("sauce")).toBe("ソース");
     expect(majorLabel("cheese")).toBe("チーズ");
     expect(majorLabel("topping")).toBe("具材");
+    expect(majorLabel("toString" as MajorFilter)).toBe("");
+    expect(majorLabel("constructor" as MajorFilter)).toBe("");
+    expect(majorLabel("unknown" as MajorFilter)).toBe("");
   });
 
   it("majorsPresent / familiesPresent derive from the listed rows only, in authority order", () => {
@@ -320,6 +325,9 @@ describe("two-tier selection (OD-1 / OD-5 / OD-D)", () => {
     expect(shelvesForSelection({ major: "cheese", family: "all" })).toEqual(["cheese"]);
     expect(shelvesForSelection({ major: "topping", family: "all" })).toEqual(ATTRIBUTE_FAMILIES.map((f) => f.id));
     expect(shelvesForSelection({ major: "topping", family: "herb" })).toEqual(["herb"]);
+    expect(shelvesForSelection({ major: "toString" as MajorFilter, family: "all" })).toEqual([]);
+    expect(shelvesForSelection({ major: "topping", family: "toString" as FamilyFilter })).toEqual([]);
+    expect(shelvesForSelection({ major: "topping", family: "sauce" as FamilyFilter })).toEqual([]);
   });
 
   it("filterBySelection: every production ingredient is in exactly one major; 具材 = every topping; input order kept; new array", () => {
