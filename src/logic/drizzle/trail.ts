@@ -60,9 +60,9 @@ export function thinTrail(points: readonly TrailPoint[], max: number): TrailPoin
   return out;
 }
 
-/** Drops a point closer than `minDistance` to the last kept one; the final point is always kept (so the stroke still ends where the finger did). */
+/** Drops a point closer than `minDistance` to the last kept one; the final point is always kept (so the stroke still ends where the finger did). Invalid or non-positive `minDistance` keeps all points. */
 export function resampleTrail(points: readonly TrailPoint[], minDistance: number): TrailPoint[] {
-  if (points.length <= 2) return points.slice();
+  if (points.length <= 2 || !Number.isFinite(minDistance) || minDistance <= 0) return points.slice();
   const out: TrailPoint[] = [points[0]];
   for (let i = 1; i < points.length - 1; i++) {
     const last = out[out.length - 1];

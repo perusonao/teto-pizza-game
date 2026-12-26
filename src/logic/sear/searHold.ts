@@ -15,10 +15,12 @@ export const SEAR_FULL_MS = 3000;
 export const SEAR_MIN_HOLD_MS = 350;
 
 const clamp01 = (n: number) => (Number.isFinite(n) ? Math.min(1, Math.max(0, n)) : 0);
+const validFullMs = (fullMs: number | undefined): number =>
+  typeof fullMs === "number" && Number.isFinite(fullMs) && fullMs > 0 ? fullMs : SEAR_FULL_MS;
 
-/** How seared it is after being held `heldMs` (non-finite / negative -> 0). */
+/** How seared it is after being held `heldMs` (non-finite / negative -> 0; invalid `fullMs` falls back to `SEAR_FULL_MS`). */
 export function searAmountAt(heldMs: number, fullMs: number = SEAR_FULL_MS): number {
-  return clamp01(heldMs / fullMs);
+  return clamp01(heldMs / validFullMs(fullMs));
 }
 
 /** Look names for the words after release and for the still-frame cues. Descriptive, never a grade: every one of them is a fine result. */

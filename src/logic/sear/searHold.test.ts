@@ -18,6 +18,9 @@ describe("searAmountAt: the amount follows the held time, nothing else", () => {
   });
   it.each([NaN, -5, -Infinity])("%s -> 0", (v) => expect(searAmountAt(v)).toBe(0));
   it("Infinity is not a hold either", () => expect(searAmountAt(Infinity)).toBe(0));
+  it.each([0, -1000, NaN, Infinity, -Infinity])("falls back to SEAR_FULL_MS when fullMs is invalid (%s)", (badFullMs) => {
+    expect(searAmountAt(SEAR_FULL_MS / 2, badFullMs)).toBeCloseTo(0.5, 10);
+  });
 });
 
 describe("searLookOf: words, never a grade", () => {
@@ -41,6 +44,13 @@ describe("searHoldReducer", () => {
     expect(searHoldReducer(press(SEAR_IDLE, 0), { type: "RELEASE", now: 1000, fullMs: 2000 })).toEqual({ status: "released", amount: 0.5, heldMs: 1000 });
     expect(searHoldReducer(press(SEAR_IDLE, 0), { type: "RELEASE", now: 1500, fullMs: 3000 })).toEqual({ status: "released", amount: 0.5, heldMs: 1500 });
     expect(searHoldReducer(press(SEAR_IDLE, 0), { type: "RELEASE", now: SEAR_MIN_HOLD_MS - 1, fullMs: 2000 }).status).toBe("idle");
+  });
+  it.each([0, -1000, NaN, Infinity])("RELEASE with invalid fullMs (%s) falls back to SEAR_FULL_MS instead of returning raw 0", (badFullMs) => {
+    expect(searHoldReducer(press(SEAR_IDLE, 0), { type: "RELEASE", now: SEAR_FULL_MS / 2, fullMs: badFullMs })).toEqual({
+      status: "released",
+      amount: 0.5,
+      heldMs: SEAR_FULL_MS / 2,
+    });
   });
   it("a tap shorter than SEAR_MIN_HOLD_MS keeps nothing", () => {
     expect(release(press(SEAR_IDLE, 10), 10 + SEAR_MIN_HOLD_MS - 1)).toEqual({ status: "idle", tooShort: true });
