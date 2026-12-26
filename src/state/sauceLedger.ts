@@ -49,13 +49,18 @@ export function sauceKindsOf(pizza: SauceLedgerPizza): string[] {
   return kindsFrom(ids, deposits);
 }
 
+/** Own-property lookup so inherited Object.prototype keys (e.g. "toString") are never read as numeric usage. */
+function ownUsage(used: Readonly<Record<string, number>>, key: string): number {
+  return Object.prototype.hasOwnProperty.call(used, key) ? used[key] : 0;
+}
+
 /** Committed amount per sauce kind, summed in log order (so a single kind equals the plain in-order total). */
 export function sauceUsedByKind(pizza: SauceLedgerPizza): Record<string, number> {
   const { ids, deposits } = partsOf(pizza);
   const used: Record<string, number> = {};
   for (const d of deposits) {
     const owner = ownerOf(d, ids);
-    used[owner] = (used[owner] ?? 0) + d.amount;
+    used[owner] = ownUsage(used, owner) + d.amount;
   }
   return used;
 }
@@ -97,8 +102,9 @@ export function currentSauceId(pizza: SauceLedgerPizza): string | null {
  * stroke's kind and counts toward both). With one kind this is `max(0, SAUCE_MAX_QUANTITY - (used + pending))`, the old cap.
  */
 export function sauceHeadroom(pizza: SauceLedgerPizza, ingredientId: string, pendingForKind = 0): number {
-  const kindLeft = sauceQuantityCap(ingredientId) - ((sauceUsedByKind(pizza)[ingredientId] ?? 0) + pendingForKind);
-  const totalLeft = SAUCE_TOTAL_MAX_QUANTITY - (sauceUsedTotal(pizza) + pendingForKind);
+  const pending = Number.isFinite(pendingForKind) ? Math.max(0, pendingForKind) : 0;
+  const kindLeft = sauceQuantityCap(ingredientId) - (ownUsage(sauceUsedByKind(pizza), ingredientId) + pending);
+  const totalLeft = SAUCE_TOTAL_MAX_QUANTITY - (sauceUsedTotal(pizza) + pending);
   return Math.max(0, Math.min(kindLeft, totalLeft));
 }
 
