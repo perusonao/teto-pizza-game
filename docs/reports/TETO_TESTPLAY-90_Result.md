@@ -35,6 +35,9 @@ Owner の端末と画面サイズは未確認。指摘時の端末でも同じ�
 `e2e/lunch-rush-material-shortage.spec.ts` に 844×390 と 667×320 のケースを追加した。
 修正前の CSS では 2 件とも失敗することを確認した。
 
+ローカル結果（Chromium）: 材料不足 E2E 8 件（390×844・360×800）と Layout Contract は成功、lint・build は成功。
+全ユニットテストと WebKit は CI で確認する。
+
 ## スクリーンショット
 
 `docs/reports/screenshots/testplay90-lunch-skip/`（before / after、390×844 と 844×390）。
