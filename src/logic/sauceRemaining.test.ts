@@ -98,5 +98,6 @@ describe("sauceGaugeDetail (#494: empty sauce vs the pizza-wide cap)", () => {
 
   it("is safe on junk input", () => {
     expect(sauceGaugeDetail(null, "tomato-sauce", Number.NaN)).toEqual({ usable: 1, capBlocked: 0 });
+    expect(sauceGaugeDetail(null, "toString")).toEqual({ usable: 1, capBlocked: 0 });
   });
 });

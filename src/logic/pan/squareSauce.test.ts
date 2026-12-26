@@ -45,6 +45,15 @@ describe("squareOverlapFraction", () => {
     expect(squareOverlapFraction(50, Number.POSITIVE_INFINITY, SQUARE_PAN_HALF_SIDE)).toBe(0);
   });
 
+  it("returns 0 when halfSide or footprint is zero, negative, or non-finite", () => {
+    expect(squareOverlapFraction(50, 50, 0)).toBe(0);
+    expect(squareOverlapFraction(50, 50, -10)).toBe(0);
+    expect(squareOverlapFraction(50, 50, Number.NaN)).toBe(0);
+    expect(squareOverlapFraction(50, 50, SQUARE_PAN_HALF_SIDE, 0)).toBe(0);
+    expect(squareOverlapFraction(100, 100, SQUARE_PAN_HALF_SIDE, -5)).toBe(0);
+    expect(squareOverlapFraction(50, 50, SQUARE_PAN_HALF_SIDE, Number.NaN)).toBe(0);
+  });
+
   it("the target region is strictly inside the pan", () => {
     expect(SQUARE_TARGET_HALF_SIDE).toBeLessThan(SQUARE_PAN_HALF_SIDE);
     for (let x = 0; x <= 100; x += 2.5) {
@@ -126,5 +135,17 @@ describe("computeSquareSauceMetrics", () => {
     const b = computeSquareSauceMetrics(IDEAL_MARGHERITA_SAUCE_FIXTURE);
     expect(a).toEqual(b);
     expect(computeSauceMetrics(IDEAL_MARGHERITA_SAUCE_FIXTURE).overflowAmount).toBe(0);
+  });
+
+  it("ignores non-finite or non-positive deposit amounts instead of producing NaN or negative metrics", () => {
+    const valid = computeSquareSauceMetrics([{ x: 50, y: 50, amount: 0.05 }]);
+    const mixed = computeSquareSauceMetrics([
+      { x: 50, y: 50, amount: 0.05 },
+      { x: 50, y: 50, amount: Number.NaN },
+      { x: 100, y: 100, amount: Number.POSITIVE_INFINITY },
+      { x: 50, y: 50, amount: -0.2 },
+      { x: 50, y: 50, amount: 0 },
+    ]);
+    expect(mixed).toEqual(valid);
   });
 });

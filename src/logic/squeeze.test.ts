@@ -14,6 +14,7 @@ import {
   trailAnchor,
   trailLength,
   trailPathD,
+  trailPointAt,
 } from "./squeeze";
 import { DOUGH_RADIUS } from "./pizzaCoordinates";
 
@@ -84,5 +85,20 @@ describe("squeeze helpers (Expansion Batch 13, Owner 案A)", () => {
     for (let i = 1; i < dense.length; i += 1) expect(Math.hypot(dense[i].x - dense[i - 1].x, dense[i].y - dense[i - 1].y)).toBeLessThanOrEqual(1.5 + 1e-9);
     expect(densifyTrail([{ x: 5, y: 5 }])).toEqual([{ x: 5, y: 5 }]);
     expect(densifyTrail([])).toEqual([]);
+  });
+
+  it("trailPointAt clamps non-finite fractions to the start of the stroke instead of falling through to the end", () => {
+    const stroke = [{ x: 20, y: 50 }, { x: 30, y: 50 }, { x: 30, y: 70 }];
+    expect(trailPointAt(stroke, Number.NaN)).toEqual({ x: 20, y: 50 });
+    expect(trailPointAt(stroke, Number.POSITIVE_INFINITY)).toEqual({ x: 20, y: 50 });
+    expect(trailPointAt(stroke, Number.NEGATIVE_INFINITY)).toEqual({ x: 20, y: 50 });
+  });
+
+  it("densifyTrail returns the original vertices without hanging when step is zero, negative, or non-finite", () => {
+    const stroke = [{ x: 0, y: 0 }, { x: 10, y: 0 }, { x: 10, y: 4 }];
+    expect(densifyTrail(stroke, 0)).toEqual(stroke);
+    expect(densifyTrail(stroke, -1.5)).toEqual(stroke);
+    expect(densifyTrail(stroke, Number.NaN)).toEqual(stroke);
+    expect(densifyTrail(stroke, Number.POSITIVE_INFINITY)).toEqual(stroke);
   });
 });

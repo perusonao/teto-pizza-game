@@ -43,7 +43,16 @@ export function squareOverlapFraction(
   halfSide: number,
   footprint: number = DEPOSIT_FOOTPRINT_RADIUS,
 ): number {
-  if (!Number.isFinite(x) || !Number.isFinite(y)) return 0;
+  if (
+    !Number.isFinite(x) ||
+    !Number.isFinite(y) ||
+    !Number.isFinite(halfSide) ||
+    halfSide <= 0 ||
+    !Number.isFinite(footprint) ||
+    footprint <= 0
+  ) {
+    return 0;
+  }
   return axisOverlap(x, halfSide, footprint) * axisOverlap(y, halfSide, footprint);
 }
 
@@ -91,6 +100,7 @@ export function computeSquareSauceMetrics(deposits: readonly SauceDepositLike[])
   let overflowAmount = 0;
   let edgeAmount = 0;
   for (const deposit of deposits) {
+    if (!Number.isFinite(deposit.amount) || deposit.amount <= 0) continue;
     const insideAmount = deposit.amount * insidePanFraction(deposit.x, deposit.y);
     quantity += insideAmount;
     overflowAmount += deposit.amount - insideAmount;

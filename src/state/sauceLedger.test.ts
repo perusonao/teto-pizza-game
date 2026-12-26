@@ -119,6 +119,21 @@ describe("sauce ledger: headroom (the dispenser cap, shared with the gauge)", ()
     const p = pizza(["tomato-sauce", "pesto"], [dep(1, "tomato-sauce"), dep(1, "pesto")]);
     for (const kind of ["tomato-sauce", "pesto", "olive-oil"]) expect(sauceHeadroom(p, kind)).toBe(0);
   });
+
+  it("sanitizes negative and non-finite pendingForKind so headroom never exceeds caps or turns NaN", () => {
+    const p = pizza(["tomato-sauce"], [dep(0.3)]);
+    expect(sauceHeadroom(p, "tomato-sauce", -0.5)).toBeCloseTo(0.7, 12);
+    expect(sauceHeadroom(p, "tomato-sauce", Number.NaN)).toBeCloseTo(0.7, 12);
+    expect(sauceHeadroom(p, "tomato-sauce", Number.NEGATIVE_INFINITY)).toBeCloseTo(0.7, 12);
+    expect(sauceHeadroom(p, "tomato-sauce", Number.POSITIVE_INFINITY)).toBeCloseTo(0.7, 12);
+  });
+
+  it("does not read or concatenate Object.prototype properties as sauce usage", () => {
+    const p = pizza(["toString"], [dep(0.25)]);
+    expect(sauceUsedByKind(p)).toEqual({ toString: 0.25 });
+    expect(sauceHeadroom(createEmptyPizza(), "toString")).toBe(1);
+    expect(sauceHeadroom(p, "toString")).toBeCloseTo(0.75, 12);
+  });
 });
 
 describe("sauce ledger: caps check (reducer boundary)", () => {

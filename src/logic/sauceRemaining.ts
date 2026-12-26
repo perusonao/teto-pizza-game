@@ -45,7 +45,9 @@ export interface SauceGaugeDetail {
  */
 export function sauceGaugeDetail(pizza: SauceLedgerPizza, ingredientId: string, pending = 0): SauceGaugeDetail {
   const clean = (n: number) => (Number.isFinite(n) ? Math.max(0, n) : 0);
-  const kindLeft = Math.max(0, SAUCE_MAX_QUANTITY - ((sauceUsedByKind(pizza)[ingredientId] ?? 0) + clean(pending)));
+  const usedByKind = sauceUsedByKind(pizza);
+  const usedForKind = Object.prototype.hasOwnProperty.call(usedByKind, ingredientId) ? usedByKind[ingredientId] : 0;
+  const kindLeft = Math.max(0, SAUCE_MAX_QUANTITY - (usedForKind + clean(pending)));
   const totalLeft = Math.max(0, SAUCE_TOTAL_MAX_QUANTITY - (sauceUsedTotal(pizza) + clean(pending)));
   const usable = Math.min(kindLeft, totalLeft);
   const blocked = kindLeft - usable > SAUCE_CAP_EPSILON ? kindLeft - usable : 0;
