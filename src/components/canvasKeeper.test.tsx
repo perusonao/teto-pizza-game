@@ -128,4 +128,46 @@ describe("#951 canvas keeper", () => {
     unmount();
     expect(canvas.width).toBe(0);
   });
+
+  it("(#467) clearing the canvas resets the retry flag so a later stroke still gets its retry instead of falling back immediately", () => {
+    losing = true;
+    const { container, rerender } = render(sauce());
+    expect(draws).toBe(1);
+    // First blank check triggers the 1-time retry (retriedRef becomes true).
+    act(() => void vi.advanceTimersByTime(CANVAS_VERIFY_DELAY_MS + 1));
+    expect(draws).toBe(2);
+
+    // Canvas is cleared (afterDraw(false)) before the retry verification fires.
+    rerender(<SauceHeatmapCanvas deposits={[]} doughShape={createIdealDoughShape()} color="#c73b2e" className="probe-sauce" />);
+    act(() => void vi.advanceTimersByTime(CANVAS_VERIFY_DELAY_MS + 1));
+    expect(container.querySelector("canvas.probe-sauce")).not.toBeNull();
+
+    // A new stroke is drawn while transiently blank, then recovers before its retry.
+    rerender(sauce());
+    expect(draws).toBe(3);
+    losing = false;
+    act(() => void vi.advanceTimersByTime(CANVAS_VERIFY_DELAY_MS + 1));
+    expect(draws).toBe(4);
+    expect(container.querySelector("canvas.probe-sauce")).not.toBeNull();
+    act(() => void vi.advanceTimersByTime(CANVAS_VERIFY_DELAY_MS + 1));
+    expect(container.querySelector("canvas.probe-sauce")).not.toBeNull();
+  });
+
+  it("(#467) contextrestored resets the retry budget so a restored canvas gets a fresh retry", () => {
+    losing = true;
+    const { container } = render(sauce());
+    const canvas = container.querySelector("canvas")!;
+    expect(draws).toBe(1);
+    // First blank check consumes the retry flag.
+    act(() => void vi.advanceTimersByTime(CANVAS_VERIFY_DELAY_MS + 1));
+    expect(draws).toBe(2);
+
+    // Browser fires contextrestored while still transiently losing; then recovers before retry.
+    act(() => void canvas.dispatchEvent(new Event("contextrestored")));
+    expect(draws).toBe(3);
+    losing = false;
+    act(() => void vi.advanceTimersByTime(CANVAS_VERIFY_DELAY_MS + 1));
+    expect(draws).toBe(4);
+    expect(container.querySelector("canvas.probe-sauce")).not.toBeNull();
+  });
 });

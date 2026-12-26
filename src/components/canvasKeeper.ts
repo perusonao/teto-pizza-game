@@ -53,7 +53,10 @@ export function useCanvasKeeper(
     // (1) a canvas released by an earlier unmount (StrictMode) gets its size back before anything draws on it
     if (canvas.width !== width) canvas.width = width;
     if (canvas.height !== height) canvas.height = height;
-    const redraw = () => setRedrawToken((t) => t + 1);
+    const redraw = () => {
+      retriedRef.current = false;
+      setRedrawToken((t) => t + 1);
+    };
     // (2) a restored context starts empty; a page coming back may have had its canvases purged
     const onReturn = () => {
       if (typeof document !== "undefined" && document.visibilityState === "hidden") return;
@@ -82,7 +85,10 @@ export function useCanvasKeeper(
     (expectVisible: boolean) => {
       if (timerRef.current !== null) clearTimeout(timerRef.current);
       timerRef.current = null;
-      if (!verify || !expectVisible) return;
+      if (!verify || !expectVisible) {
+        retriedRef.current = false;
+        return;
+      }
       // (3) look once the drawing has settled
       timerRef.current = setTimeout(() => {
         timerRef.current = null;
