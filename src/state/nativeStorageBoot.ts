@@ -24,6 +24,13 @@ export const preferencesBackend: AsyncKeyValueBackend = {
 
 const HYDRATE_ATTEMPTS = 3;
 
+let detachLifecycle: (() => void) | null = null;
+
+function detachLifecycleListener(): void {
+  detachLifecycle?.();
+  detachLifecycle = null;
+}
+
 export async function initNativeStorage(backend: AsyncKeyValueBackend = preferencesBackend): Promise<void> {
   let failure: unknown = null;
   for (let attempt = 0; attempt < HYDRATE_ATTEMPTS; attempt++) {
@@ -36,14 +43,18 @@ export async function initNativeStorage(backend: AsyncKeyValueBackend = preferen
       failure = error;
     }
   }
+  detachLifecycleListener();
   // Never start from an empty save: an unreadable storage makes persistence.ts refuse every write this page session.
   setDefaultStorageOverride(createUnreadableStorage(failure));
 }
 
 /** Whenever the app is sent to the background, push anything still queued (and retry a failed queue). */
 function watchLifecycle(storage: NativeStorage): void {
+  detachLifecycleListener();
   if (typeof document === "undefined") return;
-  document.addEventListener("visibilitychange", () => {
+  const onVisibilityChange = () => {
     if (document.visibilityState === "hidden") void storage.flush().catch(() => undefined);
-  });
+  };
+  document.addEventListener("visibilitychange", onVisibilityChange);
+  detachLifecycle = () => document.removeEventListener("visibilitychange", onVisibilityChange);
 }
