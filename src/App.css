@@ -6003,14 +6003,18 @@
    materials wrap as compact chips, so a 4-material shortage (quattro-formaggi) adds a row, not
    four. */
 .game-screen:has(> .mission-shortage-panel) > .pizza-stage {
-  flex: 0 1 calc(min(78vw, 300px) + 8px);
+  flex: 0 1000 calc(min(78vw, 300px) + 8px);
   min-height: 0;
   container-type: size;
 }
 
-/* The order dialogue explains the shortage, so it keeps its full height; only the stage gives. */
+/* The order dialogue explains the shortage, so the stage (flex-shrink 1000) gives first. Only when the screen is still too
+   short (landscape, zoomed or in-app browsers) does the dialogue shrink and scroll, so the panel and its
+   「この注文をスキップ」 are never pushed out of the screen (the frame does not scroll: a clipped CTA is a dead end). */
 .game-screen:has(> .mission-shortage-panel) > .dialogue-area {
-  flex-shrink: 0;
+  flex: 0 1 auto;
+  min-height: 0;
+  overflow-y: auto;
 }
 
 .game-screen:has(> .mission-shortage-panel) > .pizza-stage .pizza-dough {
@@ -6030,6 +6034,7 @@
 .mission-shortage-panel {
   display: flex;
   flex-direction: column;
+  flex-shrink: 0;
   align-items: center;
   gap: 8px;
   margin-top: auto;
