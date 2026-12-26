@@ -19,6 +19,12 @@ describe("i18n dictionary (#1176)", () => {
     expect(t("save.diag.attempt.length", {})).toBe("{n}文字");
   });
 
+  it("t() ignores inherited prototype properties and undefined param values", () => {
+    const inherited = Object.create({ n: 99 }) as Record<string, string | number>;
+    expect(t("save.diag.attempt.length", inherited)).toBe("{n}文字");
+    expect(t("save.diag.attempt.length", { n: undefined as unknown as number })).toBe("{n}文字");
+  });
+
   it("every placeholder in the dictionary is a plain {word}", () => {
     for (const [key, text] of all) {
       const braces = text.match(/[{}]/g) ?? [];

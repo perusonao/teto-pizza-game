@@ -69,7 +69,9 @@ export function grantDescriptionReward(input: GrantDescriptionRewardInput): {
 
 /** How many milestones (every `step`) the total crossed going from `before` to `after` (0 when it did not rise). */
 export function milestonesCrossed(before: number, after: number, step: number = LUNCH_RUSH_DESCRIPTION_STEP): number {
-  if (!(step > 0) || after <= before) return 0;
+  if (!Number.isFinite(before) || !Number.isFinite(after) || !Number.isFinite(step) || step <= 0 || before < 0 || after <= before) {
+    return 0;
+  }
   return Math.floor(after / step) - Math.floor(before / step);
 }
 
@@ -80,5 +82,6 @@ export function revokeDescriptionReward(shop: ShopProgressState, notice: Descrip
     const { acquiredDescriptionIds: _drop, ...others } = shop;
     return rest.length > 0 ? { ...others, acquiredDescriptionIds: rest } : others;
   }
+  if (!Number.isFinite(notice.points) || notice.points <= 0) return shop;
   return { ...shop, researchPointsEarned: Math.max(0, researchPointsEarnedOf(shop) - notice.points) };
 }

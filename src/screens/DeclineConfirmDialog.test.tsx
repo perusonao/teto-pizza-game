@@ -64,4 +64,41 @@ describe("DeclineConfirmDialog", () => {
     expect(screen.getByTestId("behind")).not.toHaveAttribute("inert");
     expect(document.activeElement).toBe(opener);
   });
+
+  it("ignores Escape already consumed by another handler and prevents default on fresh Escape", () => {
+    const onCancel = vi.fn();
+    render(<DeclineConfirmDialog messageJa="確認" onCancel={onCancel} onConfirm={vi.fn()} />);
+
+    const consumed = new KeyboardEvent("keydown", { key: "Escape", cancelable: true });
+    consumed.preventDefault();
+    window.dispatchEvent(consumed);
+    expect(onCancel).not.toHaveBeenCalled();
+
+    const fresh = new KeyboardEvent("keydown", { key: "Escape", cancelable: true });
+    window.dispatchEvent(fresh);
+    expect(fresh.defaultPrevented).toBe(true);
+    expect(onCancel).toHaveBeenCalledTimes(1);
+  });
+
+  it("does not steal focus back on unmount when focus has already moved outside the dialog", () => {
+    const board = (open: boolean) => (
+      <div>
+        <button type="button">元のボタン</button>
+        <button type="button">別の要素</button>
+        {open && <DeclineConfirmDialog messageJa="確認" onCancel={vi.fn()} onConfirm={vi.fn()} />}
+      </div>
+    );
+    const { rerender } = render(board(false));
+    const opener = screen.getByRole("button", { name: "元のボタン" });
+    const other = screen.getByRole("button", { name: "別の要素" });
+    opener.focus();
+
+    rerender(board(true));
+    other.removeAttribute("inert");
+    other.focus();
+    expect(document.activeElement).toBe(other);
+
+    rerender(board(false));
+    expect(document.activeElement).toBe(other);
+  });
 });
