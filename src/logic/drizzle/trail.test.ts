@@ -163,6 +163,12 @@ describe("resampleTrail", () => {
     expect(resampleTrail([], 1)).toEqual([]);
     expect(resampleTrail(line(2), 100)).toEqual(line(2));
   });
+  it.each([NaN, Infinity, -Infinity, 0, -2])("keeps all points when minDistance is invalid or non-positive (%s)", (badMin) => {
+    const pts = line(5);
+    const out = resampleTrail(pts, badMin);
+    expect(out).toEqual(pts);
+    expect(out).not.toBe(pts);
+  });
 });
 
 describe("dropRepeats", () => {
