@@ -76,13 +76,13 @@ export function startCookingTiming(now: number, initialStep: MakingStep): Cookin
 /** No-op if already paused or already finished -- a duplicate/stray pause signal must never
  *  overwrite `pausedAt` with a later timestamp, which would silently shrink the counted pause. */
 export function pauseCookingTiming(timing: CookingTimingState, now: number): CookingTimingState {
-  if (timing.pausedAt !== null || timing.completedMs !== null) return timing;
+  if (timing.pausedAt !== null || timing.completedMs !== null || !Number.isFinite(now)) return timing;
   return { ...timing, pausedAt: now };
 }
 
 /** No-op if not currently paused or already finished. */
 export function resumeCookingTiming(timing: CookingTimingState, now: number): CookingTimingState {
-  if (timing.pausedAt === null || timing.completedMs !== null) return timing;
+  if (timing.pausedAt === null || timing.completedMs !== null || !Number.isFinite(now)) return timing;
   return {
     ...timing,
     pausedAt: null,
@@ -96,6 +96,7 @@ export function resumeCookingTiming(timing: CookingTimingState, now: number): Co
  *  clock fed an out-of-order/backwards `now` can never report negative active time. */
 export function finishCookingTiming(timing: CookingTimingState, now: number): CookingTimingState {
   if (timing.completedMs !== null) return timing;
+  if (timing.pausedAt === null && !Number.isFinite(now)) return timing;
   const effectiveEnd = timing.pausedAt ?? now;
   const elapsed = effectiveEnd - timing.startedAt - timing.accumulatedPauseMs;
   return { ...timing, completedMs: Math.max(0, elapsed) };
@@ -135,6 +136,7 @@ export function advanceStepTiming(
   nextStep: MakingStep | null,
 ): CookingTimingState {
   if (timing.activeStep === null && nextStep === null) return timing;
+  if (!Number.isFinite(now)) return timing;
   const perStepElapsedMs =
     timing.activeStep !== null && timing.stepStartedAt !== null
       ? {
@@ -187,7 +189,8 @@ export function excludeActiveStepSpan(
   spanMs: number,
 ): CookingTimingState {
   if (timing.activeStep === null || timing.stepStartedAt === null || timing.pausedAt !== null) return timing;
-  if (!Number.isFinite(spanMs) || spanMs <= 0) return timing;
+  if (!Number.isFinite(now) || !Number.isFinite(spanMs) || spanMs <= 0) return timing;
+  if (now <= timing.stepStartedAt) return timing;
   return { ...timing, stepStartedAt: Math.min(now, timing.stepStartedAt + spanMs) };
 }
 

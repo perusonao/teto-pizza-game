@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
+  advanceStepTiming,
+  excludeActiveStepSpan,
   finishCookingTiming,
   isAnyCookingTimingPauseReasonActive,
   pauseCookingTiming,
@@ -127,5 +129,29 @@ describe("isAnyCookingTimingPauseReasonActive (CT2)", () => {
     expect(isAnyCookingTimingPauseReasonActive(true, true)).toBe(true); // app also backgrounds
     expect(isAnyCookingTimingPauseReasonActive(true, false)).toBe(true); // app foregrounds -- Reference still open, still paused
     expect(isAnyCookingTimingPauseReasonActive(false, false)).toBe(false); // Reference finally closes -- now it may resume
+  });
+});
+
+describe("non-finite and backwards clock resilience (#465)", () => {
+  it("excludeActiveStepSpan ignores non-finite now and never slides stepStartedAt backwards on a backwards clock", () => {
+    const timing = startCookingTiming(10_000, "DOUGH");
+    for (const badNow of [Number.NaN, Infinity, -Infinity]) {
+      expect(excludeActiveStepSpan(timing, badNow, 2_000)).toBe(timing);
+    }
+    // Backwards clock (now < stepStartedAt) must not move stepStartedAt earlier and inflate elapsed time.
+    const backwards = excludeActiveStepSpan(timing, 5_000, 2_000);
+    expect(backwards).toBe(timing);
+    expect(backwards.stepStartedAt).toBe(10_000);
+  });
+
+  it("pause/resume/finish/advanceStepTiming ignore non-finite now without poisoning state", () => {
+    const running = startCookingTiming(1_000, "DOUGH");
+    const paused = pauseCookingTiming(running, 5_000);
+    for (const badNow of [Number.NaN, Infinity, -Infinity]) {
+      expect(pauseCookingTiming(running, badNow)).toBe(running);
+      expect(resumeCookingTiming(paused, badNow)).toBe(paused);
+      expect(finishCookingTiming(running, badNow)).toBe(running);
+      expect(advanceStepTiming(running, badNow, "SAUCE")).toBe(running);
+    }
   });
 });
