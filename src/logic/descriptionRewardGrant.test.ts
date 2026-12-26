@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { INITIAL_SHOP_PROGRESS } from "./progression/shopProgress";
+import { EMPTY_SHOP_PROGRESS } from "./progression/shopProgress";
 import { milestonesCrossed, revokeDescriptionReward } from "./descriptionRewardGrant";
 
 describe("descriptionRewardGrant (#945)", () => {
@@ -24,7 +24,7 @@ describe("descriptionRewardGrant (#945)", () => {
 
   describe("revokeDescriptionReward", () => {
     it("subtracts valid point grants and clamps at 0", () => {
-      const shop = { ...INITIAL_SHOP_PROGRESS, researchPointsEarned: 5 };
+      const shop = { ...EMPTY_SHOP_PROGRESS, researchPointsEarned: 5 };
       expect(
         revokeDescriptionReward(shop, { source: "SPECIAL_ORDER", kind: "points", points: 3 }).researchPointsEarned,
       ).toBe(2);
@@ -34,7 +34,7 @@ describe("descriptionRewardGrant (#945)", () => {
     });
 
     it("ignores non-finite or non-positive point notices without corrupting researchPointsEarned", () => {
-      const shop = { ...INITIAL_SHOP_PROGRESS, researchPointsEarned: 5 };
+      const shop = { ...EMPTY_SHOP_PROGRESS, researchPointsEarned: 5 };
       expect(
         revokeDescriptionReward(shop, { source: "SPECIAL_ORDER", kind: "points", points: Number.NaN }).researchPointsEarned,
       ).toBe(5);
