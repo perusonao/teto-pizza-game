@@ -53,19 +53,31 @@ export function classifyRun({ code, messages, suiteFailed = false }) {
   return "detected";
 }
 
-export function runVitest(tree, files) {
+export const DEFAULT_RUN_TIMEOUT_MS = 120_000;
+
+export function runVitest(tree, files, { timeoutMs = DEFAULT_RUN_TIMEOUT_MS, spawnFn = spawn } = {}) {
   return new Promise((done) => {
     const outFile = join(mkdtempSync(join(tmpdir(), "train-kit-mut-")), "r.json");
-    const child = spawn("npx", ["vitest", "run", "--project", "default", "--bail=1", "--reporter=json", `--outputFile=${outFile}`, ...files], { cwd: tree, stdio: "ignore" });
+    const child = spawnFn("npx", ["vitest", "run", "--project", "default", "--bail=1", "--reporter=json", `--outputFile=${outFile}`, ...files], { cwd: tree, stdio: "ignore" });
     let spawnError;
+    let timedOut = false;
+    const timer = Number.isFinite(timeoutMs) && timeoutMs > 0
+      ? setTimeout(() => {
+        timedOut = true;
+        try { child.kill("SIGTERM"); } catch { /* already exited */ }
+      }, timeoutMs)
+      : null;
     child.once("error", (error) => { spawnError = error.message; });
     child.once("close", (code, signal) => {
+      if (timer !== null) clearTimeout(timer);
       let json = null;
       try { json = JSON.parse(readFileSync(outFile, "utf8")); } catch { /* crashed before writing */ }
       const failedFiles = json?.testResults?.filter((f) => f.assertionResults.some((a) => a.status === "failed")) ?? [];
       const messages = failedFiles.flatMap((f) => f.assertionResults.filter((a) => a.status === "failed").map((a) => ({ file: f.name.replace(`${tree}/`, ""), message: String(a.failureMessages?.[0] ?? "").split("\n")[0].slice(0, 160) })));
-      const suiteFailed = (json?.testResults ?? []).some((f) => f.status === "failed" && !f.assertionResults.some((a) => a.status === "failed"));
-      const outcome = spawnError ? "unattributed" : classifyRun({ code, messages, suiteFailed });
+      const failedSuites = (json?.testResults ?? []).filter((f) => f.status === "failed" && !f.assertionResults.some((a) => a.status === "failed"));
+      const suiteFailed = failedSuites.length > 0;
+      const firstSuiteFile = failedSuites[0]?.name ? failedSuites[0].name.replace(`${tree}/`, "") : null;
+      const outcome = timedOut ? "timeout" : spawnError ? "unattributed" : classifyRun({ code, messages, suiteFailed });
       const real = messages.filter((m) => !isTimeout(m));
       done({
         outcome,
@@ -74,8 +86,10 @@ export function runVitest(tree, files) {
         timeoutOnly: outcome === "timeout",
         exitCode: code,
         failedTests: json?.numFailedTests ?? null,
-        firstFailingFile: (real[0] ?? messages[0])?.file ?? null,
-        firstMessage: spawnError ?? (real[0] ?? messages[0])?.message ?? (outcome === "detected" ? "(non-zero exit; no assertion parsed)" : null),
+        firstFailingFile: (real[0] ?? messages[0])?.file ?? firstSuiteFile ?? null,
+        firstMessage: timedOut
+          ? `vitest process timed out after ${timeoutMs}ms`
+          : spawnError ?? (real[0] ?? messages[0])?.message ?? (outcome === "detected" ? "(non-zero exit; no assertion parsed)" : null),
       });
     });
   });
@@ -87,7 +101,15 @@ async function withMutation(run, tree, mutation, files) {
   try {
     writeFileSync(path, applyOps(original, mutation.ops));
     let result = await run(tree, files);
-    if (result.outcome === "timeout") result = { ...(await run(tree, files)), retriedAfterTimeoutOnly: true }; // load noise: once more; a second timeout stays "timeout" (indeterminate)
+    if (result.outcome === "timeout" || result.outcome === "unattributed") {
+      // Load noise or transient worker crash: retry once; a second indeterminate stays FAIL.
+      const prevOutcome = result.outcome;
+      result = {
+        ...(await run(tree, files)),
+        retriedAfterIndeterminate: true,
+        ...(prevOutcome === "timeout" ? { retriedAfterTimeoutOnly: true } : {}),
+      };
+    }
     return result;
   } finally {
     writeFileSync(path, original);

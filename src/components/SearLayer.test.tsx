@@ -388,5 +388,34 @@ describe("#941: whole-pizza bulk controls (slider + stage buttons), target windo
     expect(screen.queryByTestId("cooking-sear-target-band")).toBeNull();
     expect(screen.queryByTestId("cooking-sear-target-hint")).toBeNull();
   });
+
+  it("ignores a second pointer down/up/cancel while another pointer is holding the sear button", () => {
+    const fireWithPointer = (type: "pointerdown" | "pointerup" | "pointercancel", at: number, pointerId: number) => {
+      const event = new MouseEvent(type, { bubbles: true, cancelable: true });
+      Object.defineProperty(event, "timeStamp", { value: at });
+      Object.defineProperty(event, "pointerId", { value: pointerId });
+      act(() => void hold().dispatchEvent(event));
+    };
+
+    const { onSear } = setup();
+    openScreen();
+    const start = now() + 1;
+    // Finger 1 starts holding
+    fireWithPointer("pointerdown", start, 1);
+    advance(600);
+    // Finger 2 touches, cancels, and lifts — must NOT reset, cancel, or prematurely commit finger 1's hold
+    fireWithPointer("pointerdown", start + 600, 2);
+    fireWithPointer("pointercancel", start + 650, 2);
+    fireWithPointer("pointerup", start + 700, 2);
+    expect(onSear).not.toHaveBeenCalled();
+    expect(sear()).toHaveAttribute("data-mode", "holding");
+
+    // Finger 1 finishes holding at 1500ms total
+    advance(900);
+    fireWithPointer("pointerup", start + 1500, 1);
+    expect(onSear).toHaveBeenCalledTimes(1);
+    expect(onSear.mock.calls[0][1]).toBeCloseTo(1500 / SEAR_FULL_MS, 2);
+  });
 });
+
 

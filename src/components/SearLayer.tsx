@@ -115,6 +115,7 @@ function SearOffer(props: SearLayerProps & { offered: string }) {
   const [manualAmount, setManualAmount] = useState<number | null>(null);
   const [guard, setGuard] = useState(false);
   const downOnPill = useRef(false);
+  const activeHoldPointerIdRef = useRef<number | null>(null);
   const guardTimer = useRef<number | undefined>(undefined);
   const holdRef = useRef<HTMLButtonElement>(null);
   const anchorRef = useRef<HTMLElement>(null);
@@ -141,6 +142,7 @@ function SearOffer(props: SearLayerProps & { offered: string }) {
   }, [startedAt, fullMs]);
 
   const close = useCallback(() => {
+    activeHoldPointerIdRef.current = null;
     dispatchHold({ type: "CANCEL" });
     setScreen(false);
     setAmount(0);
@@ -317,13 +319,30 @@ function SearOffer(props: SearLayerProps & { offered: string }) {
   const canApplyManual = !holding && !released && manualAmount !== null && (seared || manualAmount > 0);
 
   const onHoldPointerDown = (event: ReactPointerEvent<HTMLButtonElement>) => {
+    const pid = typeof event.pointerId === "number" ? event.pointerId : null;
+    if (activeHoldPointerIdRef.current !== null && pid !== null && pid !== activeHoldPointerIdRef.current) return;
     event.preventDefault();
-    try {
-      event.currentTarget.setPointerCapture(event.pointerId);
-    } catch {
-      /* a pointer that is already gone: the release below simply never comes, and pointercancel drops the hold */
+    if (pid !== null) {
+      activeHoldPointerIdRef.current = pid;
+      try {
+        event.currentTarget.setPointerCapture(pid);
+      } catch {
+        /* a pointer that is already gone: the release below simply never comes, and pointercancel drops the hold */
+      }
     }
     press(event.nativeEvent.timeStamp);
+  };
+  const onHoldPointerUp = (event: ReactPointerEvent<HTMLButtonElement>) => {
+    const pid = typeof event.pointerId === "number" ? event.pointerId : null;
+    if (activeHoldPointerIdRef.current !== null && pid !== null && pid !== activeHoldPointerIdRef.current) return;
+    activeHoldPointerIdRef.current = null;
+    release(event.nativeEvent.timeStamp);
+  };
+  const onHoldPointerCancel = (event: ReactPointerEvent<HTMLButtonElement>) => {
+    const pid = typeof event.pointerId === "number" ? event.pointerId : null;
+    if (activeHoldPointerIdRef.current !== null && pid !== null && pid !== activeHoldPointerIdRef.current) return;
+    activeHoldPointerIdRef.current = null;
+    dispatchHold({ type: "CANCEL" });
   };
   const onHoldKeyDown = (event: ReactKeyboardEvent<HTMLButtonElement>) => {
     if (event.repeat || (event.key !== "Enter" && event.key !== " ")) return;
@@ -466,9 +485,12 @@ function SearOffer(props: SearLayerProps & { offered: string }) {
             data-holding={holding ? "true" : "false"}
             aria-label={t("sear.holdHelp", { seconds: Math.round(fullMs / 1000) })}
             onPointerDown={onHoldPointerDown}
-            onPointerUp={(event) => release(event.nativeEvent.timeStamp)}
-            onPointerCancel={() => dispatchHold({ type: "CANCEL" })}
-            onBlur={() => dispatchHold({ type: "INTERRUPT" })}
+            onPointerUp={onHoldPointerUp}
+            onPointerCancel={onHoldPointerCancel}
+            onBlur={() => {
+              activeHoldPointerIdRef.current = null;
+              dispatchHold({ type: "INTERRUPT" });
+            }}
             onContextMenu={(event) => event.preventDefault()}
             onKeyDown={onHoldKeyDown}
             onKeyUp={onHoldKeyUp}

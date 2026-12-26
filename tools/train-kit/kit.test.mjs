@@ -184,3 +184,61 @@ test("mutation: only Vitest timeout diagnostics trigger a retry", () => {
   assert.equal(classify("AssertionError: expected 'timed out' to equal 'ok'"), "detected");
   assert.equal(classify("Error: Hook timed out in 10000ms."), "timeout");
 });
+
+test("mutation (#843): transient unattributed is retried once; persistent unattributed stays indeterminate FAIL", async () => {
+  let first = true;
+  const recovered = await runWith((side, mutated) => {
+    if (!mutated) return "pass";
+    if (side === "new" && first) { first = false; return "unattributed"; }
+    return "detected";
+  });
+  assert.equal(recovered.code, 0);
+  assert.equal(recovered.calls.new, 3); // control + unattributed run + 1 retry
+  assert.equal(recovered.report.summary.detectedNew, 1);
+  assert.equal(recovered.report.summary.unattributedNew, 0);
+
+  const persistent = await runWith((side, mutated) => (!mutated ? "pass" : side === "new" ? "unattributed" : "detected"));
+  assert.equal(persistent.code, 1);
+  assert.equal(persistent.calls.new, 3); // control + unattributed run + 1 retry
+  assert.deepEqual(persistent.report.summary.indeterminate, ["M1"]);
+  assert.equal(persistent.report.summary.unattributedNew, 1);
+});
+
+test("mutation (#843): runVitest kills a hung child process after timeoutMs and reports timeout", async () => {
+  const { EventEmitter } = await import("node:events");
+  let killedWith = null;
+  const fakeSpawn = () => {
+    const child = new EventEmitter();
+    child.kill = (sig) => {
+      killedWith = sig;
+      child.emit("close", null, sig);
+      return true;
+    };
+    return child;
+  };
+  const result = await runVitest(tmpDir(), [], { timeoutMs: 25, spawnFn: fakeSpawn });
+  assert.equal(killedWith, "SIGTERM");
+  assert.equal(result.outcome, "timeout");
+  assert.equal(result.timeoutOnly, true);
+  assert.match(result.firstMessage ?? "", /timed out/i);
+});
+
+test("mutation (#843): runVitest records firstFailingFile when a suite fails without assertion results", async () => {
+  const { EventEmitter } = await import("node:events");
+  const tree = mkTmp(joinPath(tmpDir(), "kit-suite-fail-"));
+  const fakeSpawn = (_cmd, args) => {
+    const outArg = args.find((a) => a.startsWith("--outputFile="));
+    const outFile = outArg.slice("--outputFile=".length);
+    writeF(outFile, JSON.stringify({
+      numFailedTests: 0,
+      testResults: [{ name: `${tree}/src/data/broken.test.ts`, status: "failed", assertionResults: [] }],
+    }));
+    const child = new EventEmitter();
+    queueMicrotask(() => child.emit("close", 1, null));
+    return child;
+  };
+  const result = await runVitest(tree, ["src/data/broken.test.ts"], { spawnFn: fakeSpawn });
+  assert.equal(result.outcome, "detected");
+  assert.equal(result.firstFailingFile, "src/data/broken.test.ts");
+});
+
