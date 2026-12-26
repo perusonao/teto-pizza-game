@@ -18,7 +18,9 @@ export function t(key: MessageKey, params?: MessageParams): string {
   for (const part of key.split(".")) node = (node as Record<string, unknown>)[part];
   const text = node as string;
   if (!params) return text;
-  return text.replace(/\{(\w+)\}/g, (whole, name: string) => (name in params ? String(params[name]) : whole));
+  return text.replace(/\{(\w+)\}/g, (whole, name: string) =>
+    Object.prototype.hasOwnProperty.call(params, name) && params[name] !== undefined ? String(params[name]) : whole,
+  );
 }
 
 /** Every leaf key with its raw text, for tests that check the dictionary as a whole. */
