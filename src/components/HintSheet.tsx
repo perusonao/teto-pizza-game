@@ -10,6 +10,7 @@ import { TrialNotebookSheet } from "./TrialNotebookSheet";
 import type { ResearchBoard } from "../logic/discovery/researchBoard";
 import { maskRecipeDescriptionForBoard } from "../logic/dexDescriptionMask";
 import { ModalCloseButton } from "./ModalSheet";
+import { useModalEscape } from "./modalDismiss";
 import { ResearchContextLine } from "./ResearchLabel";
 import { UiIcon } from "./UiIcon";
 import { IconText } from "./IconText";
@@ -106,6 +107,8 @@ export function HintSheet({
     queueMicrotask(() => notebookEntryRef.current?.focus());
   };
 
+  useModalEscape(onClose, !notebookOpen);
+
   // Opening lands on 閉じる.
   useEffect(() => {
     closeRef.current?.focus();
@@ -122,12 +125,6 @@ export function HintSheet({
           data-hint-kind={view.kind}
           data-hint-ladder={view.kind === "TARGET" ? "shop" : undefined}
           onClick={(event) => event.stopPropagation()}
-          onKeyDown={(event) => {
-            if (event.key === "Escape") {
-              event.stopPropagation();
-              onClose();
-            }
-          }}
         >
         <div className="hint-sheet__header">
           <h2 id={titleId} className="hint-sheet__title">

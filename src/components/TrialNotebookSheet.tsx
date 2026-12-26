@@ -9,6 +9,7 @@ import { ResearchBoardPanel } from "./ResearchBoardPanel";
 import type { ResearchBoard } from "../logic/discovery/researchBoard";
 import { UiIcon } from "./UiIcon";
 import { IconText } from "./IconText";
+import { useModalEscape } from "./modalDismiss";
 import { t } from "../i18n";
 
 /**
@@ -104,6 +105,8 @@ export function TrialNotebookSheet({
 }) {
   const titleId = useId();
   const backRef = useRef<HTMLButtonElement>(null);
+  useModalEscape(onBack);
+
   useEffect(() => {
     backRef.current?.focus();
   }, []);
@@ -124,12 +127,6 @@ export function TrialNotebookSheet({
         aria-labelledby={titleId}
         data-trial-notebook=""
         onClick={(event) => event.stopPropagation()}
-        onKeyDown={(event) => {
-          if (event.key === "Escape") {
-            event.stopPropagation();
-            onBack();
-          }
-        }}
       >
         <div className="hint-sheet__header">
           <h2 id={titleId} className="hint-sheet__title">
