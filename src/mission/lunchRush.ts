@@ -63,7 +63,9 @@ export function startMissionClock(
 /** Milliseconds left, clamped to 0 -- never negative regardless of how late `now` is relative
  *  to `endsAt` (a throttled background tab, a delayed tick, a stale `now` value, ...). */
 export function remainingMs(now: number, clock: MissionClock): number {
-  return Math.max(0, clock.endsAt - now);
+  if (!Number.isFinite(now)) return 0;
+  const maxRemaining = Math.max(0, clock.endsAt - clock.startedAt);
+  return Math.min(maxRemaining, Math.max(0, clock.endsAt - now));
 }
 
 /** Whole seconds left, for display. Rounds up so the displayed timer never reads "0" while
@@ -262,7 +264,7 @@ export function missionRunReducer(state: MissionState, action: MissionRunAction)
     // first flips `mode` away from "PLAYING", and the one-shot guard below (and on TICK)
     // makes sure nothing after that can flip it again.
     case "SERVE": {
-      if (state.mode !== "PLAYING" || !state.clock) return state;
+      if (state.mode !== "PLAYING" || !state.clock || !Number.isFinite(action.now)) return state;
       if (isMissionExpired(action.now, state.clock)) {
         return { ...state, mode: "RESULT" };
       }
@@ -301,7 +303,7 @@ export function missionRunReducer(state: MissionState, action: MissionRunAction)
     // but once `mode` is no longer "PLAYING" every subsequent TICK returns the same state
     // reference unchanged.
     case "TICK": {
-      if (state.mode !== "PLAYING" || !state.clock) return state;
+      if (state.mode !== "PLAYING" || !state.clock || !Number.isFinite(action.now)) return state;
       if (!isMissionExpired(action.now, state.clock)) return state;
       return { ...state, mode: "RESULT" };
     }

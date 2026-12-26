@@ -56,6 +56,18 @@ describe("mission clock", () => {
     expect(isMissionExpired(10_000, clock)).toBe(true);
     expect(isMissionExpired(20_000, clock)).toBe(true);
   });
+
+  it("clamps remainingMs/remainingSeconds to the run duration when wall clock jumps before startedAt", () => {
+    const clock = startMissionClock(10_000, { durationSeconds: 60 });
+    expect(remainingMs(5_000, clock)).toBe(60_000);
+    expect(remainingSeconds(5_000, clock)).toBe(60);
+  });
+
+  it("returns 0 remaining time for non-finite timestamps instead of NaN", () => {
+    const clock = startMissionClock(10_000, { durationSeconds: 60 });
+    expect(remainingMs(Number.NaN, clock)).toBe(0);
+    expect(remainingSeconds(Number.NaN, clock)).toBe(0);
+  });
 });
 
 describe("pickMissionOrder", () => {
@@ -629,5 +641,18 @@ describe("missionRunReducer -- END_EARLY (Issue #212, OD-2: nothing cookable lef
     const ended = missionRunReducer(playing(), { type: "END_EARLY" });
     expect(missionRunReducer(ended, { type: "START", now: 5 }).endedEarly).toBeUndefined();
     expect(missionRunReducer(ended, { type: "EXIT_TO_FREE" }).endedEarly).toBeUndefined();
+  });
+
+  it("ignores SERVE and TICK actions with non-finite timestamps instead of bypassing deadline checks", () => {
+    const before = playing();
+    const afterServe = missionRunReducer(before, {
+      type: "SERVE",
+      now: Number.NaN,
+      qualityTotal: 90,
+      recipeId: "margherita",
+    });
+    expect(afterServe).toBe(before);
+    const afterTick = missionRunReducer(before, { type: "TICK", now: Number.NaN });
+    expect(afterTick).toBe(before);
   });
 });
