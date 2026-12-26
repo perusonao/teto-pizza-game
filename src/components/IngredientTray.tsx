@@ -17,6 +17,8 @@ import { IngredientPieceVisual } from "./IngredientPieceVisual";
 import type { DoughPoint } from "../logic/pizzaCoordinates";
 import { hasPieceDragIntent } from "../logic/pieceDrag";
 import type { Recipe } from "../data/recipes";
+import { recipeMaterials } from "../data/recipeMaterials";
+import { countUsedIngredient } from "../logic/scoring";
 import { canPlaceIngredient, canPlacePostBakeIngredient, remainingStock, type InventoryState } from "../state/inventory";
 import type { StarterStockMap } from "../state/starterPantry";
 import { trayStockDisplay } from "../logic/trayStockDisplay";
@@ -46,6 +48,9 @@ interface IngredientTrayProps {
   /** 上級注文 1.0 PR-3（記憶注文・P2）: true のあいだ、チップの在庫バッジ `×N`（有限在庫の数字）を出さない。在庫 0 で押せない灰色の見た目は
    *  そのまま残す（置けない理由が分からなくなるため。ゲートの正しさに関わる）。常備／∞ の表示と FINISH の「あと a/b」は変えない。 */
   hideStockCount?: boolean;
+  /** Lunch Rush（テストプレイ88回目）: 見本を開かなくても必要個数が分かるよう、チーズ／具材のチップに「置いた数/必要数」を出す。
+   *  ソースは個数を数えないので出さない。省略時は従来どおり。 */
+  showNeededCount?: boolean;
   activeCategory: IngredientCategory;
   /** Issue #86: the making-step tab strip (MakingStepTabs.tsx, rendered by GameScreen) is now
    *  the tray's own former `category-tabs` -- no in-tray control drives a category switch any
@@ -181,6 +186,7 @@ export function IngredientTray({
   familyRef,
   familyPlacement = "inline",
   hideStockCount = false,
+  showNeededCount = false,
 }: IngredientTrayProps) {
   // Issue #159 P0 (Cooking UI 1-Screen Polish): the tray previously split owned ingredients into
   // "Recommended" (this round's own recipe requirements) and "Other" (every remaining owned
@@ -543,6 +549,11 @@ export function IngredientTray({
     // Issue #944 Phase 5 (F-8): only the chips that carry the 「後乗せ」 mark get the `--known-late` modifier (the mark's
     // containing block). The other chips stay unpositioned, so they never paint over the family filter's 44px target.
     const knownLate = finish && !!knownLateIngredientIds?.includes(ingredient.id);
+    const needed =
+      showNeededCount && ingredient.category !== "sauce"
+        ? recipeMaterials(recipe).find((m) => m.ingredientId === ingredient.id && m.phase === "PRE_BAKE")?.minCount
+        : undefined;
+    const placed = needed === undefined ? 0 : countUsedIngredient(pizza, ingredient.id);
     return (
       <button
         key={ingredient.id}
@@ -576,7 +587,18 @@ export function IngredientTray({
             {SHOP_HINT_LATE_MARK_JA}
           </span>
         )}
-        {placeableLeft !== null ? (
+        {needed !== undefined ? (
+          <span className="ingredient-chip__meta">
+            <span
+              className={`ingredient-chip__need${placed === needed ? " ingredient-chip__need--met" : placed > needed ? " ingredient-chip__need--over" : ""}`}
+              data-testid="chip-need"
+              aria-label={`${needed}個必要、いま${placed}個`}
+            >
+              {`${placed}/${needed}個`}
+            </span>
+            {renderStockBadge(shownStock)}
+          </span>
+        ) : placeableLeft !== null ? (
           <span
             className="ingredient-chip__stock ingredient-chip__stock--finish"
             data-testid="finish-stock"

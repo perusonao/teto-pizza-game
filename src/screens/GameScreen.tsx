@@ -19,10 +19,10 @@ import { DialogueBox } from "../components/DialogueBox";
 import { PizzaStage } from "../components/PizzaStage";
 import { IngredientTray } from "../components/IngredientTray";
 import { MakingStepTabs } from "../components/MakingStepTabs";
-import { preBakeSteps, postBakeSteps } from "../data/cookingProfiles";
+import { getCookingProfile, preBakeSteps, postBakeSteps } from "../data/cookingProfiles";
 import { classifyBake5 } from "../logic/bake";
 import { stepTimingRows } from "../logic/cookingTimingDisplay";
-import { familyRowFits, finishTrayIngredients, prepareDockReserve, SHORT_HEIGHT_QUERY, trayIngredientsFor } from "../logic/prepareDock";
+import { familyRowFits, finishTrayIngredients, maxDockReserve, prepareDockReserve, SHORT_HEIGHT_QUERY, trayIngredientsFor } from "../logic/prepareDock";
 import { isThroughCut } from "../logic/cut/cutVisual";
 import { requiredCutCount } from "../logic/cut/evaluation";
 import { resolveRequestedSliceCount, type CutLine } from "../logic/cut/types";
@@ -108,7 +108,7 @@ import {
   isMemoryRound,
 } from "../state/advancedOrdersView";
 import { discoveredRecipeIds } from "../state/dex";
-import { canStartLunchRush, remainingSeconds, type MissionState } from "../mission/lunchRush";
+import { canStartLunchRush, missionOrderRecipeIds, remainingSeconds, type MissionState } from "../mission/lunchRush";
 import { averageQualityScore, missionScore } from "../logic/missionScoring";
 import { deriveMissionResultStats } from "../logic/missionResultStats";
 import { calculateMissionReward } from "../logic/economy";
@@ -617,13 +617,30 @@ export function GameScreen({
   // DM-3R-2 (OD-R5): a Dinner round is recipe-free like Free Cooking -- every OWNED ingredient on
   // the tray -- without being a Free Cooking (Discovery) round.
   const recipeFreeTray = state.freeCook || state.dinner !== null;
-  const dockReserve = prepareDockReserve({
+  const roundDockReserve = prepareDockReserve({
     steps: activePreBakeSteps,
     ownedIngredientIds: state.ownedIngredientIds,
     freeCook: recipeFreeTray,
     recipe: state.recipe,
     sauceReadout: referenceModeEnabled && referencePizza !== null,
   });
+  // Lunch Rush serves orders back to back, so the dock (and with it the tray and the pizza) is reserved for the tallest recipe the
+  // run can order, not just this one: the tray stays put from order to order (テストプレイ88回目).
+  const isLunchRound = state.isMissionRound && state.dinner === null && !state.freeCook;
+  const dockReserve = isLunchRound
+    ? maxDockReserve([
+        roundDockReserve,
+        ...missionOrderRecipeIds(state).map((id) =>
+          prepareDockReserve({
+            steps: preBakeSteps(getCookingProfile(id)),
+            ownedIngredientIds: state.ownedIngredientIds,
+            freeCook: false,
+            recipe: getRecipe(id)!,
+            sauceReadout: false,
+          }),
+        ),
+      ])
+    : roundDockReserve;
 
   // Issue #399 (Owner decision) + Issue #1053 (Android short visible height) + Phase 5 Q11 F1 (Owner 2026-12-07, PR #1075 comment 7475930327):
   // Keep the family filter on its own row ABOVE the ingredient cards. On a SHORT visible height (<= 700px: Safari with its toolbars,
@@ -1437,24 +1454,6 @@ export function GameScreen({
               } as CSSProperties
             }
           >
-            {/* Human Feel Fix 3 (Compact Evaluation UI, brief section F): shown only while Sauce
-                is the active category -- Cheese/Topping never needed a sauce readout. Positioned
-                right after PizzaStage ("Pizza Stage近くに", per the brief). Issue #33 D1:
-                explicitly excludes DOUGH too -- there is no sauce readout to show before sauce
-                is even reachable. */}
-            {state.makingStep !== "DOUGH" &&
-              referenceModeEnabled &&
-              referencePizza &&
-              referencePizza.sauce &&
-              activeCategory === "sauce" && (
-                <SauceMetricsPanel
-                  metrics={sauceMetrics}
-                  shadowScore={sauceShadowScore}
-                  reference={referencePizza.sauce}
-                  isDispensing={isDispensingSauce}
-                  pieceMetrics={pieceShadowMetrics}
-                />
-              )}
             {/* Issue #474 A-1: DOUGH's one fixed-height status line (inside the dock's own reserved,
                 otherwise-empty DOUGH space, so nothing moves). Words only: no number, no score. */}
             {/* Square-Pan Dough B2 (#535): STEP 1/2 strip + the goal sentence, above the operation line. Square rounds only. */}
@@ -1525,8 +1524,27 @@ export function GameScreen({
                 familyRef={trayFamilyRef}
                 familyPlacement={familyAbove ? "above" : "inline"}
                 hideStockCount={memoryRound}
+                showNeededCount={isLunchRound}
               />
             )}
+            {/* Human Feel Fix 3 (Compact Evaluation UI, brief section F): shown only while Sauce
+                is the active category -- Cheese/Topping never needed a sauce readout. Positioned
+                under the tray (テストプレイ88回目): above it, it pushed the SAUCE tray lower than the CHEESE / TOPPING one. Issue #33 D1:
+                explicitly excludes DOUGH too -- there is no sauce readout to show before sauce
+                is even reachable. */}
+            {state.makingStep !== "DOUGH" &&
+              referenceModeEnabled &&
+              referencePizza &&
+              referencePizza.sauce &&
+              activeCategory === "sauce" && (
+                <SauceMetricsPanel
+                  metrics={sauceMetrics}
+                  shadowScore={sauceShadowScore}
+                  reference={referencePizza.sauce}
+                  isDispensing={isDispensingSauce}
+                  pieceMetrics={pieceShadowMetrics}
+                />
+              )}
           </div>
           {/* Human Feel Fix 3 (Fixed Bake CTA, brief section B): `.prepare-bake-bar` is
               `position: fixed` to the viewport (matching .app-frame's own centered max-width,
