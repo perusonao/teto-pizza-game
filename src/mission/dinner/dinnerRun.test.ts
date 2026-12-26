@@ -309,6 +309,37 @@ describe("time, abandon and stale resolutions", () => {
       expect(dinnerRunReducer(failed, action)).toBe(failed);
     }
   });
+
+  it("(#257) backward wall-clock jump before startedAt clamps endedAt/clearMs to 0 instead of producing negative clearMs", () => {
+    let state = start(EXACT_A);
+    let inventory: InventoryState = EXACT_A;
+    for (const id of ["margherita", "funghi", "bismarck"]) {
+      ({ state, inventory } = cook(state, inventory, id, "PASS", T0 + 10));
+    }
+    const after = consumePizzaInventory(pizzaFor("breakfast-pizza"), inventory);
+    const cleared = dinnerRunReducer(state, {
+      type: "RESOLVE_ATTEMPT",
+      attempt: attemptOf("breakfast-pizza", "PASS"),
+      stock: stockOf(after),
+      now: T0 - 5000,
+    });
+    expect(cleared.status).toBe("CLEARED");
+    expect(cleared.outcome).toEqual({ kind: "CLEAR", endedAt: T0, clearMs: 0 });
+    expect(cleared.attempts[cleared.attempts.length - 1]?.at).toBe(T0);
+  });
+
+  it("(#257) non-finite action.now (NaN) is ignored instead of recording NaN timestamps", () => {
+    const state = start(EXACT_A);
+    expect(
+      dinnerRunReducer(state, {
+        type: "RESOLVE_ATTEMPT",
+        attempt: attemptOf("margherita", "PASS"),
+        stock: stockOf(EXACT_A),
+        now: Number.NaN,
+      }),
+    ).toBe(state);
+    expect(dinnerRunReducer(state, { type: "ABANDON", now: Number.NaN })).toBe(state);
+  });
 });
 
 describe("separation from the Dex and from Lunch Rush (OD-DM-11 / architecture)", () => {

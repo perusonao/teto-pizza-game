@@ -219,9 +219,11 @@ function fail(state: DinnerRunState, outcome: Extract<DinnerRunOutcome, { kind: 
 
 export function dinnerRunReducer(state: DinnerRunState, action: DinnerRunAction): DinnerRunState {
   if (state.status !== "PLAYING") return state;
+  if (!Number.isFinite(action.now)) return state;
+  const now = Math.max(state.clock.startedAt, action.now);
   // The deadline wins over everything that happens at or after it (a pizza resolved late does not
   // count, exactly like a Lunch Rush serve after the deadline).
-  if (isDinnerClockExpired(action.now, state.clock)) {
+  if (isDinnerClockExpired(now, state.clock)) {
     return fail(state, { kind: "FAILED", reason: "TIME_UP", endedAt: state.clock.endsAt });
   }
 
@@ -236,19 +238,19 @@ export function dinnerRunReducer(state: DinnerRunState, action: DinnerRunAction)
       const next: DinnerRunState = {
         ...state,
         completedRecipeIds: completed === null ? state.completedRecipeIds : [...state.completedRecipeIds, completed],
-        attempts: [...state.attempts, { ...attempt, at: action.now }],
+        attempts: [...state.attempts, { ...attempt, at: now }],
       };
       // Every target done -> CLEARED, before any stock check (nothing is left to cook).
       if (remainingTargetIds(next).length === 0) {
         return {
           ...next,
           status: "CLEARED",
-          outcome: { kind: "CLEAR", endedAt: action.now, clearMs: action.now - state.clock.startedAt },
+          outcome: { kind: "CLEAR", endedAt: now, clearMs: now - state.clock.startedAt },
         };
       }
       const shortages = remainingTargetShortages(next, action.stock);
       if (shortages.length > 0) {
-        return fail(next, { kind: "FAILED", reason: "INFEASIBLE", endedAt: action.now, shortages });
+        return fail(next, { kind: "FAILED", reason: "INFEASIBLE", endedAt: now, shortages });
       }
       return next;
     }
@@ -257,7 +259,7 @@ export function dinnerRunReducer(state: DinnerRunState, action: DinnerRunAction)
       return state;
 
     case "ABANDON":
-      return fail(state, { kind: "FAILED", reason: "ABANDONED", endedAt: action.now });
+      return fail(state, { kind: "FAILED", reason: "ABANDONED", endedAt: now });
 
     default:
       return state;
