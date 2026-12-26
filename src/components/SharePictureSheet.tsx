@@ -71,11 +71,21 @@ export function SharePictureSheet({
   const [made, setMade] = useState<Made | null>(null);
   const picture: Picture = made && made.spoilerFree === spoilerFree ? made.picture : { phase: "making" };
   const [saveState, setSaveState] = useState<SaveState>("idle");
+  const savingRef = useRef(false);
+  const saveGenRef = useRef(0);
   const closeRef = useRef<HTMLButtonElement | null>(null);
   const getStageRef = useRef(getStage);
   useEffect(() => {
     getStageRef.current = getStage;
   });
+
+  useEffect(
+    () => () => {
+      saveGenRef.current += 1;
+      savingRef.current = false;
+    },
+    [],
+  );
 
   const close = () => {
     onClose();
@@ -110,17 +120,37 @@ export function SharePictureSheet({
   }, [target, spoilerFree, make, toPng]);
 
   const save = async () => {
-    if (picture.phase !== "ready" || saveState === "saving") return;
+    if (picture.phase !== "ready" || savingRef.current) return;
+    savingRef.current = true;
+    const gen = ++saveGenRef.current;
     setSaveState("saving");
-    const outcome = await deliver(picture.png, sharePictureFileName(target.kind, now()));
-    setSaveState(outcome === "cancelled" ? "idle" : outcome);
+    try {
+      const outcome = await deliver(picture.png, sharePictureFileName(target.kind, now()));
+      if (saveGenRef.current !== gen) return;
+      setSaveState(outcome === "cancelled" ? "idle" : outcome);
+    } catch {
+      if (saveGenRef.current !== gen) return;
+      setSaveState("unavailable");
+    } finally {
+      if (saveGenRef.current === gen) savingRef.current = false;
+    }
   };
 
   const shareToSns = async () => {
-    if (picture.phase !== "ready" || saveState === "saving") return;
+    if (picture.phase !== "ready" || savingRef.current) return;
+    savingRef.current = true;
+    const gen = ++saveGenRef.current;
     setSaveState("saving");
-    const outcome = await shareSns(picture.png, sharePictureFileName(target.kind, now()), snsPostText(target, spoilerFree));
-    setSaveState(outcome === "cancelled" ? "idle" : outcome === "shared" ? "snsShared" : "snsUnavailable");
+    try {
+      const outcome = await shareSns(picture.png, sharePictureFileName(target.kind, now()), snsPostText(target, spoilerFree));
+      if (saveGenRef.current !== gen) return;
+      setSaveState(outcome === "cancelled" ? "idle" : outcome === "shared" ? "snsShared" : "snsUnavailable");
+    } catch {
+      if (saveGenRef.current !== gen) return;
+      setSaveState("snsUnavailable");
+    } finally {
+      if (saveGenRef.current === gen) savingRef.current = false;
+    }
   };
 
   const title = target.kind === "discovery" ? t("share.ui.titleDiscovery") : t("share.ui.titleResult");
@@ -166,6 +196,8 @@ export function SharePictureSheet({
               className="share-sheet__switch"
               data-testid="share-spoiler-switch"
               onClick={() => {
+                saveGenRef.current += 1;
+                savingRef.current = false;
                 setSaveState("idle");
                 setSpoilerFree((on) => !on);
               }}

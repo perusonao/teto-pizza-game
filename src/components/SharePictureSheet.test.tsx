@@ -187,4 +187,44 @@ describe("SharePictureSheet SNS share (share images PR-3)", () => {
     });
     expect(screen.getByTestId("share-save-status")).toHaveTextContent("この端末ではシェアできませんでした");
   });
+
+  it("ignores a stale save completion after toggling spoiler-free, guards rapid double-clicks, and recovers on rejection", async () => {
+    let resolveFirst!: (outcome: "downloaded") => void;
+    const deliver = vi
+      .fn<(_png: Blob, _fileName: string) => Promise<"downloaded" | "unavailable">>()
+      .mockImplementationOnce(() => new Promise((resolve) => { resolveFirst = resolve; }))
+      .mockRejectedValueOnce(new Error("boom"))
+      .mockResolvedValueOnce("downloaded");
+
+    render(<SharePictureSheet target={RESULT} getStage={() => null} onClose={() => {}} make={make} toPng={png} deliver={deliver} />);
+    await screen.findByRole("img", { name: "シェア画像のプレビュー" });
+
+    // Rapid double-click in the same tick must only trigger deliver once.
+    const saveBtn = screen.getByTestId("share-save");
+    fireEvent.click(saveBtn);
+    fireEvent.click(saveBtn);
+    expect(deliver).toHaveBeenCalledTimes(1);
+
+    // Toggling spoiler-free resets saveState; the stale in-flight save resolving later must not overwrite it.
+    fireEvent.click(screen.getByRole("switch", { name: "ネタバレなし" }));
+    await waitFor(() => expect(screen.getByRole("img", { name: "シェア画像のプレビュー" })).toHaveAttribute("src", "blob:pic-2"));
+    await act(async () => {
+      resolveFirst("downloaded");
+    });
+    expect(screen.getByTestId("share-save-status")).toHaveAttribute("data-save-state", "idle");
+    expect(screen.getByTestId("share-save-status")).toHaveTextContent("");
+
+    // A rejected deliver must recover from "saving" to "unavailable" so the user can retry.
+    await act(async () => {
+      fireEvent.click(screen.getByTestId("share-save"));
+    });
+    expect(screen.getByTestId("share-save-status")).toHaveAttribute("data-save-state", "unavailable");
+    expect(screen.getByTestId("share-save")).not.toBeDisabled();
+
+    // Retry succeeds after recovery.
+    await act(async () => {
+      fireEvent.click(screen.getByTestId("share-save"));
+    });
+    expect(screen.getByTestId("share-save-status")).toHaveAttribute("data-save-state", "downloaded");
+  });
 });
