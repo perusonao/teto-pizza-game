@@ -31,6 +31,21 @@ describe("HintSheet -- target view", () => {
     fireEvent.keyDown(screen.getByRole("dialog"), { key: "Escape" });
     expect(onClose).toHaveBeenCalledTimes(3);
   });
+
+  it("closes on window Escape even when focus is outside the dialog, calls preventDefault, and respects defaultPrevented", () => {
+    const { onClose } = renderSheet({ kind: "TARGET" });
+    (document.activeElement as HTMLElement | null)?.blur();
+
+    const prevented = new KeyboardEvent("keydown", { key: "Escape", cancelable: true, bubbles: true });
+    prevented.preventDefault();
+    fireEvent(window, prevented);
+    expect(onClose).not.toHaveBeenCalled();
+
+    const esc = new KeyboardEvent("keydown", { key: "Escape", cancelable: true, bubbles: true });
+    fireEvent(window, esc);
+    expect(esc.defaultPrevented).toBe(true);
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
 });
 
 describe("HintSheet -- empty states", () => {

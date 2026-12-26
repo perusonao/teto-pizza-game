@@ -564,6 +564,13 @@ export function PizzaStage({
     onDoughElementChange?.(element);
   }, [onDoughElementChange]);
 
+  const onDispenseCommitRef = useRef(onDispenseCommit);
+  const onDispenseProgressRef = useRef(onDispenseProgress);
+  useEffect(() => {
+    onDispenseCommitRef.current = onDispenseCommit;
+    onDispenseProgressRef.current = onDispenseProgress;
+  });
+
   useEffect(() => {
     pizzaRef.current = pizza;
   }, [pizza]);
@@ -576,7 +583,7 @@ export function PizzaStage({
   function appendPendingDeposit(deposit: SauceDeposit) {
     pendingDepositsRef.current = [...pendingDepositsRef.current, deposit];
     pendingTotalRef.current += deposit.amount;
-    onDispenseProgress(pendingDepositsRef.current);
+    onDispenseProgressRef.current(pendingDepositsRef.current);
     forceRender();
   }
 
@@ -595,10 +602,10 @@ export function PizzaStage({
     activeSessionRef.current = null;
     timestampNormalizerRef.current = null;
     if (commit && session && pendingDepositsRef.current.length > 0) {
-      onDispenseCommit(session.ingredientId, pendingDepositsRef.current);
+      onDispenseCommitRef.current(session.ingredientId, pendingDepositsRef.current);
     }
     resetSessionBuffers();
-    onDispenseProgress([]);
+    onDispenseProgressRef.current([]);
     forceRender();
   }
 

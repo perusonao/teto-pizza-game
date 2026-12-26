@@ -138,6 +138,25 @@ describe("Hint sheet entry", () => {
     expect(screen.getByRole("dialog", { name: /ヒント/ })).toBeInTheDocument();
   });
 
+  it("goes back on window Escape even when focus is outside the notebook dialog, without closing HintSheet", () => {
+    const onClose = vi.fn();
+    render(base({ onClose }));
+    fireEvent.click(screen.getByRole("button", { name: /試作ノートを見る/ }));
+    (document.activeElement as HTMLElement | null)?.blur();
+
+    const prevented = new KeyboardEvent("keydown", { key: "Escape", cancelable: true, bubbles: true });
+    prevented.preventDefault();
+    fireEvent(window, prevented);
+    expect(screen.getByRole("dialog", { name: /試作ノート/ })).toBeInTheDocument();
+
+    const esc = new KeyboardEvent("keydown", { key: "Escape", cancelable: true, bubbles: true });
+    fireEvent(window, esc);
+    expect(esc.defaultPrevented).toBe(true);
+    expect(screen.queryByRole("dialog", { name: /試作ノート/ })).toBeNull();
+    expect(onClose).not.toHaveBeenCalled();
+    expect(screen.getByRole("dialog", { name: /ヒント/ })).toBeInTheDocument();
+  });
+
   it("replaces the Hint dialog while the notebook is open, and restores it after going back", () => {
     render(base());
     const hint = () => document.querySelector("[data-hint-kind]");

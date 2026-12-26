@@ -310,12 +310,17 @@ export function IngredientTray({
     });
   }
 
+  const suppressClickTimerRef = useRef<number | null>(null);
+  const finishDragRef = useRef<(pointerId: number, clientX: number, clientY: number, commit: boolean) => void>(() => {});
+
   function finishDrag(pointerId: number, clientX: number, clientY: number, commit: boolean) {
     const session = sessionRef.current;
     if (!session || session.pointerId !== pointerId) return;
     if (session.dragging) {
       suppressClickIdRef.current = session.ingredient.id;
-      window.setTimeout(() => {
+      if (suppressClickTimerRef.current !== null) window.clearTimeout(suppressClickTimerRef.current);
+      suppressClickTimerRef.current = window.setTimeout(() => {
+        suppressClickTimerRef.current = null;
         if (suppressClickIdRef.current === session.ingredient.id) suppressClickIdRef.current = null;
       }, 0);
       const point = commit ? resolvePhysicalDrop?.(clientX, clientY) : null;
@@ -330,21 +335,27 @@ export function IngredientTray({
   }
 
   useEffect(() => {
+    finishDragRef.current = finishDrag;
+  });
+
+  useEffect(() => {
     function handleWindowPointerUp(event: PointerEvent) {
-      finishDrag(event.pointerId, event.clientX, event.clientY, true);
+      finishDragRef.current(event.pointerId, event.clientX, event.clientY, true);
     }
     function handleWindowPointerCancel(event: PointerEvent) {
-      finishDrag(event.pointerId, event.clientX, event.clientY, false);
+      finishDragRef.current(event.pointerId, event.clientX, event.clientY, false);
     }
     function abort() {
       const session = sessionRef.current;
-      if (session) finishDrag(session.pointerId, 0, 0, false);
+      if (session) finishDragRef.current(session.pointerId, 0, 0, false);
     }
     function handleVisibility() {
       if (document.hidden) abort();
     }
     function handleKeyDown(event: KeyboardEvent) {
-      if (event.key === "Escape") abort();
+      if (event.key !== "Escape" || event.defaultPrevented || !sessionRef.current) return;
+      event.preventDefault();
+      abort();
     }
     window.addEventListener("pointerup", handleWindowPointerUp);
     window.addEventListener("pointercancel", handleWindowPointerCancel);
@@ -357,12 +368,23 @@ export function IngredientTray({
       window.removeEventListener("blur", abort);
       document.removeEventListener("visibilitychange", handleVisibility);
       window.removeEventListener("keydown", handleKeyDown);
+      if (suppressClickTimerRef.current !== null) {
+        window.clearTimeout(suppressClickTimerRef.current);
+        suppressClickTimerRef.current = null;
+      }
+      const session = sessionRef.current;
+      sessionRef.current = null;
+      if (session) {
+        try {
+          session.source.releasePointerCapture(session.pointerId);
+        } catch {
+          // Capture may already be gone.
+        }
+      }
       clearScheduledFrame();
     };
-    // The window bridge is lifecycle-only. App's resolver is stable and dispatch callbacks
-    // remain valid for the component lifetime; keeping one listener set also avoids a drag
-    // preview frame being cancelled by the selection rerender that starts the gesture.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // The window bridge is lifecycle-only; `finishDragRef` keeps `resolvePhysicalDrop` and
+    // `onPhysicalDrop` current across rerenders without re-registering listeners mid-drag.
   }, []);
 
   useEffect(() => {

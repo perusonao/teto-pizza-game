@@ -1,5 +1,5 @@
 import { useReducer, useState } from "react";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { IngredientTray } from "./IngredientTray";
 import { gameReducer, type GameState, type MakingStep } from "../state/gameReducer";
@@ -281,4 +281,71 @@ describe("IngredientTray existing physical-drag safety nets (re-verified after t
     fireEvent.pointerUp(chip, { pointerId: 1, clientX: INSIDE_CLIENT.x, clientY: INSIDE_CLIENT.y });
     expect(toppingCount()).toBe(1);
   });
+
+  it("window pointerup fallback uses the latest resolvePhysicalDrop and onPhysicalDrop after rerender", () => {
+    const initialState = advanceToStep(gameReducer(createGuidedInitialState(), { type: "BEGIN_PREPARE" }), "cheese");
+    const resolve1 = vi.fn(() => ({ x: 10, y: 10 }));
+    const drop1 = vi.fn();
+    const resolve2 = vi.fn(() => ({ x: 50, y: 50 }));
+    const drop2 = vi.fn();
+
+    const makeProps = (resolvePhysicalDrop: typeof resolve1, onPhysicalDrop: typeof drop1) => ({
+      activeCategory: "cheese" as const,
+      selectedIngredientId: null,
+      onSelectIngredient: () => {},
+      ownedIngredientIds: initialState.ownedIngredientIds,
+      recipe: initialState.recipe,
+      inventory: initialState.inventory,
+      pizza: initialState.pizza,
+      physicalDragEnabled: true,
+      draggableIngredientIds: ["mozzarella"],
+      resolvePhysicalDrop,
+      onPhysicalDrop,
+    });
+
+    const { rerender } = render(<IngredientTray {...makeProps(resolve1, drop1)} />);
+    rerender(<IngredientTray {...makeProps(resolve2, drop2)} />);
+
+    const chip = findChip("mozzarella");
+    startDrag(chip, 1);
+    fireEvent.pointerUp(window, { pointerId: 1, clientX: INSIDE_CLIENT.x, clientY: INSIDE_CLIENT.y });
+
+    expect(resolve1).not.toHaveBeenCalled();
+    expect(drop1).not.toHaveBeenCalled();
+    expect(resolve2).toHaveBeenCalledWith(INSIDE_CLIENT.x, INSIDE_CLIENT.y);
+    expect(drop2).toHaveBeenCalledWith(expect.objectContaining({ id: "mozzarella" }), { x: 50, y: 50 });
+  });
+
+  it("Escape during an active drag calls preventDefault and respects already-defaultPrevented events", () => {
+    render(<Harness category="cheese" />);
+    const chip = findChip("mozzarella");
+
+    startDrag(chip, 1);
+    const preventedEvent = new KeyboardEvent("keydown", { key: "Escape", cancelable: true });
+    preventedEvent.preventDefault();
+    fireEvent(window, preventedEvent);
+    // Already-prevented Escape must not abort the active drag.
+    fireEvent.pointerUp(chip, { pointerId: 1, clientX: INSIDE_CLIENT.x, clientY: INSIDE_CLIENT.y });
+    expect(toppingCount()).toBe(1);
+
+    startDrag(chip, 2);
+    const activeEsc = new KeyboardEvent("keydown", { key: "Escape", cancelable: true });
+    fireEvent(window, activeEsc);
+    expect(activeEsc.defaultPrevented).toBe(true);
+    fireEvent.pointerUp(chip, { pointerId: 2, clientX: INSIDE_CLIENT.x, clientY: INSIDE_CLIENT.y });
+    expect(toppingCount()).toBe(1);
+  });
+
+  it("unmounting mid-drag releases pointer capture", () => {
+    const { unmount } = render(<Harness category="cheese" />);
+    const chip = findChip("mozzarella");
+    const releaseSpy = vi.fn();
+    chip.releasePointerCapture = releaseSpy;
+
+    startDrag(chip, 1);
+    unmount();
+
+    expect(releaseSpy).toHaveBeenCalledWith(1);
+  });
 });
+
