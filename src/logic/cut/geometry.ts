@@ -57,12 +57,21 @@ export function computePieceAreas(lines: readonly CutLine[]): readonly number[] 
  * possible (`DOUGH_RADIUS`) -- rather than dividing by (near-)zero.
  */
 export function perpendicularDistanceFromCenter(line: CutLine): number {
+  if (
+    !Number.isFinite(line.start.x) ||
+    !Number.isFinite(line.start.y) ||
+    !Number.isFinite(line.end.x) ||
+    !Number.isFinite(line.end.y)
+  ) {
+    return DOUGH_RADIUS;
+  }
   const dx = line.end.x - line.start.x;
   const dy = line.end.y - line.start.y;
   const length = Math.hypot(dx, dy);
-  if (length <= DEGENERATE_LINE_LENGTH_EPSILON) return DOUGH_RADIUS;
+  if (!Number.isFinite(length) || length <= DEGENERATE_LINE_LENGTH_EPSILON) return DOUGH_RADIUS;
   const numerator = Math.abs(
     dy * DOUGH_CENTER - dx * DOUGH_CENTER + line.end.x * line.start.y - line.end.y * line.start.x,
   );
-  return numerator / length;
+  const distance = numerator / length;
+  return Number.isFinite(distance) ? distance : DOUGH_RADIUS;
 }

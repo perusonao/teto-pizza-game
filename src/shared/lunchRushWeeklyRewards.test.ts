@@ -132,4 +132,19 @@ describe("weeklyPeriodRange", () => {
     expect(weeklyPeriodRange("monthly_2027-02")).toBeNull();
     expect(weeklyPeriodRange("weekly_2027-W54")).toBeNull();
   });
+
+  it("is null for week 53 of a 52-week ISO year (does not silently roll over into next year's W01)", () => {
+    expect(weeklyPeriodRange("weekly_2027-W53")).toBeNull();
+    expect(weeklyPeriodRange("weekly_2025-W53")).toBeNull();
+  });
+});
+
+describe("non-finite timestamp resilience", () => {
+  it.each([Number.NaN, Number.POSITIVE_INFINITY, Number.NEGATIVE_INFINITY])(
+    "returns empty lists for non-finite nowMs (%s)",
+    (badNow) => {
+      expect(finalizedWeeklyPeriodIds(badNow)).toEqual([]);
+      expect(claimableWeeklyPeriodIds(badNow)).toEqual([]);
+    },
+  );
 });

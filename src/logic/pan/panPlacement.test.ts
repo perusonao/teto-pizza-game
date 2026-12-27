@@ -105,6 +105,15 @@ describe("findOpenSpotOnPan", () => {
       }
     }
   });
+
+  it("returns null for non-finite coordinates or non-finite/negative minDistance", () => {
+    const existing = pieces([[50, 50]]);
+    expect(findOpenSpotOnPan(SQUARE_PAN_GEOMETRY, existing, Number.NaN, 50, MIN_TOPPING_DISTANCE)).toBeNull();
+    expect(findOpenSpotOnPan(SQUARE_PAN_GEOMETRY, existing, 50, Number.POSITIVE_INFINITY, MIN_TOPPING_DISTANCE)).toBeNull();
+    expect(findOpenSpotOnPan(SQUARE_PAN_GEOMETRY, existing, 50, 50, Number.NaN)).toBeNull();
+    expect(findOpenSpotOnPan(SQUARE_PAN_GEOMETRY, existing, 50, 50, Number.POSITIVE_INFINITY)).toBeNull();
+    expect(findOpenSpotOnPan(SQUARE_PAN_GEOMETRY, existing, 50, 50, -1)).toBeNull();
+  });
 });
 
 describe("resolvePieceDropForPan", () => {
