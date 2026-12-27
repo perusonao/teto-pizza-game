@@ -91,6 +91,21 @@ describe("handleSubmitLunchRushScore", () => {
     firestore = new FakeFirestore();
   });
 
+  // Issue #1084: only the three declared serve fields may reach the runs ledger.
+  it("stores only the declared serve fields, dropping anything else the client sent", async () => {
+    const serves = [{ recipeId: "margherita", qualityTotal: 80, completionStatus: "PASS", note: "x".repeat(1000), score: 1e9 }];
+    await handleSubmitLunchRushScore(validPayload({ serves }), { uid: "u1" }, makeDeps(firestore));
+    expect(firestore.runs[0].serves).toStrictEqual([{ recipeId: "margherita", qualityTotal: 80, completionStatus: "PASS" }]);
+  });
+
+  it("rejects a recipeId longer than any real id, writing nothing", async () => {
+    const serves = [{ recipeId: "a".repeat(65), qualityTotal: 80, completionStatus: "PASS" }];
+    await expect(handleSubmitLunchRushScore(validPayload({ serves }), { uid: "u1" }, makeDeps(firestore))).rejects.toMatchObject({
+      code: "invalid-argument",
+    });
+    expect(firestore.runs).toHaveLength(0);
+  });
+
   // A. unauthenticated -> reject
   it("A: rejects when auth is null", async () => {
     await expect(handleSubmitLunchRushScore(validPayload(), null, makeDeps(firestore))).rejects.toMatchObject({
