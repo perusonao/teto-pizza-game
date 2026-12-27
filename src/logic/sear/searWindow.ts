@@ -67,9 +67,15 @@ export function searStageLabelJa(amount: number | undefined): string {
 
 export type SearVerdict = "UNDERSEARED" | "IN_WINDOW" | "OVERSEARED";
 
+function isValidSearTarget(target: SearTarget): boolean {
+  return Number.isFinite(target.min) && Number.isFinite(target.max) && target.min < target.max;
+}
+
 /** Evaluates a sear amount against a recipe's window `[min, max)`. */
 export function evaluateSearAmount(amount: number | undefined, target: SearTarget): SearVerdict {
-  if (amount === undefined || !Number.isFinite(amount) || amount < target.min) return "UNDERSEARED";
+  if (amount === undefined || !Number.isFinite(amount) || !isValidSearTarget(target) || amount < target.min) {
+    return "UNDERSEARED";
+  }
   if (amount >= target.max) return "OVERSEARED";
   return "IN_WINDOW";
 }
@@ -96,7 +102,7 @@ export function defaultSearLookForRecipe(
   if (!recipe) return undefined;
   let result: Record<string, number> | undefined;
   for (const req of recipe.requiredIngredients) {
-    if (!req.searTarget) continue;
+    if (!req.searTarget || !isValidSearTarget(req.searTarget)) continue;
     if (!result) result = {};
     result[req.ingredientId] = (req.searTarget.min + req.searTarget.max) / 2;
   }
