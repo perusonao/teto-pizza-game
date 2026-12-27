@@ -29,4 +29,10 @@ describe("cheesePoolBakeParams (bake heat -> melt / toast / char of the Canvas m
     expect([burnt.melt, burnt.toast]).toEqual([1, 1]);
     expect(burnt.char).toBeCloseTo(1, 9);
   });
+
+  it("treats non-finite bakeHeat (NaN / ±Infinity) as raw lump without NaN propagation", () => {
+    expect(cheesePoolBakeParams(Number.NaN)).toEqual({ melt: 0, toast: 0, char: 0 });
+    expect(cheesePoolBakeParams(Number.POSITIVE_INFINITY)).toEqual({ melt: 0, toast: 0, char: 0 });
+    expect(cheesePoolBakeParams(Number.NEGATIVE_INFINITY)).toEqual({ melt: 0, toast: 0, char: 0 });
+  });
 });
