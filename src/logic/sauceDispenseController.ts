@@ -108,6 +108,7 @@ export class SauceDispenseController {
    * rather than requiring a deliberate hold to see anything happen at all.
    */
   start(now: number, pos: SauceDispensePoint): void {
+    if (!Number.isFinite(now) || !Number.isFinite(pos.x) || !Number.isFinite(pos.y)) return;
     this.active = true;
     this.path = [{ t: now, x: pos.x, y: pos.y }];
     this.nextDueAt = now + SAUCE_TICK_MS; // the first *regular* tick, one full period out.
@@ -129,7 +130,7 @@ export class SauceDispenseController {
    * same drag reported as 3 long ones.
    */
   move(pos: SauceDispensePoint, now: number): void {
-    if (!this.active) return;
+    if (!this.active || !Number.isFinite(now) || !Number.isFinite(pos.x) || !Number.isFinite(pos.y)) return;
     const prev = this.path[this.path.length - 1];
     this.path.push({ t: now, x: pos.x, y: pos.y });
     if (!prev) return;
@@ -137,7 +138,7 @@ export class SauceDispenseController {
     const dx = pos.x - prev.x;
     const dy = pos.y - prev.y;
     const segment = Math.hypot(dx, dy);
-    if (!(segment > 0)) return;
+    if (!Number.isFinite(segment) || segment <= 0) return;
     const startLength = this.trailLength;
     this.trailLength += segment;
 
@@ -167,7 +168,7 @@ export class SauceDispenseController {
    * safety this guarantees independent of PizzaStage's own visibilitychange/blur abort.
    */
   step(now: number): void {
-    if (!this.active) return;
+    if (!this.active || !Number.isFinite(now)) return;
     const { dueAts, nextDueAt }: DueTicksResult = computeDueTicks(this.nextDueAt, now);
     this.nextDueAt = nextDueAt;
     if (dueAts.length === 0) return;
@@ -192,7 +193,9 @@ export class SauceDispenseController {
    *  what this batch buffered), otherwise the classic single-bottle cap from the running total. */
   private tickAmount(runningTotal: number): number {
     const headroom = this.options.getHeadroom;
-    return headroom ? Math.min(SAUCE_RATE_PER_TICK, Math.max(0, headroom())) : tickDepositAmount(runningTotal);
+    if (!headroom) return tickDepositAmount(runningTotal);
+    const available = headroom();
+    return Number.isFinite(available) ? Math.min(SAUCE_RATE_PER_TICK, Math.max(0, available)) : 0;
   }
 
   /** Ends the session. Idempotent and safe at any time (see class doc comment). */
