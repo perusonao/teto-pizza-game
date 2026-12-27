@@ -127,7 +127,7 @@ export function parseInstallStatus(text) {
   );
   const status = ["ok", "failed", "timeout", "incomplete"].includes(kv.install_status) ? kv.install_status : "unknown";
   const attempts = Number.parseInt(kv.install_attempts ?? "", 10);
-  return { installStatus: status, installAttempts: Number.isInteger(attempts) ? attempts : 0 };
+  return { installStatus: status, installAttempts: Number.isInteger(attempts) && attempts >= 0 ? attempts : 0 };
 }
 
 export function collect({ project, shard, total, runAttempt, listReport, resultsReport, errors = [], installStatus = "unknown", installAttempts = 0 }) {
@@ -391,7 +391,7 @@ export function timingReport(evidences, { top = 10 } = {}) {
   for (const ev of selected) {
     const timed = [];
     for (const [key, r] of Object.entries(ev.executed)) {
-      if (r?.status === "skipped" || !Number.isFinite(r?.durationMs)) continue;
+      if (r?.status === "skipped" || !Number.isFinite(r?.durationMs) || r.durationMs < 0) continue;
       timed.push({
         project: ev.project,
         shard: ev.shard,
@@ -399,7 +399,7 @@ export function timingReport(evidences, { top = 10 } = {}) {
         name: ev.names?.[key] ?? key,
         status: r.status,
         durationMs: r.durationMs,
-        timeoutMs: Number.isFinite(r.timeoutMs) ? r.timeoutMs : null,
+        timeoutMs: Number.isFinite(r.timeoutMs) && r.timeoutMs > 0 ? r.timeoutMs : null,
         workerIndex: Number.isInteger(r.workerIndex) ? r.workerIndex : null,
         startMs: typeof r.startTime === "string" ? Date.parse(r.startTime) : NaN,
       });
@@ -757,6 +757,24 @@ function timingChecks() {
     e[1].executed[K("t4")].workerIndex = "w";
     const rep = timingReport(e);
     return rep.available === true && formatTimingReport(rep).length > 0 && verify(e, P).ok === true;
+  });
+  check("negative durationMs and non-positive timeoutMs are ignored (no Infinity/NaN ratio or negative sum)", () => {
+    const e = suite({});
+    e[0].executed[K("t1")].durationMs = -5000;
+    e[0].executed[K("t3")].timeoutMs = 0;
+    e[1].executed[K("t2")].timeoutMs = -1000;
+    const rep = timingReport(e);
+    const text = formatTimingReport(rep);
+    return (
+      rep.shards.every((s) => s.sumMs >= 0) &&
+      rep.margins.every((m) => Number.isFinite(m.ratio) && m.ratio >= 0 && m.timeoutMs > 0) &&
+      !text.includes("Infinity") &&
+      !text.includes("NaN")
+    );
+  });
+  check("parseInstallStatus ignores negative install_attempts", () => {
+    const parsed = parseInstallStatus("install_status=failed\ninstall_attempts=-2\n");
+    return parsed.installStatus === "failed" && parsed.installAttempts === 0;
   });
   check("verify gives the SAME result with and without timing fields (ok, classification, problems, rows, totals) -- passing and failing evidence", () => {
     const strip = (r) => JSON.stringify({ ok: r.ok, classification: r.classification, problems: r.problems, rows: r.rows, totals: r.totals, superseded: r.superseded });

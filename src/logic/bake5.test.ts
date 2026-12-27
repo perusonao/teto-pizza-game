@@ -38,6 +38,10 @@ describe("classifyBake5 (Issue #469)", () => {
     for (const v of [Number.NaN, Infinity, -Infinity]) expect(classifyBake5(v, T)).toBe("raw");
   });
 
+  it("classifyBake also fails closed to raw for non-finite input (consistent with classifyBake5)", () => {
+    for (const v of [Number.NaN, Infinity, -Infinity]) expect(classifyBake(v, T)).toBe("raw");
+  });
+
   it("agrees with classifyBake for every recipe window (underdone/just/overdone <=> perfect)", () => {
     expect(RECIPES.length).toBeGreaterThan(0);
     for (const { bakeTarget: t } of RECIPES) {
