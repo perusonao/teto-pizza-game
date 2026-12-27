@@ -101,4 +101,37 @@ describe("applyMarketCart is one all-or-nothing transaction", () => {
       applyMarketCart({ ...base, starterForSale: false, lines: [{ ingredientId: "mozzarella", packs: 1 }] }),
     ).toEqual({ success: false, reason: "EMPTY" });
   });
+
+  it("ignores non-finite, negative, or sub-1 pack lines instead of poisoning valid lines for the same ingredient", () => {
+    const r = applyMarketCart({
+      ...base,
+      lines: [
+        { ingredientId: ownedOne.id, packs: 2 },
+        { ingredientId: ownedOne.id, packs: Number.NaN },
+        { ingredientId: ownedOne.id, packs: Number.POSITIVE_INFINITY },
+        { ingredientId: ownedOne.id, packs: -2 },
+        { ingredientId: ownedOne.id, packs: 0.5 },
+      ],
+    });
+    expect(r.success).toBe(true);
+    if (!r.success) return;
+    expect(r.lines).toEqual([{ ingredientId: ownedOne.id, packs: 2 }]);
+    expect(r.spent).toBe(2 * ownedOffer.refillPrice);
+    expect(r.nextInventory[ownedOne.id]).toBe(3 + 2 * ownedOffer.packQuantity);
+  });
+
+  it("ignores Object.prototype keys like toString or __proto__ without corrupting cart accumulation", () => {
+    const r = applyMarketCart({
+      ...base,
+      lines: [
+        { ingredientId: "toString", packs: 1 },
+        { ingredientId: "constructor", packs: 1 },
+        { ingredientId: "__proto__", packs: 1 },
+        { ingredientId: ownedOne.id, packs: 1 },
+      ],
+    });
+    expect(r.success).toBe(true);
+    if (!r.success) return;
+    expect(r.lines).toEqual([{ ingredientId: ownedOne.id, packs: 1 }]);
+  });
 });

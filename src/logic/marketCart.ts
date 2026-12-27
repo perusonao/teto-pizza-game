@@ -128,8 +128,13 @@ export interface MarketCartInput extends MarketContext {
  * 成功時は Pitz・在庫・所持・スターター台帳を 1 回で返す（Pitz だけ・在庫だけが変わる状態を作らない）。
  */
 export function applyMarketCart(input: MarketCartInput): MarketCartResult {
-  const cart: Record<string, number> = {};
-  for (const line of input.lines) cart[line.ingredientId] = (cart[line.ingredientId] ?? 0) + line.packs;
+  const cart: Record<string, number> = Object.create(null);
+  for (const line of input.lines) {
+    if (!Number.isFinite(line.packs)) continue;
+    const packs = Math.floor(line.packs);
+    if (packs < 1) continue;
+    cart[line.ingredientId] = (cart[line.ingredientId] ?? 0) + packs;
+  }
   const lines = normalizeMarketCart(cart, input);
   if (lines.length === 0) return { success: false, reason: "EMPTY" };
 
