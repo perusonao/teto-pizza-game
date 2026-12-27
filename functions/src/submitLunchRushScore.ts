@@ -228,7 +228,10 @@ export async function handleSubmitLunchRushScore(
       invalid("A serve entry is malformed or has an impossible value.");
     }
   }
-  const serves = request.serves as LunchRushServeRecord[];
+  // Issue #1084: rebuild each entry from its declared fields, so nothing else a client adds is stored in the ledger.
+  const serves: LunchRushServeRecord[] = (request.serves as LunchRushServeRecord[]).map(
+    ({ recipeId, qualityTotal, completionStatus }) => ({ recipeId, qualityTotal, completionStatus }),
+  );
 
   // G. server recomputes score from serves[] -- the client's own score/servedCount/
   // totalQualityScore/bestQualityScore are never read (they are not even part of

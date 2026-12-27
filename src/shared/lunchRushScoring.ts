@@ -62,6 +62,8 @@ export const LUNCH_RUSH_RULESET_DURATION_SECONDS = 180;
  *  server's authoritative validation agree on the exact same bound. */
 export const MAX_QUALITY_TOTAL = 100;
 export const MIN_QUALITY_TOTAL = 0;
+/** The save's id grammar caps an id at 64 characters (../state/saveIdGrammar.ts); no real recipeId is longer. */
+export const MAX_RECIPE_ID_LENGTH = 64;
 
 function isFiniteNumber(value: unknown): value is number {
   return typeof value === "number" && Number.isFinite(value);
@@ -73,7 +75,7 @@ function isFiniteNumber(value: unknown): value is number {
 export function isValidLunchRushServeRecord(value: unknown): value is LunchRushServeRecord {
   if (typeof value !== "object" || value === null) return false;
   const record = value as Record<string, unknown>;
-  if (typeof record.recipeId !== "string" || record.recipeId.length === 0) return false;
+  if (typeof record.recipeId !== "string" || record.recipeId.length === 0 || record.recipeId.length > MAX_RECIPE_ID_LENGTH) return false;
   if (!isFiniteNumber(record.qualityTotal)) return false;
   if (record.qualityTotal < MIN_QUALITY_TOTAL || record.qualityTotal > MAX_QUALITY_TOTAL) return false;
   if (record.completionStatus !== "PASS" && record.completionStatus !== "FAILED") return false;

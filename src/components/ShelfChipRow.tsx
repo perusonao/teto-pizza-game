@@ -119,8 +119,10 @@ export function ShelfChipRow({ options, active, onChange, ariaLabel, dataAttr, c
     const row = rowRef.current;
     const chip = row?.querySelector<HTMLElement>('[aria-pressed="true"]');
     if (!row || !chip) return;
-    const left = chip.offsetLeft;
-    const right = left + chip.offsetWidth;
+    // Scroll coordinates of the row itself, not `offsetLeft`: the row is not the chips' offsetParent, so `offsetLeft`
+    // also carries the row's own left position (Issue #554: a chip hidden on the left stayed clipped by that much).
+    const { left, width } = chipRect(row, chip);
+    const right = left + width;
     if (left < row.scrollLeft) row.scrollLeft = left;
     else if (right > row.scrollLeft + row.clientWidth) row.scrollLeft = right - row.clientWidth;
   }, [compact, active]);
