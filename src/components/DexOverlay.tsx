@@ -313,10 +313,10 @@ export function DexOverlay({
     const recipe = RECIPES.find((r) => r.id === recipeId);
     return !!recipe && isResearchStockBlocked(recipe, { dex, ownedIngredientIds, inventory });
   };
-  // W1-d: opened right after a discovery (Result's 「📖 図鑑を見る」), the Dex lands on the new slot.
+  // W1-d / #973: opened right after a discovery or a new best (Result's 「📖 図鑑を見る」), the Dex lands on that slot.
   const bodyRef = useRef<HTMLDivElement | null>(null);
   useEffect(() => {
-    const card = bodyRef.current?.querySelector<HTMLElement>(".dex-card--new");
+    const card = bodyRef.current?.querySelector<HTMLElement>(".dex-card--new, [data-dex-new-best]");
     card?.scrollIntoView?.({ block: "center" });
   }, []);
   // #973: a tab tapped from deep in one stage's list (the tabs are sticky) starts the next stage at its top, so its heading and
@@ -376,6 +376,7 @@ export function DexOverlay({
         key={recipe.id}
         className={`dex-card dex-card--discovered${isNew ? " dex-card--new" : ""}${awaitingChapter !== null ? " dex-card--identified" : ""}`}
         data-dex-identified={awaitingChapter !== null ? "" : undefined}
+        data-dex-new-best={showNewBest ? "" : undefined}
       >
         <div className="dex-card__head">
           <div className="dex-card__thumb">
