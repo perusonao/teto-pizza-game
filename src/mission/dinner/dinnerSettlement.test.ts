@@ -508,3 +508,14 @@ describe("boundaries of the pure layer (OD-DM4-1 / OD-DM4-5 / OD-DM5-2)", () => 
   });
 
 });
+
+describe("isBetterDinnerTier unrecognized tier handling (#279)", () => {
+  it("treats unknown or corrupt tier strings as rank 0 rather than higher than GOLD", () => {
+    for (const bad of ["PLATINUM", "", "gold", "UNKNOWN"] as unknown as DinnerClearTier[]) {
+      expect(isBetterDinnerTier(bad, "GOLD")).toBe(false);
+      expect(isBetterDinnerTier(bad, "BRONZE")).toBe(false);
+      expect(isBetterDinnerTier(bad, null)).toBe(false);
+      expect(isBetterDinnerTier("BRONZE", bad)).toBe(true);
+    }
+  });
+});

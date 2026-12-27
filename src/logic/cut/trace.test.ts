@@ -73,6 +73,15 @@ describe("buildDragCutPath", () => {
       expect(buildDragCutPath(start, end)![0]).toBe(start);
     }
   });
+
+  it("returns null when either endpoint has non-finite coordinates", () => {
+    for (const bad of [Number.NaN, Number.POSITIVE_INFINITY, Number.NEGATIVE_INFINITY]) {
+      expect(buildDragCutPath({ x: bad, y: 50 }, { x: 80, y: 50 })).toBeNull();
+      expect(buildDragCutPath({ x: 20, y: bad }, { x: 80, y: 50 })).toBeNull();
+      expect(buildDragCutPath({ x: 20, y: 50 }, { x: bad, y: 50 })).toBeNull();
+      expect(buildDragCutPath({ x: 20, y: 50 }, { x: 80, y: bad })).toBeNull();
+    }
+  });
 });
 
 describe("buildTracedCutLine", () => {
@@ -85,6 +94,13 @@ describe("buildTracedCutLine", () => {
     const line = buildTracedCutLine(path)!;
     expect(line.path).toBe(path);
     expect(isEdgeToEdgeCutLine(line)).toBe(true);
+  });
+
+  it("returns null when the path contains non-finite coordinates", () => {
+    for (const bad of [Number.NaN, Number.POSITIVE_INFINITY, Number.NEGATIVE_INFINITY]) {
+      expect(buildTracedCutLine([{ x: 10, y: 50 }, { x: bad, y: 50 }, { x: 90, y: 50 }])).toBeNull();
+      expect(buildTracedCutLine([{ x: 10, y: 50 }, { x: 50, y: bad }, { x: 90, y: 50 }])).toBeNull();
+    }
   });
 });
 

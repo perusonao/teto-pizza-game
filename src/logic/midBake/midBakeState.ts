@@ -87,12 +87,20 @@ function requirementFor(plan: MidBakePlan, ingredientId: string): MidBakeRequire
   return plan.requirements.find((requirement) => requirement.ingredientId === ingredientId);
 }
 
-function additionCount(additions: readonly MidBakeAddition[], ingredientId: string): number {
-  return additions.filter((addition) => addition.ingredientId === ingredientId).length;
+function additionCount(
+  additions: readonly MidBakeAddition[],
+  ingredientId: string,
+  requiredState?: MidBakeIngredientState,
+): number {
+  return additions.filter(
+    (addition) => addition.ingredientId === ingredientId && (!requiredState || addition.ingredientState === requiredState),
+  ).length;
 }
 
 export function midBakeRequirementsMet(plan: MidBakePlan, additions: readonly MidBakeAddition[]): boolean {
-  return plan.requirements.every((requirement) => additionCount(additions, requirement.ingredientId) >= requirement.count);
+  return plan.requirements.every(
+    (requirement) => additionCount(additions, requirement.ingredientId, requirement.requiredState) >= requirement.count,
+  );
 }
 
 function progressAt(state: Extract<MidBakeState, { status: "baking" }>, now: number): number | null {
@@ -125,7 +133,8 @@ export function midBakeReducer(state: MidBakeState, event: MidBakeEvent): MidBak
   if (event.type === "CANCEL") return state.status === "idle" ? state : { status: "idle", plan: state.plan };
   if (state.status === "idle") {
     if (event.type !== "START" || !Number.isFinite(event.now)) return state;
-    return { status: "baking", plan: state.plan, startedAt: event.now, lastAt: event.now, progress: 0, stage: "before-window", additions: [] };
+    const stage = midBakeStageAt(0, state.plan.window ?? DEFAULT_MID_BAKE_WINDOW) as Exclude<MidBakeStage, "done">;
+    return { status: "baking", plan: state.plan, startedAt: event.now, lastAt: event.now, progress: 0, stage, additions: [] };
   }
   if (state.status === "finished") return state;
   if (event.type === "START") return state;

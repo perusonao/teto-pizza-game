@@ -99,9 +99,11 @@ export function isValidDinnerMissionRecord(value: unknown): value is DinnerMissi
   return dinnerMissionRecordProblems(value).length === 0;
 }
 
-/** Rank of a tier: GOLD 3, SILVER 2, BRONZE 1, none 0. */
+/** Rank of a tier: GOLD 3, SILVER 2, BRONZE 1, none / unrecognized 0. */
 function tierRank(tier: DinnerClearTier | null): number {
-  return tier === null ? 0 : DINNER_CLEAR_TIERS.length - DINNER_CLEAR_TIERS.indexOf(tier);
+  if (tier === null) return 0;
+  const index = DINNER_CLEAR_TIERS.indexOf(tier);
+  return index === -1 ? 0 : DINNER_CLEAR_TIERS.length - index;
 }
 
 /** Strictly better (GOLD > SILVER > BRONZE > none). */
