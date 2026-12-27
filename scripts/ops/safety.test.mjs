@@ -39,7 +39,7 @@ test("no existing quality workflow was touched by Phase 1A", () => {
   // The five workflows named in the audit keep their identity: the required-check producers still exist.
   for (const f of ["ci.yml", "e2e-webkit.yml", "deploy.yml", "firebase-production-deploy.yml"]) assert.ok(fs.existsSync(path.join(root, ".github/workflows", f)), f);
   const web = read(".github/workflows/e2e-webkit.yml");
-  assert.match(web, /shard: \[1, 2, 3\]/);
+  assert.match(web, /shard: \[1, 2, 3, 4\]/);
   assert.match(web, /project: \[webkit-390x844, webkit-360x800\]/);
   assert.match(web, /retries|--reporter=list,html,json/);
 });

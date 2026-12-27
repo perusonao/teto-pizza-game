@@ -27,17 +27,19 @@ function validate(raw, createdAt) {
   if (!released && files.length === 0) return { error: "files missing" };
   const dependsOn = raw.dependsOn ?? [];
   if (!Array.isArray(dependsOn) || dependsOn.some((n) => !Number.isInteger(n) || n <= 0)) return { error: "dependsOn must be integers" };
-  let expiresAt = Date.parse(createdAt) + DEFAULT_TTL_MS;
+  const createdMs = Date.parse(createdAt);
+  if (Number.isNaN(createdMs)) return { error: "created_at is not a date" };
+  let expiresAt = createdMs + DEFAULT_TTL_MS;
   if (raw.expires !== undefined) {
     const e = Date.parse(raw.expires);
     if (Number.isNaN(e)) return { error: "expires is not a date" };
-    expiresAt = Math.min(e, Date.parse(createdAt) + MAX_TTL_MS);
+    expiresAt = Math.min(e, createdMs + MAX_TTL_MS);
   }
   return {
     claim: {
       session: raw.session.trim(),
       issue: raw.issue,
-      pr: Number.isInteger(raw.pr) ? raw.pr : null,
+      pr: Number.isInteger(raw.pr) && raw.pr > 0 ? raw.pr : null,
       branch: typeof raw.branch === "string" ? raw.branch : null,
       files,
       dependsOn,
