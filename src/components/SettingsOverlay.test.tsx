@@ -1,6 +1,6 @@
 import "@testing-library/jest-dom/vitest";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { act, cleanup, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { GetMyProfileResult, SetDisplayNameResult } from "../firebase";
 
@@ -40,6 +40,22 @@ describe("SettingsOverlay -- プレイヤー名", () => {
     resolveFetch({ status: "success", profile: { displayName: "Alice" } });
     await waitFor(() => expect(save).toBeEnabled());
     expect(input).toHaveValue("Teto");
+  });
+
+  it("#1221: Enter in the name field saves, but not while an IME conversion is being confirmed", async () => {
+    getMyProfile.mockResolvedValue({ status: "success", profile: { displayName: "Alice" } });
+    setDisplayName.mockResolvedValue({ status: "success", displayName: "Bob" });
+    await renderOverlay();
+    const input = screen.getByLabelText("現在の名前");
+    await waitFor(() => expect(input).toHaveValue("Alice"));
+    await userEvent.clear(input);
+    await userEvent.type(input, "Bob");
+    fireEvent.keyDown(input, { key: "Enter", isComposing: true });
+    fireEvent.keyDown(input, { key: "Enter", keyCode: 229 });
+    expect(setDisplayName).not.toHaveBeenCalled();
+    await userEvent.type(input, "{Enter}");
+    expect(setDisplayName).toHaveBeenCalledExactlyOnceWith({ displayName: "Bob" });
+    expect(await screen.findByText(/保存しました/)).toBeInTheDocument();
   });
 
   it("#971: a profile read that never answers ends in the load-failed note and saving is allowed (not 読み込み中… with a dead save button)", async () => {

@@ -374,6 +374,13 @@ export function SettingsOverlay({
                     : undefined
                 }
                 onChange={(event) => handleNameInputChange(event.target.value)}
+                onKeyDown={(event) => {
+                  // Enter は保存ボタンと同じ（#1221）。IME の変換確定の Enter（229 は Safari）では保存しない。
+                  if (event.key !== "Enter" || event.nativeEvent.isComposing || event.keyCode === 229) return;
+                  event.preventDefault();
+                  if (profileState.phase !== "loading") void handleSaveName();
+                }}
+                enterKeyHint="done"
                 disabled={saveState.phase === "saving"}
               />
               <button
