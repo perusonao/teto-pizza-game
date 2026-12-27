@@ -88,6 +88,9 @@ export function stepDough2Gesture(state: Dough2GestureState, event: Dough2Event)
   switch (event.type) {
     case "down": {
       if (state.pointerId !== null) return { state, effects: NONE }; // first finger wins
+      if (!Number.isFinite(event.t) || !Number.isFinite(event.clientX) || !Number.isFinite(event.clientY)) {
+        return { state, effects: NONE };
+      }
       if (!finite(event.point)) {
         return { state: { ...IDLE_DOUGH2_GESTURE, phase: "ignored", pointerId: event.pointerId }, effects: [{ kind: "offDough" }] };
       }
@@ -107,6 +110,7 @@ export function stepDough2Gesture(state: Dough2GestureState, event: Dough2Event)
       };
     }
     case "tick": {
+      if (!Number.isFinite(event.t)) return { state, effects: NONE };
       if (state.phase === "pressing" && event.t - state.downAt >= HOLD_START_MS) {
         return stepDough2Gesture({ ...state, phase: "holding", heldMs: 0 }, event);
       }
@@ -119,7 +123,14 @@ export function stepDough2Gesture(state: Dough2GestureState, event: Dough2Event)
       };
     }
     case "move": {
-      if (event.pointerId !== state.pointerId || !finite(event.point)) return { state, effects: NONE };
+      if (
+        event.pointerId !== state.pointerId ||
+        !finite(event.point) ||
+        !Number.isFinite(event.clientX) ||
+        !Number.isFinite(event.clientY)
+      ) {
+        return { state, effects: NONE };
+      }
       const moved = Math.hypot(event.clientX - state.downClientX, event.clientY - state.downClientY);
       switch (state.phase) {
         case "offPending": {

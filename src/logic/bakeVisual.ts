@@ -25,7 +25,14 @@ import { clamp01 } from "./referenceMatching";
  * point) -- there is no `progress` value anywhere in [0, 100] where this jumps, unlike
  * `classifyBake`'s discrete raw/perfect/burnt split.
  */
+function clampHeat(heat: number): number {
+  return Number.isFinite(heat) ? Math.min(2, Math.max(0, heat)) : 0;
+}
+
 export function computeBakeHeat(progress: number, target: BakeTarget): number {
+  if (!Number.isFinite(progress) || !Number.isFinite(target.start) || !Number.isFinite(target.end)) {
+    return 0;
+  }
   const clamped = Math.min(100, Math.max(0, progress));
   const center = (target.start + target.end) / 2;
   if (clamped <= center) {
@@ -81,8 +88,9 @@ const STAGE_THRESHOLDS: ReadonlyArray<{ stage: BakeVisualStage; upTo: number }> 
  *  never for driving a CSS class swap on its own (that would just reintroduce the same snap
  *  `computeBakeHeat`'s doc comment above describes; every real visual reads `heat` directly). */
 export function bakeVisualStage(heat: number): BakeVisualStage {
+  const safeHeat = clampHeat(heat);
   for (const { stage, upTo } of STAGE_THRESHOLDS) {
-    if (heat <= upTo) return stage;
+    if (safeHeat <= upTo) return stage;
   }
   return "charred";
 }
@@ -115,7 +123,7 @@ function rgbToCss({ r, g, b }: RgbColor): string {
  *  `heat` = 0/1/2 reproduce those exact tones and everything between is a genuine blend
  *  instead of a hard cut. */
 function lerpDoughColor(heat: number, raw: string, good: string, burnt: string): string {
-  const t = Math.min(2, Math.max(0, heat));
+  const t = clampHeat(heat);
   const from = t <= 1 ? hexToRgb(raw) : hexToRgb(good);
   const to = t <= 1 ? hexToRgb(good) : hexToRgb(burnt);
   const segmentT = t <= 1 ? t : t - 1;
@@ -167,7 +175,7 @@ function lerp(a: number, b: number, t: number): number {
 /** Interpolates `CHEESE_FRAMES` at `heat` -- piecewise-linear across the table, clamped to its
  *  first/last frame outside [0, 2] (heat itself is already clamped by `computeBakeHeat`). */
 export function cheeseVisualFrame(heat: number): Omit<CheeseVisualFrame, "heat"> {
-  const clamped = Math.min(2, Math.max(0, heat));
+  const clamped = clampHeat(heat);
   for (let i = 0; i < CHEESE_FRAMES.length - 1; i += 1) {
     const from = CHEESE_FRAMES[i];
     const to = CHEESE_FRAMES[i + 1];
@@ -239,7 +247,7 @@ function interpolateToppingFrames(
   frames: readonly ToppingVisualKeyframe[],
   heat: number,
 ): ToppingVisualFrame {
-  const clamped = Math.min(2, Math.max(0, heat));
+  const clamped = clampHeat(heat);
   for (let i = 0; i < frames.length - 1; i += 1) {
     const from = frames[i];
     const to = frames[i + 1];
@@ -308,7 +316,7 @@ const BAKE_TINT_COLORS: Record<string, readonly [string, string, string]> = {
 };
 
 export function bakeTintVars(heat: number): Record<string, string> {
-  const t = Math.min(2, Math.max(0, heat));
+  const t = clampHeat(heat);
   const at = ([raw, good, burnt]: TintAnchors) => +(t <= 1 ? lerp(raw, good, t) : lerp(good, burnt, t - 1)).toFixed(3);
   const vars: Record<string, string> = {};
   for (const [name, anchors] of Object.entries(BAKE_TINT_NUMBERS)) vars[name] = String(at(anchors));

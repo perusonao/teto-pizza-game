@@ -248,3 +248,25 @@ describe("bakeTintVars (Issue #1026 finding A)", () => {
     }
   });
 });
+
+describe("non-finite input resilience (Issue #1026)", () => {
+  it("computeBakeHeat returns 0 for non-finite progress or target bounds", () => {
+    expect(computeBakeHeat(Number.NaN, TARGET)).toBe(0);
+    expect(computeBakeHeat(Number.POSITIVE_INFINITY, TARGET)).toBe(0);
+    expect(computeBakeHeat(Number.NEGATIVE_INFINITY, TARGET)).toBe(0);
+    expect(computeBakeHeat(50, { start: Number.NaN, end: 80 })).toBe(0);
+    expect(computeBakeHeat(50, { start: 60, end: Number.POSITIVE_INFINITY })).toBe(0);
+  });
+
+  it("visual stages, colors, frames, and CSS tint vars fall back to heat 0 on non-finite heat", () => {
+    for (const bad of [Number.NaN, Number.POSITIVE_INFINITY, Number.NEGATIVE_INFINITY]) {
+      expect(bakeVisualStage(bad)).toBe("raw");
+      expect(doughVisualColors(bad)).toEqual(doughVisualColors(0));
+      expect(cheeseVisualFrame(bad)).toEqual(cheeseVisualFrame(0));
+      expect(toppingVisualFrame(bad, false)).toEqual(toppingVisualFrame(0, false));
+      expect(toppingVisualFrame(bad, true)).toEqual(toppingVisualFrame(0, true));
+      expect(bakeTintVars(bad)).toEqual(bakeTintVars(0));
+    }
+  });
+});
+
