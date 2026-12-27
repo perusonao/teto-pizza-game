@@ -33,4 +33,5 @@ export const menuDev = {
   selected: "選択中",
   continue: "続ける",
   develop: "開発する",
+  ovenGlow: "釜が光っています",
 } as const;

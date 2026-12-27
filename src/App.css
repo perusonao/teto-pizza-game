@@ -1913,6 +1913,37 @@
   }
 }
 
+/* Oven glow: baking this pizza now would discover a new recipe (src/state/undiscoveredMatch.ts). Only the glow (box-shadow)
+   animates, like `.cta-button--bake-now`, so the button never moves and the bar's layout is unchanged. */
+.cta-button--oven-glow {
+  box-shadow:
+    0 0 0 3px #ffd54f,
+    0 0 18px 6px rgba(255, 193, 7, 0.75),
+    0 4px 12px rgba(179, 38, 10, 0.5);
+  animation: oven-glow-pulse 1.2s ease-in-out infinite alternate;
+}
+
+@keyframes oven-glow-pulse {
+  from {
+    box-shadow:
+      0 0 0 2px #ffd54f,
+      0 0 8px 2px rgba(255, 193, 7, 0.45),
+      0 4px 12px rgba(179, 38, 10, 0.5);
+  }
+  to {
+    box-shadow:
+      0 0 0 3px #ffd54f,
+      0 0 22px 9px rgba(255, 193, 7, 0.9),
+      0 4px 12px rgba(179, 38, 10, 0.5);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cta-button--oven-glow {
+    animation: none;
+  }
+}
+
 /* Issue #33 D1: the DOUGH step's own CTA is the first `.cta-button` ever disabled (SAUCE/
    CHEESE's 次へ never is) -- without this, `disabled` blocked the click correctly but looked
    identical to the enabled button, contradicting the task's own "Before threshold: Next

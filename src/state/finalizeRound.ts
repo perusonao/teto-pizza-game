@@ -121,6 +121,19 @@ export function resolveMenuDevelopmentPizza(
   return resolveFreeCookPizza(pizza, dex, SHOP_DEVELOPMENT_SOURCES, searedLook);
 }
 
+/**
+ * What a Free Cooking round's pizza would be if it were baked now in the middle of the generic window -- the verdict CONFIRM_BAKE
+ * would reach, without writing anything. Takes the round itself so every input the bake judges by comes along.
+ */
+export function previewMenuDevelopmentBake(round: {
+  pizza: PizzaState;
+  dex: DexState;
+  searedLook?: Readonly<Record<string, number>>;
+}): FreeCookResolution {
+  const bakeResult = (FREE_COOK_BAKE_TARGET.start + FREE_COOK_BAKE_TARGET.end) / 2;
+  return resolveMenuDevelopmentPizza({ ...round.pizza, bakeResult }, round.dex, round.searedLook);
+}
+
 export function finalizeRound(input: FinalizeRoundInput): FinalizedRound {
   const { bakeValue } = input;
   const pizza: PizzaState = { ...input.pizza, bakeResult: bakeValue };
