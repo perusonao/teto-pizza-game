@@ -60,6 +60,12 @@ describe("matchesUndiscoveredRecipe (oven glow)", () => {
     expect(matchesUndiscoveredRecipe(atBake("guided", "margherita"))).toBe(false);
   });
 
+  it("follows the sear the recipe needs", () => {
+    const salsiccia = freeRound(referencePizzaFor("salsiccia"));
+    expect(matchesUndiscoveredRecipe(salsiccia)).toBe(false);
+    expect(matchesUndiscoveredRecipe({ ...salsiccia, searedLook: { sausage: 0.5 } })).toBe(true);
+  });
+
   it("does not change the state it reads", () => {
     const state = freeRound(margherita);
     const before = JSON.stringify(state);
