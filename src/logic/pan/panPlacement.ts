@@ -72,6 +72,7 @@ export function findOpenSpotOnPan(
   /** The caller passes `MIN_TOPPING_DISTANCE` (../../state/pizzaState.ts), which this module may not import. */
   minDistance: number,
 ): OpenPanSpot | null {
+  if (!Number.isFinite(x) || !Number.isFinite(y) || !Number.isFinite(minDistance) || minDistance < 0) return null;
   if (!isTooClose(existing, x, y, minDistance)) return { x, y };
 
   const ringCount = 4;
