@@ -46,6 +46,8 @@ export const IN_FLIGHT_INGREDIENT_IDS: Readonly<Record<string, string>> = { burr
 
 export const STAGED_ID_PATTERN = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 
+const hasOwn = (obj: Readonly<Record<string, unknown>>, key: string): boolean => Object.prototype.hasOwnProperty.call(obj, key);
+
 const distinct = (r: { readonly requiredIngredients: readonly { readonly ingredientId: string }[] }) =>
   [...new Set(r.requiredIngredients.map((q) => q.ingredientId))].sort();
 
@@ -65,21 +67,21 @@ export function validateStagedCatalog(
     if (seenR.has(r.id)) problems.push(`duplicate staged recipe id: ${r.id}`);
     seenR.add(r.id);
     if (shippedRecipeIds.has(r.id)) problems.push(`staged recipe id collides with shipped: ${r.id}`);
-    if (r.id in IN_FLIGHT_RECIPE_IDS) problems.push(`staged recipe id is owned by in-flight work: ${r.id}`);
+    if (hasOwn(IN_FLIGHT_RECIPE_IDS, r.id)) problems.push(`staged recipe id is owned by in-flight work: ${r.id}`);
     if (r.requiredIngredients.length === 0) problems.push(`recipe without ingredients: ${r.id}`);
     const ids = r.requiredIngredients.map((q) => q.ingredientId);
     if (new Set(ids).size !== ids.length) problems.push(`repeated ingredient in ${r.id}`);
     for (const q of r.requiredIngredients) {
       if (!Number.isInteger(q.minCount) || q.minCount < 1) problems.push(`minCount ${r.id}/${q.ingredientId}`);
-      const known = shippedIngIds.has(q.ingredientId) || q.ingredientId in IN_FLIGHT_INGREDIENT_IDS;
+      const known = shippedIngIds.has(q.ingredientId) || hasOwn(IN_FLIGHT_INGREDIENT_IDS, q.ingredientId);
       const st = stagedIng.get(q.ingredientId);
       if (!known && !st) problems.push(`unknown ingredient ${q.ingredientId} in ${r.id}`);
       if (st && st.status !== "ACTIVE") problems.push(`${r.id} references non-ACTIVE staged ingredient ${q.ingredientId}`);
-      if (q.ingredientId in IN_FLIGHT_INGREDIENT_IDS && !r.inFlightIngredients.includes(q.ingredientId)) problems.push(`${r.id}: undeclared in-flight ingredient ${q.ingredientId}`);
+      if (hasOwn(IN_FLIGHT_INGREDIENT_IDS, q.ingredientId) && !r.inFlightIngredients.includes(q.ingredientId)) problems.push(`${r.id}: undeclared in-flight ingredient ${q.ingredientId}`);
     }
     for (const m of r.mechanics) if (!stagedMechanic(m)) problems.push(`unknown mechanic ${m} in ${r.id}`);
     if (r.sauce.baseIngredientId !== null && !ids.includes(r.sauce.baseIngredientId)) problems.push(`${r.id}: base sauce ${r.sauce.baseIngredientId} is not a required ingredient`);
-    const expectedLane = r.mechanics.length > 0 ? "R-C" : ids.some((i) => stagedIng.has(i) || i in IN_FLIGHT_INGREDIENT_IDS) ? "R-B" : "R-A";
+    const expectedLane = r.mechanics.length > 0 ? "R-C" : ids.some((i) => stagedIng.has(i) || hasOwn(IN_FLIGHT_INGREDIENT_IDS, i)) ? "R-B" : "R-A";
     if (r.lane !== expectedLane) problems.push(`lane of ${r.id}: ${r.lane} != ${expectedLane}`);
   }
   const seenI = new Set<string>();
@@ -88,7 +90,7 @@ export function validateStagedCatalog(
     if (seenI.has(i.id)) problems.push(`duplicate staged ingredient id: ${i.id}`);
     seenI.add(i.id);
     if (shippedIngIds.has(i.id)) problems.push(`staged ingredient collides with shipped: ${i.id}`);
-    if (i.id in IN_FLIGHT_INGREDIENT_IDS) problems.push(`staged ingredient is owned by in-flight work: ${i.id}`);
+    if (hasOwn(IN_FLIGHT_INGREDIENT_IDS, i.id)) problems.push(`staged ingredient is owned by in-flight work: ${i.id}`);
     if ((i.category === "sauce") !== (i.placement === "spread")) problems.push(`placement of ${i.id}`);
     if ((i.category === "topping") !== (i.family !== null)) problems.push(`family of ${i.id}`);
     const users = recipes.filter((r) => r.requiredIngredients.some((q) => q.ingredientId === i.id)).map((r) => r.id).sort();
@@ -114,7 +116,7 @@ function compareSets(a: readonly string[], b: readonly string[]): { kind: Duplic
   const B = new Set(b);
   const inter = a.filter((x) => B.has(x)).length;
   const union = new Set([...a, ...b]).size;
-  const jaccard = Math.round((inter / union) * 1000) / 1000;
+  const jaccard = union === 0 ? 0 : Math.round((inter / union) * 1000) / 1000;
   const aInB = inter === A.size;
   const bInA = inter === B.size;
   if (aInB && bInA) return { kind: "IDENTICAL", jaccard };
@@ -140,7 +142,7 @@ export function stagedDuplicateGate(shipped: ShippedView, recipes: readonly Stag
       const c = compareSets(mine, distinct(o));
       if (c.kind) hits.push({ against: o.id, againstStaged: true, kind: c.kind, jaccard: c.jaccard });
     }
-    hits.sort((a, b) => (a.against < b.against ? -1 : 1));
+    hits.sort((a, b) => (a.against < b.against ? -1 : a.against > b.against ? 1 : 0));
     out[r.id] = hits;
   }
   return out;

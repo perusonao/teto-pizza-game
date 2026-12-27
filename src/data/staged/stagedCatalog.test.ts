@@ -134,4 +134,36 @@ describe("Staged Catalog — WS-R / WS-I registration (Issue #780)", () => {
     };
     await expect(JSON.stringify({ summary, perRecipe }, null, 1) + "\n").toMatchFileSnapshot("./__golden__/stagedGate.json");
   });
+
+  it("ignores inherited Object.prototype keys when checking in-flight maps and avoids NaN Jaccard on empty ingredient sets (#772)", () => {
+    const protoRecipe = {
+      ...STAGED_RECIPES[0],
+      id: "constructor",
+      lane: "R-A" as const,
+      mechanics: [],
+      inFlightIngredients: [],
+      requiredIngredients: [{ ingredientId: "toString", minCount: 1 }],
+      sauce: { status: "specified" as const, baseIngredientId: "toString", detail: "" },
+    };
+    const protoIng = {
+      ...STAGED_INGREDIENTS[0],
+      id: "valueOf",
+      status: "ACTIVE" as const,
+      category: "topping" as const,
+      placement: "scatter" as const,
+      family: "vegetable" as const,
+      usedBy: [],
+    };
+    const problems = validateStagedCatalog({ recipes: [], ingredientIds: [] }, [protoRecipe], [protoIng]);
+    expect(problems).not.toContain("staged recipe id is owned by in-flight work: constructor");
+    expect(problems).not.toContain("staged ingredient is owned by in-flight work: valueOf");
+    expect(problems).toContain("unknown ingredient toString in constructor");
+    expect(problems).not.toContain("lane of constructor: R-A != R-B");
+
+    const emptyA = { ...STAGED_RECIPES[0], id: "empty-a", requiredIngredients: [] };
+    const emptyB = { ...STAGED_RECIPES[0], id: "empty-b", requiredIngredients: [] };
+    const dup = stagedDuplicateGate({ recipes: [], ingredientIds: [] }, [emptyA, emptyB]);
+    expect(dup["empty-a"]).toEqual([{ against: "empty-b", againstStaged: true, kind: "IDENTICAL", jaccard: 0 }]);
+    expect(Number.isFinite(dup["empty-a"][0].jaccard)).toBe(true);
+  });
 });
