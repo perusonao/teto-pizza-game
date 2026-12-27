@@ -481,7 +481,8 @@ export function GameScreen({
   const bakeAdvancedRound = isBakeAdvancedRound(state.activeAdvanced) && !state.freeCook && state.dinner === null;
   const [memorizedActive, setMemorizedActive] = useState<ActiveAdvancedOrder | null>(null);
   const memorizing = memoryRound && state.phase === "PREPARE" && memorizedActive !== state.activeAdvanced;
-  const [memoryToastOpen, setMemoryToastOpen] = useState(false);
+  // 0 は非表示。押すたびに増やして、表示時間を数え直す（#1221）。
+  const [memoryToast, setMemoryToast] = useState(0);
   // 結果画面の「見本と比べる」（A-18）: 答え合わせとして見本ポップオーバーを開く（結果画面の高さは増えない。閉じるは通常の見本と同じ）。
   const [compareOpen, setCompareOpen] = useState(false);
   if (compareOpen && state.phase !== "RESULT" && state.phase !== "DISCOVERED") setCompareOpen(false);
@@ -489,10 +490,10 @@ export function GameScreen({
     if (memorizing && !isReferencePopoverOpen) onReferencePopoverChange(true);
   }, [memorizing, isReferencePopoverOpen, onReferencePopoverChange]);
   useEffect(() => {
-    if (!memoryToastOpen) return undefined;
-    const t = window.setTimeout(() => setMemoryToastOpen(false), 2600);
+    if (memoryToast === 0) return undefined;
+    const t = window.setTimeout(() => setMemoryToast(0), 2600);
     return () => window.clearTimeout(t);
-  }, [memoryToastOpen]);
+  }, [memoryToast]);
   const memorizeConfig = memorizing
     ? {
         noteJa: MEMORY_PREVIEW_NOTE_JA,
@@ -1117,7 +1118,7 @@ export function GameScreen({
                 type="button"
                 className="mini-reference mini-reference--memory"
                 data-testid="mini-reference-memory"
-                onClick={() => setMemoryToastOpen(true)}
+                onClick={() => setMemoryToast((n) => n + 1)}
                 aria-label="記憶注文：見本は調理中は見られません"
               >
                 <span className="mini-reference__thumb mini-reference__thumb--memory" aria-hidden="true">
@@ -1145,7 +1146,7 @@ export function GameScreen({
                     memorize={memorizeConfig}
                   />
                 ))}
-              {memoryToastOpen && (
+              {memoryToast > 0 && (
                 <p className="memory-toast" data-testid="memory-toast" role="status">
                   {MEMORY_MINI_REFERENCE_TOAST_JA}
                 </p>

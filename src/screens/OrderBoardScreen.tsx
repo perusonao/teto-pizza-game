@@ -427,7 +427,8 @@ export function OrderBoardScreen({
 }: OrderBoardScreenProps) {
   // 常連 1.0 PR-3: 「断る」の確認ダイアログ（D-20）と、権利が無いときの案内（トースト）。どちらも画面の高さを変えない（重ねて出す）。
   const [declineTargetId, setDeclineTargetId] = useState<string | null>(null);
-  const [notice, setNotice] = useState<string | null>(null);
+  // 同じ文面でも押すたびに新しい object にして、表示時間を数え直す（#1221）。
+  const [notice, setNotice] = useState<{ text: string } | null>(null);
   const [bookOpen, setBookOpen] = useState(false);
   useEffect(() => {
     if (notice === null) return undefined;
@@ -449,7 +450,7 @@ export function OrderBoardScreen({
     const view = regularViews.get(card.order.id) ?? null;
     const isRequest = !!view && view.requestLine !== null;
     if (declineView && !isRequest && !declineView.canDeclineOrder) {
-      setNotice(declineUnavailableMessageJa(declineView.ordersUntil));
+      setNotice({ text: declineUnavailableMessageJa(declineView.ordersUntil) });
       return;
     }
     setDeclineTargetId(card.order.id);
@@ -556,7 +557,7 @@ export function OrderBoardScreen({
       <AdvancedOrdersDebugPanel advancedOrders={advancedOrders} />
       {notice !== null && (
         <p className="order-board__toast" data-testid="order-board-toast" role="status">
-          {notice}
+          {notice.text}
         </p>
       )}
       {declineTarget && onDeclineOrder && (

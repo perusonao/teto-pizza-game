@@ -1,5 +1,5 @@
 import { useReducer, useState, type ComponentProps } from "react";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { GameScreen } from "./GameScreen";
 import { gameReducer, type GameAction, type GameState } from "../state/gameReducer";
@@ -142,6 +142,24 @@ describe("記憶注文の調理画面（PR-3）", () => {
     fireEvent.click(screen.getByTestId("mini-reference-memory"));
     expect(screen.getByTestId("memory-toast").textContent).toBe(MEMORY_MINI_REFERENCE_TOAST_JA);
     expect(previewPanel()).toBeNull();
+  });
+
+  it("#1221: tapping the ? mark again restarts the toast's display time", () => {
+    vi.useFakeTimers();
+    try {
+      render(<Harness initial={round("MEMORY")} />);
+      fireEvent.click(screen.getByTestId("memorize-start"));
+      const mark = screen.getByTestId("mini-reference-memory");
+      fireEvent.click(mark);
+      act(() => void vi.advanceTimersByTime(2500));
+      fireEvent.click(mark);
+      act(() => void vi.advanceTimersByTime(2500));
+      expect(screen.getByTestId("memory-toast")).toBeInTheDocument();
+      act(() => void vi.advanceTimersByTime(100));
+      expect(screen.queryByTestId("memory-toast")).toBeNull();
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("a normal order round is unchanged: the sample button opens the normal (closable) sample, ×N is shown", () => {
