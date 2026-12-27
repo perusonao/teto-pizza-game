@@ -71,4 +71,26 @@ describe("resolveEffectivePanRuntime", () => {
     expect(() => resolveEffectivePanRuntime(recipe as never, {})).not.toThrow();
     expect(resolveEffectivePanRuntime(recipe as never, {})).toEqual(expect.objectContaining({ ok: false, reason: "INVALID_RECIPE" }));
   });
+
+  it.each([["tray"], [1], [[]]])("fails closed without throwing for malformed legacyPan %j (Refs #868)", (legacyPan) => {
+    expect(() => resolveEffectivePanRuntime({}, legacyPan as never)).not.toThrow();
+    expect(resolveEffectivePanRuntime({}, legacyPan as never)).toEqual(expect.objectContaining({ ok: false, reason: "INVALID_LEGACY_PAN" }));
+  });
+
+  it("fails closed without throwing when null-prototype objects are supplied for string fields (Refs #868)", () => {
+    const nullProto = Object.create(null);
+    expect(() => resolveEffectivePanRuntime({ panProfileId: nullProto }, {})).not.toThrow();
+    expect(resolveEffectivePanRuntime({ panProfileId: nullProto }, {})).toEqual(expect.objectContaining({ ok: false, reason: "UNKNOWN_PROFILE" }));
+
+    expect(() => resolveEffectivePanRuntime({ panProfileId: "tray", doughShapeTargetId: nullProto }, {})).not.toThrow();
+    expect(resolveEffectivePanRuntime({ panProfileId: "tray", doughShapeTargetId: nullProto }, {})).toEqual(
+      expect.objectContaining({ ok: false, reason: "UNKNOWN_SHAPE_TARGET" }),
+    );
+
+    expect(() => resolveEffectivePanRuntime({}, { pan: nullProto })).not.toThrow();
+    expect(resolveEffectivePanRuntime({}, { pan: nullProto })).toEqual(expect.objectContaining({ ok: false, reason: "INVALID_LEGACY_PAN" }));
+
+    expect(() => resolveEffectivePanRuntime({ panShape: nullProto }, {})).not.toThrow();
+    expect(resolveEffectivePanRuntime({ panShape: nullProto }, {})).toEqual(expect.objectContaining({ ok: false, reason: "INVALID_LEGACY_PAN" }));
+  });
 });
