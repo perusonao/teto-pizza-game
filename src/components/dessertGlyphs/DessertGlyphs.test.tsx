@@ -72,4 +72,11 @@ describe("DessertGlyph (Batch 23, unwired)", () => {
       "data/lateCatalog.ts:powdered-sugar-dessert",
     ]);
   });
+
+  it("returns null instead of throwing or invoking Object.prototype methods for unknown or inherited ids", () => {
+    for (const bad of ["unknown-dessert", "", "toString", "valueOf", "constructor", "__proto__"]) {
+      expect(() => renderToStaticMarkup(<DessertGlyph id={bad as never} />)).not.toThrow();
+      expect(renderToStaticMarkup(<DessertGlyph id={bad as never} />)).toBe("");
+    }
+  });
 });
