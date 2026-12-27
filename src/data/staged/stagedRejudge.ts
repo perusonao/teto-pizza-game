@@ -70,12 +70,13 @@ export function rejudgeStaged(shipped: ShippedView, recipes: readonly StagedReci
     const set = [...new Set(r.requiredIngredients.map((q) => q.ingredientId))];
     const proposals: string[] = [];
     let sauce: "NEW" | "OPEN" | "SPECIFIED" = r.sauce.status === "unspecified" ? "OPEN" : "SPECIFIED";
-    if (sauce === "OPEN" && r.id in RULE_NAMED_IDENTITY_SAUCE) {
+    if (sauce === "OPEN" && Object.prototype.hasOwnProperty.call(RULE_NAMED_IDENTITY_SAUCE, r.id)) {
       sauce = "NEW";
       proposals.push(`R-1: new identity sauce ${RULE_NAMED_IDENTITY_SAUCE[r.id]} (rule's named example; ingredient still to be created)`);
     }
-    const lateResolved = r.lateModes.some((m) => m.mode === "unresolved:mid_bake|post_bake");
-    if (lateResolved) proposals.push(`R-6: ${r.lateModes.find((m) => m.mode.startsWith("unresolved"))!.ingredients.join("/")} -> POST_BAKE (shipped)`);
+    const unresolvedLateMode = r.lateModes.find((m) => m.mode === "unresolved:mid_bake|post_bake");
+    const lateResolved = unresolvedLateMode !== undefined;
+    if (unresolvedLateMode) proposals.push(`R-6: ${unresolvedLateMode.ingredients.join("/")} -> POST_BAKE (shipped)`);
     proposed.set(r.id, { set, proposals, sauce, tokens: new Map(), lateResolved });
   }
   // R-7 needs the duplicate check against the (pass-1) proposed sets of the others.
@@ -126,7 +127,10 @@ export function rejudgeStaged(shipped: ShippedView, recipes: readonly StagedReci
         case "OWNER_RULE":
           if (d.id === "R-1") verdict = p.sauce === "NEW" ? "RULE_DECIDED_WORK" : "OWNER_DECISION";
           else if (d.id === "R-6") verdict = r.applied.some((a) => a.startsWith("R-6")) || p.lateResolved ? "AUTO_RESOLVED" : "OWNER_DECISION";
-          else if (d.id === "R-7") verdict = [...p.tokens.values()].every((v) => v === "AUTO_RESOLVED") ? "AUTO_RESOLVED" : [...p.tokens.values()].every((v) => v !== "OWNER_DECISION") ? "WAITS_IN_FLIGHT" : "OWNER_DECISION";
+          else if (d.id === "R-7") {
+            const tokenVerdicts = [...p.tokens.values()];
+            verdict = tokenVerdicts.length === 0 ? "OWNER_DECISION" : tokenVerdicts.every((v) => v === "AUTO_RESOLVED") ? "AUTO_RESOLVED" : tokenVerdicts.every((v) => v !== "OWNER_DECISION") ? "WAITS_IN_FLIGHT" : "OWNER_DECISION";
+          }
           else if (d.id === "R-2") {
             const left = newDup[r.id].filter((h) => !h.againstStaged && SET_KINDS.has(h.kind));
             verdict = left.length === 0 ? "AUTO_RESOLVED" : held ? "OWNER_DECISION" : axis ? "AXIS_CONDITIONAL" : "EXCEPTION_NEEDED";
@@ -178,6 +182,11 @@ export function rejudgedDuplicateGate(shipped: ShippedView, judged: readonly Rec
   const byId = new Map(judged.map((j) => [j.id, j]));
   return stagedDuplicateGate(
     shipped,
-    recipes.map((r) => ({ ...r, requiredIngredients: byId.get(r.id)!.proposedSet.map((ingredientId) => ({ ingredientId, minCount: 1 })) }) as StagedRecipe),
+    recipes.map((r) => {
+      const entry = byId.get(r.id);
+      return entry
+        ? ({ ...r, requiredIngredients: entry.proposedSet.map((ingredientId) => ({ ingredientId, minCount: 1 })) } as StagedRecipe)
+        : r;
+    }),
   );
 }

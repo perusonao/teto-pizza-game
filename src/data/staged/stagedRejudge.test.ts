@@ -96,3 +96,64 @@ describe("Staged Catalog — re-judgement under the provisional blanket rules (I
     await expect(JSON.stringify(report, null, 1) + "\n").toMatchFileSnapshot("./__golden__/rejudge.json");
   });
 });
+
+describe("rejudgeStaged / rejudgedDuplicateGate edge-case guards (Refs #796)", () => {
+  const baseRecipe = STAGED_RECIPES[0];
+
+  it("does not treat Object.prototype keys as RULE_NAMED_IDENTITY_SAUCE", () => {
+    const protoRecipe = {
+      ...baseRecipe,
+      id: "toString",
+      sauce: { status: "unspecified", baseIngredientId: null },
+      ownerRules: ["R-1"] as const,
+      unresolvedRelatedIds: [],
+      unresolvedTokens: [],
+      lateModes: [],
+    };
+    const [res] = rejudgeStaged(SHIPPED, [protoRecipe]);
+    expect(res.proposals.some((p) => p.includes("R-1:"))).toBe(false);
+    const r1 = res.judged.find((d) => d.kind === "OWNER_RULE" && d.id === "R-1");
+    expect(r1?.verdict).toBe("OWNER_DECISION");
+  });
+
+  it("picks ingredients from the exact unresolved:mid_bake|post_bake lateMode entry", () => {
+    const recipe = {
+      ...baseRecipe,
+      id: "late-mode-order-test",
+      sauce: { status: "specified", baseIngredientId: "tomato-sauce" },
+      ownerRules: ["R-6"] as const,
+      unresolvedRelatedIds: [],
+      unresolvedTokens: [],
+      lateModes: [
+        { mode: "unresolved:pre_bake", ingredients: ["wrong-ingredient"] },
+        { mode: "unresolved:mid_bake|post_bake", ingredients: ["arugula"] },
+      ],
+    };
+    const [res] = rejudgeStaged(SHIPPED, [recipe]);
+    const r6Proposal = res.proposals.find((p) => p.startsWith("R-6:"));
+    expect(r6Proposal).toBe("R-6: arugula -> POST_BAKE (shipped)");
+  });
+
+  it("does not vacuously AUTO_RESOLVED an R-7 rule when unresolvedRelatedIds is empty", () => {
+    const recipe = {
+      ...baseRecipe,
+      id: "empty-r7-tokens-test",
+      sauce: { status: "specified", baseIngredientId: "tomato-sauce" },
+      ownerRules: ["R-7"] as const,
+      unresolvedRelatedIds: [],
+      unresolvedTokens: ["謎の食材"],
+      lateModes: [],
+    };
+    const [res] = rejudgeStaged(SHIPPED, [recipe]);
+    const r7 = res.judged.find((d) => d.kind === "OWNER_RULE" && d.id === "R-7");
+    expect(r7?.verdict).toBe("OWNER_DECISION");
+  });
+
+  it("rejudgedDuplicateGate falls back to recipe.requiredIngredients when a recipe is absent from judged", () => {
+    const recipe = { ...baseRecipe, id: "unjudged-recipe" };
+    expect(() => rejudgedDuplicateGate(SHIPPED, [], [recipe])).not.toThrow();
+    const result = rejudgedDuplicateGate(SHIPPED, [], [recipe]);
+    expect(result["unjudged-recipe"]).toBeDefined();
+  });
+});
+
