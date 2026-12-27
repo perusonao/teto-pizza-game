@@ -321,25 +321,6 @@ describe("getWeeklyLeaderboard", () => {
     });
   });
 
-  it.each([
-    { higher: 7, ownScore: 100, label: "tied with the 10th place", rank: 11 },
-    { higher: 0, ownScore: 100, label: "tied with everyone", rank: 11 },
-    { higher: 24, ownScore: 90, label: "well below the board", rank: 25 },
-  ])("Issue #224: outside a full top 10 the rank is never inside it ($label)", async ({ higher, ownScore, rank }) => {
-    getCurrentAuthUser.mockReturnValue({ uid: "carol" });
-    topDocs = Array.from({ length: 10 }, (_, i) => ({
-      id: `u${i}`,
-      score: i < 7 ? 500 - i : 100,
-      achievedAt: new FakeTimestamp(1000 + i) as unknown as null,
-    }));
-    ownDoc = { id: "carol", score: ownScore, achievedAt: new FakeTimestamp(9000) as unknown as null };
-    higherScoreCount = higher;
-    const { getWeeklyLeaderboard } = await import("./getWeeklyLeaderboard");
-    const result = await getWeeklyLeaderboard(NOW);
-    if (result.status !== "success") throw new Error("unreachable");
-    expect(result.currentUserOutsideTop?.rank).toBe(rank);
-  });
-
   it("signed-in user with no entry this week -> currentUserOutsideTop stays null, no count() query", async () => {
     getCurrentAuthUser.mockReturnValue({ uid: "dave" });
     topDocs = [

@@ -139,15 +139,6 @@ function resolveEntryDisplayName(value: unknown): string {
     : FALLBACK_DISPLAY_NAME;
 }
 
-// Issue #224: a player tied with the last listed score is behind it on the achievedAt tie-break, but the count of
-// strictly higher scores alone would place them inside the top 10 they are not listed in. A score above the last
-// listed one (a submission that landed between the two reads) keeps its counted rank.
-function rankOutsideTop(countedRank: number, ownScore: number, top: readonly WeeklyLeaderboardEntry[]): number {
-  const last = top[top.length - 1];
-  if (top.length < TOP_ENTRY_LIMIT || ownScore > last.score) return countedRank;
-  return Math.max(countedRank, TOP_ENTRY_LIMIT + 1);
-}
-
 /**
  * Reads the current week's Lunch Rush leaderboard. `now` is overridable only for tests --
  * production callers always use the default (`Date.now()`), matching every other Phase 1B/2A
@@ -194,7 +185,7 @@ export async function getWeeklyLeaderboard(
           query(entriesRef, where("score", ">", ownScore)),
         );
         currentUserOutsideTop = {
-          rank: rankOutsideTop(higherCount.data().count + 1, ownScore, top),
+          rank: higherCount.data().count + 1,
           score: ownScore,
           displayName: resolveEntryDisplayName(ownSnapshot.data().displayName),
           achievedAt: toAchievedAtMillis(ownSnapshot.data().achievedAt),
