@@ -148,7 +148,8 @@ export function validateKitTrain(kit: KitTrain, shipped: ShippedFacts): string[]
   if (!kit.train) say("train name is missing");
   if (!TAG_PATTERN.test(kit.tag ?? "")) say(`tag "${kit.tag}" must match ${TAG_PATTERN} (it becomes a file name and an identifier)`);
   if (!kit.label) say("label is missing");
-  if (!Number.isInteger(kit.issue)) say("issue number is missing");
+  if (!Number.isInteger(kit.issue) || kit.issue < 1) say("issue number must be a positive integer");
+  if (kit.recipes.length === 0) say("train must include at least one recipe");
   const shippedRecipes = new Set(shipped.recipeIds);
   const shippedIngredients = new Map(shipped.ingredients.map((i) => [i.id, i]));
   const fresh = new Map(kit.newIngredients.map((i) => [i.id, i]));
@@ -188,7 +189,7 @@ export function validateKitTrain(kit: KitTrain, shipped: ShippedFacts): string[]
     if (!r.nameJa || !r.description) say(`nameJa / description of ${r.id}`);
     if (!r.order?.lineJa) say(`order line of ${r.id}`);
     if (!r.evidenceId) say(`evidenceId of ${r.id}`);
-    if (!Number.isInteger(r.bakeTarget?.start) || !Number.isInteger(r.bakeTarget?.end) || !(r.bakeTarget.start < r.bakeTarget.end)) say(`bakeTarget of ${r.id} must be two integers, start < end`);
+    if (!Number.isInteger(r.bakeTarget?.start) || !Number.isInteger(r.bakeTarget?.end) || r.bakeTarget.start < 0 || r.bakeTarget.end > 100 || !(r.bakeTarget.start < r.bakeTarget.end)) say(`bakeTarget of ${r.id} must be two integers in 0..100 with start < end`);
     if (r.chapter !== undefined && ![1, 2, 3, 4].includes(r.chapter)) say(`chapter of ${r.id} must be 1-4`);
     if (!Number.isInteger(r.baseRewardPitz) || r.baseRewardPitz < 0) say(`baseRewardPitz of ${r.id} must be a non-negative integer`);
     if (typeof r.lunchRush !== "boolean" || typeof r.ladderCredit !== "boolean") say(`lunchRush / ladderCredit of ${r.id} must be booleans`);

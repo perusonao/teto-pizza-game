@@ -78,6 +78,9 @@ const BODIES: Record<DessertGlyphId, Body> = {
 export const DESSERT_GLYPH_IDS = Object.keys(BODIES) as DessertGlyphId[];
 
 export function DessertGlyph({ id }: { id: DessertGlyphId }) {
+  if (!Object.prototype.hasOwnProperty.call(BODIES, id) || !Object.prototype.hasOwnProperty.call(DESSERT_PALETTE, id)) {
+    return null;
+  }
   const body = BODIES[id](DESSERT_PALETTE[id]);
   return (
     <svg

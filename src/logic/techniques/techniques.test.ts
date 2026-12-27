@@ -169,6 +169,23 @@ describe("affordance (derived from the ladder; INV-TQ-4)", () => {
   it("ignores a requiring target with a material no step sells", () => {
     expect(techniqueAffordanceStep("no-sauce", [{ items: ["mozzarella", "unsold"], sauceBase: [] }], materialStep)).toBeNull();
   });
+
+  it("ignores targets with non-finite material steps and rejects non-finite affordance steps", () => {
+    const step = techniqueAffordanceStep(
+      "no-sauce",
+      [
+        { items: ["broken-nan"], sauceBase: [] },
+        { items: ["broken-inf"], sauceBase: [] },
+        { items: ["valid-item"], sauceBase: [] },
+      ],
+      (id) => (id === "broken-nan" ? Number.NaN : id === "broken-inf" ? Number.POSITIVE_INFINITY : 5),
+    );
+    expect(step).toBe(5);
+    expect(techniqueAffordanceStep("no-sauce", [{ items: ["broken-inf"], sauceBase: [] }], () => Number.POSITIVE_INFINITY)).toBeNull();
+    expect(isTechniqueAffordanceOpen(Number.NEGATIVE_INFINITY, 0)).toBe(false);
+    expect(isTechniqueAffordanceOpen(Number.POSITIVE_INFINITY, 100)).toBe(false);
+    expect(isTechniqueAffordanceOpen(Number.NaN, 100)).toBe(false);
+  });
 });
 
 describe("near-miss privacy (OD-TQ-P1)", () => {

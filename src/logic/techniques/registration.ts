@@ -78,7 +78,7 @@ export function techniqueAffordanceStep(
   for (const target of targets) {
     if (!requiredTechniquesOf(target).includes(id)) continue;
     const steps = target.items.map(materialStep);
-    if (steps.some((s) => s === null)) continue;
+    if (steps.some((s) => s === null || !Number.isFinite(s))) continue;
     const step = Math.max(0, ...(steps as number[]));
     if (best === null || step < best) best = step;
   }
@@ -86,5 +86,10 @@ export function techniqueAffordanceStep(
 }
 
 export function isTechniqueAffordanceOpen(affordanceStep: number | null, discoveredCount: number): boolean {
-  return affordanceStep !== null && Number.isFinite(discoveredCount) && discoveredCount >= affordanceStep;
+  return (
+    affordanceStep !== null &&
+    Number.isFinite(affordanceStep) &&
+    Number.isFinite(discoveredCount) &&
+    discoveredCount >= affordanceStep
+  );
 }
