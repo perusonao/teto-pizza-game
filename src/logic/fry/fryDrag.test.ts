@@ -117,4 +117,8 @@ describe("cancel / interrupt / junk", () => {
     for (const a of [{ type: "GRAB", now: 9, depth: 0 }, { type: "MOVE", now: 9, depth: 1 }, { type: "RELEASE", now: 9 }, { type: "TAP_DOWN", now: 9 }, { type: "TAP_UP", now: 9 }, { type: "POINTER_CANCEL" }] as FryDragAction[])
       expect(fryDragReducer(lifted, a)).toBe(lifted);
   });
+  it("a duplicate GRAB while already grabbed in the oil is ignored (no depth/lastAt overwrite) (#749)", () => {
+    const grabbed = run([...SUNK, { type: "GRAB", now: 4000, depth: 0.85 }]);
+    expect(fryDragReducer(grabbed, { type: "GRAB", now: 4100, depth: 0.1 })).toBe(grabbed);
+  });
 });
