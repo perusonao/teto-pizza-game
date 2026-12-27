@@ -303,6 +303,7 @@ const STAGED_GLYPH_COMPONENTS: Record<StagedGlyphId, (variant: GlyphVariant) => 
 };
 
 export function StagedGlyph({ id, variant = "selection" }: { id: StagedGlyphId; variant?: GlyphVariant }) {
+  if (!Object.prototype.hasOwnProperty.call(STAGED_GLYPH_COMPONENTS, id)) return null;
   const C = STAGED_GLYPH_COMPONENTS[id];
   return C(variant);
 }

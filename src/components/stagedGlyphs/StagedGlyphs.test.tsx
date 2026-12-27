@@ -132,4 +132,10 @@ describe("T26 nduja-dollops (#866, Owner D2/D3 2026-11-17; UNWIRED, PROVISIONAL)
       expect(readFileSync(join(root, f), "utf8"), f).not.toContain("nduja-dollops");
     }
   });
+
+  it("renders nothing instead of throwing or invoking Object.prototype methods for unknown or inherited ids (#417)", () => {
+    for (const bad of ["unknown-visual", "toString", "constructor", "valueOf"]) {
+      expect(renderToStaticMarkup(<StagedGlyph id={bad as never} />)).toBe("");
+    }
+  });
 });

@@ -58,7 +58,7 @@ export function fryDragReducer(state: FryDrag, action: FryDragAction): FryDrag {
       const depth = clampDepth(action.depth);
       if (state.status === "idle") return { status: "carrying", depth, lastAt: action.now };
       // Re-grabbing a piece that is in the oil is how it is pulled out.
-      if (state.status === "frying" && action.now >= state.lastAt) return { ...state, grabbed: true, depth, lastAt: action.now };
+      if (state.status === "frying" && !state.grabbed && action.now >= state.lastAt) return { ...state, grabbed: true, depth, lastAt: action.now };
       return state;
     }
     case "MOVE": {
