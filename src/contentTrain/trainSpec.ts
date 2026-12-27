@@ -114,7 +114,7 @@ export function compareSets(a: readonly string[], b: readonly string[]): { kind:
   const B = new Set(b);
   const inter = [...A].filter((x) => B.has(x)).length;
   const union = new Set([...A, ...B]).size;
-  const jaccard = Math.round((inter / union) * 1000) / 1000;
+  const jaccard = union === 0 ? 1 : Math.round((inter / union) * 1000) / 1000;
   const aInB = inter === A.size;
   const bInA = inter === B.size;
   if (aInB && bInA) return { kind: "IDENTICAL", jaccard };
@@ -200,14 +200,18 @@ export function researchImpact(
   return rows.sort((a, b) => (a.recipeId < b.recipeId ? -1 : 1));
 }
 
+const LETTER_PATTERN = /^[A-Z]+$/;
 const letterIndex = (letter: string): number => [...letter].reduce((n, ch) => n * 26 + (ch.charCodeAt(0) - 64), 0) - 1;
 
 /** Whether a measured change (`before->after`, `-` = no letter) is inside what `row` allows. Used to cross-check the rule against the sampled audit. */
 export function changeWithinImpact(change: string, row: ResearchImpactRow | undefined): boolean {
   if (!row) return false;
-  const [before, after] = change.split("->");
-  if (after === "-" || after === undefined) return false;
+  const parts = change.split("->");
+  if (parts.length !== 2) return false;
+  const [before, after] = parts;
+  if (!LETTER_PATTERN.test(after)) return false;
   if (before === "-") return letterIndex(after) <= row.maxShift;
+  if (!LETTER_PATTERN.test(before)) return false;
   const shift = letterIndex(after) - letterIndex(before);
   return shift >= 1 && shift <= row.maxShift;
 }

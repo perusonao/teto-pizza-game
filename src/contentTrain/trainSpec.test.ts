@@ -46,6 +46,9 @@ describe("Duplicate Gate comparison (the staged gate's rule)", () => {
       { against: "s", againstTrain: false, kind: "SUPERSET", jaccard: 0.667 },
     ]);
   });
+  it("handles two empty sets without NaN jaccard", () => {
+    expect(compareSets([], [])).toEqual({ kind: "IDENTICAL", jaccard: 1 });
+  });
 });
 
 describe("duplicate findings are Owner decisions, against a shipped recipe AND inside the train (review of #816, P2)", () => {
@@ -103,6 +106,11 @@ describe("Research impact: the deterministic bound", () => {
     expect(changeWithinImpact("A->-", row(2))).toBe(false);
     expect(changeWithinImpact("Z->AA", row(1))).toBe(true);
     expect(changeWithinImpact("-->A", undefined)).toBe(false);
+    expect(changeWithinImpact("-->", row(0))).toBe(false);
+    expect(changeWithinImpact("-->1", row(0))).toBe(false);
+    expect(changeWithinImpact("-->a", row(0))).toBe(false);
+    expect(changeWithinImpact("->A", row(1))).toBe(false);
+    expect(changeWithinImpact("A->B->C", row(1))).toBe(false);
   });
 });
 

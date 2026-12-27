@@ -44,7 +44,7 @@ export function searPillNeedsCorner(stage: Box, dough: Box): boolean {
   if (!vals.every(Number.isFinite)) return false;
   const w = dough.right - dough.left;
   const h = dough.bottom - dough.top;
-  if (w <= 0 || h <= 0 || stage.right - stage.left <= 0) return false;
+  if (w <= 0 || h <= 0 || stage.right - stage.left <= 0 || stage.bottom - stage.top <= 0) return false;
   const centre = (stage.left + stage.right) / 2;
   const band: Box = {
     left: centre - SEAR_BAND_PILL_W / 2,
