@@ -155,6 +155,15 @@ describe("evaluateCookingEfficiency: the one combined function REGISTER_TO_DEX c
     const credit = evaluateCookingEfficiency(margherita, -5, 95, 100);
     expect(credit.cookingTimeMs).toBe(0);
   });
+
+  it("clamps non-finite completedMs (NaN / ±Infinity) to 0 instead of propagating NaN or Infinity", () => {
+    for (const badMs of [Number.NaN, Number.POSITIVE_INFINITY, Number.NEGATIVE_INFINITY]) {
+      const credit = evaluateCookingEfficiency(margherita, badMs, 95, 100);
+      expect(credit.tier).toBe("SLOW");
+      expect(credit.bonusPitz).toBe(0);
+      expect(credit.cookingTimeMs).toBe(0);
+    }
+  });
 });
 
 describe("formatCookingTime", () => {
