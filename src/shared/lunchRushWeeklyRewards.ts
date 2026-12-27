@@ -52,6 +52,7 @@ const WEEK_MS = 7 * 24 * 60 * 60 * 1000;
  * that just ended is still not finished. Period ids are zero-padded `YYYY-Www`, so their string order is time order.
  */
 export function finalizedWeeklyPeriodIds(nowMs: number): string[] {
+  if (!Number.isFinite(nowMs)) return [];
   const reference = nowMs - WEEKLY_FINALIZE_GRACE_MS;
   const ids: string[] = [];
   for (let back = 1; back <= WEEKLY_REWARD_CLAIM_WINDOW; back += 1) {
@@ -80,5 +81,8 @@ export function weeklyPeriodRange(periodId: string): JstWeekRange | null {
   const mondayOfWeek1 = Date.UTC(year, 0, 4 - ((jan4.getUTCDay() + 6) % 7));
   const monday = mondayOfWeek1 + (week - 1) * WEEK_MS;
   // 03:00 UTC = 12:00 JST on that Monday: well inside the day, so `jstWeekRange` reads the intended week.
-  return jstWeekRange(monday + 3 * 60 * 60 * 1000);
+  const mondayNoonJst = monday + 3 * 60 * 60 * 1000;
+  // Reject non-existent ISO week 53 in 52-week years instead of silently rolling over into next year's W01.
+  if (`weekly_${isoWeekId(mondayNoonJst)}` !== periodId) return null;
+  return jstWeekRange(mondayNoonJst);
 }
