@@ -60,8 +60,15 @@ const CONTROL_CHAR_PATTERN = /[\u0000-\u001F\u007F-\u009F]/;
 // format character in one rule, rather than an explicit codepoint list.
 const FORMAT_CHAR_PATTERN = /\p{Cf}/u;
 // Unicode's own emoji-presentation property -- deliberately broad (Phase 1 rejects all
-// emoji/pictographic symbols outright, see the design doc's own rationale).
-const EMOJI_PATTERN = /\p{Extended_Pictographic}/u;
+// emoji/pictographic symbols outright, see the design doc's own rationale). Flags (regional
+// indicators), keycaps (U+20E3) and skin-tone modifiers are emoji too, but are not
+// Extended_Pictographic, so they are listed separately.
+const EMOJI_PATTERN = /[\p{Extended_Pictographic}\p{Regional_Indicator}\p{Emoji_Modifier}\u20E3]/u;
+// Code points that draw nothing although they are not Cf / White_Space (Hangul fillers, the combining
+// grapheme joiner, variation selectors, the blank Braille cell). Legitimate inside a name (a kanji
+// variation selector), so they are only ignored when asking whether anything visible is left.
+const BLANK_PATTERN = /[\p{Default_Ignorable_Code_Point}\p{Mn}\p{Me}\p{White_Space}\u2800]/gu;
+const IGNORABLE_PATTERN = /\p{Default_Ignorable_Code_Point}/gu;
 const WHITESPACE_RUN_PATTERN = /\p{White_Space}+/gu;
 
 /** Exact strings `あなた`/`Anata`/`You` -- case-insensitive on the ASCII variants (Japanese has
@@ -104,7 +111,7 @@ export function normalizeAndValidateDisplayName(raw: unknown): string {
   const trimmed = raw.trim();
   const normalized = trimmed.replace(WHITESPACE_RUN_PATTERN, " ");
 
-  if (normalized.length === 0) {
+  if (normalized.replace(BLANK_PATTERN, "").length === 0) {
     invalid("empty", "displayName must not be empty.");
   }
 
@@ -116,7 +123,8 @@ export function normalizeAndValidateDisplayName(raw: unknown): string {
     );
   }
 
-  if (RESERVED_NAMES.has(normalized.toLowerCase())) {
+  // Compared as it reads on screen (full-width letters folded, invisible code points removed); the stored name is not changed.
+  if (RESERVED_NAMES.has(normalized.normalize("NFKC").replace(IGNORABLE_PATTERN, "").toLowerCase())) {
     invalid("reserved", "displayName is reserved.");
   }
 
