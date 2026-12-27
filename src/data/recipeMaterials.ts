@@ -37,7 +37,8 @@ export interface RecipeMaterial {
  * one unit. Moved here from `state/recipeDiscoveryState.ts` (which re-exports it) so every reader shares one definition.
  */
 export function finiteRequirementNeed(ingredient: Pick<Ingredient, "placement">, minCount: number): number {
-  return ingredient.placement === "scatter" ? Math.max(1, minCount) : 1;
+  if (ingredient.placement !== "scatter") return 1;
+  return Number.isFinite(minCount) ? Math.max(1, minCount) : 1;
 }
 
 const cache = new WeakMap<Recipe, readonly RecipeMaterial[]>();
@@ -59,7 +60,7 @@ export function recipeMaterials(recipe: Recipe): readonly RecipeMaterial[] {
       step: phase === "POST_BAKE" ? "FINISH" : !category ? null : category === "sauce" ? "SAUCE" : category === "cheese" ? "CHEESE" : "TOPPING",
       minCount,
       need: ingredient ? finiteRequirementNeed(ingredient, minCount) : 1,
-      pieceCount: !ingredient || ingredient.category === "sauce" ? 0 : minCount,
+      pieceCount: !ingredient || ingredient.category === "sauce" || !Number.isFinite(minCount) ? 0 : Math.max(0, minCount),
     };
   });
   cache.set(recipe, list);

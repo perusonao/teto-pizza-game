@@ -38,6 +38,14 @@ const knownShapeTargetIds = new Set<string>(DOUGH_SHAPE_TARGET_IDS);
 
 const failure = (reason: EffectivePanRuntimeFailureReason, detail: string): EffectivePanRuntimeResult => ({ ok: false, reason, detail });
 
+function describeValue(value: unknown): string {
+  try {
+    return String(value);
+  } catch {
+    return Object.prototype.toString.call(value);
+  }
+}
+
 /**
  * Pure P2-2 compatibility adapter. It does not mutate Recipe/PizzaState and is
  * deliberately not imported by Production runtime.
@@ -49,11 +57,14 @@ export function resolveEffectivePanRuntime(
   if (recipe !== undefined && recipe !== null && (typeof recipe !== "object" || Array.isArray(recipe))) {
     return failure("INVALID_RECIPE", "recipe must be an object when provided");
   }
+  if (legacyPan !== undefined && legacyPan !== null && (typeof legacyPan !== "object" || Array.isArray(legacyPan))) {
+    return failure("INVALID_LEGACY_PAN", "legacyPan must be an object when provided");
+  }
 
   const authoredProfileId = recipe?.panProfileId;
   if (authoredProfileId !== undefined) {
     if (typeof authoredProfileId !== "string" || !knownProfileIds.has(authoredProfileId)) {
-      return failure("UNKNOWN_PROFILE", `unknown pan profile ${String(authoredProfileId)}`);
+      return failure("UNKNOWN_PROFILE", `unknown pan profile ${describeValue(authoredProfileId)}`);
     }
     return resolveKnownProfile(authoredProfileId as PanProfileId, recipe?.doughShapeTargetId, "recipe-profile");
   }
@@ -61,10 +72,10 @@ export function resolveEffectivePanRuntime(
   const pan = legacyPan?.pan;
   const panShape = recipe?.panShape;
   if (pan !== undefined && pan !== null && pan !== "round" && pan !== "tray") {
-    return failure("INVALID_LEGACY_PAN", `unsupported legacy pan ${String(pan)}`);
+    return failure("INVALID_LEGACY_PAN", `unsupported legacy pan ${describeValue(pan)}`);
   }
   if (panShape !== undefined && panShape !== null && panShape !== "round" && panShape !== "square") {
-    return failure("INVALID_LEGACY_PAN", `unsupported legacy pan shape ${String(panShape)}`);
+    return failure("INVALID_LEGACY_PAN", `unsupported legacy pan shape ${describeValue(panShape)}`);
   }
 
   const profileId = panProfileIdFromLegacy(
@@ -83,7 +94,7 @@ function resolveKnownProfile(
   const profile = getPanProfile(profileId);
   const targetId = authoredTargetId ?? profile.defaultDoughShapeTargetId;
   if (typeof targetId !== "string" || !knownShapeTargetIds.has(targetId)) {
-    return failure("UNKNOWN_SHAPE_TARGET", `unknown dough shape target ${String(targetId)}`);
+    return failure("UNKNOWN_SHAPE_TARGET", `unknown dough shape target ${describeValue(targetId)}`);
   }
   if (!checkPanShapeCompatibility(profileId, targetId as DoughShapeTargetId).compatible) {
     return failure("INCOMPATIBLE_PAN_SHAPE", `${targetId} is incompatible with ${profileId}`);
