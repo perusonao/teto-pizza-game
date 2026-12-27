@@ -33,6 +33,8 @@ describe("bakePositionAt (one-way clock)", () => {
   it("treats invalid elapsed time as the start", () => {
     expect(bakePositionAt(-3)).toBe(0);
     expect(bakePositionAt(Number.NaN)).toBe(0);
+    expect(bakePositionAt(Number.POSITIVE_INFINITY)).toBe(0);
+    expect(bakePositionAt(Number.NEGATIVE_INFINITY)).toBe(0);
   });
 });
 

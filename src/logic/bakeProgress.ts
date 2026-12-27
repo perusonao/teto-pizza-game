@@ -41,6 +41,6 @@ export function clampBakeFrameDt(dtSeconds: number): number {
 
 /** Bake position 0..100 for an elapsed active time; monotonic non-decreasing, holds at 100. */
 export function bakePositionAt(elapsedSeconds: number): number {
-  if (!(elapsedSeconds > 0)) return 0;
+  if (!Number.isFinite(elapsedSeconds) || elapsedSeconds <= 0) return 0;
   return Math.min(100, elapsedSeconds * BAKE_SPEED_PCT_PER_S);
 }
