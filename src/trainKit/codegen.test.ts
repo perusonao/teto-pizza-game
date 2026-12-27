@@ -46,6 +46,11 @@ describe("implementation spec", () => {
     expect(broken((k) => (k.label = "a\u2028b")).join()).toContain("escape a generated comment");
     expect(broken((k) => (k.recipes[0].baseRewardPitz = "100")).join()).toContain("baseRewardPitz");
     expect(broken((k) => (k.recipes[0].bakeTarget = { start: "58", end: 78 })).join()).toContain("bakeTarget");
+    expect(broken((k) => (k.recipes[0].bakeTarget = { start: -1, end: 78 })).join()).toContain("bakeTarget");
+    expect(broken((k) => (k.recipes[0].bakeTarget = { start: 48, end: 101 })).join()).toContain("bakeTarget");
+    expect(broken((k) => (k.issue = 0)).join()).toContain("issue");
+    expect(broken((k) => (k.issue = -10)).join()).toContain("issue");
+    expect(broken((k) => { k.recipes = []; k.newIngredients = []; }).join()).toContain("at least one recipe");
     expect(broken((k) => (k.recipes[0].sauceProfile.interaction = "DRIZZLE")).join()).toContain("PAINT or PAINT_TEMPORARY");
     expect(broken((k) => (k.recipes[0].lunchRush = "no")).join()).toContain("booleans");
   });
