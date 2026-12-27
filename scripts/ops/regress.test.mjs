@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 import { evaluateGate } from "./lib/gate-state.mjs";
 import { isHold, stripFences } from "./lib/hold.mjs";
 import { parseClaims, parseDependsOnDetailed } from "./lib/claims.mjs";
-import { findOverlaps, matchesGlob } from "./lib/overlap.mjs";
+import { findOverlaps, globsIntersect, matchesGlob } from "./lib/overlap.mjs";
 import { renderMarkdown } from "./lib/render.mjs";
 import { safe } from "./lib/sanitize.mjs";
 import { collectPrFacts, collectRepoFacts, createApi, parseCodex, TruncatedError } from "./collect-facts.mjs";
@@ -371,4 +371,50 @@ test("N4: an unclosed fence runs to the end of the document; a longer fence may 
   assert.equal(parseClaims([c("````\n```\nx\n```\n" + block + "\n````")], now).active.length, 0, "4-backtick fence containing a 3-backtick one");
   assert.equal(parseClaims([c("```\nx\n```\n" + block)], now).active.length, 1, "a claim AFTER a closed fence is live");
   assert.equal(parseDependsOnDetailed("```\nDepends-on: #1").numbers.length, 0);
+});
+
+// ---- A directory claim and a claim inside it overlap, whichever one is read first ----------------
+test("globsIntersect is symmetric for a directory claim against a file or glob under it", () => {
+  const pairs = [
+    ["src/state", "src/state/dex.ts", true],
+    ["src/state/", "src/state/*.ts", true],
+    ["src/state", "src/**/*.ts", true],
+    ["src", "src/st*/dex.ts", true],
+    ["src/state", "src/logic/*.ts", false],
+    ["src/state", "src/stateful/*.ts", false],
+    ["src/state/dex.ts", "src/*.ts", false],
+    ["src/state", "src/state.ts", false],
+  ];
+  for (const [a, b, expected] of pairs) {
+    assert.equal(globsIntersect(a, b), expected, `${a} | ${b}`);
+    assert.equal(globsIntersect(b, a), expected, `${b} | ${a}`);
+  }
+});
+
+test("two claims (directory first, file second) are reported as overlapping, and HOT when the file is hot", () => {
+  const claim = (session, files) => ({ session, issue: 1, pr: null, files });
+  const found = findOverlaps({
+    prs: [],
+    claims: [claim("a", ["src/state"]), claim("b", ["src/state/gameReducer.ts"])],
+    hotFiles: ["src/state/gameReducer.ts"],
+  });
+  assert.equal(found.length, 1);
+  assert.equal(found[0].hot.length, 1);
+});
+
+// ---- A quoted "@codex review" is documentation, not a request ------------------------------------
+test("a @codex review inside a fence, inline code or a quote is not a review request", () => {
+  const comment = (body) => ({ body, created_at: "2026-10-19T12:50:00Z", author_association: "OWNER", user: { login: "owner", type: "User" } });
+  for (const body of ["```\n@codex review\n```", "post `@codex review` when ready", "> @codex review\n\nnot yet", "``@codex review``"]) {
+    assert.equal(parseCodex([comment(body)]).requests.length, 0, body);
+  }
+  for (const body of ["@codex review", "`src/a.ts` changed, @codex review", "> old note\n\n@codex review", "```\nx\n```\n@codex review"]) {
+    assert.equal(parseCodex([comment(body)]).requests.length, 1, body);
+  }
+});
+
+test("a quoted request does not hide a Codex error posted before it", () => {
+  const error = botComment("Something went wrong.", "2026-10-19T12:45:00Z");
+  const quoted = { body: "次は `@codex review` を出す予定", created_at: "2026-10-19T12:50:00Z", author_association: "OWNER", user: { login: "owner", type: "User" } };
+  assert.equal(gate({ codex: parseCodex([error, quoted]) }).state, "CODEX_ERROR");
 });

@@ -72,5 +72,9 @@ mutate "G5 repo gaps are not applied in the report" owner-gate.mjs 's/applyRepoG
 mutate "G6 a non-list page is read as empty"       collect-facts.mjs 's/if \(!Array\.isArray\(items\)\) throw new Error/if (false) throw new Error/'
 mutate "G7 duplicate comments are not removed"     collect-facts.mjs 's/if \(seen\.has\(id\)\) return false;/void 0;/'
 mutate "G8 'active 0' is shown without a warning"  lib/render.mjs 's/repoGaps\.some\(\(g\) => g\.startsWith\("claims:"\)\)\) L\.push/false) L.push/'
+
+# Directory / file claim overlap and quoted review requests (regress.test.mjs).
+mutate "O1 directory claims overlap in one order only" lib/overlap.mjs 's/matchesGlob\(a, b\) \|\| matchesGlob\(b, a\);/matchesGlob(a, b);/'
+mutate "O2 quoted review requests count"               collect-facts.mjs 's/test\(liveText\(body\)\)/test(body)/'
 if [ "$fail" -ne 0 ]; then echo "mutation check FAILED"; exit 1; fi
 echo "mutation check passed"

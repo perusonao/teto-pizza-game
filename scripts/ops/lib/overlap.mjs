@@ -30,11 +30,24 @@ export function matchesGlob(file, glob) {
 }
 export const matchesAny = (file, globs) => globs.some((g) => matchesGlob(file, g));
 
-/** Conservative: true when two path/glob strings could name a common file. */
+/** Whether `glob` could name something at or under `path` (which may be a directory), compared segment by segment. */
+function globReaches(glob, path) {
+  if (matchesGlob(path, glob)) return true;
+  const segments = glob.split("/");
+  const parts = path.replace(/\/+$/, "").split("/");
+  for (let i = 0; i < parts.length; i++) {
+    if (i >= segments.length) return false;
+    if (segments[i].includes("**")) return true;
+    if (!globToRegExp(segments[i]).test(parts[i])) return false;
+  }
+  return segments.length > parts.length;
+}
+
+/** Conservative: true when two path/glob strings could name a common file. Symmetric in its arguments. */
 export function globsIntersect(a, b) {
   if (a === b) return true;
-  if (!HAS_WILD.test(a)) return matchesGlob(a, b);
-  if (!HAS_WILD.test(b)) return matchesGlob(b, a);
+  if (!HAS_WILD.test(a)) return HAS_WILD.test(b) ? globReaches(b, a) : matchesGlob(a, b) || matchesGlob(b, a);
+  if (!HAS_WILD.test(b)) return globReaches(a, b);
   const pa = a.split(/[*?]/)[0];
   const pb = b.split(/[*?]/)[0];
   return pa.startsWith(pb) || pb.startsWith(pa);
@@ -59,6 +72,7 @@ export function findOverlaps({ prs, claims, hotFiles }) {
       // A claim and the PR that realises it are one piece of work.
       if ((a.kind === "claim" && a.pr && b.kind === "pr" && b.id === a.pr) || (b.kind === "claim" && b.pr && a.kind === "pr" && a.id === b.pr)) continue;
       const shared = new Set();
+      const hot = new Set();
       for (const fa of a.files) {
         for (const fb of b.files) {
           if (a.exact && b.exact) {
@@ -67,7 +81,12 @@ export function findOverlaps({ prs, claims, hotFiles }) {
             if (matchesGlob(fa, fb)) shared.add(fa);
           } else if (b.exact) {
             if (matchesGlob(fb, fa)) shared.add(fb);
-          } else if (globsIntersect(fa, fb)) shared.add(fa === fb ? fa : `${fa} ~ ${fb}`);
+          } else if (globsIntersect(fa, fb)) {
+            const entry = fa === fb ? fa : `${fa} ~ ${fb}`;
+            shared.add(entry);
+            // "a ~ b" is not a path: judge each concrete side against the hot list.
+            if ([fa, fb].some((f) => !HAS_WILD.test(f) && matchesAny(f, hotFiles))) hot.add(entry);
+          }
         }
       }
       if (shared.size === 0) continue;
@@ -76,7 +95,7 @@ export function findOverlaps({ prs, claims, hotFiles }) {
         a: { kind: a.kind, id: a.id, label: a.label, draft: a.draft ?? false, hold: a.hold ?? false },
         b: { kind: b.kind, id: b.id, label: b.label, draft: b.draft ?? false, hold: b.hold ?? false },
         files,
-        hot: files.filter((f) => matchesAny(f, hotFiles)),
+        hot: files.filter((f) => hot.has(f) || matchesAny(f, hotFiles)),
       });
     }
   }
