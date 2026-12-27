@@ -171,4 +171,18 @@ describe("perpendicularDistanceFromCenter", () => {
     expect(Number.isFinite(distance)).toBe(true);
     expect(distance).toBe(DOUGH_RADIUS);
   });
+
+  it("returns the worst-case distance (DOUGH_RADIUS), not NaN, for lines with non-finite coordinates", () => {
+    const badLines: CutLine[] = [
+      { start: { x: Number.NaN, y: 50 }, end: { x: 80, y: 50 } },
+      { start: { x: 20, y: 50 }, end: { x: 80, y: Number.NaN } },
+      { start: { x: Number.POSITIVE_INFINITY, y: 50 }, end: { x: 80, y: 50 } },
+      { start: { x: 20, y: Number.NEGATIVE_INFINITY }, end: { x: 80, y: 50 } },
+    ];
+    for (const bad of badLines) {
+      const distance = perpendicularDistanceFromCenter(bad);
+      expect(Number.isFinite(distance)).toBe(true);
+      expect(distance).toBe(DOUGH_RADIUS);
+    }
+  });
 });
