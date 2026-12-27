@@ -154,7 +154,8 @@ export function evaluateCookingEfficiency(
 ): CookingEfficiencyCredit {
   const tier = efficiencyTierForCookingTime(completedMs, efficiencyThresholdsForRecipe(recipe));
   const bonus = calculateEfficiencyBonus(tier, scoreTotal, baseRewardPitz);
-  return { ...bonus, cookingTimeMs: Math.max(0, completedMs) };
+  const cookingTimeMs = Number.isFinite(completedMs) && completedMs > 0 ? completedMs : 0;
+  return { ...bonus, cookingTimeMs };
 }
 
 /** `completedMs` -> `"m:ss"` for RESULT display (e.g. `42_000` -> `"0:42"`, `90_000` ->
