@@ -50,6 +50,7 @@ export function isInsideDough(x: number, y: number): boolean {
 /** Projects a point that has drifted outside the dough back onto its rim, keeping the same
  * direction from center. Used so a drag that releases just past the edge still commits. */
 export function clampToDough(x: number, y: number): DoughPoint {
+  if (!Number.isFinite(x) || !Number.isFinite(y)) return { x: DOUGH_CENTER, y: DOUGH_CENTER };
   const dx = x - DOUGH_CENTER;
   const dy = y - DOUGH_CENTER;
   const distance = Math.hypot(dx, dy);
