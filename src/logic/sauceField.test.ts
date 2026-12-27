@@ -660,3 +660,40 @@ describe("sauceFieldToRgbaPixels isCellVisible parameter (Sauce Free Boundary)",
     expect(pixels[alphaIndex]).toBe(0);
   });
 });
+
+describe("sauceField robustness against non-finite inputs and degenerate radii (#521)", () => {
+  it("circleOverlapFraction returns 0 for non-finite or non-positive inputs and exact ratio when footprint contains target circle", () => {
+    expect(circleOverlapFraction(Number.NaN, 50, DOUGH_RADIUS)).toBe(0);
+    expect(circleOverlapFraction(50, Number.POSITIVE_INFINITY, DOUGH_RADIUS)).toBe(0);
+    expect(circleOverlapFraction(50, 50, Number.NaN)).toBe(0);
+    expect(circleOverlapFraction(50, 50, DOUGH_RADIUS, Number.NaN)).toBe(0);
+    expect(circleOverlapFraction(50, 50, 0, 3)).toBe(0);
+    expect(circleOverlapFraction(50, 50, 10, 0)).toBe(0);
+    // Concentric (d = 0) where footprint (r = 5) fully covers target circle (R = 2): exact area ratio = R^2 / r^2 = 0.16, never NaN.
+    expect(circleOverlapFraction(50, 50, 2, 5)).toBeCloseTo(4 / 25, 9);
+  });
+
+  it("buildSauceField and computeSauceMetrics ignore non-finite or non-positive deposits without NaN poisoning", () => {
+    const field = buildSauceField([
+      { x: 50, y: 50, amount: 0.2 },
+      { x: 50, y: 50, amount: Number.NaN },
+      { x: 50, y: 50, amount: Number.POSITIVE_INFINITY },
+      { x: 50, y: 50, amount: -0.5 },
+      { x: Number.NaN, y: 50, amount: 0.2 },
+    ]);
+    for (let i = 0; i < field.length; i += 1) {
+      expect(Number.isFinite(field[i])).toBe(true);
+      expect(field[i]).toBeGreaterThanOrEqual(0);
+    }
+
+    const clean = computeSauceMetrics([{ x: 50, y: 50, amount: 0.2 }]);
+    const noisy = computeSauceMetrics([
+      { x: 50, y: 50, amount: 0.2 },
+      { x: Number.NaN, y: 50, amount: 0.2 },
+      { x: 50, y: 50, amount: Number.NaN },
+      { x: 50, y: 50, amount: -0.1 },
+    ]);
+    expect(noisy).toEqual(clean);
+    expect(totalDispensed([{ x: 50, y: 50, amount: 0.2 }, { x: 50, y: 50, amount: Number.NaN }])).toBeCloseTo(0.2, 9);
+  });
+});

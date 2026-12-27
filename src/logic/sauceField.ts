@@ -108,12 +108,23 @@ export function circleOverlapFraction(
   circleRadius: number,
   footprintRadius: number = DEPOSIT_FOOTPRINT_RADIUS,
 ): number {
+  if (
+    !Number.isFinite(x) ||
+    !Number.isFinite(y) ||
+    !Number.isFinite(circleRadius) ||
+    !Number.isFinite(footprintRadius) ||
+    circleRadius <= 0 ||
+    footprintRadius <= 0
+  ) {
+    return 0;
+  }
   const d = distanceFromCenter(x, y);
   const R = circleRadius;
   const r = footprintRadius;
 
   if (d >= R + r) return 0; // Fully outside: the two circles don't touch at all.
   if (d <= R - r) return 1; // Fully inside: the deposit's whole footprint clears the boundary.
+  if (d <= r - R) return (R * R) / (r * r); // Footprint completely contains the target circle (avoids d=0 division by zero).
 
   const clampAcos = (value: number) => Math.acos(Math.min(1, Math.max(-1, value)));
   const d2 = d * d;
@@ -187,6 +198,14 @@ function inDoughCellCount(): number {
 export function buildSauceField(deposits: readonly SauceDepositLike[]): Float64Array {
   const field = new Float64Array(SAUCE_FIELD_SIZE * SAUCE_FIELD_SIZE);
   for (const deposit of deposits) {
+    if (
+      !Number.isFinite(deposit.x) ||
+      !Number.isFinite(deposit.y) ||
+      !Number.isFinite(deposit.amount) ||
+      deposit.amount <= 0
+    ) {
+      continue;
+    }
     const col = Math.floor((deposit.x / 100) * SAUCE_FIELD_SIZE);
     const row = Math.floor((deposit.y / 100) * SAUCE_FIELD_SIZE);
     for (let dr = -BRUSH_RADIUS_CELLS; dr <= BRUSH_RADIUS_CELLS; dr += 1) {
@@ -283,6 +302,14 @@ export function computeSauceMetrics(deposits: readonly SauceDepositLike[]): Sauc
   let overflowAmount = 0;
   let edgeAmount = 0;
   for (const deposit of deposits) {
+    if (
+      !Number.isFinite(deposit.x) ||
+      !Number.isFinite(deposit.y) ||
+      !Number.isFinite(deposit.amount) ||
+      deposit.amount <= 0
+    ) {
+      continue;
+    }
     const insideFraction = insideDoughFraction(deposit.x, deposit.y);
     const insideAmount = deposit.amount * insideFraction;
     quantity += insideAmount;
@@ -323,7 +350,7 @@ export function computeSauceMetrics(deposits: readonly SauceDepositLike[]): Sauc
 /** Sum of every deposit's amount regardless of inside/outside dough -- the running total
  *  sauceDispenseController.ts clamps future ticks against (see SAUCE_MAX_QUANTITY). */
 export function totalDispensed(deposits: readonly SauceDepositLike[]): number {
-  return deposits.reduce((sum, d) => sum + d.amount, 0);
+  return deposits.reduce((sum, d) => (Number.isFinite(d.amount) && d.amount > 0 ? sum + d.amount : sum), 0);
 }
 
 /** Human Feel Fix 4 (Sauce Visual Polish): the single hex SSOT for "tomato sauce red" --
