@@ -136,16 +136,23 @@ function measure(polygon: readonly DoughPoint[]): CutRegion | null {
   return { polygon, area, perimeter, width: (4 * area) / perimeter, centroid };
 }
 
+function isFinitePoint(point: DoughPoint): boolean {
+  return Number.isFinite(point.x) && Number.isFinite(point.y);
+}
+
 /**
  * Every region the given chords make inside the ideal circle (area above `MIN_REGION_AREA`; `radius` widens the circle, which only
  * the visual piece outlines use -- the CUT evaluation always takes the default). No chords: the whole pizza,
  * one region. The result does not depend on the order of the chords (up to the order of the regions).
  */
 export function computeCutRegions(lines: readonly CutLine[], radius: number = DOUGH_RADIUS): CutRegion[] {
+  if (!Number.isFinite(radius) || radius <= 0) return [];
   let polygons: DoughPoint[][] = [[...circlePolygon(radius)]];
   for (const line of lines) {
     const { a, b } = chordOf(line);
-    if (Math.hypot(b.x - a.x, b.y - a.y) < DEGENERATE_CHORD_LENGTH) continue;
+    if (!isFinitePoint(a) || !isFinitePoint(b)) continue;
+    const chordLength = Math.hypot(b.x - a.x, b.y - a.y);
+    if (!Number.isFinite(chordLength) || chordLength < DEGENERATE_CHORD_LENGTH) continue;
     const next: DoughPoint[][] = [];
     for (const polygon of polygons) {
       for (const keep of [1, -1] as const) {
@@ -185,6 +192,8 @@ export function doughOutlinePolygon(shape: DoughShape): readonly DoughPoint[] {
  */
 export function regionAreaInsideDough(region: Pick<CutRegion, "polygon">, dough: readonly DoughPoint[]): number {
   const corners = region.polygon;
+  if (corners.length < 3 || dough.length < 3) return 0;
+  if (!corners.every(isFinitePoint) || !dough.every(isFinitePoint)) return 0;
   let twiceArea = 0;
   for (let i = 0; i < corners.length; i += 1) {
     const p = corners[i];
@@ -203,5 +212,6 @@ export function regionAreaInsideDough(region: Pick<CutRegion, "polygon">, dough:
     const q = clipped[(i + 1) % clipped.length];
     twice += p.x * q.y - q.x * p.y;
   }
-  return Math.abs(twice) / 2;
+  const area = Math.abs(twice) / 2;
+  return Number.isFinite(area) ? area : 0;
 }

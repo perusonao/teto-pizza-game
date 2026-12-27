@@ -9,6 +9,7 @@ import {
   getCutSignificanceThresholds,
   isSignificantRegion,
   isStraightCut,
+  regionAreaInsideDough,
   type CutRegion,
 } from "./regions";
 import type { CutLine } from "./types";
@@ -219,5 +220,49 @@ describe("boundaries, fixed from BOTH sides (the 7th region of three nearly conc
     expect(significant(sliver(0.7))).toHaveLength(1);
     expect(significant(sliver(0.8))).toHaveLength(2);
     expect(significant(sliver(2))).toHaveLength(2);
+  });
+});
+
+describe("non-finite and degenerate input resilience (#320)", () => {
+  it("computeCutRegions skips chords with non-finite coordinates instead of wiping out existing regions", () => {
+    const valid = createDiameterCutLine(0);
+    const nanLine: CutLine = { start: { x: Number.NaN, y: 50 }, end: { x: 98, y: 50 } };
+    const infLine: CutLine = { start: { x: 2, y: 50 }, end: { x: Number.POSITIVE_INFINITY, y: 50 } };
+    const negInfLine: CutLine = { start: { x: 2, y: Number.NEGATIVE_INFINITY }, end: { x: 98, y: 50 } };
+
+    const regions = computeCutRegions([valid, nanLine, infLine, negInfLine]);
+    expect(regions).toHaveLength(2);
+    expect(sum(regions)).toBeCloseTo(CIRCLE_AREA, 0);
+  });
+
+  it("computeCutRegions returns [] for non-finite or non-positive radius", () => {
+    expect(computeCutRegions([], 0)).toEqual([]);
+    expect(computeCutRegions([], -10)).toEqual([]);
+    expect(computeCutRegions([], Number.NaN)).toEqual([]);
+    expect(computeCutRegions([], Number.POSITIVE_INFINITY)).toEqual([]);
+  });
+
+  it("regionAreaInsideDough returns 0 instead of NaN for degenerate or non-finite polygons", () => {
+    const square = [
+      { x: 20, y: 20 },
+      { x: 80, y: 20 },
+      { x: 80, y: 80 },
+      { x: 20, y: 80 },
+    ];
+    expect(regionAreaInsideDough({ polygon: [] }, square)).toBe(0);
+    expect(regionAreaInsideDough({ polygon: [{ x: 20, y: 20 }, { x: 80, y: 20 }] }, square)).toBe(0);
+    expect(regionAreaInsideDough({ polygon: square }, [])).toBe(0);
+    expect(
+      regionAreaInsideDough(
+        { polygon: [{ x: Number.NaN, y: 20 }, { x: 80, y: 20 }, { x: 80, y: 80 }] },
+        square,
+      ),
+    ).toBe(0);
+    expect(
+      regionAreaInsideDough(
+        { polygon: square },
+        [{ x: 20, y: 20 }, { x: Number.POSITIVE_INFINITY, y: 20 }, { x: 80, y: 80 }],
+      ),
+    ).toBe(0);
   });
 });
