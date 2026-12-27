@@ -66,6 +66,7 @@ import { ScoringV2DebugPanel } from "../components/ScoringV2DebugPanel";
 import { CutDebugPanel } from "../components/CutDebugPanel";
 import { HintSheet } from "../components/HintSheet";
 import { notebookView } from "../logic/discovery/trialNotebook";
+import { matchesUndiscoveredRecipe } from "../state/undiscoveredMatch";
 import { hintSheetView, isHintSheetVisible, researchableEntryIds, researchResultView } from "../state/discoveryHint";
 import { postDiscoveryPrimary } from "../logic/discovery/postDiscoveryPrimary";
 import { buildMaterialUnlockNotice, newShopMaterialCount } from "../state/materialEntitlement";
@@ -608,6 +609,8 @@ export function GameScreen({
   const isLastPrepareStep =
     activePreBakeSteps.length > 0 &&
     state.makingStep === activePreBakeSteps[activePreBakeSteps.length - 1];
+  // The oven glow: lit on 焼く！ only (so only where it is rendered), and never says which recipe.
+  const ovenGlow = isLastPrepareStep && matchesUndiscoveredRecipe(state);
 
   // DM-3R-0 Cooking Stage Size Stability (Issue #245): the readout and the tray share one
   // "PREPARE dock" under the pizza stage whose height is reserved for the tallest PREPARE step
@@ -1566,6 +1569,11 @@ export function GameScreen({
               never been (no reducer-side completion gate exists for them either, by design). */}
           {/* Cooking Prep: with the pan screen up, やり直す / 焼く！/ 次へ must not be reachable behind it (touch, keyboard, screen reader). */}
           <div className="action-row prepare-bake-bar prepare-bake-bar--compact" inert={prepBusy ? true : undefined}>
+            {ovenGlow && (
+              <span id="oven-glow-note" className="sr-only" role="status">
+                {t("menuDev.ovenGlow")}
+              </span>
+            )}
             <button type="button" className="secondary-button" onClick={handleResetPizza}>
               生地からやり直す
             </button>
@@ -1586,8 +1594,9 @@ export function GameScreen({
             {isLastPrepareStep ? (
               <button
                 type="button"
-                className="cta-button cta-button--bake"
+                className={ovenGlow ? "cta-button cta-button--bake cta-button--oven-glow" : "cta-button cta-button--bake"}
                 onClick={unselectedSauceIds ? () => setConfirmSauceUnselected(true) : startBakeChecked}
+                aria-describedby={ovenGlow ? "oven-glow-note" : undefined}
               >
                 <UiIcon name="flame" size="status" /> 焼く！
               </button>
