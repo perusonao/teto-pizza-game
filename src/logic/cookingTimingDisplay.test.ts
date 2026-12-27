@@ -67,4 +67,20 @@ describe("stepTimingRows", () => {
   it("returns an empty array when the steps list itself is empty", () => {
     expect(stepTimingRows([], { DOUGH: 8_000 })).toEqual([]);
   });
+
+  it("omits steps whose elapsedMs is non-finite or negative", () => {
+    const steps: MakingStep[] = ["DOUGH", "SAUCE", "CHEESE", "TOPPING"];
+    const perStepElapsedMs = {
+      DOUGH: 8_000,
+      SAUCE: Number.NaN,
+      CHEESE: Number.POSITIVE_INFINITY,
+      TOPPING: -100,
+    };
+    expect(stepTimingRows(steps, perStepElapsedMs)).toEqual([{ step: "DOUGH", elapsedMs: 8_000 }]);
+  });
+
+  it("ignores inherited Object.prototype keys if passed in steps", () => {
+    const steps = ["DOUGH", "toString", "constructor"] as unknown as MakingStep[];
+    expect(stepTimingRows(steps, { DOUGH: 5_000 })).toEqual([{ step: "DOUGH", elapsedMs: 5_000 }]);
+  });
 });

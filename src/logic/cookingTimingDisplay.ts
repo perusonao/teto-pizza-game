@@ -35,8 +35,11 @@ export function stepTimingRows(
   if (!perStepElapsedMs) return [];
   const rows: StepTimingRow[] = [];
   for (const step of steps) {
+    if (!Object.prototype.hasOwnProperty.call(perStepElapsedMs, step)) continue;
     const elapsedMs = perStepElapsedMs[step];
-    if (elapsedMs !== undefined) rows.push({ step, elapsedMs });
+    if (typeof elapsedMs === "number" && Number.isFinite(elapsedMs) && elapsedMs >= 0) {
+      rows.push({ step, elapsedMs });
+    }
   }
   return rows;
 }
