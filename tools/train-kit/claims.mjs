@@ -31,9 +31,16 @@ export function findClaimConflicts({ files, comments, prs = [], session = "", no
   return { live: live.length, invalid: parsed.invalid.length, conflicts };
 }
 
+/** The `--files` list: blanks around a name or a trailing comma must not turn into a name that overlaps nothing. */
+export function fileList(entries) {
+  const files = (Array.isArray(entries) ? entries : String(entries).split(",")).map((f) => String(f).trim()).filter(Boolean);
+  if (files.length === 0) throw new Error("claims: --files names no file");
+  return files;
+}
+
 export function claims(flags) {
   if (typeof flags.files !== "string" || typeof flags.claims !== "string") throw new Error("claims needs --files <a,b|@file.json> --claims <comments.json>");
-  const files = flags.files.startsWith("@") ? JSON.parse(readFileSync(resolve(flags.files.slice(1)), "utf8")) : flags.files.split(",");
+  const files = fileList(flags.files.startsWith("@") ? JSON.parse(readFileSync(resolve(flags.files.slice(1)), "utf8")) : flags.files);
   const comments = JSON.parse(readFileSync(resolve(flags.claims), "utf8"));
   const prs = typeof flags.prs === "string" ? JSON.parse(readFileSync(resolve(flags.prs), "utf8")) : [];
   const { hotFiles } = JSON.parse(readFileSync(join(ROOT, "scripts", "ops", "hot-files.json"), "utf8"));
