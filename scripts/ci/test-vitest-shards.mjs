@@ -2,7 +2,7 @@
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { dirname, resolve } from "node:path";
-import { DURATION_SHARD_3_AFFINITY, partitionDurationShards } from "../../tools/durationShardSequencer.ts";
+import { DEFAULT_SPEC_WEIGHT_MS, DURATION_SHARD_3_AFFINITY, durationWeight, partitionDurationShards } from "../../tools/durationShardSequencer.ts";
 import { CI_MAX_WORKERS } from "../../vitest.config.ts";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
@@ -74,4 +74,15 @@ for (const [index, shard] of shards.entries()) {
   console.log(`shard ${index + 1}: ${shard.items.length} specs, estimated ${(shard.estimatedMs / 1000).toFixed(1)} s`);
   console.log(`  contention-sensitive: ${heavy.join(", ") || "(none)"}`);
 }
+for (const protoKey of ["toString", "constructor", "valueOf"]) {
+  if (durationWeight(protoKey) !== DEFAULT_SPEC_WEIGHT_MS) {
+    fail(`durationWeight(${JSON.stringify(protoKey)}) returned ${String(durationWeight(protoKey))}, expected ${DEFAULT_SPEC_WEIGHT_MS}`);
+  }
+  const protoShards = partitionDurationShards([{ id: `node:${protoKey}`, path: protoKey, value: protoKey }], 3);
+  const placed = protoShards.flatMap((shard) => shard.items);
+  if (placed.length !== 1 || placed[0].path !== protoKey || protoShards.some((shard) => !Number.isFinite(shard.estimatedMs))) {
+    fail(`partitionDurationShards failed on inherited property path ${JSON.stringify(protoKey)}`);
+  }
+}
+
 if (!process.exitCode) console.log(`PASS shard union is exactly the ${specs.length}-spec Vitest collection (no duplicates, no omissions)`);

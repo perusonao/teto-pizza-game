@@ -16,6 +16,7 @@ import {
   reachedLadderSteps,
   reachedStepNumber,
   resolveMaterialUnlocks,
+  validateAppendOnlyExtension,
   validateDiscoveryLadder,
 } from "./discoveryLadder";
 import { REC04_STARTERS, REC04_W1_25_LADDER_FIXTURE } from "./testSupport/discoveryLadderRule";
@@ -529,5 +530,51 @@ describe("runtime wiring boundary (I4b-3/4)", () => {
       .filter(([, text]) => /applyStarterGrants\s*\(|buildStarterGrantNotice\s*\(/.test(text))
       .map(([path]) => path);
     expect(callers).toEqual([]);
+  });
+});
+
+describe("starGates own-property safety (Issue #685)", () => {
+  it("ladderUnlockedMaterialIds does not treat inherited Object.prototype keys on starGates as gates", () => {
+    const ladder: DiscoveryLadder = {
+      populationId: "proto-test",
+      steps: [
+        {
+          step: 1,
+          kind: "MATERIAL",
+          ingredientIds: ["toString", "constructor"],
+          starGates: {},
+          keyRecipeId: "r1",
+        },
+      ],
+    };
+    expect(ladderUnlockedMaterialIds(ladder, 1, 0)).toEqual(["toString", "constructor"]);
+  });
+
+  it("validateAppendOnlyExtension does not match inherited Object.prototype properties in starGates", () => {
+    const base: DiscoveryLadder = {
+      populationId: "proto-test",
+      steps: [
+        {
+          step: 1,
+          kind: "MATERIAL",
+          ingredientIds: ["egg"],
+          starGates: { toString: Object.prototype.toString as unknown as number },
+          keyRecipeId: "r1",
+        },
+      ],
+    };
+    const next: DiscoveryLadder = {
+      populationId: "proto-test",
+      steps: [
+        {
+          step: 1,
+          kind: "MATERIAL",
+          ingredientIds: ["egg"],
+          starGates: { egg: 3 },
+          keyRecipeId: "r1",
+        },
+      ],
+    };
+    expect(validateAppendOnlyExtension(base, next)).toEqual(["FIXED_STEP_CHANGED: step 1"]);
   });
 });

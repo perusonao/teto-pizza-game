@@ -7,9 +7,11 @@ const f = (n: number): string => (Math.round(n * 10) / 10).toString();
 
 /** Deterministic angle in [-range, +range] degrees from a dough-percent coordinate (splitmix-style avalanche, same idea as the other placed drawings). */
 export function hashedRotation(x: number, y: number, range: number, salt: number): number {
-  const xi = Math.round(x * 100);
-  const yi = Math.round(y * 100);
-  let h = (Math.imul(xi, 0x9e3779b1) ^ Math.imul(yi, 0x85ebca77) ^ salt) >>> 0;
+  if (!Number.isFinite(range)) return 0;
+  const xi = Number.isFinite(x) ? Math.round(x * 100) : 0;
+  const yi = Number.isFinite(y) ? Math.round(y * 100) : 0;
+  const si = Number.isFinite(salt) ? salt | 0 : 0;
+  let h = (Math.imul(xi, 0x9e3779b1) ^ Math.imul(yi, 0x85ebca77) ^ si) >>> 0;
   h ^= h >>> 16;
   h = Math.imul(h, 0x85ebca6b) >>> 0;
   h ^= h >>> 13;
@@ -20,9 +22,10 @@ export function hashedRotation(x: number, y: number, range: number, salt: number
 
 /** A closed, softly wobbling ellipse: radius is modulated by two low harmonics so the outline is organic, never a perfect oval. */
 export function blobPath(cx: number, cy: number, rx: number, ry: number, phase: number, amp = 0.09, points = 32): string {
+  const count = Number.isFinite(points) && points >= 3 ? Math.floor(points) : 32;
   const pts: string[] = [];
-  for (let i = 0; i < points; i += 1) {
-    const t = (2 * Math.PI * i) / points;
+  for (let i = 0; i < count; i += 1) {
+    const t = (2 * Math.PI * i) / count;
     const k = 1 + amp * Math.sin(3 * t + phase) + amp * 0.55 * Math.cos(5 * t + phase * 1.7);
     pts.push(`${f(cx + rx * k * Math.cos(t))} ${f(cy + ry * k * Math.sin(t))}`);
   }
@@ -35,12 +38,13 @@ export function blobPath(cx: number, cy: number, rx: number, ry: number, phase: 
  */
 export function leafPath(cx: number, cy: number, len: number, wid: number, angle: number, fullness: number, ruffle: number, phase: number): string {
   const steps = 14;
+  const safeFullness = Number.isFinite(fullness) && fullness > 0 ? fullness : 1;
   const a = (angle * Math.PI) / 180;
   const cos = Math.cos(a);
   const sin = Math.sin(a);
   const place = (u: number, v: number): string => `${f(cx + u * cos - v * sin)} ${f(cy + u * sin + v * cos)}`;
   const half = (t: number, side: number): number => {
-    const body = Math.pow(Math.sin(Math.PI * Math.pow(t, fullness)), 0.55);
+    const body = Math.pow(Math.sin(Math.PI * Math.pow(t, safeFullness)), 0.55);
     return wid * body * (1 + ruffle * Math.sin(t * 17 + phase + side * 1.3));
   };
   const top: string[] = [];
