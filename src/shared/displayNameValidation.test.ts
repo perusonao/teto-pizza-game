@@ -154,4 +154,20 @@ describe("normalizeAndValidateDisplayName", () => {
     expect(normalizeAndValidateDisplayName("Alice")).toBe("Alice");
     expect(normalizeAndValidateDisplayName("Alice")).toBe("Alice");
   });
+
+  it("rejects emoji that are not Extended_Pictographic: flags, keycaps and lone skin-tone modifiers", () => {
+    for (const name of ["\u{1F1EF}\u{1F1F5}", "ピザ\u{1F1EF}\u{1F1F5}", "1\uFE0F\u20E3", "#\u20E3", "\u{1F3FD}"]) expectRejects(name, "emoji");
+  });
+
+  it("rejects a name with no visible character (it would show as blank on the ranking)", () => {
+    for (const name of ["\u3164", "\u115F\u1160", "\uFFA0", "\u2800\u2800", "\u034F", "\uFE0F", " \u3164 "]) expectRejects(name, "empty");
+  });
+
+  it("rejects a reserved word dressed up with full-width letters or invisible fillers", () => {
+    for (const name of ["Ｙｏｕ", "Ａｎａｔａ", "あなた\u3164", "y\u034Fou"]) expectRejects(name, "reserved");
+  });
+
+  it("keeps legitimate names that carry a variation selector or digits, unchanged", () => {
+    for (const name of ["葛\u{E0100}城", "ピザ123", "#1"]) expect(normalizeAndValidateDisplayName(name)).toBe(name);
+  });
 });

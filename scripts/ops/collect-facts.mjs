@@ -8,7 +8,7 @@
 
 import { isCodexAuthor } from "./lib/trust.mjs";
 import { parseClaims, parseDependsOnDetailed } from "./lib/claims.mjs";
-import { isHold } from "./lib/hold.mjs";
+import { isHold, stripFences } from "./lib/hold.mjs";
 
 export class TruncatedError extends Error {}
 
@@ -104,6 +104,13 @@ async function readThreads(api, repo, number) {
 const CLEAN_RECEIPT = /didn['’]t find any major issues/i;
 const TRUSTED_REQUESTER = new Set(["OWNER", "MEMBER", "COLLABORATOR"]);
 
+/** The text of a comment without what is only quoted: code fences, inline code and `>` quotes. */
+function liveText(body) {
+  return stripFences(body)
+    .replace(/(`+)[^\n]*?\1/g, "")
+    .replace(/^[ \t]*>.*$/gm, "");
+}
+
 /** Sorts Codex bot comments into receipts / the summary state / "other" (anything that is not a review). */
 export function parseCodex(comments) {
   const receipts = [];
@@ -137,7 +144,7 @@ export function parseCodex(comments) {
       } else {
         other.push({ at: c.created_at, excerpt: body.replace(/\s+/g, " ").slice(0, 120) });
       }
-    } else if (/@codex\s+review\b/i.test(body) && TRUSTED_REQUESTER.has(c?.author_association)) {
+    } else if (/@codex\s+review\b/i.test(liveText(body)) && TRUSTED_REQUESTER.has(c?.author_association)) {
       requests.push({ at: c.created_at });
     }
   }
