@@ -542,3 +542,28 @@ describe("look (D2): raw-dough cream, never brown", () => {
     expect(thicknessRgba(0)[3]).toBe(0);
   });
 });
+
+describe("non-finite input guards (applyPress / applyHold)", () => {
+  it("applyPress treats non-finite radius or strength as a no-op without NaN poisoning", () => {
+    const d = createBall();
+    const beforeX = Array.from(d.xs);
+    const beforeY = Array.from(d.ys);
+    applyPress(d, C, Number.POSITIVE_INFINITY, 0.2);
+    applyPress(d, C, 10, Number.POSITIVE_INFINITY);
+    expect(Array.from(d.xs)).toEqual(beforeX);
+    expect(Array.from(d.ys)).toEqual(beforeY);
+    expect(Array.from(d.xs).every(Number.isFinite)).toBe(true);
+    expect(Array.from(d.ys).every(Number.isFinite)).toBe(true);
+  });
+
+  it("applyHold treats non-finite timestamps as a no-op", () => {
+    const d = createBall();
+    const beforeX = Array.from(d.xs);
+    const beforeY = Array.from(d.ys);
+    applyHold(d, C, Number.NEGATIVE_INFINITY, 500);
+    applyHold(d, C, 0, Number.POSITIVE_INFINITY);
+    applyHold(d, C, Number.NaN, 500);
+    expect(Array.from(d.xs)).toEqual(beforeX);
+    expect(Array.from(d.ys)).toEqual(beforeY);
+  });
+});
