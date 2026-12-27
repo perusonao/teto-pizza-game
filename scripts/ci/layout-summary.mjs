@@ -14,6 +14,7 @@
 
 import fs from "node:fs";
 import path from "node:path";
+import { fileURLToPath } from "node:url";
 
 function arg(name) {
   const i = process.argv.indexOf(name);
@@ -71,7 +72,7 @@ export function summarize(items) {
         rows.push({ known: r.knownOwnerPending ?? "", id: r.id, priority: r.priority, profile: s.profile.id, test: evidence.test, state: s.state.label, expected: r.expected, actual: r.actual, delta: r.deltaPx });
       }
       for (const a of s.advisory ?? []) {
-        if (a.doughDiameterPx == null) continue;
+        if (typeof a.doughDiameterPx !== "number" || !Number.isFinite(a.doughDiameterPx)) continue;
         advisory += 1;
         const cur = dough.get(s.profile.id) ?? { min: Infinity, max: -Infinity, minState: "" };
         if (a.doughDiameterPx < cur.min) {
@@ -135,20 +136,50 @@ function selfTest() {
     console.log(`${ok ? "ok  " : "FAIL"} ${name}: ${verdict}, P0 ${sum.p0}`);
     if (!ok) failed += 1;
   }
+  // Non-finite / non-number doughDiameterPx must be ignored instead of poisoning dough min/max with Infinity/NaN.
+  const badSum = summarize([
+    {
+      status: "passed",
+      evidence: {
+        test: "LC-1 FREE: bad",
+        project: "layout-chromium",
+        engine: { name: "chromium", version: "1" },
+        samples: [
+          {
+            state: { label: "S" },
+            profile: { id: "N390" },
+            applied: { sat: 0, sab: 0 },
+            results: [],
+            advisory: [
+              { id: "L-N", doughDiameterPx: NaN, floorPx: null },
+              { id: "L-N", doughDiameterPx: Infinity, floorPx: null },
+              { id: "L-N", doughDiameterPx: "94", floorPx: null },
+            ],
+          },
+        ],
+      },
+    },
+  ]);
+  const badOk = badSum.advisory === 0 && badSum.dough.size === 0;
+  console.log(`${badOk ? "ok  " : "FAIL"} non-finite advisory ignored: advisory ${badSum.advisory}, dough ${badSum.dough.size}`);
+  if (!badOk) failed += 1;
   process.exit(failed ? 1 : 0);
 }
 
-if (process.argv.includes("--self-test")) selfTest();
-else {
-  const results = arg("--results");
-  if (!results || !fs.existsSync(results)) {
-    console.log(`### Layout Contract: FAIL — results file not found (${results ?? "no --results"})`);
-    process.exit(0);
+const isMain = Boolean(process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url));
+if (isMain) {
+  if (process.argv.includes("--self-test")) selfTest();
+  else {
+    const results = arg("--results");
+    if (!results || !fs.existsSync(results)) {
+      console.log(`### Layout Contract: FAIL — results file not found (${results ?? "no --results"})`);
+      process.exit(0);
+    }
+    const report = JSON.parse(fs.readFileSync(results, "utf8"));
+    const sum = summarize(collectEvidence(report, path.dirname(results)));
+    const { markdown } = renderMarkdown(sum);
+    process.stdout.write(markdown);
+    const jsonOut = arg("--json");
+    if (jsonOut) fs.writeFileSync(jsonOut, JSON.stringify({ ...sum, dough: Object.fromEntries(sum.dough), insets: Object.fromEntries(sum.insets) }, null, 1));
   }
-  const report = JSON.parse(fs.readFileSync(results, "utf8"));
-  const sum = summarize(collectEvidence(report, path.dirname(results)));
-  const { markdown } = renderMarkdown(sum);
-  process.stdout.write(markdown);
-  const jsonOut = arg("--json");
-  if (jsonOut) fs.writeFileSync(jsonOut, JSON.stringify({ ...sum, dough: Object.fromEntries(sum.dough), insets: Object.fromEntries(sum.insets) }, null, 1));
 }
