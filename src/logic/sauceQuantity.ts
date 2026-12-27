@@ -92,9 +92,13 @@ export interface DueTicksResult {
  * wherever the finger happens to be at `now` (Codex Broad Review MUST FIX 4).
  */
 export function computeDueTicks(prevDueAt: number, now: number): DueTicksResult {
-  if (now < prevDueAt) return { dueAts: [], nextDueAt: prevDueAt, droppedTicks: 0 };
+  if (!Number.isFinite(prevDueAt) || !Number.isFinite(now)) {
+    return { dueAts: [], nextDueAt: Number.isFinite(prevDueAt) ? prevDueAt : 0, droppedTicks: 0 };
+  }
+  const delta = now - prevDueAt;
+  if (!Number.isFinite(delta) || delta < 0) return { dueAts: [], nextDueAt: prevDueAt, droppedTicks: 0 };
 
-  const rawCount = Math.floor((now - prevDueAt) / SAUCE_TICK_MS);
+  const rawCount = Math.floor(delta / SAUCE_TICK_MS);
   const count = Math.min(rawCount, MAX_TICKS_PER_STEP);
   const dueAts: number[] = [];
   for (let i = 1; i <= count; i += 1) dueAts.push(prevDueAt + i * SAUCE_TICK_MS);
@@ -105,6 +109,7 @@ export function computeDueTicks(prevDueAt: number, now: number): DueTicksResult 
 }
 
 export function clampQuantity(quantity: number): number {
+  if (!Number.isFinite(quantity)) return 0;
   return Math.min(SAUCE_MAX_QUANTITY, Math.max(0, quantity));
 }
 
@@ -119,6 +124,7 @@ export function clampQuantity(quantity: number): number {
  * for the remaining ticks in that same batch.
  */
 export function tickDepositAmount(alreadyDispensedTotal: number): number {
+  if (!Number.isFinite(alreadyDispensedTotal)) return 0;
   const remaining = Math.max(0, SAUCE_MAX_QUANTITY - alreadyDispensedTotal);
   return Math.min(SAUCE_RATE_PER_TICK, remaining);
 }
