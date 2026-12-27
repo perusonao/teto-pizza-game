@@ -90,4 +90,52 @@ describe("Dough Shaping 2.0 gesture", () => {
     expect(cancelled.kinds).toEqual(["discard"]);
     expect(run([{ type: "cancel", pointerId: null }], run([down()]).state).kinds).toEqual([]);
   });
+
+  it("ignores non-finite tick timestamps so hold time cannot become Infinity (Issue #577)", () => {
+    const pressed = run([down(0)]);
+    for (const badT of [Number.POSITIVE_INFINITY, Number.NEGATIVE_INFINITY, Number.NaN]) {
+      const stepped = stepDough2Gesture(pressed.state, { type: "tick", t: badT });
+      expect(stepped.state).toBe(pressed.state);
+      expect(stepped.effects).toEqual([]);
+    }
+  });
+
+  it("ignores non-finite move client coordinates instead of bypassing slop/mode thresholds (Issue #577)", () => {
+    const pressed = run([down(0, { x: 80, y: 50 })]);
+    const nanMove = stepDough2Gesture(pressed.state, {
+      type: "move",
+      pointerId: 1,
+      t: 10,
+      clientX: Number.NaN,
+      clientY: 400,
+      point: { x: 80, y: 50 },
+    });
+    expect(nanMove.state).toBe(pressed.state);
+    expect(nanMove.effects).toEqual([]);
+
+    const infMove = stepDough2Gesture(pressed.state, {
+      type: "move",
+      pointerId: 1,
+      t: 10,
+      clientX: Number.POSITIVE_INFINITY,
+      clientY: 400,
+      point: { x: 82, y: 50 },
+    });
+    expect(infMove.state).toBe(pressed.state);
+    expect(infMove.effects).toEqual([]);
+  });
+
+  it("ignores down events with non-finite timestamp or client coordinates (Issue #577)", () => {
+    for (const badDown of [
+      down(Number.NaN),
+      down(Number.POSITIVE_INFINITY),
+      down(0, C, true, Number.NaN, 400),
+      down(0, C, true, 200, Number.NEGATIVE_INFINITY),
+    ]) {
+      const stepped = stepDough2Gesture(IDLE_DOUGH2_GESTURE, badDown);
+      expect(stepped.state).toBe(IDLE_DOUGH2_GESTURE);
+      expect(stepped.effects).toEqual([]);
+    }
+  });
 });
+
