@@ -47,8 +47,9 @@ export function scoreQuantityComponentV2(groups: readonly PieceGroupScoreV2[]): 
 
   for (const group of groups) {
     const target = group.targetCount;
-    const placed = group.playerCount;
-    if (!(target > 0)) continue;
+    const rawPlaced = group.playerCount;
+    if (!Number.isFinite(target) || target <= 0 || !Number.isFinite(rawPlaced)) continue;
+    const placed = Math.max(0, rawPlaced);
     if (placed < target) {
       const ratio = (target - placed) / target;
       if (ratio > shortageRatio) {

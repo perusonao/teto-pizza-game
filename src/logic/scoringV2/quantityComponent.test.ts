@@ -70,4 +70,20 @@ describe("Issue #215 quantity factor Q (OD-2 = 0.5, OD-3/OD-4b = 0.15)", () => {
     expect(q.factor).toBe(1);
     expect(Number.isFinite(q.shortageRatio) && Number.isFinite(q.excessRatio)).toBe(true);
   });
+
+  it("ignores non-finite targetCount or playerCount instead of producing Infinity/NaN", () => {
+    const q = scoreQuantityComponentV2([
+      group("mozzarella", -Infinity, 3),
+      group("basil", 2, Infinity),
+      group("olive", NaN, 3),
+      group("mushroom", Infinity, 3),
+    ]);
+    expect(q).toEqual({ available: true, shortageRatio: 0, excessRatio: 0, shortage: null, excess: null, factor: 1 });
+  });
+
+  it("clamps negative playerCount so shortageRatio never exceeds 1", () => {
+    const q = scoreQuantityComponentV2([group("mozzarella", -3, 3)]);
+    expect(q.shortageRatio).toBe(1);
+    expect(q.factor).toBeCloseTo(1 - QUANTITY_SHORTAGE_COEFFICIENT, 12);
+  });
 });
