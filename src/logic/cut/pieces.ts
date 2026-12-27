@@ -213,12 +213,14 @@ export interface ToppingPlacement {
 
 /** Distance (dough-percent) from a point to a convex polygon: 0 when the point is inside it or on its edge. */
 export function distanceToConvexPolygon(x: number, y: number, polygon: readonly DoughPoint[]): number {
+  if (!Number.isFinite(x) || !Number.isFinite(y) || polygon.length === 0) return Infinity;
   let sign = 0;
   let inside = true;
   let nearest = Infinity;
   for (let i = 0, j = polygon.length - 1; i < polygon.length; j = i, i += 1) {
     const a = polygon[j];
     const b = polygon[i];
+    if (!Number.isFinite(a.x) || !Number.isFinite(a.y) || !Number.isFinite(b.x) || !Number.isFinite(b.y)) return Infinity;
     const ex = b.x - a.x;
     const ey = b.y - a.y;
     const cross = ex * (y - a.y) - ey * (x - a.x);
@@ -244,17 +246,19 @@ export function distanceToConvexPolygon(x: number, y: number, polygon: readonly 
  * fallback (no outlines) keeps the old eight-direction probe.
  */
 export function placeTopping(layout: PieceLayout, x: number, y: number, reach: number = TOPPING_REACH): ToppingPlacement {
+  if (!Number.isFinite(x) || !Number.isFinite(y)) return { home: 0, halves: [] };
+  const safeReach = Number.isFinite(reach) && reach > 0 ? reach : 0;
   const index = new Map(layout.pieces.map((p, i) => [keyOf(p.sides), i]));
   const centre = index.get(keyOf(sidesAt(layout, x, y)));
   const seen = new Set<number>();
   if (layout.pieces.every((p) => p.polygon !== undefined)) {
     layout.pieces.forEach((p, i) => {
-      if (distanceToConvexPolygon(x, y, p.polygon!) <= reach) seen.add(i);
+      if (distanceToConvexPolygon(x, y, p.polygon!) <= safeReach) seen.add(i);
     });
   } else {
     for (let i = 0; i < 8; i += 1) {
       const a = (i * Math.PI) / 4;
-      const idx = index.get(keyOf(sidesAt(layout, x + Math.cos(a) * reach, y + Math.sin(a) * reach)));
+      const idx = index.get(keyOf(sidesAt(layout, x + Math.cos(a) * safeReach, y + Math.sin(a) * safeReach)));
       if (idx !== undefined) seen.add(idx);
     }
   }

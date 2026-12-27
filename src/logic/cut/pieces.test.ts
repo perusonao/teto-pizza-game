@@ -379,4 +379,22 @@ describe("distanceToConvexPolygon", () => {
       expect(distanceToConvexPolygon(13, 14, poly)).toBeCloseTo(5, 9);
     }
   });
+
+  it("returns Infinity (never 0) for non-finite coordinates or an empty polygon", () => {
+    expect(distanceToConvexPolygon(Number.NaN, 5, square)).toBe(Infinity);
+    expect(distanceToConvexPolygon(5, Number.NaN, square)).toBe(Infinity);
+    expect(distanceToConvexPolygon(Number.POSITIVE_INFINITY, 5, square)).toBe(Infinity);
+    expect(distanceToConvexPolygon(5, Number.NEGATIVE_INFINITY, square)).toBe(Infinity);
+    expect(distanceToConvexPolygon(5, 5, [])).toBe(Infinity);
+    expect(distanceToConvexPolygon(5, 5, [{ x: Number.NaN, y: 0 }, { x: 10, y: 0 }, { x: 10, y: 10 }])).toBe(Infinity);
+  });
+
+  it("placeTopping does not spread a topping onto every piece when coordinates or reach are non-finite", () => {
+    const layout = computePieceLayout([diameter(0), diameter(90)], shape)!;
+    expect(placeTopping(layout, Number.NaN, C).halves).toEqual([]);
+    expect(placeTopping(layout, C, Number.POSITIVE_INFINITY).halves).toEqual([]);
+    expect(placeTopping(layout, C + 30, C + 30, Number.POSITIVE_INFINITY).halves).toEqual([]);
+    expect(placeTopping(layout, C + 30, C + 30, Number.NaN).halves).toEqual([]);
+    expect(placeTopping(layout, C + 30, C + 30, -5).halves).toEqual([]);
+  });
 });
