@@ -80,7 +80,7 @@ export type PrepPillPlacement = "band" | "corner" | "corner-square";
 export function prepPillNeedsCorner(stage: Box, dough: Box): boolean {
   const vals = [stage.left, stage.top, stage.right, stage.bottom, dough.left, dough.top, dough.right, dough.bottom];
   if (!vals.every(Number.isFinite)) return false;
-  if (dough.right - dough.left <= 0 || dough.bottom - dough.top <= 0 || stage.right - stage.left <= 0) return false;
+  if (dough.right - dough.left <= 0 || dough.bottom - dough.top <= 0 || stage.right - stage.left <= 0 || stage.bottom - stage.top <= 0) return false;
   return clearanceToBox(prepBandBox(stage), dough) < PREP_BAND_CLEARANCE;
 }
 
