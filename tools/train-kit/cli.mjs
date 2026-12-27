@@ -123,7 +123,7 @@ function replay(flags) {
       const generated = JSON.parse(readFileSync(join(outDir, `${flags.tag}.replay.apply.json`), "utf8"));
       const mine = files.filter((f) => !/\.test\.tsx?$/.test(f) || generated.generated.includes(f));
       result.typeFollowUps = files.filter((f) => !mine.includes(f));
-      result.tsc = tsc.status === 0 ? "0 errors" : mine.length === 0 ? `0 errors in generated / edited code; ${result.typeFollowUps.length} existing test file(s) need a row for the new id (follow-up)` : `FAILED in ${mine.join(", ")}\n${(tsc.stdout ?? "").split("\n").slice(0, 20).join("\n")}`;
+      result.tsc = tsc.status === 0 ? "0 errors" : files.length === 0 ? `FAILED: tsc exited ${tsc.status} and named no file\n${(tsc.stdout ?? "").split("\n").slice(0, 20).join("\n")}` : mine.length === 0 ? `0 errors in generated / edited code; ${result.typeFollowUps.length} existing test file(s) need a row for the new id (follow-up)` : `FAILED in ${mine.join(", ")}\n${(tsc.stdout ?? "").split("\n").slice(0, 20).join("\n")}`;
     }
   } finally {
     for (const tree of Object.values(trees)) spawnSync("git", ["worktree", "remove", "--force", tree], { cwd: ROOT });
