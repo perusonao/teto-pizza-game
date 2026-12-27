@@ -9,7 +9,9 @@ import {
 } from "./sauceField";
 import { createIdealDoughShape, type DoughShape } from "./doughShape";
 import {
+  bakeOilRgb,
   buildSauceDisplayPixels,
+  dimWhereOverlapping,
   SAUCE_DISPLAY_GRID,
   SAUCE_DISPLAY_RIM_TAPER_END_CELLS,
   SAUCE_DISPLAY_RIM_TAPER_START_CELLS,
@@ -282,5 +284,43 @@ describe("one display path: the Reference views and the live pizza draw the same
   it("the Reference fixture and a live stroke take the same builder and produce the same pixels for the same deposits", () => {
     const deposits = IDEAL_MARGHERITA_SAUCE_FIXTURE;
     expect(buildSauceDisplayPixels(deposits, createIdealDoughShape(), COLOR)).toEqual(buildSauceDisplayPixels([...deposits], createIdealDoughShape(), COLOR));
+  });
+});
+
+describe("defensive input handling (#521)", () => {
+  it("ignores non-finite deposit amounts and coordinates without poisoning rendered pixels or cache", () => {
+    const valid = [{ x: 50, y: 50, amount: SAUCE_RATE_PER_TICK }];
+    const baseline = buildSauceDisplayPixels(valid, SHAPE, COLOR);
+    const mixed = [
+      ...valid,
+      { x: 50, y: 50, amount: Number.POSITIVE_INFINITY },
+      { x: Number.NaN, y: 50, amount: SAUCE_RATE_PER_TICK },
+      { x: 50, y: Number.NEGATIVE_INFINITY, amount: SAUCE_RATE_PER_TICK },
+    ];
+    expect(buildSauceDisplayPixels(mixed, SHAPE, COLOR)).toEqual(baseline);
+  });
+
+  it("handles degenerate rimTaperStartCells >= rimTaperEndCells without NaN in tapered kernel", () => {
+    const deposits = [{ x: 85, y: 50, amount: SAUCE_RATE_PER_TICK * 4 }];
+    const pixels = buildSauceDisplayPixels(deposits, SHAPE, COLOR, {
+      rimTaperStartCells: 2,
+      rimTaperEndCells: 2,
+    });
+    expect(pixels.some((v, idx) => idx % 4 === 3 && v > 0)).toBe(true);
+  });
+
+  it("dimWhereOverlapping falls back to default factor on non-finite factor and bounds by pixel length", () => {
+    const pixels = new Uint8ClampedArray([200, 50, 40, 200]);
+    const under = new Uint8ClampedArray([255, 255]);
+    dimWhereOverlapping(pixels, under, Number.NaN);
+    expect(pixels[3]).toBeGreaterThan(0);
+    expect(pixels[3]).toBeLessThan(200);
+  });
+
+  it("bakeOilRgb sanitizes non-finite channel inputs instead of returning NaN", () => {
+    const [r, g, b] = bakeOilRgb(Number.NaN, Number.POSITIVE_INFINITY, Number.NEGATIVE_INFINITY);
+    expect(Number.isFinite(r)).toBe(true);
+    expect(Number.isFinite(g)).toBe(true);
+    expect(Number.isFinite(b)).toBe(true);
   });
 });
