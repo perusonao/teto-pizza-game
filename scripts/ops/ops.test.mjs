@@ -153,6 +153,26 @@ test("claims: parse, newest wins, release, expiry, TTL cap, and untrusted author
   assert.equal(r.active.find((x) => x.session === "s5").expiresAt, Date.parse("2026-10-19T00:00:00Z") + MAX_TTL_MS);
 });
 
+test("claims: invalid created_at is rejected (never becomes an immortal active claim) and non-positive pr normalizes to null", () => {
+  const now = Date.parse("2026-10-20T00:00:00Z");
+  const block = (o) => `<!-- teto-claim:v1 ${JSON.stringify(o)} -->`;
+  const c = (body, at) => ({ body, created_at: at, html_url: `https://x/${at}`, author_association: "OWNER", user: { login: "perusonao" } });
+  const r = parseClaims(
+    [
+      c(block({ session: "bad-date", issue: 20, files: ["src/a.ts"] }), "not-a-date"),
+      c(block({ session: "bad-date-exp", issue: 21, files: ["src/b.ts"], expires: "2026-10-21T00:00:00Z" }), undefined),
+      c(block({ session: "zero-pr", issue: 22, pr: 0, files: ["src/c.ts"] }), "2026-10-19T00:00:00Z"),
+      c(block({ session: "neg-pr", issue: 23, pr: -5, files: ["src/d.ts"] }), "2026-10-19T00:00:00Z"),
+    ],
+    now,
+  );
+  assert.deepEqual(r.active.map((x) => x.session).sort(), ["neg-pr", "zero-pr"]);
+  assert.equal(r.active.find((x) => x.session === "zero-pr").pr, null);
+  assert.equal(r.active.find((x) => x.session === "neg-pr").pr, null);
+  assert.equal(r.invalid.length, 2);
+  assert.ok(r.invalid.every((i) => /created_at/i.test(i.error)));
+});
+
 test("Depends-on lines are parsed from PR bodies only at line start", () => {
   assert.deepEqual(parseDependsOn("x\nDepends-on: #558, #560\n  depends on: #12\nnot Depends-on: #99 (mid-line)\nsee Depends-on: #98"), [12, 558, 560]);
   assert.deepEqual(parseDependsOn(null), []);
