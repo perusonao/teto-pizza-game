@@ -44,6 +44,9 @@ describe("prepPillNeedsCorner: measured from the live rects", () => {
   it("an empty or non-finite rect (not laid out yet) keeps the band", () => {
     expect(prepPillNeedsCorner(box(0, 0, 0, 0), box(0, 0, 0, 0))).toBe(false);
     expect(prepPillNeedsCorner(box(0, 0, 390, NaN), box(50, 0, 340, 290))).toBe(false);
+    // Stage with width > 0 but height <= 0 (not vertically laid out yet) must also keep the band.
+    expect(prepPillNeedsCorner(box(0, 100, 360, 100), box(80, 50, 280, 250))).toBe(false);
+    expect(prepPillNeedsCorner(box(0, 200, 360, 150), box(80, 50, 280, 250))).toBe(false);
   });
 });
 

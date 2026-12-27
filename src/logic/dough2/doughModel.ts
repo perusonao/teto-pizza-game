@@ -269,7 +269,7 @@ export function pressResistance(thicknessUnderFinger: number): number {
 
 /** Radial push around `at` (see the file header). `strength` <= 0 or a non-finite input is a no-op. Mutates `d`. */
 export function applyPress(d: Dough2, at: Point, radius: number, strength: number): void {
-  if (!(strength > 0) || !(radius > 0) || !Number.isFinite(at.x) || !Number.isFinite(at.y)) return;
+  if (!Number.isFinite(strength) || !(strength > 0) || !Number.isFinite(radius) || !(radius > 0) || !Number.isFinite(at.x) || !Number.isFinite(at.y)) return;
   const far = radius * PRESS_FAR_DECAY;
   for (let i = 0; i < d.xs.length; i++) {
     const dx = d.xs[i] - at.x;
@@ -297,7 +297,7 @@ export function applyTap(d: Dough2, at: Point): void {
  *     own thin guard. So a long enough hold alone reaches the completion size, and never thins the dough into a hole.
  */
 export function applyHold(d: Dough2, at: Point, fromMs: number, toMs: number): void {
-  if (!Number.isFinite(at.x) || !Number.isFinite(at.y)) return;
+  if (!Number.isFinite(at.x) || !Number.isFinite(at.y) || !Number.isFinite(fromMs) || !Number.isFinite(toMs)) return;
   const from = Math.max(0, fromMs);
   const pressTo = Math.min(toMs, HOLD_MAX_MS);
   const pressTotal = pressTo - from;

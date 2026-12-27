@@ -112,4 +112,16 @@ describe("tickDepositAmount (cap/clamp)", () => {
     expect(tickDepositAmount(SAUCE_MAX_QUANTITY)).toBe(0);
     expect(tickDepositAmount(SAUCE_MAX_QUANTITY + 1)).toBe(0);
   });
+
+  it("handles non-finite inputs safely without propagating NaN/Infinity", () => {
+    expect(computeDueTicks(1000, Number.NaN)).toEqual({ dueAts: [], nextDueAt: 1000, droppedTicks: 0 });
+    expect(computeDueTicks(1000, Number.POSITIVE_INFINITY)).toEqual({ dueAts: [], nextDueAt: 1000, droppedTicks: 0 });
+    expect(computeDueTicks(Number.NaN, 1000)).toEqual({ dueAts: [], nextDueAt: 0, droppedTicks: 0 });
+    expect(clampQuantity(Number.NaN)).toBe(0);
+    expect(clampQuantity(Number.POSITIVE_INFINITY)).toBe(0);
+    expect(clampQuantity(Number.NEGATIVE_INFINITY)).toBe(0);
+    expect(tickDepositAmount(Number.NaN)).toBe(0);
+    expect(tickDepositAmount(Number.NEGATIVE_INFINITY)).toBe(0);
+    expect(tickDepositAmount(Number.POSITIVE_INFINITY)).toBe(0);
+  });
 });
