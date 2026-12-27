@@ -51,6 +51,23 @@ describe('LaunchSplash', () => {
     expect(screen.getByTestId('app')).toBeInTheDocument()
   })
 
+  it.each(['Enter', ' ', 'Escape'])('a key press (%j) skips it and does not reach the app underneath', (key) => {
+    mount()
+    const delivered = fireEvent.keyDown(window, { key })
+    expect(delivered).toBe(false) // preventDefault 済み
+    act(() => void vi.advanceTimersByTime(LAUNCH_SPLASH_FADE_MS))
+    expect(screen.queryByTestId('launch-splash')).toBeNull()
+  })
+
+  it('leaves Tab and browser shortcuts alone, and stops listening once gone', () => {
+    mount()
+    expect(fireEvent.keyDown(window, { key: 'Tab' })).toBe(true)
+    expect(fireEvent.keyDown(window, { key: 'r', metaKey: true })).toBe(true)
+    expect(screen.getByTestId('launch-splash')).toHaveAttribute('data-leaving', 'false')
+    act(() => void vi.advanceTimersByTime(LAUNCH_SPLASH_DURATION_MS + LAUNCH_SPLASH_FADE_MS))
+    expect(fireEvent.keyDown(window, { key: 'Enter' })).toBe(true)
+  })
+
   it('renders nothing extra when disabled', () => {
     mount(false)
     expect(screen.queryByTestId('launch-splash')).toBeNull()

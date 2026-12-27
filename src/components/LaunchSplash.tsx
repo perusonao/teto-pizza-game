@@ -40,6 +40,19 @@ export function LaunchSplash({ durationMs = LAUNCH_SPLASH_DURATION_MS, fadeMs = 
     }
   }, [dismiss, durationMs])
 
+  // スプラッシュはフォーカスを持たないので window で受ける（#1221）。capture で受け、下の画面へは渡さない。
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.ctrlKey || event.metaKey || event.altKey) return
+      if (event.key !== 'Enter' && event.key !== ' ' && event.key !== 'Escape') return
+      event.preventDefault()
+      event.stopPropagation()
+      dismiss()
+    }
+    window.addEventListener('keydown', onKeyDown, true)
+    return () => window.removeEventListener('keydown', onKeyDown, true)
+  }, [dismiss])
+
   return (
     <button
       type="button"
