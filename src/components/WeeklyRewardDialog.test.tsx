@@ -40,6 +40,13 @@ describe("WeeklyRewardDialog", () => {
     expect(screen.getByTestId("weekly-reward-dialog").getAttribute("data-modal-kind")).toBe("info");
   });
 
+  it("closes on Escape, like the other info dialogs", () => {
+    const onClose = vi.fn();
+    render(<WeeklyRewardDialog credited={[{ periodId: "weekly_2027-W05", rank: 2, pitz: 300 }]} totalPitz={300} onClose={onClose} />);
+    fireEvent.keyDown(window, { key: "Escape" });
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
   it("says no name and promises nothing it does not do (the Pitz are already in)", () => {
     render(<WeeklyRewardDialog credited={[{ periodId: "weekly_2027-W05", rank: 3, pitz: 200 }]} totalPitz={200} onClose={() => {}} />);
     expect(screen.getByText(/自動で所持金に入りました/)).toBeTruthy();
