@@ -1312,8 +1312,9 @@ function App() {
     setShopReturnTarget(snap.shopReturn ?? null);
     setOrderBookOpen(snap.sub === "REGULARS_BOOK");
     setSlotEditor(snap.sub === "MENU_SLOTS" ? "menu" : snap.sub === "SUPPLY_SLOTS" ? "supply" : null);
-    // The screen-change reset above must not close an editor that history has just reopened.
-    setSlotEditorScreen(snap.screen);
+    // The screen-change reset above must not close an editor that history has just reopened. Only for that case: any other
+    // navigation must still run the reset (it also drops the carried market cart).
+    if (snap.sub) setSlotEditorScreen(snap.screen);
   }, []);
 
   const pushNav = useCallback(
