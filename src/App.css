@@ -11568,6 +11568,13 @@ p.hint-sheet__step {
   min-width: 0;
 }
 
+/* Issue #1221: the guidance line shared one row with the research points (and 「変更」) and was ellipsized to a few characters
+   (「ヒント」…). It now takes its own row whenever it does not fit beside them. */
+.dev-target-card__summary:has(> .dev-target-card__prompt) {
+  flex-wrap: wrap;
+  row-gap: 2px;
+}
+
 .dev-target-card__meta {
   display: flex;
   flex: none;
