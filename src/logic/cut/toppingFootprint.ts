@@ -24,6 +24,7 @@ export const MIN_INNER_DOUGH_PX = 160;
 
 /** The radius, in CSS px, of the circle round a topping drawn at `rankScale` (the box corner: half the diagonal). */
 export function toppingFootprintRadiusPx(rankScale: number): number {
+  if (!Number.isFinite(rankScale) || rankScale <= 0) return 0;
   return (TOPPING_BOX_PX * Math.SQRT2 * rankScale) / 2;
 }
 
@@ -33,7 +34,8 @@ export function toppingFootprintRadiusPx(rankScale: number): number {
  * Unmeasured (`doughPx` 0: the first frame, jsdom) there is nothing to convert with, so the legacy `TOPPING_REACH` stays.
  */
 export function toppingFootprintRadiusPercent(rankScale: number, doughPx: number): number {
-  if (!(doughPx > 0)) return TOPPING_REACH;
+  if (!Number.isFinite(doughPx) || doughPx <= 0) return TOPPING_REACH;
+  if (!Number.isFinite(rankScale) || rankScale <= 0) return TOPPING_REACH;
   const inner = Math.max(MIN_INNER_DOUGH_PX, doughPx - DOUGH_BORDER_PX * 2);
   return (toppingFootprintRadiusPx(rankScale) * 100) / inner;
 }

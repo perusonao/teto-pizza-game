@@ -48,4 +48,19 @@ describe("toppingFootprintRadiusPercent", () => {
     expect(toppingFootprintRadiusPercent(1.3, 0)).toBe(TOPPING_REACH);
     expect(toppingFootprintRadiusPercent(1, 40)).toBeCloseTo((toppingFootprintRadiusPx(1) * 100) / 160, 9);
   });
+
+  it("returns 0 for non-finite or non-positive rankScale in toppingFootprintRadiusPx", () => {
+    for (const bad of [Number.NaN, Number.POSITIVE_INFINITY, Number.NEGATIVE_INFINITY, 0, -1]) {
+      expect(toppingFootprintRadiusPx(bad)).toBe(0);
+    }
+  });
+
+  it("falls back to TOPPING_REACH for non-finite doughPx (including +Infinity) or invalid rankScale", () => {
+    for (const badDough of [Number.NaN, Number.POSITIVE_INFINITY, Number.NEGATIVE_INFINITY, -100]) {
+      expect(toppingFootprintRadiusPercent(1, badDough)).toBe(TOPPING_REACH);
+    }
+    for (const badScale of [Number.NaN, Number.POSITIVE_INFINITY, Number.NEGATIVE_INFINITY, 0, -0.5]) {
+      expect(toppingFootprintRadiusPercent(badScale, CUT_390)).toBe(TOPPING_REACH);
+    }
+  });
 });

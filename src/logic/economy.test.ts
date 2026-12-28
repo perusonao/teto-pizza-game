@@ -494,4 +494,59 @@ describe("restockIngredient (Economy & Progression 1.0 EP3)", () => {
       expect(result.nextInventory).toEqual({ [OWNED_FINITE_INGREDIENT.id]: 12, "other-id": 7 });
     }
   });
+
+  it("rejects non-finite pitzBalance (NaN / +/-Infinity) in purchaseIngredient and restockIngredient", () => {
+    for (const badBalance of [Number.NaN, Number.POSITIVE_INFINITY, Number.NEGATIVE_INFINITY]) {
+      expect(
+        purchaseIngredient({
+          ingredient: {
+            ...OWNED_FINITE_INGREDIENT,
+            id: "mock-nonfinite-buy",
+            unlockCondition: { minTotalStars: 0 },
+          },
+          ownedIngredientIds: [],
+          totalStars: 10,
+          pitzBalance: badBalance,
+        }),
+      ).toEqual({ success: false, reason: "INSUFFICIENT_FUNDS" });
+
+      expect(restock({ pitzBalance: badBalance })).toEqual({ success: false, reason: "INSUFFICIENT_FUNDS" });
+    }
+  });
+
+  it("ignores inherited Object.prototype keys and corrupt stock values in restockIngredient", () => {
+    const inheritedIdIngredient: Ingredient = { ...OWNED_FINITE_INGREDIENT, id: "toString" };
+    const inheritedResult = restockIngredient({
+      ingredient: inheritedIdIngredient,
+      ownedIngredientIds: ["toString"],
+      inventory: {},
+      pitzBalance: 500,
+    });
+    expect(inheritedResult).toEqual({
+      success: true,
+      nextInventory: { toString: 12 },
+      nextPitzBalance: 380,
+    });
+
+    for (const badStock of [Number.NaN, Number.POSITIVE_INFINITY, -5]) {
+      const corruptResult = restock({
+        inventory: { [OWNED_FINITE_INGREDIENT.id]: badStock },
+        pitzBalance: 500,
+      });
+      expect(corruptResult).toEqual({
+        success: true,
+        nextInventory: { [OWNED_FINITE_INGREDIENT.id]: 12 },
+        nextPitzBalance: 380,
+      });
+    }
+  });
+
+  it("guards non-finite and negative metrics in calculateMissionReward", () => {
+    expect(calculateMissionReward(metrics(Number.NaN, 100))).toBe(0);
+    expect(calculateMissionReward(metrics(Number.POSITIVE_INFINITY, 100))).toBe(0);
+    expect(calculateMissionReward(metrics(Number.NEGATIVE_INFINITY, 100))).toBe(0);
+    expect(calculateMissionReward(metrics(2, Number.NaN))).toBe(MISSION_REWARD_BASE_PITZ + 10);
+    expect(calculateMissionReward(metrics(2, Number.POSITIVE_INFINITY))).toBe(MISSION_REWARD_BASE_PITZ + 10);
+    expect(calculateMissionReward(metrics(2, -50))).toBe(MISSION_REWARD_BASE_PITZ + 10);
+  });
 });

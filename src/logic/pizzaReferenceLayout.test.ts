@@ -164,4 +164,45 @@ describe("assignReferenceSlots", () => {
     ];
     expect(assignReferenceSlots(input)).toEqual(assignReferenceSlots(input));
   });
+
+  it("handles non-finite counts in getReferenceSlots without hanging or returning invalid slots", () => {
+    expect(getReferenceSlots(Number.NaN)).toEqual([]);
+    expect(getReferenceSlots(Number.POSITIVE_INFINITY)).toEqual([]);
+    expect(getReferenceSlots(Number.NEGATIVE_INFINITY)).toEqual([]);
+  });
+
+  it("floors fractional group counts and ignores non-finite/negative counts without pushing undefined slots", () => {
+    const groups = assignReferenceSlots([
+      { ingredientId: "mozzarella", count: 2.5 },
+      { ingredientId: "basil", count: 1.5 },
+      { ingredientId: "bad-nan", count: Number.NaN },
+      { ingredientId: "bad-inf", count: Number.POSITIVE_INFINITY },
+      { ingredientId: "bad-neg", count: -2 },
+    ]);
+    expect(groups.map((g) => g.positions.length)).toEqual([2, 1, 0, 0, 0]);
+    for (const group of groups) {
+      for (const pos of group.positions) {
+        expect(pos).toBeDefined();
+        expect(Number.isFinite(pos.x) && Number.isFinite(pos.y)).toBe(true);
+      }
+    }
+    expect(groups.slice(0, 2)).toEqual(
+      assignReferenceSlots([
+        { ingredientId: "mozzarella", count: 2 },
+        { ingredientId: "basil", count: 1 },
+      ]),
+    );
+  });
+
+  it("ignores slots with non-finite coordinates in minimumSlotGap", () => {
+    expect(
+      minimumSlotGap([
+        { x: 10, y: 10 },
+        { x: Number.NaN, y: 20 },
+        { x: 13, y: 14 },
+        { x: Number.POSITIVE_INFINITY, y: 0 },
+      ]),
+    ).toBeCloseTo(5, 9);
+    expect(minimumSlotGap([{ x: Number.NaN, y: 0 }, { x: 10, y: 10 }])).toBe(0);
+  });
 });

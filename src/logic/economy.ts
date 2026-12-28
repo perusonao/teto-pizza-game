@@ -55,11 +55,14 @@ export const MISSION_REWARD_SERVE_BONUS_CAP = 10;
  * `CLAIM_MISSION_REWARD`, not here -- this function only computes the amount).
  */
 export function calculateMissionReward(metrics: MissionMetrics): number {
-  if (metrics.servedCount <= 0) return 0;
+  if (!Number.isFinite(metrics.servedCount) || metrics.servedCount <= 0) return 0;
+  const rawAvg = averageQualityScore(metrics);
+  const safeAvg = Number.isFinite(rawAvg) && rawAvg > 0 ? Math.min(100, rawAvg) : 0;
   const qualityBonus =
-    Math.floor(averageQualityScore(metrics) / 10) * MISSION_REWARD_QUALITY_BONUS_PER_10_AVG_QUALITY;
+    Math.floor(safeAvg / 10) * MISSION_REWARD_QUALITY_BONUS_PER_10_AVG_QUALITY;
   const serveBonus =
-    Math.min(metrics.servedCount, MISSION_REWARD_SERVE_BONUS_CAP) * MISSION_REWARD_SERVE_BONUS_PER_PIZZA;
+    Math.min(Math.floor(metrics.servedCount), MISSION_REWARD_SERVE_BONUS_CAP) *
+    MISSION_REWARD_SERVE_BONUS_PER_PIZZA;
   return MISSION_REWARD_BASE_PITZ + qualityBonus + serveBonus;
 }
 
@@ -93,6 +96,11 @@ function isValidPrice(price: number | undefined): price is number {
   return typeof price === "number" && Number.isInteger(price) && price > 0;
 }
 
+/** A balance that can pay: finite and non-negative. NaN and +/-Infinity can pay nothing. */
+function canPay(pitzBalance: number, price: number): boolean {
+  return Number.isFinite(pitzBalance) && pitzBalance >= 0 && pitzBalance >= price;
+}
+
 /**
  * The one purchase transaction: Pitz -> permanent OWNED (SSOT section 9). Pure and atomic by
  * construction -- it never mutates its input, only returns what the *next* state should be, so
@@ -123,7 +131,7 @@ export function purchaseIngredient(input: PurchaseIngredientInput): PurchaseIngr
   // defensive way every other reducer-boundary check in this codebase does.
   if (ingredient.starterGrantOnly) return { success: false, reason: "NOT_FOR_SALE" };
   if (!isValidPrice(ingredient.pricePitz)) return { success: false, reason: "NOT_FOR_SALE" };
-  if (pitzBalance < ingredient.pricePitz) return { success: false, reason: "INSUFFICIENT_FUNDS" };
+  if (!canPay(pitzBalance, ingredient.pricePitz)) return { success: false, reason: "INSUFFICIENT_FUNDS" };
 
   return {
     success: true,
@@ -189,6 +197,12 @@ function isValidQuantity(quantity: number | undefined): quantity is number {
  * sequentially against the already-updated state, so a genuine double-dispatch is charged and
  * credited exactly once per actual successful application, never twice from one tap.
  */
+function currentStock(inventory: InventoryState, ingredientId: string): number {
+  if (!Object.prototype.hasOwnProperty.call(inventory, ingredientId)) return 0;
+  const value = inventory[ingredientId];
+  return typeof value === "number" && Number.isFinite(value) && value > 0 ? Math.floor(value) : 0;
+}
+
 export function restockIngredient(input: RestockIngredientInput): RestockIngredientResult {
   const { ingredient, ownedIngredientIds, inventory, pitzBalance } = input;
 
@@ -197,13 +211,13 @@ export function restockIngredient(input: RestockIngredientInput): RestockIngredi
   if (!isValidPrice(ingredient.pricePitz) || !isValidQuantity(ingredient.restockQuantity)) {
     return { success: false, reason: "NOT_FOR_SALE" };
   }
-  if (pitzBalance < ingredient.pricePitz) return { success: false, reason: "INSUFFICIENT_FUNDS" };
+  if (!canPay(pitzBalance, ingredient.pricePitz)) return { success: false, reason: "INSUFFICIENT_FUNDS" };
 
   return {
     success: true,
     nextInventory: {
       ...inventory,
-      [ingredient.id]: (inventory[ingredient.id] ?? 0) + ingredient.restockQuantity,
+      [ingredient.id]: currentStock(inventory, ingredient.id) + ingredient.restockQuantity,
     },
     nextPitzBalance: pitzBalance - ingredient.pricePitz,
   };
