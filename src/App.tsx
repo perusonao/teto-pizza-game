@@ -1362,12 +1362,16 @@ function App() {
     dinnerActive: dinnerRuntime.active,
     isRoundInProgress: () => false as boolean,
     onRequestLeaveGame: () => {},
+    isMissionResultOpen: false,
+    onLeaveMissionResult: () => {},
   });
   popGuardRef.current = {
     screen,
     dinnerActive: dinnerRuntime.active,
     isRoundInProgress,
     onRequestLeaveGame: handleGoHome,
+    isMissionResultOpen: mission.mode === "RESULT",
+    onLeaveMissionResult: exitMissionToFree,
   };
 
   useEffect(() => {
@@ -1432,6 +1436,11 @@ function App() {
         currentHistoryRef.current = parsed;
       } else {
         currentHistoryRef.current = buildHistoryState(0, null, targetSnap);
+      }
+      // Browser Back out of the Lunch Rush RESULT is the same as leaving it with its ホーム button: end the run, or
+      // `mission.mode` stays RESULT and the old result comes back in place of the next order board.
+      if (guard.screen === "GAME" && targetSnap.screen !== "GAME" && guard.isMissionResultOpen) {
+        guard.onLeaveMissionResult();
       }
       setLeaveHomeConfirm(null);
       applyNavSnapshot(targetSnap);
