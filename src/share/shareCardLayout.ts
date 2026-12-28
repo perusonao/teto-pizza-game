@@ -68,7 +68,18 @@ export function layoutShareCard(kind: ShareCardKind): ShareCardLayout {
 
 /** Fits `src` (its own width x height) inside `box`, keeping its shape, centred. */
 export function containBox(srcWidth: number, srcHeight: number, box: Box): Box {
-  if (srcWidth <= 0 || srcHeight <= 0) return box;
+  if (
+    !Number.isFinite(srcWidth) ||
+    !Number.isFinite(srcHeight) ||
+    srcWidth <= 0 ||
+    srcHeight <= 0 ||
+    !Number.isFinite(box.width) ||
+    !Number.isFinite(box.height) ||
+    box.width <= 0 ||
+    box.height <= 0
+  ) {
+    return box;
+  }
   const scale = Math.min(box.width / srcWidth, box.height / srcHeight);
   const width = srcWidth * scale;
   const height = srcHeight * scale;
@@ -88,14 +99,20 @@ export interface FittedText {
  * split into two lines at the break nearest its middle (after 「・」 or a space when it has one), each line fitted at one common size.
  */
 export function fitTitle(text: string, measure: MeasureText, maxWidth: number, maxSize: number, minSize: number): FittedText {
-  const oneLine = largestFitting([text], measure, maxWidth, maxSize, minSize);
+  const safeMin = Number.isFinite(minSize) && minSize > 0 ? minSize : SHARE_TEXT.title.minSize;
+  const safeMax = Number.isFinite(maxSize) && maxSize > 0 ? Math.max(safeMin, maxSize) : Math.max(safeMin, SHARE_TEXT.title.maxSize);
+  const fallbackSize = Math.max(1, Math.floor(safeMin * 0.75));
+  const oneLine = largestFitting([text], measure, maxWidth, safeMax, safeMin);
   if (oneLine !== null) return { lines: [text], size: oneLine };
   const lines = splitInTwo(text);
-  const twoLines = largestFitting(lines, measure, maxWidth, maxSize, Math.floor(minSize * 0.75));
-  return { lines, size: twoLines ?? Math.floor(minSize * 0.75) };
+  const twoLines = largestFitting(lines, measure, maxWidth, safeMax, fallbackSize);
+  return { lines, size: twoLines ?? fallbackSize };
 }
 
 function largestFitting(lines: readonly string[], measure: MeasureText, maxWidth: number, maxSize: number, minSize: number): number | null {
+  if (!Number.isFinite(maxWidth) || maxWidth <= 0 || !Number.isFinite(maxSize) || !Number.isFinite(minSize) || maxSize < minSize) {
+    return null;
+  }
   for (let size = maxSize; size >= minSize; size -= 2) {
     if (lines.every((line) => measure(line, size) <= maxWidth)) return size;
   }
@@ -120,13 +137,19 @@ export function splitInTwo(text: string): [string, string] {
   return [chars.slice(0, best).join("").trimEnd(), chars.slice(best).join("").trimStart()];
 }
 
+const safeNonNegative = (n: number): number => (Number.isFinite(n) && n > 0 ? n : 0);
+
 /** The ★ line drawn as one centred row: where its three runs start, left to right. */
 export function layoutRatingRow(
   widths: { readonly filled: number; readonly empty: number; readonly points: number },
   centerX: number,
 ): { readonly filledX: number; readonly emptyX: number; readonly pointsX: number; readonly total: number } {
-  const gap = widths.points > 0 ? RATING_GAP : 0;
-  const total = widths.filled + widths.empty + gap + widths.points;
-  const filledX = centerX - total / 2;
-  return { filledX, emptyX: filledX + widths.filled, pointsX: filledX + widths.filled + widths.empty + gap, total };
+  const filled = safeNonNegative(widths.filled);
+  const empty = safeNonNegative(widths.empty);
+  const points = safeNonNegative(widths.points);
+  const safeCenterX = Number.isFinite(centerX) ? centerX : 0;
+  const gap = points > 0 ? RATING_GAP : 0;
+  const total = filled + empty + gap + points;
+  const filledX = safeCenterX - total / 2;
+  return { filledX, emptyX: filledX + filled, pointsX: filledX + filled + empty + gap, total };
 }

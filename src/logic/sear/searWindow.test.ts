@@ -74,4 +74,20 @@ describe("recipe sear target scope (#941: salsiccia sausage ONLY)", () => {
       expect(defaultSearLookForRecipe(r), id).toBeUndefined();
     }
   });
+
+  it("never reports IN_WINDOW or emits NaN midpoints for non-finite or inverted searTarget", () => {
+    expect(evaluateSearAmount(0, { min: Number.NaN, max: 0.9 })).toBe("UNDERSEARED");
+    expect(evaluateSearAmount(1, { min: 0.3, max: Number.NaN })).toBe("UNDERSEARED");
+    expect(evaluateSearAmount(0.5, { min: Number.NaN, max: Number.NaN })).toBe("UNDERSEARED");
+    expect(evaluateSearAmount(0.5, { min: 0.8, max: 0.8 })).toBe("UNDERSEARED");
+    expect(evaluateSearAmount(0.5, { min: 0.9, max: 0.3 })).toBe("UNDERSEARED");
+
+    const brokenRecipe = {
+      requiredIngredients: [
+        { ingredientId: "sausage", searTarget: { min: Number.NaN, max: 0.9 } },
+        { ingredientId: "bacon", searTarget: { min: 0.9, max: 0.3 } },
+      ],
+    };
+    expect(defaultSearLookForRecipe(brokenRecipe)).toBeUndefined();
+  });
 });

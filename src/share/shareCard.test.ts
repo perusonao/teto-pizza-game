@@ -128,6 +128,38 @@ describe("share card layout", () => {
     expect(row.filledX).toBe(540 - row.total / 2);
     expect(row.pointsX).toBe(row.filledX + 536);
   });
+
+  it("containBox falls back to box when src or box dimensions are non-finite or non-positive", () => {
+    const box = { x: 10, y: 20, width: 400, height: 400 };
+    expect(containBox(Number.NaN, 100, box)).toEqual(box);
+    expect(containBox(Number.POSITIVE_INFINITY, 100, box)).toEqual(box);
+    expect(containBox(200, Number.NEGATIVE_INFINITY, box)).toEqual(box);
+    expect(containBox(200, 100, { x: 10, y: 20, width: Number.NaN, height: 400 })).toEqual({
+      x: 10,
+      y: 20,
+      width: Number.NaN,
+      height: 400,
+    });
+  });
+
+  it("fitTitle returns a finite positive size when maxWidth/maxSize/minSize are non-finite or non-positive", () => {
+    const nanSize = fitTitle("マルゲリータ", measure, 960, Number.NaN, Number.NaN);
+    expect(Number.isFinite(nanSize.size)).toBe(true);
+    expect(nanSize.size).toBeGreaterThan(0);
+
+    const infMax = fitTitle("マルゲリータ", measure, 960, Number.POSITIVE_INFINITY, 52);
+    expect(Number.isFinite(infMax.size)).toBe(true);
+    expect(infMax.size).toBeGreaterThan(0);
+
+    const nanWidth = fitTitle("マルゲリータ", measure, Number.NaN, 84, 52);
+    expect(Number.isFinite(nanWidth.size)).toBe(true);
+    expect(nanWidth.size).toBeGreaterThan(0);
+  });
+
+  it("layoutRatingRow sanitizes non-finite or negative widths and non-finite centerX", () => {
+    const row = layoutRatingRow({ filled: Number.NaN, empty: -50, points: Number.POSITIVE_INFINITY }, Number.NaN);
+    expect(row).toEqual({ filledX: 0, emptyX: 0, pointsX: 0, total: 0 });
+  });
 });
 
 describe("drawShareCard", () => {

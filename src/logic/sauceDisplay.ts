@@ -107,7 +107,13 @@ function kernelFor(grid: number, sigmaCells: number, taperStart: number, taperEn
           const dy = j - radius - fy;
           const value = norm * Math.exp(-(dx * dx + dy * dy) / (2 * sigmaPx * sigmaPx));
           const distanceCells = Math.hypot(dx, dy) / cell;
-          const t = Math.min(1, Math.max(0, (distanceCells - taperStart) / (taperEnd - taperStart)));
+          const taperSpan = taperEnd - taperStart;
+          const t =
+            taperSpan > 0
+              ? Math.min(1, Math.max(0, (distanceCells - taperStart) / taperSpan))
+              : distanceCells >= taperStart
+                ? 1
+                : 0;
           table[j * width + i] = value;
           tapered[j * width + i] = value * (1 - t * t * (3 - 2 * t));
         }
@@ -219,20 +225,38 @@ export function buildSauceDisplayPixels(
   colorHex: string,
   options: SauceDisplayOptions = {},
 ): Uint8ClampedArray {
-  const grid = options.grid ?? SAUCE_DISPLAY_GRID;
-  const visibleValue = options.visibleValue ?? SAUCE_DISPLAY_VISIBLE_VALUE;
+  const grid =
+    typeof options.grid === "number" && Number.isFinite(options.grid) && options.grid >= 1
+      ? Math.round(options.grid)
+      : SAUCE_DISPLAY_GRID;
+  const sigmaCells =
+    typeof options.sigmaCells === "number" && Number.isFinite(options.sigmaCells) && options.sigmaCells > 0
+      ? options.sigmaCells
+      : SAUCE_DISPLAY_SIGMA_CELLS;
+  const visibleValue =
+    typeof options.visibleValue === "number" && Number.isFinite(options.visibleValue) && options.visibleValue >= 0
+      ? options.visibleValue
+      : SAUCE_DISPLAY_VISIBLE_VALUE;
+  const rimTaperStartCells =
+    typeof options.rimTaperStartCells === "number" && Number.isFinite(options.rimTaperStartCells)
+      ? options.rimTaperStartCells
+      : SAUCE_DISPLAY_RIM_TAPER_START_CELLS;
+  const rimTaperEndCells =
+    typeof options.rimTaperEndCells === "number" && Number.isFinite(options.rimTaperEndCells)
+      ? options.rimTaperEndCells
+      : SAUCE_DISPLAY_RIM_TAPER_END_CELLS;
   const pixels = new Uint8ClampedArray(grid * grid * 4);
   const { tables, taperedTables, radius, width } = kernelFor(
     grid,
-    options.sigmaCells ?? SAUCE_DISPLAY_SIGMA_CELLS,
-    options.rimTaperStartCells ?? SAUCE_DISPLAY_RIM_TAPER_START_CELLS,
-    options.rimTaperEndCells ?? SAUCE_DISPLAY_RIM_TAPER_END_CELLS,
+    sigmaCells,
+    rimTaperStartCells,
+    rimTaperEndCells,
   );
   const rows = crustRows(grid);
   // Redraws come one tick at a time (each adds a deposit to the same stroke), so the density of the previous
   // call is reused when this call's deposits extend it; the new deposits are then splatted in the same order a
   // full rebuild would use, so the result is bit-identical either way.
-  const cacheKey = `${grid}|${options.sigmaCells ?? SAUCE_DISPLAY_SIGMA_CELLS}|${options.rimTaperStartCells ?? SAUCE_DISPLAY_RIM_TAPER_START_CELLS}|${options.rimTaperEndCells ?? SAUCE_DISPLAY_RIM_TAPER_END_CELLS}|${shape.radii.join(",")}`;
+  const cacheKey = `${grid}|${sigmaCells}|${rimTaperStartCells}|${rimTaperEndCells}|${shape.radii.join(",")}`;
   let density: Float32Array;
   let any = false;
   let from = 0;
@@ -246,8 +270,11 @@ export function buildSauceDisplayPixels(
   }
   for (let n = from; n < deposits.length; n += 1) {
     const deposit = deposits[n];
+    if (!Number.isFinite(deposit.x) || !Number.isFinite(deposit.y) || !Number.isFinite(deposit.amount) || deposit.amount <= 0) {
+      continue;
+    }
     const amount = deposit.amount * insideDoughShapeFraction(shape, deposit.x, deposit.y) * BRUSH_MASS;
-    if (!(amount > 0)) continue;
+    if (!Number.isFinite(amount) || !(amount > 0)) continue;
     any = true;
     // Nearest sub-pixel phase of the deposit's true position (pixel centres sit at index + 0.5).
     let bx = Math.floor((deposit.x / 100) * grid - 0.5);
@@ -338,15 +365,17 @@ export function dimWhereOverlapping(
   underAlpha: Uint8ClampedArray,
   factor: number = SAUCE_OVERLAP_ALPHA_FACTOR,
 ): void {
+  const safeFactor = Number.isFinite(factor) ? Math.min(1, Math.max(0, factor)) : SAUCE_OVERLAP_ALPHA_FACTOR;
   const full = 255 * SAUCE_ALPHA_CAP;
-  for (let i = 0; i < underAlpha.length; i += 1) {
+  const limit = Math.min(underAlpha.length, Math.floor(pixels.length / 4));
+  for (let i = 0; i < limit; i += 1) {
     const under = underAlpha[i];
     if (under === 0) continue;
     const at = i * 4 + 3;
     const alpha = pixels[at];
     if (alpha === 0) continue;
     const cover = Math.min(1, under / full);
-    pixels[at] = Math.round(alpha * (1 - (1 - factor) * cover));
+    pixels[at] = Math.round(alpha * (1 - (1 - safeFactor) * cover));
   }
 }
 
@@ -389,11 +418,13 @@ const OIL_MATRIX = [
   0.213 - 0.213 * OIL_SATURATE, 0.715 - 0.715 * OIL_SATURATE, 0.072 + 0.928 * OIL_SATURATE,
 ];
 
+const clampChannel255 = (v: number): number => (Number.isFinite(v) ? Math.min(255, Math.max(0, v)) : 0);
+
 /** One colour through the oil look (saturate 2.1, contrast 1.4, brightness 0.82), 0-255 in and out. */
 export function bakeOilRgb(r255: number, g255: number, b255: number): [number, number, number] {
-  const r = r255 / 255;
-  const g = g255 / 255;
-  const b = b255 / 255;
+  const r = clampChannel255(r255) / 255;
+  const g = clampChannel255(g255) / 255;
+  const b = clampChannel255(b255) / 255;
   const out: [number, number, number] = [0, 0, 0];
   for (let c = 0; c < 3; c += 1) {
     const v = OIL_MATRIX[c * 3] * r + OIL_MATRIX[c * 3 + 1] * g + OIL_MATRIX[c * 3 + 2] * b;
