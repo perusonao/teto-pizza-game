@@ -3,10 +3,12 @@ import { createEmptyPizza, type PizzaState, type SauceDeposit } from "./pizzaSta
 import {
   layersWithPending,
   planSauceLayers,
+  SAUCE_MANY_PIECES_BUDGET,
   SAUCE_MERGED_GROUPS_MAX,
   SAUCE_OWN_LAYERS,
   SAUCE_PIECE_BUDGET,
   SAUCE_PIECE_MERGED_GROUPS_MAX,
+  sauceBudgetForPieces,
   sauceLayersOf,
   sauceRunsOf,
   type SauceLayer,
@@ -252,4 +254,38 @@ describe("planSauceLayers (Codex P2 on PR #494: a fixed canvas budget for any hi
     expect(keys(b)).toEqual([0, 3, 4]); // the last group simply grew
     expect(b.merged[2].runs.length).toBe(a.merged[2].runs.length + 2);
   });
+
+  it("handles non-finite, negative, or fractional budget values without NaN indices or unbounded groups", () => {
+    const layers = history(Array.from({ length: 10 }, (_, i) => (i % 2 ? "olive-oil" : "tomato-sauce")));
+
+    const nanBudget = planSauceLayers(layers, { ownLayers: Number.NaN, maxGroups: Number.NaN });
+    expect(Number.isInteger(nanBudget.firstOwnIndex)).toBe(true);
+    expect(nanBudget.firstOwnIndex).toBe(layers.length);
+    expect(nanBudget.own).toEqual([]);
+    expect(nanBudget.merged).toHaveLength(1);
+    expect(flat(nanBudget)).toEqual(layers);
+
+    const negativeOwn = planSauceLayers(layers, { ownLayers: -3, maxGroups: 0 });
+    expect(negativeOwn.firstOwnIndex).toBe(layers.length);
+    expect(negativeOwn.own).toEqual([]);
+    expect(negativeOwn.merged).toHaveLength(1);
+    expect(flat(negativeOwn)).toEqual(layers);
+
+    const fractionalBudget = planSauceLayers(layers, { ownLayers: 1.9, maxGroups: 1.9 });
+    expect(Number.isInteger(fractionalBudget.firstOwnIndex)).toBe(true);
+    expect(fractionalBudget.firstOwnIndex).toBe(layers.length - 1);
+    expect(fractionalBudget.own).toHaveLength(1);
+    expect(fractionalBudget.merged).toHaveLength(1);
+    expect(flat(fractionalBudget)).toEqual(layers);
+  });
+
+  it("sauceBudgetForPieces fails closed to the 1-group budget for non-finite or negative piece counts", () => {
+    expect(sauceBudgetForPieces(8)).toBe(SAUCE_PIECE_BUDGET);
+    expect(sauceBudgetForPieces(9)).toBe(SAUCE_MANY_PIECES_BUDGET);
+    expect(sauceBudgetForPieces(Number.NaN)).toBe(SAUCE_MANY_PIECES_BUDGET);
+    expect(sauceBudgetForPieces(Number.POSITIVE_INFINITY)).toBe(SAUCE_MANY_PIECES_BUDGET);
+    expect(sauceBudgetForPieces(Number.NEGATIVE_INFINITY)).toBe(SAUCE_MANY_PIECES_BUDGET);
+    expect(sauceBudgetForPieces(-1)).toBe(SAUCE_MANY_PIECES_BUDGET);
+  });
 });
+

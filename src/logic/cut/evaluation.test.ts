@@ -377,3 +377,40 @@ describe("evaluateCut -- order independence and the dough silhouette (through te
     expect(evaluation.cutScore).toBeGreaterThan(95);
   });
 });
+
+describe("evaluateCut -- edge cases (empty pieceAreas / non-finite distance / invalid requiredCutCount)", () => {
+  it("returns uniformity 0 and cutScore 0 when no region meets the dough area threshold (empty pieceAreas)", () => {
+    const tinyDough = { radii: new Array(8).fill(1) };
+    const evaluation = evaluateCut([], { requestedSliceCount: 6 }, tinyDough);
+    expect(evaluation.actualPieceCount).toBe(0);
+    expect(evaluation.pieceAreas).toEqual([]);
+    expect(evaluation.countCorrectness).toBe(0);
+    expect(evaluation.completeness).toBe(0);
+    expect(evaluation.centerAccuracy).toBe(0);
+    expect(evaluation.uniformity).toBe(0);
+    expect(evaluation.cutScore).toBe(0);
+    expectAllFinite(evaluation);
+  });
+
+  it("keeps centerAccuracy and cutScore finite when a huge-coordinate through line overflows perpendicularDistanceFromCenter to NaN", () => {
+    const hugeLine: CutLine = {
+      start: { x: -1e308, y: DOUGH_CENTER },
+      end: { x: 1e308, y: DOUGH_CENTER },
+    };
+    const evaluation = evaluateCut([hugeLine], { requestedSliceCount: 6 });
+    expectAllFinite(evaluation);
+    expect(evaluation.centerAccuracy).toBeGreaterThanOrEqual(0);
+    expect(evaluation.centerAccuracy).toBeLessThanOrEqual(1);
+    expect(evaluation.cutScore).toBeGreaterThanOrEqual(0);
+    expect(evaluation.cutScore).toBeLessThanOrEqual(100);
+  });
+
+  it("returns 0 from requiredCutCount for non-finite or non-positive slice counts", () => {
+    expect(requiredCutCount(Number.NaN)).toBe(0);
+    expect(requiredCutCount(Number.POSITIVE_INFINITY)).toBe(0);
+    expect(requiredCutCount(Number.NEGATIVE_INFINITY)).toBe(0);
+    expect(requiredCutCount(0)).toBe(0);
+    expect(requiredCutCount(-6)).toBe(0);
+  });
+});
+

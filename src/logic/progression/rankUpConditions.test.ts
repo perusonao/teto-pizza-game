@@ -299,3 +299,56 @@ describe("properties (§7.4-3: hold for any values)", () => {
     }
   });
 });
+
+describe("edge cases (duplicate served kinds and non-finite/negative inputs)", () => {
+  it("servedKindsCount deduplicates repeated recipe ids so duplicates cannot falsely satisfy SERVED_KINDS", () => {
+    const [first] = adoptedIds(1);
+    const repeated = Array.from({ length: 10 }, () => first);
+    expect(servedKindsCount(growth({ servedOrderRecipeIds: repeated }))).toBe(1);
+    const status = rankUpStatus(
+      inputs({ growth: growth({ rank: 3, servedOrderRecipeIds: repeated }), reputation: 110, dinnerClearedMissionIds: ["dm-a"] }),
+    );
+    const servedRow = status.rows.find((r) => r.kind === "SERVED_KINDS");
+    expect(servedRow).toMatchObject({ current: 1, target: 10, met: false });
+    expect(status.conditionsMet).toBe(false);
+  });
+
+  it("clamps non-finite or negative reputation, lunchRushBestServed, and regulars levels so +Infinity never satisfies conditions", () => {
+    const infReputation = rankUpStatus(
+      inputs({ reputation: Number.POSITIVE_INFINITY }, ["bismarck", "funghi", "pepperoni"]),
+    );
+    expect(infReputation.rows[0]).toEqual({ kind: "REPUTATION", current: 0, target: 40, met: false });
+    expect(infReputation.conditionsMet).toBe(false);
+
+    const nanReputation = rankUpStatus(inputs({ reputation: Number.NaN }));
+    expect(nanReputation.rows[0]).toEqual({ kind: "REPUTATION", current: 0, target: 40, met: false });
+
+    const negReputation = rankUpStatus(inputs({ reputation: -10 }));
+    expect(negReputation.rows[0]).toEqual({ kind: "REPUTATION", current: 0, target: 40, met: false });
+
+    const infLunchAndRegulars = rankUpStatus(
+      inputs({
+        growth: growth({ rank: 4, lunchRushBestServed: Number.POSITIVE_INFINITY }),
+        reputation: 210,
+        dinnerClearedMissionIds: ["dm-a", "dm-b"],
+        regularMilestoneLevels: [Number.POSITIVE_INFINITY, Number.POSITIVE_INFINITY, Number.NaN],
+      }),
+    );
+    expect(infLunchAndRegulars.rows.find((r) => r.kind === "LUNCH_RUSH")).toMatchObject({ current: 0, target: 5, met: false });
+    expect(infLunchAndRegulars.rows.find((r) => r.kind === "REGULARS")).toMatchObject({ current: 0, met: false });
+    expect(infLunchAndRegulars.conditionsMet).toBe(false);
+  });
+
+  it("clearedDinnerMissionIds ignores non-finite clears values", () => {
+    const result = clearedDinnerMissionIds({
+      records: {
+        "dm-a": { clears: Number.POSITIVE_INFINITY },
+        "dm-b": { clears: Number.NaN },
+      },
+      blockedMissionIds: [],
+      containerCorrupt: false,
+    });
+    expect(result).toEqual([]);
+  });
+});
+

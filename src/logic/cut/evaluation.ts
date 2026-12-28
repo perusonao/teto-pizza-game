@@ -35,6 +35,7 @@ import {
 const REQUIRED_CUT_COUNT_DIVISOR = 2;
 
 export function requiredCutCount(requestedSliceCount: number): number {
+  if (!Number.isFinite(requestedSliceCount) || requestedSliceCount <= 0) return 0;
   return requestedSliceCount / REQUIRED_CUT_COUNT_DIVISOR;
 }
 
@@ -50,7 +51,7 @@ export const CUT_SCORE_WEIGHTS = {
 } as const;
 
 function clamp01(value: number): number {
-  if (value < 0) return 0;
+  if (!Number.isFinite(value) || value < 0) return 0;
   if (value > 1) return 1;
   return value;
 }
@@ -93,9 +94,10 @@ function completenessOf(completedCutCount: number, requestedSliceCount: number):
  *  set -- matching every other signal's "no cuts -> worst-but-defined score" contract. */
 function centerAccuracyOf(lines: readonly CutLine[]): number {
   if (lines.length === 0) return 0;
-  const normalizedDistances = lines.map((line) =>
-    clamp01(perpendicularDistanceFromCenter(line) / DOUGH_RADIUS),
-  );
+  const normalizedDistances = lines.map((line) => {
+    const distance = perpendicularDistanceFromCenter(line);
+    return Number.isFinite(distance) ? clamp01(distance / DOUGH_RADIUS) : 1;
+  });
   return 1 - mean(normalizedDistances);
 }
 
@@ -103,6 +105,7 @@ function centerAccuracyOf(lines: readonly CutLine[]): number {
  *  under- and over-sized penalties (a piece twice the ideal size contributes as much deviation
  *  as one half the ideal size). */
 function uniformityOf(pieceAreas: readonly number[], requestedSliceCount: number): number {
+  if (pieceAreas.length === 0) return 0;
   const idealPieceArea = CIRCLE_AREA / requestedSliceCount;
   const deviation = meanAbsoluteDeviation(pieceAreas, idealPieceArea);
   return 1 - Math.min(1, deviation / idealPieceArea);
