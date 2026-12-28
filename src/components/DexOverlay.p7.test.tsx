@@ -222,3 +222,21 @@ describe("Phase 4 UI P7: shop-mode Dex redesign", () => {
     expect(totalCards).toBe(60);
   });
 });
+
+describe("#973: the Dex lands on the card it was opened for", () => {
+  it("scrolls the NEW BEST card into view, as it does a newly discovered one", () => {
+    const scrolled: Element[] = [];
+    const original = Element.prototype.scrollIntoView;
+    Element.prototype.scrollIntoView = function (this: Element) {
+      scrolled.push(this);
+    };
+    try {
+      const s = stateOf({ dex: dexOf("margherita", "funghi") });
+      render(<DexOverlay dex={s.dex} shop={s.shop} newlyDiscoveredId={null} newBestRecipeId="funghi" onClose={vi.fn()} />);
+      expect(scrolled).toHaveLength(1);
+      expect(scrolled[0].textContent).toContain("NEW BEST!");
+    } finally {
+      Element.prototype.scrollIntoView = original;
+    }
+  });
+});

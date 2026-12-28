@@ -6,6 +6,21 @@ import type { ShopExpansionNotice } from "../state/gameReducer";
 import { UiIcon } from "./UiIcon";
 import { t } from "../i18n";
 
+/** Siblings of the overlay (and of its ancestors) take no focus or taps while the confirm is open (as DeclineConfirmDialog). */
+function makeOutsideInert(el: HTMLElement): () => void {
+  const touched: Element[] = [];
+  for (let node: HTMLElement | null = el; node && node !== document.body; node = node.parentElement) {
+    const parent: HTMLElement | null = node.parentElement;
+    if (!parent) break;
+    for (const sibling of Array.from(parent.children) as Element[]) {
+      if (sibling === node || sibling.hasAttribute("inert")) continue;
+      sibling.setAttribute("inert", "");
+      touched.push(sibling);
+    }
+  }
+  return () => touched.forEach((element) => element.removeAttribute("inert"));
+}
+
 /**
  * #1002 PR-C (docs/design/TETO_RANK-UP-CONDITIONS_1.0_DESIGN_2026-12-09.md §6.3): the home's promotion dialogs while the promotion is
  * active -- the confirm (「拡張費 800 Pitz を払って、職人（人気店）に昇格しますか？」［昇格する］［やめる］) and, after the verified
@@ -68,15 +83,44 @@ export function ShopPromotionConfirmDialog({
   onConfirm: () => void;
   onCancel: () => void;
 }) {
+  const rootRef = useRef<HTMLDivElement>(null);
+  const cancelRef = useRef<HTMLButtonElement>(null);
+  const cancelLatestRef = useRef({ busy, onCancel });
+  useEffect(() => {
+    cancelLatestRef.current = { busy, onCancel };
+  });
+
+  // Focus starts on 「やめる」, the screen behind is inert, Escape is 「やめる」 (not while the payment runs), and closing
+  // returns focus to the button that opened the confirm.
+  useEffect(() => {
+    const previouslyFocused = document.activeElement;
+    const root = rootRef.current;
+    const undoInert = root ? makeOutsideInert(root) : () => {};
+    cancelRef.current?.focus();
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key !== "Escape" || event.defaultPrevented) return;
+      event.preventDefault();
+      if (!cancelLatestRef.current.busy) cancelLatestRef.current.onCancel();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      undoInert();
+      const active = document.activeElement;
+      const lost = !active || active === document.body || (root !== null && root.contains(active));
+      if (lost && previouslyFocused instanceof HTMLElement && previouslyFocused.isConnected) previouslyFocused.focus();
+    };
+  }, []);
+
   return (
-    <div className="settings-reset-confirm shop-promotion" data-testid="shop-promotion-confirm" data-modal-kind="confirm">
+    <div ref={rootRef} className="settings-reset-confirm shop-promotion" data-testid="shop-promotion-confirm" data-modal-kind="confirm">
       <div className="settings-reset-confirm__panel" role="dialog" aria-modal="true" aria-labelledby="shop-promotion-confirm-title">
         <h2 id="shop-promotion-confirm-title" className="settings-reset-confirm__title">
           <UiIcon name="home" size="text" /> {t("shopPromotion.expandTitle")}
         </h2>
         <p className="settings-reset-confirm__body">{rankUpConfirmJa(targetRank, fee)}</p>
         <div className="settings-reset-confirm__actions">
-          <button type="button" className="settings-reset-confirm__cancel" autoFocus onClick={onCancel} disabled={busy}>
+          <button ref={cancelRef} type="button" className="settings-reset-confirm__cancel" onClick={onCancel} disabled={busy}>
             {t("shopPromotion.cancel")}
           </button>
           <button
