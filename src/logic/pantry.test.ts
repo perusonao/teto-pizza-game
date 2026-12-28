@@ -109,7 +109,6 @@ describe("recipesUsingIngredient (reverse lookup, Q-5)", () => {
   it("clamps negative or non-finite inventory stock to 0 and ignores non-finite minCount in reverse lookup", () => {
     const customRecipe = {
       ...margherita,
-      id: "custom-pantry-test",
       requiredIngredients: [
         { ingredientId: scatterFinite.id, minCount: 2 },
         { ingredientId: spreadFinite.id, minCount: 1 },
