@@ -26,11 +26,14 @@ export interface ChipRect {
 }
 
 const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
+const safeNonNegative = (v: number) => (Number.isFinite(v) && v > 0 ? v : 0);
 
 /** Room kept at each edge for an off-edge chip: `fade` per side that has neighbours, shrunk so chip + room fit the view. */
 export function chipRowPads(view: ChipRowMeasure, chip: ChipRect, fade: number = CHIP_ROW_FADE_PX): { start: number; end: number } {
-  const start = chip.isFirst ? 0 : fade;
-  const end = chip.isLast ? 0 : fade;
+  if (!Number.isFinite(view.viewWidth) || !Number.isFinite(chip.width)) return { start: 0, end: 0 };
+  const safeFade = safeNonNegative(fade);
+  const start = chip.isFirst ? 0 : safeFade;
+  const end = chip.isLast ? 0 : safeFade;
   const total = start + end;
   const spare = Math.max(0, view.viewWidth - chip.width);
   if (total <= spare || total === 0) return { start, end };
@@ -53,8 +56,10 @@ const EPS = 1e-6;
  * would push the chip out of the view on the other side falls back to the nearest scroll that still shows it whole.
  */
 export function alignChipScrollLeft(view: ChipRowMeasure, chip: ChipRect, fade: number = CHIP_ROW_FADE_PX): number {
+  if (!Number.isFinite(view.viewWidth) || !Number.isFinite(view.scrollWidth)) return 0;
   const max = Math.max(0, view.scrollWidth - view.viewWidth);
-  const current = clamp(view.scrollLeft, 0, max);
+  const current = Number.isFinite(view.scrollLeft) ? clamp(view.scrollLeft, 0, max) : 0;
+  if (!Number.isFinite(chip.left) || !Number.isFinite(chip.width)) return current;
   if (chip.width >= view.viewWidth) return clamp(chip.left, 0, max);
   const pads = chipRowPads(view, chip, fade);
   const right = chip.left + chip.width;
@@ -93,11 +98,15 @@ export interface ChipRowEdges {
  * chip while the chip is fully inside the view; a chip cut off by the edge is the user's own scroll, not ours to protect.
  */
 export function chipRowEdges(view: ChipRowMeasure, active: ChipRect | null, fade: number = CHIP_ROW_FADE_PX): ChipRowEdges {
+  if (!Number.isFinite(view.scrollLeft) || !Number.isFinite(view.viewWidth) || !Number.isFinite(view.scrollWidth)) {
+    return { moreStart: false, moreEnd: false, fadeStart: 0, fadeEnd: 0 };
+  }
+  const safeFade = safeNonNegative(fade);
   const moreStart = view.scrollLeft > 2;
   const moreEnd = view.scrollLeft + view.viewWidth < view.scrollWidth - 2;
-  let fadeStart = moreStart ? fade : 0;
-  let fadeEnd = moreEnd ? fade : 0;
-  if (active) {
+  let fadeStart = moreStart ? safeFade : 0;
+  let fadeEnd = moreEnd ? safeFade : 0;
+  if (active && Number.isFinite(active.left) && Number.isFinite(active.width)) {
     const relLeft = active.left - view.scrollLeft;
     const gapRight = view.viewWidth - (relLeft + active.width);
     if (relLeft >= 0 && gapRight >= 0) {

@@ -230,3 +230,37 @@ describe("chipRowEdges with fractional measurements (a manual scroll only reads,
     expect(endRoom(v.scrollLeft, v.viewWidth, c)).toBeGreaterThanOrEqual(e.fadeEnd - 1e-9);
   });
 });
+
+describe("non-finite and negative input hardening", () => {
+  it("chipRowPads clamps negative or non-finite fade to 0 and returns 0 pads for non-finite widths", () => {
+    expect(chipRowPads(view(255), CHIPS[3]!, -10)).toEqual({ start: 0, end: 0 });
+    expect(chipRowPads(view(255), CHIPS[3]!, Number.NaN)).toEqual({ start: 0, end: 0 });
+    expect(chipRowPads(view(255), CHIPS[3]!, Number.POSITIVE_INFINITY)).toEqual({ start: 0, end: 0 });
+    expect(chipRowPads({ scrollLeft: 0, viewWidth: Number.NaN, scrollWidth: SCROLL_WIDTH }, CHIPS[3]!)).toEqual({ start: 0, end: 0 });
+    expect(chipRowPads(view(255), { ...CHIPS[3]!, width: Number.NaN })).toEqual({ start: 0, end: 0 });
+  });
+
+  it("alignChipScrollLeft never returns NaN for non-finite view, chip, or fade inputs", () => {
+    expect(alignChipScrollLeft({ scrollLeft: Number.NaN, viewWidth: 255, scrollWidth: SCROLL_WIDTH }, CHIPS[3]!)).toBe(
+      alignChipScrollLeft(view(255, 0), CHIPS[3]!),
+    );
+    expect(alignChipScrollLeft({ scrollLeft: 100, viewWidth: Number.NaN, scrollWidth: SCROLL_WIDTH }, CHIPS[3]!)).toBe(0);
+    expect(alignChipScrollLeft({ scrollLeft: 100, viewWidth: 255, scrollWidth: Number.POSITIVE_INFINITY }, CHIPS[3]!)).toBe(0);
+    expect(alignChipScrollLeft(view(255, 100), { ...CHIPS[3]!, left: Number.NaN })).toBe(100);
+    expect(alignChipScrollLeft(view(255, 100), { ...CHIPS[3]!, width: Number.POSITIVE_INFINITY })).toBe(100);
+    expect(Number.isFinite(alignChipScrollLeft(view(255, 0), CHIPS[5]!, Number.NaN))).toBe(true);
+    expect(Number.isFinite(alignChipScrollLeft(view(255, 0), CHIPS[5]!, -14))).toBe(true);
+  });
+
+  it("chipRowEdges returns non-negative finite fades and fails closed on non-finite view measurements", () => {
+    expect(chipRowEdges(view(255, 100), null, -10)).toEqual({ moreStart: true, moreEnd: true, fadeStart: 0, fadeEnd: 0 });
+    expect(chipRowEdges(view(255, 100), null, Number.NaN)).toEqual({ moreStart: true, moreEnd: true, fadeStart: 0, fadeEnd: 0 });
+    expect(chipRowEdges(view(255, 100), null, Number.POSITIVE_INFINITY)).toEqual({ moreStart: true, moreEnd: true, fadeStart: 0, fadeEnd: 0 });
+    expect(chipRowEdges({ scrollLeft: Number.POSITIVE_INFINITY, viewWidth: 255, scrollWidth: SCROLL_WIDTH }, null)).toEqual({
+      moreStart: false,
+      moreEnd: false,
+      fadeStart: 0,
+      fadeEnd: 0,
+    });
+  });
+});
