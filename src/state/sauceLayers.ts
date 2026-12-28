@@ -127,7 +127,9 @@ export const SAUCE_MANY_PIECES_BUDGET: SauceCanvasBudget = { ownLayers: SAUCE_PI
 
 /** The budget each piece of a cut pizza with `pieceCount` pieces uses (see above): the pizza-wide total stays within `SAUCE_CUT_CANVAS_MAX`. */
 export function sauceBudgetForPieces(pieceCount: number): SauceCanvasBudget {
-  return pieceCount <= SAUCE_PIECES_FOR_TWO_GROUPS ? SAUCE_PIECE_BUDGET : SAUCE_MANY_PIECES_BUDGET;
+  return Number.isFinite(pieceCount) && pieceCount >= 0 && pieceCount <= SAUCE_PIECES_FOR_TWO_GROUPS
+    ? SAUCE_PIECE_BUDGET
+    : SAUCE_MANY_PIECES_BUDGET;
 }
 
 const isOil = (layer: SauceLayer) => layer.ingredientId === "olive-oil";
@@ -160,7 +162,9 @@ export interface SauceLayerPlan {
  * With `SAUCE_OWN_LAYERS` runs or fewer nothing is merged and every layer is drawn on its own, as before.
  */
 export function planSauceLayers(layers: readonly SauceLayer[], budget: SauceCanvasBudget = SAUCE_PIZZA_BUDGET): SauceLayerPlan {
-  const firstOwnIndex = Math.max(0, layers.length - budget.ownLayers);
+  const ownLayers = Number.isFinite(budget.ownLayers) ? Math.max(0, Math.floor(budget.ownLayers)) : 0;
+  const maxGroups = Number.isFinite(budget.maxGroups) ? Math.max(1, Math.floor(budget.maxGroups)) : 1;
+  const firstOwnIndex = Math.max(0, layers.length - ownLayers);
   const older = layers.slice(0, firstOwnIndex);
   const own = layers.slice(firstOwnIndex);
   const segments: Array<{ firstIndex: number; runs: SauceLayer[] }> = [];
@@ -169,7 +173,7 @@ export function planSauceLayers(layers: readonly SauceLayer[], budget: SauceCanv
     if (last && isOil(last.runs[0]) === isOil(layer)) last.runs.push(layer);
     else segments.push({ firstIndex: index, runs: [layer] });
   });
-  const fold = Math.max(0, segments.length - budget.maxGroups + 1);
+  const fold = Math.max(0, segments.length - maxGroups + 1);
   const groups = fold > 1 ? [{ firstIndex: 0, runs: segments.slice(0, fold).flatMap((s) => s.runs) }, ...segments.slice(fold)] : segments;
   const merged = groups.map((group) => {
     const oilRuns = group.runs.filter(isOil).length;
