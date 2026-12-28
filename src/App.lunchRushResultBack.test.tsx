@@ -18,9 +18,7 @@ afterEach(() => {
 
 describe("browser Back from the Lunch Rush RESULT (Issue #1221)", () => {
   it("ends the run, so the next 注文を受ける does not show the old result", async () => {
-    seedShopSave({
-      dex: [{ recipeId: "margherita", discovered: true, bestScore: 80, bestStars: 3, timesMade: 2 }],
-    });
+    seedShopSave({ discovered: ["margherita"] });
     const user = userEvent.setup();
     render(<App />);
     await user.click(screen.getByRole("button", { name: /ランチラッシュ/ }));
