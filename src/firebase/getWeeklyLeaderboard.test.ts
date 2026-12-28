@@ -321,6 +321,21 @@ describe("getWeeklyLeaderboard", () => {
     });
   });
 
+  it("outside-top-10 tied on score with the top 10 -> the rank is never reported inside the top 10 (#1084)", async () => {
+    getCurrentAuthUser.mockReturnValue({ uid: "frank" });
+    topDocs = Array.from({ length: 10 }, (_, i) => ({
+      id: `player-${i}`,
+      score: 500,
+      achievedAt: new FakeTimestamp(1000 + i) as unknown as null,
+    }));
+    ownDoc = { id: "frank", score: 500, achievedAt: new FakeTimestamp(5000) as unknown as null, displayName: "同点" };
+    higherScoreCount = 0;
+    const { getWeeklyLeaderboard } = await import("./getWeeklyLeaderboard");
+    const result = await getWeeklyLeaderboard(NOW);
+    if (result.status !== "success") throw new Error("unreachable");
+    expect(result.currentUserOutsideTop?.rank).toBe(11);
+  });
+
   it("signed-in user with no entry this week -> currentUserOutsideTop stays null, no count() query", async () => {
     getCurrentAuthUser.mockReturnValue({ uid: "dave" });
     topDocs = [

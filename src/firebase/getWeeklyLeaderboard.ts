@@ -184,8 +184,11 @@ export async function getWeeklyLeaderboard(
         const higherCount = await getCountFromServer(
           query(entriesRef, where("score", ">", ownScore)),
         );
+        // A score tie with a full top 10 leaves the count at 9 or less, but the player lost the tie-break
+        // and is not in it (nor paid for it): never report a rank the list above already gave away.
+        const lowestRank = top.length === TOP_ENTRY_LIMIT ? TOP_ENTRY_LIMIT + 1 : 1;
         currentUserOutsideTop = {
-          rank: higherCount.data().count + 1,
+          rank: Math.max(lowestRank, higherCount.data().count + 1),
           score: ownScore,
           displayName: resolveEntryDisplayName(ownSnapshot.data().displayName),
           achievedAt: toAchievedAtMillis(ownSnapshot.data().achievedAt),

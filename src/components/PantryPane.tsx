@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { UiIcon } from "./UiIcon";
 import { IconText } from "./IconText";
+import { useModalEscape } from "./modalDismiss";
 import { INGREDIENTS } from "../data/ingredients";
 import {
   familiesPresent,
@@ -89,6 +90,7 @@ export function PantryPane({
     setMenuId(null);
     setShowRecipes(false);
   }
+  useModalEscape(closeMenu, menuItem !== undefined);
 
   return (
     <div className="pantry-pane" data-testid="pantry-pane">

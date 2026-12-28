@@ -33,6 +33,9 @@ interface DinnerMissionScreenProps {
   onBack: () => void;
   onOpenShop: () => void;
   missions?: readonly DinnerMissionDefinition[];
+  /** #257: the detail to open on (the screen unmounts while the Shop it links to is open). */
+  initialDetailId?: string | null;
+  onDetailChange?: (missionId: string | null) => void;
 }
 
 /**
@@ -54,8 +57,14 @@ export function DinnerMissionScreen({
   onBack,
   onOpenShop,
   missions = DINNER_MISSIONS,
+  initialDetailId = null,
+  onDetailChange,
 }: DinnerMissionScreenProps) {
-  const [detailId, setDetailId] = useState<string | null>(null);
+  const [detailId, setLocalDetailId] = useState<string | null>(initialDetailId);
+  const setDetailId = (id: string | null) => {
+    setLocalDetailId(id);
+    onDetailChange?.(id);
+  };
   const cards = missions.map((m) => dinnerMissionCardView(m, dex, isOnMenu));
   const lockedProgress = dinnerLockedProgressView(cards, dex, shop, isOnMenu);
   // Detail resolves from the same list the cards came from, so `missions` controls the whole screen.

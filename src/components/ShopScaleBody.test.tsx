@@ -136,6 +136,27 @@ describe("ShopScaleBody: 食材庫（Q-5・Q-3a）", () => {
     expect(items[0].textContent).toContain("あと3枚");
   });
 
+  it("Escape closes the ingredient menu, like its backdrop and 閉じる", async () => {
+    await openPantry();
+    await userEvent.click(row("mozzarella"));
+    expect(screen.getByTestId("pantry-menu")).toBeTruthy();
+    await userEvent.keyboard("{Escape}");
+    expect(screen.queryByTestId("pantry-menu")).toBeNull();
+    // only the menu closes: the pantry tab stays
+    expect(screen.getByTestId("pantry-pane")).toBeTruthy();
+  });
+
+  it("Escape also closes the menu from its recipe list, and the next open starts at the actions", async () => {
+    await openPantry();
+    await userEvent.click(row("mozzarella"));
+    await userEvent.click(screen.getByTestId("pantry-menu-recipes"));
+    await userEvent.keyboard("{Escape}");
+    expect(screen.queryByTestId("pantry-menu")).toBeNull();
+    await userEvent.click(row("mozzarella"));
+    expect(screen.getByTestId("pantry-menu-recipes")).toBeTruthy();
+    expect(screen.queryByTestId("pantry-recipe-list")).toBeNull();
+  });
+
   it("不足食材 → 市場: the menu's 市場で買う puts it in the cart and switches to the market tab", async () => {
     await openPantry({ starterStock: { ...FULL, mozzarella: 0 } });
     await userEvent.click(row("mozzarella"));

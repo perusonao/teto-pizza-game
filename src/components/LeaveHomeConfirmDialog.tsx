@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, type ReactNode } from "react";
 import { t } from "../i18n";
 
 const FOCUSABLE =
@@ -64,16 +64,17 @@ export function LeaveHomeConfirmDialog({
 }
 
 export function ConfirmDialog({
-  id, title, body, continueLabel, confirmLabel, onContinue, onConfirm, leaveKind,
+  id, title, body, continueLabel, confirmLabel, onContinue, onConfirm, leaveKind, panelClassName = "leave-home-confirm",
 }: {
   id: string;
   title: string;
-  body: string;
+  body: ReactNode;
   continueLabel: string;
   confirmLabel: string;
   onContinue: () => void;
   onConfirm: () => void;
   leaveKind?: "baked" | "unbaked";
+  panelClassName?: string;
 }) {
   const rootRef = useRef<HTMLDivElement>(null);
   const panelRef = useRef<HTMLDivElement>(null);
@@ -139,7 +140,7 @@ export function ConfirmDialog({
       data-modal-kind="confirm"
       data-leave-kind={leaveKind}
     >
-      <div ref={panelRef} className="mission-overlay__panel leave-home-confirm">
+      <div ref={panelRef} className={`mission-overlay__panel ${panelClassName}`}>
         <h2 id={`${id}-title`} className="mission-overlay__title">
           {title}
         </h2>

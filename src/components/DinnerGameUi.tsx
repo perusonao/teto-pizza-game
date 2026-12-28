@@ -15,6 +15,7 @@ import { ResultBadges, ResultStarsScore, ScoreBreakdownButton } from "./ResultSu
 import { UiIcon } from "./UiIcon";
 import { t } from "../i18n";
 import { DescriptionRewardLine } from "./DescriptionRewardLine";
+import { ConfirmDialog } from "./LeaveHomeConfirmDialog";
 
 /**
  * Dinner Mission DM-3 (Issue #242, ported from PR #243) / DM-3R-2 (Issue #250): the in-game Dinner
@@ -307,28 +308,25 @@ export function DinnerResultOverlay({
   );
 }
 
-/** HOME during a PLAYING run (replaces `window.confirm`). */
+/** HOME during a PLAYING run (replaces `window.confirm`). Focus, Tab trap and Escape (= 続ける) come from the shared
+ *  `ConfirmDialog`, the same as the order round's HOME confirm. */
 export function DinnerAbandonDialog({ onContinue, onQuit }: { onContinue: () => void; onQuit: () => void }) {
   return (
-    <div className="mission-overlay" role="alertdialog" aria-modal="true" aria-labelledby="dinner-abandon-title" data-modal-kind="confirm">
-      <div className="mission-overlay__panel dinner-abandon">
-        <h2 id="dinner-abandon-title" className="mission-overlay__title">
-          {t("dinner.quitTitle")}
-        </h2>
-        <p className="mission-overlay__body">
+    <ConfirmDialog
+      id="dinner-abandon"
+      panelClassName="dinner-abandon"
+      title={t("dinner.quitTitle")}
+      body={
+        <>
           {t("dinner.quitIngredients")}
           <br />
           {t("dinner.quitNoReward")}
-        </p>
-        <div className="action-row action-row--column">
-          <button type="button" className="cta-button cta-button--primary" onClick={onContinue}>
-            {t("dinner.continue")}
-          </button>
-          <button type="button" className="secondary-button" onClick={onQuit}>
-            {t("dinner.quit")}
-          </button>
-        </div>
-      </div>
-    </div>
+        </>
+      }
+      continueLabel={t("dinner.continue")}
+      confirmLabel={t("dinner.quit")}
+      onContinue={onContinue}
+      onConfirm={onQuit}
+    />
   );
 }

@@ -77,6 +77,9 @@ interface DexOverlayProps {
   /** Phase 4 UI P5 (shop model, Owner 2026-12-01 案 3a): 「メニューから選んで練習する」 moved here from HOME. The caller passes it
    *  only on HOME with at least one developed menu; absent: nothing renders. */
   onStartPractice?: () => void;
+  /** #973: the stage tab to open on (null = decide from the newly discovered / new-best recipe). */
+  initialChapter?: number | null;
+  onChapterChange?: (chapter: number) => void;
 }
 
 /** B案 Phase 3d: one recipe's research point hint fold (closed by default; the summary says how much is known). */
@@ -273,11 +276,15 @@ export function DexOverlay({
   techniqueViews = [],
   shopHint,
   onStartPractice,
+  initialChapter = null,
+  onChapterChange,
 }: DexOverlayProps) {
   const model = activeProgressionModel();
   const chapters = buildRecipeChapters();
   // Phase 4 UI P7 (shop model only): tab per stage (見習い..匠). Landing on a newly discovered / new-best recipe opens its tab.
   const [activeChapter, setActiveChapter] = useState<number>(() => {
+    // #973: coming back from the Shop re-opens the stage the player left, not the first one.
+    if (initialChapter !== null && chapters.some((ch) => ch.chapter === initialChapter)) return initialChapter;
     const focusId = newlyDiscoveredId ?? newBestRecipeId;
     if (focusId) {
       const hit = chapters.find((ch) => ch.recipes.some((r) => r.id === focusId));
@@ -313,10 +320,10 @@ export function DexOverlay({
     const recipe = RECIPES.find((r) => r.id === recipeId);
     return !!recipe && isResearchStockBlocked(recipe, { dex, ownedIngredientIds, inventory });
   };
-  // W1-d: opened right after a discovery (Result's 「📖 図鑑を見る」), the Dex lands on the new slot.
+  // W1-d / #973: opened right after a discovery or a new best (Result's 「📖 図鑑を見る」), the Dex lands on that slot.
   const bodyRef = useRef<HTMLDivElement | null>(null);
   useEffect(() => {
-    const card = bodyRef.current?.querySelector<HTMLElement>(".dex-card--new");
+    const card = bodyRef.current?.querySelector<HTMLElement>(".dex-card--new, [data-dex-new-best]");
     card?.scrollIntoView?.({ block: "center" });
   }, []);
   // #973: a tab tapped from deep in one stage's list (the tabs are sticky) starts the next stage at its top, so its heading and
@@ -376,6 +383,7 @@ export function DexOverlay({
         key={recipe.id}
         className={`dex-card dex-card--discovered${isNew ? " dex-card--new" : ""}${awaitingChapter !== null ? " dex-card--identified" : ""}`}
         data-dex-identified={awaitingChapter !== null ? "" : undefined}
+        data-dex-new-best={showNewBest ? "" : undefined}
       >
         <div className="dex-card__head">
           <div className="dex-card__thumb">
@@ -584,7 +592,10 @@ export function DexOverlay({
                     data-dex-tab={chapter.chapter}
                     data-dex-tab-locked={locked ? "" : undefined}
                     className={`dex-overlay__tab${selected ? " dex-overlay__tab--active" : ""}${locked ? " dex-overlay__tab--locked" : ""}`}
-                    onClick={() => setActiveChapter(chapter.chapter)}
+                    onClick={() => {
+                      setActiveChapter(chapter.chapter);
+                      onChapterChange?.(chapter.chapter);
+                    }}
                   >
                     <span className="dex-overlay__tab-title">{stageTitle(chapter.chapter)}</span>
                     <span className="dex-overlay__tab-meta">
