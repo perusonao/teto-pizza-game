@@ -182,7 +182,9 @@
   line-height: 1.3;
   display: -webkit-box;
   -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
+  /* Issue #1221: 3, not 2 -- the explicit DOUGH hint (the 「ヒント」 answer) is three lines at 360-390 wide, and a clamp of 2
+     cut off how to fix the thin spots. */
+  -webkit-line-clamp: 3;
   overflow: hidden;
 }
 
