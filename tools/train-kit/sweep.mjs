@@ -32,6 +32,27 @@ export function pins(flags) {
   return 0;
 }
 
+/** The files `tsc -b` names, as worklist rows. A failing run that names no file (config error, crash, not started) is a row too. */
+export function tscWorklist(tsc) {
+  const files = [...new Set((tsc.stdout ?? "").split("\n").map((l) => /^(\S+?)\(\d+,\d+\): error/.exec(l)?.[1]).filter(Boolean))];
+  const rows = files.map((f) => `TYPE   ${f}  (a table keyed by recipe / ingredient id needs the new row)`);
+  if (rows.length === 0 && tsc.status !== 0) {
+    const detail = tsc.error?.message ?? `${tsc.stdout ?? ""}${tsc.stderr ?? ""}`.trim().split("\n")[0];
+    rows.push(`TYPE   tsc did not pass (exit ${tsc.status}) and named no file: ${detail}`);
+  }
+  return { files, rows };
+}
+
+/** The failing test files of a Vitest JSON report. A non-zero exit that no file accounts for (an unhandled error) is a row too. */
+export function vitestWorklist(run, json, root = ROOT) {
+  const rows = json.testResults.filter((r) => r.status !== "passed").map((file) => {
+    const failed = file.assertionResults.filter((a) => a.status === "failed");
+    return `TEST   ${file.name.replace(`${root}/`, "")}  (${failed.length} failing${failed[0] ? `, first: ${failed[0].title.slice(0, 90)}` : ""})`;
+  });
+  if (rows.length === 0 && run.status !== 0) rows.push(`TEST   Vitest exited ${run.status} with no failing file (unhandled error?): run it by hand and read the output`);
+  return rows;
+}
+
 /** `sweep [--min 2] [--no-tsc]`: tsc, then the pin tests touched by at least `--min` earlier batches. Exit 1 = there is follow-up work (listed). */
 export function sweep(flags) {
   const { files, commits } = JSON.parse(readFileSync(PIN_FILE, "utf8"));
@@ -39,9 +60,9 @@ export function sweep(flags) {
   const worklist = [];
   if (!flags["no-tsc"]) {
     const tsc = spawnSync("npx", ["tsc", "-b"], { cwd: ROOT, encoding: "utf8" });
-    const typed = [...new Set((tsc.stdout ?? "").split("\n").map((l) => /^(\S+?)\(\d+,\d+\): error/.exec(l)?.[1]).filter(Boolean))];
-    for (const f of typed) worklist.push(`TYPE   ${f}  (a table keyed by recipe / ingredient id needs the new row)`);
-    console.log(`tsc: ${typed.length} file(s) with errors`);
+    const typed = tscWorklist(tsc);
+    worklist.push(...typed.rows);
+    console.log(`tsc: ${typed.files.length} file(s) with errors`);
   }
   const tests = files.filter((f) => f.batches >= min && /\.test\.tsx?$/.test(f.file) && existsSync(join(ROOT, f.file))).map((f) => f.file);
   const outFile = join(mkdtempSync(join(tmpdir(), "train-kit-sweep-")), "result.json");
@@ -51,10 +72,7 @@ export function sweep(flags) {
     process.stderr.write(`${run.stdout}\n${run.stderr}`);
     return 2;
   }
-  for (const file of json.testResults.filter((r) => r.status !== "passed")) {
-    const failed = file.assertionResults.filter((a) => a.status === "failed");
-    worklist.push(`TEST   ${file.name.replace(`${ROOT}/`, "")}  (${failed.length} failing${failed[0] ? `, first: ${failed[0].title.slice(0, 90)}` : ""})`);
-  }
+  worklist.push(...vitestWorklist(run, json));
   console.log(`pin sweep: ${tests.length} test file(s) that >= ${min} of ${commits.length} earlier batches had to modify; ${json.numFailedTests} failing test(s).`);
   for (const f of files.filter((x) => x.file.includes("__golden__") && x.batches >= min)) worklist.push(`GOLDEN ${f.file}  (regenerate with the suite's own update switch, then review the diff: insertions only)`);
   for (const w of worklist) console.log(w);
