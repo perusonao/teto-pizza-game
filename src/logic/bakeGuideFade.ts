@@ -21,8 +21,9 @@ export function computeGuideOpacity(
   startS: number = GUIDE_FADE_START_S,
   endS: number = GUIDE_FADE_END_S,
 ): number {
-  if (!Number.isFinite(elapsedSeconds) || elapsedSeconds <= startS) return 1;
-  if (elapsedSeconds >= endS) return 0;
+  if (!Number.isFinite(elapsedSeconds) || !Number.isFinite(startS) || !Number.isFinite(endS)) return 1;
+  if (elapsedSeconds <= startS) return 1;
+  if (elapsedSeconds >= endS || endS <= startS) return 0;
   return 1 - (elapsedSeconds - startS) / (endS - startS);
 }
 

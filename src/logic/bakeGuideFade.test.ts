@@ -27,6 +27,19 @@ describe("computeGuideOpacity", () => {
     const mid = (GUIDE_FADE_START_S + GUIDE_FADE_END_S) / 2;
     expect(computeGuideOpacity(mid)).toBeCloseTo(0.5);
   });
+
+  it("handles non-finite or inverted fade bounds without returning NaN", () => {
+    expect(computeGuideOpacity(4, Number.NaN, GUIDE_FADE_END_S)).toBe(1);
+    expect(computeGuideOpacity(4, GUIDE_FADE_START_S, Number.NaN)).toBe(1);
+    expect(computeGuideOpacity(4, Number.NEGATIVE_INFINITY, Number.POSITIVE_INFINITY)).toBe(1);
+    expect(computeGuideOpacity(4, Number.POSITIVE_INFINITY, GUIDE_FADE_END_S)).toBe(1);
+    expect(computeGuideOpacity(4, GUIDE_FADE_START_S, Number.POSITIVE_INFINITY)).toBe(1);
+    expect(computeGuideOpacity(4, 5, 5)).toBe(1);
+    expect(computeGuideOpacity(5, 5, 5)).toBe(1);
+    expect(computeGuideOpacity(5.1, 5, 5)).toBe(0);
+    expect(computeGuideOpacity(4, 5, 3)).toBe(1);
+    expect(computeGuideOpacity(5.1, 5, 3)).toBe(0);
+  });
 });
 
 import { computeAdvancedBakeZoneOpacity } from "./bakeGuideFade";
