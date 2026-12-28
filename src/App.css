@@ -11058,6 +11058,12 @@ p.hint-sheet__step {
   container: home-hero / size;
 }
 
+/* Issue #1221: with a notice card stacked above (starter delivery, auto refill, menu added, save warnings) the hero's
+   minimum height pushed the bottom card and the 1+3 buttons under the tab bar. The hero gives up its height first. */
+.home-screen--tabbed:has(.save-notice) .home-hero.home-hero--stage {
+  min-height: 64px;
+}
+
 .home-screen--tabbed .home-hero__shop.home-hero__shop--stage {
   display: block;
   width: 100%;
