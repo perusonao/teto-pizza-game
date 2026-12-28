@@ -336,6 +336,8 @@ function App() {
   const supplyLimit = supplyRestriction(state);
   // #973: the Dex's stage tab, kept while the player is away in the Shop (the Dex unmounts there).
   const [dexChapter, setDexChapter] = useState<number | null>(null);
+  // #257: the Dinner Mission detail being read, kept while the player is away in the Shop.
+  const [dinnerDetailId, setDinnerDetailId] = useState<string | null>(null);
   const [slotEditor, setSlotEditor] = useState<"menu" | "supply" | null>(null);
   // 画面を移ったら編集は閉じる（ブラウザの戻るで離れたあと、勝手に開き直さない）。
   // #1221: the Shop unmounts while the supply-slot editor is up; its cart and tab are carried across.
@@ -2067,7 +2069,10 @@ function App() {
           onOpenPurchase={handleOpenPurchase}
           onStartFreeCook={handleStartDiscovery}
           onStartLunchRush={handleStartLunchRush}
-          onOpenDinner={() => pushNav({ screen: "DINNER", overlay: null })}
+          onOpenDinner={() => {
+            setDinnerDetailId(null);
+            pushNav({ screen: "DINNER", overlay: null });
+          }}
           lunchRushLocked={!hasAnyDiscovery}
           lunchRushNoCookable={hasAnyDiscovery && !lunchRushCookable}
           onOpenDex={() => openOverlay("DEX")}
@@ -2267,6 +2272,8 @@ function App() {
           onStart={handleStartDinner}
           onBack={() => popOrReplaceNav({ screen: "HOME", overlay: null })}
           onOpenShop={openShop}
+          initialDetailId={dinnerDetailId}
+          onDetailChange={setDinnerDetailId}
         />
       )}
 
