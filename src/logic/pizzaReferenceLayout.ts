@@ -103,8 +103,13 @@ function proportionalRings(n: number, rings: number, centre: number, outer: numb
 export function minimumSlotGap(slots: readonly ReferenceSlot[]): number {
   let best = Number.POSITIVE_INFINITY;
   for (let i = 0; i < slots.length; i += 1) {
+    const a = slots[i];
+    if (!Number.isFinite(a.x) || !Number.isFinite(a.y)) continue;
     for (let j = i + 1; j < slots.length; j += 1) {
-      best = Math.min(best, Math.hypot(slots[i].x - slots[j].x, slots[i].y - slots[j].y));
+      const b = slots[j];
+      if (!Number.isFinite(b.x) || !Number.isFinite(b.y)) continue;
+      const d = Math.hypot(a.x - b.x, a.y - b.y);
+      if (Number.isFinite(d) && d < best) best = d;
     }
   }
   return Number.isFinite(best) ? best : 0;
@@ -214,7 +219,8 @@ const slotCache = new Map<number, readonly ReferenceSlot[]>();
  * returned as fresh copies, so callers may not mutate the cache.
  */
 export function getReferenceSlots(n: number): ReferenceSlot[] {
-  const count = Math.max(0, Math.floor(n));
+  if (!Number.isFinite(n) || n <= 0) return [];
+  const count = Math.floor(n);
   if (count <= PIECE_RING_POSITIONS.length) {
     return PIECE_RING_POSITIONS.slice(0, count).map((slot) => ({ x: slot.x, y: slot.y }));
   }
@@ -248,7 +254,10 @@ export interface ReferenceSlotGroup {
 export function assignReferenceSlots(
   groups: readonly ReferenceSlotGroup[],
 ): { ingredientId: string; positions: ReferenceSlot[] }[] {
-  const total = groups.reduce((sum, group) => sum + Math.max(0, group.count), 0);
+  const remaining = groups.map((group) =>
+    Number.isFinite(group.count) && group.count > 0 ? Math.floor(group.count) : 0,
+  );
+  const total = remaining.reduce((sum, count) => sum + count, 0);
   const slots = getReferenceSlots(total);
   const result = groups.map((group) => ({ ingredientId: group.ingredientId, positions: [] as ReferenceSlot[] }));
 
@@ -271,7 +280,6 @@ export function assignReferenceSlots(
   // that order; each later piece takes the free slot farthest from the group's own earlier
   // pieces (earliest in order on a tie), so no ingredient ends up clustered.
   const free = ordered.map((entry) => entry.slot);
-  const remaining = groups.map((group) => Math.max(0, group.count));
   while (remaining.some((c) => c > 0)) {
     remaining.forEach((count, g) => {
       if (count <= 0) return;
