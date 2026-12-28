@@ -51,8 +51,15 @@ describe("stageReputationFor", () => {
     expect(stageReputationFor(400, 3.9, true)).toBe(109);
   });
 
-  it("normalizes negative and non-finite reputation values to 0", () => {
-    for (const bad of [Number.NaN, Number.POSITIVE_INFINITY, Number.NEGATIVE_INFINITY, -10]) {
+  it("passes +Infinity through so the cap itself can be read (the `stageCapOf` sentinel)", () => {
+    expect(stageReputationFor(Number.POSITIVE_INFINITY, 1, false)).toBe(Number.POSITIVE_INFINITY);
+    expect(stageReputationFor(Number.POSITIVE_INFINITY, undefined, true)).toBe(Number.POSITIVE_INFINITY);
+    expect(stageReputationFor(Number.POSITIVE_INFINITY, 4, true)).toBe(209);
+    expect(stageReputationFor(Number.POSITIVE_INFINITY, 6, true)).toBe(Number.POSITIVE_INFINITY);
+  });
+
+  it("normalizes NaN and negative reputation values to 0", () => {
+    for (const bad of [Number.NaN, Number.NEGATIVE_INFINITY, -10]) {
       expect(stageReputationFor(bad, 1, true)).toBe(0);
       expect(stageReputationFor(bad, 6, true)).toBe(0);
       expect(stageReputationFor(bad, 1, false)).toBe(0);

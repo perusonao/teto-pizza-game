@@ -31,7 +31,8 @@ export function stageShopView<S extends { reputation: number }>(shop: S, growth:
 }
 
 export function stageReputationFor(reputation: number, savedRank: number | null | undefined, promotionActive: boolean): StageReputation {
-  const safeReputation = Number.isFinite(reputation) && reputation >= 0 ? reputation : 0;
+  // +Infinity is a sentinel, not dirty data: `stageCapOf` passes it in to read the cap itself. NaN / -Infinity / negative -> 0.
+  const safeReputation = reputation >= 0 ? reputation : 0;
   if (!promotionActive || savedRank === null || savedRank === undefined) return safeReputation as StageReputation;
   const effectiveLevel = Number.isFinite(savedRank)
     ? Math.max(Math.floor(savedRank), TITLE_ONLY_RANK)
