@@ -105,4 +105,83 @@ describe("recipesUsingIngredient (reverse lookup, Q-5)", () => {
     });
     expect(c[0].pizzasLeft).toBe(0);
   });
+
+  it("clamps negative or non-finite inventory stock to 0 and ignores non-finite minCount in reverse lookup", () => {
+    const customRecipe = {
+      ...margherita,
+      requiredIngredients: [
+        { ingredientId: scatterFinite.id, minCount: 2 },
+        { ingredientId: spreadFinite.id, minCount: 1 },
+      ],
+    };
+    const neg = recipesUsingIngredient(scatterFinite.id, {
+      dex: dexOf([customRecipe.id]),
+      inventory: { [scatterFinite.id]: -5, [spreadFinite.id]: 10 },
+      recipes: [customRecipe],
+    });
+    expect(neg[0].pizzasLeft).toBe(0);
+
+    const nanStock = recipesUsingIngredient(scatterFinite.id, {
+      dex: dexOf([customRecipe.id]),
+      inventory: { [scatterFinite.id]: Number.NaN, [spreadFinite.id]: 10 },
+      recipes: [customRecipe],
+    });
+    expect(nanStock[0].pizzasLeft).toBe(0);
+
+    const badMinCountRecipe = {
+      ...customRecipe,
+      requiredIngredients: [
+        { ingredientId: scatterFinite.id, minCount: Number.NaN },
+        { ingredientId: spreadFinite.id, minCount: 1 },
+      ],
+    };
+    const withBadMinCount = recipesUsingIngredient(scatterFinite.id, {
+      dex: dexOf([badMinCountRecipe.id]),
+      inventory: { [scatterFinite.id]: 4, [spreadFinite.id]: 10 },
+      recipes: [badMinCountRecipe],
+    });
+    expect(withBadMinCount[0].pizzasLeft).toBe(4);
+  });
 });
+
+describe("pantry defensive handling of negative and non-finite stock", () => {
+  it("sanitizes negative and non-finite stock in pantryStockLabelJa", () => {
+    for (const bad of [-3, Number.NaN, Number.POSITIVE_INFINITY, Number.NEGATIVE_INFINITY]) {
+      expect(pantryStockLabelJa(scatterFinite, bad)).toBe("ピザ0枚分（0個）");
+      expect(pantryStockLabelJa(spreadFinite, bad)).toBe("ピザ0枚分");
+    }
+  });
+
+  it("normalizes negative and non-finite inventory values in pantryItems and keeps sortPantryItems deterministic", () => {
+    const items = pantryItems({
+      ownedIngredientIds: [scatterFinite.id, spreadFinite.id],
+      inventory: { [scatterFinite.id]: Number.NaN, [spreadFinite.id]: Number.POSITIVE_INFINITY },
+    });
+    for (const item of items) {
+      expect(item.stock).toBe(0);
+      expect(item.pizzas).toBe(0);
+      expect(item.empty).toBe(true);
+      expect(item.low).toBe(false);
+    }
+
+    const negItems = pantryItems({
+      ownedIngredientIds: [scatterFinite.id],
+      inventory: { [scatterFinite.id]: -4 },
+    });
+    expect(negItems[0].stock).toBe(0);
+    expect(negItems[0].pizzas).toBe(0);
+    expect(negItems[0].empty).toBe(true);
+    expect(negItems[0].low).toBe(false);
+
+    // Direct call to sortPantryItems with corrupted NaN entries still places them at 0 (before positive stock).
+    const sorted = sortPantryItems(
+      [
+        { ingredient: spreadFinite, stock: 5, pizzas: 5, isStarter: false, empty: false, low: false },
+        { ingredient: scatterFinite, stock: Number.NaN, pizzas: Number.NaN, isStarter: false, empty: true, low: false },
+      ],
+      "LOW_STOCK",
+    );
+    expect(sorted.map((i) => i.ingredient.id)).toEqual([scatterFinite.id, spreadFinite.id]);
+  });
+});
+

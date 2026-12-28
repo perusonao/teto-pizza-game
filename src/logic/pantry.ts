@@ -43,21 +43,27 @@ export function unitsPerPizza(ingredient: Ingredient, recipes: readonly Recipe[]
   return Math.max(1, materialK(ingredient.id, recipes));
 }
 
+function sanitizeStock(stock: number): number {
+  return Number.isFinite(stock) && stock > 0 ? stock : 0;
+}
+
 /** 在庫がピザ何枚分か（切り捨て）。 */
 export function stockInPizzas(
   ingredient: Ingredient,
   stock: number,
   recipes: readonly Recipe[] = RECIPES,
 ): number {
-  if (!Number.isFinite(stock) || stock <= 0) return 0;
-  return Math.floor(stock / unitsPerPizza(ingredient, recipes));
+  const safeStock = sanitizeStock(stock);
+  if (safeStock <= 0) return 0;
+  return Math.floor(safeStock / unitsPerPizza(ingredient, recipes));
 }
 
 /** Q-3a: 「ピザ◯枚分（◯個）」。ソース類は「ピザ◯枚分」だけ。 */
 export function pantryStockLabelJa(ingredient: Ingredient, stock: number, recipes: readonly Recipe[] = RECIPES): string {
-  const pizzas = stockInPizzas(ingredient, stock, recipes);
+  const safeStock = sanitizeStock(stock);
+  const pizzas = stockInPizzas(ingredient, safeStock, recipes);
   return ingredient.placement === "scatter"
-    ? t("logicLabels.pantry.stockWithCount", { pizzas, stock })
+    ? t("logicLabels.pantry.stockWithCount", { pizzas, stock: safeStock })
     : t("logicLabels.pantry.stock", { pizzas });
 }
 
@@ -82,12 +88,13 @@ export function pantryItems({
   const items: PantryItem[] = [];
   for (const ingredient of catalog) {
     if (!owned.has(ingredient.id)) continue;
-    const stock = remainingStock(ingredient, inventory, starterStock);
+    const rawStock = remainingStock(ingredient, inventory, starterStock);
     const isStarter = !ingredient.unlockCondition;
-    if (stock === "UNLIMITED") {
-      items.push({ ingredient, stock, pizzas: null, isStarter, empty: false, low: false });
+    if (rawStock === "UNLIMITED") {
+      items.push({ ingredient, stock: rawStock, pizzas: null, isStarter, empty: false, low: false });
       continue;
     }
+    const stock = sanitizeStock(rawStock);
     const pizzas = stockInPizzas(ingredient, stock, recipes);
     items.push({
       ingredient,
@@ -104,8 +111,9 @@ export function pantryItems({
 /** 並び替え（安定）。「残りが少ない順」は、ピザ枚数 → 個数 → 棚の順。0 個が先頭。 */
 export function sortPantryItems(items: readonly PantryItem[], mode: PantrySortMode): PantryItem[] {
   if (mode === "SHELF") return [...items];
-  const rank = (item: PantryItem): number => (item.pizzas === null ? Number.POSITIVE_INFINITY : item.pizzas);
-  const units = (item: PantryItem): number => (item.stock === "UNLIMITED" ? Number.POSITIVE_INFINITY : item.stock);
+  const rank = (item: PantryItem): number => (item.pizzas === null ? Number.POSITIVE_INFINITY : sanitizeStock(item.pizzas));
+  const units = (item: PantryItem): number =>
+    item.stock === "UNLIMITED" ? Number.POSITIVE_INFINITY : sanitizeStock(item.stock);
   return items
     .map((item, index) => ({ item, index }))
     .sort((a, b) => rank(a.item) - rank(b.item) || units(a.item) - units(b.item) || a.index - b.index)
@@ -147,8 +155,10 @@ export function recipesUsingIngredient(
       }
       const stock = remainingStock(ingredient, inventory, starterStock);
       if (stock === "UNLIMITED") continue;
-      const perPizza = ingredient.placement === "scatter" ? Math.max(1, req.minCount) : 1;
-      left = Math.min(left, Math.floor(stock / perPizza));
+      const safeStock = sanitizeStock(stock);
+      const perPizza =
+        ingredient.placement === "scatter" && Number.isFinite(req.minCount) ? Math.max(1, req.minCount) : 1;
+      left = Math.min(left, Math.floor(safeStock / perPizza));
     }
     uses.push({ recipe, pizzasLeft: Number.isFinite(left) ? left : 0 });
   }

@@ -237,4 +237,12 @@ describe("LC-R5-d transition helpers", () => {
   it("identical lists never clear a selection, even one that is not on the list", () => {
     expect(handTrayTransition({ before: ["a", "b"], after: ["a", "b"], selectedIngredientId: "x" })).toEqual({ changed: false, page: 0, selectedIngredientId: "x" });
   });
+
+  it("trayPageIds returns an empty array for negative, fractional, or non-finite page numbers", () => {
+    const list = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "10"];
+    for (const badPage of [-1, -2, -0.5, 0.5, 1.25, Number.NaN, Number.POSITIVE_INFINITY, Number.NEGATIVE_INFINITY]) {
+      expect(trayPageIds(list, badPage), `page=${String(badPage)}`).toEqual([]);
+    }
+  });
 });
+

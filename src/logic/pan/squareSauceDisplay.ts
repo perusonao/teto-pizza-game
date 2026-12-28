@@ -33,8 +33,13 @@ function hexToRgb(hex: string): { r: number; g: number; b: number } {
   return { r: (n >> 16) & 0xff, g: (n >> 8) & 0xff, b: n & 0xff };
 }
 
+function isValidGrid(grid: number): boolean {
+  return Number.isSafeInteger(grid) && grid > 0;
+}
+
 /** How much of the display pixel lies on the square pan, 0-255, anti-aliased over one pixel (like the round mask). */
 export function squarePanMask(grid: number): Uint8Array {
+  if (!isValidGrid(grid)) return new Uint8Array(0);
   const mask = new Uint8Array(grid * grid);
   const pixel = 100 / grid;
   for (let y = 0; y < grid; y += 1) {
@@ -54,6 +59,7 @@ export function buildSquareSauceDisplayPixels(
   colorHex: string,
   grid: number = SAUCE_DISPLAY_GRID,
 ): Uint8ClampedArray {
+  if (!isValidGrid(grid)) return new Uint8ClampedArray(0);
   const pixels = new Uint8ClampedArray(grid * grid * 4);
   const cell = grid / SAUCE_FIELD_SIZE;
   const sigmaPx = SAUCE_DISPLAY_SIGMA_CELLS * cell;
@@ -63,9 +69,9 @@ export function buildSquareSauceDisplayPixels(
   let any = false;
 
   for (const deposit of deposits) {
-    if (!Number.isFinite(deposit.x) || !Number.isFinite(deposit.y)) continue;
+    if (!Number.isFinite(deposit.x) || !Number.isFinite(deposit.y) || !Number.isFinite(deposit.amount)) continue;
     const amount = deposit.amount * insidePanFraction(deposit.x, deposit.y) * BRUSH_MASS;
-    if (!(amount > 0)) continue;
+    if (!Number.isFinite(amount) || !(amount > 0)) continue;
     any = true;
     const cx = (deposit.x / 100) * grid; // deposit position in pixel units (pixel centres at index + 0.5)
     const cy = (deposit.y / 100) * grid;
