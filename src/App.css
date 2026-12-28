@@ -11580,7 +11580,24 @@ p.hint-sheet__step {
    (「ヒント」…). It now takes its own row whenever it does not fit beside them. */
 .dev-target-card__summary:has(> .dev-target-card__prompt) {
   flex-wrap: wrap;
-  row-gap: 2px;
+  row-gap: 0;
+}
+
+/* The wrapped line must cost almost no height (the card grows by about 3px): at 390x844 the 「炙る」 pill stays centred under
+   the dough only while the cooking stage is 420px or more (./logic/sear/searPillPlacement.ts). */
+.order-card.dev-target-card:has(.dev-target-card__prompt) {
+  padding-block: 2px;
+}
+
+.order-card.dev-target-card:has(.dev-target-card__prompt) .dev-target-card__title {
+  line-height: 15px;
+}
+
+.dev-target-card__summary > .dev-target-card__prompt {
+  margin-top: -2px;
+  padding-block: 0;
+  border-block-width: 0;
+  line-height: 14px;
 }
 
 .dev-target-card__meta {
