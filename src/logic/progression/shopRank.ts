@@ -30,18 +30,24 @@ export const SHOP_RANKS: readonly ShopRank[] = Object.freeze([
   Object.freeze({ level: 6, title: "匠", stage: "伝説の店", floor: 340 }),
 ]);
 
+function sanitizeReputation(reputation: number): number {
+  return Number.isFinite(reputation) && reputation > 0 ? reputation : 0;
+}
+
 /** The rank a reputation holds: the highest title whose floor it has reached (at least 見習い). */
 export function rankForReputation(reputation: number, ranks: readonly ShopRank[] = SHOP_RANKS): ShopRank {
+  const rep = sanitizeReputation(reputation);
   let rank = ranks[0];
   for (const r of ranks) {
-    if (reputation >= r.floor) rank = r;
+    if (Number.isFinite(r.floor) && rep >= r.floor) rank = r;
   }
   return rank;
 }
 
 /** The next title above this reputation's, or `null` at the top of the ladder. */
 export function nextRankAbove(reputation: number, ranks: readonly ShopRank[] = SHOP_RANKS): ShopRank | null {
-  return ranks.find((r) => r.floor > reputation) ?? null;
+  const rep = sanitizeReputation(reputation);
+  return ranks.find((r) => Number.isFinite(r.floor) && r.floor > rep) ?? null;
 }
 
 /** The title reached at a reputation floor (used to name the rank a chapter floor opens with). */

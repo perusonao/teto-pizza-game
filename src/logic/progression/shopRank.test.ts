@@ -65,4 +65,13 @@ describe("the rank of a reputation", () => {
   it("the label reads 「一人前（小さな店）」", () => {
     expect(rankLabel(rankForReputation(40))).toBe("一人前（小さな店）");
   });
+
+  it("handles negative and non-finite reputation consistently without returning self or falsely promoting", () => {
+    for (const invalid of [-5, Number.NaN, Number.NEGATIVE_INFINITY, Number.POSITIVE_INFINITY]) {
+      expect(rankForReputation(invalid).title).toBe("見習い");
+      expect(nextRankAbove(invalid)?.title).toBe("駆け出し");
+      expect(rankAtFloor(invalid).title).toBe("見習い");
+    }
+  });
 });
+
