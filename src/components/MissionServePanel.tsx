@@ -7,11 +7,8 @@ import { t } from "../i18n";
 
 interface MissionServePanelProps {
   score: ScoreBreakdown;
-  /** How many pizzas were served *before* this one (i.e. `mission.metrics.servedCount`,
-   *  which SERVE hasn't yet counted this pizza into -- App.tsx only dispatches SERVE once
-   *  the player taps "次の注文へ"). The badge below displays `servedCount + 1` so it reads
-   *  as this pizza's own running total, not a stale pre-serve count. Only meaningful on the
-   *  PASS branch below -- a FAILED order never becomes `+ 1` of this (see `completion`). */
+  /** `mission.metrics.servedCount`, which already includes this pizza on the PASS branch (App.tsx counts it the moment it
+   *  is completed). A FAILED order is never part of it. */
   servedCount: number;
   /** Lunch Rush Completion Gate 1A: the same `evaluatePizzaCompletion` result FREE's own
    *  ResultPanel already branches on (../logic/completionGate.ts), computed unconditionally
@@ -105,7 +102,7 @@ export function MissionServePanel({
       )}
       <p className="mission-serve-panel__served">
         <UiIcon name="pizza" size="text" /> +1 SERVED{" "}
-        <span className="mission-serve-panel__served-count">({servedCount + 1})</span>
+        <span className="mission-serve-panel__served-count">({servedCount})</span>
       </p>
       <button type="button" className="cta-button cta-button--primary" onClick={onNext}>
         {t("missionServe.next")}

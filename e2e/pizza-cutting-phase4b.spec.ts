@@ -273,15 +273,12 @@ test.describe("Scenario D: Lunch Rush eligible recipe -> CUT -> serve", () => {
     await expect(cutLine).toBeVisible();
     await expect(cutLine).toContainText("カット");
 
-    const servedBefore = await page.locator(".mission-hud__served").textContent();
+    // The pizza is counted when it is completed (the panel is on screen), and 次の注文へ does not count it again.
+    await expect(page.locator(".mission-hud__served")).toHaveText(/^\s*1$/);
     await page.getByRole("button", { name: "次の注文へ" }).click();
-
-    // Next order lands straight on a fresh PREPARE -- no leftover CUT overlay, no duplicate
-    // "次の注文へ" screen, served count advanced by exactly one.
     await expect(page.locator(".mission-serve-panel")).toHaveCount(0);
     await expect(page.locator('[data-pizza-drop-target="true"]')).toBeVisible();
-    const servedAfter = await page.locator(".mission-hud__served").textContent();
-    expect(servedAfter).not.toBe(servedBefore);
+    await expect(page.locator(".mission-hud__served")).toHaveText(/^\s*1$/);
   });
 });
 

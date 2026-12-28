@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { BAKE_SPEED_PCT_PER_S } from "./logic/bakeProgress";
-import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import App from "./App";
 import { SAVE_STORAGE_KEY, type PersistentSaveV1 } from "./state/persistence";
@@ -608,6 +608,72 @@ describe("HOME/GAME separation (Issue #24)", () => {
     await bakeMissionOrderPass(user);
     await user.click(screen.getByRole("button", { name: "次の注文へ" }));
     expect(document.querySelector(".mission-hud__served")?.textContent).toContain("1");
+  });
+
+  // A pizza completed before the deadline is served: "+1 SERVED (4)" on the panel must be in the summary and the records,
+  // even when the clock runs out before 「次の注文へ」.
+  describe("Lunch Rush: the last pizza, completed just before time up", () => {
+    async function completeFourthPizza() {
+      seedShopSave();
+      const user = userEvent.setup();
+      render(<App />);
+      await user.click(screen.getByRole("button", { name: /ランチラッシュ/ }));
+      await user.click(screen.getByRole("button", { name: "スタート" }));
+      for (let i = 0; i < 4; i += 1) {
+        completeDoughStep();
+        await bakeMissionOrderPass(user);
+        if (i < 3) await user.click(screen.getByRole("button", { name: "次の注文へ" }));
+      }
+      expect(document.querySelector(".mission-serve-panel__served")?.textContent).toContain("(4)");
+      return user;
+    }
+    const jumpPastDeadline = () => {
+      const later = Date.now() + 60 * 60 * 1000;
+      vi.spyOn(Date, "now").mockReturnValue(later);
+    };
+    const successChip = () => document.querySelector(".mission-result__attempt-chip--success strong")?.textContent;
+    const savedGame = () => JSON.parse(window.localStorage.getItem(SAVE_STORAGE_KEY)!);
+    async function expectFourCounted() {
+      await waitFor(() => expect(successChip()).toBe("4"));
+      await waitFor(() => expect(savedGame().shopGrowth?.lunchRushBestServed).toBe(4));
+      expect(savedGame().dex.find((e: { recipeId: string }) => e.recipeId === "margherita").timesMade).toBe(5);
+    }
+
+    it("counts it when time runs out on the serve panel", async () => {
+      await completeFourthPizza();
+      jumpPastDeadline();
+      await expectFourCounted();
+    }, 30_000);
+
+    it("counts it when 次の注文へ is tapped after the deadline", async () => {
+      await completeFourthPizza();
+      const next = screen.getByRole("button", { name: "次の注文へ" });
+      jumpPastDeadline();
+      fireEvent.click(next);
+      await expectFourCounted();
+    }, 30_000);
+
+    it("does not count a pizza that is only finished after the deadline", async () => {
+      seedShopSave();
+      const user = userEvent.setup();
+      render(<App />);
+      await user.click(screen.getByRole("button", { name: /ランチラッシュ/ }));
+      await user.click(screen.getByRole("button", { name: "スタート" }));
+      completeDoughStep();
+      // The clock jumps as the CUT step is confirmed, before any TICK: the pizza is complete only after time up.
+      const realNow = Date.now.bind(Date);
+      let offset = 0;
+      vi.spyOn(Date, "now").mockImplementation(() => realNow() + offset);
+      const jumpOnCut = (event: Event) => {
+        if ((event.target as HTMLElement).textContent?.includes("切り終わる")) offset = 60 * 60 * 1000;
+      };
+      document.addEventListener("click", jumpOnCut, true);
+      await bakeMissionOrderPass(user);
+      document.removeEventListener("click", jumpOnCut, true);
+      expect(offset).toBeGreaterThan(0);
+      await waitFor(() => expect(successChip()).toBe("0"));
+      expect(savedGame().dex.find((e: { recipeId: string }) => e.recipeId === "margherita").timesMade).toBe(1);
+    }, 30_000);
   });
 
   it("opens the Dex overlay from HOME without leaving HOME underneath", async () => {
