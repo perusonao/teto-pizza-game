@@ -17,7 +17,16 @@ const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
 const args = process.argv.slice(2);
 const opt = (name) => (args.includes(name) ? args[args.indexOf(name) + 1] : undefined);
 const list = (name) => (opt(name) ?? "").split(",").map((s) => s.trim()).filter(Boolean);
-const pairs = (name) => Object.fromEntries(list(name).map((p) => p.split("=")));
+const fail = (message) => {
+  console.error(message);
+  process.exit(2);
+};
+// An override is an Owner decision: one that is malformed or applies to nothing must stop the run, never be dropped silently.
+const pairs = (name) => Object.fromEntries(list(name).map((p) => {
+  const [id, value, ...rest] = p.split("=");
+  if (!id || !value || rest.length > 0) fail(`${name} needs id=value, got: ${p}`);
+  return [id, value];
+}));
 
 function rows(file) {
   return readFileSync(join(ROOT, "src", "data", "staged", "testSupport", file), "utf8")
@@ -52,6 +61,13 @@ for (const id of wanted.filter((x) => !exclude.has(x))) {
     requiredIngredients: r.requiredIngredients, mechanics: r.mechanics, ownerReasons: r.ownerReasons,
   });
 }
+const unused = [
+  ...Object.keys(placement).filter((id) => !recipes.some((r) => r.id === id)).map((id) => `--placement ${id}: not a recipe in this train`),
+  ...Object.keys(family)
+    .filter((id) => !used.has(id) || stagedIngredients.get(id).category !== "topping")
+    .map((id) => `--family ${id}: not a new topping of this train`),
+];
+if (unused.length > 0) fail(unused.join("\n"));
 const newIngredients = [...used].sort().map((id) => {
   const i = stagedIngredients.get(id);
   return { id, nameJa: i.nameJa, category: i.category, family: i.category === "topping" ? (family[id] ?? i.family) : null };

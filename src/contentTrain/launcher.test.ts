@@ -1,3 +1,5 @@
+import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { spawnSync } from "node:child_process";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
@@ -50,5 +52,40 @@ describe("preflight CLI arguments and the real wrapper process", () => {
     expect(run.error).toBeUndefined();
     expect(run.status).toBe(2);
     expect(run.stderr).toContain(USAGE);
+  });
+});
+
+describe("make-spec overrides are never dropped silently (Issue #780)", () => {
+  const stagedIds = readFileSync(join(ROOT, "src", "data", "staged", "testSupport", "stagedRecipes.ts"), "utf8")
+    .split("\n")
+    .map((l) => l.trim())
+    .filter((l) => l.startsWith("{"))
+    .map((l) => (JSON.parse(l.replace(/,$/, "")) as { id: string }).id);
+  const makeSpec = (...extra: string[]) => {
+    const dir = mkdtempSync(join(tmpdir(), "make-spec-"));
+    const out = join(dir, "spec.json");
+    const run = spawnSync(
+      process.execPath,
+      [join(ROOT, "tools", "content-train", "make-spec.mjs"), "--train", "T0", "--ids", stagedIds[0], "--out", out, ...extra],
+      { encoding: "utf8" },
+    );
+    const written = existsSync(out);
+    rmSync(dir, { recursive: true, force: true });
+    return { status: run.status, stderr: run.stderr, written };
+  };
+
+  it.each([
+    [["--placement", `${stagedIds[0]}:late`], /--placement needs id=value/],
+    [["--placement", "no-such-recipe=late"], /not a recipe in this train/],
+    [["--family", "no-such-ingredient=spice"], /not a new topping of this train/],
+  ])("%j exits 2 and writes no spec", (extra, message) => {
+    const run = makeSpec(...extra);
+    expect(run.status).toBe(2);
+    expect(run.stderr).toMatch(message);
+    expect(run.written).toBe(false);
+  });
+
+  it("an override for a recipe in the train is accepted", () => {
+    expect(makeSpec("--placement", `${stagedIds[0]}=late`)).toMatchObject({ status: 0, written: true });
   });
 });
