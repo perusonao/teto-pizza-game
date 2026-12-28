@@ -5,7 +5,7 @@ import App from "./App";
 import { withPlayedShop } from "../e2e/support/playedShop";
 import { SAVE_STORAGE_KEY } from "./state/persistence";
 
-/** #1221: editing the supply slots replaces the Shop on screen; the cart and tab must survive the round trip. */
+/** #1221: editing the supply slots replaces the Shop on screen; the cart must survive the round trip. */
 
 beforeEach(() => {
   window.localStorage.clear();

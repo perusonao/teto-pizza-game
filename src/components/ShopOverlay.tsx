@@ -69,8 +69,8 @@ interface ShopOverlayProps {
     onPurchaseCart: (lines: readonly MarketCartLine[]) => void;
     /** 店の規模 P3: 仕入れ枠。 */
     supply?: ShopScaleBodyProps["supply"];
-    /** 仕入れ枠の編集から戻ったときのカートとタブ。 */
-    resume?: ShopScaleBodyProps["resume"];
+    /** 仕入れ枠の編集から戻ったときのカート。 */
+    resumeCart?: ShopScaleBodyProps["resumeCart"];
   };
 }
 
@@ -234,7 +234,7 @@ export function ShopOverlay({
       shopStatus={shopStatus}
       lockedCount={lockedCount}
       supply={scale.supply}
-      resume={scale.resume}
+      resumeCart={scale.resumeCart}
     />
   ) : null;
 

@@ -20,12 +20,6 @@ import { t } from "../i18n";
 
 export type ShopScalePane = "MARKET" | "PANTRY";
 
-/** #1221: 仕入れ枠の編集画面へ行くとこの本文はいったん外れるので、戻ったときに引き継ぐカートとタブ。 */
-export interface ShopDraft {
-  cart: MarketCart;
-  pane: ShopScalePane;
-}
-
 export interface ShopScaleBodyProps {
   dex: DexState;
   ownedIngredientIds: readonly string[];
@@ -43,9 +37,9 @@ export interface ShopScaleBodyProps {
   /** 従来の市場と同じ未入荷スロットの数（名前は出さない、#422）。 */
   lockedCount?: number;
   /** 店の規模 P3: 仕入れ枠（M-7: 市場に並ぶのはここの材料だけ）と、市場タブの見出しの入れ替え入口（Q-9d）。 */
-  supply?: { restrictionIds: readonly string[] | null; selected: number; slots: number; onEdit: (draft: ShopDraft) => void } | null;
-  /** 仕入れ枠の編集から戻ったときの引き継ぎ（最初の描画でだけ読む）。 */
-  resume?: ShopDraft | null;
+  supply?: { restrictionIds: readonly string[] | null; selected: number; slots: number; onEdit: (cart: MarketCart) => void } | null;
+  /** #1221: 仕入れ枠の編集画面へ行くとこの本文はいったん外れるので、戻ったときに引き継ぐカート（最初の描画でだけ読む）。 */
+  resumeCart?: MarketCart | null;
 }
 
 interface PendingPurchase {
@@ -67,7 +61,7 @@ export function ShopScaleBody({
   shopStatus = null,
   lockedCount = 0,
   supply = null,
-  resume = null,
+  resumeCart = null,
 }: ShopScaleBodyProps) {
   const ctx: MarketContext = {
     ownedIngredientIds,
@@ -75,8 +69,8 @@ export function ShopScaleBody({
     starterForSale: true,
     ...(supply?.restrictionIds ? { supplyIngredientIds: supply.restrictionIds } : {}),
   };
-  const [pane, setPane] = useState<ShopScalePane>(resume?.pane ?? "MARKET");
-  const [cart, setCart] = useState<MarketCart>(() => resume?.cart ?? cartForShortages(highlightIngredientIds, ctx));
+  const [pane, setPane] = useState<ShopScalePane>("MARKET");
+  const [cart, setCart] = useState<MarketCart>(() => resumeCart ?? cartForShortages(highlightIngredientIds, ctx));
   const [pending, setPending] = useState<PendingPurchase | null>(null);
 
   // 確定が反映されたか（Pitz が減った）は描画中に導く。反映されなければ（拒否）カートはそのまま残る。
@@ -110,7 +104,7 @@ export function ShopScaleBody({
   }
 
   function editSupply() {
-    supply?.onEdit({ cart: activeCart, pane });
+    supply?.onEdit(activeCart);
   }
 
   function buyInMarket(ingredientId: string) {

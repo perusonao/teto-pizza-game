@@ -34,7 +34,7 @@ import { CookSearHvStarter } from "./preview/CookSearHvStarter";
 import { GameScreen } from "./screens/GameScreen";
 import { DexOverlay } from "./components/DexOverlay";
 import { ShopOverlay } from "./components/ShopOverlay";
-import type { ShopDraft } from "./components/ShopScaleBody";
+import type { MarketCart } from "./logic/marketCart";
 import { MenuSlotScreen, SupplySlotScreen } from "./components/ShopSlotScreens";
 import { boardMenuSelection, recipesLeftOutOfMenu, shopSlotView, supplyRestriction } from "./state/shopSlots";
 import { InventoryOverlay } from "./components/InventoryOverlay";
@@ -340,13 +340,13 @@ function App() {
   const [dinnerDetailId, setDinnerDetailId] = useState<string | null>(null);
   const [slotEditor, setSlotEditor] = useState<"menu" | "supply" | null>(null);
   // 画面を移ったら編集は閉じる（ブラウザの戻るで離れたあと、勝手に開き直さない）。
-  // #1221: the Shop unmounts while the supply-slot editor is up; its cart and tab are carried across.
-  const [shopDraft, setShopDraft] = useState<ShopDraft | null>(null);
+  // #1221: the Shop unmounts while the supply-slot editor is up; its cart is carried across.
+  const [shopCartDraft, setShopCartDraft] = useState<MarketCart | null>(null);
   const [slotEditorScreen, setSlotEditorScreen] = useState(screen);
   if (slotEditorScreen !== screen) {
     setSlotEditorScreen(screen);
     setSlotEditor(null);
-    setShopDraft(null);
+    setShopCartDraft(null);
   }
   const orderBoardInputs = {
     ...state,
@@ -2217,14 +2217,14 @@ function App() {
                   starterStock: starterStockMapOf(state.shopGrowth),
                   nowMs: starterClockNow,
                   onPurchaseCart: handlePurchaseCart,
-                  resume: shopDraft,
+                  resumeCart: shopCartDraft,
                   supply: supplySlotView
                     ? {
                         restrictionIds: supplyLimit,
                         selected: supplySlotView.selectedIds.length,
                         slots: supplySlotView.slots,
-                        onEdit: (draft: ShopDraft) => {
-                          setShopDraft(draft);
+                        onEdit: (cart: MarketCart) => {
+                          setShopCartDraft(cart);
                           setSlotEditor("supply");
                         },
                       }
