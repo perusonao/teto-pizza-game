@@ -223,3 +223,19 @@ describe("PLACE_TOPPING accepts every grace-annulus drop resolvePieceDrop resolv
     }
   });
 });
+
+describe("non-finite input resilience (#476)", () => {
+  it("hasPieceDragIntent returns false for non-finite coordinates across mouse, pen, and touch", () => {
+    expect(hasPieceDragIntent(Number.NaN, 50, 58, 50, "mouse")).toBe(false);
+    expect(hasPieceDragIntent(50, 50, Number.NaN, 50, "pen")).toBe(false);
+    expect(hasPieceDragIntent(50, 50, Number.POSITIVE_INFINITY, 50, "mouse")).toBe(false);
+    expect(hasPieceDragIntent(50, 100, 50, Number.NEGATIVE_INFINITY, "touch")).toBe(false);
+  });
+
+  it("stablePieceRotation returns 0 instead of NaN/Infinity for non-finite coordinates or maxDegrees", () => {
+    expect(stablePieceRotation("basil", 50, 50, Number.NaN)).toBe(0);
+    expect(stablePieceRotation("basil", 50, 50, Number.POSITIVE_INFINITY)).toBe(0);
+    expect(stablePieceRotation("basil", Number.NaN, 50)).toBe(0);
+    expect(stablePieceRotation("basil", 50, Number.POSITIVE_INFINITY)).toBe(0);
+  });
+});

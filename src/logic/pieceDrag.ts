@@ -20,9 +20,11 @@ export function hasPieceDragIntent(
   clientY: number,
   pointerType: string,
 ): boolean {
+  if (![startX, startY, clientX, clientY].every(Number.isFinite)) return false;
   const dx = clientX - startX;
   const dy = clientY - startY;
-  if (Math.hypot(dx, dy) < PIECE_DRAG_THRESHOLD_PX) return false;
+  const distance = Math.hypot(dx, dy);
+  if (!Number.isFinite(distance) || distance < PIECE_DRAG_THRESHOLD_PX) return false;
   if (pointerType === "mouse" || pointerType === "pen") return true;
   return dy < 0 && Math.abs(dy) >= Math.abs(dx) * 0.75;
 }
@@ -50,6 +52,7 @@ export function stablePieceRotation(
   y: number,
   maxDegrees = 14,
 ): number {
+  if (!Number.isFinite(x) || !Number.isFinite(y) || !Number.isFinite(maxDegrees)) return 0;
   const key = `${ingredientId}:${x.toFixed(2)}:${y.toFixed(2)}`;
   let hash = 2166136261;
   for (let i = 0; i < key.length; i += 1) {

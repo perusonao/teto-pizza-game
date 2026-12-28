@@ -313,3 +313,59 @@ describe("SauceDispenseController: trail ticks (play-test fix, quick swipe)", ()
     expect(deposits.length).toBe(2); // two starter dabs only
   });
 });
+
+describe("non-finite input resilience (#521)", () => {
+  it("start() ignores non-finite timestamps or coordinates and stays inactive", () => {
+    const { controller, deposits } = makeController();
+    controller.start(Number.NaN, { x: 50, y: 50 });
+    expect(controller.isActive).toBe(false);
+    controller.start(0, { x: Number.NaN, y: 50 });
+    expect(controller.isActive).toBe(false);
+    controller.start(0, { x: 50, y: Number.POSITIVE_INFINITY });
+    expect(controller.isActive).toBe(false);
+    expect(deposits).toHaveLength(0);
+  });
+
+  it("move() ignores non-finite coordinates or timestamps without draining the bottle or emitting NaN", () => {
+    const { controller, deposits } = makeController();
+    controller.start(0, { x: 50, y: 50 });
+    expect(deposits).toHaveLength(1);
+
+    controller.move({ x: Number.NaN, y: 50 }, 10);
+    controller.move({ x: Number.POSITIVE_INFINITY, y: 50 }, 20);
+    controller.move({ x: 60, y: 50 }, Number.NaN);
+
+    expect(deposits).toHaveLength(1);
+    expect(deposits.every((d) => Number.isFinite(d.x) && Number.isFinite(d.y) && Number.isFinite(d.amount))).toBe(true);
+
+    // Subsequent valid move and step still work cleanly.
+    controller.move({ x: 74, y: 50 }, 30);
+    controller.step(100);
+    expect(deposits.length).toBeGreaterThan(1);
+    expect(deposits.every((d) => Number.isFinite(d.x) && Number.isFinite(d.y) && Number.isFinite(d.amount))).toBe(true);
+  });
+
+  it("step() ignores non-finite timestamps without corrupting nextDueAt", () => {
+    const { controller, deposits } = makeController();
+    controller.start(0, { x: 50, y: 50 });
+    controller.step(Number.NaN);
+    controller.step(Number.POSITIVE_INFINITY);
+    expect(deposits).toHaveLength(1);
+
+    controller.step(SAUCE_TICK_MS * 2);
+    expect(deposits).toHaveLength(2);
+  });
+
+  it("ignores non-finite getHeadroom() values without emitting NaN deposits", () => {
+    const deposits: { x: number; y: number; amount: number }[] = [];
+    const controller = new SauceDispenseController({
+      onDeposit: (d) => deposits.push(d),
+      getTotalDispensed: () => 0,
+      getHeadroom: () => Number.NaN,
+    });
+    controller.start(0, { x: 50, y: 50 });
+    controller.move({ x: 80, y: 50 }, 10);
+    controller.step(SAUCE_TICK_MS * 3);
+    expect(deposits).toHaveLength(0);
+  });
+});
