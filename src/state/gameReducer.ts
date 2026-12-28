@@ -535,7 +535,7 @@ export interface GameState {
    *  (`ProgressionCarry` has no field for it), never part of a score: a mirror of what App committed to storage. */
   pendingRound: PendingRound | null;
   /** Save R8 (Lunch Rush L-1): the stock a Lunch Rush bake took, held until the pizza is SERVED. While it is set the save keeps the
-   *  stock as it was before the bake (stock + this); a leave without serving (expiry, HOME, exit, a new run) puts it back in memory
+   *  stock as it was before the bake (stock + this); a leave without serving (HOME, exit, a new run, a pizza finished after time up) puts it back in memory
    *  too, so the leave and a reload agree. `null` for every other round and once the pizza is served. */
   unservedConsumption: InventoryState | null;
   /** Cooking Time CT2: canonical transient RESULT/DISCOVERED display+reward snapshot for this
@@ -832,7 +832,7 @@ export type GameAction =
   // Phase 3C-4 (Lunch Rush): both below reuse this same round machinery (an ORDER phase with
   // a freshly-picked, available recipe) -- there is no separate Mission round state. See
   // src/mission/lunchRush.ts's top comment for the canonical/derived boundary this keeps.
-  | { type: "MISSION_NEXT_ORDER" }
+  | { type: "MISSION_NEXT_ORDER"; registerOnly?: boolean }
   | { type: "MISSION_RESET_ORDER" }
   // Issue #212 (H-R): skip the current Lunch Rush order because it is short of stock. `recipeId`
   // is the order the player saw, so a stale/double tap against a newer order is a no-op.
@@ -2739,6 +2739,8 @@ function baseGameReducer(state: GameState, action: GameAction, registrationModel
       if (state.phase !== "RESULT" || !state.score) {
         return state;
       }
+      // `registerOnly` (the run ended on the serve panel): only a pizza not yet registered, and no new order.
+      if (action.registerOnly && (!state.isMissionRound || state.unservedConsumption === null)) return state;
       // Only successful rounds of recipes already on the menu can update the Dex.
       const dex = state.completion?.status !== "FAILED" && activeProgressionModel().isOnMenu(state.recipe.id, state)
         ? registerScoreToDex(state.dex, state.recipe.id, state.score).dex
@@ -2767,6 +2769,7 @@ function baseGameReducer(state: GameState, action: GameAction, registrationModel
         missionMaterialUnlockIds.length === state.missionMaterialUnlockIds.length
           ? registered
           : { ...registered, missionMaterialUnlockIds };
+      if (action.registerOnly) return withUnlocks;
       return nextMissionOrderState(withUnlocks, state.missionSoldOutRecipeIds, false) ?? withUnlocks;
     }
 

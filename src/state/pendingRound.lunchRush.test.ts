@@ -7,7 +7,9 @@ import { walkPostBakeToResult } from "./testSupport/postBakeFlow";
 
 /**
  * Save R8 (Issue #617), Lunch Rush L-1: a pizza that was baked but never SERVED did not happen. Its stock is not saved as consumed
- * until the serve is accepted; leaving without serving (HOME, expiry, a new run, a reload) puts it back, in memory too.
+ * until the serve is accepted; leaving without serving (HOME, a new run, a reload) puts it back, in memory too.
+ * A pizza completed before time up IS served (it is counted in the run): when the run ends on its serve panel it is registered
+ * with `registerOnly`. One finished after the deadline is not, and its stock goes back as before.
  *
  * KNOWN EXCEPTION (Owner decision 4, recorded here and in the Issue): the bake's result is visible before the serve, so a player
  * may bake, look at the result, and leave -- and get that pizza's stock back (a free "look" at the first pizza of a run). L-1 makes the
@@ -60,7 +62,7 @@ describe("Lunch Rush L-1", () => {
     expect(reloaded.settled).toBeNull();
   });
 
-  it("leaving without serving (HOME / expiry / exit) puts the stock back in memory too, so the leave and a reload agree", () => {
+  it("leaving without serving (HOME / late finish / exit) puts the stock back in memory too, so the leave and a reload agree", () => {
     const { storage, tab } = missionTab();
     bakeMission(tab);
     tab.apply({ type: "PLAY_AGAIN" }); // exitMissionToFree
@@ -76,6 +78,19 @@ describe("Lunch Rush L-1", () => {
     bakeMission(tab);
     tab.apply({ type: "MISSION_RESET_ORDER" });
     expect(tab.state.inventory.onion).toBe(20);
+  });
+
+  it("time up on the serve panel (registerOnly) commits the counted pizza once, with no new order", () => {
+    const { storage, tab } = missionTab();
+    bakeMission(tab);
+    tab.apply({ type: "MISSION_NEXT_ORDER", registerOnly: true });
+    expect(tab.state.phase).toBe("RESULT"); // no next order is drawn behind the run result
+    expect(tab.state.unservedConsumption).toBeNull();
+    expect(loadSave(storage).inventory.onion).toBe(15);
+    expect(tab.state.dex.find((e) => e.recipeId === "fugazza")?.timesMade).toBe(2);
+    const settled = tab.state;
+    tab.apply({ type: "MISSION_NEXT_ORDER", registerOnly: true });
+    expect(tab.state).toBe(settled); // never registered twice
   });
 
   it("serving is the commit point: stock consumed and the registration are saved in the same write", () => {

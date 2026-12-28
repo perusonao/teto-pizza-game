@@ -70,6 +70,7 @@ import { COMPLETE_SIZE as DOUGH2_COMPLETE_SIZE } from "./logic/dough2/dough2Para
 import { isAnyCookingTimingPauseReasonActive } from "./logic/cookingTiming";
 import {
   gameReducer,
+  type GameAction,
   type GameState,
   type MakingStep,
   type MenuEntryNotice,
@@ -844,6 +845,8 @@ function App() {
   // attempted for -- see the submission effect below for why this guards against resubmitting
   // the same run's score a second time.
   const submittedMissionRunIdRef = useRef<number | null>(null);
+  // The run whose round on screen has been counted (SERVE at completion) but not yet registered by 「次の注文へ」.
+  const countedMissionRunIdRef = useRef<number | null>(null);
   // Ticks a display timestamp roughly 4x/second while PLAYING, driving both the HUD's
   // countdown and the expiration check below. One interval, cleared whenever Mission stops
   // PLAYING -- never a per-second (or finer) setTimeout chain (SSOT section 4/14).
@@ -889,6 +892,14 @@ function App() {
     const clientDurationMs = mission.clock ? mission.clock.endsAt - mission.clock.startedAt : 0;
     void submitLunchRushScore({ clientDurationMs, serves: mission.serves });
   }, [mission.mode, mission.runId, mission.clock, mission.serves]);
+
+  // The run ended with a counted pizza still on the serve panel: register it (Dex + its stock) as 「次の注文へ」 would have,
+  // without drawing another order. Declared before the reward effect, so the reward step sees the updated Dex. The reducer
+  // ignores a pizza that is already registered.
+  useEffect(() => {
+    if (mission.mode !== "RESULT" || countedMissionRunIdRef.current !== mission.runId) return;
+    dispatch({ type: "MISSION_NEXT_ORDER", registerOnly: true });
+  }, [mission.mode, mission.runId]);
 
   // Grants this run's Pitz reward exactly once (Phase 3C-5). Deliberately does NOT rely on
   // this effect only ever firing once per run -- a rerender, React StrictMode's dev-only
@@ -1039,6 +1050,24 @@ function App() {
     return true;
   }
 
+  /** Lunch Rush: a pizza is served the moment it is completed (the panel's 「+1 SERVED」), so it is counted here and not on
+   *  「次の注文へ」 -- the clock may run out in between. SERVE itself rejects a pizza completed at or after the deadline. */
+  function serveCompletedMissionRound(action: GameAction, now: number) {
+    if (!state.isMissionRound) return;
+    const next = gameReducer(state, action);
+    if (next.phase !== "RESULT" || state.phase === "RESULT" || !next.score) return;
+    const inTime = mission.clock !== null && !isMissionExpired(now, mission.clock);
+    countedMissionRunIdRef.current = inTime ? mission.runId : null;
+    const completionFailed = next.completion?.status === "FAILED";
+    missionDispatch({
+      type: "SERVE",
+      qualityTotal: completionFailed ? 0 : next.score.total,
+      recipeId: next.recipe.id,
+      completionFailed,
+      now,
+    });
+  }
+
   function handleConfirmBake(value: number): boolean {
     if (bakeCommittedForRef.current === state) return true;
     // R8: the bake (and, when no CUT / FINISH follows, the registration) is saved in ONE verified write first -- consumed stock
@@ -1063,6 +1092,10 @@ function App() {
     const bake = { type: "CONFIRM_BAKE", value, now } as const;
     const dinnerClear = confirmDinnerClear(bake);
     if (dinnerClear !== null) return dinnerClear;
+    if (state.isMissionRound) {
+      bakeCommittedForRef.current = state;
+      serveCompletedMissionRound(bake, now);
+    }
     dispatch(bake);
     // Dinner Mission DM-2: a Dinner target never registers (its result goes to the Dinner run).
     if (!state.isMissionRound && !isDinnerRound(state)) {
@@ -1079,6 +1112,8 @@ function App() {
   // own registration (MISSION_NEXT_ORDER) fires from MissionServePanel's own explicit "次の注文へ"
   // tap once phase is "RESULT" -- untouched by this dispatch.
   function handleConfirmMakingStep() {
+    // A second tap before the rerender must not count one pizza twice.
+    if (state.isMissionRound && bakeCommittedForRef.current === state) return;
     const now = Date.now();
     // R8: a step of a baked round that has a journal changes what the save must hold -- see runPostBakeStep.
     const step = runPostBakeStep(state, now);
@@ -1093,6 +1128,10 @@ function App() {
     }
     const confirm = { type: "CONFIRM_MAKING_STEP", now } as const;
     if (confirmDinnerClear(confirm) !== null) return;
+    if (state.isMissionRound) {
+      bakeCommittedForRef.current = state;
+      serveCompletedMissionRound(confirm, now);
+    }
     dispatch(confirm);
     if (!state.isMissionRound && !isDinnerRound(state)) {
       dispatch({ type: "REGISTER_TO_DEX" });
@@ -1102,27 +1141,14 @@ function App() {
   function handleMissionServeNext() {
     if (!state.score) return;
     const now = Date.now();
-    // Lunch Rush Completion Gate 1A: reads the exact same `state.completion` FREE's own
-    // REGISTER_TO_DEX gates on (../logic/completionGate.ts's `evaluatePizzaCompletion`,
-    // already computed unconditionally at CONFIRM_BAKE -- see gameReducer.ts's own comment)
-    // rather than any new Lunch Rush-only check, so the two modes can never drift on what
-    // counts as "a real, servable dish". A FAILED pizza's quality never enters the run's
-    // metrics (qualityTotal forced to 0 and completionFailed tells missionRunReducer to skip
-    // recordServe entirely) -- see lunchRush.ts's own SERVE case for why the order still
-    // advances below regardless.
-    const completionFailed = state.completion?.status === "FAILED";
-    missionDispatch({
-      type: "SERVE",
-      qualityTotal: completionFailed ? 0 : state.score.total,
-      recipeId: state.recipe.id,
-      completionFailed,
-      now,
-    });
-    // Mirrors missionRunReducer's own SERVE deadline check (Codex review, P2-1): a serve at
-    // or after the deadline is rejected there (metrics untouched, run ends), so the
-    // underlying round must likewise not be registered/advanced here -- it stays frozen at
-    // RESULT with its score unregistered, exactly like a TICK-detected expiry would leave it.
-    if (mission.clock && !isMissionExpired(now, mission.clock)) {
+    // The pizza was already counted when it was completed (serveCompletedMissionRound). After the deadline this only ends
+    // the run (the effect above registers the pizza); before it, the pizza is registered and the next order starts.
+    if (mission.clock && isMissionExpired(now, mission.clock)) {
+      missionDispatch({ type: "TICK", now });
+      return;
+    }
+    if (mission.clock) {
+      countedMissionRunIdRef.current = null;
       dispatch({ type: "MISSION_NEXT_ORDER" });
       // Issue #212 (OD-2): the pizza just baked may have used the last stock of everything still
       // cookable. MISSION_NEXT_ORDER then registers it and keeps the round at RESULT (no order to

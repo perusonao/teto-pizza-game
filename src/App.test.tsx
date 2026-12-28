@@ -614,10 +614,7 @@ describe("HOME/GAME separation (Issue #24)", () => {
   // even when the clock runs out before 「次の注文へ」.
   describe("Lunch Rush: the last pizza, completed just before time up", () => {
     async function completeFourthPizza() {
-      seedSave({
-        dex: [{ recipeId: "margherita", discovered: true, bestScore: 60, bestStars: 1, timesMade: 1 }],
-        inventory: { basil: 30, mozzarella: 30 },
-      });
+      seedShopSave();
       const user = userEvent.setup();
       render(<App />);
       await user.click(screen.getByRole("button", { name: /ランチラッシュ/ }));
@@ -640,7 +637,6 @@ describe("HOME/GAME separation (Issue #24)", () => {
       await waitFor(() => expect(successChip()).toBe("4"));
       await waitFor(() => expect(savedGame().shopGrowth?.lunchRushBestServed).toBe(4));
       expect(savedGame().dex.find((e: { recipeId: string }) => e.recipeId === "margherita").timesMade).toBe(5);
-      expect(savedGame().inventory.basil).toBe(30 - 4 * 2);
     }
 
     it("counts it when time runs out on the serve panel", async () => {
@@ -655,6 +651,28 @@ describe("HOME/GAME separation (Issue #24)", () => {
       jumpPastDeadline();
       fireEvent.click(next);
       await expectFourCounted();
+    }, 30_000);
+
+    it("does not count a pizza that is only finished after the deadline", async () => {
+      seedShopSave();
+      const user = userEvent.setup();
+      render(<App />);
+      await user.click(screen.getByRole("button", { name: /ランチラッシュ/ }));
+      await user.click(screen.getByRole("button", { name: "スタート" }));
+      completeDoughStep();
+      // The clock jumps as the CUT step is confirmed, before any TICK: the pizza is complete only after time up.
+      const realNow = Date.now.bind(Date);
+      let offset = 0;
+      vi.spyOn(Date, "now").mockImplementation(() => realNow() + offset);
+      const jumpOnCut = (event: Event) => {
+        if ((event.target as HTMLElement).textContent?.includes("切り終わる")) offset = 60 * 60 * 1000;
+      };
+      document.addEventListener("click", jumpOnCut, true);
+      await bakeMissionOrderPass(user);
+      document.removeEventListener("click", jumpOnCut, true);
+      expect(offset).toBeGreaterThan(0);
+      await waitFor(() => expect(successChip()).toBe("0"));
+      expect(savedGame().dex.find((e: { recipeId: string }) => e.recipeId === "margherita").timesMade).toBe(1);
     }, 30_000);
   });
 
