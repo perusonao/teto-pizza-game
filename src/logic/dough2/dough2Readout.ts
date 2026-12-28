@@ -21,9 +21,13 @@ export const DOUGH2_TEXT = {
   squareReady: t("dough2.guide.filled"),
 } as const;
 
+const safeNonNegative = (value: number): number => (Number.isFinite(value) && value >= 0 ? value : 0);
+
 /** The ring / frame turns "done" from the live read-out (the 「次へ」 gate itself is App's, from the committed shape -- the same numbers). */
 export function isDough2ReadoutComplete(r: Dough2Readout): boolean {
-  return r.square ? r.cornersReached >= 4 && r.coverage >= SQUARE_COMPLETE_COVERAGE : r.size >= COMPLETE_SIZE;
+  return r.square
+    ? safeNonNegative(r.cornersReached) >= 4 && safeNonNegative(r.coverage) >= SQUARE_COMPLETE_COVERAGE
+    : safeNonNegative(r.size) >= COMPLETE_SIZE;
 }
 
 /** Below this size the dough is still a ball to be pressed flat (the press is the right tool). */
@@ -37,14 +41,15 @@ export function dough2StatusText(r: Dough2Readout, complete: boolean): string {
   // round 2: a gather says what it is doing, and that it worked
   if (!r.square && r.gathering) return r.roundnessUp ? DOUGH2_TEXT.gatheredRounder : DOUGH2_TEXT.gathering;
   if (!r.square && r.roundnessUp) return DOUGH2_TEXT.gatheredRounder;
-  if (r.holeCells > 0) return DOUGH2_TEXT.gather;
+  if (Number.isFinite(r.holeCells) && r.holeCells > 0) return DOUGH2_TEXT.gather;
+  const size = safeNonNegative(r.size);
   if (r.square) {
     if (complete) return DOUGH2_TEXT.squareReady;
-    if (r.size < PRESS_STAGE_SIZE) return DOUGH2_TEXT.press;
-    return r.cornersReached < 4 ? DOUGH2_TEXT.squareCorners : DOUGH2_TEXT.squareFill;
+    if (size < PRESS_STAGE_SIZE) return DOUGH2_TEXT.press;
+    return safeNonNegative(r.cornersReached) < 4 ? DOUGH2_TEXT.squareCorners : DOUGH2_TEXT.squareFill;
   }
   if (complete) return DOUGH2_TEXT.ready;
-  return r.size < PRESS_STAGE_SIZE ? DOUGH2_TEXT.press : DOUGH2_TEXT.spread;
+  return size < PRESS_STAGE_SIZE ? DOUGH2_TEXT.press : DOUGH2_TEXT.spread;
 }
 
 /** The size bar's full scale (a little past the ring, so "大きめ" is visible) and its goal tick (Q3). */
@@ -52,33 +57,36 @@ export const SIZE_BAR_MAX = 1.15;
 export const SIZE_BAR_GOAL = COMPLETE_SIZE / SIZE_BAR_MAX;
 
 export function sizeWord(size: number): string {
-  if (size < PRESS_STAGE_SIZE) return t("dough2.size.small");
-  if (size < COMPLETE_SIZE) return t("dough2.size.almost");
-  if (size <= 1.05) return t("dough2.size.good");
+  const s = safeNonNegative(size);
+  if (s < PRESS_STAGE_SIZE) return t("dough2.size.small");
+  if (s < COMPLETE_SIZE) return t("dough2.size.almost");
+  if (s <= 1.05) return t("dough2.size.good");
   return t("dough2.size.large");
 }
 
 export function roundnessWord(roundness: number): string {
-  if (roundness >= 0.9) return t("dough2.round.perfect");
-  if (roundness >= 0.75) return t("dough2.round.round");
-  if (roundness >= 0.55) return t("dough2.round.slightly");
+  const r = safeNonNegative(roundness);
+  if (r >= 0.9) return t("dough2.round.perfect");
+  if (r >= 0.75) return t("dough2.round.round");
+  if (r >= 0.55) return t("dough2.round.slightly");
   return t("dough2.round.uneven");
 }
 
 export function cornersWord(cornersReached: number): string {
-  return cornersReached >= 4 ? t("dough2.corners.reached") : t("dough2.corners.not");
+  return safeNonNegative(cornersReached) >= 4 ? t("dough2.corners.reached") : t("dough2.corners.not");
 }
 
 export function coverageWord(coverage: number): string {
-  if (coverage >= 0.95) return t("dough2.coverage.full");
-  if (coverage >= 0.8) return t("dough2.size.almost");
+  const c = safeNonNegative(coverage);
+  if (c >= 0.95) return t("dough2.coverage.full");
+  if (c >= 0.8) return t("dough2.size.almost");
   return t("dough2.coverage.gaps");
 }
 
 /** Bar fill (0..1) for each gauge. */
 export function sizeBarFill(size: number): number {
-  return Math.max(0, Math.min(1, size / SIZE_BAR_MAX));
+  return Math.min(1, safeNonNegative(size) / SIZE_BAR_MAX);
 }
 export function unitBarFill(value: number): number {
-  return Math.max(0, Math.min(1, value));
+  return Math.min(1, safeNonNegative(value));
 }

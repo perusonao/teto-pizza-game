@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { COMPLETE_SIZE } from "./dough2Params";
-import { DOUGH2_TEXT, coverageWord, cornersWord, dough2StatusText, isDough2ReadoutComplete, roundnessWord, sizeWord } from "./dough2Readout";
+import { DOUGH2_TEXT, coverageWord, cornersWord, dough2StatusText, isDough2ReadoutComplete, roundnessWord, sizeBarFill, sizeWord, unitBarFill } from "./dough2Readout";
 import { dough2ReadoutStore, dough2SessionCommitted, dough2SessionFor, resetDough2SessionForTests, takeOffDoughHint, type Dough2Readout } from "./dough2Session";
 
 const base: Dough2Readout = { active: true, square: false, size: 0.5, roundness: 1, cornersReached: 0, cornerReach: 0, coverage: 0, holeCells: 0, offDoughHint: false, gathering: false, roundnessUp: false, holding: false };
@@ -48,6 +48,23 @@ describe("Dough Shaping 2.0 read-out (Q5, Q7)", () => {
     expect(isDough2ReadoutComplete({ ...base, size: COMPLETE_SIZE - 0.01 })).toBe(false);
     expect(isDough2ReadoutComplete({ ...base, square: true, cornersReached: 4, coverage: 0.95 })).toBe(true);
     expect(isDough2ReadoutComplete({ ...base, square: true, cornersReached: 3, coverage: 1 })).toBe(false);
+  });
+
+  it("guards words, bar fills, status text, and completion against non-finite values", () => {
+    for (const bad of [Number.NaN, Number.POSITIVE_INFINITY, Number.NEGATIVE_INFINITY]) {
+      expect(sizeBarFill(bad)).toBe(0);
+      expect(unitBarFill(bad)).toBe(0);
+      expect(sizeWord(bad)).toBe(sizeWord(0));
+      expect(roundnessWord(bad)).toBe(roundnessWord(0));
+      expect(cornersWord(bad)).toBe(cornersWord(0));
+      expect(coverageWord(bad)).toBe(coverageWord(0));
+      expect(isDough2ReadoutComplete({ ...base, size: bad })).toBe(false);
+      expect(isDough2ReadoutComplete({ ...base, square: true, cornersReached: bad, coverage: 1 })).toBe(false);
+      expect(isDough2ReadoutComplete({ ...base, square: true, cornersReached: 4, coverage: bad })).toBe(false);
+    }
+    expect(dough2StatusText({ ...base, size: Number.NaN }, false)).toBe(DOUGH2_TEXT.press);
+    expect(dough2StatusText({ ...base, holeCells: Number.POSITIVE_INFINITY }, false)).toBe(DOUGH2_TEXT.press);
+    expect(dough2StatusText({ ...base, square: true, size: 0.9, cornersReached: Number.NaN }, false)).toBe(DOUGH2_TEXT.squareCorners);
   });
 });
 
