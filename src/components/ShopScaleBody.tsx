@@ -77,7 +77,10 @@ export function ShopScaleBody({
   const lines = normalizeMarketCart(activeCart, ctx);
   const total = marketCartTotal(activeCart, ctx);
   const packCount = lines.reduce((n, l) => n + l.packs, 0);
-  const highlightedNames = rows.filter((r) => highlightIngredientIds.includes(r.ingredient.id)).map((r) => r.ingredient.nameJa);
+  // 「カートに入れてあります」と言うので、いまカートに入っている材料だけ（外した・空にした・買った後は出さない）。
+  const highlightedNames = rows
+    .filter((r) => highlightIngredientIds.includes(r.ingredient.id) && (activeCart[r.ingredient.id] ?? 0) > 0)
+    .map((r) => r.ingredient.nameJa);
   // 注文に要るのに仕入れ枠の外（市場の行が無い）の材料は、理由を一言添える。
   const restriction = supply?.restrictionIds ?? null;
   const outsideNames = highlightIngredientIds
