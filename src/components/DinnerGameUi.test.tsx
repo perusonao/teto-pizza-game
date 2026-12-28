@@ -1,4 +1,5 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { INGREDIENTS } from "../data/ingredients";
 import { getDinnerMission } from "../mission/dinner/dinnerMission";
@@ -245,5 +246,29 @@ describe("DinnerAbandonDialog", () => {
     fireEvent.click(screen.getByRole("button", { name: "やめる" }));
     expect(onContinue).toHaveBeenCalledTimes(1);
     expect(onQuit).toHaveBeenCalledTimes(1);
+  });
+
+  it("starts on the safe choice, Escape means 続ける, and Tab stays inside (same as the ホーム confirm)", async () => {
+    const onContinue = vi.fn();
+    const onQuit = vi.fn();
+    const user = userEvent.setup();
+    render(
+      <>
+        <button type="button">背面のボタン</button>
+        <DinnerAbandonDialog onContinue={onContinue} onQuit={onQuit} />
+      </>,
+    );
+    const keep = screen.getByRole("button", { name: "続ける" });
+    const quit = screen.getByRole("button", { name: "やめる" });
+    expect(keep).toHaveFocus();
+    await user.tab();
+    expect(quit).toHaveFocus();
+    await user.tab();
+    expect(keep).toHaveFocus();
+    await user.tab({ shift: true });
+    expect(quit).toHaveFocus();
+    await user.keyboard("{Escape}");
+    expect(onContinue).toHaveBeenCalledTimes(1);
+    expect(onQuit).not.toHaveBeenCalled();
   });
 });

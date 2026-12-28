@@ -49,6 +49,18 @@ describe("RegularsBookScreen", () => {
     expect(within(fumi).getByTestId("regulars-book-next")).toHaveTextContent("お得意さままで あと 35");
   });
 
+  it("Escape closes the detail sheet, like the other info sheets (×・背景タップと同じ)", () => {
+    const onBack = vi.fn();
+    render(<RegularsBookScreen view={view(1)} pitzBalance={200} onBack={onBack} />);
+    fireEvent.click(screen.getAllByTestId("regulars-book-cell").find((c) => c.dataset.customerKey === "fumi")!);
+    fireEvent.keyDown(window, { key: "Escape" });
+    expect(screen.queryByTestId("regulars-book-detail")).toBeNull();
+    // only the sheet closes: the screen stays
+    fireEvent.keyDown(window, { key: "Escape" });
+    expect(screen.getByTestId("regulars-book")).toBeInTheDocument();
+    expect(onBack).not.toHaveBeenCalled();
+  });
+
   it("tapping a met regular opens the detail sheet (taste, satisfaction, recipe icons); × closes it", () => {
     render(<RegularsBookScreen view={view(1)} pitzBalance={200} onBack={vi.fn()} />);
     fireEvent.click(screen.getAllByTestId("regulars-book-cell").find((c) => c.dataset.customerKey === "fumi")!);

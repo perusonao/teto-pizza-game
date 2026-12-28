@@ -1,6 +1,7 @@
 import { useState, type ReactNode } from "react";
 import { t } from "../i18n";
 import { ModalCloseButton } from "../components/ModalSheet";
+import { useModalEscape } from "../components/modalDismiss";
 import { PizzaThumbnail } from "../components/PizzaThumbnail";
 import { UiIcon } from "../components/UiIcon";
 import { getRecipe, type RecipeId } from "../data/recipes";
@@ -73,6 +74,7 @@ function RegularCell({ entry, onOpen }: { entry: RegularsBookEntry; onOpen: () =
 }
 
 function DetailSheet({ entry, onClose }: { entry: RegularsBookEntry; onClose: () => void }) {
+  useModalEscape(onClose);
   const [selectedRecipeId, setSelectedRecipeId] = useState<string | null>(null);
   const hasUnknown = entry.recipes.some((r) => !r.inMenu);
   const selectedEntry = selectedRecipeId ? (entry.recipes.find((r) => r.recipeId === selectedRecipeId) ?? null) : null;
