@@ -91,4 +91,42 @@ describe("Sauce Human Feel Gate (Fix 2 brief section 6)", () => {
       expect(evaluation.coverageTier).toBe("poor");
     }
   });
+
+  it("treats non-finite metrics/reference safely instead of praising NaN/Infinity as good or great", () => {
+    const base = computeSauceMetrics(IDEAL_MARGHERITA_SAUCE_FIXTURE);
+
+    // NaN metrics must not bypass the too-little-to-judge guard or claim "good"
+    const allNan = { ...base, coverage: Number.NaN, quantity: Number.NaN, evenness: Number.NaN, edgeRatio: Number.NaN };
+    expect(evaluateSauceForPlayer(allNan, REFERENCE!)).toEqual({
+      coverageTier: "poor",
+      evennessTier: "none",
+      edgeTier: "none",
+    });
+    expect(deriveSauceLiveMessage(allNan, REFERENCE!)).not.toBe(SAUCE_LIVE_MESSAGE.good);
+
+    // +Infinity coverage/evenness or -Infinity edgeRatio must not be graded "great"
+    expect(
+      evaluateSauceForPlayer(
+        { ...base, coverage: Number.POSITIVE_INFINITY, evenness: Number.POSITIVE_INFINITY, edgeRatio: Number.NEGATIVE_INFINITY },
+        REFERENCE!,
+      ),
+    ).toEqual({
+      coverageTier: "poor",
+      evennessTier: "poor",
+      edgeTier: "poor",
+    });
+
+    // Non-finite evenness or edgeRatio alone must not fall through to "good"
+    expect(deriveSauceLiveMessage({ ...base, evenness: Number.NaN }, REFERENCE!)).toBe(SAUCE_LIVE_MESSAGE.smoothThickArea);
+    expect(deriveSauceLiveMessage({ ...base, edgeRatio: Number.NaN }, REFERENCE!)).not.toBe(SAUCE_LIVE_MESSAGE.good);
+
+    // Non-finite reference values must not leak NaN through the quantity guard
+    expect(evaluateSauceForPlayer(base, { ...REFERENCE!, quantity: Number.NaN }).evennessTier).toBe("great");
+    expect(evaluateSauceForPlayer({ ...base, quantity: Number.NaN }, REFERENCE!)).toEqual({
+      coverageTier: "great",
+      evennessTier: "none",
+      edgeTier: "none",
+    });
+  });
 });
+

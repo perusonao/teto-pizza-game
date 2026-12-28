@@ -58,20 +58,29 @@ export const EVENNESS_POOR = 0.85;
 export const EDGE_GREAT = 0.03;
 export const EDGE_POOR = 0.12;
 
+function sanitizeNonNegative(value: number): number {
+  return Number.isFinite(value) && value > 0 ? value : 0;
+}
+
 function tierFor(value: number, greatAt: number, poorBelow: number): SauceTier {
+  if (!Number.isFinite(value)) return "poor";
   if (value >= greatAt) return "great";
   if (value >= poorBelow) return "good";
   return "poor";
 }
 
 function coverageRatio(metrics: Pick<SauceMetrics, "coverage">, reference: ReferenceSauce): number {
-  if (reference.coverage <= 0) return metrics.coverage > 0 ? 1 : 0;
-  return metrics.coverage / reference.coverage;
+  const actual = sanitizeNonNegative(metrics.coverage);
+  const ref = sanitizeNonNegative(reference.coverage);
+  if (ref <= 0) return actual > 0 ? 1 : 0;
+  return actual / ref;
 }
 
 function quantityRatio(metrics: Pick<SauceMetrics, "quantity">, reference: ReferenceSauce): number {
-  if (reference.quantity <= 0) return metrics.quantity > 0 ? 1 : 0;
-  return metrics.quantity / reference.quantity;
+  const actual = sanitizeNonNegative(metrics.quantity);
+  const ref = sanitizeNonNegative(reference.quantity);
+  if (ref <= 0) return actual > 0 ? 1 : 0;
+  return actual / ref;
 }
 
 export function evaluateSauceForPlayer(
@@ -82,13 +91,15 @@ export function evaluateSauceForPlayer(
   if (quantityRatio(metrics, reference) < SAUCE_TOO_LITTLE_TO_JUDGE_RATIO) {
     return { coverageTier, evennessTier: "none", edgeTier: "none" };
   }
+  const evenness = Number.isFinite(metrics.evenness) ? metrics.evenness : Number.NaN;
+  const edgeRatio = Number.isFinite(metrics.edgeRatio) ? metrics.edgeRatio : Number.NaN;
   return {
     coverageTier,
-    evennessTier: tierFor(metrics.evenness, EVENNESS_GREAT, EVENNESS_POOR),
+    evennessTier: tierFor(evenness, EVENNESS_GREAT, EVENNESS_POOR),
     // Lower edgeRatio is better, so the great/poor comparison direction flips relative to
     // tierFor's "higher is better" shape: feed it (1 - edgeRatio) against the complementary
     // thresholds instead of writing a second, inverted copy of the same three-way branch.
-    edgeTier: tierFor(1 - metrics.edgeRatio, 1 - EDGE_GREAT, 1 - EDGE_POOR),
+    edgeTier: tierFor(1 - edgeRatio, 1 - EDGE_GREAT, 1 - EDGE_POOR),
   };
 }
 
@@ -110,8 +121,9 @@ export const SAUCE_LIVE_MESSAGE = {
  * scenario C (painted to the rim, but coverage also reads low): edge still wins.
  */
 export function deriveSauceLiveMessage(metrics: SauceMetrics, reference: ReferenceSauce): string {
-  if (metrics.edgeRatio > EDGE_POOR) return SAUCE_LIVE_MESSAGE.keepRimClear;
+  if (Number.isFinite(metrics.edgeRatio) && metrics.edgeRatio > EDGE_POOR) return SAUCE_LIVE_MESSAGE.keepRimClear;
   if (coverageRatio(metrics, reference) < COVERAGE_POOR_RATIO) return SAUCE_LIVE_MESSAGE.spreadMore;
-  if (metrics.evenness < EVENNESS_POOR) return SAUCE_LIVE_MESSAGE.smoothThickArea;
+  if (!Number.isFinite(metrics.evenness) || metrics.evenness < EVENNESS_POOR) return SAUCE_LIVE_MESSAGE.smoothThickArea;
+  if (!Number.isFinite(metrics.edgeRatio)) return SAUCE_LIVE_MESSAGE.keepRimClear;
   return SAUCE_LIVE_MESSAGE.good;
 }

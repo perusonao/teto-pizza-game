@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { recordDough2Outline } from "../dough2/dough2Session";
 import { createIdealDoughShape } from "../doughShape";
 import { DOUGH_CENTER, DOUGH_RADIUS } from "../pizzaCoordinates";
-import { buildCutVisual, CUT_CRUST_WIDTH, isThroughCut, rayToRadius } from "./cutVisual";
+import { buildCutVisual, CUT_CRUST_WIDTH, isThroughCut, rayToRadius, visibleEdgeRadiusAtAngle } from "./cutVisual";
 import type { CutLine } from "./types";
 
 const C = DOUGH_CENTER;
@@ -107,4 +107,52 @@ describe("rayToRadius", () => {
     expect(p.x).toBeCloseTo(C, 9);
     expect(p.y).toBeCloseTo(C + 30, 9);
   });
+
+  it("returns `from` without NaN when inputs are non-finite or radius is non-positive", () => {
+    const origin = { x: C, y: C };
+    expect(rayToRadius(origin, { x: 1, y: 0 }, Number.NaN)).toEqual(origin);
+    expect(rayToRadius(origin, { x: 1, y: 0 }, 0)).toEqual(origin);
+    expect(rayToRadius(origin, { x: Number.NaN, y: 1 }, 30)).toEqual(origin);
+    expect(rayToRadius(origin, { x: Number.POSITIVE_INFINITY, y: 0 }, 30)).toEqual(origin);
+  });
 });
+
+describe("non-finite input resilience", () => {
+  it("visibleEdgeRadiusAtAngle stays finite for non-finite angle or corrupted outline", () => {
+    const shapeWithOutline = { radii: new Array(8).fill(46) };
+    const outline = Array.from({ length: 72 }, (_, k) => (k === 0 ? Number.NaN : 44));
+    recordDough2Outline(shapeWithOutline, outline);
+
+    expect(Number.isFinite(visibleEdgeRadiusAtAngle(Number.NaN, shapeWithOutline))).toBe(true);
+    expect(Number.isFinite(visibleEdgeRadiusAtAngle(Number.POSITIVE_INFINITY, shapeWithOutline))).toBe(true);
+    expect(Number.isFinite(visibleEdgeRadiusAtAngle(0, shapeWithOutline))).toBe(true);
+  });
+
+  it("isThroughCut returns false for non-finite path endpoints or non-finite legacy chord endpoints", () => {
+    expect(
+      isThroughCut({
+        start: { x: C - R, y: C },
+        end: { x: C + R, y: C },
+        path: [
+          { x: Number.POSITIVE_INFINITY, y: C },
+          { x: C + R, y: C },
+        ],
+      }),
+    ).toBe(false);
+
+    expect(
+      isThroughCut({
+        start: { x: Number.NaN, y: C },
+        end: { x: C + R, y: C },
+      }),
+    ).toBe(false);
+
+    const visual = buildCutVisual({
+      start: { x: Number.POSITIVE_INFINITY, y: C },
+      end: { x: C + R, y: C },
+    });
+    expect(visual.through).toBe(false);
+    expect(visual.ends).toEqual([]);
+  });
+});
+

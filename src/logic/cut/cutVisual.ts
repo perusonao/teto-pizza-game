@@ -38,8 +38,13 @@ export interface CutVisual {
   readonly ends: readonly CutEnd[];
 }
 
+function isFinitePoint(p: DoughPoint): boolean {
+  return Number.isFinite(p.x) && Number.isFinite(p.y);
+}
+
 /** Local radius of a polar outline (e.g. Dough 2.0's 72-ray display outline) at `angle` (radians). */
 function outlineRadiusAtAngle(outline: readonly number[], angle: number): number {
+  if (!Number.isFinite(angle)) return DOUGH_RADIUS;
   const n = outline.length;
   const step = (Math.PI * 2) / n;
   let normalizedAngle = angle % (Math.PI * 2);
@@ -48,7 +53,10 @@ function outlineRadiusAtAngle(outline: readonly number[], angle: number): number
   const lowerIndex = Math.floor(rawIndex) % n;
   const upperIndex = (lowerIndex + 1) % n;
   const fraction = rawIndex - Math.floor(rawIndex);
-  return outline[lowerIndex] + (outline[upperIndex] - outline[lowerIndex]) * fraction;
+  const lower = outline[lowerIndex];
+  const upper = outline[upperIndex];
+  if (!Number.isFinite(lower) || !Number.isFinite(upper)) return DOUGH_RADIUS;
+  return lower + (upper - lower) * fraction;
 }
 
 /** The visible pizza edge radius in the direction of `p` from the centre (<= the dough layer box).
@@ -56,23 +64,29 @@ function outlineRadiusAtAngle(outline: readonly number[], angle: number): number
  *  PizzaStage clips to) rather than the coarse 8-point sector average, so a cut reaching the visible edge
  *  at an indentation is not misclassified as partial. */
 function edgeRadiusToward(p: DoughPoint, shape: DoughShape | undefined): number {
-  if (!shape) return DOUGH_RADIUS;
+  if (!shape || !isFinitePoint(p)) return DOUGH_RADIUS;
   return visibleEdgeRadiusAtAngle(Math.atan2(p.y - DOUGH_CENTER, p.x - DOUGH_CENTER), shape);
 }
 
 /** #429: the visible pizza edge radius at `angle` (radians) -- the one silhouette the cut drawing and the CUT piece count both read. */
 export function visibleEdgeRadiusAtAngle(angle: number, shape: DoughShape): number {
+  if (!Number.isFinite(angle)) return DOUGH_RADIUS;
   const outline = dough2OutlineFor(shape);
   const r = outline && outline.length > 0 ? outlineRadiusAtAngle(outline, angle) : doughShapeRadiusAtAngle(shape, angle);
+  if (!Number.isFinite(r)) return DOUGH_RADIUS;
   return Math.min(BOX_EDGE_RADIUS, Math.max(1, r));
 }
 
 /** Did this cut run edge to edge? (chord-only legacy lines always did). Visual only. */
 export function isThroughCut(line: CutLine, shape?: DoughShape): boolean {
   const path = line.path;
-  if (!path || path.length < 2) return true;
+  if (!path || path.length < 2) {
+    return isFinitePoint(line.start) && isFinitePoint(line.end);
+  }
   const reached = (p: DoughPoint) => {
+    if (!isFinitePoint(p)) return false;
     const r = Math.hypot(p.x - DOUGH_CENTER, p.y - DOUGH_CENTER);
+    if (!Number.isFinite(r)) return false;
     return r >= Math.min(DOUGH_RADIUS, edgeRadiusToward(p, shape)) - CUT_CRUST_WIDTH;
   };
   return reached(path[0]) && reached(path[path.length - 1]);
@@ -80,32 +94,35 @@ export function isThroughCut(line: CutLine, shape?: DoughShape): boolean {
 
 /** The point reached by walking from `from` along unit `dir` until it is `radius` from the centre. */
 export function rayToRadius(from: DoughPoint, dir: DoughPoint, radius: number): DoughPoint {
+  if (!isFinitePoint(from) || !isFinitePoint(dir) || !Number.isFinite(radius) || radius <= 0) return from;
   const ox = from.x - DOUGH_CENTER;
   const oy = from.y - DOUGH_CENTER;
   const b = ox * dir.x + oy * dir.y;
   const c = ox * ox + oy * oy - radius * radius;
   const disc = b * b - c;
-  if (disc < 0) return from;
+  if (!Number.isFinite(disc) || disc < 0) return from;
   const t = -b + Math.sqrt(disc);
-  return t <= 0 ? from : { x: from.x + dir.x * t, y: from.y + dir.y * t };
+  return !Number.isFinite(t) || t <= 0 ? from : { x: from.x + dir.x * t, y: from.y + dir.y * t };
 }
 
 /** Exit intersection of the line `from + t * dir` with the circle of `radius` around the centre
  *  (unlike `rayToRadius`, allows `t < 0` when the traced endpoint already lies outside a shrunk edge). */
 function lineExitAtRadius(from: DoughPoint, dir: DoughPoint, radius: number): DoughPoint {
+  if (!isFinitePoint(from) || !isFinitePoint(dir) || !Number.isFinite(radius) || radius <= 0) return from;
   const ox = from.x - DOUGH_CENTER;
   const oy = from.y - DOUGH_CENTER;
   const b = ox * dir.x + oy * dir.y;
   const c = ox * ox + oy * oy - radius * radius;
   const disc = b * b - c;
-  if (disc < 0) return from;
+  if (!Number.isFinite(disc) || disc < 0) return from;
   const t = -b + Math.sqrt(disc);
-  return { x: from.x + dir.x * t, y: from.y + dir.y * t };
+  return !Number.isFinite(t) ? from : { x: from.x + dir.x * t, y: from.y + dir.y * t };
 }
 
 function unit(dx: number, dy: number): DoughPoint | null {
+  if (!Number.isFinite(dx) || !Number.isFinite(dy)) return null;
   const len = Math.hypot(dx, dy);
-  return len < 1e-9 ? null : { x: dx / len, y: dy / len };
+  return !Number.isFinite(len) || len < 1e-9 ? null : { x: dx / len, y: dy / len };
 }
 
 export function buildCutVisual(line: CutLine, shape?: DoughShape): CutVisual {
