@@ -468,3 +468,37 @@ describe("doughShapeRadiusAtAngle / isInsideDoughShape", () => {
     expect(DOUGH_RADIUS).toBeLessThan(DOUGH_SHAPE_TECHNICAL_MAX_RADIUS);
   });
 });
+
+describe("non-finite and empty-radii resilience (#577)", () => {
+  it("applyStretchPoint ignores non-finite coordinates and empty radii without mutating the shape", () => {
+    const shape = createInitialDoughShape();
+    for (const [x, y] of [
+      [Number.NaN, 50],
+      [50, Number.NaN],
+      [Number.POSITIVE_INFINITY, 50],
+      [Number.NEGATIVE_INFINITY, 50],
+      [50, Number.POSITIVE_INFINITY],
+    ] as const) {
+      expect(applyStretchPoint(shape, x, y)).toBe(shape);
+    }
+    const empty: DoughShape = { radii: [] };
+    expect(applyStretchPoint(empty, 80, 50)).toBe(empty);
+  });
+
+  it("doughShapeRadiusAtAngle, isInsideDoughShape, doughSizeProgress, and smoothDoughShapeForDisplay handle non-finite inputs and empty radii safely", () => {
+    const shape = uniformShape(40);
+    expect(doughShapeRadiusAtAngle(shape, Number.NaN)).toBe(0);
+    expect(doughShapeRadiusAtAngle(shape, Number.POSITIVE_INFINITY)).toBe(0);
+    expect(doughShapeRadiusAtAngle({ radii: [] }, 0)).toBe(0);
+
+    expect(isInsideDoughShape(shape, Number.NaN, 50)).toBe(false);
+    expect(isInsideDoughShape(shape, Number.POSITIVE_INFINITY, 50)).toBe(false);
+    expect(isInsideDoughShape({ radii: [] }, 50, 50)).toBe(false);
+
+    expect(doughSizeProgress({ radii: [] })).toBe(0);
+    expect(smoothDoughShapeForDisplay({ radii: [] })).toBe("");
+    expect(smoothDoughShapeForDisplay(shape, Number.NaN)).toBe("");
+    expect(smoothDoughShapeForDisplay(shape, Number.POSITIVE_INFINITY)).toBe("");
+  });
+});
+

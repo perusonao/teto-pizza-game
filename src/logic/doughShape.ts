@@ -184,6 +184,7 @@ function stretchFalloff(circularDistance: number): number {
  * can now shrink as well as grow, by design (this is the whole point of "reversible" shaping).
  */
 export function applyStretchPoint(shape: DoughShape, xDough: number, yDough: number): DoughShape {
+  if (!isFiniteNumber(xDough) || !isFiniteNumber(yDough) || shape.radii.length === 0) return shape;
   const dx = xDough - DOUGH_CENTER;
   const dy = yDough - DOUGH_CENTER;
   const distance = Math.min(Math.hypot(dx, dy), DOUGH_SHAPE_TECHNICAL_MAX_RADIUS);
@@ -233,6 +234,7 @@ export function applyStretchPoint(shape: DoughShape, xDough: number, yDough: num
  */
 export function doughShapeRadiusAtAngle(shape: DoughShape, angle: number): number {
   const n = shape.radii.length;
+  if (n === 0 || !isFiniteNumber(angle)) return 0;
   const step = (Math.PI * 2) / n;
   let normalizedAngle = angle % (Math.PI * 2);
   if (normalizedAngle < 0) normalizedAngle += Math.PI * 2;
@@ -254,6 +256,7 @@ export function doughShapeRadiusAtAngle(shape: DoughShape, angle: number): numbe
  * Fresh Audit's explicit reasoning for keeping those on the old boundary.
  */
 export function isInsideDoughShape(shape: DoughShape, x: number, y: number): boolean {
+  if (shape.radii.length === 0 || !isFiniteNumber(x) || !isFiniteNumber(y)) return false;
   const dx = x - DOUGH_CENTER;
   const dy = y - DOUGH_CENTER;
   const distance = Math.hypot(dx, dy);
@@ -264,6 +267,7 @@ export function isInsideDoughShape(shape: DoughShape, x: number, y: number): boo
 /** mean(radii) / DOUGH_RADIUS -- the one and only D1 completion signal (size, not
  *  roundness/evenness/symmetry -- see DOUGH_COMPLETION_THRESHOLD's own doc comment). */
 export function doughSizeProgress(shape: DoughShape): number {
+  if (shape.radii.length === 0) return 0;
   const sum = shape.radii.reduce((total, r) => total + r, 0);
   return sum / shape.radii.length / DOUGH_RADIUS;
 }
@@ -290,6 +294,7 @@ export function isDoughShapeComplete(
  */
 export function smoothDoughShapeForDisplay(shape: DoughShape, scale = 1): string {
   const n = shape.radii.length;
+  if (n === 0 || !isFiniteNumber(scale)) return "";
   const step = (Math.PI * 2) / n;
   const points = shape.radii.map((radius, i) => {
     const angle = i * step;

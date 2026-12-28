@@ -95,7 +95,7 @@ export function isValidSquareDough(dough: SquareDough): boolean {
 }
 
 function isCovered(value: number): boolean {
-  return value >= SQUARE_COVER_MIN_THICKNESS;
+  return Number.isFinite(value) && value >= SQUARE_COVER_MIN_THICKNESS;
 }
 
 /** Covered share of the on-pan cells, in [0, 1]. */

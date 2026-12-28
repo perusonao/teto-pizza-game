@@ -4,7 +4,7 @@ import { getRecipe, type Recipe } from "../data/recipes";
 import { getCookingProfile, preBakeSteps } from "../data/cookingProfiles";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
-import { FAMILY_ROW_PX, familyRowFits, finishTrayIngredients, prepareDockReserve, SHORT_HEIGHT_QUERY, trayIngredientsFor } from "./prepareDock";
+import { FAMILY_ROW_PX, familyRowFits, finishTrayIngredients, maxDockReserve, prepareDockReserve, SHORT_HEIGHT_QUERY, trayIngredientsFor } from "./prepareDock";
 import { FREE_COOK_RECIPE } from "../data/freeCook";
 import { FINISH_FIXTURE_RECIPE } from "../state/testSupport/finishFixture";
 
@@ -300,3 +300,32 @@ describe("finishTrayIngredients (FIN-E3b)", () => {
     expect(finishTrayIngredients(FINISH_FIXTURE_RECIPE, ["basil", "mozzarella"])).toEqual([]);
   });
 });
+
+describe("maxDockReserve (#675)", () => {
+  it("returns an empty zero reservation instead of throwing when given an empty array", () => {
+    expect(maxDockReserve([])).toEqual({
+      sauceRows: 0,
+      otherRows: 0,
+      pager: false,
+      readout: false,
+      familyRow: false,
+    });
+  });
+
+  it("takes field-wise maxima and ignores non-finite or negative row counts", () => {
+    expect(
+      maxDockReserve([
+        { sauceRows: Number.NaN, otherRows: -2, pager: false, readout: true, familyRow: false },
+        { sauceRows: 1, otherRows: Number.POSITIVE_INFINITY, pager: true, readout: false, familyRow: true },
+        { sauceRows: 2, otherRows: 1, pager: false, readout: false, familyRow: false },
+      ]),
+    ).toEqual({
+      sauceRows: 2,
+      otherRows: 1,
+      pager: true,
+      readout: true,
+      familyRow: true,
+    });
+  });
+});
+

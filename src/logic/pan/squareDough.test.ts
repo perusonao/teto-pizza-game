@@ -345,6 +345,27 @@ describe("corner reach (D5: 85% of the way, both axes, generous)", () => {
       }
     }
   });
+
+  it("ignores non-finite thickness cells instead of returning NaN or treating Infinity as covered (#794)", () => {
+    const t = blank();
+    t[squareCellIndex(1, 1)] = Number.POSITIVE_INFINITY;
+    t[squareCellIndex(2, 2)] = Number.NaN;
+    t[squareCellIndex(3, 3)] = Number.NEGATIVE_INFINITY;
+    const corrupted: SquareDough = { thickness: t };
+
+    expect(squareDoughCoverage(corrupted)).toBe(0);
+    expect(squareDoughEvenness(corrupted)).toBe(0);
+    expect(squareCornerReach(corrupted)).toEqual([0, 0, 0, 0]);
+    expect(areAllCornersReached(corrupted)).toBe(false);
+
+    const mixed = sheet(MAX);
+    const mixedThickness = [...mixed.thickness];
+    mixedThickness[squareCellIndex(1, 1)] = Number.POSITIVE_INFINITY;
+    const evenness = squareDoughEvenness({ thickness: mixedThickness });
+    expect(Number.isFinite(evenness)).toBe(true);
+    expect(evenness).toBeGreaterThanOrEqual(0);
+    expect(evenness).toBeLessThanOrEqual(1);
+  });
 });
 
 describe("module guards", () => {
