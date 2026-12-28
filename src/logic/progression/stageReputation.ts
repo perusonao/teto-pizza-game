@@ -31,8 +31,12 @@ export function stageShopView<S extends { reputation: number }>(shop: S, growth:
 }
 
 export function stageReputationFor(reputation: number, savedRank: number | null | undefined, promotionActive: boolean): StageReputation {
-  if (!promotionActive || savedRank === null || savedRank === undefined) return reputation as StageReputation;
-  const capRank = SHOP_RANKS.find((r) => r.level === Math.max(savedRank, TITLE_ONLY_RANK) + 1);
-  if (!capRank) return reputation as StageReputation;
-  return Math.min(reputation, capRank.floor - 1) as StageReputation;
+  const safeReputation = Number.isFinite(reputation) && reputation >= 0 ? reputation : 0;
+  if (!promotionActive || savedRank === null || savedRank === undefined) return safeReputation as StageReputation;
+  const effectiveLevel = Number.isFinite(savedRank)
+    ? Math.max(Math.floor(savedRank), TITLE_ONLY_RANK)
+    : TITLE_ONLY_RANK;
+  const capRank = SHOP_RANKS.find((r) => r.level === effectiveLevel + 1);
+  if (!capRank) return safeReputation as StageReputation;
+  return Math.min(safeReputation, capRank.floor - 1) as StageReputation;
 }

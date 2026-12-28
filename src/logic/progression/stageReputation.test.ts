@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { chapterForReputation } from "./shopProgression";
 import { completeReputationTable } from "./progressionModel";
 import { SHOP_RANKS } from "./shopRank";
-import { stageReputationFor } from "./stageReputation";
+import { stageReputationFor, stageShopView } from "./stageReputation";
 
 /** #1002 §3.3 (R-6): the stage reputation. */
 describe("stageReputationFor", () => {
@@ -41,5 +41,23 @@ describe("stageReputationFor", () => {
     expect(stageReputationFor(300, 4, true)).toBeLessThan(275); // 職人: capped at 209
     expect(stageReputationFor(300, 5, true)).toBe(300);
     expect(stageReputationFor(260, 5, true)).toBeLessThan(275);
+  });
+
+  it("caps non-finite and fractional savedRank safely instead of bypassing the stage cap", () => {
+    expect(stageReputationFor(400, Number.NaN, true)).toBe(39);
+    expect(stageReputationFor(400, Number.POSITIVE_INFINITY, true)).toBe(39);
+    expect(stageReputationFor(400, Number.NEGATIVE_INFINITY, true)).toBe(39);
+    expect(stageReputationFor(400, 2.5, true)).toBe(39);
+    expect(stageReputationFor(400, 3.9, true)).toBe(109);
+  });
+
+  it("normalizes negative and non-finite reputation values to 0", () => {
+    for (const bad of [Number.NaN, Number.POSITIVE_INFINITY, Number.NEGATIVE_INFINITY, -10]) {
+      expect(stageReputationFor(bad, 1, true)).toBe(0);
+      expect(stageReputationFor(bad, 6, true)).toBe(0);
+      expect(stageReputationFor(bad, 1, false)).toBe(0);
+    }
+    const sanitized = stageShopView({ reputation: Number.NaN }, { rank: 1 }, true);
+    expect(sanitized.reputation).toBe(0);
   });
 });
