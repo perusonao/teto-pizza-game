@@ -20,11 +20,15 @@ export type ShopReturnTarget =
   | { kind: "DEX"; screen: AppScreen }
   | { kind: "SCREEN"; screen: AppScreen; label: string };
 
+/** A view a screen opens over itself that browser Back must close first (#1221). */
+export type SubView = "REGULARS_BOOK" | "MENU_SLOTS" | "SUPPLY_SLOTS";
+
 export interface NavSnapshot {
   screen: AppScreen;
   overlay: GlobalOverlay;
   shopHighlightIds?: readonly string[];
   shopReturn?: ShopReturnTarget | null;
+  sub?: SubView;
 }
 
 export interface TetoHistoryState {
@@ -56,6 +60,8 @@ const VALID_OVERLAYS: ReadonlySet<string> = new Set<Exclude<GlobalOverlay, null>
   "RANKING",
 ]);
 
+const VALID_SUB_VIEWS: ReadonlySet<string> = new Set<SubView>(["REGULARS_BOOK", "MENU_SLOTS", "SUPPLY_SLOTS"]);
+
 export function isHomeTab(screen: AppScreen): screen is HomeTab {
   return screen === "HOME" || screen === "CHANGELOG" || screen === "SHOP" || screen === "SETTINGS";
 }
@@ -76,6 +82,7 @@ export function buildHistoryState(
         ? { shopHighlightIds: [...snapshot.shopHighlightIds] }
         : {}),
       ...(snapshot.shopReturn ? { shopReturn: snapshot.shopReturn } : {}),
+      ...(snapshot.sub ? { sub: snapshot.sub } : {}),
     },
   };
 }
@@ -122,6 +129,7 @@ export function parseHistoryState(raw: unknown): TetoHistoryState | null {
     ? snapObj.shopHighlightIds.filter((id): id is string => typeof id === "string")
     : [];
   const shopReturn = parseShopReturn(snapObj.shopReturn);
+  const subView = typeof snapObj.sub === "string" && VALID_SUB_VIEWS.has(snapObj.sub) ? (snapObj.sub as SubView) : undefined;
   return {
     tetoNav: true,
     seq: obj.seq,
@@ -131,6 +139,7 @@ export function parseHistoryState(raw: unknown): TetoHistoryState | null {
       overlay,
       ...(shopHighlightIds.length > 0 ? { shopHighlightIds } : {}),
       ...(shopReturn ? { shopReturn } : {}),
+      ...(subView ? { sub: subView } : {}),
     },
   };
 }
@@ -150,6 +159,7 @@ export function shopBackLabelFor(target: ShopReturnTarget | null): string | null
 export function snapshotsEqual(a: NavSnapshot, b: NavSnapshot): boolean {
   if (a.screen !== b.screen) return false;
   if (a.overlay !== b.overlay) return false;
+  if (a.sub !== b.sub) return false;
   const aIds = a.shopHighlightIds ?? [];
   const bIds = b.shopHighlightIds ?? [];
   if (aIds.length !== bIds.length || aIds.some((id, i) => id !== bIds[i])) return false;
