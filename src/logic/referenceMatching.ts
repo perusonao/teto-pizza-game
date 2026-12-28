@@ -20,6 +20,7 @@ export interface PieceReferenceMetrics {
 /** Exported so other reviewed primitives (e.g. ./scoringV2) can reuse the exact same
  *  clamp/curve shape instead of redefining an equivalent one. */
 export function clamp01(value: number): number {
+  if (!Number.isFinite(value)) return 0;
   return Math.min(1, Math.max(0, value));
 }
 
@@ -29,9 +30,21 @@ export function smoothstep(value: number): number {
 }
 
 export function distanceSimilarity(distance: number, full: number, zero: number): number {
-  if (!Number.isFinite(distance) || distance >= zero) return 0;
+  if (
+    !Number.isFinite(distance) ||
+    !Number.isFinite(full) ||
+    !Number.isFinite(zero) ||
+    zero <= full ||
+    distance >= zero
+  ) {
+    return 0;
+  }
   if (distance <= full) return 1;
   return 1 - smoothstep((distance - full) / (zero - full));
+}
+
+function isFinitePoint(point: { x: number; y: number }): boolean {
+  return Number.isFinite(point.x) && Number.isFinite(point.y);
 }
 
 /** Hungarian assignment for rows <= columns. Returns the selected column for each row. */
@@ -49,6 +62,7 @@ function minimumCostColumns(cost: readonly (readonly number[])[]): number[] {
     let column0 = 0;
     const minValue = new Array<number>(columnCount + 1).fill(Number.POSITIVE_INFINITY);
     const used = new Array<boolean>(columnCount + 1).fill(false);
+    let aborted = false;
     do {
       used[column0] = true;
       const row0 = p[column0];
@@ -66,6 +80,10 @@ function minimumCostColumns(cost: readonly (readonly number[])[]): number[] {
           column1 = column;
         }
       }
+      if (column1 === 0 || !Number.isFinite(delta)) {
+        aborted = true;
+        break;
+      }
       for (let column = 0; column <= columnCount; column += 1) {
         if (used[column]) {
           u[p[column]] += delta;
@@ -77,6 +95,7 @@ function minimumCostColumns(cost: readonly (readonly number[])[]): number[] {
       column0 = column1;
     } while (p[column0] !== 0);
 
+    if (aborted) continue;
     do {
       const column1 = way[column0];
       p[column0] = p[column1];
@@ -97,26 +116,39 @@ export function matchReferencePositions(
   fullCreditRadius: number,
   zeroCreditRadius: number,
 ): ReferenceMatch[] {
-  if (player.length === 0 || reference.length === 0) return [];
-  const playerIsRows = player.length <= reference.length;
-  const rows = playerIsRows ? player : reference;
-  const columns = playerIsRows ? reference : player;
-  const costs = rows.map((row) => columns.map((column) => Math.hypot(row.x - column.x, row.y - column.y)));
+  const validPlayer = player
+    .map((point, index) => ({ point, index }))
+    .filter(({ point }) => isFinitePoint(point));
+  const validReference = reference
+    .map((point, index) => ({ point, index }))
+    .filter(({ point }) => isFinitePoint(point));
+  if (validPlayer.length === 0 || validReference.length === 0) return [];
+  const playerIsRows = validPlayer.length <= validReference.length;
+  const rows = playerIsRows ? validPlayer : validReference;
+  const columns = playerIsRows ? validReference : validPlayer;
+  const costs = rows.map((row) =>
+    columns.map((column) => Math.hypot(row.point.x - column.point.x, row.point.y - column.point.y)),
+  );
   const assigned = minimumCostColumns(costs);
-  return assigned.map((columnIndex, rowIndex) => {
-    const playerIndex = playerIsRows ? rowIndex : columnIndex;
-    const referenceIndex = playerIsRows ? columnIndex : rowIndex;
+  const matches: ReferenceMatch[] = [];
+  for (let rowIndex = 0; rowIndex < assigned.length; rowIndex += 1) {
+    const columnIndex = assigned[rowIndex];
+    if (columnIndex < 0) continue;
+    const playerEntry = playerIsRows ? rows[rowIndex] : columns[columnIndex];
+    const referenceEntry = playerIsRows ? columns[columnIndex] : rows[rowIndex];
     const distance = Math.hypot(
-      player[playerIndex].x - reference[referenceIndex].x,
-      player[playerIndex].y - reference[referenceIndex].y,
+      playerEntry.point.x - referenceEntry.point.x,
+      playerEntry.point.y - referenceEntry.point.y,
     );
-    return {
-      playerIndex,
-      referenceIndex,
+    if (!Number.isFinite(distance)) continue;
+    matches.push({
+      playerIndex: playerEntry.index,
+      referenceIndex: referenceEntry.index,
       distance,
       similarity: distanceSimilarity(distance, fullCreditRadius, zeroCreditRadius),
-    };
-  });
+    });
+  }
+  return matches;
 }
 
 export function scorePieceGroup(
