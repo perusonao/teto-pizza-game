@@ -37,7 +37,9 @@ export interface ShopScaleBodyProps {
   /** 従来の市場と同じ未入荷スロットの数（名前は出さない、#422）。 */
   lockedCount?: number;
   /** 店の規模 P3: 仕入れ枠（M-7: 市場に並ぶのはここの材料だけ）と、市場タブの見出しの入れ替え入口（Q-9d）。 */
-  supply?: { restrictionIds: readonly string[] | null; selected: number; slots: number; onEdit: () => void } | null;
+  supply?: { restrictionIds: readonly string[] | null; selected: number; slots: number; onEdit: (cart: MarketCart) => void } | null;
+  /** #1221: 仕入れ枠の編集画面へ行くとこの本文はいったん外れるので、戻ったときに引き継ぐカート（最初の描画でだけ読む）。 */
+  resumeCart?: MarketCart | null;
 }
 
 interface PendingPurchase {
@@ -59,6 +61,7 @@ export function ShopScaleBody({
   shopStatus = null,
   lockedCount = 0,
   supply = null,
+  resumeCart = null,
 }: ShopScaleBodyProps) {
   const ctx: MarketContext = {
     ownedIngredientIds,
@@ -67,7 +70,7 @@ export function ShopScaleBody({
     ...(supply?.restrictionIds ? { supplyIngredientIds: supply.restrictionIds } : {}),
   };
   const [pane, setPane] = useState<ShopScalePane>("MARKET");
-  const [cart, setCart] = useState<MarketCart>(() => cartForShortages(highlightIngredientIds, ctx));
+  const [cart, setCart] = useState<MarketCart>(() => resumeCart ?? cartForShortages(highlightIngredientIds, ctx));
   const [pending, setPending] = useState<PendingPurchase | null>(null);
 
   // 確定が反映されたか（Pitz が減った）は描画中に導く。反映されなければ（拒否）カートはそのまま残る。
@@ -98,6 +101,10 @@ export function ShopScaleBody({
     if (lines.length === 0 || !affordable) return;
     setPending({ pitzBefore: pitzBalance, total, lines });
     onPurchaseCart(lines);
+  }
+
+  function editSupply() {
+    supply?.onEdit(activeCart);
   }
 
   function buyInMarket(ingredientId: string) {
@@ -139,7 +146,7 @@ export function ShopScaleBody({
       </div>
 
       {pane === "MARKET" && supply && (
-        <button type="button" className="slot-edit-button" data-testid="market-edit-supply" onClick={supply.onEdit}>
+        <button type="button" className="slot-edit-button" data-testid="market-edit-supply" onClick={editSupply}>
           <UiIcon name="truck" size="text" /> {t("shopScale.supplyEdit", { selected: supply.selected, slots: supply.slots })}
         </button>
       )}
@@ -193,7 +200,7 @@ export function ShopScaleBody({
           }}
           onBuyInMarket={buyInMarket}
           {...(supply
-            ? { isOutsideSupply: (id: string) => isOutsideSupply(id, restriction), onEditSupply: supply.onEdit }
+            ? { isOutsideSupply: (id: string) => isOutsideSupply(id, restriction), onEditSupply: editSupply }
             : {})}
         />
       )}

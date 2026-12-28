@@ -34,6 +34,7 @@ import { CookSearHvStarter } from "./preview/CookSearHvStarter";
 import { GameScreen } from "./screens/GameScreen";
 import { DexOverlay } from "./components/DexOverlay";
 import { ShopOverlay } from "./components/ShopOverlay";
+import type { MarketCart } from "./logic/marketCart";
 import { MenuSlotScreen, SupplySlotScreen } from "./components/ShopSlotScreens";
 import { boardMenuSelection, recipesLeftOutOfMenu, shopSlotView, supplyRestriction } from "./state/shopSlots";
 import { InventoryOverlay } from "./components/InventoryOverlay";
@@ -333,12 +334,19 @@ function App() {
   const menuSlotView = shopSlotView("menu", state);
   const supplySlotView = shopSlotView("supply", state);
   const supplyLimit = supplyRestriction(state);
+  // #973: the Dex's stage tab, kept while the player is away in the Shop (the Dex unmounts there).
+  const [dexChapter, setDexChapter] = useState<number | null>(null);
+  // #257: the Dinner Mission detail being read, kept while the player is away in the Shop.
+  const [dinnerDetailId, setDinnerDetailId] = useState<string | null>(null);
   const [slotEditor, setSlotEditor] = useState<"menu" | "supply" | null>(null);
   // 画面を移ったら編集は閉じる（ブラウザの戻るで離れたあと、勝手に開き直さない）。
+  // #1221: the Shop unmounts while the supply-slot editor is up; its cart is carried across.
+  const [shopCartDraft, setShopCartDraft] = useState<MarketCart | null>(null);
   const [slotEditorScreen, setSlotEditorScreen] = useState(screen);
   if (slotEditorScreen !== screen) {
     setSlotEditorScreen(screen);
     setSlotEditor(null);
+    setShopCartDraft(null);
   }
   const orderBoardInputs = {
     ...state,
@@ -1451,6 +1459,8 @@ function App() {
   }, [applyNavSnapshot, replaceNav]);
 
   function openOverlay(overlay: Exclude<GlobalOverlay, null>) {
+    // #973: a fresh open of the Dex forgets the stage tab; returning from the Shop (not through here) keeps it.
+    if (overlay === "DEX") setDexChapter(null);
     pushNav({
       screen,
       overlay,
@@ -2059,7 +2069,10 @@ function App() {
           onOpenPurchase={handleOpenPurchase}
           onStartFreeCook={handleStartDiscovery}
           onStartLunchRush={handleStartLunchRush}
-          onOpenDinner={() => pushNav({ screen: "DINNER", overlay: null })}
+          onOpenDinner={() => {
+            setDinnerDetailId(null);
+            pushNav({ screen: "DINNER", overlay: null });
+          }}
           lunchRushLocked={!hasAnyDiscovery}
           lunchRushNoCookable={hasAnyDiscovery && !lunchRushCookable}
           onOpenDex={() => openOverlay("DEX")}
@@ -2204,12 +2217,16 @@ function App() {
                   starterStock: starterStockMapOf(state.shopGrowth),
                   nowMs: starterClockNow,
                   onPurchaseCart: handlePurchaseCart,
+                  resumeCart: shopCartDraft,
                   supply: supplySlotView
                     ? {
                         restrictionIds: supplyLimit,
                         selected: supplySlotView.selectedIds.length,
                         slots: supplySlotView.slots,
-                        onEdit: () => setSlotEditor("supply"),
+                        onEdit: (cart: MarketCart) => {
+                          setShopCartDraft(cart);
+                          setSlotEditor("supply");
+                        },
                       }
                     : null,
                 }
@@ -2255,6 +2272,8 @@ function App() {
           onStart={handleStartDinner}
           onBack={() => popOrReplaceNav({ screen: "HOME", overlay: null })}
           onOpenShop={openShop}
+          initialDetailId={dinnerDetailId}
+          onDetailChange={setDinnerDetailId}
         />
       )}
 
@@ -2444,6 +2463,8 @@ function App() {
           newlyDiscoveredId={state.justDiscovered ? state.recipe.id : null}
           newBestRecipeId={!state.justDiscovered && state.justGotNewBest ? state.recipe.id : null}
           onClose={closeOverlay}
+          initialChapter={dexChapter}
+          onChapterChange={setDexChapter}
           // Issue #1282: footer tabs only when the Dex was opened from a tab screen (HOME / SHOP / SETTINGS / REGULARS).
           // Opened from a result / game / order-board screen it stays the legacy sheet and "close" returns to that screen.
           tabBar={isHomeTab(screen) || screen === "REGULARS" ? renderTabBar("DEX") : undefined}

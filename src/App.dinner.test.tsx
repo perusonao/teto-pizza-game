@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import App from "./App";
 import { INGREDIENTS, STARTER_INGREDIENT_IDS } from "./data/ingredients";
 import { SHOP_DINNER_TIME_LIMIT_SECONDS } from "./mission/dinner/dinnerShopBalance";
+import { withPlayedShop } from "../e2e/support/playedShop";
 import { SAVE_STORAGE_KEY } from "./state/persistence";
 
 /**
@@ -56,6 +57,25 @@ describe("App: Dinner Mission (DM-3 / DM-3R-2)", () => {
     expect(screen.getByRole("button", { name: /ランチラッシュ/ })).toBeEnabled();
     expect(screen.getByRole("button", { name: /メニュー開発/ })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /特別注文/ })).toHaveTextContent(/^特別注文$/u);
+  });
+
+  it("#257: coming back from the Shop returns to the detail; entering from HOME shows the list", async () => {
+    seed({ egg: 0, bacon: 9, mushroom: 9 });
+    // Supply slots already chosen, so the market opens directly (no first-open picker).
+    const stored = JSON.parse(window.localStorage.getItem(SAVE_STORAGE_KEY)!);
+    window.localStorage.setItem(SAVE_STORAGE_KEY, JSON.stringify(withPlayedShop(stored, { supply: ["egg", "bacon", "mushroom"] })));
+    const user = userEvent.setup();
+    render(<App />);
+    await openDetail(user);
+    await user.click(screen.getByRole("button", { name: /市場で補充する/ }));
+    await user.click(await screen.findByTestId("shop-return-button"));
+    expect(screen.getByRole("button", { name: /スタート/ })).toBeInTheDocument();
+
+    const headerBack = () => document.querySelector(".dinner-screen .app-header__home-button") as HTMLElement;
+    await user.click(headerBack()); // detail -> list
+    await user.click(headerBack()); // list -> HOME
+    await user.click(screen.getByRole("button", { name: /特別注文/ }));
+    expect(screen.queryByRole("button", { name: /スタート/ })).toBeNull();
   });
 
   it("the run length is the shop mission's own: START is enabled without ?dinnerDuration, and the param is not read", async () => {
