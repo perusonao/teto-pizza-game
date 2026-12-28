@@ -22,6 +22,10 @@ import { rankForReputation } from "../logic/progression/shopRank";
 import { sanitizeReputation } from "../logic/progression/shopProgress";
 import { loadSave, m2ReadReportsOfRoot, MAX_SAVE_WRITE_LENGTH, SAVE_STORAGE_KEY, type StorageLike } from "./persistence";
 import { classifyStoredSave } from "./saveRootClassification";
+import { shopRankOfLevel } from "./rankUpView";
+import type { M2ItemReadReport } from "./save/m2SaveCommon";
+import { startupShopGrowth } from "./save/shopGrowthRecords";
+import type { ShopGrowthSaveState } from "./save/shopGrowthSave";
 import type { M2ReadReports } from "./saveDiagnostics";
 import { blockSaveSessionUntilReload } from "./saveSession";
 import { quarantineRaw } from "./saveQuarantine";
@@ -108,7 +112,7 @@ export interface SaveImportSummary {
   appBuild: string | null;
   pitzBalance: number;
   reputation: number;
-  /** The title the reputation holds (what the game shows today). */
+  /** The title the home shows after the import: the saved rank as the startup reads it (#1002), else the reputation's. */
   rankTitle: string;
   discoveredRecipes: number;
   /** The three M2 items as this build reads them. */
@@ -137,6 +141,13 @@ function isPlainObject(value: unknown): value is Record<string, unknown> {
 /** A read-only storage holding one text under the save key: the startup's own reader, run on the file. */
 function storageOf(raw: string): StorageLike {
   return { getItem: (key) => (key === SAVE_STORAGE_KEY ? raw : null), setItem: () => undefined, removeItem: () => undefined };
+}
+
+/** The same rank rule as the startup (./startup.ts): a promoted save keeps its saved rank even when its reputation is past the
+ *  next floors; a newer build's `shopGrowth` (none here) falls back to the reputation, as the home does. */
+function importedRankTitle(stored: ShopGrowthSaveState | undefined, status: M2ItemReadReport["status"], reputation: number): string {
+  const growth = startupShopGrowth(stored, status, reputation);
+  return growth ? shopRankOfLevel(growth.rank).title : rankForReputation(reputation).title;
 }
 
 /** §7.2: checks an export file and describes it. Never touches storage. */
@@ -179,7 +190,7 @@ export function parseSaveImport(text: string): ParsedSaveImport {
       appBuild: typeof file.appBuild === "string" ? file.appBuild : null,
       pitzBalance: save.pitzBalance,
       reputation,
-      rankTitle: rankForReputation(reputation).title,
+      rankTitle: importedRankTitle(save.shopGrowth, m2Reports.shopGrowth.status, reputation),
       discoveredRecipes: save.dex.filter((entry) => entry.discovered).length,
       m2Reports,
       unreadItems,

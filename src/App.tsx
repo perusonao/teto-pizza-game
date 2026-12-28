@@ -15,6 +15,7 @@ import {
   isHomeTab,
   type NavSnapshot,
   type ShopReturnTarget,
+  type SubView,
   type TetoHistoryState,
 } from "./state/appNavigation";
 import { PizzaSelectScreen } from "./screens/PizzaSelectScreen";
@@ -348,6 +349,8 @@ function App() {
     setSlotEditor(null);
     setShopCartDraft(null);
   }
+  // #1221: the 常連帳 opened from the order board (lifted here so the browser history knows it).
+  const [orderBookOpen, setOrderBookOpen] = useState(false);
   const orderBoardInputs = {
     ...state,
     ...(orderStarterStock === undefined ? {} : { starterStock: orderStarterStock }),
@@ -1307,6 +1310,11 @@ function App() {
     setGlobalOverlay(snap.overlay);
     setShopHighlightIds(snap.shopHighlightIds ?? []);
     setShopReturnTarget(snap.shopReturn ?? null);
+    setOrderBookOpen(snap.sub === "REGULARS_BOOK");
+    setSlotEditor(snap.sub === "MENU_SLOTS" ? "menu" : snap.sub === "SUPPLY_SLOTS" ? "supply" : null);
+    // The screen-change reset above must not close an editor that history has just reopened. Only for that case: any other
+    // navigation must still run the reset (it also drops the carried market cart).
+    if (snap.sub) setSlotEditorScreen(snap.screen);
   }, []);
 
   const pushNav = useCallback(
@@ -1364,6 +1372,30 @@ function App() {
     },
     [applyNavSnapshot, replaceNav],
   );
+
+  // #1221: a sub-view gets its own history entry, so browser Back closes it instead of leaving the screen. Opening it pushes
+  // the entry; closing it with its own button (still on that entry) unwinds it. A forced first-time slot choice (Q-9a) is not
+  // one: it stands in for the screen itself.
+  const subView: SubView | undefined =
+    screen === "ORDER_BOARD" && orderBookOpen
+      ? "REGULARS_BOOK"
+      : screen === "ORDER_BOARD" && slotEditor === "menu" && menuSlotView && !menuSlotView.needsSelection
+        ? "MENU_SLOTS"
+        : screen === "SHOP" && slotEditor === "supply" && supplySlotView && !supplySlotView.needsSelection
+          ? "SUPPLY_SLOTS"
+          : undefined;
+  const shownSubViewRef = useRef<SubView | undefined>(undefined);
+  useEffect(() => {
+    const previous = shownSubViewRef.current;
+    shownSubViewRef.current = subView;
+    if (previous === subView) return;
+    const current = currentHistoryRef.current.snapshot;
+    if (subView) {
+      if (current.sub !== subView) pushNav({ ...current, sub: subView });
+    } else if (current.sub === previous) {
+      popOrReplaceNav({ ...current, sub: undefined });
+    }
+  }, [subView, pushNav, popOrReplaceNav]);
 
   const popGuardRef = useRef({
     screen,
@@ -2333,6 +2365,8 @@ function App() {
               ? { selected: menuSlotView.selectedIds.length, slots: menuSlotView.slots, onEdit: () => setSlotEditor("menu") }
               : null
           }
+          bookOpen={orderBookOpen}
+          onBookOpenChange={setOrderBookOpen}
           regulars={state.regulars ?? null}
           advancedOrders={state.advancedOrders ?? null}
           onDowngradeAdvanced={(orderId) => dispatch({ type: "DOWNGRADE_ADVANCED_ORDER", orderId })}

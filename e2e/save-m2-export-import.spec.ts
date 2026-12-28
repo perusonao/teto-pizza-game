@@ -55,13 +55,15 @@ test("export -> import a changed copy -> reload into it, the old save kept", asy
   await dialog.getByTestId("save-import-file").setInputFiles(file);
   const summary = dialog.getByTestId("save-import-summary");
   await expect(summary).toContainText("1,234");
-  await expect(summary).toContainText("120（職人）");
+  // #1002: the summary shows the rank the load will give (the saved one), not the reputation's own rank (120 = 職人).
+  await expect(summary).toContainText("120（駆け出し）");
   await expect(dialog.getByRole("button", { name: "置き換える" })).toBeDisabled();
   expect(await stored(page)).toBe(before);
 
   await dialog.getByLabel("今のデータが置き換わることを理解しました").check();
   await Promise.all([page.waitForEvent("load"), dialog.getByRole("button", { name: "置き換える" }).click()]);
   await expect(page.getByTestId("home-tab-bar")).toBeVisible();
+  await expect(page.getByText("駆け出し（屋台）")).toBeVisible();
   await expect(page.locator("[data-save-notice=backup-kept]")).toContainText("読み込んだデータに置き換えました");
   const after = JSON.parse((await stored(page))!);
   expect(after.pitzBalance).toBe(1234);

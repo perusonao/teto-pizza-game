@@ -1,5 +1,8 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, type Page } from "@playwright/test";
 import { completeDough2Step, paintSauceRing, tapDoughPercent } from "./gestures";
+import { diagLog } from "./support/diag";
+// #394: same `test`, plus a `[diag] failure-evidence` block in the job log when a test fails (WebKit artifacts are not always readable).
+import { test } from "./support/failureEvidence";
 
 /**
  * Issue #1101: BAKE screen image (`teto.webp`) loading delay must never interrupt baking or burn
@@ -12,6 +15,38 @@ import { completeDough2Step, paintSauceRing, tapDoughPercent } from "./gestures"
  */
 
 const TETO_BAKE_IMAGE_PATTERN = /characters\/teto\.webp|\/assets\/teto-[^/.]+\.webp/;
+
+/**
+ * #394 diagnostic, read-only: why is the needle still at 0%? Printed only when the needle assertion has already failed.
+ * `frames1s` = rAF callbacks in one second (0 = WebKit is not rendering), `blurs` / `hidden` / `focus` = the bake clock's pause reasons.
+ */
+async function logStuckNeedle(page: Page, samples: string[], navigations: number) {
+  const state = await Promise.race([
+    page
+      .evaluate(async () => {
+        let frames = 0;
+        const count = () => {
+          frames += 1;
+          requestAnimationFrame(count);
+        };
+        requestAnimationFrame(count);
+        await new Promise((resolve) => setTimeout(resolve, 1000));
+        const img = document.querySelector<HTMLImageElement>(".bake-oven__caption-avatar");
+        return {
+          needle: document.querySelector<HTMLElement>(".bake-gauge__needle")?.style.left ?? null,
+          frames1s: frames,
+          hidden: document.hidden,
+          focus: document.hasFocus(),
+          blurs: (window as { __blurs?: number }).__blurs ?? null,
+          img: img ? { complete: img.complete, naturalWidth: img.naturalWidth } : null,
+          dialogs: document.querySelectorAll('[role="dialog"]').length,
+        };
+      })
+      .catch((error: Error) => ({ error: error.message.split("\n")[0] })),
+    new Promise((resolve) => setTimeout(() => resolve({ error: "page gave no answer within 5s" }), 5000)),
+  ]);
+  diagLog(`#1101 stuck needle: navigations=${navigations} samples=${samples.join(" ") || "-"} state=${JSON.stringify(state)}`);
+}
 
 async function prepareFirstShopOrderToBake(page: Page) {
   await page.getByRole("button", { name: /注文を受ける/ }).click();
@@ -72,6 +107,12 @@ test("#1101: if teto.webp is still loading on BAKE mount, the needle holds at 0%
     releaseImage = resolve;
   });
 
+  await page.addInitScript(() => {
+    window.addEventListener("blur", () => {
+      const w = window as { __blurs?: number };
+      w.__blurs = (w.__blurs ?? 0) + 1;
+    });
+  });
   await page.goto("icons/icon-16.png");
   await page.evaluate(() => localStorage.clear());
 
@@ -98,10 +139,25 @@ test("#1101: if teto.webp is still loading on BAKE mount, the needle holds at 0%
   expect(heldPct).toBe(0);
 
   // Release teto.webp: the needle starts moving from 0% without jumping straight to burnt (100%).
+  let navigations = 0;
+  page.on("framenavigated", (frame) => {
+    if (frame === page.mainFrame()) navigations += 1;
+  });
+  const samples: string[] = [];
+  const releasedAt = Date.now();
   releaseImage?.();
-  await expect
-    .poll(() => page.locator(".bake-gauge__needle").evaluate((el) => parseFloat((el as HTMLElement).style.left)))
-    .toBeGreaterThan(0);
+  try {
+    await expect
+      .poll(async () => {
+        const left = await page.locator(".bake-gauge__needle").evaluate((el) => parseFloat((el as HTMLElement).style.left));
+        samples.push(`${Date.now() - releasedAt}ms:${left}`);
+        return left;
+      })
+      .toBeGreaterThan(0);
+  } catch (error) {
+    await logStuckNeedle(page, samples, navigations);
+    throw error;
+  }
 
   const afterReleasePct = await page
     .locator(".bake-gauge__needle")

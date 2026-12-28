@@ -14,6 +14,7 @@ import { inspectSaveHealth } from "./saveHealth";
 import { MAX_QUARANTINE_RAW_LENGTH, readQuarantine } from "./saveQuarantine";
 import { getSaveSession, resetSaveSessionsForTests } from "./saveSession";
 import { buildStartup } from "./startup";
+import { shopRankOfLevel } from "./rankUpView";
 import { memoryStorage } from "./testSupport/memoryStorage";
 
 /**
@@ -122,6 +123,36 @@ describe("import check (§7.2): the startup's readers, nothing touched", () => {
 
   it("a v1 save is accepted (the startup migrates it, as it does for one in storage)", () => {
     expect(parseSaveImport(fileOf({ schemaVersion: 1, dex: [] })).ok).toBe(true);
+  });
+});
+
+describe("import summary: the shop rank (#1002)", () => {
+  const summaryRank = (save: Root) => {
+    const parsed = parseSaveImport(fileOf(save));
+    if (!parsed.ok) throw new Error(parsed.reason);
+    return parsed.summary.rankTitle;
+  };
+  /** The rank the home shows after this file is imported. */
+  const homeRank = (save: Root) => {
+    resetSaveSessionsForTests();
+    const { state } = buildStartup(storageWith(save));
+    return shopRankOfLevel(state.shopGrowth!.rank).title;
+  };
+  const save = (reputation: number, shopGrowth?: Root) => ({
+    schemaVersion: 2,
+    dex: [],
+    pitzBalance: 0,
+    shopProgress: { reputation, grantedMenuRecipeIds: [] },
+    ...(shopGrowth ? { shopGrowth } : {}),
+  });
+
+  it.each([
+    ["a promoted save whose reputation is already past the next floors", save(350, { v: 1, rank: 2, promotionCutover: 1, expansionsPaid: {} })],
+    ["a save from before the promotion (raised once to the reputation's rank)", save(350, { v: 1, rank: 2, expansionsPaid: {} })],
+    ["a save without shopGrowth", save(350)],
+    ["a stored rank above the reputation's", SAVE],
+  ])("is the one the home shows: %s", (_label, root) => {
+    expect(summaryRank(root)).toBe(homeRank(root));
   });
 });
 

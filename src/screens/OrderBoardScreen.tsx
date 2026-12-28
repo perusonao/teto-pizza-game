@@ -65,6 +65,9 @@ interface OrderBoardScreenProps {
   /** 常連 1.0 PR-4（設計書 §5.4・D-9）: 常連帳。渡されたとき（常連が有効）だけ、見出しに「常連帳」ボタンを出し、押すと常連帳（1 画面）に切り替える。
    *  省略（フラグ OFF）なら従来どおり何も増えない。 */
   regularsBook?: RegularsBookView | null;
+  /** 常連帳を開いているか（省略時はこの画面が持つ）。 */
+  bookOpen?: boolean;
+  onBookOpenChange?: (open: boolean) => void;
   /** 「断る」を確定したとき（確認ダイアログの後）。`regulars` があるときだけ呼ばれる。 */
   onDeclineOrder?: (orderId: string) => void;
   /** 店の規模 P3（Q-9d）: 見出しの下の「メニューを入れ替える」。省略（OFF）なら出さず、空き枠の案内も従来のまま。 */
@@ -419,6 +422,8 @@ export function OrderBoardScreen({
   advancedOrders = null,
   onDowngradeAdvanced,
   regularsBook = null,
+  bookOpen: controlledBookOpen,
+  onBookOpenChange,
   onDeclineOrder,
   menuSlots = null,
   onTakeOrder,
@@ -429,7 +434,10 @@ export function OrderBoardScreen({
   const [declineTargetId, setDeclineTargetId] = useState<string | null>(null);
   // 同じ文面でも押すたびに新しい object にして、表示時間を数え直す（#1221）。
   const [notice, setNotice] = useState<{ text: string } | null>(null);
-  const [bookOpen, setBookOpen] = useState(false);
+  const [localBookOpen, setLocalBookOpen] = useState(false);
+  // App holds it (#1221: browser Back closes the book); a screen rendered on its own keeps it here.
+  const bookOpen = controlledBookOpen ?? localBookOpen;
+  const setBookOpen = onBookOpenChange ?? setLocalBookOpen;
   useEffect(() => {
     if (notice === null) return undefined;
     const t = window.setTimeout(() => setNotice(null), 3200);

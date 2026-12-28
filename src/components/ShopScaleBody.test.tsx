@@ -187,3 +187,31 @@ describe("ShopOverlay flag OFF keeps the current screen", () => {
     expect(screen.getByRole("button", { name: /持っている材料/ })).toBeTruthy();
   });
 });
+
+describe("ShopScaleBody: 「カートに入れてあります」の行はカートの中身に合わせる (#1221)", () => {
+  const banner = () => screen.queryByTestId("shop-order-need")?.textContent ?? null;
+  const remove = (id: string) => userEvent.click(within(row(id)).getByRole("button", { name: /1パック減らす/ }));
+
+  it("removing a pack takes that material out of the line, and the last one takes the line away", async () => {
+    render(<Harness highlight={["tomato-sauce", NEW_ING.id]} />);
+    expect(banner()).toContain("トマトソース");
+    expect(banner()).toContain(NEW_ING.nameJa);
+    await remove("tomato-sauce");
+    expect(banner()).not.toContain("トマトソース");
+    expect(banner()).toContain(NEW_ING.nameJa);
+    await remove(NEW_ING.id);
+    expect(banner()).toBeNull();
+  });
+
+  it("空にする and 買う (the cart is empty afterwards) both take the line away", async () => {
+    render(<Harness highlight={["mozzarella"]} />);
+    await userEvent.click(screen.getByRole("button", { name: "空にする" }));
+    expect(banner()).toBeNull();
+    cleanup();
+    render(<Harness highlight={["mozzarella"]} />);
+    await userEvent.click(screen.getByTestId("market-cart-buy"));
+    expect(banner()).toBeNull();
+    // The row still says which material the order needed.
+    expect(row("mozzarella").getAttribute("data-order-need")).toBe("true");
+  });
+});
