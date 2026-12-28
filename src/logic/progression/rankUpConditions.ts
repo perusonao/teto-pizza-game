@@ -81,14 +81,16 @@ const KNOWN_DINNER_MISSION_IDS: ReadonlySet<string> = new Set(DINNER_MISSIONS.ma
 export function clearedDinnerMissionIds(records: DinnerClearRecordsView): string[] {
   if (records.containerCorrupt) return [];
   const blocked = new Set(records.blockedMissionIds);
-  return Object.keys(records.records).filter(
-    (id) => KNOWN_DINNER_MISSION_IDS.has(id) && !blocked.has(id) && (records.records[id]?.clears ?? 0) > 0,
-  );
+  return Object.keys(records.records).filter((id) => {
+    if (!KNOWN_DINNER_MISSION_IDS.has(id) || blocked.has(id)) return false;
+    const clears = records.records[id]?.clears;
+    return typeof clears === "number" && Number.isFinite(clears) && clears > 0;
+  });
 }
 
 /** K2 / R-4: distinct adopted recipes served as normal orders (any stage). */
 export function servedKindsCount(growth: ShopGrowthSaveState): number {
-  return growth.servedOrderRecipeIds.filter((id) => ADOPTED_RECIPE_IDS.has(id)).length;
+  return new Set(growth.servedOrderRecipeIds.filter((id) => ADOPTED_RECIPE_IDS.has(id))).size;
 }
 
 const KNOWN_REGULAR_KEYS = ORDER_CUSTOMERS.map((c) => c.key);
@@ -111,7 +113,8 @@ export function rankUpStatus(inputs: RankUpInputs): RankUpStatus {
 
   const rows: RankUpRow[] = [];
   const floor = reputationFloorOf(targetRank);
-  rows.push({ kind: "REPUTATION", current: inputs.reputation, target: floor, met: inputs.reputation >= floor });
+  const reputation = Number.isFinite(inputs.reputation) && inputs.reputation > 0 ? inputs.reputation : 0;
+  rows.push({ kind: "REPUTATION", current: reputation, target: floor, met: reputation >= floor });
 
   if (requirement.keyPizzaRecipeIds && requirement.keyPizzaRecipeIds.length > 0) {
     const keyPizzas = requirement.keyPizzaRecipeIds.map((recipeId) => ({ recipeId, met: inputs.isKeyPizzaOnMenu(recipeId) }));
@@ -127,12 +130,15 @@ export function rankUpStatus(inputs: RankUpInputs): RankUpStatus {
     rows.push({ kind: "SERVED_KINDS", current, target: requirement.servedKinds, met: current >= requirement.servedKinds });
   }
   if (requirement.lunchRushBestServed !== undefined) {
-    const current = inputs.growth.lunchRushBestServed;
+    const current =
+      Number.isFinite(inputs.growth.lunchRushBestServed) && inputs.growth.lunchRushBestServed > 0
+        ? Math.floor(inputs.growth.lunchRushBestServed)
+        : 0;
     rows.push({ kind: "LUNCH_RUSH", current, target: requirement.lunchRushBestServed, met: current >= requirement.lunchRushBestServed });
   }
   if (requirement.regulars !== undefined && inputs.regularMilestoneLevels !== null) {
     const { milestone, count } = requirement.regulars;
-    const current = inputs.regularMilestoneLevels.filter((level) => level >= milestone).length;
+    const current = inputs.regularMilestoneLevels.filter((level) => Number.isFinite(level) && level >= milestone).length;
     rows.push({ kind: "REGULARS", current, target: count, met: current >= count, regularsMilestone: milestone });
   }
 
