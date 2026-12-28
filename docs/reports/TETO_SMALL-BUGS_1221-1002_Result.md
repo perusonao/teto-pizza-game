@@ -21,13 +21,15 @@
 - 原因: 確認画面は評判からランクを計算し、ホームは保存されたランクを使う。
 - 修正: `saveExport.ts` の要約は起動時と同じ `startupShopGrowth` を使う（使えないときは従来どおり評判から）。
 - テスト: `saveExport.test.ts`（追加 4 件。起動時のランクと一致することを確認）。
+- E2E の期待値変更: `save-m2-export-import.spec.ts` は「120（職人）」（直す前の、評判からのランク）を期待していた。このセーブの読み込み後のホームは「駆け出し」なので「120（駆け出し）」に直し、ホームも同じランクであることの検査を足した（CI の WebKit で検出）。
 
 ## 確認
 
 - `npm ci`、`npm run lint`（エラーなし・警告のみ）、`npm run build`、`tsc -b` 成功。
 - `npm test`: 945 files passed / 3 skipped、15592 tests passed / 19 skipped / 2 todo。
 - E2E（`iphone-390x844`、order-board・issue-1038・regulars・shop-scale・book-label 系）: 50 件通過。ローカルは同梱 Chromium を使う一時設定で実行した（コミットしていない）。
-- #1425（`App.tsx`・`ShopScaleBody.tsx` を共有）との試しマージ: 競合なし。マージ後の関連テスト 204 件と `tsc -b` 通過。#1403 / #1406 / #1408 とも競合なし。
+- その後 #1403 / #1406 / #1408 / #1425 が `main` にマージされたので、このブランチに取り込んだ（競合なし）。取り込み後は `tsc -b`・lint・build と関連 906 件が通過。
+- 取り込み前の確認: #1425（`App.tsx`・`ShopScaleBody.tsx` を共有）との試しマージ: 競合なし。マージ後の関連テスト 204 件と `tsc -b` 通過。#1403 / #1406 / #1408 とも競合なし。
 
 ## Screenshots
 
