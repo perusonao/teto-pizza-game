@@ -83,4 +83,30 @@ describe("buildSquareSauceDisplayPixels", () => {
     for (let i = 3; i < square.length; i += 4) maxDiff = Math.max(maxDiff, Math.abs(square[i] - round[i]));
     expect(maxDiff).toBeLessThanOrEqual(2);
   });
+
+  it("ignores deposits with non-finite amount (including +Infinity) without painting or poisoning valid deposits", () => {
+    const onlyInf = buildSquareSauceDisplayPixels([{ x: 50, y: 50, amount: Number.POSITIVE_INFINITY }], HEX);
+    expect(onlyInf.every((v) => v === 0)).toBe(true);
+
+    const valid = [{ x: 10, y: 50, amount: 0.05 }];
+    const baseline = buildSquareSauceDisplayPixels(valid, HEX);
+    const withInfNearRim = buildSquareSauceDisplayPixels(
+      [
+        { x: 10, y: 50, amount: Number.POSITIVE_INFINITY },
+        { x: 50, y: 50, amount: Number.NaN },
+        { x: 50, y: 50, amount: Number.NEGATIVE_INFINITY },
+        ...valid,
+      ],
+      HEX,
+    );
+    expect(withInfNearRim).toEqual(baseline);
+  });
+
+  it("returns empty buffers for invalid (non-positive, non-integer, or non-finite) grid sizes", () => {
+    for (const badGrid of [0, -4, 1.5, Number.NaN, Number.POSITIVE_INFINITY, Number.NEGATIVE_INFINITY]) {
+      expect(squarePanMask(badGrid)).toHaveLength(0);
+      expect(buildSquareSauceDisplayPixels([{ x: 50, y: 50, amount: 0.05 }], HEX, badGrid)).toHaveLength(0);
+    }
+  });
 });
+
