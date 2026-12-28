@@ -183,7 +183,11 @@ test.describe("Issue #1070: Lunch Rush integrated dedicated screen", () => {
   test("Start button goes straight to PREPARE (no pre-order dialogue) and RESULT ranking sheet still works", async ({
     page,
   }) => {
-    await openSeededHome(page, "?missionDuration=2");
+    // #394: the run must not expire on its own while the PREPARE assertions below are still running. With the former
+    // `?missionDuration=2` (real time) a slow WebKit runner reached RESULT first, which removes only `.mission-hud`.
+    // The clock is installed before the app loads (so the mission interval is a fake timer) and the run is ended explicitly.
+    await page.clock.install();
+    await openSeededHome(page, "?missionDuration=120");
 
     await page.getByRole("button", { name: /ランチラッシュ/ }).click();
     await expect(page.getByTestId("lunch-rush-screen")).toBeVisible();
@@ -199,6 +203,7 @@ test.describe("Issue #1070: Lunch Rush integrated dedicated screen", () => {
     await expect(page.getByRole("button", { name: "ピザを作る！" })).toHaveCount(0);
 
     // Timer runs after entering cooking screen and reaches Lunch Rush RESULT
+    await page.clock.fastForward(120_000);
     await page.waitForSelector(".mission-result__stats", { timeout: 8000 });
 
     // Out-of-scope regression check: RESULT's 「🏆 ランキングを見る」 still opens WeeklyRankingOverlay
