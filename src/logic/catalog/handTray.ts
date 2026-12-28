@@ -65,7 +65,9 @@ export function sameIds(a: readonly string[], b: readonly string[]): boolean {
 }
 
 export function trayPageIds(list: readonly string[], page: number): string[] {
-  return list.slice(page * MAX_INGREDIENT_PALETTE_SLOTS, (page + 1) * MAX_INGREDIENT_PALETTE_SLOTS);
+  if (!Number.isInteger(page) || page < 0) return [];
+  const start = page * MAX_INGREDIENT_PALETTE_SLOTS;
+  return list.slice(start, start + MAX_INGREDIENT_PALETTE_SLOTS);
 }
 
 export interface HandTrayTransition {
