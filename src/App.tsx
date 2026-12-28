@@ -333,6 +333,8 @@ function App() {
   const menuSlotView = shopSlotView("menu", state);
   const supplySlotView = shopSlotView("supply", state);
   const supplyLimit = supplyRestriction(state);
+  // #973: the Dex's stage tab, kept while the player is away in the Shop (the Dex unmounts there).
+  const [dexChapter, setDexChapter] = useState<number | null>(null);
   const [slotEditor, setSlotEditor] = useState<"menu" | "supply" | null>(null);
   // 画面を移ったら編集は閉じる（ブラウザの戻るで離れたあと、勝手に開き直さない）。
   const [slotEditorScreen, setSlotEditorScreen] = useState(screen);
@@ -1451,6 +1453,8 @@ function App() {
   }, [applyNavSnapshot, replaceNav]);
 
   function openOverlay(overlay: Exclude<GlobalOverlay, null>) {
+    // #973: a fresh open of the Dex forgets the stage tab; returning from the Shop (not through here) keeps it.
+    if (overlay === "DEX") setDexChapter(null);
     pushNav({
       screen,
       overlay,
@@ -2444,6 +2448,8 @@ function App() {
           newlyDiscoveredId={state.justDiscovered ? state.recipe.id : null}
           newBestRecipeId={!state.justDiscovered && state.justGotNewBest ? state.recipe.id : null}
           onClose={closeOverlay}
+          initialChapter={dexChapter}
+          onChapterChange={setDexChapter}
           // Issue #1282: footer tabs only when the Dex was opened from a tab screen (HOME / SHOP / SETTINGS / REGULARS).
           // Opened from a result / game / order-board screen it stays the legacy sheet and "close" returns to that screen.
           tabBar={isHomeTab(screen) || screen === "REGULARS" ? renderTabBar("DEX") : undefined}
