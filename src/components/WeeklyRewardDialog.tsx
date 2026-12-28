@@ -3,6 +3,7 @@ import { useEffect, useRef } from "react";
 import { weeklyPeriodRange } from "../shared/lunchRushWeeklyRewards";
 import type { WeeklyRewardDialogState } from "../state/useWeeklyRewardClaim";
 import { formatWeekRangeLabel, rankLabel } from "./weeklyRanking";
+import { useModalEscape } from "./modalDismiss";
 import { UiIcon } from "./UiIcon";
 import { IconText } from "./IconText";
 
@@ -15,6 +16,8 @@ import { IconText } from "./IconText";
 export function WeeklyRewardDialog({ credited, totalPitz, onClose }: WeeklyRewardDialogState & { onClose: () => void }) {
   const buttonRef = useRef<HTMLButtonElement>(null);
   useEffect(() => buttonRef.current?.focus(), []);
+  // An info dialog closes on Escape like the others (#1221). The Pitz are already in the wallet, so nothing is lost.
+  useModalEscape(onClose);
   return (
     <div className="settings-reset-confirm weekly-reward" data-testid="weekly-reward-dialog" data-modal-kind="info">
       <div className="settings-reset-confirm__panel weekly-reward__panel" role="dialog" aria-modal="true" aria-labelledby="weekly-reward-title">
