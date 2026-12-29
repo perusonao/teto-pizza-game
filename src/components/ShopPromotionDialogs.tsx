@@ -4,6 +4,7 @@ import { rankLabel } from "../logic/progression/shopRank";
 import { rankUpConfirmJa, shopRankOfLevel } from "../state/rankUpView";
 import type { ShopExpansionNotice } from "../state/gameReducer";
 import { UiIcon } from "./UiIcon";
+import { useModalEscape } from "./modalDismiss";
 import { t } from "../i18n";
 
 /** Siblings of the overlay (and of its ancestors) take no focus or taps while the confirm is open (as DeclineConfirmDialog). */
@@ -201,6 +202,8 @@ export function ShopPromotionDialog({
 }) {
   const buttonRef = useRef<HTMLButtonElement>(null);
   useEffect(() => buttonRef.current?.focus(), []);
+  // An info dialog closes on Escape like the others (Refs #1002 / #1221). Promotion is already committed, so nothing is lost.
+  useModalEscape(onClose);
   return (
     <div className="settings-reset-confirm shop-promotion" data-testid="shop-promotion-dialog" data-modal-kind="info">
       <div className="settings-reset-confirm__panel" role="dialog" aria-modal="true" aria-labelledby="shop-promotion-title">
