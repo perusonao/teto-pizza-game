@@ -1,7 +1,7 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { useState } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { ShopPromotionConfirmDialog } from "./ShopPromotionDialogs";
+import { ShopPromotionConfirmDialog, ShopPromotionDialog } from "./ShopPromotionDialogs";
 
 afterEach(cleanup);
 
@@ -58,5 +58,20 @@ describe("#1002: 昇格の確認ダイアログのキーボード操作", () => 
     fireEvent.keyDown(window, { key: "Escape" });
     expect(onCancel).not.toHaveBeenCalled();
     expect(screen.queryByTestId("shop-promotion-confirm")).not.toBeNull();
+  });
+});
+
+describe("ShopPromotionDialog: 昇格通知ダイアログの Escape 操作", () => {
+  it("Escape キーで閉じ、背景クリックでは閉じない", () => {
+    const onClose = vi.fn();
+    render(<ShopPromotionDialog targetRank={3} stageOpening={null} bonusPitz={0} reputationGained={0} onClose={onClose} />);
+    const backdrop = screen.getByTestId("shop-promotion-dialog");
+    expect(backdrop.getAttribute("data-modal-kind")).toBe("info");
+
+    fireEvent.click(backdrop);
+    expect(onClose).not.toHaveBeenCalled();
+
+    fireEvent.keyDown(window, { key: "Escape" });
+    expect(onClose).toHaveBeenCalledTimes(1);
   });
 });
