@@ -20,6 +20,13 @@ export interface SearOfferInput {
   active: boolean;
   selectedIngredientId: string | null;
   ownedIngredientIds: readonly string[];
+  /**
+   * Ingredient ids already placed on the pizza. Keeps the sear button reachable after the player
+   * places a searable ingredient even if `selectedIngredientId` is cleared or changed (e.g. 0
+   * remaining stock, another chip, or returning to TOPPING). Reads only the player's own pizza,
+   * never the recipe or a Research target (Anti-Oracle).
+   */
+  placedIngredientIds?: readonly string[];
 }
 
 export function searOfferedIngredient(input: SearOfferInput): string | null {
@@ -27,6 +34,7 @@ export function searOfferedIngredient(input: SearOfferInput): string | null {
   if (input.phase !== "PREPARE" || input.makingStep !== "TOPPING") return null;
   if (!isCookingStepRound(input.roundKind)) return null;
   const id = input.selectedIngredientId;
-  if (id === null || !canSearIngredient(id) || !input.ownedIngredientIds.includes(id)) return null;
-  return id;
+  if (id !== null && canSearIngredient(id) && input.ownedIngredientIds.includes(id)) return id;
+  const placed = input.placedIngredientIds?.find((p) => canSearIngredient(p) && input.ownedIngredientIds.includes(p));
+  return placed ?? null;
 }

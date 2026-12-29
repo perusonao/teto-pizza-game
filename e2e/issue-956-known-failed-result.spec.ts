@@ -427,7 +427,7 @@ test.describe("Issue #956 + #995: Short viewport (375x667) 1-screen fit for KNOW
 
     await expect(page.getByTestId("score-breakdown-panel-notes")).toBeVisible();
     assertLayoutFit(m, "known-new-best 375x667", SHORT_VIEWPORT, { shortViewport: true });
-    expect(m.breakdownRowBottoms.map((r) => r.key)).toEqual(["sauce", "ingredients", "placement", "bake"]);
+    expect(m.breakdownRowBottoms.map((r) => r.key)).toEqual(["dough", "sauce", "count", "layout", "bake"]);
     expect(m.breakdownNotesBottom, "known-new-best 375x667 quantity note present").not.toBeNull();
   });
 

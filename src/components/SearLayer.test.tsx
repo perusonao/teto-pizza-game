@@ -416,6 +416,31 @@ describe("#941: whole-pizza bulk controls (slider + stage buttons), target windo
     expect(onSear).toHaveBeenCalledTimes(1);
     expect(onSear.mock.calls[0][1]).toBeCloseTo(1500 / SEAR_FULL_MS, 2);
   });
+
+  it("keeps the sear pill visible when sausage is already placed on the pizza even if selectedIngredientId is null or another ingredient", () => {
+    const { onSear } = setup({
+      selectedIngredientId: null,
+      placedIngredientIds: ["sausage"],
+      searTarget: { min: 0.3, max: 0.9 },
+    });
+    expect(pill()).toBeInTheDocument();
+    openScreen();
+    expect(screen.getByTestId("cooking-sear-target-band")).toBeInTheDocument();
+    fireEvent.click(screen.getByTestId("cooking-sear-stage-golden"));
+    fireEvent.click(screen.getByTestId("cooking-sear-apply"));
+    expect(onSear).toHaveBeenCalledWith("sausage", 0.5);
+
+    cleanup();
+    setup({
+      roundKind: "FREE_COOK",
+      selectedIngredientId: "basil",
+      placedIngredientIds: ["basil", "sausage"],
+      searTarget: null,
+    });
+    expect(pill()).toBeInTheDocument();
+    openScreen();
+    expect(screen.queryByTestId("cooking-sear-target-band")).toBeNull();
+  });
 });
 
 

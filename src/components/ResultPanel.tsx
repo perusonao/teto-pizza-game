@@ -1151,6 +1151,7 @@ export function ResultPanel({
     const breakdownInput = {
       score,
       sauceScore,
+      scoringV3,
       quantityNoteJa,
       cutEvaluation,
       pitzCredit,
@@ -1375,6 +1376,7 @@ export function ResultPanel({
     const breakdownInput = {
       score,
       sauceScore,
+      scoringV3,
       quantityNoteJa,
       cutEvaluation,
       pitzCredit,
@@ -1543,6 +1545,7 @@ export function ResultPanel({
     const breakdownInput = {
       score,
       sauceScore,
+      scoringV3,
       quantityNoteJa,
       cutEvaluation,
       pitzCredit,

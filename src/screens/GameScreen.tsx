@@ -1296,8 +1296,18 @@ export function GameScreen({
               active={stageInputActive}
               selectedIngredientId={selectedIngredientId}
               ownedIngredientIds={state.ownedIngredientIds}
+              placedIngredientIds={state.pizza.toppings.map((t) => t.ingredientId)}
               searedLook={state.searedLook}
-              searTarget={!state.freeCook && isRecipeFirstRound(state) ? recipeSearTarget(state.recipe, selectedIngredientId) : null}
+              searTarget={
+                !state.freeCook && isRecipeFirstRound(state)
+                  ? recipeSearTarget(
+                      state.recipe,
+                      selectedIngredientId !== null && canSearIngredient(selectedIngredientId)
+                        ? selectedIngredientId
+                        : (state.pizza.toppings.find((t) => canSearIngredient(t.ingredientId))?.ingredientId ?? null),
+                    )
+                  : null
+              }
               makingStepToken={state.makingStepToken}
               resetToken={pizzaResetToken}
               onSear={onSearIngredient}
