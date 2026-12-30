@@ -62,7 +62,15 @@ function packPizzas(row: MarketRow): number {
 function packLabelJa(row: MarketRow): string {
   return row.ingredient.placement === "scatter"
     ? t("market.pack.scatter", { pizzas: packPizzas(row), packQuantity: row.view.offer.packQuantity })
-    : t("market.pack.plain", { pizzas: packPizzas(row) });
+    : t("market.pack.plain", { pizzas: packPizzas(row), packQuantity: row.view.offer.packQuantity });
+}
+
+function cartPreviewLabelJa(row: MarketRow, packs: number): string {
+  const pizzas = packs * packPizzas(row);
+  const quantity = packs * row.view.offer.packQuantity;
+  return row.ingredient.placement === "scatter"
+    ? t("market.cartPreview.scatter", { packs, pizzas, quantity })
+    : t("market.cartPreview.plain", { packs, pizzas, quantity });
 }
 
 export interface MarketPaneProps {
@@ -154,8 +162,7 @@ export function MarketPane({
                   </p>
                 )}
                 <div className="shop-item__row">
-                  <span className="shop-item__pack">
-                    {view.kind === "FIRST" ? "" : "+"}
+                  <span className="shop-item__pack" data-testid="market-pack">
                     <UiIcon name="pizza" size="text" />
                     {packLabelJa(row)}
                   </span>
@@ -188,6 +195,11 @@ export function MarketPane({
                     </div>
                   </div>
                 </div>
+                {packs > 0 && (
+                  <p className="market-row__cart-preview" data-testid="market-cart-preview">
+                    {cartPreviewLabelJa(row, packs)}
+                  </p>
+                )}
                 {bought > 0 && (
                   <p className="market-row__bought" data-testid="market-bought">
                     <UiIcon name="box" size="text" /> {t("market.bought", { n: bought * packPizzas(row) })}

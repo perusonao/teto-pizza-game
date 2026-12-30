@@ -11944,6 +11944,34 @@ p.hint-sheet__step {
   font-weight: 800;
 }
 
+.research-picker__shortage-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: #fef3c7;
+  border: 1px solid #d97706;
+  color: #92400e;
+  font-size: 10px;
+  font-weight: 800;
+}
+
+.research-picker__card--shortage {
+  opacity: 0.72;
+  border-style: dashed;
+  border-color: #d6b68d;
+  background: linear-gradient(180deg, #faf6ee 0%, #f3e8d6 100%);
+  cursor: not-allowed;
+}
+
+.research-picker__card--shortage:hover {
+  border-color: #d6b68d;
+}
+
+.research-picker__card--shortage:active {
+  transform: none;
+}
+
 .research-picker__chips {
   display: flex;
   flex-wrap: wrap;
@@ -12974,6 +13002,13 @@ p.hint-sheet__step {
   font-size: 15px;
   font-weight: 800;
   color: #4a2e0a;
+}
+
+.market-row__cart-preview {
+  margin: 4px 0 0;
+  font-size: 12px;
+  font-weight: 700;
+  color: #8c4b14;
 }
 
 .market-cart-bar {

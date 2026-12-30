@@ -1,8 +1,12 @@
 /** Market pane (#1176 stage 5). Text moved verbatim from `MarketPane.tsx`. */
 export const market = {
   pack: {
-    scatter: "{pizzas}ピザ分（{packQuantity}個）",
-    plain: "{pizzas}ピザ分",
+    scatter: "1パック {pizzas}ピザ分（{packQuantity}個）",
+    plain: "1パック {pizzas}ピザ分（{packQuantity}回分）",
+  },
+  cartPreview: {
+    scatter: "カート：{packs}パック（＋{pizzas}ピザ分・{quantity}個）",
+    plain: "カート：{packs}パック（＋{pizzas}ピザ分・{quantity}回分）",
   },
   empty: "このカテゴリで買える材料はまだありません",
   badge: {
