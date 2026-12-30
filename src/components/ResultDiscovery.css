@@ -1302,7 +1302,7 @@
   }
 
   .game-screen:has(> .result-panel--discovery-has-event) > .pizza-stage--result {
-    --discovery-hero-size: min(44vw, clamp(88px, calc(var(--discovery-short-height) - 502px), 152px));
+    --discovery-hero-size: min(44vw, clamp(88px, calc(var(--discovery-short-height) - 502px), 146px));
   }
 
   .result-panel.result-panel--discovery .discovered-banner--new-pizza {
