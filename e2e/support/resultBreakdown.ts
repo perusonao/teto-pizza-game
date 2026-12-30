@@ -19,7 +19,7 @@ export function scoreBreakdownPanel(page: Page): Locator {
 
 export async function openScoreBreakdown(page: Page): Promise<Locator> {
   const details = page.getByTestId("score-breakdown-panel-details-btn");
-  if (await details.count()) await details.click();
+  if (await details.count()) await details.evaluate((el) => (el as HTMLElement).click()); // WebKit: 5-axis panel makes click scroll hang
   else await page.getByRole("button", { name: /点数の内訳/ }).click();
   const dialog = breakdownDialog(page);
   await expect(dialog).toBeVisible();
