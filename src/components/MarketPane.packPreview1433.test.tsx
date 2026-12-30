@@ -5,7 +5,6 @@ import { MarketPane, marketRows } from "./MarketPane";
 import { INGREDIENTS, STARTER_INGREDIENT_IDS } from "../data/ingredients";
 import { starterStockMapOf } from "../state/starterPantry";
 import { DEFAULT_SHOP_GROWTH_SAVE } from "../state/save/shopGrowthSave";
-import { shopAt } from "../logic/testSupport/shopReach";
 
 afterEach(cleanup);
 
@@ -15,9 +14,7 @@ function makeRows() {
   return marketRows({
     ownedIngredientIds: owned,
     unlockedForShopIngredientIds: allIds,
-    inventory: { mushroom: 0, "curry-ketchup": 0 },
-    starterStock: starterStockMapOf(DEFAULT_SHOP_GROWTH_SAVE),
-    shop: shopAt(340),
+    starterForSale: true,
   });
 }
 

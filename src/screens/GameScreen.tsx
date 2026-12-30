@@ -779,7 +779,7 @@ export function GameScreen({
   const needsSaucelessConfirmation = outOfStockSauces.length > 0;
   const dinnerRemainingTargetRecipes = state.dinner
     ? remainingTargetIds(state.dinner.run)
-        .map((id) => getRecipe(id))
+        .map((id) => getRecipe(id as RecipeId))
         .filter((r): r is NonNullable<ReturnType<typeof getRecipe>> => r !== undefined)
     : undefined;
   const disclosedSauceIds = state.freeCook
