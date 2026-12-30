@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { completeDough2Step, paintSauceRing, tapDoughPercent } from "./gestures";
+import { advanceMakingStepAllowingSauceless, completeDough2Step, paintSauceRing, tapDoughPercent } from "./gestures";
 
 /**
  * Issue #938 + Issue #954: in an order round 「ヒント」 swaps the order card's line for its explicit wording, so a pressable
@@ -85,7 +85,7 @@ test("Issue #954: advancing to CHEESE without painting sauce still shows CHEESE 
   await page.getByRole("button", { name: /^次へ/ }).click(); // DOUGH -> SAUCE
   await expect(card(page)).toContainText("トマトソースを塗ろう");
 
-  await page.getByRole("button", { name: /^次へ/ }).click(); // SAUCE (unpainted) -> CHEESE
+  await advanceMakingStepAllowingSauceless(page); // SAUCE (unpainted) -> CHEESE
   await expect(card(page)).toContainText("モッツァレラ");
   await expect(card(page)).not.toContainText("トマトソース");
   await pressShowsMore(page);

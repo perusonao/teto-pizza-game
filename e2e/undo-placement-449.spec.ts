@@ -1,5 +1,6 @@
 import { test, expect, type Locator, type Page } from "@playwright/test";
 import {
+  advanceMakingStepAllowingSauceless,
   completeDoughStep,
   paintSauceRing,
   physicalDragToDough,
@@ -153,7 +154,7 @@ test("375x667: ↩ displays visible 1つ戻す label without overflow or height 
   const doughBar = await box(bar(page));
   await completeDoughStep(page);
   await page.getByRole("button", { name: /次へ/ }).click();
-  await page.getByRole("button", { name: /次へ/ }).click();
+  await advanceMakingStepAllowingSauceless(page);
   await page.getByRole("button", { name: /次へ/ }).click();
 
   const toppingBar = await box(bar(page));

@@ -1,5 +1,6 @@
 import { test, expect } from "@playwright/test";
 import {
+  advanceMakingStepAllowingSauceless,
   completeDoughStep,
   playFullMargheritaRound,
   startFreshMargherita,
@@ -445,7 +446,7 @@ test.describe("PREPARE: ingredient selection never needs vertical scroll (Gamepl
         if (step === "DOUGH") {
           await completeDoughStep(page);
         }
-        await page.getByRole("button", { name: /次へ/ }).click();
+        await advanceMakingStepAllowingSauceless(page);
       }
     }
   });
@@ -503,7 +504,7 @@ test.describe("PREPARE: ingredient selection never needs vertical scroll (Gamepl
       await expect(anyChip).toHaveClass(/ingredient-chip--selected/);
 
       if (step !== "CHEESE") {
-        await page.getByRole("button", { name: /次へ/ }).click();
+        await advanceMakingStepAllowingSauceless(page);
       } else {
         // Regression coverage for this task's own navigation fix: CHEESE being quattro-formaggi's
         // own last PREPARE step means the CTA must already read 焼く！, never get stuck on 次へ.
