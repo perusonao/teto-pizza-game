@@ -62,7 +62,9 @@ import { DOUGH_CHIP_OTHER_JA } from "./components/DoughKindSwitch";
 import type { CutLine } from "./logic/cut/types";
 import type { SauceDeposit } from "./state/pizzaState";
 import { liveSauceDeposits } from "./state/sauceLedger";
-import { getRecipe, type RecipeId } from "./data/recipes";
+import { getRecipe, type Recipe, type RecipeId } from "./data/recipes";
+import { remainingTargetIds } from "./mission/dinner/dinnerRun";
+import { findInitialSauceIdForRound } from "./logic/sauceSelectionGate";
 import { getIngredient, STARTER_INGREDIENT_IDS, type Ingredient, type IngredientCategory } from "./data/ingredients";
 import { isDoughShapeComplete, type DoughShape } from "./logic/doughShape";
 import { doughSizeStatus } from "./logic/doughFeedback";
@@ -254,11 +256,17 @@ function makingStepToCategory(step: MakingStep): IngredientCategory {
   }
 }
 
-function findPrimarySauceId(recipe: GameState["recipe"]): string | null {
-  const primarySauce = recipe.requiredIngredients.find(
-    (req) => getIngredient(req.ingredientId)?.category === "sauce",
-  );
-  return primarySauce?.ingredientId ?? null;
+function findPrimarySauceId(state: Pick<GameState, "roundKind" | "recipe" | "dinner">): string | null {
+  const dinnerTargetRecipes = state.dinner
+    ? remainingTargetIds(state.dinner.run)
+        .map((id) => getRecipe(id))
+        .filter((r): r is Recipe => r !== undefined)
+    : undefined;
+  return findInitialSauceIdForRound({
+    roundKind: state.roundKind,
+    recipe: state.recipe,
+    dinnerTargetRecipes,
+  });
 }
 
 function newRoundId(now: number): string {
@@ -475,7 +483,7 @@ function App() {
   if (lastMakingStep !== state.makingStep) {
     setLastMakingStep(state.makingStep);
     if (lastRoundKey === roundKey) {
-      setSelectedIngredientId(state.makingStep === "SAUCE" ? findPrimarySauceId(state.recipe) : null);
+      setSelectedIngredientId(state.makingStep === "SAUCE" ? findPrimarySauceId(state) : null);
     }
   }
 

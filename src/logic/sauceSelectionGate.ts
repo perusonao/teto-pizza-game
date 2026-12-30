@@ -4,17 +4,58 @@ import type { Recipe } from "../data/recipes";
 import type { PizzaState } from "../state/pizzaState";
 import type { RoundKind } from "../state/roundKind";
 
+function preBakeSauceIdsOf(recipe: Pick<Recipe, "id" | "requiredIngredients">): string[] {
+  if (isFreeCookRecipe(recipe)) return [];
+  return recipeMaterials(recipe as Recipe)
+    .filter((m) => m.category === "sauce" && m.phase === "PRE_BAKE")
+    .map((m) => m.ingredientId);
+}
+
 /**
- * 「ソース未選択のまま次の工程へ進める」問題の対象条件（メニュー開発・特別注文のみ）。
+ * SAUCE 工程に入った時に自動で選択しておく初期ソース（Issue #1432）。
  *
- * - 特別注文（`DINNER`）: ラウンドのレシピは実物なので、材料表（`recipeMaterials`）に焼く前のソースがあれば必要。
- *   ターゲット選択ラウンドの汎用レシピ（`free-cook`）にはソースの要求が無いので止めない。
- * - メニュー開発（`FREE_COOK`）: ラウンドのレシピは汎用の `free-cook` で、開発対象の中身は伏せられている。
- *   なので「ソースが必要」はヒントですでに開示された分（`disclosedSauceIds`）だけを根拠にする。
- *   開示前に出すと、ソースの要否というレシピの手がかりを漏らしてしまう。
- * - それ以外（通常注文・ランチラッシュ・練習）は対象外。
+ * - 通常注文・ランチラッシュ・練習など実レシピのラウンド: レシピの最初の焼く前ソース。
+ * - 特別注文（`DINNER`）の汎用ラウンド: 残っている未完了ターゲットがすべて同じ最初の焼く前ソースを使う場合だけ
+ *   そのソースを自動選択して通常注文と揃える。ソース不要のターゲットが含まれる場合やソース種別が分かれる場合は
+ *   `null`（未選択のままにし、`missingSauceWarning` 側で保護する）。
+ * - メニュー開発（`FREE_COOK`）: ヒントを漏らさないため常に `null`。
+ */
+export function findInitialSauceIdForRound(input: {
+  roundKind: RoundKind;
+  recipe: Pick<Recipe, "id" | "requiredIngredients">;
+  dinnerTargetRecipes?: readonly Pick<Recipe, "id" | "requiredIngredients">[];
+}): string | null {
+  if (input.roundKind === "FREE_COOK") return null;
+  if (!isFreeCookRecipe(input.recipe)) {
+    return preBakeSauceIdsOf(input.recipe)[0] ?? null;
+  }
+  if (input.roundKind === "DINNER" && input.dinnerTargetRecipes && input.dinnerTargetRecipes.length > 0) {
+    let sharedPrimary: string | null = null;
+    for (const target of input.dinnerTargetRecipes) {
+      const primary = preBakeSauceIdsOf(target)[0] ?? null;
+      if (primary === null) return null;
+      if (sharedPrimary === null) sharedPrimary = primary;
+      else if (sharedPrimary !== primary) return null;
+    }
+    return sharedPrimary;
+  }
+  return null;
+}
+
+/**
+ * Issue #1432: 「ソース未塗布・未選択のまま次の工程へ進んで最後にゲート失敗する」のを防ぐ事前確認判定。
  *
- * 警告するのは SAUCE 工程を出ようとした時で、ソースが 1 つも選ばれていない（`sauceIds` も `sauceDeposits` も空）場合だけ。
+ * - 通常注文（`GUIDED`）・ランチラッシュ（`LUNCH_RUSH`）・練習（`PRACTICE`）:
+ *   レシピに焼く前のソースが必要なら警告対象。ソースなしが正解のレシピは警告しない（`null`）。
+ * - 特別注文（`DINNER`）:
+ *   実レシピならその材料表から判定。ターゲット選択ラウンド（汎用 `free-cook`）では、残っている未完了
+ *   ターゲット（`dinnerTargetRecipes`）の**すべて**が焼く前のソースを必要とする場合だけ警告対象にする
+ *   （1品でもソースなしが正解のターゲットが残っていれば警告しない）。
+ * - メニュー開発（`FREE_COOK`）:
+ *   開発対象の中身は伏せられているため、ヒントや既知食材ですでに開示されたソース（`disclosedSauceIds`）だけを
+ *   根拠にする。開示前に出すとソースの要否という手がかりを漏らしてしまう。
+ *
+ * 警告するのは SAUCE 工程を出ようとした時で、ソースが 1 つも塗られていない（`sauceIds` も `sauceDeposits` も空）場合だけ。
  * 返すのは必要なソースの材料 id（空にならない）か、警告不要の `null`。
  */
 export function missingSauceWarning(input: {
@@ -23,19 +64,27 @@ export function missingSauceWarning(input: {
   makingStep: string;
   pizza: Pick<PizzaState, "sauceIds" | "sauceDeposits">;
   disclosedSauceIds?: readonly string[];
+  dinnerTargetRecipes?: readonly Pick<Recipe, "id" | "requiredIngredients">[];
 }): string[] | null {
   if (input.makingStep !== "SAUCE") return null;
   if (input.pizza.sauceIds.length > 0 || (input.pizza.sauceDeposits?.length ?? 0) > 0) return null;
+
   let needed: string[];
-  if (input.roundKind === "DINNER") {
-    if (isFreeCookRecipe(input.recipe)) return null;
-    needed = recipeMaterials(input.recipe as Recipe)
-      .filter((m) => m.category === "sauce" && m.phase === "PRE_BAKE")
-      .map((m) => m.ingredientId);
-  } else if (input.roundKind === "FREE_COOK") {
-    needed = [...(input.disclosedSauceIds ?? [])];
+  if (input.roundKind === "FREE_COOK") {
+    needed = [...new Set(input.disclosedSauceIds ?? [])];
+  } else if (input.roundKind === "DINNER") {
+    if (!isFreeCookRecipe(input.recipe)) {
+      needed = preBakeSauceIdsOf(input.recipe);
+    } else if (input.dinnerTargetRecipes && input.dinnerTargetRecipes.length > 0) {
+      const perTarget = input.dinnerTargetRecipes.map(preBakeSauceIdsOf);
+      if (perTarget.some((ids) => ids.length === 0)) return null;
+      needed = [...new Set(perTarget.flat())];
+    } else {
+      return null;
+    }
   } else {
-    return null;
+    if (isFreeCookRecipe(input.recipe)) return null;
+    needed = preBakeSauceIdsOf(input.recipe);
   }
   return needed.length > 0 ? needed : null;
 }
