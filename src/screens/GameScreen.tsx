@@ -777,7 +777,7 @@ export function GameScreen({
         )
       : [];
   const needsSaucelessConfirmation = outOfStockSauces.length > 0;
-  const dinnerRemainingTargetRecipes = state.dinner
+  const dinnerRemainingTargetRecipes = state.dinner?.run
     ? remainingTargetIds(state.dinner.run)
         .map((id) => getRecipe(id as RecipeId))
         .filter((r): r is NonNullable<ReturnType<typeof getRecipe>> => r !== undefined)

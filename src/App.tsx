@@ -257,7 +257,7 @@ function makingStepToCategory(step: MakingStep): IngredientCategory {
 }
 
 function findPrimarySauceId(state: Pick<GameState, "roundKind" | "recipe" | "dinner">): string | null {
-  const dinnerTargetRecipes = state.dinner
+  const dinnerTargetRecipes = state.dinner?.run
     ? remainingTargetIds(state.dinner.run)
         .map((id) => getRecipe(id as RecipeId))
         .filter((r): r is Recipe => r !== undefined)
