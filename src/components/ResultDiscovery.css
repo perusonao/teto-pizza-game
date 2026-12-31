@@ -2746,14 +2746,6 @@
   padding: 4px 16px 4px;
 }
 
-.game-screen:has(> .result-panel--failed-has-breakdown) > .pizza-stage--result .pizza-dough {
-  width: min(36vw, 138px);
-}
-
-.game-screen:has(> .result-panel--failed-has-breakdown) > .pizza-stage--result .pizza-dough:not(.pizza-dough--oval) {
-  height: min(36vw, 138px);
-}
-
 .result-panel.result-panel--failed-has-breakdown:not(.result-panel--failed-free) {
   gap: 7px;
   padding-top: 2px;
@@ -2814,14 +2806,6 @@
 @media (max-height: 815px), (max-width: 375px) {
   .game-screen:has(> .result-panel--failed-has-breakdown) > .pizza-stage--result {
     padding: 2px 16px 2px;
-  }
-
-  .game-screen:has(> .result-panel--failed-has-breakdown) > .pizza-stage--result .pizza-dough {
-    width: min(32vw, 118px);
-  }
-
-  .game-screen:has(> .result-panel--failed-has-breakdown) > .pizza-stage--result .pizza-dough:not(.pizza-dough--oval) {
-    height: min(32vw, 118px);
   }
 
   .result-panel.result-panel--failed-has-breakdown:not(.result-panel--failed-free) {
