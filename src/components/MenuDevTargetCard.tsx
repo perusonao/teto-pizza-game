@@ -125,16 +125,43 @@ function ConditionChipItem({ chip }: { chip: MenuDevConditionChip }) {
 export function MenuDevTargetCard({
   view,
   onChangeTarget,
+  onOpenShop,
+  onGoHome,
 }: {
   view: MenuDevTargetView;
   /** Opens the Research Target Picker when 2+ cookable Research Entries exist. */
   onChangeTarget?: () => void;
+  /** Issue #1444: opens the Market when ingredients need to be bought or refilled. */
+  onOpenShop?: () => void;
+  /** Issue #1444: returns to Home when next step is shop promotion / earning reputation. */
+  onGoHome?: () => void;
 }) {
-  const { status, researchPointBalance, canChangeTarget } = view;
+  const { status, researchPointBalance, canChangeTarget, nextStep = null } = view;
   const isComplete = status.kind === "EMPTY" && status.emptyKind === "COMPLETE";
 
   const chips = status.kind === "TARGET" ? status.chips : [];
   const ariaChipsSummary = chips.map((c) => c.labelJa).join("、");
+
+  const nextActionButton =
+    nextStep?.action === "SHOP" && onOpenShop ? (
+      <button
+        type="button"
+        className="dev-target-card__change dev-target-card__action dev-target-card__action--market"
+        data-testid="dev-target-market-button"
+        onClick={onOpenShop}
+      >
+        <UiIcon name="cart" size="text" /> {t("menuDev.actionGoMarket")}
+      </button>
+    ) : (nextStep?.action === "PROMOTE" || nextStep?.action === "HOME") && onGoHome ? (
+      <button
+        type="button"
+        className="dev-target-card__change dev-target-card__action"
+        data-testid="dev-target-next-action-button"
+        onClick={onGoHome}
+      >
+        {nextStep.action === "PROMOTE" ? t("menuDev.actionPromoteAtHome") : t("menuDev.actionGoHome")}
+      </button>
+    ) : null;
 
   return (
     <section className="order-card dev-target-card" data-testid="dev-target-card" aria-label={t("menuDev.aria")}>
@@ -163,6 +190,7 @@ export function MenuDevTargetCard({
                 {t("menuDev.change")}
               </button>
             )}
+            {nextActionButton}
             <span
               className="dev-target-card__rp"
               data-testid="dev-target-research-points"
@@ -203,7 +231,7 @@ export function MenuDevTargetCard({
             <p className="dev-target-card__prompt">{t("menuDev.pickFirst")}</p>
           ) : (
             <p className="dev-target-card__prompt" data-testid="dev-target-empty-status">
-              <IconText text={EMPTY_CARD_COPY[status.emptyKind].chipJa} />
+              <IconText text={nextStep?.hintJa ?? EMPTY_CARD_COPY[status.emptyKind].chipJa} />
             </p>
           )}
         </div>
@@ -218,6 +246,7 @@ export function ResearchTargetPicker({
   mandatory,
   onSelectTarget,
   onGoHome,
+  onOpenShop,
   onClose,
 }: {
   view: MenuDevTargetView;
@@ -225,6 +254,8 @@ export function ResearchTargetPicker({
   mandatory: boolean;
   onSelectTarget: (recipeId: string) => void;
   onGoHome: () => void;
+  /** Issue #1444: opens the Market when any candidate in the picker is short on stock. */
+  onOpenShop?: () => void;
   onClose?: () => void;
 }) {
   const titleId = useId();
@@ -362,6 +393,18 @@ export function ResearchTargetPicker({
             });
           })()}
         </ul>
+        {onOpenShop && view.pickerOptions.some((o) => o.stockShortage) && (
+          <div className="research-picker__market-footer">
+            <button
+              type="button"
+              className="cta-button cta-button--secondary research-picker__market-button"
+              data-testid="research-picker-market-button"
+              onClick={onOpenShop}
+            >
+              <UiIcon name="cart" size="status" /> {t("menuDev.actionGoMarket")}
+            </button>
+          </div>
+        )}
       </section>
     </div>
   );

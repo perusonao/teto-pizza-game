@@ -18,4 +18,5 @@ export const lunchRush = {
   rankingAria: "週間ランキング",
   rankingTitle: "週間ランキング",
   week: "今週 {label}",
+  goMarket: "市場へ行く",
 } as const;

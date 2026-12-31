@@ -14,6 +14,7 @@ import { shopHintBoardFor } from "../state/shopHintState";
 import { t } from "../i18n";
 import { knownLateIngredientIdsOf, menuDevTargetView } from "../state/menuDevTargetView";
 import { MenuDevTargetCard, ResearchTargetPicker } from "../components/MenuDevTargetCard";
+import { OrderIngredientCounts } from "../components/OrderIngredientCounts";
 import type { FamilyFilter } from "../data/ingredientShelf";
 import { DialogueBox } from "../components/DialogueBox";
 import { PizzaStage } from "../components/PizzaStage";
@@ -836,6 +837,9 @@ export function GameScreen({
   const missionShortages =
     state.phase === "ORDER" && state.isMissionRound && !state.freeCook ? recipeStockShortage(state.recipe, state) : [];
   const isMissionShortOrder = isMissionPlaying && missionShortages.length > 0;
+  // Issue #1444 (3): if a non-freeCook PREPARE round has insufficient stock for the recipe, offer a 1-tap skip (Lunch Rush) or market jump (Order).
+  const hasPrepareShortage =
+    state.phase === "PREPARE" && !state.freeCook && state.dinner === null && recipeStockShortage(state.recipe, state).length > 0;
   // Free play's own RESULT dialogue/ResultPanel are gated on this, not just `!isMissionPlaying`
   // -- once a run's timer expires mid-round, `mission.mode` flips straight to "RESULT" while
   // `state.phase` can still be sitting at "RESULT" (or PREPARE/BAKE) from the interrupted
@@ -1108,20 +1112,48 @@ export function GameScreen({
         <MenuDevTargetCard
           view={menuDevTarget}
           onChangeTarget={menuDevTarget.canChangeTarget && onSelectResearchTarget ? () => setTargetPickerOpen(true) : undefined}
+          onOpenShop={onOpenShop}
+          onGoHome={onGoHome}
         />
       )}
 
       {state.phase === "PREPARE" && !state.freeCook && state.dinner === null && (
         <div className="order-card">
           <div className="order-card__text">
-            <span className="order-card__recipe-name">
-              {state.recipe.nameJa}
-              {memoryRound && (
-                <span className="order-card__memory-mark" data-testid="order-card-memory-mark">
-                  {MEMORY_NAME_MARK_JA}
-                </span>
+            <div className="order-card__head-row">
+              <span className="order-card__recipe-name">
+                {state.recipe.nameJa}
+                {memoryRound && (
+                  <span className="order-card__memory-mark" data-testid="order-card-memory-mark">
+                    {MEMORY_NAME_MARK_JA}
+                  </span>
+                )}
+                {hasPrepareShortage && (
+                  isMissionPlaying ? (
+                    <button
+                      type="button"
+                      className="order-card__shortage-btn"
+                      data-testid="prepare-shortage-skip"
+                      onClick={onMissionSkipOrder}
+                    >
+                      材料不足・スキップ
+                    </button>
+                  ) : (
+                    <button
+                      type="button"
+                      className="order-card__shortage-btn order-card__shortage-btn--market"
+                      data-testid="prepare-shortage-market"
+                      onClick={onOpenShop}
+                    >
+                      <UiIcon name="cart" size="text" /> 材料不足・市場へ
+                    </button>
+                  )
+                )}
+              </span>
+              {!memoryRound && (
+                <OrderIngredientCounts recipe={state.recipe} pizza={state.pizza} phase="PRE_BAKE" />
               )}
-            </span>
+            </div>
             <span className="order-card__hint" data-testid="order-card-hint">
               {orderCardHintText(state, state.hint, squareDoughRound)}
             </span>
@@ -1244,7 +1276,12 @@ export function GameScreen({
       {isFinishStep && state.dinner === null && (
         <div className="order-card" data-testid="finish-order-card">
           <div className="order-card__text">
-            <span className="order-card__recipe-name">{state.recipe.nameJa}</span>
+            <div className="order-card__head-row">
+              <span className="order-card__recipe-name">{state.recipe.nameJa}</span>
+              {!memoryRound && !state.freeCook && (
+                <OrderIngredientCounts recipe={state.recipe} pizza={state.pizza} phase="POST_BAKE" />
+              )}
+            </div>
             <span className="order-card__hint" data-testid="finish-hint">
               {buildFinishHintLine(state.recipe, state.pizza, state.hint?.id.startsWith("hint.finish.") === true).textJa}
             </span>
@@ -1664,6 +1701,8 @@ export function GameScreen({
               researchLabelJa={researchResult?.label ?? null}
               researchBoard={researchBoard}
               researchPointBalance={state.freeCook ? researchPointBalanceOf(state.shop) : null}
+              stageLockedDetailJa={menuDevTarget?.status.kind === "EMPTY" && menuDevTarget.status.emptyKind === "STAGE_LOCKED" ? (menuDevTarget.nextStep?.hintJa ?? null) : null}
+              onOpenShop={onOpenShop}
               shopHint={{ board: shopHintBoardFor(state, state.hintSession?.targetId) }}
               onBuyShopHint={onBuyShopHint}
               freeCookNote={
@@ -2014,6 +2053,14 @@ export function GameScreen({
             setTargetPickerOpen(false);
             onGoHome();
           }}
+          onOpenShop={
+            onOpenShop
+              ? () => {
+                  setTargetPickerOpen(false);
+                  onOpenShop();
+                }
+              : undefined
+          }
           onClose={() => setTargetPickerOpen(false)}
         />
       )}

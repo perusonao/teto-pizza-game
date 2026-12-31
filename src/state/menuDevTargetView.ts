@@ -15,6 +15,8 @@ import { maskRecipeDescription, revealedIngredientIdsFromBoard } from "../logic/
 import { selectHintTarget, type HintEmptyKind } from "../logic/discovery/hintTarget";
 import type { ShopHintBoardView } from "../logic/progression/shopHints";
 import { researchPointBalanceOf } from "../logic/progression/shopProgress";
+import { shopReputationStatus } from "../logic/progression/shopStatus";
+import type { RankUpRow } from "../logic/progression/rankUpConditions";
 import { SHOP_HINT_COPY } from "../components/ShopHintBoard";
 import type { UiIconName } from "../components/UiIcon";
 import {
@@ -24,6 +26,8 @@ import {
   researchResultView,
 } from "./discoveryHint";
 import type { GameState } from "./gameReducer";
+import { rankUpStatusOf } from "./rankUpState";
+import { shopRankOfLevel } from "./rankUpView";
 import { shopHintBoardFor } from "./shopHintState";
 import { t } from "../i18n";
 
@@ -81,6 +85,15 @@ export type MenuDevTargetStatus =
       emptyKind: MenuDevEmptyKind;
     };
 
+export type MenuDevNextActionKind = "SHOP" | "HOME" | "PROMOTE";
+
+export interface MenuDevNextStep {
+  /** Concrete one-line next step shown in the target card (and HintSheet when STAGE_LOCKED). */
+  hintJa: string | null;
+  /** Optional 1-tap navigation CTA rendered in the card meta row. */
+  action: MenuDevNextActionKind | null;
+}
+
 export interface MenuDevTargetView {
   status: MenuDevTargetStatus;
   researchPointBalance: number;
@@ -89,6 +102,8 @@ export interface MenuDevTargetView {
   requiresSelection: boolean;
   /** True when the player can switch targets from the Target Card (2+ cookable Research Entries). */
   canChangeTarget: boolean;
+  /** Issue #1444: concrete next-step guidance and 1-tap CTA for STAGE_LOCKED / SHOP_NEW / REFILL / stockShortage. */
+  nextStep?: MenuDevNextStep | null;
 }
 
 const ingredientName = (id: string) => getIngredient(id)?.nameJa ?? "";
@@ -159,10 +174,76 @@ export function menuDevConditionChips(board: ShopHintBoardView | null): MenuDevC
   return chips;
 }
 
-/**
- * Derive the Menu Development Target Card & Research Target Picker view for `state`.
- * Returns `null` when not in shop-model Menu Development (`freeCook`).
- */
+function compactRankUpRowJa(row: RankUpRow): string {
+  switch (row.kind) {
+    case "REPUTATION":
+      return t("menuDev.stageLocked.condRep", { n: Math.max(0, row.target - row.current) });
+    case "KEY_PIZZAS":
+      return t("menuDev.stageLocked.condKeyPizzas", { current: row.current, target: row.target });
+    case "DINNER":
+      return t("menuDev.stageLocked.condDinner", { current: row.current, target: row.target });
+    case "SERVED_KINDS":
+      return t("menuDev.stageLocked.condServed", { current: row.current, target: row.target });
+    case "LUNCH_RUSH":
+      return t("menuDev.stageLocked.condLunch", { current: Math.min(row.current, row.target), target: row.target });
+    case "REGULARS":
+      return t("menuDev.stageLocked.condRegulars", { current: Math.min(row.current, row.target), target: row.target });
+  }
+}
+
+/** Issue #1444: concrete next-step guidance when undiscovered recipes are behind the next shop title. */
+export function stageLockedNextStep(state: GameState): MenuDevNextStep {
+  const rankUp = rankUpStatusOf(state);
+  if (rankUp && rankUp.targetRank !== null && rankUp.fee !== null) {
+    const target = shopRankOfLevel(rankUp.targetRank);
+    if (rankUp.conditionsMet) {
+      const shortBy = Math.max(0, rankUp.fee - state.pitzBalance);
+      if (shortBy === 0) {
+        return {
+          hintJa: t("menuDev.stageLocked.promotable", { title: target.title }),
+          action: "PROMOTE",
+        };
+      }
+      return {
+        hintJa: t("menuDev.stageLocked.feeShort", { title: target.title, short: shortBy.toLocaleString() }),
+        action: "HOME",
+      };
+    }
+    const unmet = rankUp.rows.filter((r) => !r.met);
+    if (unmet.length > 0) {
+      const shown = unmet.slice(0, 2).map(compactRankUpRowJa);
+      if (unmet.length > 2) shown.push(t("menuDev.stageLocked.condMore", { n: unmet.length - 2 }));
+      return {
+        hintJa: t("menuDev.stageLocked.nextConditions", {
+          title: target.title,
+          conditions: shown.join(t("menuDev.stageLocked.condJoin")),
+        }),
+        action: "HOME",
+      };
+    }
+  }
+  const repStatus = shopReputationStatus(state.shop);
+  if (repStatus.nextRank) {
+    const remaining = Math.max(0, repStatus.nextRank.floor - repStatus.reputation);
+    return {
+      hintJa: t("menuDev.stageLocked.nextReputation", { title: repStatus.nextRank.title, remaining }),
+      action: "HOME",
+    };
+  }
+  return { hintJa: null, action: "HOME" };
+}
+
+function emptyNextStep(state: GameState, emptyKind: MenuDevEmptyKind): MenuDevNextStep | null {
+  switch (emptyKind) {
+    case "STAGE_LOCKED":
+      return stageLockedNextStep(state);
+    case "SHOP_NEW":
+    case "REFILL":
+      return { hintJa: null, action: "SHOP" };
+    case "COMPLETE":
+      return null;
+  }
+}
 export function menuDevTargetView(state: GameState): MenuDevTargetView | null {
   if (!state.freeCook) return null;
 
@@ -239,6 +320,7 @@ export function menuDevTargetView(state: GameState): MenuDevTargetView | null {
       pickerOptions,
       requiresSelection: false,
       canChangeTarget: false,
+      nextStep: { hintJa: null, action: "SHOP" },
     };
   }
 
@@ -264,7 +346,7 @@ export function menuDevTargetView(state: GameState): MenuDevTargetView | null {
     };
   }
 
-  // B3: no cookable discoverable target exists right now (SHOP_NEW / REFILL / COMPLETE).
+  // B3: no cookable discoverable target exists right now (SHOP_NEW / REFILL / STAGE_LOCKED / COMPLETE).
   const emptyKind: MenuDevEmptyKind = autoTarget.kind === "OPEN_POOL" ? "SHOP_NEW" : autoTarget.kind;
   return {
     status: { kind: "EMPTY", emptyKind },
@@ -272,6 +354,7 @@ export function menuDevTargetView(state: GameState): MenuDevTargetView | null {
     pickerOptions,
     requiresSelection: false,
     canChangeTarget: false,
+    nextStep: emptyNextStep(state, emptyKind),
   };
 }
 
