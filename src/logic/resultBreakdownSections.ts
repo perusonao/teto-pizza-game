@@ -212,7 +212,7 @@ export function cutDeductionReasonJa(
     picked.push(ranked[1].signal);
   }
   return t("result.breakdown.cutDeductionReason", {
-    reasons: picked.map((s) => CUT_REASON_LABEL_JA[s]).join("・"),
+    reasons: picked.map((s) => CUT_REASON_LABEL_JA[s]).join(t("result.list.separator")),
   });
 }
 
