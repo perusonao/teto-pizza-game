@@ -38,7 +38,7 @@ export function shippedFacts(): ShippedFacts {
 
 /** Recipe fields the generator writes. A shipped recipe with any other field (pan shape, dough kind, unlock condition...) is outside a catalog-only train. */
 const SUPPORTED_RECIPE_FIELDS: readonly string[] = ["id", "nameJa", "description", "requiredIngredients", "bakeTarget", "baseRewardPitz", "ladderCredit", "lunchRush"];
-const SUPPORTED_INGREDIENT_FIELDS: readonly string[] = ["id", "category", "nameJa", "color", "emoji", "placement", "unlockCondition", "pieceVisual"];
+const SUPPORTED_INGREDIENT_FIELDS: readonly string[] = ["id", "category", "nameJa", "color", "emoji", "placement", "unlockCondition", "pieceVisual", "iconVisual"];
 
 export interface Extracted {
   readonly recipe: KitRecipe;
@@ -99,6 +99,7 @@ export function extractIngredient(id: string): { ingredient: KitIngredient; unsu
       id, nameJa: i.nameJa, category: i.category as KitIngredient["category"], family: i.category === "topping" ? ingredientAttributeFamily(id) : null, color: i.color, emoji: i.emoji,
       ...(size ? { sizeClass: size } : {}),
       ...(shippedPieceStyles().get(id)?.interaction.landingStyle === "LIGHT_LEAF" ? { landingStyle: "LIGHT_LEAF" as const } : {}),
+      ...(i.iconVisual ? { iconVisual: i.iconVisual } : {}),
       // The host component is not catalog data; the two hosts follow their naming convention (a spec for a NEW train states it explicitly).
       ...(i.pieceVisual ? { pieceVisual: i.pieceVisual, glyphHost: i.pieceVisual.endsWith("-dessert") ? ("DessertGlyph" as const) : ("StagedGlyph" as const) } : {}),
     },

@@ -35,6 +35,8 @@ export interface KitIngredient {
   /** Dedicated art: the `DedicatedIngredientVisual` id and the component that draws it (the art itself is made beforehand, unwired). */
   readonly pieceVisual?: string;
   readonly glyphHost?: KitGlyphHost;
+  /** Identification-UI art only (`Ingredient.iconVisual`), independent of placed on-pizza visuals. */
+  readonly iconVisual?: string;
   /** How a piece of this NEW ingredient lands on the pizza in the Reference; omitted = `HEAVY_SQUASH` (leaf herbs use `LIGHT_LEAF`). */
   readonly landingStyle?: "HEAVY_SQUASH" | "LIGHT_LEAF";
 }
@@ -171,6 +173,7 @@ export function validateKitTrain(kit: KitTrain, shipped: ShippedFacts): string[]
     if (i.sizeClass !== undefined && i.category === "sauce") say(`sizeClass of ${i.id}: a sauce has no size class`);
     if ((i.pieceVisual === undefined) !== (i.glyphHost === undefined)) say(`${i.id}: pieceVisual and glyphHost go together`);
     if (i.pieceVisual !== undefined && !TRAIN_ID_PATTERN.test(i.pieceVisual)) say(`pieceVisual of ${i.id}`);
+    if (i.iconVisual !== undefined && !TRAIN_ID_PATTERN.test(i.iconVisual)) say(`iconVisual of ${i.id}`);
     if (i.glyphHost === "DessertGlyph" && i.pieceVisual !== `${i.id}-dessert`) say(`pieceVisual of ${i.id}: a DessertGlyph visual is "<id>-dessert"`);
     const owners = kit.recipes.filter((r) => r.ladderStep?.ingredientIds.includes(i.id));
     if (owners.length !== 1) say(`new ingredient ${i.id} must be unlocked by exactly one ladder step of this train (found ${owners.length}); an ingredient ships with its first recipe (OD-REC04-1)`);

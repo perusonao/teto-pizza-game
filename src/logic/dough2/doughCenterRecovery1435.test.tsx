@@ -62,9 +62,12 @@ describe("Issue #1435 (3): pizza center alignment & off-center dough recovery", 
     expect(mark.querySelector("circle")?.getAttribute("cy")).toBe(String(DOUGH_CENTER));
   });
 
-  it("defines --dock-mode-floor for standard-height viewports (>= 701px) in App.css without affecting short viewports", () => {
+  it("defines safe-area-aware --dock-mode-floor for standard-height viewports (>= 701px) in App.css without shrinking pizza below cap", () => {
     const css = fs.readFileSync(path.resolve(__dirname, "../../App.css"), "utf8");
     expect(css).toContain("var(--dock-mode-floor, 0px)");
-    expect(css).toMatch(/@media\s*\(min-height:\s*701px\)\s*\{\s*\.prepare-dock:not\(\.prepare-dock--finish\)\s*\{\s*--dock-mode-floor:\s*174px;/);
+    expect(css).toMatch(/@media\s*\(min-height:\s*701px\)\s*\{\s*\.prepare-dock:not\(\.prepare-dock--finish\)\s*\{\s*--dock-mode-floor:\s*clamp\(/);
+    expect(css).toContain("env(safe-area-inset-top, 0px)");
+    expect(css).toContain("env(safe-area-inset-bottom, 0px)");
+    expect(css).toContain("var(--pizza-cap-compact, 290px)");
   });
 });

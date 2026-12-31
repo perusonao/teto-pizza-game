@@ -5808,10 +5808,19 @@
 
 /* Issue #1435: on standard-height viewports (e.g. 390x844), align the PREPARE dock baseline across modes
    (1-row Guided vs 2-row+pager Menu Dev / Dinner) so the pizza vertical center stays consistent when
-   switching modes. Short viewports (max-height: 700px) keep --dock-mode-floor at 0px to preserve pizza size. */
+   switching modes. Capped by available height minus non-dock chrome (~308px incl. Lunch Rush MissionHud),
+   safe-area insets (P390i: 47px + 34px), and --pizza-cap-compact (+8px slack) so the pizza never shrinks
+   below its full diameter (290px on 390px wide, LC-S3). Short viewports (max-height: 700px) keep 0px. */
 @media (min-height: 701px) {
   .prepare-dock:not(.prepare-dock--finish) {
-    --dock-mode-floor: 174px;
+    --dock-mode-floor: clamp(
+      0px,
+      calc(
+        100dvh - 308px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px) -
+          var(--pizza-cap-compact, 290px) - 8px
+      ),
+      174px
+    );
   }
 }
 
