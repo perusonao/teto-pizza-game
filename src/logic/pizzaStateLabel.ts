@@ -32,14 +32,14 @@ export function describePizzaStateJa(
     return `${sauceName}生地`;
   }
 
-  const isPinsa = pizza.dough === "material-multigrain-long-ferment";
+  const isSpecialtyDough = pizza.dough !== undefined && pizza.dough !== "standard";
   const isSquare = pizza.pan === "tray";
   if (options.doughShapeComplete) {
-    if (isPinsa) return "香ばしピンサ生地";
+    if (isSpecialtyDough) return "香ばし熟成生地";
     if (isSquare) return "もちもち四角生地";
     return "もちもち生地";
   }
-  if (isPinsa) return "丸めたピンサ生地";
+  if (isSpecialtyDough) return "丸めた熟成生地";
   if (isSquare) return "広げる前の四角生地";
   return "まるい生生地";
 }

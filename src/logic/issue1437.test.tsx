@@ -52,14 +52,14 @@ describe("Issue #1437 Item 2: describePizzaStateJa", () => {
     expect(describePizzaStateJa(withMoreBasil, { doughShapeComplete: true })).toBe("バジルたっぷりピザ");
   });
 
-  it("reflects square pan and pinsa dough kinds", () => {
+  it("reflects square pan and specialty dough kinds without leaking secret dough names", () => {
     const square = { ...createEmptyPizza(), pan: "tray" as const };
     expect(describePizzaStateJa(square, { doughShapeComplete: false })).toBe("広げる前の四角生地");
     expect(describePizzaStateJa(square, { doughShapeComplete: true })).toBe("もちもち四角生地");
 
-    const pinsa = { ...createEmptyPizza(), dough: "material-multigrain-long-ferment" as const };
-    expect(describePizzaStateJa(pinsa, { doughShapeComplete: false })).toBe("丸めたピンサ生地");
-    expect(describePizzaStateJa(pinsa, { doughShapeComplete: true })).toBe("香ばしピンサ生地");
+    const specialty = { ...createEmptyPizza(), dough: "material-multigrain-long-ferment" as const };
+    expect(describePizzaStateJa(specialty, { doughShapeComplete: false })).toBe("丸めた熟成生地");
+    expect(describePizzaStateJa(specialty, { doughShapeComplete: true })).toBe("香ばし熟成生地");
   });
 });
 
