@@ -963,7 +963,12 @@
   height: 23px;
   border-radius: 55% 45% 48% 52% / 55% 50% 50% 45%;
   background: radial-gradient(circle at 35% 30%, #fffdf5, #f3ead0 65%, #e6d8ae 100%);
-  box-shadow: 0 2px 3px rgba(30, 16, 4, 0.3), 0 0 0 1.5px rgba(255, 255, 255, 0.8), inset 0 -3px 4px rgba(255, 255, 255, 0.55);
+  /* Issue #1439: warm rim + shadow so mozzarella stands out clearly on tomato sauce and dough. */
+  box-shadow:
+    0 0 0 1.2px rgba(255, 255, 255, 0.9),
+    0 0 0 2.4px rgba(102, 48, 18, 0.68),
+    0 2.5px 4px rgba(36, 16, 4, 0.42),
+    inset 0 -3px 4px rgba(255, 255, 255, 0.55);
 }
 
 .pizza-cheese--gorgonzola {
@@ -1019,6 +1024,10 @@
   width: var(--cheese-canvas-size, 62px);
   height: var(--cheese-canvas-size, 62px);
   pointer-events: none;
+  /* Issue #1439: crisp warm rim + soft ground shadow following the pool alpha silhouette so mozzarella is easy to spot on tomato sauce. */
+  filter:
+    drop-shadow(0 0 1px rgba(84, 38, 12, 0.85))
+    drop-shadow(0 1.5px 2.5px rgba(48, 18, 4, 0.48));
 }
 
 /* テストプレイ88回目: in the 見本 views (popover / thumbnail) a white mozzarella on the pale unsauced dough had no edge and was
