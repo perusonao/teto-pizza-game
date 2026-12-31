@@ -1,6 +1,6 @@
 import { expect, type Page } from "@playwright/test";
 import { SAUCE_RATE_PER_TICK, SAUCE_TICK_MS } from "../src/logic/sauceQuantity";
-import { completeDoughStep, startFreshMargherita, startLunchRushMission } from "./gestures";
+import { advanceMakingStepAllowingSauceless, completeDoughStep, startFreshMargherita, startLunchRushMission } from "./gestures";
 import { DM_A, dinnerSave, openDinnerDetail, openWithSave } from "./support/dinner";
 import { diagMouse } from "./support/diag";
 import { test } from "./support/failureEvidence"; // #394: DOM / waiting location on failure
@@ -126,7 +126,7 @@ test("Lunch Rush uses the same P6 gauge appearance", async ({ page }) => {
 test("gauge disappears after leaving the SAUCE step", async ({ page }) => {
   await startSauceStep(page);
   await expect(page.locator(GAUGE)).toBeVisible();
-  await page.getByRole("button", { name: /次へ/ }).click();
+  await advanceMakingStepAllowingSauceless(page);
   await expect(page.locator(GAUGE)).toHaveCount(0);
 });
 

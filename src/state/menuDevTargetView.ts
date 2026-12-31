@@ -49,6 +49,8 @@ export interface MenuDevPickerOption {
   maskedDescription: string | null;
   /** True when this option is currently the active `researchTargetId`. */
   selected: boolean;
+  /** Issue #1433: true when at least one required ingredient has 0 stock (kept visible in picker with a shortage badge). */
+  stockShortage?: boolean;
 }
 
 export type MenuDevEmptyKind = Exclude<HintEmptyKind, "OPEN_POOL">;
@@ -168,28 +170,30 @@ export function menuDevTargetView(state: GameState): MenuDevTargetView | null {
   const cookableResearchIds = new Set(researchableEntryIds(state));
   const entryViews = researchEntryViews(state);
 
-  const pickerOptions: MenuDevPickerOption[] = entryViews
-    .filter((entry) => cookableResearchIds.has(entry.recipeId))
-    .map((entry) => {
-      const board = shopHintBoardFor(state, entry.recipeId);
-      const recipe = getRecipe(entry.recipeId as RecipeId);
-      const maskedDescription = recipe
-        ? maskRecipeDescription(recipe, revealedIngredientIdsFromBoard(board, entry.knownExactIngredientIds))
-        : null;
-      return {
-        recipeId: entry.recipeId,
-        labelJa: entry.label,
-        chips: menuDevConditionChips(board),
-        maskedDescription,
-        selected: state.researchTargetId === entry.recipeId,
-      };
-    });
+  // Issue #1433: keep stock-shortage Research Entries in the picker list (marked `stockShortage: true`)
+  // instead of dropping them so players never feel like their research progress disappeared when an ingredient hits 0.
+  const pickerOptions: MenuDevPickerOption[] = entryViews.map((entry) => {
+    const board = shopHintBoardFor(state, entry.recipeId);
+    const recipe = getRecipe(entry.recipeId as RecipeId);
+    const maskedDescription = recipe
+      ? maskRecipeDescription(recipe, revealedIngredientIdsFromBoard(board, entry.knownExactIngredientIds))
+      : null;
+    return {
+      recipeId: entry.recipeId,
+      labelJa: entry.label,
+      chips: menuDevConditionChips(board),
+      maskedDescription,
+      selected: state.researchTargetId === entry.recipeId,
+      stockShortage: !cookableResearchIds.has(entry.recipeId),
+    };
+  });
 
+  const cookableOptionCount = pickerOptions.filter((option) => !option.stockShortage).length;
   const validTarget = isValidResearchTarget(state, state.researchTargetId);
 
   // Issue #900: whenever at least one cookable Research Entry exists, a valid target must be chosen
   // before the player cooks so trial feedback (○×) is never silently missing.
-  if (pickerOptions.length > 0 && !validTarget) {
+  if (cookableOptionCount > 0 && !validTarget) {
     return {
       status: { kind: "NEEDS_SELECTION" },
       researchPointBalance,

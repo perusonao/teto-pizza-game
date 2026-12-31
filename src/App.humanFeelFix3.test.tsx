@@ -83,7 +83,8 @@ describe("PREPARE 1-screen layout (Human Feel Fix 3)", () => {
     // Issue #32 Phase 2 / Issue #33 D1: 焼く only appears once the making flow has reached
     // TOPPING (DOUGH/SAUCE/CHEESE all show the "次へ" step-confirm CTA in the same slot
     // instead); this harness is already past DOUGH (enterFreePlayAtSauce), so two more clicks.
-    await user.click(screen.getByRole("button", { name: /次へ/ })); // SAUCE -> CHEESE
+    await user.click(screen.getByRole("button", { name: /次へ/ })); // SAUCE -> CHEESE (confirms Issue #1432 guard)
+    await user.click(screen.getByRole("button", { name: "ソースなしで進む" }));
     await user.click(screen.getByRole("button", { name: /次へ/ })); // CHEESE -> TOPPING
     const bakeButton = screen.getByRole("button", { name: /焼く/ });
     const actionRow = bakeButton.closest(".action-row");
@@ -128,14 +129,16 @@ describe("Sauce evaluation panel: Sauce-category-only (Human Feel Fix 3 brief se
     // Issue #32 Phase 2: category tabs are locked to the current making step -- reaching
     // CHEESE now goes through the real "次へ" step-confirm CTA, not a free tab click.
     const user = await enterFreePlayAtSauce();
-    await user.click(screen.getByRole("button", { name: /次へ/ })); // SAUCE -> CHEESE
+    await user.click(screen.getByRole("button", { name: /次へ/ })); // SAUCE -> CHEESE (confirms Issue #1432 guard)
+    await user.click(screen.getByRole("button", { name: "ソースなしで進む" }));
     expect(document.querySelector(".sauce-metrics-panel")).not.toBeInTheDocument();
     expect(screen.queryByText("ソースのでき")).not.toBeInTheDocument();
   });
 
   it("hides the panel entirely on the Topping tab", async () => {
     const user = await enterFreePlayAtSauce();
-    await user.click(screen.getByRole("button", { name: /次へ/ })); // SAUCE -> CHEESE
+    await user.click(screen.getByRole("button", { name: /次へ/ })); // SAUCE -> CHEESE (confirms Issue #1432 guard)
+    await user.click(screen.getByRole("button", { name: "ソースなしで進む" }));
     await user.click(screen.getByRole("button", { name: /次へ/ })); // CHEESE -> TOPPING
     expect(document.querySelector(".sauce-metrics-panel")).not.toBeInTheDocument();
   });
@@ -147,7 +150,8 @@ describe("Sauce evaluation panel: Sauce-category-only (Human Feel Fix 3 brief se
     // discard now returns to DOUGH, not directly to SAUCE, so the panel stays hidden until
     // DOUGH is completed and confirmed again too.
     const user = await enterFreePlayAtSauce();
-    await user.click(screen.getByRole("button", { name: /次へ/ })); // SAUCE -> CHEESE
+    await user.click(screen.getByRole("button", { name: /次へ/ })); // SAUCE -> CHEESE (confirms Issue #1432 guard)
+    await user.click(screen.getByRole("button", { name: "ソースなしで進む" }));
     expect(document.querySelector(".sauce-metrics-panel")).not.toBeInTheDocument();
 
     await user.click(screen.getByRole("button", { name: "生地からやり直す" }));

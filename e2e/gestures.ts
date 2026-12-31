@@ -830,6 +830,19 @@ export async function startLunchRushMission(page: Page, durationSeconds: number)
  * instead of assuming a fixed count, so this helper stays correct for whichever recipe Lunch
  * Rush's own random order draws.
  */
+/**
+ * Issue #1432: clicks 「次へ」 to advance a PREPARE step, and when the missing/unapplied sauce
+ * confirmation dialog appears (for tests that deliberately advance past SAUCE without painting
+ * sauce), confirms 「ソースなしで進む」 so the step advances.
+ */
+export async function advanceMakingStepAllowingSauceless(page: Page) {
+  await page.getByRole("button", { name: /^次へ/ }).click();
+  const confirm = page.getByRole("button", { name: "ソースなしで進む" });
+  if (await confirm.count()) {
+    await confirm.click();
+  }
+}
+
 export async function failMissionOrderMissingSauce(page: Page) {
   await completeDoughStep(page);
   await page.getByRole("button", { name: /次へ/ }).click(); // DOUGH -> SAUCE
@@ -838,10 +851,14 @@ export async function failMissionOrderMissingSauce(page: Page) {
   // walk every remaining PREPARE step generically until 焼く！ appears, rather than assuming
   // exactly two more "次へ" taps (CHEESE/TOPPING may not both exist for this order's own recipe).
   while (await page.getByRole("button", { name: /次へ/ }).count()) {
-    await page.getByRole("button", { name: /次へ/ }).click();
+    await advanceMakingStepAllowingSauceless(page);
   }
 
   await page.getByRole("button", { name: /焼く/ }).click();
+  const confirmBakeWithoutSauce = page.getByRole("button", { name: "ソースなしで進む" });
+  if (await confirmBakeWithoutSauce.count()) {
+    await confirmBakeWithoutSauce.click();
+  }
   await page.getByRole("button", { name: "取り出す！" }).click();
 
   if (await page.getByRole("button", { name: /切り終わる/ }).count()) {

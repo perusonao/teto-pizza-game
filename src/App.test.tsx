@@ -531,6 +531,7 @@ describe("HOME/GAME separation (Issue #24)", () => {
     completeDoughStep();
     await user.click(screen.getByRole("button", { name: /次へ/ }));
     await user.click(screen.getByRole("button", { name: /次へ/ }));
+    await user.click(screen.getByRole("button", { name: "ソースなしで進む" }));
     await user.click(screen.getByRole("button", { name: /次へ/ }));
     await user.click(screen.getByRole("button", { name: /焼く/ }));
     await user.click(screen.getByRole("button", { name: "取り出す！" }));
@@ -570,6 +571,7 @@ describe("HOME/GAME separation (Issue #24)", () => {
       completeDoughStep();
       await user.click(screen.getByRole("button", { name: /次へ/ }));
       await user.click(screen.getByRole("button", { name: /次へ/ }));
+      await user.click(screen.getByRole("button", { name: "ソースなしで進む" }));
       await user.click(screen.getByRole("button", { name: /次へ/ }));
       await user.click(screen.getByRole("button", { name: /焼く/ }));
       await user.click(screen.getByRole("button", { name: "取り出す！" }));
@@ -598,6 +600,7 @@ describe("HOME/GAME separation (Issue #24)", () => {
     completeDoughStep();
     await user.click(screen.getByRole("button", { name: /次へ/ }));
     await user.click(screen.getByRole("button", { name: /次へ/ }));
+    await user.click(screen.getByRole("button", { name: "ソースなしで進む" }));
     await user.click(screen.getByRole("button", { name: /次へ/ }));
     await user.click(screen.getByRole("button", { name: /焼く/ }));
     await user.click(screen.getByRole("button", { name: "取り出す！" }));
@@ -724,6 +727,7 @@ describe("HOME/GAME separation (Issue #24)", () => {
     completeDoughStep();
     await user.click(screen.getByRole("button", { name: /次へ/ }));
     await user.click(screen.getByRole("button", { name: /次へ/ }));
+    await user.click(screen.getByRole("button", { name: "ソースなしで進む" }));
     await user.click(screen.getByRole("button", { name: /次へ/ }));
     expect(screen.getByRole("button", { name: /焼く/ })).toBeInTheDocument();
 
@@ -878,6 +882,7 @@ describe("HOME/GAME separation (Issue #24)", () => {
     completeDoughStep();
     await user.click(screen.getByRole("button", { name: /次へ/ }));
     await user.click(screen.getByRole("button", { name: /次へ/ }));
+    await user.click(screen.getByRole("button", { name: "ソースなしで進む" }));
     await user.click(screen.getByRole("button", { name: /次へ/ }));
     await user.click(screen.getByRole("button", { name: /焼く/ })); // PREPARE -> BAKE
     // RESULT 2.0 Slice 1: REGISTER_TO_DEX now applies automatically at BAKE -> RESULT (App.tsx's
@@ -1061,6 +1066,7 @@ describe("HOME/GAME separation (Issue #24)", () => {
     completeDoughStep();
     await user.click(screen.getByRole("button", { name: /次へ/ }));
     await user.click(screen.getByRole("button", { name: /次へ/ }));
+    await user.click(screen.getByRole("button", { name: "ソースなしで進む" }));
     await user.click(screen.getByRole("button", { name: /次へ/ }));
     await user.click(screen.getByRole("button", { name: /焼く/ }));
     await user.click(screen.getByRole("button", { name: "取り出す！" }));
@@ -1089,6 +1095,7 @@ describe("HOME/GAME separation (Issue #24)", () => {
     completeDoughStep();
     await user.click(screen.getByRole("button", { name: /次へ/ }));
     await user.click(screen.getByRole("button", { name: /次へ/ }));
+    await user.click(screen.getByRole("button", { name: "ソースなしで進む" }));
     await user.click(screen.getByRole("button", { name: /次へ/ }));
     await user.click(screen.getByRole("button", { name: /焼く/ }));
     await user.click(screen.getByRole("button", { name: "取り出す！" }));
@@ -1112,6 +1119,7 @@ describe("HOME/GAME separation (Issue #24)", () => {
     completeDoughStep();
     await user.click(screen.getByRole("button", { name: /次へ/ }));
     await user.click(screen.getByRole("button", { name: /次へ/ }));
+    await user.click(screen.getByRole("button", { name: "ソースなしで進む" }));
     await user.click(screen.getByRole("button", { name: /次へ/ }));
     await user.click(screen.getByRole("button", { name: /焼く/ }));
     await user.click(screen.getByRole("button", { name: "取り出す！" }));

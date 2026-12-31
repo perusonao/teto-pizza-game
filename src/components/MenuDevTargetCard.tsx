@@ -286,60 +286,81 @@ export function ResearchTargetPicker({
         </p>
 
         <ul className="research-picker__list">
-          {view.pickerOptions.map((option, index) => (
-            <li key={option.recipeId} className="research-picker__item">
-              <button
-                ref={index === 0 ? firstOptionRef : undefined}
-                type="button"
-                className={`research-picker__card${option.selected ? " research-picker__card--selected" : ""}`}
-                aria-label={t("menuDev.research", { labelJa: option.labelJa })}
-                onClick={() => onSelectTarget(option.recipeId)}
-              >
-                <MenuDevSilhouette compact />
-                <span className="research-picker__card-body">
-                  <span className="research-picker__card-head">
-                    <span className="research-picker__card-title">
-                      <ResearchLabel labelJa={option.labelJa} />
-                    </span>
-                    {option.selected && <span className="research-picker__selected-badge">{t("menuDev.selected")}</span>}
-                  </span>
-                  {option.chips.length > 0 && (
-                    <span className="research-picker__chips" aria-hidden="true">
-                      {option.chips.map((chip, chipIndex) => {
-                        const ingredient = chip.ingredientId ? getIngredient(chip.ingredientId) : undefined;
-                        return (
-                          <span key={`${chip.kind}-${chipIndex}`} className="dev-target-chip">
-                            {ingredient ? (
-                              <span className="dev-target-chip__icon" aria-hidden="true">
-                                <IngredientGlyph ingredient={ingredient} />
-                              </span>
-                            ) : chip.icon ? (
-                              <span className="dev-target-chip__icon" aria-hidden="true">
-                                <UiIcon name={chip.icon} size="text" />
-                              </span>
-                            ) : null}
-                            <span className="dev-target-chip__label">{chip.labelJa}</span>
+          {(() => {
+            const firstSelectableIndex = view.pickerOptions.findIndex((o) => !o.stockShortage);
+            return view.pickerOptions.map((option, index) => {
+              const isShortage = Boolean(option.stockShortage);
+              const isFirstFocus = index === (firstSelectableIndex >= 0 ? firstSelectableIndex : 0);
+              return (
+                <li key={option.recipeId} className="research-picker__item">
+                  <button
+                    ref={isFirstFocus ? firstOptionRef : undefined}
+                    type="button"
+                    className={`research-picker__card${option.selected ? " research-picker__card--selected" : ""}${isShortage ? " research-picker__card--shortage" : ""}`}
+                    disabled={isShortage}
+                    aria-label={
+                      isShortage
+                        ? t("menuDev.pickerShortageAria", { labelJa: option.labelJa })
+                        : t("menuDev.research", { labelJa: option.labelJa })
+                    }
+                    onClick={() => {
+                      if (!isShortage) onSelectTarget(option.recipeId);
+                    }}
+                  >
+                    <MenuDevSilhouette compact />
+                    <span className="research-picker__card-body">
+                      <span className="research-picker__card-head">
+                        <span className="research-picker__card-title">
+                          <ResearchLabel labelJa={option.labelJa} />
+                        </span>
+                        {option.selected && <span className="research-picker__selected-badge">{t("menuDev.selected")}</span>}
+                        {isShortage && (
+                          <span className="research-picker__shortage-badge" data-testid="research-picker-shortage-badge">
+                            {t("menuDev.pickerShortage")}
                           </span>
-                        );
-                      })}
+                        )}
+                      </span>
+                      {option.chips.length > 0 && (
+                        <span className="research-picker__chips" aria-hidden="true">
+                          {option.chips.map((chip, chipIndex) => {
+                            const ingredient = chip.ingredientId ? getIngredient(chip.ingredientId) : undefined;
+                            return (
+                              <span key={`${chip.kind}-${chipIndex}`} className="dev-target-chip">
+                                {ingredient ? (
+                                  <span className="dev-target-chip__icon" aria-hidden="true">
+                                    <IngredientGlyph ingredient={ingredient} />
+                                  </span>
+                                ) : chip.icon ? (
+                                  <span className="dev-target-chip__icon" aria-hidden="true">
+                                    <UiIcon name={chip.icon} size="text" />
+                                  </span>
+                                ) : null}
+                                <span className="dev-target-chip__label">{chip.labelJa}</span>
+                              </span>
+                            );
+                          })}
+                        </span>
+                      )}
+                      {option.maskedDescription && (
+                        <span className="research-picker__desc">{option.maskedDescription}</span>
+                      )}
                     </span>
-                  )}
-                  {option.maskedDescription && (
-                    <span className="research-picker__desc">{option.maskedDescription}</span>
-                  )}
-                </span>
-                <span className="research-picker__cta" aria-hidden="true">
-                  {option.selected ? (
-                    t("menuDev.continue")
-                  ) : (
-                    <>
-                      {t("menuDev.develop")} <UiIcon name="arrowRight" size="text" />
-                    </>
-                  )}
-                </span>
-              </button>
-            </li>
-          ))}
+                    <span className="research-picker__cta" aria-hidden="true">
+                      {isShortage ? (
+                        t("menuDev.refillInMarket")
+                      ) : option.selected ? (
+                        t("menuDev.continue")
+                      ) : (
+                        <>
+                          {t("menuDev.develop")} <UiIcon name="arrowRight" size="text" />
+                        </>
+                      )}
+                    </span>
+                  </button>
+                </li>
+              );
+            });
+          })()}
         </ul>
       </section>
     </div>

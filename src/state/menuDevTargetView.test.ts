@@ -195,4 +195,36 @@ describe("menuDevTargetView (Issue #967 + #900, shop model)", () => {
       { kind: "COUNT", icon: "count" },
     ]);
   });
+
+  it("Issue #1433: keeps stock-0 research candidates in pickerOptions with stockShortage=true instead of hiding them", () => {
+    const base = shopState({
+      discovered: ["margherita"],
+      extraOwned: ["mushroom", "egg"],
+      inventory: { mushroom: 0, egg: 10 },
+      shop: { reputation: 15, researchPointsEarned: 4 },
+    });
+    const s = act(base, { type: "START_FREE_COOK" });
+    const view = menuDevTargetView(s)!;
+    expect(view.pickerOptions).toHaveLength(2);
+    expect(view.pickerOptions.map((o) => ({ labelJa: o.labelJa, stockShortage: o.stockShortage }))).toEqual([
+      { labelJa: "？？？ピザ（マッシュルーム）", stockShortage: true },
+      { labelJa: "？？？ピザ（たまご）", stockShortage: false },
+    ]);
+    // Because egg is still cookable, target selection or target switching remains available
+    expect(view.canChangeTarget || view.requiresSelection).toBe(true);
+  });
+
+  it("Issue #1433: does not trap player in mandatory picker when all research candidates have 0 stock", () => {
+    const base = shopState({
+      discovered: ["margherita"],
+      extraOwned: ["mushroom", "egg"],
+      inventory: { mushroom: 0, egg: 0 },
+      shop: { reputation: 15 },
+    });
+    const s = act(base, { type: "START_FREE_COOK" });
+    const view = menuDevTargetView(s)!;
+    expect(view.requiresSelection).toBe(false);
+    expect(view.pickerOptions).toHaveLength(2);
+    expect(view.pickerOptions.every((o) => o.stockShortage)).toBe(true);
+  });
 });

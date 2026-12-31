@@ -126,6 +126,8 @@ import { howLayerMethodsLineJa } from "../state/howLayerMethods";
 import { canRebake } from "../state/rebake";
 import { isDinnerRound } from "../state/roundKind";
 import { missingSauceWarning } from "../logic/sauceSelectionGate";
+import { isFreeCookRecipe } from "../data/freeCook";
+import { remainingTargetIds } from "../mission/dinner/dinnerRun";
 import { PanSwitch } from "../components/PanSwitch";
 import { DoughKindSwitch, DOUGH_CHIP_OTHER_JA } from "../components/DoughKindSwitch";
 import { resolveDoughKind, type DoughKind } from "../logic/dough/doughKind";
@@ -775,6 +777,19 @@ export function GameScreen({
         )
       : [];
   const needsSaucelessConfirmation = outOfStockSauces.length > 0;
+  const dinnerRemainingTargetRecipes = state.dinner?.run
+    ? remainingTargetIds(state.dinner.run)
+        .map((id) => getRecipe(id as RecipeId))
+        .filter((r): r is NonNullable<ReturnType<typeof getRecipe>> => r !== undefined)
+    : undefined;
+  const disclosedSauceIds = state.freeCook
+    ? [
+        ...new Set([
+          ...(shopHintBoardFor(state, state.researchTargetId)?.sauceIds ?? []),
+          ...(researchResult?.knownExactIngredientIds.filter((id) => getIngredient(id)?.category === "sauce") ?? []),
+        ]),
+      ]
+    : [];
   const unselectedSauceIds =
     state.phase === "PREPARE"
       ? missingSauceWarning({
@@ -782,9 +797,11 @@ export function GameScreen({
           recipe: state.recipe,
           makingStep: state.makingStep,
           pizza: state.pizza,
-          disclosedSauceIds: state.freeCook ? (shopHintBoardFor(state, state.researchTargetId)?.sauceIds ?? []) : [],
+          disclosedSauceIds,
+          dinnerTargetRecipes: dinnerRemainingTargetRecipes,
         })
       : null;
+  const advanceMakingStepChecked = () => (unselectedSauceIds ? setConfirmSauceUnselected(true) : onConfirmMakingStep());
   const startBakeChecked = () => (needsSaucelessConfirmation ? setConfirmSaucelessBake(true) : onStartBake());
   const selectedIngredientForGate = selectedIngredientId ? getIngredient(selectedIngredientId) : undefined;
   const selectedIngredientPlaceable =
@@ -1041,7 +1058,7 @@ export function GameScreen({
           currentPhase={state.phase === "PREPARE" ? "PREPARE" : state.phase === "BAKE" ? "BAKE" : "POST_BAKE"}
           // FINISH completes through its own 完成 button (FIN-C), so the tab after it still cannot advance the round.
           nextReady={state.phase === "POST_BAKE" ? (isFinishStep ? false : cutConfirmReady) : nextStepReady}
-          onAdvance={onConfirmMakingStep}
+          onAdvance={state.phase === "PREPARE" ? advanceMakingStepChecked : onConfirmMakingStep}
         />
       )}
 
@@ -1735,9 +1752,9 @@ export function GameScreen({
       {unselectedSauceIds && confirmSauceUnselected && (
         <ConfirmDialog
           id="sauce-unselected-confirm"
-          title="ソースが選ばれていません"
-          body={`このレシピにはソースが必要です：${unselectedSauceIds.map((id) => getIngredient(id)?.nameJa ?? id).join("、")}`}
-          continueLabel="ソースを選ぶ"
+          title={selectedIngredientForGate?.category === "sauce" ? "ソースが塗られていません" : "ソースが選ばれていません"}
+          body={`${state.dinner && isFreeCookRecipe(state.recipe) && unselectedSauceIds.length > 1 ? "残りの特別注文にはソースが必要です：" : "このレシピにはソースが必要です："}${unselectedSauceIds.map((id) => getIngredient(id)?.nameJa ?? id).join("、")}`}
+          continueLabel={selectedIngredientForGate?.category === "sauce" ? "ソースを塗る" : "ソースを選ぶ"}
           confirmLabel="ソースなしで進む"
           onContinue={() => setConfirmSauceUnselected(false)}
           onConfirm={() => {

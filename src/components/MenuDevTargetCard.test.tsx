@@ -238,5 +238,40 @@ describe("ResearchTargetPicker", () => {
     expect(freshEscape.defaultPrevented).toBe(true);
     expect(onClose).toHaveBeenCalledTimes(1);
   });
+
+  it("Issue #1433: renders stock-shortage candidates as disabled with 在庫不足 badge and focuses the first cookable option", () => {
+    const onSelect = vi.fn();
+    const viewWithShortage: MenuDevTargetView = {
+      ...TARGET_VIEW,
+      pickerOptions: [
+        { ...TARGET_VIEW.pickerOptions[0], selected: false, stockShortage: true },
+        { ...TARGET_VIEW.pickerOptions[1], selected: false, stockShortage: false },
+      ],
+    };
+    render(
+      <ResearchTargetPicker
+        view={viewWithShortage}
+        mandatory={false}
+        onSelectTarget={onSelect}
+        onGoHome={vi.fn()}
+        onClose={vi.fn()}
+      />,
+    );
+
+    const shortageBtn = screen.getByRole("button", { name: "？？？ピザ（マッシュルーム）（在庫不足）" });
+    expect(shortageBtn).toBeDisabled();
+    expect(shortageBtn).toHaveClass("research-picker__card--shortage");
+    expect(screen.getByTestId("research-picker-shortage-badge")).toHaveTextContent("在庫不足");
+    expect(shortageBtn.querySelector(".research-picker__cta")).toHaveTextContent("市場で補充");
+
+    fireEvent.click(shortageBtn);
+    expect(onSelect).not.toHaveBeenCalled();
+
+    const cookableBtn = screen.getByRole("button", { name: "？？？ピザ（たまご）を研究する" });
+    expect(cookableBtn).not.toBeDisabled();
+    expect(document.activeElement).toBe(cookableBtn);
+    fireEvent.click(cookableBtn);
+    expect(onSelect).toHaveBeenCalledWith("bismarck");
+  });
 });
 
