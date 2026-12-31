@@ -81,6 +81,26 @@ export function centering(pieces: readonly SafeTopping[], shape: DoughShape): nu
   return safeUnit(1 - offset / (LAYOUT_CENTROID_ZERO_FRACTION * meanRadius(shape)));
 }
 
+/**
+ * Issue #1447: angular balance around the dough center (1 - mean resultant length).
+ * 1 when pieces are evenly distributed around 360°, 0 when all pieces lie along the same ray.
+ */
+export function angularBalance(pieces: readonly SafeTopping[]): number {
+  if (pieces.length <= 1) return 1;
+  let sumCos = 0;
+  let sumSin = 0;
+  for (const p of pieces) {
+    const dx = p.x - DOUGH_CENTER;
+    const dy = p.y - DOUGH_CENTER;
+    const r = Math.hypot(dx, dy);
+    if (r < 1e-6) continue;
+    sumCos += dx / r;
+    sumSin += dy / r;
+  }
+  const resultant = Math.hypot(sumCos, sumSin) / pieces.length;
+  return safeUnit(1 - resultant);
+}
+
 /** 0 when overlapping, 1 at LAYOUT_PAIR_FULL_FRACTION of the dough's diameter or more, linear between. */
 export function pairDistanceCredit(a: SafeTopping, b: SafeTopping, shape: DoughShape): number {
   const d = Math.hypot(a.x - b.x, a.y - b.y);
@@ -92,6 +112,18 @@ export function pairDistanceCredit(a: SafeTopping, b: SafeTopping, shape: DoughS
 
 function overlaps(a: SafeTopping, b: SafeTopping): boolean {
   return Math.hypot(a.x - b.x, a.y - b.y) < LAYOUT_OVERLAP_DISTANCE;
+}
+
+/**
+ * Issue #1447: smooth skew multiplier. Balanced placements (`balance >= 0.55`, including every
+ * hand-authored Reference) incur no extra penalty (1.0); genuinely one-sided / skewed placements
+ * (`balance < 0.55`) scale down linearly toward `floor`, preventing high cellEvenness or wide pair
+ * gap on one side of the pizza from masking a lopsided layout.
+ */
+function skewGate(balance: number, floor: number): number {
+  const threshold = 0.55;
+  if (balance >= threshold) return 1;
+  return floor + (1 - floor) * (balance / threshold);
 }
 
 function scoreGroup(
@@ -122,7 +154,8 @@ function scoreGroup(
     method = "SECTORS";
     const counts = new Array<number>(CELLS).fill(0);
     for (const p of pieces) counts[cellOf(p, shape)] += 1;
-    base = LAYOUT_EVENNESS_WEIGHT * cellEvenness(counts) + LAYOUT_CENTERING_WEIGHT * centering(pieces, shape);
+    const spreadBalance = 0.5 * centering(pieces, shape) + 0.5 * angularBalance(pieces);
+    base = LAYOUT_EVENNESS_WEIGHT * cellEvenness(counts) + LAYOUT_CENTERING_WEIGHT * spreadBalance;
   }
   const unit =
     n === 0
@@ -143,6 +176,15 @@ export function scoreLayoutAxisV3(toppings: readonly SafeTopping[], groupIds: re
     ),
   );
   const pieces = groups.reduce((s, g) => s + g.pieceCount, 0);
-  const unit = pieces === 0 ? 0 : groups.reduce((s, g) => s + g.pieceCount * g.unit, 0) / pieces;
+  const rawUnit = pieces === 0 ? 0 : groups.reduce((s, g) => s + g.pieceCount * g.unit, 0) / pieces;
+  const groupIdSet = new Set(groupIds);
+  const scoredPieces = toppings.filter((p) => groupIdSet.has(p.ingredientId));
+  const overallBalance =
+    scoredPieces.length < 2
+      ? 1
+      : scoredPieces.length === 2
+        ? centering(scoredPieces, shape)
+        : 0.5 * centering(scoredPieces, shape) + 0.5 * angularBalance(scoredPieces);
+  const unit = rawUnit * skewGate(overallBalance, 0.2);
   return { available: true, groups, unit: safeUnit(unit) };
 }

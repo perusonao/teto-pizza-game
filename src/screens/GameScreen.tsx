@@ -939,7 +939,7 @@ export function GameScreen({
 
   const resultHeadingJa =
     isFreeResultScreen && state.score && state.bakeState && state.completion?.status !== "FAILED"
-      ? buildTetoResultLine(state.recipe, state.bakeState, state.pizza.bakeResult, resultBakeLevel5).textJa
+      ? buildTetoResultLine(state.recipe, state.bakeState, state.pizza.bakeResult, resultBakeLevel5, state.score.stars).textJa
       : "";
 
   // Issue #159 P0 (bullet 5): computed once, independent of whether this recipe has a Scoring
