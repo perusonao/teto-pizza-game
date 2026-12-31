@@ -21,6 +21,8 @@ interface SearLayerProps {
   active: boolean;
   selectedIngredientId: string | null;
   ownedIngredientIds: readonly string[];
+  /** Ingredient ids already placed on the pizza (keeps the sear button reachable if selection moves away). */
+  placedIngredientIds?: readonly string[];
   /** `GameState.searedLook`: its keys are the seared ingredients. */
   searedLook?: Readonly<Record<string, number>>;
   /**
@@ -58,8 +60,8 @@ function eventMoment(stamp: number): number {
  *   progress gauge (with target window highlight in Guided rounds that require sear; neutral in Free Cooking).
  */
 export function SearLayer(props: SearLayerProps) {
-  const { phase, makingStep, roundKind, active, selectedIngredientId, ownedIngredientIds, makingStepToken, resetToken } = props;
-  const offered = searOfferedIngredient({ enabled: searExperienceEnabled(), phase, makingStep, roundKind, active, selectedIngredientId, ownedIngredientIds });
+  const { phase, makingStep, roundKind, active, selectedIngredientId, ownedIngredientIds, placedIngredientIds, makingStepToken, resetToken } = props;
+  const offered = searOfferedIngredient({ enabled: searExperienceEnabled(), phase, makingStep, roundKind, active, selectedIngredientId, ownedIngredientIds, placedIngredientIds });
   if (offered === null) return null;
   // The sear screen belongs to one (step, pizza, ingredient): any change remounts it, which discards it without dispatching anything.
   return <SearOffer key={`${makingStepToken}:${resetToken}:${offered}`} {...props} offered={offered} />;

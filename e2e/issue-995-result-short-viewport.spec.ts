@@ -300,7 +300,7 @@ test.describe("Issue #995: Short viewport (375x667) 1-screen fit for S1 / S2 / S
     assertShortViewportFit(m, "S1-normal 375x667");
     expect(m.nameFontSize, "S1-normal 375x667 recipe name >= 22px").toBeGreaterThanOrEqual(22);
     expect(m.dexRowHeight, "S1-normal 375x667 Dex row touch target >= 44px").toBeGreaterThanOrEqual(44);
-    expect(m.breakdownRowBottoms.map((r) => r.key)).toEqual(["sauce", "ingredients", "placement", "bake"]);
+    expect(m.breakdownRowBottoms.map((r) => r.key)).toEqual(["dough", "sauce", "count", "layout", "bake"]);
   });
 
   // #1002 PR-D (design §6.4): RESULT announces only 駆け出し (15, opens no stage), so the promotion here comes from 13 (+3 for the
@@ -324,7 +324,7 @@ test.describe("Issue #995: Short viewport (375x667) 1-screen fit for S1 / S2 / S
     assertShortViewportFit(m, "S1-promotion-note 375x667");
     expect(m.nameFontSize, "S1-promotion-note 375x667 recipe name >= 22px").toBeGreaterThanOrEqual(22);
     expect(m.dexRowHeight, "S1-promotion-note 375x667 Dex row touch target >= 44px").toBeGreaterThanOrEqual(44);
-    expect(m.breakdownRowBottoms.map((r) => r.key)).toEqual(["sauce", "ingredients", "placement", "bake"]);
+    expect(m.breakdownRowBottoms.map((r) => r.key)).toEqual(["dough", "sauce", "count", "layout", "bake"]);
     expect(m.breakdownNotesBottom, "S1-promotion-note 375x667 quantity note present").not.toBeNull();
     await expect(page.locator('[data-breakdown-section="shop"]')).toHaveCount(0);
   });
@@ -352,7 +352,7 @@ test.describe("Issue #995: Short viewport (375x667) 1-screen fit for S1 / S2 / S
     expect(layout.horizOverflow).toBe(0);
     expect(layout.chipRowCount).toBe(1);
     expect(layout.pizzaHeight).toBeGreaterThanOrEqual(176);
-    expect(layout.breakdownRowBottoms.map((row) => row.key)).toEqual(["sauce", "ingredients", "placement", "bake"]);
+    expect(layout.breakdownRowBottoms.map((row) => row.key)).toEqual(["dough", "sauce", "count", "layout", "bake"]);
     expect(layout.lastContentBottom).toBeLessThanOrEqual(layout.actionsTop! - 8);
     expect(layout.actionsBottom).toBeLessThanOrEqual(874);
     expect(layout.minActionBtnHeight).toBeGreaterThanOrEqual(44);
@@ -390,7 +390,7 @@ test.describe("Issue #995: Short viewport (375x667) 1-screen fit for S1 / S2 / S
 
     await expect(page.getByTestId("score-breakdown-panel-notes")).toBeVisible();
     assertShortViewportFit(m, "S3-first-note 375x667");
-    expect(m.breakdownRowBottoms.map((r) => r.key)).toEqual(["sauce", "ingredients", "placement", "bake"]);
+    expect(m.breakdownRowBottoms.map((r) => r.key)).toEqual(["dough", "sauce", "count", "layout", "bake"]);
     expect(m.breakdownNotesBottom, "S3-first-note 375x667 quantity note present").not.toBeNull();
   });
 });

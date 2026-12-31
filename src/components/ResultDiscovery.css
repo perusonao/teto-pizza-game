@@ -339,7 +339,7 @@
   }
 
   .result-panel.result-panel--discovery .score-breakdown-panel__row {
-    min-height: 22px;
+    min-height: 20px;
   }
 }
 
@@ -873,19 +873,19 @@
 }
 
 .result-panel.result-panel--identified .score-breakdown-panel {
-  padding: 10px 12px;
+  padding: 7px 12px;
 }
 
 .result-panel.result-panel--identified .score-breakdown-panel__header {
-  margin-bottom: 7px;
+  margin-bottom: 4px;
 }
 
 .result-panel.result-panel--identified .score-breakdown-panel__rows {
-  gap: 7px;
+  gap: 4px;
 }
 
 .result-panel.result-panel--identified .score-breakdown-panel__row {
-  min-height: 23px;
+  min-height: 20px;
 }
 
 /* ---------- Narrow viewport (360x800) for S2 & S3 ---------- */
@@ -1016,19 +1016,19 @@
   }
 
   .result-panel.result-panel--identified .score-breakdown-panel {
-    padding: 9px 10px;
+    padding: 6px 10px;
   }
 
   .result-panel.result-panel--identified .score-breakdown-panel__header {
-    margin-bottom: 6px;
+    margin-bottom: 4px;
   }
 
   .result-panel.result-panel--identified .score-breakdown-panel__rows {
-    gap: 6px;
+    gap: 3px;
   }
 
   .result-panel.result-panel--identified .score-breakdown-panel__row {
-    min-height: 22px;
+    min-height: 19px;
   }
 }
 
@@ -1297,12 +1297,12 @@
 
   .game-screen:has(> .result-panel--discovery) > .pizza-stage--result {
     --discovery-short-height: calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom));
-    --discovery-hero-size: min(48vw, clamp(96px, calc(var(--discovery-short-height) - 465px), 176px));
+    --discovery-hero-size: min(48vw, clamp(96px, calc(var(--discovery-short-height) - 470px), 176px));
     padding: 2px 16px 2px;
   }
 
   .game-screen:has(> .result-panel--discovery-has-event) > .pizza-stage--result {
-    --discovery-hero-size: min(44vw, clamp(88px, calc(var(--discovery-short-height) - 497px), 152px));
+    --discovery-hero-size: min(44vw, clamp(88px, calc(var(--discovery-short-height) - 502px), 146px));
   }
 
   .result-panel.result-panel--discovery .discovered-banner--new-pizza {
@@ -1837,41 +1837,41 @@
 }
 
 .result-panel.result-panel--known .score-breakdown-panel {
-  padding: 10px 12px;
+  padding: 7px 12px;
 }
 
 .result-panel.result-panel--known .score-breakdown-panel__header {
-  margin-bottom: 7px;
+  margin-bottom: 4px;
 }
 
 .result-panel.result-panel--known .score-breakdown-panel__rows {
-  gap: 7px;
-}
-
-.result-panel.result-panel--known .score-breakdown-panel__row {
-  min-height: 23px;
-}
-
-/* Keep ScoreBreakdownPanel within the §4.1 172px / 164px budget even when quantityNoteJa is rendered. */
-.result-panel.result-panel--known .score-breakdown-panel:has(.score-breakdown-panel__notes) {
-  padding: 8px 12px;
-}
-
-.result-panel.result-panel--known .score-breakdown-panel:has(.score-breakdown-panel__notes) .score-breakdown-panel__header {
-  margin-bottom: 5px;
-}
-
-.result-panel.result-panel--known .score-breakdown-panel:has(.score-breakdown-panel__notes) .score-breakdown-panel__rows {
   gap: 4px;
 }
 
-.result-panel.result-panel--known .score-breakdown-panel:has(.score-breakdown-panel__notes) .score-breakdown-panel__row {
+.result-panel.result-panel--known .score-breakdown-panel__row {
   min-height: 20px;
 }
 
+/* Keep ScoreBreakdownPanel within the §4.1 172px / 164px budget even when quantityNoteJa is rendered with 5 Scoring 3.0 axes. */
+.result-panel.result-panel--known .score-breakdown-panel:has(.score-breakdown-panel__notes) {
+  padding: 6px 12px;
+}
+
+.result-panel.result-panel--known .score-breakdown-panel:has(.score-breakdown-panel__notes) .score-breakdown-panel__header {
+  margin-bottom: 3px;
+}
+
+.result-panel.result-panel--known .score-breakdown-panel:has(.score-breakdown-panel__notes) .score-breakdown-panel__rows {
+  gap: 2px;
+}
+
+.result-panel.result-panel--known .score-breakdown-panel:has(.score-breakdown-panel__notes) .score-breakdown-panel__row {
+  min-height: 18px;
+}
+
 .result-panel.result-panel--known .score-breakdown-panel:has(.score-breakdown-panel__notes) .score-breakdown-panel__notes {
-  margin-top: 4px;
-  padding-top: 4px;
+  margin-top: 3px;
+  padding-top: 3px;
 }
 
 /* ---------- freeCook FAILED (失敗, §3.4 S2-aligned layout) ---------- */
@@ -2194,40 +2194,40 @@
   }
 
   .result-panel.result-panel--known .score-breakdown-panel {
-    padding: 9px 10px;
+    padding: 6px 10px;
   }
 
   .result-panel.result-panel--known .score-breakdown-panel__header {
-    margin-bottom: 6px;
-  }
-
-  .result-panel.result-panel--known .score-breakdown-panel__rows {
-    gap: 6px;
-  }
-
-  .result-panel.result-panel--known .score-breakdown-panel__row {
-    min-height: 22px;
-  }
-
-  .result-panel.result-panel--known .score-breakdown-panel:has(.score-breakdown-panel__notes) {
-    padding: 7px 10px;
-  }
-
-  .result-panel.result-panel--known .score-breakdown-panel:has(.score-breakdown-panel__notes) .score-breakdown-panel__header {
     margin-bottom: 4px;
   }
 
-  .result-panel.result-panel--known .score-breakdown-panel:has(.score-breakdown-panel__notes) .score-breakdown-panel__rows {
+  .result-panel.result-panel--known .score-breakdown-panel__rows {
     gap: 3px;
   }
 
-  .result-panel.result-panel--known .score-breakdown-panel:has(.score-breakdown-panel__notes) .score-breakdown-panel__row {
+  .result-panel.result-panel--known .score-breakdown-panel__row {
     min-height: 19px;
   }
 
+  .result-panel.result-panel--known .score-breakdown-panel:has(.score-breakdown-panel__notes) {
+    padding: 5px 10px;
+  }
+
+  .result-panel.result-panel--known .score-breakdown-panel:has(.score-breakdown-panel__notes) .score-breakdown-panel__header {
+    margin-bottom: 3px;
+  }
+
+  .result-panel.result-panel--known .score-breakdown-panel:has(.score-breakdown-panel__notes) .score-breakdown-panel__rows {
+    gap: 2px;
+  }
+
+  .result-panel.result-panel--known .score-breakdown-panel:has(.score-breakdown-panel__notes) .score-breakdown-panel__row {
+    min-height: 17px;
+  }
+
   .result-panel.result-panel--known .score-breakdown-panel:has(.score-breakdown-panel__notes) .score-breakdown-panel__notes {
-    margin-top: 3px;
-    padding-top: 3px;
+    margin-top: 2px;
+    padding-top: 2px;
   }
 
   .game-screen:has(> .result-panel--failed-free) > .pizza-stage--result {

@@ -74,7 +74,7 @@ async function noOverflow(page: Page) {
 }
 
 test.describe("Cooking Sear: gate", () => {
-  test("production default (no query, #727 Production ON): sausage offers the pill, beef does not, a plain tap still places a raw piece", async ({ page }) => {
+  test("production default (no query, #727 Production ON): sausage offers the pill and keeps it after placing, a plain tap still places a raw piece", async ({ page }) => {
     await toTopping(page, "");
     await select(page, "ソーセージ");
     await expect(pill(page)).toBeVisible();
@@ -85,9 +85,10 @@ test.describe("Cooking Sear: gate", () => {
     expect(await sausageInner(page)).toBe("rgb(185, 94, 71)");
     await page.waitForTimeout(700); // the piece's landing animation
     await shot(page, "01-production-default-raw-piece");
-    // beef is the 炒める prep's ingredient (that prep is still OFF in production): no sear pill, no prep pill
+    // beef is the 炒める prep's ingredient (that prep is still OFF in production): no prep pill.
+    // The sear pill stays because sausage is already placed on the pizza (session 104 fix).
     await select(page, "牛肉");
-    await expect(pill(page)).toHaveCount(0);
+    await expect(pill(page)).toBeVisible();
     await expect(page.getByTestId("cooking-prep-pill")).toHaveCount(0);
   });
 
