@@ -243,3 +243,87 @@
 .result-panel .score-breakdown-panel.score-breakdown-panel--deduction .score-breakdown-panel__row--deduction {
   min-height: 14px;
 }
+
+/* Issue #1437: keep ScoreBreakdownPanel within the 1-screen budget (<= 172px at 390x844, <= 164px at 360x800,
+   and 0px overflow at 375x667) across service, discovery (S1), identified (S3), and known result screens when
+   the weakest-axis advice line is rendered. Tripled `.result-panel` ensures ResultDiscovery.css `:has(__notes)` rules do not undo it. */
+.result-panel.result-panel.result-panel .score-breakdown-panel.score-breakdown-panel--has-advice {
+  padding: 4px 10px;
+}
+
+.result-panel.result-panel.result-panel .score-breakdown-panel.score-breakdown-panel--has-advice .score-breakdown-panel__header {
+  min-height: 17px;
+  margin-bottom: 2px;
+}
+
+.result-panel.result-panel.result-panel .score-breakdown-panel.score-breakdown-panel--has-advice .score-breakdown-panel__details-btn {
+  min-height: 17px;
+  padding: 1px 6px;
+  font-size: 10.5px;
+}
+
+.result-panel.result-panel.result-panel .score-breakdown-panel.score-breakdown-panel--has-advice .score-breakdown-panel__rows {
+  gap: 2px;
+}
+
+.result-panel.result-panel.result-panel .score-breakdown-panel.score-breakdown-panel--has-advice .score-breakdown-panel__row {
+  min-height: 15.5px;
+}
+
+.result-panel.result-panel.result-panel .score-breakdown-panel.score-breakdown-panel--has-advice .score-breakdown-panel__track {
+  height: 8.5px;
+}
+
+.result-panel.result-panel.result-panel .score-breakdown-panel.score-breakdown-panel--has-advice .score-breakdown-panel__advice {
+  margin: 2px 0 0;
+  padding-top: 2px;
+  font-size: 10.5px;
+  line-height: 1.15;
+}
+
+.result-panel.result-panel.result-panel .score-breakdown-panel.score-breakdown-panel--has-advice .score-breakdown-panel__notes {
+  margin-top: 2px;
+  padding-top: 2px;
+}
+
+@media (max-height: 700px) {
+  .result-panel.result-panel.result-panel .score-breakdown-panel.score-breakdown-panel--has-advice {
+    padding: 3px 9px;
+  }
+
+  .result-panel.result-panel.result-panel .score-breakdown-panel.score-breakdown-panel--has-advice .score-breakdown-panel__header {
+    min-height: 15px;
+    margin-bottom: 1px;
+  }
+
+  .result-panel.result-panel.result-panel .score-breakdown-panel.score-breakdown-panel--has-advice .score-breakdown-panel__rows {
+    gap: 1px;
+  }
+
+  .result-panel.result-panel.result-panel .score-breakdown-panel.score-breakdown-panel--has-advice .score-breakdown-panel__row {
+    min-height: 13.5px;
+  }
+
+  .result-panel.result-panel.result-panel .score-breakdown-panel.score-breakdown-panel--has-advice .score-breakdown-panel__label,
+  .result-panel.result-panel.result-panel .score-breakdown-panel.score-breakdown-panel--has-advice .score-breakdown-panel__value {
+    font-size: 11px;
+    line-height: 1.1;
+  }
+
+  .result-panel.result-panel.result-panel .score-breakdown-panel.score-breakdown-panel--has-advice .score-breakdown-panel__advice {
+    margin: 1px 0 0;
+    padding-top: 1px;
+    font-size: 10px;
+    line-height: 1.1;
+  }
+
+  .result-panel.result-panel.result-panel .score-breakdown-panel.score-breakdown-panel--has-advice .score-breakdown-panel__notes {
+    margin-top: 1px;
+    padding-top: 1px;
+  }
+
+  .result-panel.result-panel.result-panel .score-breakdown-panel.score-breakdown-panel--has-advice .score-breakdown-panel__note {
+    font-size: 10px;
+    line-height: 1.15;
+  }
+}
