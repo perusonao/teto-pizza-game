@@ -104,6 +104,22 @@ function checklistRow(row: RankUpRow): RankUpChecklistRow | null {
   }
 }
 
+/**
+ * Issue #1447: overall progress across all rank-up conditions (0..100).
+ * When reputation is already met but other conditions (e.g. SERVED_KINDS) remain unmet,
+ * caps at 90% so the next-title bar never looks 100% full alongside unmet requirements.
+ */
+function overallConditionPercent(status: RankUpStatus, repPercent: number): number {
+  if (status.conditionsMet) return 100;
+  if (status.rows.length === 0) return Math.min(90, repPercent);
+  const sum = status.rows.reduce((acc, row) => {
+    if (row.kind === "REPUTATION") return acc + Math.max(0, Math.min(1, repPercent / 100));
+    if (row.met) return acc + 1;
+    return acc + Math.max(0, Math.min(1, row.current / Math.max(1, row.target)));
+  }, 0);
+  return Math.min(90, Math.round((sum / status.rows.length) * 100));
+}
+
 /** §6.1: the home card's rank part. `savedRank` is `shopGrowth.rank`; `status` is `rankUpStatusOf(state)` (not null). */
 export function homeRankUpView(status: RankUpStatus, savedRank: number, reputation: number, pitzBalance: number): HomeRankUpView {
   const rank = shopRankOfLevel(savedRank);
@@ -117,7 +133,8 @@ export function homeRankUpView(status: RankUpStatus, savedRank: number, reputati
   const to = target.floor;
   const met = reputation >= to;
   const current = Math.min(reputation, to);
-  const percent = met ? 100 : Math.round(Math.max(0, Math.min(1, (reputation - from) / Math.max(1, to - from))) * 100);
+  const repPercent = met ? 100 : Math.round(Math.max(0, Math.min(1, (reputation - from) / Math.max(1, to - from))) * 100);
+  const percent = met && !status.conditionsMet ? overallConditionPercent(status, repPercent) : repPercent;
   const otherRows = status.rows.filter((r) => r.kind !== "REPUTATION");
   const rows = status.conditionsMet ? [] : otherRows.filter((r) => !r.met).map(checklistRow).filter((r): r is RankUpChecklistRow => r !== null);
   let button: RankUpButtonView | null = null;
@@ -151,7 +168,7 @@ function reputationRow(status: RankUpStatus): RankUpRow | null {
 export interface OrderBoardRankUpView {
   /** The bar's left text. */
   textJa: string;
-  /** 0..100 (the reputation toward the target's floor; full once reached). */
+  /** 0..100 (overall progress toward next rank; capped < 100 while non-reputation conditions remain unmet). */
   percent: number;
   /** The bar's right text: 「一人前 → 職人」 / 「匠」. */
   rightJa: string;
@@ -173,7 +190,7 @@ export function orderBoardRankUpView(status: RankUpStatus, savedRank: number, re
     return { textJa: t("rankUp.untilReputation", { title: home.target.title, remaining: rep.target - rep.current }), percent: home.bar.percent, rightJa, top: false };
   }
   if (!status.conditionsMet) {
-    return { textJa: t("rankUp.conditionsLeft", { title: home.target.title, left: unmetCount(status) }), percent: 100, rightJa, top: false };
+    return { textJa: t("rankUp.conditionsLeft", { title: home.target.title, left: unmetCount(status) }), percent: home.bar.percent, rightJa, top: false };
   }
   return { textJa: t("rankUp.promotableAtHome", { title: home.target.title }), percent: 100, rightJa, top: false };
 }
