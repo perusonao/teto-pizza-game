@@ -6,6 +6,7 @@ import { getRecipe } from "../data/recipes";
 import { doughOutlineOf } from "../logic/dough/doughOutline";
 import { createIdealDoughShape } from "../logic/doughShape";
 import { SauceHeatmapCanvas } from "./SauceHeatmapCanvas";
+import { isLightSauceId } from "../logic/sauceDisplay";
 import { buildPieceCountLabels, renderPizzaVisualPieces } from "./PizzaVisualPieces";
 import { SAUCE_TARGET_RADIUS } from "../logic/sauceField";
 import { SQUARE_TARGET_HALF_SIDE } from "../logic/pan/panGeometry";
@@ -135,7 +136,7 @@ export function ReferencePreview({
                   doughShape={IDEAL_DOUGH_SHAPE}
                   {...(sauceIngredient.id === "yuzu-kosho" ? { ingredientId: sauceIngredient.id } : {})}
                   color={sauceIngredient.color}
-                  className={`reference-mini-pizza__sauce ${sauceIngredient.id === "olive-oil" ? "pizza-sauce-heatmap--oil" : ""}`}
+                  className={`reference-mini-pizza__sauce ${sauceIngredient.id === "olive-oil" ? "pizza-sauce-heatmap--oil" : ""} ${isLightSauceId(sauceIngredient.id) ? "pizza-sauce-heatmap--light" : ""}`}
                 />
               )}
               {renderPizzaVisualPieces({

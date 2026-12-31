@@ -348,6 +348,33 @@ export function overlapAlphaFactorFor(ingredientId: string | undefined): number 
   return ingredientId === "olive-oil" ? SAUCE_OIL_OVERLAP_ALPHA_FACTOR : SAUCE_OVERLAP_ALPHA_FACTOR;
 }
 
+/**
+ * Issue #1447: white / very pale cream sauces whose swatch blends into the warm pale dough and
+ * light sauce-gauge track. Visual-only classification (never alters catalog hex colors or scoring).
+ */
+export const LIGHT_SAUCE_IDS: ReadonlySet<string> = new Set([
+  "fromage-blanc-sauce",
+  "yogurt-sauce",
+  "sour-cream",
+]);
+
+export function isLightSauceId(ingredientId: string | undefined): boolean {
+  return typeof ingredientId === "string" && LIGHT_SAUCE_IDS.has(ingredientId);
+}
+
+/** Relative luminance check for pale/white hex colors (e.g. `#fffdf8`, `#f7f3e8`, `#f1ecdc`). */
+export function isLightSauceColor(colorHex: string | undefined): boolean {
+  if (typeof colorHex !== "string") return false;
+  const m = /^#?([0-9a-f]{6})$/i.exec(colorHex.trim());
+  if (!m) return false;
+  const n = Number.parseInt(m[1], 16);
+  const r = (n >> 16) & 0xff;
+  const g = (n >> 8) & 0xff;
+  const b = n & 0xff;
+  const luma = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
+  return luma >= 0.88;
+}
+
 /** The alpha channel of a display raster (one byte per pixel): "how much sauce is already here". Colour-independent. */
 export function alphaPlaneOf(pixels: Uint8ClampedArray): Uint8ClampedArray {
   const plane = new Uint8ClampedArray(pixels.length / 4);

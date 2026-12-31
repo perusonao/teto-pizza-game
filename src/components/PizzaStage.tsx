@@ -55,6 +55,7 @@ import "./square/squarePanStage.css";
 import { PointerTimestampNormalizer } from "../logic/pointerTimestampNormalizer";
 import { smoothDoughShapeForDisplay, type DoughShape } from "../logic/doughShape";
 import { computeSauceMetrics, SAUCE_TARGET_RADIUS } from "../logic/sauceField";
+import { isLightSauceId } from "../logic/sauceDisplay";
 import { OverflowMarkerCanvas } from "./OverflowMarkerCanvas";
 import { PieceReliefFilter } from "./PieceReliefFilter";
 import { pieceReliefFilterCss, RESULT_RELIEF_SCALE } from "./pieceRelief";
@@ -1216,6 +1217,7 @@ export function PizzaStage({
   const sauceId = currentSauceId(pizza) ?? undefined;
   const sauceIngredient = sauceId ? getIngredient(sauceId) : undefined;
   const isOilSauce = sauceIngredient?.id === "olive-oil";
+  const isLightSauce = isLightSauceId(sauceIngredient?.id ?? (activeIngredient?.category === "sauce" ? activeIngredient.id : undefined));
   const bakeState = bakeProgress !== null ? classifyBake(bakeProgress, recipe.bakeTarget) : null;
   // M3A Bake Judgment: `bakeHeat` (see ../logic/bakeVisual.ts's own file header) is the
   // continuous doneness scalar every visual below reads instead of `bakeState` -- `bakeState`
@@ -1381,6 +1383,8 @@ export function PizzaStage({
   const panCanvasClass = squarePan ? " square-sauce-canvas" : "";
   const sauceLayerClassName = (ingredientId: string, bake: typeof bakeState) =>
     `pizza-sauce-heatmap ${ingredientId === "olive-oil" ? "pizza-sauce-heatmap--oil" : ""} ${
+      isLightSauceId(ingredientId) ? "pizza-sauce-heatmap--light" : ""
+    } ${
       bake ? `pizza-sauce-heatmap--${bake}` : ""
     } pizza-sauce-heatmap--kind-${ingredientId}`;
 
@@ -1528,7 +1532,7 @@ export function PizzaStage({
       {sauceIngredient && !isFieldSauceContext && (
         <div
           key={pizza.sauceToken}
-          className={`pizza-sauce-layer ${isOilSauce ? "pizza-sauce-layer--oil" : ""}`}
+          className={`pizza-sauce-layer ${isOilSauce ? "pizza-sauce-layer--oil" : ""} ${isLightSauce ? "pizza-sauce-layer--light" : ""}`}
           style={{
             ...(isOilSauce ? {} : { backgroundColor: sauceIngredient.color, opacity: 0.85 }),
             ...sauceOriginStyle,
@@ -1613,7 +1617,7 @@ export function PizzaStage({
           {...panProp}
                 {...(piece !== undefined ? { snapshot: true } : {})}
           color={fieldSauceColor}
-          className={`pizza-sauce-heatmap ${isOilSauce ? "pizza-sauce-heatmap--oil" : ""} ${
+          className={`pizza-sauce-heatmap ${isOilSauce ? "pizza-sauce-heatmap--oil" : ""} ${isLightSauce ? "pizza-sauce-heatmap--light" : ""} ${
             bakeState ? `pizza-sauce-heatmap--${bakeState}` : ""
           }${panCanvasClass}`}
         />
@@ -1630,7 +1634,7 @@ export function PizzaStage({
           {...panProp}
                 {...(piece !== undefined ? { snapshot: true } : {})}
           color={fieldSauceColor}
-          className={`pizza-sauce-heatmap ${isOilSauce ? "pizza-sauce-heatmap--oil" : ""} ${
+          className={`pizza-sauce-heatmap ${isOilSauce ? "pizza-sauce-heatmap--oil" : ""} ${isLightSauce ? "pizza-sauce-heatmap--light" : ""} ${
             bakeState ? `pizza-sauce-heatmap--${bakeState}` : ""
           }`}
         />

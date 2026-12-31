@@ -4993,6 +4993,37 @@
     drop-shadow(0 0 3px rgba(255, 246, 214, var(--bake-oil-glow)));
 }
 
+/* Issue #1447: white / very pale cream sauces (fromage-blanc-sauce, yogurt-sauce, sour-cream)
+   blended into the warm pale dough background without a distinct boundary. A soft warm-brown
+   contour drop-shadow + gentle contrast lift keeps the sauce unmistakably creamy-white while
+   making the painted coverage clearly visible during SAUCE and after BAKE. */
+.pizza-sauce-heatmap--light {
+  filter:
+    blur(1.5px)
+    contrast(1.18)
+    drop-shadow(0 0 1.5px rgba(107, 72, 34, 0.85))
+    drop-shadow(0 1px 3px rgba(92, 58, 24, 0.55));
+}
+
+.pizza-dough--raw .pizza-sauce-heatmap--light.pizza-sauce-heatmap--raw,
+.pizza-dough--perfect .pizza-sauce-heatmap--light.pizza-sauce-heatmap--perfect,
+.pizza-dough--burnt .pizza-sauce-heatmap--light.pizza-sauce-heatmap--burnt {
+  filter:
+    blur(1.5px)
+    brightness(var(--bake-sauce-pre))
+    saturate(var(--bake-sauce-saturate))
+    brightness(var(--bake-sauce-post))
+    sepia(var(--bake-sauce-sepia))
+    hue-rotate(var(--bake-sauce-hue))
+    contrast(1.14)
+    drop-shadow(0 0 1.5px rgba(107, 72, 34, 0.78))
+    drop-shadow(0 1px 3px rgba(92, 58, 24, 0.5));
+}
+
+.pizza-sauce-layer--light {
+  box-shadow: inset 0 0 0 1.5px rgba(107, 72, 34, 0.45), 0 0 4px rgba(107, 72, 34, 0.4);
+}
+
 /* Issue #159 P1 (olive oil visibility): a purely decorative gloss layer, clipped to the dough
    circle exactly like `.pizza-sauce-heatmap` (same `--dough-border-width` inset), sitting above
    it in DOM order so its highlight reads on top of the sauce. A soft diagonal sheen (mirrors a
@@ -8632,6 +8663,14 @@ p.hint-sheet__step {
   flex: none;
   background: var(--sauce-gauge-color, #c9b99b);
   box-shadow: inset 0 0 0 1px rgba(40, 25, 10, 0.4);
+}
+
+/* Issue #1447: white/cream sauces (#fffdf8 etc.) blend into the cream track of the remaining gauge. */
+.sauce-remaining-gauge[data-light-sauce="true"] .sauce-remaining-gauge__fill {
+  background: linear-gradient(180deg, #fffdf8 0%, #e7d9bf 100%);
+  box-shadow:
+    inset 0 0 0 1.5px rgba(107, 72, 34, 0.78),
+    0 -1px 0 0 rgba(107, 72, 34, 0.85);
 }
 
 /* Four quiet quarter marks remain visible over both an empty track and a coloured fill. */

@@ -2,6 +2,7 @@ import { getIngredient } from "../data/ingredients";
 import { buildIdealSauceFixture } from "../data/referencePizza";
 import { createIdealDoughShape } from "../logic/doughShape";
 import { SauceHeatmapCanvas } from "./SauceHeatmapCanvas";
+import { isLightSauceId } from "../logic/sauceDisplay";
 import { renderPizzaVisualPieces, type PizzaVisualPieceGroup } from "./PizzaVisualPieces";
 
 interface ReferenceThumbnailProps {
@@ -52,7 +53,7 @@ export function ReferenceThumbnail({ sauceIngredientId, pieceGroups, recipeId, o
           doughShape={IDEAL_DOUGH_SHAPE}
           {...(sauceIngredient.id === "yuzu-kosho" ? { ingredientId: sauceIngredient.id } : {})}
           color={sauceIngredient.color}
-          className={`reference-thumbnail__base ${sauceIngredient.id === "olive-oil" ? "pizza-sauce-heatmap--oil" : ""}`}
+          className={`reference-thumbnail__base ${sauceIngredient.id === "olive-oil" ? "pizza-sauce-heatmap--oil" : ""} ${isLightSauceId(sauceIngredient.id) ? "pizza-sauce-heatmap--light" : ""}`}
         />
       )}
       {renderPizzaVisualPieces({
