@@ -52,6 +52,19 @@ export function dough2StatusText(r: Dough2Readout, complete: boolean): string {
   return size < PRESS_STAGE_SIZE ? DOUGH2_TEXT.press : DOUGH2_TEXT.spread;
 }
 
+/** Issue #1440: one-line reason explaining why 「次へ」 is disabled during DOUGH, or `null` once ready. */
+export function dough2NextDisabledReason(r: Dough2Readout, complete: boolean): string | null {
+  if (complete) return null;
+  const size = safeNonNegative(r.size);
+  if (r.square) {
+    if (size < PRESS_STAGE_SIZE) return t("dough2.nextDisabled.squarePress");
+    const remainingCorners = Math.max(0, 4 - Math.floor(safeNonNegative(r.cornersReached)));
+    if (remainingCorners > 0) return t("dough2.nextDisabled.squareCorners", { n: remainingCorners });
+    return t("dough2.nextDisabled.squareFill");
+  }
+  return size < PRESS_STAGE_SIZE ? t("dough2.nextDisabled.press") : t("dough2.nextDisabled.spread");
+}
+
 /** The size bar's full scale (a little past the ring, so "大きめ" is visible) and its goal tick (Q3). */
 export const SIZE_BAR_MAX = 1.15;
 export const SIZE_BAR_GOAL = COMPLETE_SIZE / SIZE_BAR_MAX;

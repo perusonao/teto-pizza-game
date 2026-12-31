@@ -89,6 +89,22 @@ svg.dough2-target--done rect {
   }
 }
 
+/* Issue #1440: compact 1-line reason explaining why 「次へ」 is disabled in DOUGH, fitting inside the dock's reserved space. */
+.prepare-dock .dough-next-disabled-reason {
+  box-sizing: border-box;
+  height: 18px;
+  padding: 0 12px;
+  margin-bottom: 2px;
+  text-align: center;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 18px;
+  color: #a64b17;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
 /* Q7: the dock's gauges -- two bars with a word each, one row, never a number. */
 .prepare-dock .dough2-gauge {
   box-sizing: border-box;

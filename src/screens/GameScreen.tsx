@@ -6,7 +6,7 @@ import { resultRankUpLine } from "../state/rankUpView";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type MutableRefObject, type ReactNode } from "react";
 import { isSquareDough2Complete } from "../logic/dough2/doughModel";
 import { Dough2Gauge } from "../components/dough2/Dough2Gauge";
-import { useDough2StatusText } from "../components/dough2/useDough2StatusText";
+import { useDough2NextDisabledReason, useDough2StatusText } from "../components/dough2/useDough2StatusText";
 import { useFreshPress } from "../components/useFreshPress";
 import { researchPointBalanceOf } from "../logic/progression/shopProgress";
 import type { ShopHintItemKind } from "../logic/progression/shopHints";
@@ -348,6 +348,46 @@ function hintButtonActive(state: GameState, squareDoughRound: boolean, isFinishS
   return orderCardHintText(state, explicit, squareDoughRound) !== orderCardHintText(state, state.hint, squareDoughRound);
 }
 
+/** Issue #1440: explains why 「ヒント」 is currently disabled (faded / aria-disabled) in PREPARE or FINISH. */
+export interface HintDisabledReason {
+  readonly kind: "ALREADY_SHOWN" | "STEP_DONE";
+  readonly shortJa: string;
+  readonly fullJa: string;
+}
+
+export function hintDisabledReason(
+  state: GameState,
+  squareDoughRound: boolean,
+  isFinishStep: boolean,
+): HintDisabledReason | null {
+  if (hintButtonActive(state, squareDoughRound, isFinishStep)) return null;
+  if (state.freeCook) return null;
+  if (isFinishStep) {
+    const plain = buildFinishHintLine(state.recipe, state.pizza, false).textJa;
+    const explicit = buildFinishHintLine(state.recipe, state.pizza, true).textJa;
+    if (explicit !== plain) {
+      return { kind: "ALREADY_SHOWN", shortJa: "表示済み", fullJa: `ヒント表示済み：${HINT_NO_NEW_JA}` };
+    }
+    return { kind: "STEP_DONE", shortJa: "工程完了", fullJa: `この工程は完了しているよ。${HINT_NO_NEW_JA}` };
+  }
+  if (state.phase !== "PREPARE") return null;
+  const sear = searHintJa(state, state.pizza);
+  const plain = orderCardHintText(
+    state,
+    buildHintLine(state.recipe, state.pizza, state.makingStep, false, state.preDiscoveryFreeCookAttempts, sear),
+    squareDoughRound,
+  );
+  const explicit = orderCardHintText(
+    state,
+    buildHintLine(state.recipe, state.pizza, state.makingStep, true, state.preDiscoveryFreeCookAttempts, sear),
+    squareDoughRound,
+  );
+  if (explicit !== plain) {
+    return { kind: "ALREADY_SHOWN", shortJa: "表示済み", fullJa: `ヒント表示済み：${HINT_NO_NEW_JA}` };
+  }
+  return { kind: "STEP_DONE", shortJa: "工程完了", fullJa: `この工程は完了しているよ。${HINT_NO_NEW_JA}` };
+}
+
 export function GameScreen({
   dinner: dinnerUi,
   state,
@@ -592,6 +632,7 @@ export function GameScreen({
   const squareDoughComplete = isSquareDough2Complete(squareDoughStart);
   const nextStepReady = state.makingStep !== "DOUGH" || (squareDoughRound ? squareDoughComplete : doughShapeComplete);
   const dough2StatusText = useDough2StatusText(squareDoughRound ? squareDoughComplete : doughShapeComplete);
+  const doughNextDisabledReason = useDough2NextDisabledReason(squareDoughRound ? squareDoughComplete : doughShapeComplete);
   // Issue #474 A-1: the status line must agree with the CTA above, so an unavailable 次へ always
   // reads SMALL whatever the (optional) prop says.
   const doughStatus: DoughSizeStatus = !doughShapeComplete ? "SMALL" : doughSizeStatusProp === "LARGE" ? "LARGE" : "READY";
@@ -750,6 +791,7 @@ export function GameScreen({
   const isFinishStep = postBakeStep === "FINISH";
   // Issue #938: 「ヒント」 is enabled only while pressing it changes what the player sees.
   const hintActive = hintButtonActive(state, squareDoughRound, isFinishStep);
+  const hintDisabled = hintDisabledReason(state, squareDoughRound, isFinishStep);
   const hintNoNewVisible = hintNoNewFor !== null && hintNoNewFor.step === state.makingStep && hintNoNewFor.pizza === state.pizza;
   /** Issue #1102: the button stays pressable; with nothing new to say it answers with {@link HINT_NO_NEW_JA} instead of doing nothing. */
   const handleHintPress = () => {
@@ -1127,7 +1169,7 @@ export function GameScreen({
             </span>
             {hintNoNewVisible && !hintActive && (
               <span className="order-card__hint-note" role="status" data-testid="hint-no-new-note">
-                {HINT_NO_NEW_JA}
+                {hintDisabled?.fullJa ?? HINT_NO_NEW_JA}
               </span>
             )}
           </div>
@@ -1250,7 +1292,7 @@ export function GameScreen({
             </span>
             {hintNoNewVisible && !hintActive && (
               <span className="order-card__hint-note" role="status" data-testid="hint-no-new-note">
-                {HINT_NO_NEW_JA}
+                {hintDisabled?.fullJa ?? HINT_NO_NEW_JA}
               </span>
             )}
           </div>
@@ -1450,8 +1492,22 @@ export function GameScreen({
           <button type="button" className="cta-button cta-button--bake" data-testid="finish-complete" onPointerDown={finishCompletePress.onPointerDown} onPointerCancel={finishCompletePress.onPointerCancel} onClick={finishCompletePress.guardClick(handleCompleteFinish)}>
             完成
           </button>
-          <button type="button" className="secondary-button" data-testid="hint-button" onClick={handleHintPress} aria-disabled={!hintActive || undefined}>
-            ヒント
+          <button
+            type="button"
+            className={`secondary-button${hintDisabled ? " hint-button--disabled-reason" : ""}`}
+            data-testid="hint-button"
+            aria-label="ヒント"
+            aria-describedby={hintDisabled ? "hint-disabled-reason" : undefined}
+            title={hintDisabled?.fullJa}
+            onClick={handleHintPress}
+            aria-disabled={!hintActive || undefined}
+          >
+            <span className="hint-button__label">ヒント</span>
+            {hintDisabled && (
+              <span id="hint-disabled-reason" className="hint-button__reason" data-testid="hint-disabled-reason">
+                {hintDisabled.shortJa}
+              </span>
+            )}
           </button>
         </div>
       )}
@@ -1501,6 +1557,17 @@ export function GameScreen({
               </div>
             )}
             {/* Square-Pan Dough B2 (#535): the smoothness gauge -- the dough's real evenness, and what each gesture changed. Square rounds only. */}
+            {state.makingStep === "DOUGH" && doughNextDisabledReason && (
+              <div
+                id="dough-next-disabled-reason"
+                className="dough-next-disabled-reason"
+                role="status"
+                aria-live="polite"
+                data-testid="dough-next-disabled-reason"
+              >
+                {doughNextDisabledReason}
+              </div>
+            )}
             {/* Dough Shaping 2.0 (Q7): two bars with words, never a number. */}
             {state.makingStep === "DOUGH" && <Dough2Gauge />}
             {/* Dough Kind P2 (#577): the ○/□ switch and the dough-kind chips are separate radiogroups. When BOTH are open they share one row
@@ -1643,14 +1710,28 @@ export function GameScreen({
               <button
                 ref={hintButtonRef}
                 type="button"
-                className="secondary-button"
+                className={`secondary-button${!state.freeCook && hintDisabled ? " hint-button--disabled-reason" : ""}`}
                 data-testid="hint-button"
+                aria-label={state.freeCook ? undefined : "ヒント"}
+                aria-describedby={!state.freeCook && hintDisabled ? "hint-disabled-reason" : undefined}
+                title={!state.freeCook && hintDisabled ? hintDisabled.fullJa : undefined}
                 onClick={handleHintPress}
                 disabled={state.freeCook && !hintActive}
                 aria-disabled={!hintActive || undefined}
                 aria-haspopup={state.freeCook ? "dialog" : undefined}
               >
-                {state.freeCook ? t("menuDev.hint") : "ヒント"}
+                {state.freeCook ? (
+                  t("menuDev.hint")
+                ) : (
+                  <>
+                    <span className="hint-button__label">ヒント</span>
+                    {hintDisabled && (
+                      <span id="hint-disabled-reason" className="hint-button__reason" data-testid="hint-disabled-reason">
+                        {hintDisabled.shortJa}
+                      </span>
+                    )}
+                  </>
+                )}
               </button>
             )}
           </div>

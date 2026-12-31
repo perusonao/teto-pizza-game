@@ -2010,10 +2010,35 @@
   opacity: 0.45;
 }
 
-/* Issue #938: 「ヒント」 is disabled while pressing it would change nothing on screen -- the same faded look as ↩. */
+/* Issue #938 + #1440: 「ヒント」 is disabled while pressing it would change nothing on screen; keep the disabled reason legible. */
 .prepare-bake-bar .secondary-button:disabled,
 .prepare-bake-bar .secondary-button[aria-disabled="true"] {
   opacity: 0.45;
+}
+
+.prepare-bake-bar .secondary-button.hint-button--disabled-reason[aria-disabled="true"] {
+  opacity: 0.72;
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1px;
+  padding-top: 4px;
+  padding-bottom: 4px;
+  line-height: 1.1;
+}
+
+.hint-button__label {
+  display: block;
+}
+
+.hint-button__reason {
+  display: block;
+  font-size: 9.5px;
+  font-weight: 700;
+  line-height: 1.05;
+  color: #8a5a2b;
+  white-space: nowrap;
 }
 
 /* Issue #1102: the answer to a 「ヒント」 press that has nothing new to add (the button stays pressable, never silent). */
