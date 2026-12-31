@@ -52,6 +52,18 @@ svg.dough2-target--done circle,
 svg.dough2-target--done rect {
   stroke: rgba(46, 125, 50, 0.85);
 }
+/* Issue #1435: subtle center anchor mark so the player can find the dough center immediately across modes. */
+svg.dough2-target .dough2-target__center line {
+  stroke: rgba(107, 66, 38, 0.34);
+  stroke-width: 0.7;
+  stroke-linecap: round;
+  stroke-dasharray: none;
+}
+svg.dough2-target .dough2-target__center circle {
+  fill: rgba(107, 66, 38, 0.34);
+  stroke: none;
+  stroke-dasharray: none;
+}
 
 .dough2-marks__ring {
   fill: rgba(255, 255, 255, 0.16);

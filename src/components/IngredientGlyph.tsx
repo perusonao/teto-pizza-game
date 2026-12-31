@@ -106,6 +106,7 @@ const VISUAL_VIEWBOX: Record<DedicatedIngredientVisual, string> = {
   "oregano-flakes": "0 0 64 64",
   "spinach-leaves": "0 0 64 64",
   "artichoke-quarter": "0 0 64 64",
+  "cucumber-icon": "0 0 64 64",
 };
 
 function DedicatedIngredientSvg({ visual, variant }: { visual: DedicatedIngredientVisual; variant: IngredientGlyphVariant }) {
@@ -175,6 +176,7 @@ function DedicatedIngredientSvg({ visual, variant }: { visual: DedicatedIngredie
       {visual === "cream-cheese-block" && <CreamCheeseBlock />}
       {visual === "umeboshi-paste-dab" && <UmeboshiPasteDab />}
       {visual === "sour-cream-dab" && <SourCreamDab />}
+      {visual === "cucumber-icon" && <CucumberIcon />}
     </svg>
   );
 }
@@ -1165,6 +1167,32 @@ function BurrataTornBall() {
       <path d="M38 24C42 27 43 31 41 34C40 36 37 35 37 32C37 29 36 27 35 26Z" fill="#f9e8b4" stroke="#85694a" strokeWidth="1.5" strokeLinejoin="round" />
       <path d="M19 26L23 23M46 25L49 28" stroke="#85694a" strokeWidth="1.5" strokeLinecap="round" />
       <ellipse cx="20" cy="35" rx="5" ry="3" transform="rotate(-25 20 35)" fill="#fff" opacity=".85" />
+    </g>
+  );
+}
+
+/* ---------- cucumber (Issue #1435): dedicated selection icon so Market / Tray / Inventory / Dex show a crisp green cucumber + sliced cross-section instead of the kiwi emoji (🥝) fallback. Style Lock V2 64x64, contact-shadow ellipse, dark green outline, no id / defs / gradients. ---------- */
+function CucumberIcon() {
+  return (
+    <g>
+      <ellipse cx="32" cy="57" rx="22" ry="3.4" fill="#000" opacity=".15" />
+      {/* whole cucumber body angled diagonally in back */}
+      <g transform="rotate(-32 32 30)">
+        <rect x="10" y="21" width="44" height="17" rx="8.5" fill="#2f7d3a" stroke="#184720" strokeWidth="2.4" />
+        <path d="M16 25.5C24 24 38 24 47 25.5" fill="none" stroke="#62b25c" strokeWidth="2.2" strokeLinecap="round" opacity=".75" />
+        <circle cx="20" cy="32.5" r="1.15" fill="#184720" opacity=".6" />
+        <circle cx="28" cy="33.5" r="1.15" fill="#184720" opacity=".6" />
+        <circle cx="36" cy="32.5" r="1.15" fill="#184720" opacity=".6" />
+        <circle cx="44" cy="33" r="1.15" fill="#184720" opacity=".6" />
+      </g>
+      {/* crisp front slice showing emerald skin, pale-mint flesh, three-lobed seed gel and pale ivory seeds */}
+      <circle cx="42" cy="40" r="14" fill="#2b7536" stroke="#184720" strokeWidth="2.4" />
+      <circle cx="42" cy="40" r="11.2" fill="#d9f0c8" />
+      <circle cx="42" cy="40" r="6.4" fill="#b7de9d" />
+      <path d="M42 40L42 34.4M42 40L46.8 42.8M42 40L37.2 42.8" fill="none" stroke="#85ba6a" strokeWidth="1.2" strokeLinecap="round" />
+      <ellipse cx="44.3" cy="37.2" rx="1.4" ry="0.9" transform="rotate(-35 44.3 37.2)" fill="#f6f5de" />
+      <ellipse cx="39.7" cy="37.2" rx="1.4" ry="0.9" transform="rotate(35 39.7 37.2)" fill="#f6f5de" />
+      <ellipse cx="42" cy="43.8" rx="1.4" ry="0.9" fill="#f6f5de" />
     </g>
   );
 }

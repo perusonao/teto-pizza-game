@@ -57,7 +57,7 @@ test.describe("#1002 rank-up promotion", () => {
     // HOME (§6.1): the saved rank's badge, the bar toward 110, the unmet row only (the special order is cleared).
     await expect(page.getByTestId("home-rank-badge")).toContainText("一人前（小さな店）");
     await expect(page.getByTestId("home-rank-up")).toContainText("次は 職人（人気店）");
-    await expect(page.getByTestId("home-rank-up-reputation")).toHaveText("108/110");
+    await expect(page.getByTestId("home-rank-up-reputation")).toHaveText("あと 2");
     await expect(page.locator("[data-rank-up-row]")).toHaveText([/提供したピザの種類\s*9\/10 種/]);
     await expect(page.getByTestId("home-rank-up-button")).toHaveCount(0);
     await shot(page, "after-01-home-rows");
@@ -151,7 +151,7 @@ test.describe("#1002 rank-up promotion", () => {
     await page.reload();
     await page.waitForSelector('[data-testid="home-rank-up"]');
     await expect(page.getByTestId("home-rank-badge")).toContainText("職人（人気店）");
-    await expect(page.getByTestId("home-rank-up-reputation")).toContainText("215/210");
+    await expect(page.getByTestId("home-rank-up-reputation")).toContainText("評判達成");
     expect(await saved(page)).toMatchObject({ rank: 4, reputation: 215 });
     await hold(page, 2500);
   });

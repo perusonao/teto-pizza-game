@@ -24,4 +24,5 @@ export const hintSheet = {
   title: "ヒント",
   logOpen: "試作ノートを見る",
   known: "わかっていること：",
+  goMarket: "市場へ行く",
 } as const;

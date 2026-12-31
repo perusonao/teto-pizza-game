@@ -68,6 +68,8 @@ export function HintSheet({
   shopHint,
   onBuyShopHint = () => {},
   researchPointBalance = null,
+  stageLockedDetailJa = null,
+  onOpenShop,
   onClose,
 }: {
   view: HintSheetView;
@@ -95,6 +97,10 @@ export function HintSheet({
   onBuyShopHint?: (recipeId: string, kind: ShopHintItemKind, expectedPrice: number) => void;
   /** The player's research point balance, shown on a sheet that has no target board (choosing a research target, empty kinds). */
   researchPointBalance?: number | null;
+  /** Issue #1444: concrete next-step detail when STAGE_LOCKED. */
+  stageLockedDetailJa?: string | null;
+  /** Issue #1444: opens the Market when SHOP_NEW / REFILL. */
+  onOpenShop?: () => void;
   onClose: () => void;
 }) {
   const titleId = useId();
@@ -208,6 +214,26 @@ export function HintSheet({
           <div className="hint-sheet__empty" {...(view.kind === "CHOOSE_RESEARCH" ? { "data-choose-research": true } : {})}>
             <p className="hint-sheet__empty-title"><IconText text={view.kind === "CHOOSE_RESEARCH" ? CHOOSE_RESEARCH_COPY.title : EMPTY_COPY[view.kind].title} /></p>
             <p className="hint-sheet__empty-body">{view.kind === "CHOOSE_RESEARCH" ? CHOOSE_RESEARCH_COPY.body : EMPTY_COPY[view.kind].body}</p>
+            {view.kind === "STAGE_LOCKED" && stageLockedDetailJa && (
+              <p className="hint-sheet__empty-detail" data-testid="hint-sheet-stage-locked-detail">
+                <IconText text={stageLockedDetailJa} />
+              </p>
+            )}
+            {(view.kind === "SHOP_NEW" || view.kind === "REFILL") && onOpenShop && (
+              <div className="hint-sheet__open-pool-actions">
+                <button
+                  type="button"
+                  className="cta-button cta-button--secondary hint-sheet__market-entry"
+                  data-testid="hint-sheet-market-button"
+                  onClick={() => {
+                    onClose();
+                    onOpenShop();
+                  }}
+                >
+                  <UiIcon name="cart" size="status" /> {t("hintSheet.goMarket")}
+                </button>
+              </div>
+            )}
             {view.kind === "CHOOSE_RESEARCH" && onChooseResearch && (
               <div className="hint-sheet__open-pool-actions">
                 <button type="button" className="cta-button hint-sheet__pantry-entry" onClick={onChooseResearch}>

@@ -837,6 +837,7 @@ export type GameAction =
   // Issue #212 (H-R): skip the current Lunch Rush order because it is short of stock. `recipeId`
   // is the order the player saw, so a stale/double tap against a newer order is a no-op.
   | { type: "MISSION_SKIP_ORDER"; recipeId: string }
+  | { type: "MISSION_SKIP_PREPARE_ORDER"; recipeId: string }
   // Phase 3C-5 (Pitz + Shop), repriced by I4b-3: the reducer only applies the result of a pure
   // rule, it never computes a price or a reward itself. PURCHASE_INGREDIENT is the REC-04 first
   // pack (../logic/materialShop.ts's `purchaseFirstPack`); CLAIM_MISSION_REWARD uses
@@ -2803,6 +2804,22 @@ function baseGameReducer(state: GameState, action: GameAction, registrationModel
       return nextMissionOrderState(state, soldOut, true) ?? { ...state, missionSoldOutRecipeIds: soldOut };
     }
 
+    case "MISSION_SKIP_PREPARE_ORDER": {
+      if (
+        !state.isMissionRound ||
+        state.freeCook ||
+        state.phase !== "PREPARE" ||
+        state.recipe.id !== action.recipeId ||
+        isRecipeCookable(state.recipe, state)
+      ) {
+        return state;
+      }
+      const soldOut = state.missionSoldOutRecipeIds.includes(action.recipeId)
+        ? state.missionSoldOutRecipeIds
+        : [...state.missionSoldOutRecipeIds, action.recipeId];
+      return nextMissionOrderState(state, soldOut, true) ?? { ...state, missionSoldOutRecipeIds: soldOut };
+    }
+
     case "SHOW_HINT":
       // FINISH FIN-B: the explicit hint in FINISH is the FINISH hint line itself (the same words the order card shows, with
       // the count), never `buildHintLine` for a step it does not know.
@@ -3420,6 +3437,7 @@ const DINNER_BLOCKED_ACTIONS: ReadonlySet<GameAction["type"]> = new Set<GameActi
   "MISSION_NEXT_ORDER",
   "MISSION_RESET_ORDER",
   "MISSION_SKIP_ORDER",
+  "MISSION_SKIP_PREPARE_ORDER",
   "REGISTER_TO_DEX",
   "PURCHASE_INGREDIENT",
   "RESTOCK_INGREDIENT",

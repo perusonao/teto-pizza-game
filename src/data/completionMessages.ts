@@ -52,9 +52,29 @@ export function buildCompletionFailureMessage(failed: PizzaCompletionFailed): st
   }
 }
 
-/** Issue #1375: what to do about a sear failure, shown under the reason line. The bake result is shown separately, so this says
- *  searing is its own step. Null for every other reason. */
+/**
+ * Issue #1375 / #1439: concise one-line explanation / next step shown under the failure reason line on the FAILED RESULT card.
+ */
 export function buildCompletionFailureRemedy(failed: PizzaCompletionFailed): string | null {
-  if (failed.reason !== "UNDERSEARED" && failed.reason !== "OVERSEARED") return null;
-  return "焼き加減とは別だよ。「炙る」で こんがりにしよう。";
+  switch (failed.reason) {
+    case "UNDERSEARED":
+    case "OVERSEARED":
+      return "焼き加減とは別だよ。「炙る」で こんがりにしよう。";
+    case "UNDERBAKED":
+      return "焼き時間が短すぎたよ。緑ゾーンまで焼こう。";
+    case "OVERBAKED":
+      return "焼きすぎちゃったよ。緑ゾーンの中で取り出そう。";
+    case "INSUFFICIENT_SAUCE":
+      return "ソースの広がりが足りないよ。生地全体にまんべんなく塗ろう。";
+    case "MISSING_REQUIRED_INGREDIENT":
+      return "必要な材料が抜けているよ。お手本を見てのせ忘れを防ごう。";
+    case "INSUFFICIENT_REQUIRED_AMOUNT":
+      return "必要な個数に届いていないよ。注文どおりの数をのせよう。";
+    case "UNEXPECTED_INGREDIENT":
+      return "レシピにない材料が入っているよ。必要な材料だけで作ろう。";
+    default: {
+      const exhaustive: never = failed.reason;
+      return exhaustive;
+    }
+  }
 }

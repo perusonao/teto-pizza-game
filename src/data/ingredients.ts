@@ -91,7 +91,8 @@ export type DedicatedIngredientVisual =
   | "salmon-fillet"
   | "cream-cheese-block"
   | "umeboshi-paste-dab"
-  | "sour-cream-dab";
+  | "sour-cream-dab"
+  | "cucumber-icon";
 
 export interface Ingredient {
   id: string;
@@ -1403,6 +1404,7 @@ const BASE_INGREDIENTS: Ingredient[] = [
     nameJa: "きゅうり",
     color: "#7fae5a",
     emoji: "\u{1F95D}",
+    iconVisual: "cucumber-icon",
     placement: "scatter",
     unlockCondition: { minTotalStars: 0 },
   },

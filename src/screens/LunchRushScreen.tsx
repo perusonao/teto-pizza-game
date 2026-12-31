@@ -22,6 +22,8 @@ export interface LunchRushScreenProps {
   blockReason?: LunchRushStartBlockReason;
   onStart: () => void;
   onBack: () => void;
+  /** Issue #1444 (3): opens the Market directly when no recipe is cookable due to stock shortage. */
+  onOpenShop?: () => void;
 }
 
 /** Production's duration is always a round number of minutes (180s), so "N分" is exact
@@ -51,6 +53,7 @@ export function LunchRushScreen({
   blockReason = null,
   onStart,
   onBack,
+  onOpenShop,
 }: LunchRushScreenProps) {
   // Chosen once per mount so each visit to the Lunch Rush screen picks a fresh pair while
   // leaderboard loads/re-renders do not swap the dialogue mid-read.
@@ -151,9 +154,21 @@ export function LunchRushScreen({
         </button>
 
         {!canStart && (
-          <p className="lunch-rush-screen__blocked" role="status" data-testid="lunch-rush-blocked-notice">
-            <IconText text={blockedMessage} size="status" />
-          </p>
+          <div className="lunch-rush-screen__blocked-wrap">
+            <p className="lunch-rush-screen__blocked" role="status" data-testid="lunch-rush-blocked-notice">
+              <IconText text={blockedMessage} size="status" />
+            </p>
+            {blockReason === "no-cookable" && onOpenShop && (
+              <button
+                type="button"
+                className="cta-button cta-button--secondary lunch-rush-screen__market"
+                data-testid="lunch-rush-market-button"
+                onClick={onOpenShop}
+              >
+                <UiIcon name="cart" size="status" /> {t("lunchRush.goMarket")}
+              </button>
+            )}
+          </div>
         )}
       </section>
 

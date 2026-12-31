@@ -48,9 +48,12 @@ interface IngredientTrayProps {
   /** 上級注文 1.0 PR-3（記憶注文・P2）: true のあいだ、チップの在庫バッジ `×N`（有限在庫の数字）を出さない。在庫 0 で押せない灰色の見た目は
    *  そのまま残す（置けない理由が分からなくなるため。ゲートの正しさに関わる）。常備／∞ の表示と FINISH の「あと a/b」は変えない。 */
   hideStockCount?: boolean;
-  /** Lunch Rush（テストプレイ88回目）: 見本を開かなくても必要個数が分かるよう、チーズ／具材のチップに「置いた数/必要数」を出す。
-   *  ソースは個数を数えないので出さない。省略時は従来どおり。 */
+  /** 注文／ランチラッシュ／練習（記憶注文以外）: 1タップで複数片が描かれる具材（ソーセージ・ゆで卵等）でも実個数が分かるよう、
+   *  チーズ／具材のチップに「置いた数/必要数」を出す。ソースは個数を数えないので出さない。 */
   showNeededCount?: boolean;
+  /** メニュー開発・特別注文・記憶注文など必要数をチップに出さないモードでも、1タップ複数片の具材で実個数が分かるよう、
+   *  1個以上置いたチーズ／具材のチップに「N個」を出す（Issue #1435）。 */
+  showPlacedCount?: boolean;
   activeCategory: IngredientCategory;
   /** Issue #86: the making-step tab strip (MakingStepTabs.tsx, rendered by GameScreen) is now
    *  the tray's own former `category-tabs` -- no in-tray control drives a category switch any
@@ -187,6 +190,7 @@ export function IngredientTray({
   familyPlacement = "inline",
   hideStockCount = false,
   showNeededCount = false,
+  showPlacedCount = false,
 }: IngredientTrayProps) {
   // Issue #159 P0 (Cooking UI 1-Screen Polish): the tray previously split owned ingredients into
   // "Recommended" (this round's own recipe requirements) and "Other" (every remaining owned
@@ -563,19 +567,39 @@ export function IngredientTray({
     const placeable = finish
       ? canPlacePostBakeIngredient(ingredient, inventory, pizza, starterStock)
       : canPlaceIngredient(ingredient, inventory, pizza, starterStock);
+    const postPlaced = finish
+      ? pizza.toppings.filter((t) => t.stage === "post" && t.ingredientId === ingredient.id).length
+      : 0;
     // FINISH: the stock is the post-bake stock and only FINISH pieces count against it, so "あと" is what is still placeable.
     const placeableLeft =
       finish && stock !== "UNLIMITED"
-        ? Math.max(0, stock - pizza.toppings.filter((t) => t.stage === "post" && t.ingredientId === ingredient.id).length)
+        ? Math.max(0, stock - postPlaced)
         : null;
     // Issue #944 Phase 5 (F-8): only the chips that carry the 「後乗せ」 mark get the `--known-late` modifier (the mark's
     // containing block). The other chips stay unpositioned, so they never paint over the family filter's 44px target.
     const knownLate = finish && !!knownLateIngredientIds?.includes(ingredient.id);
     const needed =
       showNeededCount && ingredient.category !== "sauce"
-        ? recipeMaterials(recipe).find((m) => m.ingredientId === ingredient.id && m.phase === "PRE_BAKE")?.minCount
+        ? recipeMaterials(recipe).find((m) => m.ingredientId === ingredient.id && m.phase === (finish ? "POST_BAKE" : "PRE_BAKE"))?.minCount
         : undefined;
-    const placed = needed === undefined ? 0 : countUsedIngredient(pizza, ingredient.id);
+    const placed =
+      ingredient.category === "sauce"
+        ? 0
+        : finish
+          ? postPlaced
+          : countUsedIngredient(pizza, ingredient.id);
+    const stockNode =
+      placeableLeft !== null ? (
+        <span
+          className="ingredient-chip__stock ingredient-chip__stock--finish"
+          data-testid="finish-stock"
+          aria-label={`持っている数${stock}個、あと${placeableLeft}個置ける`}
+        >
+          {`あと${placeableLeft}/${stock}`}
+        </span>
+      ) : (
+        renderStockBadge(shownStock)
+      );
     return (
       <button
         key={ingredient.id}
@@ -618,18 +642,21 @@ export function IngredientTray({
             >
               {`${placed}/${needed}個`}
             </span>
-            {renderStockBadge(shownStock)}
+            {stockNode}
           </span>
-        ) : placeableLeft !== null ? (
-          <span
-            className="ingredient-chip__stock ingredient-chip__stock--finish"
-            data-testid="finish-stock"
-            aria-label={`持っている数${stock}個、あと${placeableLeft}個置ける`}
-          >
-            {`あと${placeableLeft}/${stock}`}
+        ) : showPlacedCount && ingredient.category !== "sauce" && placed > 0 ? (
+          <span className="ingredient-chip__meta">
+            <span
+              className="ingredient-chip__placed"
+              data-testid="chip-placed"
+              aria-label={`いま${placed}個置いた`}
+            >
+              {`${placed}個`}
+            </span>
+            {stockNode}
           </span>
         ) : (
-          renderStockBadge(shownStock)
+          stockNode
         )}
       </button>
     );
