@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { FREE_COOK_RECIPE } from "../data/freeCook";
-import { RECIPES } from "../data/recipes";
+import { getRecipe, RECIPES } from "../data/recipes";
 import { recipeMaterials } from "../data/recipeMaterials";
-import { findInitialSauceIdForRound, missingSauceWarning } from "./sauceSelectionGate";
+import { findInitialIngredientIdForStep, findInitialSauceIdForRound, missingSauceWarning } from "./sauceSelectionGate";
 
 const NO_SAUCE = { sauceIds: [] as string[], sauceDeposits: [] };
 const withSauce = RECIPES.find((r) => recipeMaterials(r).some((m) => m.category === "sauce" && m.phase === "PRE_BAKE"))!;
@@ -139,5 +139,43 @@ describe("findInitialSauceIdForRound (Issue #1432)", () => {
   it("menu development: never auto-selects a sauce", () => {
     expect(findInitialSauceIdForRound({ roundKind: "FREE_COOK", recipe: FREE_COOK_RECIPE })).toBeNull();
     expect(findInitialSauceIdForRound({ roundKind: "FREE_COOK", recipe: withSauce })).toBeNull();
+  });
+});
+
+describe("findInitialIngredientIdForStep (Issue #1446)", () => {
+  it("chilean-napolitana (no-sauce): auto-selects mozzarella on CHEESE and fresh-tomato on TOPPING for guided rounds", () => {
+    const chilean = getRecipe("chilean-napolitana")!;
+    expect(findInitialIngredientIdForStep({ makingStep: "CHEESE", roundKind: "GUIDED", recipe: chilean })).toBe("mozzarella");
+    expect(findInitialIngredientIdForStep({ makingStep: "TOPPING", roundKind: "GUIDED", recipe: chilean })).toBe("fresh-tomato");
+    expect(findInitialIngredientIdForStep({ makingStep: "DOUGH", roundKind: "GUIDED", recipe: chilean })).toBeNull();
+  });
+
+  it("respects ownedIngredientIds when provided", () => {
+    const chilean = getRecipe("chilean-napolitana")!;
+    expect(
+      findInitialIngredientIdForStep({
+        makingStep: "TOPPING",
+        roundKind: "GUIDED",
+        recipe: chilean,
+        ownedIngredientIds: ["oregano"],
+      }),
+    ).toBe("oregano");
+    expect(
+      findInitialIngredientIdForStep({
+        makingStep: "CHEESE",
+        roundKind: "GUIDED",
+        recipe: chilean,
+        ownedIngredientIds: [],
+      }),
+    ).toBeNull();
+  });
+
+  it("never auto-selects cheese or topping in FREE_COOK or generic DINNER rounds", () => {
+    const chilean = getRecipe("chilean-napolitana")!;
+    expect(findInitialIngredientIdForStep({ makingStep: "CHEESE", roundKind: "FREE_COOK", recipe: FREE_COOK_RECIPE })).toBeNull();
+    expect(findInitialIngredientIdForStep({ makingStep: "CHEESE", roundKind: "FREE_COOK", recipe: chilean })).toBeNull();
+    expect(findInitialIngredientIdForStep({ makingStep: "TOPPING", roundKind: "FREE_COOK", recipe: chilean })).toBeNull();
+    expect(findInitialIngredientIdForStep({ makingStep: "CHEESE", roundKind: "DINNER", recipe: FREE_COOK_RECIPE })).toBeNull();
+    expect(findInitialIngredientIdForStep({ makingStep: "TOPPING", roundKind: "DINNER", recipe: FREE_COOK_RECIPE })).toBeNull();
   });
 });

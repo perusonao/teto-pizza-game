@@ -42,6 +42,49 @@ export function findInitialSauceIdForRound(input: {
   return null;
 }
 
+function preBakeCategoryIdsOf(
+  recipe: Pick<Recipe, "id" | "requiredIngredients">,
+  category: "cheese" | "topping",
+): string[] {
+  if (isFreeCookRecipe(recipe)) return [];
+  return recipeMaterials(recipe as Recipe)
+    .filter((m) => m.category === category && m.phase === "PRE_BAKE")
+    .map((m) => m.ingredientId);
+}
+
+/**
+ * 各 PREPARE 工程に入った時に自動で選択しておく初期材料（Issue #1432 / #1446）。
+ *
+ * - `SAUCE`: 既存の {@link findInitialSauceIdForRound} をそのまま使う。
+ * - `CHEESE` / `TOPPING`: 通常注文・常連リクエスト・ランチラッシュ・練習などの実レシピラウンドでは、
+ *   その工程で必要な最初の焼く前材料を自動選択する（ソースなしレシピで DOUGH → CHEESE に直行しても
+ *   タップ即配置できるようにする）。`ownedIngredientIds` が渡された場合は所持済みの最初の材料を選ぶ。
+ * - メニュー開発（`FREE_COOK`）・特別注文（`DINNER`）の汎用ラウンド（`isFreeCookRecipe`）では
+ *   ヒントを漏らさないため常に `null`。
+ */
+export function findInitialIngredientIdForStep(input: {
+  makingStep: string;
+  roundKind: RoundKind;
+  recipe: Pick<Recipe, "id" | "requiredIngredients">;
+  dinnerTargetRecipes?: readonly Pick<Recipe, "id" | "requiredIngredients">[];
+  ownedIngredientIds?: readonly string[];
+}): string | null {
+  if (input.makingStep === "SAUCE") {
+    return findInitialSauceIdForRound({
+      roundKind: input.roundKind,
+      recipe: input.recipe,
+      dinnerTargetRecipes: input.dinnerTargetRecipes,
+    });
+  }
+  if (input.makingStep !== "CHEESE" && input.makingStep !== "TOPPING") return null;
+  if (input.roundKind === "FREE_COOK" || isFreeCookRecipe(input.recipe)) return null;
+  const category = input.makingStep === "CHEESE" ? "cheese" : "topping";
+  const ids = preBakeCategoryIdsOf(input.recipe, category);
+  if (ids.length === 0) return null;
+  if (!input.ownedIngredientIds) return ids[0] ?? null;
+  return ids.find((id) => input.ownedIngredientIds!.includes(id)) ?? null;
+}
+
 /**
  * Issue #1432: 「ソース未塗布・未選択のまま次の工程へ進んで最後にゲート失敗する」のを防ぐ事前確認判定。
  *
