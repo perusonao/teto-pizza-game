@@ -794,12 +794,15 @@
   display: flex;
   flex-wrap: nowrap;
   justify-content: center;
-  align-items: center;
+  align-items: stretch;
   gap: 6px;
   width: 100%;
 }
 
 .result-panel.result-panel--identified .result-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
   margin: 0;
   padding: 6px 11px;
   border-radius: 999px;
