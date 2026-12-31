@@ -124,7 +124,9 @@ export function PlayerReferencePreview({
             </div>
 
             <p className="reference-preview__caption">
-              {t("playerReference.caption", { sauce: sauceIngredient?.nameJa ?? t("playerReference.sauceFallback"), pieces: pieceCaption })}
+              {sauceIngredient
+                ? t("playerReference.caption", { sauce: sauceIngredient.nameJa, pieces: pieceCaption })
+                : t("playerReference.captionNoSauce", { pieces: pieceCaption })}
             </p>
             <p className="player-reference-preview__disclaimer">
               {t("playerReference.disclaimer")}

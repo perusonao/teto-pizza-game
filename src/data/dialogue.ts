@@ -1,5 +1,6 @@
 import type { BakeLevel5, BakeState } from "../logic/bake";
 import type { Order, OrderRequester } from "./orders";
+import { recipeMaterialsOfCategory } from "./recipeMaterials";
 import { getRecipeIndex, type Recipe } from "./recipes";
 
 export type Speaker = "teto" | OrderRequester;
@@ -27,8 +28,16 @@ const TETO_ORDER_VARIANTS = [
   (name: string) => `よーし、今日は${name}に挑戦だ！トッピングは好きに選んでいいぞ。`,
 ] as const;
 
+const TETO_NO_SAUCE_ORDER_VARIANTS = [
+  (name: string) => `よし！${name}を作ろう！生地を広げて好きなトッピングをのせてね。`,
+  (name: string) => `${name}か、腕が鳴るな！まずは生地を広げるところからだ。`,
+  (name: string) => `よーし、今日は${name}に挑戦だ！トッピングは好きに選んでいいぞ。`,
+] as const;
+
 export function buildTetoOrderLine(recipe: Recipe): DialogueLine {
-  const template = pickVariant(TETO_ORDER_VARIANTS, getRecipeIndex(recipe.id));
+  const hasPreBakeSauce = recipeMaterialsOfCategory(recipe, "sauce", { preBakeOnly: true }).length > 0;
+  const variants = hasPreBakeSauce ? TETO_ORDER_VARIANTS : TETO_NO_SAUCE_ORDER_VARIANTS;
+  const template = pickVariant(variants, getRecipeIndex(recipe.id));
   return { speaker: "teto", id: `order.teto.${recipe.id}`, textJa: template(recipe.nameJa) };
 }
 
