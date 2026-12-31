@@ -163,8 +163,10 @@ describe("Mini Reference (Bismarck, B2 PART C2 -- also a Scoring 2.0 fixture rec
     await user.click(screen.getByRole("button", { name: /次へ/ })); // DOUGH -> SAUCE
     await user.click(screen.getByRole("button", { name: /次へ/ })); // SAUCE -> CHEESE (confirms Issue #1432 guard)
     await user.click(screen.getByRole("button", { name: "ソースなしで進む" }));
-    await user.click(screen.getByRole("button", { name: /次へ/ })); // CHEESE -> TOPPING
+    await user.click(screen.getByRole("button", { name: /次へ/ })); // CHEESE -> TOPPING (confirms Issue #1446 guard)
+    await user.click(screen.getByRole("button", { name: "チーズなしで進む" }));
     await user.click(screen.getByRole("button", { name: /焼く/ }));
+    await user.click(screen.getByRole("button", { name: "チーズなしで焼く" }));
     // RESULT 2.0 Slice 1: REGISTER_TO_DEX now applies automatically at BAKE -> RESULT, so this
     // lands directly on the merged Hero result screen -- no separate registration tap.
     await user.click(screen.getByRole("button", { name: "取り出す！" }));
