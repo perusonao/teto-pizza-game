@@ -61,7 +61,8 @@ describe("HomeScreen rank-up card", () => {
     renderHome(120, viewFor(120, 650, 9, []));
     expect(screen.getByTestId("home-rank-up")).toHaveTextContent("次は 職人（人気店）");
     const rep = screen.getByTestId("home-rank-up-reputation");
-    expect(rep).toHaveTextContent("120/110");
+    expect(rep).toHaveTextContent("評判達成");
+    expect(rep.textContent).not.toContain("120/110");
     expect(rep.querySelector('[data-ui-icon="check"]')).not.toBeNull();
     expect(screen.getByLabelText("達成")).toBeInTheDocument();
     const rows = screen.getAllByRole("listitem").filter((li) => li.hasAttribute("data-rank-up-row"));
@@ -70,11 +71,22 @@ describe("HomeScreen rank-up card", () => {
     expect(screen.queryByTestId("home-rank-up-button")).toBeNull();
   });
 
-  it("unmet reputation bar does not render the check icon", () => {
+  it("unmet reputation bar shows remaining count to next title instead of denominator fraction", () => {
     renderHome(90, viewFor(90, 650, 9, []));
     const rep = screen.getByTestId("home-rank-up-reputation");
-    expect(rep).toHaveTextContent("90/110");
+    expect(rep).toHaveTextContent("あと 20");
+    expect(rep.textContent).not.toContain("90/110");
     expect(rep.querySelector('[data-ui-icon="check"]')).toBeNull();
+  });
+
+  it("high reputation well above next rank floor (e.g. 2460 vs 340) shows 評判達成 instead of 2460/340", () => {
+    const growth = { ...DEFAULT_SHOP_GROWTH_SAVE, rank: 5, servedOrderRecipeIds: kinds(5) };
+    const status = rankUpStatus({ growth, reputation: 2460, pitzBalance: 1500, isKeyPizzaOnMenu: () => false, dinnerClearedMissionIds: [], regularMilestoneLevels: null });
+    renderHome(2460, homeRankUpView(status, 5, 2460, 1500));
+    const rep = screen.getByTestId("home-rank-up-reputation");
+    expect(rep).toHaveTextContent("評判達成");
+    expect(rep.textContent).not.toContain("2460/340");
+    expect(rep.querySelector('[data-ui-icon="check"]')).not.toBeNull();
   });
 
   it("all met but Pitz short: the button is disabled with 「あと N Pitz」", () => {

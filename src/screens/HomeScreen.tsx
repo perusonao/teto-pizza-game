@@ -372,6 +372,7 @@ function HomeRankUpPanel({
     );
   }
   const { bar, button } = view;
+  const remainingReputation = Math.max(0, bar.to - reputation);
   return (
     <div className="home-rank-up" data-testid="home-rank-up" data-target-rank={view.target.level}>
       <div className="home-rank-up__bar-row">
@@ -382,16 +383,24 @@ function HomeRankUpPanel({
           aria-valuemin={0}
           aria-valuemax={100}
           aria-valuenow={bar.percent}
-          aria-label={t("home.rank.reputationBarAria", { reputation, to: bar.to })}
+          aria-label={
+            bar.met
+              ? t("home.rank.reputationBarMetAria", { reputation })
+              : t("home.rank.reputationBarRemainingAria", { remaining: remainingReputation, reputation, to: bar.to })
+          }
         >
           <span className="home-rank-up__fill" style={{ width: `${bar.percent}%` }} />
         </span>
         <span className="home-rank-up__rep" data-testid="home-rank-up-reputation">
-          {reputation}/{bar.to}
-          {bar.met && (
-            <span className="home-rank-up__check" aria-label={t("home.rank.metAria")}>
-              <UiIcon name="check" size="text" />
-            </span>
+          {bar.met ? (
+            <>
+              {t("home.rank.reputationMet")}
+              <span className="home-rank-up__check" aria-label={t("home.rank.metAria")}>
+                <UiIcon name="check" size="text" />
+              </span>
+            </>
+          ) : (
+            t("home.rank.remaining", { n: remainingReputation })
           )}
         </span>
       </div>
