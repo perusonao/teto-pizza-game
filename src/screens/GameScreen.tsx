@@ -1108,6 +1108,8 @@ export function GameScreen({
         <MenuDevTargetCard
           view={menuDevTarget}
           onChangeTarget={menuDevTarget.canChangeTarget && onSelectResearchTarget ? () => setTargetPickerOpen(true) : undefined}
+          onOpenShop={onOpenShop}
+          onGoHome={onGoHome}
         />
       )}
 
@@ -1664,6 +1666,8 @@ export function GameScreen({
               researchLabelJa={researchResult?.label ?? null}
               researchBoard={researchBoard}
               researchPointBalance={state.freeCook ? researchPointBalanceOf(state.shop) : null}
+              stageLockedDetailJa={menuDevTarget?.status.kind === "EMPTY" && menuDevTarget.status.emptyKind === "STAGE_LOCKED" ? (menuDevTarget.nextStep?.hintJa ?? null) : null}
+              onOpenShop={onOpenShop}
               shopHint={{ board: shopHintBoardFor(state, state.hintSession?.targetId) }}
               onBuyShopHint={onBuyShopHint}
               freeCookNote={
@@ -2014,6 +2018,14 @@ export function GameScreen({
             setTargetPickerOpen(false);
             onGoHome();
           }}
+          onOpenShop={
+            onOpenShop
+              ? () => {
+                  setTargetPickerOpen(false);
+                  onOpenShop();
+                }
+              : undefined
+          }
           onClose={() => setTargetPickerOpen(false)}
         />
       )}

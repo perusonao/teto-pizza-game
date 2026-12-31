@@ -11661,6 +11661,44 @@ p.hint-sheet__step {
   inset: -10px -6px;
 }
 
+/* Issue #1444: compact 1-tap next-step / market action pill inside .dev-target-card__meta (0px height cost). */
+.dev-target-card__action {
+  gap: 3px;
+}
+
+.dev-target-card__action--market {
+  border-color: #b45309;
+  background: #fef3c7;
+  color: #78350f;
+}
+
+.dev-target-card__action--market:hover {
+  background: #fde68a;
+}
+
+.research-picker__market-footer {
+  margin-top: 10px;
+  display: flex;
+  justify-content: center;
+}
+
+.research-picker__market-button {
+  width: 100%;
+  min-height: 44px;
+}
+
+.hint-sheet__empty-detail {
+  margin: 8px 0 0;
+  padding: 6px 10px;
+  border-radius: 10px;
+  background: #fff7ed;
+  border: 1px solid #fed7aa;
+  color: #7c2d12;
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.4;
+}
+
 .dev-target-card__rp {
   display: inline-flex;
   align-items: center;
