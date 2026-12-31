@@ -1,5 +1,6 @@
 import { useId, type Ref } from "react";
 import type { BreakdownBar } from "../logic/resultBreakdownSections";
+import { buildWeakestAxisAdvice } from "../logic/weakestAxisAdvice";
 import "./ScoreBreakdownPanel.css";
 import { UiIcon, type UiIconName } from "./UiIcon";
 import { t } from "../i18n";
@@ -139,6 +140,20 @@ export function ScoreBreakdownPanel({
           );
         })}
       </ul>
+
+      {(() => {
+        const weakestAdvice = buildWeakestAxisAdvice(bars);
+        if (!weakestAdvice) return null;
+        return (
+          <p
+            className="score-breakdown-panel__advice"
+            data-testid="score-breakdown-advice"
+            data-advice-axis={weakestAdvice.axisKey}
+          >
+            <UiIcon name="bulb" size="text" /> {weakestAdvice.textJa}
+          </p>
+        );
+      })()}
 
       {visibleNotes.length > 0 && (
         <div className="score-breakdown-panel__notes" data-testid="score-breakdown-panel-notes">

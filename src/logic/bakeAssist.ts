@@ -33,3 +33,15 @@ export function isFirstOrderBakeAssist(state: {
 export function isInBakeWindow(position: number, targetStart: number, targetEnd: number): boolean {
   return position >= targetStart && position <= targetEnd;
 }
+
+/**
+ * Issue #1437 (Item 6): on the save's very first order (`firstOrderAssist`), prevents a raw/burnt
+ * failure if the player taps too early or hesitates past the window, clamping to the nearest edge
+ * of the safe zone so they still get underdone/overdone feedback without failing their first pizza.
+ */
+export function clampFirstOrderBakeValue(position: number, targetStart: number, targetEnd: number): number {
+  if (!Number.isFinite(position)) return (targetStart + targetEnd) / 2;
+  if (position < targetStart) return targetStart;
+  if (position > targetEnd) return targetEnd;
+  return position;
+}

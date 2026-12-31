@@ -159,9 +159,29 @@
   color: var(--teto-ink-brown, #4a2e1b);
 }
 
+.score-breakdown-panel__advice {
+  margin: 3px 0 0;
+  padding-top: 3px;
+  border-top: 1px dashed #e6cca0;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1.25;
+  color: #7a4a18;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.score-breakdown-panel__advice .ui-icon {
+  flex-shrink: 0;
+}
+
 .score-breakdown-panel__notes {
-  margin-top: 5px;
-  padding-top: 4px;
+  margin-top: 4px;
+  padding-top: 3px;
   border-top: 1px solid #f0dec0;
   display: flex;
   flex-direction: column;

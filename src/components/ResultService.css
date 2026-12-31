@@ -150,15 +150,20 @@
 
 .result-panel.result-panel--service .score-breakdown-panel {
   max-width: 350px;
-  padding: 7px 12px;
+  padding: 5px 11px;
 }
 
 .result-panel.result-panel--service .score-breakdown-panel__header {
-  margin-bottom: 4px;
+  min-height: 19px;
+  margin-bottom: 3px;
 }
 
 .result-panel.result-panel--service .score-breakdown-panel__rows {
-  gap: 4px;
+  gap: 2.5px;
+}
+
+.result-panel.result-panel--service .score-breakdown-panel__row {
+  min-height: 17px;
 }
 
 /* §4.2: the height left over once the panel is on screen goes to the pizza (the visual anchor), not to a blank band above
