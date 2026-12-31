@@ -188,13 +188,27 @@
   overflow: hidden;
 }
 
-/* Issue #1444 (2): compact live placed/needed count pills inside .order-card__text (fits within the 69px mini-reference height). */
+/* Issue #1444 (2): compact live placed/needed count pills inline beside the recipe name (0px height cost on all viewports incl. <=700px). */
+.order-card__head-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.order-card__head-row > .order-card__recipe-name {
+  flex: none;
+  white-space: nowrap;
+}
+
 .order-card__counts {
   display: flex;
+  flex: 1 1 auto;
   flex-wrap: nowrap;
   align-items: center;
   gap: 4px;
-  margin: 2px 0 0;
+  min-width: 0;
+  margin: 0;
   padding: 0;
   list-style: none;
   overflow-x: auto;

@@ -42,7 +42,7 @@ describe("Issue #1444 (3): Ingredient shortage skip / go-to-market flow", () => 
     expect(screen.queryByTestId("lunch-rush-market-button")).toBeNull();
   });
 
-  it("MISSION_SKIP_ORDER skips an uncookable Lunch Rush order during PREPARE and keeps cookable orders unskippable", () => {
+  it("MISSION_SKIP_PREPARE_ORDER skips an uncookable Lunch Rush order during PREPARE while MISSION_SKIP_ORDER stays ORDER-only", () => {
     const base = createInitialGameState(
       discoveredDex(["margherita", "funghi"]),
       [...STARTER_INGREDIENT_IDS, "mushroom"],
@@ -57,13 +57,16 @@ describe("Issue #1444 (3): Ingredient shortage skip / go-to-market flow", () => 
       phase: "PREPARE" as const,
       recipe: { ...base.recipe, id: "funghi" as const, requiredIngredients: [{ ingredientId: "tomato-sauce", minCount: 1 }, { ingredientId: "mozzarella", minCount: 2 }, { ingredientId: "mushroom", minCount: 3 }] },
     };
-    const skipped = gameReducer(funghiPrepare, { type: "MISSION_SKIP_ORDER", recipeId: "funghi" });
+    // Existing N/O contract: MISSION_SKIP_ORDER is ignored during PREPARE.
+    expect(gameReducer(funghiPrepare, { type: "MISSION_SKIP_ORDER", recipeId: "funghi" })).toBe(funghiPrepare);
+
+    const skipped = gameReducer(funghiPrepare, { type: "MISSION_SKIP_PREPARE_ORDER", recipeId: "funghi" });
     expect(skipped.missionSoldOutRecipeIds).toContain("funghi");
     expect(skipped.recipe.id).toBe("margherita");
 
     // Cookable margherita during PREPARE must NOT be skippable.
     const margheritaPrepare = { ...skipped, phase: "PREPARE" as const };
-    const refused = gameReducer(margheritaPrepare, { type: "MISSION_SKIP_ORDER", recipeId: "margherita" });
+    const refused = gameReducer(margheritaPrepare, { type: "MISSION_SKIP_PREPARE_ORDER", recipeId: "margherita" });
     expect(refused).toBe(margheritaPrepare);
   });
 });

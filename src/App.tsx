@@ -1198,7 +1198,11 @@ function App() {
       isRecipeCookable(state.recipe, state)
     ) return;
     const recipeId = state.recipe.id;
-    dispatch({ type: "MISSION_SKIP_ORDER", recipeId });
+    dispatch(
+      state.phase === "PREPARE"
+        ? { type: "MISSION_SKIP_PREPARE_ORDER", recipeId }
+        : { type: "MISSION_SKIP_ORDER", recipeId },
+    );
     if (cookableMissionRecipeIds(state, [...state.missionSoldOutRecipeIds, recipeId]).length === 0) {
       missionDispatch({ type: "END_EARLY" });
       return;

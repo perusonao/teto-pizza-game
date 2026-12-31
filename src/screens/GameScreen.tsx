@@ -1120,41 +1120,43 @@ export function GameScreen({
       {state.phase === "PREPARE" && !state.freeCook && state.dinner === null && (
         <div className="order-card">
           <div className="order-card__text">
-            <span className="order-card__recipe-name">
-              {state.recipe.nameJa}
-              {memoryRound && (
-                <span className="order-card__memory-mark" data-testid="order-card-memory-mark">
-                  {MEMORY_NAME_MARK_JA}
-                </span>
+            <div className="order-card__head-row">
+              <span className="order-card__recipe-name">
+                {state.recipe.nameJa}
+                {memoryRound && (
+                  <span className="order-card__memory-mark" data-testid="order-card-memory-mark">
+                    {MEMORY_NAME_MARK_JA}
+                  </span>
+                )}
+                {hasPrepareShortage && (
+                  isMissionPlaying ? (
+                    <button
+                      type="button"
+                      className="order-card__shortage-btn"
+                      data-testid="prepare-shortage-skip"
+                      onClick={onMissionSkipOrder}
+                    >
+                      材料不足・スキップ
+                    </button>
+                  ) : (
+                    <button
+                      type="button"
+                      className="order-card__shortage-btn order-card__shortage-btn--market"
+                      data-testid="prepare-shortage-market"
+                      onClick={onOpenShop}
+                    >
+                      <UiIcon name="cart" size="text" /> 材料不足・市場へ
+                    </button>
+                  )
+                )}
+              </span>
+              {!memoryRound && (
+                <OrderIngredientCounts recipe={state.recipe} pizza={state.pizza} phase="PRE_BAKE" />
               )}
-              {hasPrepareShortage && (
-                isMissionPlaying ? (
-                  <button
-                    type="button"
-                    className="order-card__shortage-btn"
-                    data-testid="prepare-shortage-skip"
-                    onClick={onMissionSkipOrder}
-                  >
-                    材料不足・スキップ
-                  </button>
-                ) : (
-                  <button
-                    type="button"
-                    className="order-card__shortage-btn order-card__shortage-btn--market"
-                    data-testid="prepare-shortage-market"
-                    onClick={onOpenShop}
-                  >
-                    <UiIcon name="cart" size="text" /> 材料不足・市場へ
-                  </button>
-                )
-              )}
-            </span>
+            </div>
             <span className="order-card__hint" data-testid="order-card-hint">
               {orderCardHintText(state, state.hint, squareDoughRound)}
             </span>
-            {!memoryRound && (
-              <OrderIngredientCounts recipe={state.recipe} pizza={state.pizza} phase="PRE_BAKE" />
-            )}
             {hintNoNewVisible && !hintActive && (
               <span className="order-card__hint-note" role="status" data-testid="hint-no-new-note">
                 {HINT_NO_NEW_JA}
@@ -1274,13 +1276,15 @@ export function GameScreen({
       {isFinishStep && state.dinner === null && (
         <div className="order-card" data-testid="finish-order-card">
           <div className="order-card__text">
-            <span className="order-card__recipe-name">{state.recipe.nameJa}</span>
+            <div className="order-card__head-row">
+              <span className="order-card__recipe-name">{state.recipe.nameJa}</span>
+              {!memoryRound && !state.freeCook && (
+                <OrderIngredientCounts recipe={state.recipe} pizza={state.pizza} phase="POST_BAKE" />
+              )}
+            </div>
             <span className="order-card__hint" data-testid="finish-hint">
               {buildFinishHintLine(state.recipe, state.pizza, state.hint?.id.startsWith("hint.finish.") === true).textJa}
             </span>
-            {!memoryRound && !state.freeCook && (
-              <OrderIngredientCounts recipe={state.recipe} pizza={state.pizza} phase="POST_BAKE" />
-            )}
             {hintNoNewVisible && !hintActive && (
               <span className="order-card__hint-note" role="status" data-testid="hint-no-new-note">
                 {HINT_NO_NEW_JA}
