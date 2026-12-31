@@ -542,6 +542,82 @@ check "S2: evidence carries install_status=ok attempts=2 after a retry" "ok 2" \
 # layout-gate shares the verifier: the label shows up there too and it stays FAIL.
 check "S2: layout gate unchanged for evidence without install_status (PASS)" 0 "$(lgate success true success "$work/lgood/ev")"
 
+echo "== 9. CI lightweight (measure 2): Draft PR 2-shard mode & Ready full 8-shard contract"
+classify_mode() { # KEY=VALUE... ; prints "<webkit_required> <webkit_mode>"
+  local out="$work/gh_output_m2"
+  : > "$out"
+  (cd "$repo" && env -u GH_TOKEN -u REPO -u GITHUB_STEP_SUMMARY GITHUB_OUTPUT="$out" "$@" \
+    bash "$here/classify-webkit-pr.sh" > /dev/null 2>&1)
+  echo "$(sed -n 's/^webkit_required=//p' "$out") $(sed -n 's/^webkit_mode=//p' "$out")"
+}
+check "m2 classify: Draft PR runtime -> true draft" "true draft" \
+  "$(classify_mode BASE_SHA="$base" HEAD_SHA="$src_head" PR_DRAFT=true)"
+check "m2 classify: Draft PR docs-only -> false none" "false none" \
+  "$(classify_mode BASE_SHA="$base" HEAD_SHA="$docs_head" PR_DRAFT=true)"
+check "m2 classify: Draft PR + webkit-full label -> true full" "true full" \
+  "$(classify_mode BASE_SHA="$base" HEAD_SHA="$src_head" PR_DRAFT=true PR_LABELS="webkit-full")"
+check "m2 classify: Ready PR (PR_DRAFT=false) runtime -> true full" "true full" \
+  "$(classify_mode BASE_SHA="$base" HEAD_SHA="$src_head" PR_DRAFT=false)"
+check "m2 classify: unknown PR_DRAFT -> fail-safe true full" "true full" \
+  "$(classify_mode BASE_SHA="$base" HEAD_SHA="$src_head" PR_DRAFT=yes)"
+check "m2 classify: push to main ignores PR_DRAFT -> true full" "true full" \
+  "$(classify_mode EVENT_NAME=push PR_DRAFT=true)"
+check "m2 classify: workflow_dispatch ignores PR_DRAFT -> true full" "true full" \
+  "$(classify_mode EVENT_NAME=workflow_dispatch PR_DRAFT=true)"
+
+# Build draft-only evidence (webkit-390x844, 2 shards) from the existing generator.
+make_draft_evidence() { # dir [fail=webkit-390x844-S]
+  local dir="$1"; shift
+  node "$work/mk.mjs" "$dir/raw" total=2 "$@"
+  for s in 1 2; do
+    node "$here/webkit-shard-evidence.mjs" collect --project webkit-390x844 --shard "$s" --total 2 --attempt 1 \
+      --list "$dir/raw/list-webkit-390x844.json" --results "$dir/raw/res-webkit-390x844-$s.json" \
+      --out "$dir/ev/webkit-evidence-webkit-390x844-shard$s-attempt1/evidence.json" > /dev/null
+  done
+}
+make_draft_evidence "$work/dgood"
+make_draft_evidence "$work/dfail" fail=webkit-390x844-2
+
+gate_m2() { # classify_result webkit_required webkit_mode webkit_result webkit_draft_result evidence_dir
+  : > "$work/summary.md"
+  CLASSIFY_RESULT="$1" WEBKIT_REQUIRED="$2" WEBKIT_MODE="$3" WEBKIT_RESULT="$4" WEBKIT_DRAFT_RESULT="$5" EVIDENCE_DIR="$6" \
+    REASON="test" TESTED_BASE="0123456789012345678901234567890123456789" GITHUB_STEP_SUMMARY="$work/summary.md" \
+    bash "$here/webkit-gate.sh" > "$work/gate.out" 2>&1
+  echo $?
+}
+DG="$work/dgood/ev"
+check "m2 gate: draft mode, webkit-draft passed + 390x844 2-shard evidence OK -> PASS" 0 \
+  "$(gate_m2 success true draft skipped success "$DG")"
+grep -q 'tested_base=0123456789012345678901234567890123456789 level=draft' "$work/gate.out"
+check "m2 gate: draft PASS notice records level=draft" 0 $?
+check "m2 gate: draft mode, webkit-draft failed -> FAIL" 1 \
+  "$(gate_m2 success true draft skipped failure "$work/dfail/ev")"
+check "m2 gate: draft mode, webkit-draft skipped -> FAIL" 1 \
+  "$(gate_m2 success true draft skipped skipped "$DG")"
+check "m2 gate: draft mode, empty evidence -> FAIL" 1 \
+  "$(gate_m2 success true draft skipped success "$work/empty/ev")"
+check "m2 gate: full mode rejects draft-only (1 project) evidence -> FAIL" 1 \
+  "$(gate_m2 success true full success skipped "$DG")"
+check "m2 gate: classify failed ignores draft mode (fail-safe requires full) -> FAIL" 1 \
+  "$(gate_m2 failure true draft skipped success "$DG")"
+check "m2 gate: docs-only, both full and draft skipped -> PASS" 0 \
+  "$(gate_m2 success false none skipped skipped "")"
+check "m2 gate: docs-only, draft matrix failed -> FAIL" 1 \
+  "$(gate_m2 success false none skipped failure "")"
+
+# Workflow contract for measure 2
+grep -q 'ready_for_review' "$wf"
+check "m2 workflow: pull_request triggers include ready_for_review" 0 $?
+wd_blk=$(awk '/^  webkit-draft:$/{j=1;next} j&&/^  [a-z]/{exit} j' "$wf")
+wd_job=$(awk '/timeout-minutes:/{print $2; exit}' <<< "$wd_blk")
+wd_cap=$(awk '/Install WebKit \(with system deps/{f=1} f&&/timeout-minutes:/{print $2; exit}' <<< "$wd_blk")
+grep -q 'project: \[webkit-390x844\]' <<< "$wd_blk" && grep -q 'shard: \[1, 2\]' <<< "$wd_blk" && grep -q 'total: \[2\]' <<< "$wd_blk"
+check "m2 workflow: webkit-draft matrix is webkit-390x844 x 2 shards" 0 $?
+check "m2 workflow: webkit-draft job cap (60) fits install cap (17) + 2-shard tests" "17 60 yes" \
+  "$wd_cap $wd_job $([ "$wd_job" -ge $((wd_cap + 40)) ] && echo yes || echo no)"
+grep -q 'needs: \[classify, webkit, webkit-draft\]' "$wf"
+check "m2 workflow: webkit-gate depends on classify, webkit, and webkit-draft" 0 $?
+
 echo ""
 echo "$((cases - failures))/$cases WebKit CI script cases passed"
 [ "$failures" -eq 0 ]
