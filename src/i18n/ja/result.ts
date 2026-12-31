@@ -153,6 +153,13 @@ export const result = {
     cutDeducted: "カット減点",
     cutDeductionNote: "※カットの出来で総合から{points}点引かれています",
     cutNoDeduction: "※カットは丁寧だったので、総合から引かれた点はありません",
+    cutDeductionReason: "減点理由：{reasons}",
+    cutReason: {
+      uniformity: "大きさがばらばら",
+      completeness: "端まで切れていない",
+      countCorrectness: "目標の枚数とちがう",
+      centerAccuracy: "中心からずれた",
+    },
     axis: {
       dough: "生地",
       sauceAmount: "ソース量",

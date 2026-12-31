@@ -223,3 +223,39 @@
 .result-panel .score-breakdown-panel.score-breakdown-panel--deduction .score-breakdown-panel__row--deduction {
   min-height: 14px;
 }
+
+/* Issue #1440: keep the 1-line cut deduction reason inside the same 172px (390x844) / 164px (360x800) 1-screen budget. */
+.result-panel .score-breakdown-panel.score-breakdown-panel--has-cut-reason {
+  padding-top: 6px;
+  padding-bottom: 6px;
+}
+
+.result-panel .score-breakdown-panel.score-breakdown-panel--has-cut-reason .score-breakdown-panel__header {
+  min-height: 20px;
+  margin-bottom: 3px;
+}
+
+.result-panel .score-breakdown-panel.score-breakdown-panel--has-cut-reason .score-breakdown-panel__row {
+  min-height: 17px;
+}
+
+.score-breakdown-panel__cut-reason {
+  margin: 3px 0 0;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1.25;
+  color: #a62828;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+@media (max-width: 365px) {
+  .result-panel .score-breakdown-panel.score-breakdown-panel--has-cut-reason .score-breakdown-panel__row {
+    min-height: 16px;
+  }
+
+  .score-breakdown-panel__cut-reason {
+    font-size: 10.5px;
+  }
+}
