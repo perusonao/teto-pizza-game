@@ -188,6 +188,70 @@
   overflow: hidden;
 }
 
+/* Issue #1444 (2): compact live placed/needed count pills inside .order-card__text (fits within the 69px mini-reference height). */
+.order-card__counts {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 4px;
+  margin: 2px 0 0;
+  padding: 0;
+  list-style: none;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.order-card__counts::-webkit-scrollbar {
+  display: none;
+}
+
+.order-card__count {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  flex: none;
+  padding: 1px 6px 1px 4px;
+  border-radius: 999px;
+  border: 1px solid #e2c598;
+  background: #fffdf8;
+  color: #5c3417;
+  font-size: 11px;
+  font-weight: 800;
+  line-height: 16px;
+  font-variant-numeric: tabular-nums;
+}
+
+.order-card__count--met {
+  border-color: #2f9e44;
+  background: #ebfbee;
+  color: #1b5e20;
+}
+
+.order-card__count--over {
+  border-color: #e67700;
+  background: #fff4e6;
+  color: #a63d00;
+}
+
+.order-card__count-glyph {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 14px;
+  height: 14px;
+  flex: none;
+}
+
+.order-card__count-glyph svg,
+.order-card__count-glyph img {
+  width: 14px;
+  height: 14px;
+}
+
+.order-card__count-num {
+  white-space: nowrap;
+}
+
 /* Research UX Phase 1: the PREPARE research card's guidance line (same clamp as the hint) and its direct 試作ノート entry,
    which takes the card's right slot (where the normal card keeps 見本) so the card gains no extra row. */
 .order-card__notebook {

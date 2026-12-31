@@ -14,6 +14,7 @@ import { shopHintBoardFor } from "../state/shopHintState";
 import { t } from "../i18n";
 import { knownLateIngredientIdsOf, menuDevTargetView } from "../state/menuDevTargetView";
 import { MenuDevTargetCard, ResearchTargetPicker } from "../components/MenuDevTargetCard";
+import { OrderIngredientCounts } from "../components/OrderIngredientCounts";
 import type { FamilyFilter } from "../data/ingredientShelf";
 import { DialogueBox } from "../components/DialogueBox";
 import { PizzaStage } from "../components/PizzaStage";
@@ -1127,6 +1128,9 @@ export function GameScreen({
             <span className="order-card__hint" data-testid="order-card-hint">
               {orderCardHintText(state, state.hint, squareDoughRound)}
             </span>
+            {!memoryRound && (
+              <OrderIngredientCounts recipe={state.recipe} pizza={state.pizza} phase="PRE_BAKE" />
+            )}
             {hintNoNewVisible && !hintActive && (
               <span className="order-card__hint-note" role="status" data-testid="hint-no-new-note">
                 {HINT_NO_NEW_JA}
@@ -1250,6 +1254,9 @@ export function GameScreen({
             <span className="order-card__hint" data-testid="finish-hint">
               {buildFinishHintLine(state.recipe, state.pizza, state.hint?.id.startsWith("hint.finish.") === true).textJa}
             </span>
+            {!memoryRound && !state.freeCook && (
+              <OrderIngredientCounts recipe={state.recipe} pizza={state.pizza} phase="POST_BAKE" />
+            )}
             {hintNoNewVisible && !hintActive && (
               <span className="order-card__hint-note" role="status" data-testid="hint-no-new-note">
                 {HINT_NO_NEW_JA}
