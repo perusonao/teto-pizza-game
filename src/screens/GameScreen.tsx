@@ -1424,6 +1424,8 @@ export function GameScreen({
               resetToken={pizzaResetToken}
               makingStepToken={state.makingStepToken}
               reservePagerRow={false}
+              showNeededCount={!state.freeCook && !memoryRound}
+              showPlacedCount
             />
           )}
         </div>
@@ -1555,7 +1557,8 @@ export function GameScreen({
                 familyRef={trayFamilyRef}
                 familyPlacement={familyAbove ? "above" : "inline"}
                 hideStockCount={memoryRound}
-                showNeededCount={isLunchRound}
+                showNeededCount={!state.freeCook && state.dinner === null && !memoryRound}
+                showPlacedCount
               />
             )}
             {/* Human Feel Fix 3 (Compact Evaluation UI, brief section F): shown only while Sauce

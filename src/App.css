@@ -1768,7 +1768,8 @@
   line-height: 9px;
 }
 
-.ingredient-chip__need {
+.ingredient-chip__need,
+.ingredient-chip__placed {
   font-size: 10px;
   font-weight: 800;
   color: #3d2a16;
