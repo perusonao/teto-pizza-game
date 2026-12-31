@@ -62,6 +62,7 @@ name: E2E WebKit (Cooking UI 1-Screen)
 
 on:
   pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
     branches: [main, codex/step-order-phase1]
   push:
     branches: [main]
@@ -87,9 +88,10 @@ jobs:
     permissions:
       contents: read
       checks: read # look up the previous head's WebKit Gate result (evidence reuse)
-      pull-requests: read # live read of the `webkit-full` label
+      pull-requests: read # live read of the `webkit-full` label and PR draft status
     outputs:
       webkit_required: ${{ steps.classify.outputs.webkit_required }}
+      webkit_mode: ${{ steps.classify.outputs.webkit_mode }}
       reason: ${{ steps.classify.outputs.reason }}
       tested_base: ${{ steps.classify.outputs.tested_base }}
     steps:
@@ -110,6 +112,7 @@ jobs:
           EVENT_NAME: ${{ github.event_name }}
           PR_NUMBER: ${{ github.event.pull_request.number }}
           PR_LABELS: ${{ join(github.event.pull_request.labels.*.name, ',') }}
+          PR_DRAFT: ${{ github.event.pull_request.draft }}
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
           MERGE_SHA: ${{ github.sha }}
@@ -121,9 +124,9 @@ jobs:
   webkit:
     name: webkit ${{ matrix.project }} shard ${{ matrix.shard }}/${{ matrix.total }}
     needs: classify
-    # `!cancelled()` (not the default success()) so a FAILED classify still runs WebKit: only an
-    # explicit, successful "false" skips it.
-    if: ${{ !cancelled() && (needs.classify.result != 'success' || needs.classify.outputs.webkit_required != 'false') }}
+    # `!cancelled()` (not the default success()) so a FAILED classify still runs Full WebKit: only an
+    # explicit, successful "false" skips it, and only an explicit, successful "draft" routes to webkit-draft.
+    if: ${{ !cancelled() && (needs.classify.result != 'success' || (needs.classify.outputs.webkit_required != 'false' && needs.classify.outputs.webkit_mode != 'draft')) }}
     runs-on: ubuntu-24.04
     # 35, not 20: the job has to fit setup (~1 min) + the install step's own cap (17 min, below) + list (~0.2 min)
     # + the slowest shard's tests (15.1 min observed) = ~33.3 min. At 20, an install slower than ~4 min
@@ -288,6 +291,117 @@ jobs:
           if-no-files-found: ignore
           retention-days: 14
 
+  # CI lightweight (measure 2): while a PR is Draft (and without the `webkit-full` label), run a
+  # reduced 2-shard matrix (webkit-390x844, shard 1/2 + 2/2) instead of the full 8-shard matrix.
+  # Once marked Ready for review (`ready_for_review`), the full 8-shard `webkit` job runs automatically.
+  webkit-draft:
+    name: webkit-draft ${{ matrix.project }} shard ${{ matrix.shard }}/${{ matrix.total }}
+    needs: classify
+    if: ${{ !cancelled() && needs.classify.result == 'success' && needs.classify.outputs.webkit_required == 'true' && needs.classify.outputs.webkit_mode == 'draft' }}
+    runs-on: ubuntu-24.04
+    # 60 min: setup (~1 min) + install cap (17 min) + 2-shard test slice (~35-40 min) + margin.
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        project: [webkit-390x844]
+        shard: [1, 2]
+        total: [2]
+    env:
+      LIST_JSON: ${{ github.workspace }}/../webkit-list.json
+      RESULTS_JSON: ${{ github.workspace }}/../webkit-results.json
+      INSTALL_STATUS_FILE: ${{ github.workspace }}/../webkit-install-status.txt
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
+
+      - name: Cache Playwright browsers
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-webkit-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
+
+      - name: apt cache key
+        run: echo "APT_CACHE_KEY=apt-webkit-deps-${{ runner.os }}-${ImageVersion:-unknown}-${{ hashFiles('package-lock.json') }}" >> "$GITHUB_ENV"
+
+      - name: Restore apt .deb cache
+        id: apt-cache
+        uses: actions/cache/restore@v4
+        with:
+          path: ~/apt-archives/*.deb
+          key: ${{ env.APT_CACHE_KEY }}
+
+      - name: Install WebKit (with system deps; timeout + 1 retry)
+        timeout-minutes: 17
+        run: >-
+          bash scripts/ci/install-with-retry.sh
+          --status-file "$INSTALL_STATUS_FILE" --timeout 360 --attempts 2 --apt-tuning
+          --apt-cache-dir "$HOME/apt-archives"
+          -- npx playwright install --with-deps webkit --no-progress
+
+      - name: Browser installation proof
+        run: |
+          npx playwright --version
+          npx playwright install --list
+
+      - name: List full selection (${{ matrix.project }})
+        env:
+          PLAYWRIGHT_JSON_OUTPUT_NAME: ${{ env.LIST_JSON }}
+        run: |
+          npx playwright test --list --project=${{ matrix.project }} --reporter=json > /dev/null
+          npx playwright test --list --project=${{ matrix.project }} | tail -n 1
+
+      - name: Run WebKit e2e (${{ matrix.project }}, shard ${{ matrix.shard }}/${{ matrix.total }})
+        env:
+          PLAYWRIGHT_JSON_OUTPUT_NAME: ${{ env.RESULTS_JSON }}
+        run: npx playwright test --project=${{ matrix.project }} --shard=${{ matrix.shard }}/${{ matrix.total }} --reporter=list,html,json
+
+      - name: Record shard evidence
+        if: always()
+        run: >-
+          node scripts/ci/webkit-shard-evidence.mjs collect
+          --project ${{ matrix.project }} --shard ${{ matrix.shard }} --total ${{ matrix.total }}
+          --attempt ${{ github.run_attempt }}
+          --list "$LIST_JSON" --results "$RESULTS_JSON"
+          --install-status "$INSTALL_STATUS_FILE"
+          --out webkit-evidence/evidence.json
+
+      - name: Upload shard evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: webkit-evidence-${{ matrix.project }}-shard${{ matrix.shard }}-attempt${{ github.run_attempt }}
+          path: webkit-evidence/evidence.json
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Upload Playwright report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-webkit-report-${{ matrix.project }}-shard${{ matrix.shard }}
+          path: playwright-report/
+          retention-days: 14
+
+      - name: Layout Contract summary (WebKit)
+        if: always()
+        run: node scripts/ci/layout-summary.mjs --results "$RESULTS_JSON" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload failure artifacts
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-webkit-test-results-${{ matrix.project }}-shard${{ matrix.shard }}-attempt${{ github.run_attempt }}
+          path: test-results/
+          if-no-files-found: ignore
+          retention-days: 14
+
   # Progression 2.0 W1 I5b-5 (OD-V-1): the Chromium Layout Contract -- e2e/layout-contract.spec.ts
   # on the `layout-chromium` project, which cycles all 7 viewport profiles including the CDP
   # safe-area ones (P390i / E390i / E360i) that WebKit cannot emulate. Shares classify's decision
@@ -443,11 +557,11 @@ jobs:
 
   webkit-gate:
     name: WebKit Gate
-    needs: [classify, webkit]
-    # always(): the gate must report a conclusion in every case, including when `webkit` was
-    # skipped, failed, or cancelled -- a skipped gate would read as "success" to branch protection.
-    # Every step below is also `if: always()`, so a cancelled run cannot skip the evaluation and
-    # leave an empty, green gate job behind.
+    needs: [classify, webkit, webkit-draft]
+    # always(): the gate must report a conclusion in every case, including when `webkit` /
+    # `webkit-draft` was skipped, failed, or cancelled -- a skipped gate would read as "success"
+    # to branch protection. Every step below is also `if: always()`, so a cancelled run cannot
+    # skip the evaluation and leave an empty, green gate job behind.
     if: ${{ always() }}
     runs-on: ubuntu-24.04
     timeout-minutes: 5
@@ -463,14 +577,15 @@ jobs:
         with:
           node-version: 22
 
-      # `needs.webkit.result` is the aggregate of every matrix shard (any failed/cancelled shard
-      # -> not success). The evidence then proves the shards jointly covered the whole suite.
+      # `needs.webkit.result` / `needs.webkit-draft.result` is the aggregate of every matrix shard
+      # (any failed/cancelled shard -> not success). The evidence then proves the shards jointly
+      # covered the required suite (full: both viewports, draft: webkit-390x844).
       # On a re-run this also downloads earlier attempts' evidence; the verifier keeps only each
-      # shard's highest attempt (the job whose result `needs.webkit.result` reflects).
+      # shard's highest attempt.
       # continue-on-error: a missing artifact must surface as a gate FAIL with a readable reason
       # from the verifier, not abort the evaluation step.
       - name: Download shard evidence
-        if: ${{ always() && needs.webkit.result != 'skipped' }}
+        if: ${{ always() && (needs.webkit.result != 'skipped' || needs.webkit-draft.result != 'skipped') }}
         continue-on-error: true
         uses: actions/download-artifact@v4
         with:
@@ -482,9 +597,12 @@ jobs:
         env:
           CLASSIFY_RESULT: ${{ needs.classify.result }}
           WEBKIT_REQUIRED: ${{ needs.classify.outputs.webkit_required }}
+          WEBKIT_MODE: ${{ needs.classify.outputs.webkit_mode }}
           REASON: ${{ needs.classify.outputs.reason }}
           WEBKIT_RESULT: ${{ needs.webkit.result }}
+          WEBKIT_DRAFT_RESULT: ${{ needs.webkit-draft.result }}
           TESTED_BASE: ${{ needs.classify.outputs.tested_base }}
           EVIDENCE_DIR: webkit-evidence
           REQUIRED_PROJECTS: webkit-390x844 webkit-360x800
+          DRAFT_REQUIRED_PROJECTS: webkit-390x844
         run: bash scripts/ci/webkit-gate.sh
