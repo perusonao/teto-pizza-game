@@ -5792,6 +5792,7 @@
      in a round that also has a two-row step keeps the two-row height, see below. */
   justify-content: flex-end;
   min-height: max(
+    var(--dock-mode-floor, 0px),
     calc(
       var(--dock-readout, 0) * var(--readout-block) + var(--panel-overhead) +
         max(0px, var(--dock-sauce-rows, 0) * (var(--chip-h) + var(--tray-gap)) - var(--tray-gap)) +
@@ -5803,6 +5804,15 @@
         var(--dock-pager, 0) * var(--pager-h) + var(--dock-family, 0) * var(--family-h)
     )
   );
+}
+
+/* Issue #1435: on standard-height viewports (e.g. 390x844), align the PREPARE dock baseline across modes
+   (1-row Guided vs 2-row+pager Menu Dev / Dinner) so the pizza vertical center stays consistent when
+   switching modes. Short viewports (max-height: 700px) keep --dock-mode-floor at 0px to preserve pizza size. */
+@media (min-height: 701px) {
+  .prepare-dock:not(.prepare-dock--finish) {
+    --dock-mode-floor: 174px;
+  }
 }
 
 /* テストプレイ88回目: the tray's first row sits at the same height in every step of a round. The dock hugs the CTA bar, so a

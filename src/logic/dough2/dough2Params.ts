@@ -70,8 +70,10 @@ export const STROKE_GAIN = 0.48;
 export const STROKE_LATERAL_SIGMA = 22;
 export const STROKE_BEHIND_RAMP = 12;
 export const STROKE_SUBSTEP = 1.0;
-/** Inside this radius around the centre the stroke's own direction counts as outward. */
-export const STROKE_CENTER_DEADZONE = 5;
+/** Inside this radius around the centre the stroke's own direction counts as outward.
+ *  Issue #1435: widened from 5 -> 9 (well inside BALL_RADIUS 18.2) so a slightly off-center stroke
+ *  still spreads outward in the swiped direction instead of being rejected. */
+export const STROKE_CENTER_DEADZONE = 9;
 /**
  * Feedback 1 (中央の空洞化): dough already this thin (x ideal) is not stretched any further by a stroke -- the stroke carries the
  * thicker dough around it instead, so strokes out of the middle never hollow the middle into a hole. Stage 3 (tearing) revisits
@@ -92,8 +94,8 @@ export const SQUARE_FAN_RAMP = 10;
 export const SQUARE_FAN_LOOK = 6;
 
 // ---------------------------------------------------------------- gather (寄せなで, D1)
-/** How much of the finger's inward travel the dough behind it follows. */
-export const GATHER_GAIN = 0.3;
+/** How much of the finger's inward travel the dough behind it follows. Issue #1435: 0.3 -> 0.38 for easier oval/teardrop recovery. */
+export const GATHER_GAIN = 0.38;
 /** How far behind the finger (outward) dough is pulled in from. */
 export const GATHER_REACH = 15;
 /**
@@ -101,9 +103,10 @@ export const GATHER_REACH = 15;
  * dough-percent) in front of it, at this share of the finger's motion -- so a finger that comes in over a tip, or from just off the
  * dough, pushes the edge inward, as a player expects from 「外から内へなでる」. The drag behind the finger now reaches back to the
  * dough's own edge (at least GATHER_REACH), so a long tip comes along.
+ * Issue #1435: GATHER_PUSH_GAIN 0.45 -> 0.55 so an off-center bulge / teardrop tip pulls back more readily.
  */
 export const GATHER_PUSH_DEPTH = 6;
-export const GATHER_PUSH_GAIN = 0.45;
+export const GATHER_PUSH_GAIN = 0.55;
 /**
  * Width of the gather band; narrower than a spread, so what is gathered is left as a visible ridge (uneven: D1). Widened from 7 on
  * 2026-12-01 (finding c: the gather's effect could not be seen): a gather over a bulge now pulls the bulge in, so the roundness

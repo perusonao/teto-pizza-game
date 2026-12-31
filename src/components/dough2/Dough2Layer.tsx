@@ -49,6 +49,11 @@ export function Dough2Layer({
         ) : (
           <circle cx={DOUGH_CENTER} cy={DOUGH_CENTER} r={DOUGH_RADIUS} />
         )}
+        <g className="dough2-target__center" data-testid="dough2-center-mark">
+          <line x1={DOUGH_CENTER - 3} y1={DOUGH_CENTER} x2={DOUGH_CENTER + 3} y2={DOUGH_CENTER} />
+          <line x1={DOUGH_CENTER} y1={DOUGH_CENTER - 3} x2={DOUGH_CENTER} y2={DOUGH_CENTER + 3} />
+          <circle cx={DOUGH_CENTER} cy={DOUGH_CENTER} r="1.1" />
+        </g>
       </svg>
       <svg className="dough2-marks" viewBox="0 0 100 100" {...svgProps} aria-hidden="true">
         {/* round 3: the long press's hollow (a soft shadow, the thickness shading's own language) and its rising pulse rings */}
