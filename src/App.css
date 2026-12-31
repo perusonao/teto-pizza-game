@@ -1768,7 +1768,8 @@
   line-height: 9px;
 }
 
-.ingredient-chip__need {
+.ingredient-chip__need,
+.ingredient-chip__placed {
   font-size: 10px;
   font-weight: 800;
   color: #3d2a16;
@@ -5791,6 +5792,7 @@
      in a round that also has a two-row step keeps the two-row height, see below. */
   justify-content: flex-end;
   min-height: max(
+    var(--dock-mode-floor, 0px),
     calc(
       var(--dock-readout, 0) * var(--readout-block) + var(--panel-overhead) +
         max(0px, var(--dock-sauce-rows, 0) * (var(--chip-h) + var(--tray-gap)) - var(--tray-gap)) +
@@ -5802,6 +5804,24 @@
         var(--dock-pager, 0) * var(--pager-h) + var(--dock-family, 0) * var(--family-h)
     )
   );
+}
+
+/* Issue #1435: on standard-height viewports (e.g. 390x844), align the PREPARE dock baseline across modes
+   (1-row Guided vs 2-row+pager Menu Dev / Dinner) so the pizza vertical center stays consistent when
+   switching modes. Capped by available height minus non-dock chrome (~308px incl. Lunch Rush MissionHud),
+   safe-area insets (P390i: 47px + 34px), and --pizza-cap-compact (+8px slack) so the pizza never shrinks
+   below its full diameter (290px on 390px wide, LC-S3). Short viewports (max-height: 700px) keep 0px. */
+@media (min-height: 701px) {
+  .prepare-dock:not(.prepare-dock--finish) {
+    --dock-mode-floor: clamp(
+      0px,
+      calc(
+        100dvh - 308px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px) -
+          var(--pizza-cap-compact, 290px) - 8px
+      ),
+      174px
+    );
+  }
 }
 
 /* テストプレイ88回目: the tray's first row sits at the same height in every step of a round. The dock hugs the CTA bar, so a

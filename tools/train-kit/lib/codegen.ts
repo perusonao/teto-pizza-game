@@ -151,11 +151,11 @@ export function renderOrder(r: KitRecipe): string {
 }
 
 const ingredientFields = (i: KitIngredient): string =>
-  `id: ${q(i.id)}, category: ${q(i.category)}, nameJa: ${q(i.nameJa)}, color: ${q(i.color)}, emoji: ${emojiLiteral(i.emoji)}, ${i.pieceVisual ? `pieceVisual: ${q(i.pieceVisual)}, ` : ""}placement: ${q(i.category === "sauce" ? "spread" : "scatter")}, unlockCondition: { minTotalStars: 0 }`;
+  `id: ${q(i.id)}, category: ${q(i.category)}, nameJa: ${q(i.nameJa)}, color: ${q(i.color)}, emoji: ${emojiLiteral(i.emoji)}, ${i.iconVisual ? `iconVisual: ${q(i.iconVisual)}, ` : ""}${i.pieceVisual ? `pieceVisual: ${q(i.pieceVisual)}, ` : ""}placement: ${q(i.category === "sauce" ? "spread" : "scatter")}, unlockCondition: { minTotalStars: 0 }`;
 export const renderIngredient = (i: KitIngredient): string => `  { ${ingredientFields(i)} },`;
 /** The multi-line form of the ordinary catalog (`BASE_INGREDIENTS`): one field per line, which the static ledger generators parse. */
 export const renderIngredientBlock = (i: KitIngredient): string =>
-  ["  {", `    id: ${q(i.id)},`, `    category: ${q(i.category)},`, `    nameJa: ${q(i.nameJa)},`, `    color: ${q(i.color)},`, `    emoji: ${emojiLiteral(i.emoji)},`, `    placement: ${q(i.category === "sauce" ? "spread" : "scatter")},`, "    unlockCondition: { minTotalStars: 0 },", ...(i.pieceVisual ? [`    pieceVisual: ${q(i.pieceVisual)},`] : []), "  },"].join("\n");
+  ["  {", `    id: ${q(i.id)},`, `    category: ${q(i.category)},`, `    nameJa: ${q(i.nameJa)},`, `    color: ${q(i.color)},`, `    emoji: ${emojiLiteral(i.emoji)},`, ...(i.iconVisual ? [`    iconVisual: ${q(i.iconVisual)},`] : []), `    placement: ${q(i.category === "sauce" ? "spread" : "scatter")},`, "    unlockCondition: { minTotalStars: 0 },", ...(i.pieceVisual ? [`    pieceVisual: ${q(i.pieceVisual)},`] : []), "  },"].join("\n");
 
 const styleLiteral = (st: PieceStyle): string =>
   `interaction: { family: ${q(st.interaction.family)}, primaryInput: ${q(st.interaction.primaryInput)}, fallbackInput: ${q(st.interaction.fallbackInput)}, landingStyle: ${q(st.interaction.landingStyle)} }, matching: { fullCreditRadius: ${st.matching.fullCreditRadius}, zeroCreditRadius: ${st.matching.zeroCreditRadius} }`;
