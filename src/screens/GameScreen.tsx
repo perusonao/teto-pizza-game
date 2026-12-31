@@ -837,6 +837,9 @@ export function GameScreen({
   const missionShortages =
     state.phase === "ORDER" && state.isMissionRound && !state.freeCook ? recipeStockShortage(state.recipe, state) : [];
   const isMissionShortOrder = isMissionPlaying && missionShortages.length > 0;
+  // Issue #1444 (3): if a non-freeCook PREPARE round has insufficient stock for the recipe, offer a 1-tap skip (Lunch Rush) or market jump (Order).
+  const hasPrepareShortage =
+    state.phase === "PREPARE" && !state.freeCook && state.dinner === null && recipeStockShortage(state.recipe, state).length > 0;
   // Free play's own RESULT dialogue/ResultPanel are gated on this, not just `!isMissionPlaying`
   // -- once a run's timer expires mid-round, `mission.mode` flips straight to "RESULT" while
   // `state.phase` can still be sitting at "RESULT" (or PREPARE/BAKE) from the interrupted
@@ -1123,6 +1126,27 @@ export function GameScreen({
                 <span className="order-card__memory-mark" data-testid="order-card-memory-mark">
                   {MEMORY_NAME_MARK_JA}
                 </span>
+              )}
+              {hasPrepareShortage && (
+                isMissionPlaying ? (
+                  <button
+                    type="button"
+                    className="order-card__shortage-btn"
+                    data-testid="prepare-shortage-skip"
+                    onClick={onMissionSkipOrder}
+                  >
+                    材料不足・スキップ
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    className="order-card__shortage-btn order-card__shortage-btn--market"
+                    data-testid="prepare-shortage-market"
+                    onClick={onOpenShop}
+                  >
+                    <UiIcon name="cart" size="text" /> 材料不足・市場へ
+                  </button>
+                )
               )}
             </span>
             <span className="order-card__hint" data-testid="order-card-hint">

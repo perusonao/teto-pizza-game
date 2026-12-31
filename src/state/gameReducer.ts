@@ -2791,7 +2791,7 @@ function baseGameReducer(state: GameState, action: GameAction, registrationModel
       if (
         !state.isMissionRound ||
         state.freeCook ||
-        state.phase !== "ORDER" ||
+        (state.phase !== "ORDER" && state.phase !== "PREPARE") ||
         state.recipe.id !== action.recipeId ||
         isRecipeCookable(state.recipe, state)
       ) {

@@ -252,6 +252,44 @@
   white-space: nowrap;
 }
 
+/* Issue #1444 (3): inline 1-tap shortage skip / go-to-market pill in .order-card__recipe-name (0px height cost). */
+.order-card__shortage-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  margin-left: 6px;
+  padding: 1px 8px;
+  border-radius: 999px;
+  border: 1.5px solid #c92a2a;
+  background: #fff5f5;
+  color: #a61e4d;
+  font-size: 10.5px;
+  font-weight: 800;
+  line-height: 16px;
+  cursor: pointer;
+  vertical-align: middle;
+  white-space: nowrap;
+}
+
+.order-card__shortage-btn--market {
+  border-color: #b45309;
+  background: #fef3c7;
+  color: #78350f;
+}
+
+.lunch-rush-screen__blocked-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+}
+
+.lunch-rush-screen__market {
+  width: 100%;
+  min-height: 44px;
+}
+
 /* Research UX Phase 1: the PREPARE research card's guidance line (same clamp as the hint) and its direct 試作ノート entry,
    which takes the card's right slot (where the normal card keeps 見本) so the card gains no extra row. */
 .order-card__notebook {

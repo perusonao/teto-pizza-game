@@ -1192,7 +1192,11 @@ function App() {
     const now = Date.now();
     // Past the deadline the TICK interval is about to end the run; nothing is skipped after it.
     if (isMissionExpired(now, mission.clock)) return;
-    if (!state.isMissionRound || state.phase !== "ORDER" || isRecipeCookable(state.recipe, state)) return;
+    if (
+      !state.isMissionRound ||
+      (state.phase !== "ORDER" && state.phase !== "PREPARE") ||
+      isRecipeCookable(state.recipe, state)
+    ) return;
     const recipeId = state.recipe.id;
     dispatch({ type: "MISSION_SKIP_ORDER", recipeId });
     if (cookableMissionRecipeIds(state, [...state.missionSoldOutRecipeIds, recipeId]).length === 0) {
@@ -2322,6 +2326,7 @@ function App() {
           blockReason={!hasAnyDiscovery ? "locked" : !lunchRushCookable ? "no-cookable" : null}
           onStart={startMission}
           onBack={() => popOrReplaceNav({ screen: "HOME", overlay: null })}
+          onOpenShop={openShop}
         />
       )}
 
