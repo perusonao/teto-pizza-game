@@ -86,8 +86,9 @@ describe("Phase 3e shop Dinner", () => {
   });
 
   it.each([
-    [0.5, 2, "QUALITY_FAIL", null],
-    [0.6, 3, "TARGET_PASS", "funghi"],
+    // Issue #1452: Scoring 3.0 now gates sparse sauce harder, so the ★2 / ★3 boundary of this fixture moved from 0.5 / 0.6 to 0.7 / 0.75.
+    [0.7, 2, "QUALITY_FAIL", null],
+    [0.75, 3, "TARGET_PASS", "funghi"],
   ] as const)("applies the live ★3 gate with sauce fraction %f and a completed pizza scoring ★%i", (fraction, stars, category, completed) => {
     const state = startDinner(stateWith(["bismarck"], ["funghi", "breakfast-pizza"]));
     const session = state.dinner!;

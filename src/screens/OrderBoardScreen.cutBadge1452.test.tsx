@@ -8,11 +8,10 @@ afterEach(cleanup);
 
 function renderBoard(recipeIds: string[]) {
   const board: OrderBoard = {
-    nextOrderId: recipeIds.length + 1,
+    nextSeq: recipeIds.length + 1,
     orders: recipeIds.map((recipeId, idx) => ({
-      id: idx + 1,
+      id: `board-${idx + 1}`,
       recipeId: recipeId as OrderBoard["orders"][number]["recipeId"],
-      lineIndex: 0,
       condition: null,
     })),
   };
@@ -28,7 +27,6 @@ function renderBoard(recipeIds: string[]) {
     unlockedForShopIngredientIds: [],
     inventory: { clam: 10, garlic: 10, parmigiano: 10 },
     pitzBalance: 500,
-    reputation: 100,
   };
   return render(
     <OrderBoardScreen
