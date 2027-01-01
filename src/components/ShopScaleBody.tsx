@@ -3,7 +3,7 @@ import { cartForShortages, marketCartTotal, marketOfferView, normalizeMarketCart
 import { getIngredient } from "../data/ingredients";
 import { isOutsideSupply } from "../state/shopSlots";
 import type { DexState } from "../state/dex";
-import type { InventoryState } from "../state/inventory";
+import { remainingStock, type InventoryState } from "../state/inventory";
 import type { StarterStockMap } from "../state/starterPantry";
 import type { ShopReputationStatus } from "../logic/progression/shopStatus";
 import { MarketPane, marketRows } from "./MarketPane";
@@ -86,9 +86,30 @@ export function ShopScaleBody({
     .map((r) => r.ingredient.nameJa);
   // 注文に要るのに仕入れ枠の外（市場の行が無い）の材料は、理由を一言添える。
   const restriction = supply?.restrictionIds ?? null;
+  const highlightSet = new Set(highlightIngredientIds);
   const outsideNames = highlightIngredientIds
     .filter((id) => isOutsideSupply(id, restriction))
     .map((id) => getIngredient(id)?.nameJa ?? id);
+  // Issue #1455: 所持済みで在庫0だが仕入れ枠の外にある材料は、市場タブに並ばず補充手段が見えなくなるため案内する。
+  const outsideEmptyNames =
+    restriction === null
+      ? []
+      : [...new Set(ownedIngredientIds)]
+          .filter((id) => !highlightSet.has(id) && isOutsideSupply(id, restriction))
+          .filter((id) => {
+            const ing = getIngredient(id);
+            if (!ing) return false;
+            const stock = remainingStock(ing, inventory, starterStock);
+            return stock !== "UNLIMITED" && stock <= 0;
+          })
+          .map((id) => getIngredient(id)?.nameJa ?? id);
+  const outsideEmptySummary =
+    outsideEmptyNames.length <= 5
+      ? outsideEmptyNames.join(t("shopScale.separator"))
+      : t("shopScale.outsideEmptyMore", {
+          names: outsideEmptyNames.slice(0, 5).join(t("shopScale.separator")),
+          count: outsideEmptyNames.length - 5,
+        });
   const afterBalance = pitzBalance - total;
   const affordable = afterBalance >= 0;
   const boughtPacks = landed
@@ -164,6 +185,22 @@ export function ShopScaleBody({
         <p className="shop-overlay__order-need" data-testid="shop-outside-supply">
           {t("shopScale.outsideSupply", { names: outsideNames.join(t("shopScale.separator")) })}
         </p>
+      )}
+
+      {pane === "MARKET" && supply && outsideEmptyNames.length > 0 && (
+        <div className="shop-overlay__order-need shop-overlay__outside-empty" data-testid="shop-outside-empty-supply">
+          <p className="shop-overlay__outside-empty-text">
+            <UiIcon name="box" size="text" /> {t("shopScale.outsideEmptySupply", { names: outsideEmptySummary })}
+          </p>
+          <button
+            type="button"
+            className="slot-edit-button shop-overlay__outside-empty-btn"
+            data-testid="shop-outside-empty-edit-supply"
+            onClick={editSupply}
+          >
+            <UiIcon name="truck" size="text" /> {t("shopScale.outsideEmptyEditButton")}
+          </button>
+        </div>
       )}
 
       {pane === "MARKET" && shopStatus && shopStatus.nextFloor !== null && shopStatus.nextMaterialRank !== null && (

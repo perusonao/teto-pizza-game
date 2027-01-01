@@ -137,3 +137,16 @@
 .slot-picker__count strong {
   margin-left: 0.5em;
 }
+.shop-overlay__outside-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+}
+.shop-overlay__outside-empty-text {
+  margin: 0;
+  line-height: 1.35;
+}
+.shop-overlay__outside-empty-btn {
+  align-self: flex-start;
+}
