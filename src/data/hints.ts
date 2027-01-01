@@ -50,6 +50,8 @@ const FREE_COOK_DISCOVERY_HINT_LEVELS: readonly string[] = [
 export const DOUGH2_HINT = "押してつぶして、外へなでて広げよう";
 export const DOUGH2_HINT_EXPLICIT =
   "まんなかを押してつぶし、中心から外へなでて広げよう。うすくなった所は、外から内へなでると寄せられるよ！";
+/** Issue #1437 (Item 1): shown on the order card once DOUGH reaches a ready size so the hint always names the next action. */
+export const DOUGH_DONE_HINT = "生地ができたよ！準備ができたら「次へ」を押そう。";
 
 /** The pre-Dough-2.0 DOUGH hint lines (radial stretch / shrink). Phase 5 (K6 = a): nothing writes them any more -- `buildHintLine`
  *  returns the two lines above -- but a save or a pending-round journal written earlier can still carry one in `state.hint`, so

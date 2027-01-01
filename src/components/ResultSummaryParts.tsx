@@ -4,6 +4,7 @@ import { BAKE_LEVEL5_LABEL, BAKE_STATE_LABEL, isNearMiss, type BakeLevel5, type 
 import { formatCookingTime } from "../logic/efficiency";
 import type { BreakdownSection } from "../logic/resultBreakdownSections";
 import { ScoreBreakdownModal } from "./ScoreBreakdownModal";
+import { pizzaResultTitleJa } from "../logic/resultTitle";
 import { UiIcon } from "./UiIcon";
 import { IconText } from "./IconText";
 import { t } from "../i18n";
@@ -75,13 +76,20 @@ export function ResultStars({ stars, ariaLabel }: { stars: number; ariaLabel: st
   );
 }
 
-/** The big ★ + total. */
+/** The big ★ + paired title & total score hero. */
 export function ResultStarsScore({ stars, total }: { stars: number; total: number | null }) {
   const filled = Math.max(0, Math.min(MAX_STARS, stars));
   return (
     <div className="result-panel__headline result-panel__headline--hero">
       <ResultStars stars={filled} ariaLabel={t("resultSummary.starsAria", { stars: filled })} />
-      {total !== null && <div className="result-panel__score">{t("result.score.points", { n: Math.round(total) })}</div>}
+      {total !== null && (
+        <div className="result-panel__title-score" data-testid="result-title-score">
+          <span className="result-panel__title-badge" data-testid="result-title-badge">
+            {pizzaResultTitleJa(filled, Math.round(total))}
+          </span>
+          <div className="result-panel__score">{t("result.score.points", { n: Math.round(total) })}</div>
+        </div>
+      )}
     </div>
   );
 }

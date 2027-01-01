@@ -117,7 +117,9 @@ import { calculateMissionReward } from "../logic/economy";
 import type { PieceReferenceMetrics } from "../logic/referenceMatching";
 import type { DoughPoint } from "../logic/pizzaCoordinates";
 import { createInitialSquareDough, type SquareDough } from "../logic/pan/squareDough";
-import { DOUGH2_HINT, DOUGH2_HINT_EXPLICIT, LEGACY_DOUGH_HINT, LEGACY_DOUGH_HINT_EXPLICIT, buildHintLine } from "../data/hints";
+import { DOUGH2_HINT, DOUGH2_HINT_EXPLICIT, DOUGH_DONE_HINT, LEGACY_DOUGH_HINT, LEGACY_DOUGH_HINT_EXPLICIT, buildHintLine } from "../data/hints";
+import { describePizzaStateJa } from "../logic/pizzaStateLabel";
+import tetoImg from "../assets/characters/teto.webp";
 import { createLumpySquareDough } from "../logic/pan/squareDoughFixtures";
 import { wantsLumpySquareStart } from "../preview/panShapePreview";
 import { doughOutlineOf } from "../logic/dough/doughOutline";
@@ -322,8 +324,15 @@ function dough2HintText(text: string | undefined): string | undefined {
 const SQUARE_DOUGH_ORDER_TEXT = "四すみまで生地を広げよう";
 
 /** The PREPARE order card's line for `hint` (the one place that maps the reducer's hint to the words on the card). */
-function orderCardHintText(state: GameState, hint: GameState["hint"], squareDoughRound: boolean): string {
-  if (state.makingStep === "DOUGH" && squareDoughRound && (hint === null || hint.textJa === DOUGH2_HINT || hint.textJa === LEGACY_DOUGH_HINT)) return SQUARE_DOUGH_ORDER_TEXT;
+function orderCardHintText(
+  state: GameState,
+  hint: GameState["hint"],
+  squareDoughRound: boolean,
+  doughShapeComplete: boolean,
+): string {
+  const isDefaultDoughHint = hint === null || hint.textJa === DOUGH2_HINT || hint.textJa === LEGACY_DOUGH_HINT;
+  if (state.makingStep === "DOUGH" && doughShapeComplete && isDefaultDoughHint) return DOUGH_DONE_HINT;
+  if (state.makingStep === "DOUGH" && squareDoughRound && isDefaultDoughHint) return SQUARE_DOUGH_ORDER_TEXT;
   return dough2HintText(hint?.textJa) ?? hint?.textJa ?? state.recipe.description;
 }
 
@@ -338,7 +347,12 @@ function orderCardHintText(state: GameState, hint: GameState["hint"], squareDoug
 /** Issue #1102: shown when 「ヒント」 is pressed and the card already says everything the explicit hint would. */
 export const HINT_NO_NEW_JA = "いまは新しいヒントはないよ。このまま進めてみよう！";
 
-function hintButtonActive(state: GameState, squareDoughRound: boolean, isFinishStep: boolean): boolean {
+function hintButtonActive(
+  state: GameState,
+  squareDoughRound: boolean,
+  isFinishStep: boolean,
+  doughShapeComplete: boolean,
+): boolean {
   if (isFinishStep) {
     const shown = buildFinishHintLine(state.recipe, state.pizza, state.hint?.id.startsWith("hint.finish.") === true).textJa;
     return buildFinishHintLine(state.recipe, state.pizza, true).textJa !== shown;
@@ -346,7 +360,7 @@ function hintButtonActive(state: GameState, squareDoughRound: boolean, isFinishS
   if (state.freeCook) return state.phase === "PREPARE";
   if (state.phase !== "PREPARE") return false;
   const explicit = buildHintLine(state.recipe, state.pizza, state.makingStep, true, state.preDiscoveryFreeCookAttempts, searHintJa(state, state.pizza));
-  return orderCardHintText(state, explicit, squareDoughRound) !== orderCardHintText(state, state.hint, squareDoughRound);
+  return orderCardHintText(state, explicit, squareDoughRound, doughShapeComplete) !== orderCardHintText(state, state.hint, squareDoughRound, doughShapeComplete);
 }
 
 export function GameScreen({
@@ -750,7 +764,7 @@ export function GameScreen({
   const isCutStep = postBakeStep === "CUT";
   const isFinishStep = postBakeStep === "FINISH";
   // Issue #938: 「ヒント」 is enabled only while pressing it changes what the player sees.
-  const hintActive = hintButtonActive(state, squareDoughRound, isFinishStep);
+  const hintActive = hintButtonActive(state, squareDoughRound, isFinishStep, doughShapeComplete);
   const hintNoNewVisible = hintNoNewFor !== null && hintNoNewFor.step === state.makingStep && hintNoNewFor.pizza === state.pizza;
   /** Issue #1102: the button stays pressable; with nothing new to say it answers with {@link HINT_NO_NEW_JA} instead of doing nothing. */
   const handleHintPress = () => {
@@ -1154,9 +1168,12 @@ export function GameScreen({
                 <OrderIngredientCounts recipe={state.recipe} pizza={state.pizza} phase="PRE_BAKE" />
               )}
             </div>
-            <span className="order-card__hint" data-testid="order-card-hint">
-              {orderCardHintText(state, state.hint, squareDoughRound)}
-            </span>
+            <div className="order-card__hint-row">
+              <img className="order-card__teto" src={tetoImg} alt="" aria-hidden="true" width={18} height={18} />
+              <span className="order-card__hint" data-testid="order-card-hint">
+                {orderCardHintText(state, state.hint, squareDoughRound, doughShapeComplete)}
+              </span>
+            </div>
             {hintNoNewVisible && !hintActive && (
               <span className="order-card__hint-note" role="status" data-testid="hint-no-new-note">
                 {HINT_NO_NEW_JA}
@@ -1340,6 +1357,11 @@ export function GameScreen({
         preparedIngredientIds={state.preparedIngredientIds}
         preparedLook={state.preparedLook}
         searedLook={state.searedLook}
+        stateLabelJa={
+          state.phase === "PREPARE" || isFinishStep
+            ? describePizzaStateJa(state.pizza, { doughShapeComplete, makingStep: state.makingStep })
+            : null
+        }
         resultAction={shareTarget ? <ShareEntryButton onClick={() => setShareOpen(true)} buttonRef={shareEntryRef} /> : undefined}
         searOverlay={
           onSearIngredient ? (
