@@ -33,4 +33,11 @@ export const dough2 = {
     full: "いっぱい",
     gaps: "すき間あり",
   },
+  nextDisabled: {
+    press: "「次へ」には大きさが足りないよ（リングまで広げよう）",
+    spread: "「次へ」にはあともう少しリングまで広げよう",
+    squarePress: "「次へ」には生地を押し広げる必要があるよ",
+    squareCorners: "「次へ」には四すみがあと{n}か所足りないよ",
+    squareFill: "「次へ」には型のすき間をもう少し埋めよう",
+  },
 } as const;

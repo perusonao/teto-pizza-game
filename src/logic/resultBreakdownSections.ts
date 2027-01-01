@@ -36,6 +36,8 @@ export interface BreakdownBar {
    * cap, so the fill reads as "how much of the allowance was used". Present only after CUT was confirmed.
    */
   readonly deduction?: boolean;
+  /** Issue #1440: one-line reason shown when a deduction row lost points (e.g. why CUT was deducted). */
+  readonly reasonJa?: string;
 }
 
 export interface BreakdownRow {
@@ -134,12 +136,17 @@ const pct = (v: number) => Math.round(v * 100);
  * weights below are pinned equal to `SCORING_V3_WEIGHT_PROFILES` by resultBreakdownSections.v3.test.ts.
  */
 type V3Axis = "dough" | "sauce" | "count" | "layout" | "bake";
+type CutReasonSignal = "uniformity" | "completeness" | "countCorrectness" | "centerAccuracy";
 export interface ResultScoringV3 {
   readonly available: boolean;
   readonly weightProfile: "STANDARD" | "NO_SAUCE" | null;
   readonly axisPoints: Readonly<Record<V3Axis, number>> | null;
   /** The CUT deduction already applied to the total (`ScoringV3Result.cut`); absent / `applied: false` = CUT is not in the total. */
-  readonly cut?: { readonly applied: boolean; readonly points: number } | null;
+  readonly cut?: {
+    readonly applied: boolean;
+    readonly points: number;
+    readonly breakdown?: Readonly<Record<CutReasonSignal, number>> | null;
+  } | null;
 }
 
 /** The applied CUT deduction in points (0..CUT_DEDUCTION_CAP), or `null` when the round's total does not include CUT. */
@@ -148,6 +155,67 @@ export function appliedCutDeductionPoints(result: ResultScoringV3 | null | undef
   const points = result.cut.points;
   return Number.isFinite(points) && points >= 0 ? points : null;
 }
+
+const CUT_REASON_ORDER: readonly CutReasonSignal[] = ["countCorrectness", "completeness", "uniformity", "centerAccuracy"];
+const CUT_REASON_LABEL_JA: Readonly<Record<CutReasonSignal, string>> = {
+  uniformity: t("result.breakdown.cutReason.uniformity"),
+  completeness: t("result.breakdown.cutReason.completeness"),
+  countCorrectness: t("result.breakdown.cutReason.countCorrectness"),
+  centerAccuracy: t("result.breakdown.cutReason.centerAccuracy"),
+};
+const CUT_SIGNAL_FALLBACK_FREE: Readonly<Record<CutReasonSignal, number>> = {
+  uniformity: 0.85,
+  completeness: 0.9,
+  countCorrectness: 0.95,
+  centerAccuracy: 0.85,
+};
+
+/**
+ * Issue #1440: one-line Japanese reason explaining why points were deducted in CUT (top 1–2 contributing signals).
+ * Returns `null` when no cut deduction was applied (`points <= 0` or not cut). Display-only: never alters scoring.
+ */
+export function cutDeductionReasonJa(
+  cut: CutEvaluation | null | undefined,
+  scoringV3?: ResultScoringV3 | null,
+): string | null {
+  const deducted = appliedCutDeductionPoints(scoringV3);
+  if (deducted === null || deducted <= 0) return null;
+
+  const breakdown = scoringV3?.cut?.breakdown;
+  const ranked: { signal: CutReasonSignal; weight: number }[] = [];
+
+  if (breakdown) {
+    for (const signal of CUT_REASON_ORDER) {
+      const value = breakdown[signal];
+      if (Number.isFinite(value) && value > 0.05) {
+        ranked.push({ signal, weight: value });
+      }
+    }
+  }
+
+  if (ranked.length === 0 && cut) {
+    for (const signal of CUT_REASON_ORDER) {
+      const value = cut[signal];
+      const free = CUT_SIGNAL_FALLBACK_FREE[signal];
+      if (Number.isFinite(value) && value < free) {
+        ranked.push({ signal, weight: free - value });
+      }
+    }
+  }
+
+  if (ranked.length === 0) return null;
+
+  ranked.sort((a, b) => b.weight - a.weight || CUT_REASON_ORDER.indexOf(a.signal) - CUT_REASON_ORDER.indexOf(b.signal));
+  const top = ranked[0];
+  const picked: CutReasonSignal[] = [top.signal];
+  if (ranked.length > 1 && (ranked[1].weight >= 0.5 || ranked[1].weight >= top.weight * 0.4)) {
+    picked.push(ranked[1].signal);
+  }
+  return t("result.breakdown.cutDeductionReason", {
+    reasons: picked.map((s) => CUT_REASON_LABEL_JA[s]).join(t("result.list.separator")),
+  });
+}
+
 /** Equal to `CUT_DEDUCTION_CAP` (scoringV3/constants.ts; pinned by resultBreakdownSections.v3.test.ts). */
 export const CUT_DEDUCTION_DISPLAY_CAP = 10;
 const V3_AXES: readonly V3Axis[] = ["dough", "sauce", "count", "layout", "bake"];
@@ -175,7 +243,7 @@ export function displayAxisPoints(points: number, max: number): number {
 }
 
 /** The five Scoring 3.0 axes with their points (the weight-0 axis of a no-sauce pizza is omitted), or null when there is no v3 total. */
-export function scoringV3Bars(result: ResultScoringV3 | null | undefined): BreakdownBar[] | null {
+export function scoringV3Bars(result: ResultScoringV3 | null | undefined, cutEvaluation?: CutEvaluation | null): BreakdownBar[] | null {
   if (!result || !result.available || !result.axisPoints || !result.weightProfile) return null;
   const weights = V3_DISPLAY_WEIGHTS[result.weightProfile];
   const bars: BreakdownBar[] = [];
@@ -188,6 +256,7 @@ export function scoringV3Bars(result: ResultScoringV3 | null | undefined): Break
   // The axes sum to `baseScore`; the total is `baseScore - cut.points`, so the deduction must be listed or the rows do not add up.
   const cutPoints = appliedCutDeductionPoints(result);
   if (cutPoints !== null) {
+    const reasonJa = cutPoints > 0 ? cutDeductionReasonJa(cutEvaluation, result) : null;
     bars.push({
       key: "cutDeduction",
       labelJa: CUT_DEDUCTED_LABEL_JA,
@@ -195,6 +264,7 @@ export function scoringV3Bars(result: ResultScoringV3 | null | undefined): Break
       points: cutPoints,
       maxPoints: CUT_DEDUCTION_DISPLAY_CAP,
       deduction: true,
+      ...(reasonJa ? { reasonJa } : {}),
     });
   }
   return bars;
@@ -203,7 +273,7 @@ export function scoringV3Bars(result: ResultScoringV3 | null | undefined): Break
 function totalSection(input: ResultBreakdownInput): BreakdownSection | null {
   const { score, sauceScore } = input;
   if (!score) return null;
-  const v3Bars = scoringV3Bars(input.scoringV3);
+  const v3Bars = scoringV3Bars(input.scoringV3, input.cutEvaluation);
   if (v3Bars) {
     return {
       id: "total",
@@ -227,7 +297,11 @@ function totalSection(input: ResultBreakdownInput): BreakdownSection | null {
   };
 }
 
-function cutSection(cut: CutEvaluation | null | undefined, deductedPoints: number | null): BreakdownSection | null {
+function cutSection(
+  cut: CutEvaluation | null | undefined,
+  deductedPoints: number | null,
+  reasonJa: string | null,
+): BreakdownSection | null {
   if (!cut) return null;
   // Issue #1036: put the actual slice count first and mark the 0-100 countCorrectness score with 「点」,
   // avoiding nested parentheses and preventing a low score like 「17（1等分（目標 6等分））」 from reading as "17 pieces".
@@ -235,6 +309,11 @@ function cutSection(cut: CutEvaluation | null | undefined, deductedPoints: numbe
     cut.actualPieceCount !== cut.requestedSliceCount
       ? t("result.breakdown.slicesWithTarget", { actualPieceCount: cut.actualPieceCount, requestedSliceCount: cut.requestedSliceCount })
       : t("result.cut.slices", { n: cut.actualPieceCount });
+  const notesJa = [
+    deductedPoints === null ? CUT_SEPARATE_NOTE_JA : cutDeductionNoteJa(deductedPoints),
+    ...(reasonJa ? [reasonJa] : []),
+    CUT_REFERENCE_NOTE_JA,
+  ];
   return {
     id: "cut",
     titleJa: t("result.cut.label"),
@@ -245,7 +324,7 @@ function cutSection(cut: CutEvaluation | null | undefined, deductedPoints: numbe
       { key: "center", labelJa: t("result.cut.center"), valueJa: String(pct(cut.centerAccuracy)) },
       { key: "completeness", labelJa: t("result.cut.slicing"), valueJa: String(pct(cut.completeness)) },
     ],
-    notesJa: [deductedPoints === null ? CUT_SEPARATE_NOTE_JA : cutDeductionNoteJa(deductedPoints), CUT_REFERENCE_NOTE_JA],
+    notesJa,
   };
 }
 
@@ -366,7 +445,15 @@ function rewardSection(input: ResultBreakdownInput): BreakdownSection | null {
 
 /** The modal's sections in display order; a section with nothing to show is left out. */
 export function buildResultBreakdownSections(input: ResultBreakdownInput): BreakdownSection[] {
-  return [totalSection(input), cutSection(input.cutEvaluation, appliedCutDeductionPoints(input.scoringV3)), rewardSection(input)].filter(
+  return [
+    totalSection(input),
+    cutSection(
+      input.cutEvaluation,
+      appliedCutDeductionPoints(input.scoringV3),
+      cutDeductionReasonJa(input.cutEvaluation, input.scoringV3),
+    ),
+    rewardSection(input),
+  ].filter(
     (s): s is BreakdownSection => s !== null,
   );
 }

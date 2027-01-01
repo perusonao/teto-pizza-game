@@ -28,7 +28,7 @@ import type { ReputationGain } from "../logic/progression/shopProgression";
 import type { ResearchPointGain } from "../state/gameReducer";
 import { RESEARCH_POINTS_COPY, ResearchPointsResultLine } from "./ResearchPointsNote";
 import { SHOP_RANKS, nextRankAbove, rankForReputation, rankLabel, type ShopRank } from "../logic/progression/shopRank";
-import { appliedCutDeductionPoints, buildResultBreakdownSections, cutDeductionNoteJa, ingredientFeedbackScore, type ResultScoringV3, orderStageBonusLabelJa, resultTotalPitz } from "../logic/resultBreakdownSections";
+import { appliedCutDeductionPoints, buildResultBreakdownSections, cutDeductionNoteJa, cutDeductionReasonJa, ingredientFeedbackScore, type ResultScoringV3, orderStageBonusLabelJa, resultTotalPitz } from "../logic/resultBreakdownSections";
 import { BakeBadge, ResultBadges, ResultStars, ResultStarsScore, ResultTetoLine, ScoreBreakdownButton } from "./ResultSummaryParts";
 import { ScoreBreakdownModal } from "./ScoreBreakdownModal";
 import { ScoreBreakdownPanel } from "./ScoreBreakdownPanel";
@@ -401,6 +401,7 @@ export function ResultPanel({
   useRevealOpenedResultDetail();
   // Scoring 3.0 (O-10): the CUT deduction already inside `score.total`, or null when CUT is not part of the total.
   const cutDeductedPoints = appliedCutDeductionPoints(scoringV3);
+  const cutDeductionReason = cutDeductionReasonJa(cutEvaluation, scoringV3);
   const [discoveryModalOpen, setDiscoveryModalOpen] = useState(false);
   const [originalHelpOpen, setOriginalHelpOpen] = useState(false);
   const discoveryDetailsBtnRef = useRef<HTMLButtonElement>(null);
@@ -2015,6 +2016,11 @@ export function ResultPanel({
             <p className="cut-evaluation-summary__note">
               {cutDeductedPoints === null ? t("result.cut.separateNote") : cutDeductionNoteJa(cutDeductedPoints)}
             </p>
+            {cutDeductionReason && (
+              <p className="cut-evaluation-summary__note" data-testid="cut-summary-deduction-reason">
+                {cutDeductionReason}
+              </p>
+            )}
             <dl className="cut-evaluation-summary__details">
               <div className="cut-evaluation-summary__row">
                 <dt>{t("result.cut.evenness")}</dt>

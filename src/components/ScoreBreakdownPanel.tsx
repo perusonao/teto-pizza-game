@@ -70,11 +70,12 @@ export function ScoreBreakdownPanel({
     subtitleProp !== undefined ? subtitleProp : hasPoints ? SCORE_BREAKDOWN_PANEL_SUBTITLE_V3_JA : SCORE_BREAKDOWN_PANEL_SUBTITLE_V2_JA;
 
   const visibleNotes = (notesJa ?? []).filter((note) => note.trim().length > 0);
+  const cutReason = bars.find((bar) => bar.deduction && bar.reasonJa)?.reasonJa ?? null;
   const weakestAdvice = buildWeakestAxisAdvice(bars);
 
   return (
     <section
-      className={`score-breakdown-panel${hasDeduction ? " score-breakdown-panel--deduction" : ""}${weakestAdvice ? " score-breakdown-panel--has-advice" : ""}${className ? ` ${className}` : ""}`}
+      className={`score-breakdown-panel${hasDeduction ? " score-breakdown-panel--deduction" : ""}${cutReason ? " score-breakdown-panel--has-cut-reason" : ""}${weakestAdvice ? " score-breakdown-panel--has-advice" : ""}${className ? ` ${className}` : ""}`}
       aria-labelledby={titleId}
       data-testid="score-breakdown-panel"
     >
@@ -141,6 +142,12 @@ export function ScoreBreakdownPanel({
           );
         })}
       </ul>
+
+      {cutReason && (
+        <p className="score-breakdown-panel__cut-reason" data-testid="cut-deduction-reason">
+          {cutReason}
+        </p>
+      )}
 
       {weakestAdvice && (
         <p

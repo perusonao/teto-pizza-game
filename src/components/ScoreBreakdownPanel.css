@@ -244,6 +244,42 @@
   min-height: 14px;
 }
 
+/* Issue #1440: keep the 1-line cut deduction reason inside the same 172px (390x844) / 164px (360x800) 1-screen budget. */
+.result-panel .score-breakdown-panel.score-breakdown-panel--has-cut-reason {
+  padding-top: 6px;
+  padding-bottom: 6px;
+}
+
+.result-panel .score-breakdown-panel.score-breakdown-panel--has-cut-reason .score-breakdown-panel__header {
+  min-height: 20px;
+  margin-bottom: 3px;
+}
+
+.result-panel .score-breakdown-panel.score-breakdown-panel--has-cut-reason .score-breakdown-panel__row {
+  min-height: 17px;
+}
+
+.score-breakdown-panel__cut-reason {
+  margin: 3px 0 0;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1.25;
+  color: #a62828;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+@media (max-width: 365px) {
+  .result-panel .score-breakdown-panel.score-breakdown-panel--has-cut-reason .score-breakdown-panel__row {
+    min-height: 16px;
+  }
+
+  .score-breakdown-panel__cut-reason {
+    font-size: 10.5px;
+  }
+}
+
 /* Issue #1437: keep ScoreBreakdownPanel within the 1-screen budget (<= 172px at 390x844, <= 164px at 360x800,
    and 0px overflow at 375x667) across service, discovery (S1), identified (S3), and known result screens when
    the weakest-axis advice line is rendered. Tripled `.result-panel` ensures ResultDiscovery.css `:has(__notes)` rules do not undo it. */
@@ -272,6 +308,12 @@
 
 .result-panel.result-panel.result-panel .score-breakdown-panel.score-breakdown-panel--has-advice .score-breakdown-panel__track {
   height: 8.5px;
+}
+
+.result-panel.result-panel.result-panel .score-breakdown-panel.score-breakdown-panel--has-advice .score-breakdown-panel__cut-reason {
+  margin: 1px 0 0;
+  font-size: 10.5px;
+  line-height: 1.15;
 }
 
 .result-panel.result-panel.result-panel .score-breakdown-panel.score-breakdown-panel--has-advice .score-breakdown-panel__advice {
@@ -307,6 +349,12 @@
   .result-panel.result-panel.result-panel .score-breakdown-panel.score-breakdown-panel--has-advice .score-breakdown-panel__label,
   .result-panel.result-panel.result-panel .score-breakdown-panel.score-breakdown-panel--has-advice .score-breakdown-panel__value {
     font-size: 11px;
+    line-height: 1.1;
+  }
+
+  .result-panel.result-panel.result-panel .score-breakdown-panel.score-breakdown-panel--has-advice .score-breakdown-panel__cut-reason {
+    margin: 1px 0 0;
+    font-size: 10px;
     line-height: 1.1;
   }
 
