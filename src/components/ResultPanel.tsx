@@ -484,6 +484,19 @@ export function ResultPanel({
     const hasFailedResearchRows =
       failedResearch && researchRows !== null && (researchRows.rows.length > 0 || researchRows.toppingOverCap);
     const failedTrialNoticeText = failedResearch ? duplicateTrialNoticeJa(trialNoticeNumber) : null;
+    // Issue #1439: show score breakdown on FAILED rounds when a recipe score was computed (never during Research trials
+    // so Anti-Oracle privacy stays intact, and never showing stars or a passing total score).
+    const failedBreakdown =
+      score !== null && !failedResearch
+        ? buildResultBreakdownSections({
+            score,
+            sauceScore,
+            scoringV3,
+            quantityNoteJa,
+            cutEvaluation: null,
+          }).find((s) => s.id === "total") ?? null
+        : null;
+    const hasFailedBreakdown = !!(failedBreakdown?.bars && failedBreakdown.bars.length > 0);
 
     if (freeCook) {
       const failedClasses = [
@@ -492,6 +505,7 @@ export function ResultPanel({
         "result-panel--failed-free",
         onShowHint ? "result-panel--failed-hint" : "",
         hasFailedResearchRows ? "result-panel--failed-has-rows" : "",
+        hasFailedBreakdown ? "result-panel--failed-has-breakdown" : "",
       ]
         .filter(Boolean)
         .join(" ");
@@ -530,6 +544,10 @@ export function ResultPanel({
                 </p>
               )}
             </section>
+          )}
+
+          {hasFailedBreakdown && failedBreakdown?.bars && (
+            <ScoreBreakdownPanel bars={failedBreakdown.bars} notesJa={failedBreakdown.notesJa} />
           )}
 
           {failedTrialNoticeText && <p className="original-pizza__trial-notice"><IconText text={failedTrialNoticeText} /></p>}
@@ -596,10 +614,21 @@ export function ResultPanel({
       );
     }
 
+    const orderFailedClasses = [
+      "result-panel",
+      "result-panel--failed",
+      hasFailedBreakdown ? "result-panel--failed-has-breakdown" : "",
+    ]
+      .filter(Boolean)
+      .join(" ");
+
     return (
-      <div className="result-panel result-panel--failed">
-        <p className="result-panel__heading result-panel__heading--failed">{t("result.failed.heading")}</p>
-        <div className="result-panel__headline">
+      <div className={orderFailedClasses}>
+        <div className="result-panel__headline result-panel__headline--failed">
+          <div className="result-failed-top-row">
+            <p className="result-panel__heading result-panel__heading--failed">{t("result.failed.heading")}</p>
+            {bakeState && <BakeBadge bakeState={bakeState} level={bakeLevel5} />}
+          </div>
           <p className="result-panel__failed-reason" role="alert">
             {failureMessage}
           </p>
@@ -613,10 +642,11 @@ export function ResultPanel({
               {advancedFailedTetoJa}
             </p>
           )}
-          {bakeState && (
-            <BakeBadge bakeState={bakeState} level={bakeLevel5} />
-          )}
         </div>
+
+        {hasFailedBreakdown && failedBreakdown?.bars && (
+          <ScoreBreakdownPanel bars={failedBreakdown.bars} notesJa={failedBreakdown.notesJa} />
+        )}
 
         {researchPointGain && <ResearchPointsResultLine gain={researchPointGain} />}
 

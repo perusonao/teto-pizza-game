@@ -6,7 +6,7 @@ import {
 } from "../logic/bakeProgress";
 import { BAKE_ASSET_WAIT_MAX_MS, shouldWaitForBakeImage } from "../logic/bakeAssetPreload";
 import { justBand } from "../logic/bake";
-import { FIRST_ORDER_BAKE_NOW_CAPTION, isInBakeWindow } from "../logic/bakeAssist";
+import { clampFirstOrderBakeValue, FIRST_ORDER_BAKE_NOW_CAPTION, isInBakeWindow } from "../logic/bakeAssist";
 import { computeAdvancedBakeZoneOpacity } from "../logic/bakeGuideFade";
 import { BAKE_ADVANCED_CAPTION_JA, BAKE_ADVANCED_MARK_JA } from "../state/advancedOrdersView";
 import tetoImg from "../assets/characters/teto.webp";
@@ -239,7 +239,12 @@ export function BakeOverlay({
           type="button"
           className={`cta-button cta-button--bake${assistNow ? " cta-button--bake-now" : ""}`}
           onClick={() => {
-            if (onConfirm(positionRef.current) === false) heldRef.current = true;
+            const rawValue = positionRef.current;
+            const submittedValue =
+              firstOrderAssist && !advancedBake
+                ? clampFirstOrderBakeValue(rawValue, targetStart, targetEnd)
+                : rawValue;
+            if (onConfirm(submittedValue) === false) heldRef.current = true;
           }}
         >
           {t("commonUi.bake.takeOut")}

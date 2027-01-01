@@ -14,6 +14,7 @@ import { shopHintBoardFor } from "../state/shopHintState";
 import { t } from "../i18n";
 import { knownLateIngredientIdsOf, menuDevTargetView } from "../state/menuDevTargetView";
 import { MenuDevTargetCard, ResearchTargetPicker } from "../components/MenuDevTargetCard";
+import { OrderIngredientCounts } from "../components/OrderIngredientCounts";
 import type { FamilyFilter } from "../data/ingredientShelf";
 import { DialogueBox } from "../components/DialogueBox";
 import { PizzaStage } from "../components/PizzaStage";
@@ -116,7 +117,9 @@ import { calculateMissionReward } from "../logic/economy";
 import type { PieceReferenceMetrics } from "../logic/referenceMatching";
 import type { DoughPoint } from "../logic/pizzaCoordinates";
 import { createInitialSquareDough, type SquareDough } from "../logic/pan/squareDough";
-import { DOUGH2_HINT, DOUGH2_HINT_EXPLICIT, LEGACY_DOUGH_HINT, LEGACY_DOUGH_HINT_EXPLICIT, buildHintLine } from "../data/hints";
+import { DOUGH2_HINT, DOUGH2_HINT_EXPLICIT, DOUGH_DONE_HINT, LEGACY_DOUGH_HINT, LEGACY_DOUGH_HINT_EXPLICIT, buildHintLine } from "../data/hints";
+import { describePizzaStateJa } from "../logic/pizzaStateLabel";
+import tetoImg from "../assets/characters/teto.webp";
 import { createLumpySquareDough } from "../logic/pan/squareDoughFixtures";
 import { wantsLumpySquareStart } from "../preview/panShapePreview";
 import { doughOutlineOf } from "../logic/dough/doughOutline";
@@ -321,8 +324,15 @@ function dough2HintText(text: string | undefined): string | undefined {
 const SQUARE_DOUGH_ORDER_TEXT = "四すみまで生地を広げよう";
 
 /** The PREPARE order card's line for `hint` (the one place that maps the reducer's hint to the words on the card). */
-function orderCardHintText(state: GameState, hint: GameState["hint"], squareDoughRound: boolean): string {
-  if (state.makingStep === "DOUGH" && squareDoughRound && (hint === null || hint.textJa === DOUGH2_HINT || hint.textJa === LEGACY_DOUGH_HINT)) return SQUARE_DOUGH_ORDER_TEXT;
+function orderCardHintText(
+  state: GameState,
+  hint: GameState["hint"],
+  squareDoughRound: boolean,
+  doughShapeComplete: boolean,
+): string {
+  const isDefaultDoughHint = hint === null || hint.textJa === DOUGH2_HINT || hint.textJa === LEGACY_DOUGH_HINT;
+  if (state.makingStep === "DOUGH" && doughShapeComplete && isDefaultDoughHint) return DOUGH_DONE_HINT;
+  if (state.makingStep === "DOUGH" && squareDoughRound && isDefaultDoughHint) return SQUARE_DOUGH_ORDER_TEXT;
   return dough2HintText(hint?.textJa) ?? hint?.textJa ?? state.recipe.description;
 }
 
@@ -337,7 +347,12 @@ function orderCardHintText(state: GameState, hint: GameState["hint"], squareDoug
 /** Issue #1102: shown when 「ヒント」 is pressed and the card already says everything the explicit hint would. */
 export const HINT_NO_NEW_JA = "いまは新しいヒントはないよ。このまま進めてみよう！";
 
-function hintButtonActive(state: GameState, squareDoughRound: boolean, isFinishStep: boolean): boolean {
+function hintButtonActive(
+  state: GameState,
+  squareDoughRound: boolean,
+  isFinishStep: boolean,
+  doughShapeComplete: boolean,
+): boolean {
   if (isFinishStep) {
     const shown = buildFinishHintLine(state.recipe, state.pizza, state.hint?.id.startsWith("hint.finish.") === true).textJa;
     return buildFinishHintLine(state.recipe, state.pizza, true).textJa !== shown;
@@ -345,7 +360,7 @@ function hintButtonActive(state: GameState, squareDoughRound: boolean, isFinishS
   if (state.freeCook) return state.phase === "PREPARE";
   if (state.phase !== "PREPARE") return false;
   const explicit = buildHintLine(state.recipe, state.pizza, state.makingStep, true, state.preDiscoveryFreeCookAttempts, searHintJa(state, state.pizza));
-  return orderCardHintText(state, explicit, squareDoughRound) !== orderCardHintText(state, state.hint, squareDoughRound);
+  return orderCardHintText(state, explicit, squareDoughRound, doughShapeComplete) !== orderCardHintText(state, state.hint, squareDoughRound, doughShapeComplete);
 }
 
 /** Issue #1440: explains why 「ヒント」 is currently disabled (faded / aria-disabled) in PREPARE or FINISH. */
@@ -359,8 +374,9 @@ export function hintDisabledReason(
   state: GameState,
   squareDoughRound: boolean,
   isFinishStep: boolean,
+  doughShapeComplete = false,
 ): HintDisabledReason | null {
-  if (hintButtonActive(state, squareDoughRound, isFinishStep)) return null;
+  if (hintButtonActive(state, squareDoughRound, isFinishStep, doughShapeComplete)) return null;
   if (state.freeCook) return null;
   if (isFinishStep) {
     const plain = buildFinishHintLine(state.recipe, state.pizza, false).textJa;
@@ -376,11 +392,13 @@ export function hintDisabledReason(
     state,
     buildHintLine(state.recipe, state.pizza, state.makingStep, false, state.preDiscoveryFreeCookAttempts, sear),
     squareDoughRound,
+    doughShapeComplete,
   );
   const explicit = orderCardHintText(
     state,
     buildHintLine(state.recipe, state.pizza, state.makingStep, true, state.preDiscoveryFreeCookAttempts, sear),
     squareDoughRound,
+    doughShapeComplete,
   );
   if (explicit !== plain) {
     return { kind: "ALREADY_SHOWN", shortJa: "表示済み", fullJa: `ヒント表示済み：${HINT_NO_NEW_JA}` };
@@ -790,8 +808,8 @@ export function GameScreen({
   const isCutStep = postBakeStep === "CUT";
   const isFinishStep = postBakeStep === "FINISH";
   // Issue #938: 「ヒント」 is enabled only while pressing it changes what the player sees.
-  const hintActive = hintButtonActive(state, squareDoughRound, isFinishStep);
-  const hintDisabled = hintDisabledReason(state, squareDoughRound, isFinishStep);
+  const hintActive = hintButtonActive(state, squareDoughRound, isFinishStep, doughShapeComplete);
+  const hintDisabled = hintDisabledReason(state, squareDoughRound, isFinishStep, doughShapeComplete);
   const hintNoNewVisible = hintNoNewFor !== null && hintNoNewFor.step === state.makingStep && hintNoNewFor.pizza === state.pizza;
   /** Issue #1102: the button stays pressable; with nothing new to say it answers with {@link HINT_NO_NEW_JA} instead of doing nothing. */
   const handleHintPress = () => {
@@ -878,6 +896,9 @@ export function GameScreen({
   const missionShortages =
     state.phase === "ORDER" && state.isMissionRound && !state.freeCook ? recipeStockShortage(state.recipe, state) : [];
   const isMissionShortOrder = isMissionPlaying && missionShortages.length > 0;
+  // Issue #1444 (3): if a non-freeCook PREPARE round has insufficient stock for the recipe, offer a 1-tap skip (Lunch Rush) or market jump (Order).
+  const hasPrepareShortage =
+    state.phase === "PREPARE" && !state.freeCook && state.dinner === null && recipeStockShortage(state.recipe, state).length > 0;
   // Free play's own RESULT dialogue/ResultPanel are gated on this, not just `!isMissionPlaying`
   // -- once a run's timer expires mid-round, `mission.mode` flips straight to "RESULT" while
   // `state.phase` can still be sitting at "RESULT" (or PREPARE/BAKE) from the interrupted
@@ -1150,23 +1171,54 @@ export function GameScreen({
         <MenuDevTargetCard
           view={menuDevTarget}
           onChangeTarget={menuDevTarget.canChangeTarget && onSelectResearchTarget ? () => setTargetPickerOpen(true) : undefined}
+          onOpenShop={onOpenShop}
+          onGoHome={onGoHome}
         />
       )}
 
       {state.phase === "PREPARE" && !state.freeCook && state.dinner === null && (
         <div className="order-card">
           <div className="order-card__text">
-            <span className="order-card__recipe-name">
-              {state.recipe.nameJa}
-              {memoryRound && (
-                <span className="order-card__memory-mark" data-testid="order-card-memory-mark">
-                  {MEMORY_NAME_MARK_JA}
-                </span>
+            <div className="order-card__head-row">
+              <span className="order-card__recipe-name">
+                {state.recipe.nameJa}
+                {memoryRound && (
+                  <span className="order-card__memory-mark" data-testid="order-card-memory-mark">
+                    {MEMORY_NAME_MARK_JA}
+                  </span>
+                )}
+                {hasPrepareShortage && (
+                  isMissionPlaying ? (
+                    <button
+                      type="button"
+                      className="order-card__shortage-btn"
+                      data-testid="prepare-shortage-skip"
+                      onClick={onMissionSkipOrder}
+                    >
+                      材料不足・スキップ
+                    </button>
+                  ) : (
+                    <button
+                      type="button"
+                      className="order-card__shortage-btn order-card__shortage-btn--market"
+                      data-testid="prepare-shortage-market"
+                      onClick={onOpenShop}
+                    >
+                      <UiIcon name="cart" size="text" /> 材料不足・市場へ
+                    </button>
+                  )
+                )}
+              </span>
+              {!memoryRound && (
+                <OrderIngredientCounts recipe={state.recipe} pizza={state.pizza} phase="PRE_BAKE" />
               )}
-            </span>
-            <span className="order-card__hint" data-testid="order-card-hint">
-              {orderCardHintText(state, state.hint, squareDoughRound)}
-            </span>
+            </div>
+            <div className="order-card__hint-row">
+              <img className="order-card__teto" src={tetoImg} alt="" aria-hidden="true" width={18} height={18} />
+              <span className="order-card__hint" data-testid="order-card-hint">
+                {orderCardHintText(state, state.hint, squareDoughRound, doughShapeComplete)}
+              </span>
+            </div>
             {hintNoNewVisible && !hintActive && (
               <span className="order-card__hint-note" role="status" data-testid="hint-no-new-note">
                 {hintDisabled?.fullJa ?? HINT_NO_NEW_JA}
@@ -1286,7 +1338,12 @@ export function GameScreen({
       {isFinishStep && state.dinner === null && (
         <div className="order-card" data-testid="finish-order-card">
           <div className="order-card__text">
-            <span className="order-card__recipe-name">{state.recipe.nameJa}</span>
+            <div className="order-card__head-row">
+              <span className="order-card__recipe-name">{state.recipe.nameJa}</span>
+              {!memoryRound && !state.freeCook && (
+                <OrderIngredientCounts recipe={state.recipe} pizza={state.pizza} phase="POST_BAKE" />
+              )}
+            </div>
             <span className="order-card__hint" data-testid="finish-hint">
               {buildFinishHintLine(state.recipe, state.pizza, state.hint?.id.startsWith("hint.finish.") === true).textJa}
             </span>
@@ -1345,6 +1402,11 @@ export function GameScreen({
         preparedIngredientIds={state.preparedIngredientIds}
         preparedLook={state.preparedLook}
         searedLook={state.searedLook}
+        stateLabelJa={
+          state.phase === "PREPARE" || isFinishStep
+            ? describePizzaStateJa(state.pizza, { doughShapeComplete, makingStep: state.makingStep })
+            : null
+        }
         resultAction={shareTarget ? <ShareEntryButton onClick={() => setShareOpen(true)} buttonRef={shareEntryRef} /> : undefined}
         searOverlay={
           onSearIngredient ? (
@@ -1466,6 +1528,8 @@ export function GameScreen({
               resetToken={pizzaResetToken}
               makingStepToken={state.makingStepToken}
               reservePagerRow={false}
+              showNeededCount={!state.freeCook && !memoryRound}
+              showPlacedCount
             />
           )}
         </div>
@@ -1622,7 +1686,8 @@ export function GameScreen({
                 familyRef={trayFamilyRef}
                 familyPlacement={familyAbove ? "above" : "inline"}
                 hideStockCount={memoryRound}
-                showNeededCount={isLunchRound}
+                showNeededCount={!state.freeCook && state.dinner === null && !memoryRound}
+                showPlacedCount
               />
             )}
             {/* Human Feel Fix 3 (Compact Evaluation UI, brief section F): shown only while Sauce
@@ -1742,6 +1807,8 @@ export function GameScreen({
               researchLabelJa={researchResult?.label ?? null}
               researchBoard={researchBoard}
               researchPointBalance={state.freeCook ? researchPointBalanceOf(state.shop) : null}
+              stageLockedDetailJa={menuDevTarget?.status.kind === "EMPTY" && menuDevTarget.status.emptyKind === "STAGE_LOCKED" ? (menuDevTarget.nextStep?.hintJa ?? null) : null}
+              onOpenShop={onOpenShop}
               shopHint={{ board: shopHintBoardFor(state, state.hintSession?.targetId) }}
               onBuyShopHint={onBuyShopHint}
               freeCookNote={
@@ -2092,6 +2159,14 @@ export function GameScreen({
             setTargetPickerOpen(false);
             onGoHome();
           }}
+          onOpenShop={
+            onOpenShop
+              ? () => {
+                  setTargetPickerOpen(false);
+                  onOpenShop();
+                }
+              : undefined
+          }
           onClose={() => setTargetPickerOpen(false)}
         />
       )}

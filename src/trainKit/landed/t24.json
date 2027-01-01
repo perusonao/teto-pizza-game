@@ -305,7 +305,8 @@
    "family": "vegetable",
    "color": "#7fae5a",
    "emoji": "🥝",
-   "sizeClass": "s"
+   "sizeClass": "s",
+   "iconVisual": "cucumber-icon"
   },
   {
    "id": "peanut-sauce",

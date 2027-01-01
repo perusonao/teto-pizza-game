@@ -1,5 +1,6 @@
 import { useId, type Ref } from "react";
 import type { BreakdownBar } from "../logic/resultBreakdownSections";
+import { buildWeakestAxisAdvice } from "../logic/weakestAxisAdvice";
 import "./ScoreBreakdownPanel.css";
 import { UiIcon, type UiIconName } from "./UiIcon";
 import { t } from "../i18n";
@@ -70,10 +71,11 @@ export function ScoreBreakdownPanel({
 
   const visibleNotes = (notesJa ?? []).filter((note) => note.trim().length > 0);
   const cutReason = bars.find((bar) => bar.deduction && bar.reasonJa)?.reasonJa ?? null;
+  const weakestAdvice = buildWeakestAxisAdvice(bars);
 
   return (
     <section
-      className={`score-breakdown-panel${hasDeduction ? " score-breakdown-panel--deduction" : ""}${cutReason ? " score-breakdown-panel--has-cut-reason" : ""}${className ? ` ${className}` : ""}`}
+      className={`score-breakdown-panel${hasDeduction ? " score-breakdown-panel--deduction" : ""}${cutReason ? " score-breakdown-panel--has-cut-reason" : ""}${weakestAdvice ? " score-breakdown-panel--has-advice" : ""}${className ? ` ${className}` : ""}`}
       aria-labelledby={titleId}
       data-testid="score-breakdown-panel"
     >
@@ -144,6 +146,16 @@ export function ScoreBreakdownPanel({
       {cutReason && (
         <p className="score-breakdown-panel__cut-reason" data-testid="cut-deduction-reason">
           {cutReason}
+        </p>
+      )}
+
+      {weakestAdvice && (
+        <p
+          className="score-breakdown-panel__advice"
+          data-testid="score-breakdown-advice"
+          data-advice-axis={weakestAdvice.axisKey}
+        >
+          <UiIcon name="bulb" size="text" /> {weakestAdvice.textJa}
         </p>
       )}
 

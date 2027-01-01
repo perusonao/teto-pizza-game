@@ -113,7 +113,7 @@ test.describe("B案 Phase 2a: service orders (shop model)", () => {
       shopProgress: { reputation: 39, grantedMenuRecipeIds: [] },
     });
     await expect(page.getByTestId("home-rank-up")).toHaveAttribute("data-target-rank", "3");
-    await expect(page.getByTestId("home-rank-up-reputation")).toContainText("39/40");
+    await expect(page.getByTestId("home-rank-up-reputation")).toContainText("あと 1");
     await page.getByRole("button", { name: /注文を受ける/ }).click();
     await startBoardOrder(page);
     await cookMargherita(page);

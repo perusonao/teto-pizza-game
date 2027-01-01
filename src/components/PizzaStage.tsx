@@ -347,6 +347,8 @@ interface PizzaStageProps {
   searOverlay?: ReactNode;
   /** Share images PR-2: the RESULT's 「シェア」 pill (./SharePictureSheet.tsx's ShareEntryButton), rendered last inside the stage. */
   resultAction?: ReactNode;
+  /** Issue #1437 (Item 2): live pizza state name pill overlaid inside the stage (e.g. 「もちもち生地」). */
+  stateLabelJa?: string | null;
 }
 
 interface GestureState {
@@ -433,6 +435,7 @@ export function PizzaStage({
   searedLook: searedLookByIngredient,
   searOverlay,
   resultAction,
+  stateLabelJa,
 }: PizzaStageProps) {
   const circleRef = useRef<HTMLDivElement>(null);
   // Square-Pan Dough D2-a2 (#537): the pan this round is cooked on, for every step DOUGH..RESULT -- the Preview / DEV override or the recipe's own pan,
@@ -2233,6 +2236,11 @@ export function PizzaStage({
             { SAUCE: "まずソースを選んでね", CHEESE: "まずチーズを選んでね", TOPPING: "まず具材を選んでね" }[selectionHintStep]
           }
         </p>
+      )}
+      {stateLabelJa && (
+        <div className="pizza-stage__state-badge" data-testid="pizza-state-badge" role="status" aria-live="polite">
+          {stateLabelJa}
+        </div>
       )}
       {overlay}
       {searOverlay}
