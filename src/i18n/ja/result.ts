@@ -23,6 +23,8 @@ export const result = {
     explanationAria: "試作結果の説明",
     toppingCap: "まだ調べていないトッピングは、一度に3種類までなら ○× がわかるよ。",
     howLayer: "🤏 材料はそろっているみたい。違いは\"作り方\"のほうにありそう。",
+    allPositiveGuidance:
+      "使った材料はすべて対象に入っているよ。ほかの材料を加えるか、ソースの塗り方・作り方（生地の形・後乗せ・炙りなど）を変えて試してみよう。",
     chipPositive: "{name}、研究中ピザの材料",
     chipNegative: "{name}、研究中ピザの材料ではない",
     pointsLine: "{icon} {label} +{earned}（所持 {balance}）— {usable}",
