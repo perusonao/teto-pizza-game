@@ -495,6 +495,8 @@ export function GameScreen({
   // Issue #1446: warn before leaving CHEESE or starting BAKE with 0 cheese when the recipe requires cheese.
   const [confirmCheeseUnselected, setConfirmCheeseUnselected] = useState(false);
   const [confirmCheeselessBake, setConfirmCheeselessBake] = useState(false);
+  // Issue #1375: warn before starting BAKE when a sear-gated ingredient is placed but outside its sear window.
+  const [confirmUnsearedBake, setConfirmUnsearedBake] = useState(false);
   const [pizzaResetToken, setPizzaResetToken] = useState(0);
   // Issue #1114: the CUT 「切り終わる」 / FINISH 「完成」 buttons take a click only if it started on them (see useFreshPress).
   const cutConfirmPress = useFreshPress();
@@ -895,6 +897,8 @@ export function GameScreen({
           dinnerTargetRecipes: dinnerRemainingTargetRecipes,
         })
       : null;
+  const searBakeWarning =
+    state.phase === "PREPARE" ? searHintJa(state, state.pizza) : null;
   const advanceMakingStepChecked = () => {
     if (unselectedSauceIds) {
       setConfirmSauceUnselected(true);
@@ -913,6 +917,10 @@ export function GameScreen({
     }
     if (missingCheeseBakeIds) {
       setConfirmCheeselessBake(true);
+      return;
+    }
+    if (searBakeWarning) {
+      setConfirmUnsearedBake(true);
       return;
     }
     onStartBake();
@@ -2006,6 +2014,21 @@ export function GameScreen({
           onContinue={() => setConfirmCheeselessBake(false)}
           onConfirm={() => {
             setConfirmCheeselessBake(false);
+            if (searBakeWarning) setConfirmUnsearedBake(true);
+            else onStartBake();
+          }}
+        />
+      )}
+      {searBakeWarning && confirmUnsearedBake && (
+        <ConfirmDialog
+          id="unseared-bake-confirm"
+          title="このまま焼きますか？"
+          body={`${searBakeWarning}（焼き加減とは別の判定のため、このまま焼くと失敗になります）`}
+          continueLabel="調理に戻る"
+          confirmLabel="このまま焼く"
+          onContinue={() => setConfirmUnsearedBake(false)}
+          onConfirm={() => {
+            setConfirmUnsearedBake(false);
             onStartBake();
           }}
         />

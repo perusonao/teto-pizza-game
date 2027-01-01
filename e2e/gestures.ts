@@ -101,6 +101,10 @@ export async function enterBakePaused(page: Page) {
   if (await confirmBakeWithoutCheese.count()) {
     await confirmBakeWithoutCheese.click();
   }
+  const confirmBakeUnseared = page.getByRole("button", { name: "このまま焼く" });
+  if (await confirmBakeUnseared.count()) {
+    await confirmBakeUnseared.click();
+  }
   await page.waitForSelector(".bake-gauge__needle");
   // A short future buffer -- pausing at an already-past instant throws; this just needs to be
   // comfortably longer than the pauseAt round trip itself, not a precise duration (see above).
