@@ -19,6 +19,7 @@ export const orderBoard = {
     ariaShortSuffix: "、材料が足りません",
     requestRibbon: "常連リクエスト",
     stage: "{title}のメニュー",
+    cutBadge: "カットあり（{slices}等分）",
     customerLine: "「{line}」",
     note: "（{text}）",
     decline: "断る",

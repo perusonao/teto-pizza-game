@@ -52,7 +52,13 @@ describe("Scoring 3.0 vs 2.0: availability and the reused parts", () => {
           expect(v3.axes.sauce.available).toBe(false);
           expect(v3.axisPoints?.sauce).toBe(0);
         } else if (v2.components.sauce.available && v3.axes.sauce.available) {
-          expect(v3.axes.sauce.unit * 100).toBeCloseTo(v2.components.sauce.score, 9);
+          if (v2.components.sauce.quantitySimilarity >= 0.7) {
+            expect(v3.axes.sauce.unit * 100).toBeCloseTo(v2.components.sauce.score, 9);
+          } else {
+            // Issue #1452: sparse sauce is gated so it cannot coast on free evenness/edge credit.
+            const expectedGate = 0.35 + 0.65 * (v2.components.sauce.quantitySimilarity / 0.7);
+            expect(v3.axes.sauce.unit * 100).toBeCloseTo(v2.components.sauce.score * expectedGate, 9);
+          }
         }
       }
     }

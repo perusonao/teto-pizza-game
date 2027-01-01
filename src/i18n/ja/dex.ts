@@ -13,6 +13,7 @@ export const dex = {
   toMenuDev: "メニュー開発へ",
   revealed: "判明",
   unrated: "★ —（注文で評価）",
+  cutBadge: "カットあり（{slices}等分）",
   timesMade: "{n}回作成",
   title: "ピザ図鑑",
   menu: "メニュー",
