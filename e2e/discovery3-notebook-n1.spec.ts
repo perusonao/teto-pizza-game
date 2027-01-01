@@ -87,6 +87,8 @@ async function cookFree(page: Page, pieces: Pieces, from: "HOME" | "RESULT") {
     for (const [x, y] of spots.slice(s, (s += n))) await tapDoughPercent(page, x, y);
   }
   await bar(page).getByRole("button", { name: /次へ/ }).click();
+  const confirmNoCheese = page.getByRole("button", { name: "チーズなしで進む" });
+  if (await confirmNoCheese.count()) await confirmNoCheese.click();
   for (const [name, n] of pieces.toppings) {
     await pickChip(page, name);
     for (const [x, y] of spots.slice(s % 6, (s % 6) + n)) await tapDoughPercent(page, x, y);
@@ -106,6 +108,8 @@ async function cookCalabresa(page: Page, oregano: number, from: "HOME" | "RESULT
   await paintSauceRing(page, 25, 16);
   await bar(page).getByRole("button", { name: /次へ/ }).click();
   await bar(page).getByRole("button", { name: /次へ/ }).click();
+  const confirmNoCheese = page.getByRole("button", { name: "チーズなしで進む" });
+  if (await confirmNoCheese.count()) await confirmNoCheese.click();
   let spot = 0;
   for (const [name, n] of [[/ソーセージ/, 3], [/たまねぎ/, 2], [/ブラックオリーブ/, 2], [/オレガノ/, oregano]] as [RegExp, number][]) {
     if (n === 0) continue;

@@ -533,7 +533,9 @@ describe("HOME/GAME separation (Issue #24)", () => {
     await user.click(screen.getByRole("button", { name: /次へ/ }));
     await user.click(screen.getByRole("button", { name: "ソースなしで進む" }));
     await user.click(screen.getByRole("button", { name: /次へ/ }));
+    await user.click(screen.getByRole("button", { name: "チーズなしで進む" }));
     await user.click(screen.getByRole("button", { name: /焼く/ }));
+    await user.click(screen.getByRole("button", { name: "チーズなしで焼く" }));
     await user.click(screen.getByRole("button", { name: "取り出す！" }));
     await completeCutStepIfPresent(user);
 
@@ -573,7 +575,9 @@ describe("HOME/GAME separation (Issue #24)", () => {
       await user.click(screen.getByRole("button", { name: /次へ/ }));
       await user.click(screen.getByRole("button", { name: "ソースなしで進む" }));
       await user.click(screen.getByRole("button", { name: /次へ/ }));
+      await user.click(screen.getByRole("button", { name: "チーズなしで進む" }));
       await user.click(screen.getByRole("button", { name: /焼く/ }));
+      await user.click(screen.getByRole("button", { name: "チーズなしで焼く" }));
       await user.click(screen.getByRole("button", { name: "取り出す！" }));
       await completeCutStepIfPresent(user);
       expect(document.querySelector(".mission-hud__served")?.textContent).toContain("0");
@@ -602,7 +606,9 @@ describe("HOME/GAME separation (Issue #24)", () => {
     await user.click(screen.getByRole("button", { name: /次へ/ }));
     await user.click(screen.getByRole("button", { name: "ソースなしで進む" }));
     await user.click(screen.getByRole("button", { name: /次へ/ }));
+    await user.click(screen.getByRole("button", { name: "チーズなしで進む" }));
     await user.click(screen.getByRole("button", { name: /焼く/ }));
+    await user.click(screen.getByRole("button", { name: "チーズなしで焼く" }));
     await user.click(screen.getByRole("button", { name: "取り出す！" }));
     await completeCutStepIfPresent(user);
     await user.click(screen.getByRole("button", { name: "次の注文へ" }));
@@ -729,6 +735,7 @@ describe("HOME/GAME separation (Issue #24)", () => {
     await user.click(screen.getByRole("button", { name: /次へ/ }));
     await user.click(screen.getByRole("button", { name: "ソースなしで進む" }));
     await user.click(screen.getByRole("button", { name: /次へ/ }));
+    await user.click(screen.getByRole("button", { name: "チーズなしで進む" }));
     expect(screen.getByRole("button", { name: /焼く/ })).toBeInTheDocument();
 
     // Cancel: opens in-app alertdialog (never window.confirm); 続ける stays on GAME with PREPARE untouched.
@@ -884,7 +891,9 @@ describe("HOME/GAME separation (Issue #24)", () => {
     await user.click(screen.getByRole("button", { name: /次へ/ }));
     await user.click(screen.getByRole("button", { name: "ソースなしで進む" }));
     await user.click(screen.getByRole("button", { name: /次へ/ }));
-    await user.click(screen.getByRole("button", { name: /焼く/ })); // PREPARE -> BAKE
+    await user.click(screen.getByRole("button", { name: "チーズなしで進む" }));
+    await user.click(screen.getByRole("button", { name: /焼く/ }));
+    await user.click(screen.getByRole("button", { name: "チーズなしで焼く" })); // PREPARE -> BAKE
     // RESULT 2.0 Slice 1: REGISTER_TO_DEX now applies automatically at BAKE -> RESULT (App.tsx's
     // handleConfirmBake), so this one tap lands directly on the merged Hero result screen --
     // there is no separate "レシピ図鑑に登録する" tap between RESULT and DISCOVERED anymore.
@@ -1068,7 +1077,9 @@ describe("HOME/GAME separation (Issue #24)", () => {
     await user.click(screen.getByRole("button", { name: /次へ/ }));
     await user.click(screen.getByRole("button", { name: "ソースなしで進む" }));
     await user.click(screen.getByRole("button", { name: /次へ/ }));
+    await user.click(screen.getByRole("button", { name: "チーズなしで進む" }));
     await user.click(screen.getByRole("button", { name: /焼く/ }));
+    await user.click(screen.getByRole("button", { name: "チーズなしで焼く" }));
     await user.click(screen.getByRole("button", { name: "取り出す！" }));
     await completeCutStepIfPresent(user);
 
@@ -1097,7 +1108,9 @@ describe("HOME/GAME separation (Issue #24)", () => {
     await user.click(screen.getByRole("button", { name: /次へ/ }));
     await user.click(screen.getByRole("button", { name: "ソースなしで進む" }));
     await user.click(screen.getByRole("button", { name: /次へ/ }));
+    await user.click(screen.getByRole("button", { name: "チーズなしで進む" }));
     await user.click(screen.getByRole("button", { name: /焼く/ }));
+    await user.click(screen.getByRole("button", { name: "チーズなしで焼く" }));
     await user.click(screen.getByRole("button", { name: "取り出す！" }));
     await completeCutStepIfPresent(user);
 
@@ -1121,7 +1134,9 @@ describe("HOME/GAME separation (Issue #24)", () => {
     await user.click(screen.getByRole("button", { name: /次へ/ }));
     await user.click(screen.getByRole("button", { name: "ソースなしで進む" }));
     await user.click(screen.getByRole("button", { name: /次へ/ }));
+    await user.click(screen.getByRole("button", { name: "チーズなしで進む" }));
     await user.click(screen.getByRole("button", { name: /焼く/ }));
+    await user.click(screen.getByRole("button", { name: "チーズなしで焼く" }));
     await user.click(screen.getByRole("button", { name: "取り出す！" }));
     await completeCutStepIfPresent(user);
 

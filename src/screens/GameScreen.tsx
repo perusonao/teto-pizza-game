@@ -128,7 +128,7 @@ import { isTrayAffordanceOpenNow, panSwitchOffered, type PanChoice } from "../st
 import { howLayerMethodsLineJa } from "../state/howLayerMethods";
 import { canRebake } from "../state/rebake";
 import { isDinnerRound } from "../state/roundKind";
-import { missingSauceWarning } from "../logic/sauceSelectionGate";
+import { missingCheeseWarning, missingSauceWarning } from "../logic/sauceSelectionGate";
 import { isFreeCookRecipe } from "../data/freeCook";
 import { remainingTargetIds } from "../mission/dinner/dinnerRun";
 import { PanSwitch } from "../components/PanSwitch";
@@ -449,6 +449,9 @@ export function GameScreen({
   const [confirmSaucelessBake, setConfirmSaucelessBake] = useState(false);
   // Menu development / special order: leaving the SAUCE step with no sauce chosen asks first (see `missingSauceWarning`).
   const [confirmSauceUnselected, setConfirmSauceUnselected] = useState(false);
+  // Issue #1446: warn before leaving CHEESE or starting BAKE with 0 cheese when the recipe requires cheese.
+  const [confirmCheeseUnselected, setConfirmCheeseUnselected] = useState(false);
+  const [confirmCheeselessBake, setConfirmCheeselessBake] = useState(false);
   const [pizzaResetToken, setPizzaResetToken] = useState(0);
   // Issue #1114: the CUT 「切り終わる」 / FINISH 「完成」 buttons take a click only if it started on them (see useFreshPress).
   const cutConfirmPress = useFreshPress();
@@ -805,6 +808,13 @@ export function GameScreen({
         ]),
       ]
     : [];
+  const disclosedCheeseIds = state.freeCook
+    ? [
+        ...new Set(
+          researchResult?.knownExactIngredientIds.filter((id) => getIngredient(id)?.category === "cheese") ?? [],
+        ),
+      ]
+    : [];
   const unselectedSauceIds =
     state.phase === "PREPARE"
       ? missingSauceWarning({
@@ -816,8 +826,52 @@ export function GameScreen({
           dinnerTargetRecipes: dinnerRemainingTargetRecipes,
         })
       : null;
-  const advanceMakingStepChecked = () => (unselectedSauceIds ? setConfirmSauceUnselected(true) : onConfirmMakingStep());
-  const startBakeChecked = () => (needsSaucelessConfirmation ? setConfirmSaucelessBake(true) : onStartBake());
+  const missingCheeseStepIds =
+    state.phase === "PREPARE"
+      ? missingCheeseWarning({
+          timing: "STEP_EXIT",
+          roundKind: state.roundKind,
+          recipe: state.recipe,
+          makingStep: state.makingStep,
+          pizza: state.pizza,
+          disclosedCheeseIds,
+          dinnerTargetRecipes: dinnerRemainingTargetRecipes,
+        })
+      : null;
+  const missingCheeseBakeIds =
+    state.phase === "PREPARE"
+      ? missingCheeseWarning({
+          timing: "BAKE",
+          roundKind: state.roundKind,
+          recipe: state.recipe,
+          makingStep: state.makingStep,
+          pizza: state.pizza,
+          disclosedCheeseIds,
+          dinnerTargetRecipes: dinnerRemainingTargetRecipes,
+        })
+      : null;
+  const advanceMakingStepChecked = () => {
+    if (unselectedSauceIds) {
+      setConfirmSauceUnselected(true);
+      return;
+    }
+    if (missingCheeseStepIds) {
+      setConfirmCheeseUnselected(true);
+      return;
+    }
+    onConfirmMakingStep();
+  };
+  const startBakeChecked = () => {
+    if (needsSaucelessConfirmation) {
+      setConfirmSaucelessBake(true);
+      return;
+    }
+    if (missingCheeseBakeIds) {
+      setConfirmCheeselessBake(true);
+      return;
+    }
+    onStartBake();
+  };
   const selectedIngredientForGate = selectedIngredientId ? getIngredient(selectedIngredientId) : undefined;
   const selectedIngredientPlaceable =
     !selectedIngredientForGate ||
@@ -1694,7 +1748,7 @@ export function GameScreen({
               <button
                 type="button"
                 className="cta-button cta-button--bake"
-                onClick={unselectedSauceIds ? () => setConfirmSauceUnselected(true) : onConfirmMakingStep}
+                onClick={advanceMakingStepChecked}
                 disabled={!nextStepReady}
                 aria-describedby={state.makingStep === "DOUGH" ? "dough-size-status" : undefined}
               >
@@ -1838,6 +1892,36 @@ export function GameScreen({
           onContinue={() => setConfirmSaucelessBake(false)}
           onConfirm={() => {
             setConfirmSaucelessBake(false);
+            if (missingCheeseBakeIds) setConfirmCheeselessBake(true);
+            else onStartBake();
+          }}
+        />
+      )}
+      {missingCheeseStepIds && confirmCheeseUnselected && (
+        <ConfirmDialog
+          id="cheese-unselected-confirm"
+          title="チーズがのっていません"
+          body={`${state.dinner && isFreeCookRecipe(state.recipe) && missingCheeseStepIds.length > 1 ? "残りの特別注文にはチーズが必要です：" : "このレシピにはチーズが必要です："}${missingCheeseStepIds.map((id) => getIngredient(id)?.nameJa ?? id).join("、")}`}
+          continueLabel={selectedIngredientForGate?.category === "cheese" ? "チーズをのせる" : "チーズを選ぶ"}
+          confirmLabel="チーズなしで進む"
+          onContinue={() => setConfirmCheeseUnselected(false)}
+          onConfirm={() => {
+            setConfirmCheeseUnselected(false);
+            if (isLastPrepareStep) startBakeChecked();
+            else onConfirmMakingStep();
+          }}
+        />
+      )}
+      {missingCheeseBakeIds && confirmCheeselessBake && (
+        <ConfirmDialog
+          id="cheeseless-bake-confirm"
+          title="チーズをのせずに焼きますか？"
+          body={`${state.dinner && isFreeCookRecipe(state.recipe) && missingCheeseBakeIds.length > 1 ? "残りの特別注文にはチーズが必要です：" : "このレシピにはチーズが必要です："}${missingCheeseBakeIds.map((id) => getIngredient(id)?.nameJa ?? id).join("、")}（このまま焼くと失敗になります）`}
+          continueLabel="調理に戻る"
+          confirmLabel="チーズなしで焼く"
+          onContinue={() => setConfirmCheeselessBake(false)}
+          onConfirm={() => {
+            setConfirmCheeselessBake(false);
             onStartBake();
           }}
         />

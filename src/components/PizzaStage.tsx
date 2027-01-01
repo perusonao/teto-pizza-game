@@ -518,7 +518,7 @@ export function PizzaStage({
   const [pendingVersion, forceRender] = useReactReducer((c: number) => c + 1, 0);
   const [selectionHintStep, setSelectionHintStep] = useState<"SAUCE" | "CHEESE" | "TOPPING" | null>(null);
   const unselectedStep = activeIngredient === null &&
-    (makingStep === "SAUCE" || makingStep === "TOPPING" || (makingStep === "CHEESE" && freeCookSelectionHints))
+    (makingStep === "SAUCE" || makingStep === "CHEESE" || makingStep === "TOPPING")
     ? makingStep
     : null;
   const sessionTokenCounterRef = useRef(0);
@@ -1112,7 +1112,7 @@ export function PizzaStage({
       return;
     }
 
-    if (unselectedStep && (unselectedStep === "TOPPING" || freeCookSelectionHints)) {
+    if (unselectedStep && (unselectedStep === "CHEESE" || unselectedStep === "TOPPING" || freeCookSelectionHints)) {
       setSelectionHintStep(unselectedStep);
     }
 

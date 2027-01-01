@@ -167,6 +167,8 @@ export async function cookDinnerPizza(page: Page, pizza: keyof typeof PIZZAS, op
   await hold();
   await options.onStep?.("cheese");
   await next(page);
+  const confirmNoCheese = page.getByRole("button", { name: "チーズなしで進む" });
+  if (await confirmNoCheese.count()) await confirmNoCheese.click();
   for (const p of spec.toppings) {
     const extra = options.extra && p.chip.source === options.extra.chip.source ? options.extra.count : 0;
     await place(page, p.chip, p.count + extra);

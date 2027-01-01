@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { FREE_COOK_RECIPE } from "../data/freeCook";
-import { RECIPES } from "../data/recipes";
+import { getRecipe, RECIPES } from "../data/recipes";
 import { recipeMaterials } from "../data/recipeMaterials";
-import { findInitialSauceIdForRound, missingSauceWarning } from "./sauceSelectionGate";
+import { findInitialIngredientIdForStep, findInitialSauceIdForRound, missingCheeseWarning, missingSauceWarning } from "./sauceSelectionGate";
 
 const NO_SAUCE = { sauceIds: [] as string[], sauceDeposits: [] };
 const withSauce = RECIPES.find((r) => recipeMaterials(r).some((m) => m.category === "sauce" && m.phase === "PRE_BAKE"))!;
@@ -139,5 +139,91 @@ describe("findInitialSauceIdForRound (Issue #1432)", () => {
   it("menu development: never auto-selects a sauce", () => {
     expect(findInitialSauceIdForRound({ roundKind: "FREE_COOK", recipe: FREE_COOK_RECIPE })).toBeNull();
     expect(findInitialSauceIdForRound({ roundKind: "FREE_COOK", recipe: withSauce })).toBeNull();
+  });
+});
+
+describe("findInitialIngredientIdForStep (Issue #1446)", () => {
+  it("chilean-napolitana (no-sauce): auto-selects mozzarella on CHEESE and fresh-tomato on TOPPING for guided rounds", () => {
+    const chilean = getRecipe("chilean-napolitana")!;
+    expect(findInitialIngredientIdForStep({ makingStep: "CHEESE", roundKind: "GUIDED", recipe: chilean })).toBe("mozzarella");
+    expect(findInitialIngredientIdForStep({ makingStep: "TOPPING", roundKind: "GUIDED", recipe: chilean })).toBe("fresh-tomato");
+    expect(findInitialIngredientIdForStep({ makingStep: "DOUGH", roundKind: "GUIDED", recipe: chilean })).toBeNull();
+  });
+
+  it("respects ownedIngredientIds when provided", () => {
+    const chilean = getRecipe("chilean-napolitana")!;
+    expect(
+      findInitialIngredientIdForStep({
+        makingStep: "TOPPING",
+        roundKind: "GUIDED",
+        recipe: chilean,
+        ownedIngredientIds: ["oregano"],
+      }),
+    ).toBe("oregano");
+    expect(
+      findInitialIngredientIdForStep({
+        makingStep: "CHEESE",
+        roundKind: "GUIDED",
+        recipe: chilean,
+        ownedIngredientIds: [],
+      }),
+    ).toBeNull();
+  });
+
+  it("never auto-selects cheese or topping in FREE_COOK or generic DINNER rounds", () => {
+    const chilean = getRecipe("chilean-napolitana")!;
+    expect(findInitialIngredientIdForStep({ makingStep: "CHEESE", roundKind: "FREE_COOK", recipe: FREE_COOK_RECIPE })).toBeNull();
+    expect(findInitialIngredientIdForStep({ makingStep: "CHEESE", roundKind: "FREE_COOK", recipe: chilean })).toBeNull();
+    expect(findInitialIngredientIdForStep({ makingStep: "TOPPING", roundKind: "FREE_COOK", recipe: chilean })).toBeNull();
+    expect(findInitialIngredientIdForStep({ makingStep: "CHEESE", roundKind: "DINNER", recipe: FREE_COOK_RECIPE })).toBeNull();
+    expect(findInitialIngredientIdForStep({ makingStep: "TOPPING", roundKind: "DINNER", recipe: FREE_COOK_RECIPE })).toBeNull();
+  });
+});
+
+describe("missingCheeseWarning (Issue #1446)", () => {
+  const NO_TOPPINGS = { toppings: [] };
+  const WITH_MOZZARELLA = { toppings: [{ id: "t1", ingredientId: "mozzarella", x: 50, y: 50 }] };
+  const WITH_ONLY_BASIL = { toppings: [{ id: "t1", ingredientId: "basil", x: 50, y: 50 }] };
+  const chilean = getRecipe("chilean-napolitana")!;
+  const marinara = getRecipe("marinara")!;
+
+  it("warns on STEP_EXIT from CHEESE and on BAKE when a cheese-requiring recipe has 0 cheese", () => {
+    expect(
+      missingCheeseWarning({ timing: "STEP_EXIT", roundKind: "GUIDED", recipe: chilean, makingStep: "CHEESE", pizza: NO_TOPPINGS }),
+    ).toEqual(["mozzarella"]);
+    expect(
+      missingCheeseWarning({ timing: "BAKE", roundKind: "GUIDED", recipe: chilean, makingStep: "TOPPING", pizza: WITH_ONLY_BASIL }),
+    ).toEqual(["mozzarella"]);
+  });
+
+  it("does not warn once any cheese piece is placed, or for cheese-less recipes like marinara", () => {
+    expect(
+      missingCheeseWarning({ timing: "STEP_EXIT", roundKind: "GUIDED", recipe: chilean, makingStep: "CHEESE", pizza: WITH_MOZZARELLA }),
+    ).toBeNull();
+    expect(
+      missingCheeseWarning({ timing: "BAKE", roundKind: "GUIDED", recipe: chilean, makingStep: "TOPPING", pizza: WITH_MOZZARELLA }),
+    ).toBeNull();
+    expect(
+      missingCheeseWarning({ timing: "STEP_EXIT", roundKind: "GUIDED", recipe: marinara, makingStep: "CHEESE", pizza: NO_TOPPINGS }),
+    ).toBeNull();
+    expect(
+      missingCheeseWarning({ timing: "BAKE", roundKind: "GUIDED", recipe: marinara, makingStep: "TOPPING", pizza: NO_TOPPINGS }),
+    ).toBeNull();
+  });
+
+  it("menu development: never leaks undisclosed cheese requirements", () => {
+    expect(
+      missingCheeseWarning({ timing: "BAKE", roundKind: "FREE_COOK", recipe: FREE_COOK_RECIPE, makingStep: "TOPPING", pizza: NO_TOPPINGS }),
+    ).toBeNull();
+    expect(
+      missingCheeseWarning({
+        timing: "BAKE",
+        roundKind: "FREE_COOK",
+        recipe: FREE_COOK_RECIPE,
+        makingStep: "TOPPING",
+        pizza: NO_TOPPINGS,
+        disclosedCheeseIds: ["mozzarella"],
+      }),
+    ).toEqual(["mozzarella"]);
   });
 });

@@ -85,7 +85,8 @@ describe("PREPARE 1-screen layout (Human Feel Fix 3)", () => {
     // instead); this harness is already past DOUGH (enterFreePlayAtSauce), so two more clicks.
     await user.click(screen.getByRole("button", { name: /次へ/ })); // SAUCE -> CHEESE (confirms Issue #1432 guard)
     await user.click(screen.getByRole("button", { name: "ソースなしで進む" }));
-    await user.click(screen.getByRole("button", { name: /次へ/ })); // CHEESE -> TOPPING
+    await user.click(screen.getByRole("button", { name: /次へ/ })); // CHEESE -> TOPPING (confirms Issue #1446 guard)
+    await user.click(screen.getByRole("button", { name: "チーズなしで進む" }));
     const bakeButton = screen.getByRole("button", { name: /焼く/ });
     const actionRow = bakeButton.closest(".action-row");
     expect(actionRow).toHaveClass("prepare-bake-bar");

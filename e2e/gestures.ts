@@ -97,6 +97,10 @@ export async function completeEmptyFinishIfOffered(page: Page) {
 export async function enterBakePaused(page: Page) {
   await page.clock.install();
   await page.getByRole("button", { name: /焼く/ }).click();
+  const confirmBakeWithoutCheese = page.getByRole("button", { name: "チーズなしで焼く" });
+  if (await confirmBakeWithoutCheese.count()) {
+    await confirmBakeWithoutCheese.click();
+  }
   await page.waitForSelector(".bake-gauge__needle");
   // A short future buffer -- pausing at an already-past instant throws; this just needs to be
   // comfortably longer than the pauseAt round trip itself, not a precise duration (see above).
@@ -841,6 +845,10 @@ export async function advanceMakingStepAllowingSauceless(page: Page) {
   if (await confirm.count()) {
     await confirm.click();
   }
+  const confirmNoCheese = page.getByRole("button", { name: "チーズなしで進む" });
+  if (await confirmNoCheese.count()) {
+    await confirmNoCheese.click();
+  }
 }
 
 export async function failMissionOrderMissingSauce(page: Page) {
@@ -858,6 +866,10 @@ export async function failMissionOrderMissingSauce(page: Page) {
   const confirmBakeWithoutSauce = page.getByRole("button", { name: "ソースなしで進む" });
   if (await confirmBakeWithoutSauce.count()) {
     await confirmBakeWithoutSauce.click();
+  }
+  const confirmBakeWithoutCheese = page.getByRole("button", { name: "チーズなしで焼く" });
+  if (await confirmBakeWithoutCheese.count()) {
+    await confirmBakeWithoutCheese.click();
   }
   await page.getByRole("button", { name: "取り出す！" }).click();
 

@@ -4,5 +4,6 @@ export const playerReference = {
   aria: "{recipeName}の見本",
   sauceFallback: "ソース",
   caption: "{sauce}を生地全体にまんべんなく塗って、{pieces}を目安に配置しよう。",
+  captionNoSauce: "{pieces}を目安に配置しよう。",
   disclaimer: "※この配置は材料から自動生成したイメージです。採点の基準座標ではありません。",
 } as const;

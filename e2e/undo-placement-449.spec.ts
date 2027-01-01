@@ -69,12 +69,15 @@ test("↩ takes back only the last piece of the current step and leaves やり�
   await expect(undo(page)).toBeDisabled();
   await expect(pieces(page)).toHaveCount(1);
 
-  const hint = page.getByText("まず具材を選んでね");
+  // Issue #1446: concrete order rounds auto-select the step's first required ingredient (バジル),
+  // so tapping the dough immediately places it without showing the unselected hint.
+  await expect(page.getByRole("button", { name: /バジル/ })).toHaveAttribute("aria-pressed", "true");
   await tapDoughPercent(page, 50, 50);
-  await expect(hint).toBeVisible();
+  await expect(pieces(page)).toHaveCount(2);
+  await expect(undo(page)).toBeEnabled();
+  await undo(page).click();
   await expect(pieces(page)).toHaveCount(1);
-  await page.getByRole("button", { name: /バジル/ }).click();
-  await expect(hint).toBeHidden();
+  await expect(undo(page)).toBeDisabled();
   await tapDoughPercent(page, 50, 50);
   await expect(pieces(page)).toHaveCount(2);
 
