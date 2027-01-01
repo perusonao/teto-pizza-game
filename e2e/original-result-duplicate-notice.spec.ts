@@ -69,6 +69,8 @@ async function cookFree(page: Page, pieces: Pieces, from: "HOME" | "RESULT") {
   let s = 0;
   for (const [name, n] of pieces.cheese) await place(page, name, spots.slice(s, (s += n)));
   await bar(page).getByRole("button", { name: /次へ/ }).click();
+  const confirmNoCheese = page.getByRole("button", { name: "チーズなしで進む" });
+  if (await confirmNoCheese.count()) await confirmNoCheese.click();
   for (const [name, n] of pieces.toppings) {
     await place(page, name, spots.slice(s % 6, (s % 6) + n));
     s += n;

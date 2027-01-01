@@ -45,6 +45,8 @@ async function playMargherita(page: Page, mozzarella: number, bake = MARGHERITA_
   if (mozzarella > 0) await page.getByRole("button", { name: /モッツァレラ/ }).click();
   for (const [x, y] of MOZZARELLA_SPOTS.slice(0, mozzarella)) await tapDoughPercent(page, x, y);
   await page.getByRole("button", { name: /次へ/ }).click();
+  const confirmNoCheese = page.getByRole("button", { name: "チーズなしで進む" });
+  if (await confirmNoCheese.count()) await confirmNoCheese.click();
 
   await page.getByRole("button", { name: /バジル/ }).click();
   await tapDoughPercent(page, 45, 60);

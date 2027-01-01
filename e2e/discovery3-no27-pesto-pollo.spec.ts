@@ -210,6 +210,8 @@ test.describe("Discovery 3.0 No.27: pesto-pollo + chicken", () => {
     await paintSauceRing(page, 25, 16);
     await bar(page).getByRole("button", { name: /次へ/ }).click();
     await bar(page).getByRole("button", { name: /次へ/ }).click();
+    const confirmNoCheese = page.getByRole("button", { name: "チーズなしで進む" });
+    if (await confirmNoCheese.count()) await confirmNoCheese.click();
     await page.getByRole("button", { name: "ヒント", exact: true }).click();
     await hintSheet(page).getByRole("button", { name: /試作ノート/ }).click();
     const nb = notebook(page);
