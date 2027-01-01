@@ -392,13 +392,13 @@ export async function completeDough2Step(page: Page) {
   }
   const reach = square ? 62 : 46;
   for (let k = 0; k < 48; k += 1) {
-    if (k >= 4 && k % 2 === 0 && (await next.isEnabled())) return;
+    if (k % 8 === 0 && (await next.isEnabled())) return;
     const angle = (k / 8) * Math.PI * 2 + Math.floor(k / 8) * 0.39;
     const from = at(50 + Math.cos(angle) * 8, 50 + Math.sin(angle) * 8);
     const to = at(50 + Math.cos(angle) * reach, 50 + Math.sin(angle) * reach);
     await mouse.move(from.x, from.y);
     await mouse.down();
-    await mouse.move(to.x, to.y, { steps: square ? 10 : 6 });
+    await mouse.move(to.x, to.y, { steps: 10 });
     await mouse.up();
   }
 }
