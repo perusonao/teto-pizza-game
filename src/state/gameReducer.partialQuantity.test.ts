@@ -79,13 +79,14 @@ function playToResult(recipeId: RecipeId, pizza: PizzaState, isMissionRound = fa
 
 const round1 = (x: number) => Math.round(x * 10) / 10;
 
+// Issue #1447: layoutAxis angularBalance + skewGate adjusts skewed layouts (1 and 6 mushroom) and balanced 3-mushroom spread; ★ and Pitz unchanged.
 const V3_FUNGHI_VALUES: Record<number, readonly [number, number, number]> = {
-  1: [87.8, 4, 100],
+  1: [83.9, 4, 100],
   2: [90.6, 5, 120],
-  3: [96.1, 5, 120],
+  3: [96.2, 5, 120],
   4: [93.3, 5, 120],
   5: [85.3, 4, 100],
-  6: [80.1, 4, 100],
+  6: [80.0, 4, 100],
 };
 
 /** Scoring 3.0 S2: funghi's recipe-mode state.score by mushroom count -> [total (1 dp), ★, Pitz]. */

@@ -8,6 +8,7 @@ import { buildIdealSquareSauceFixture } from "../logic/pan/squareReference";
 import { activePanShape } from "../preview/panShapePreview";
 import "./square/squarePanStage.css";
 import { SauceHeatmapCanvas } from "./SauceHeatmapCanvas";
+import { isLightSauceId } from "../logic/sauceDisplay";
 import { buildPieceCountLabels, renderPizzaVisualPieces } from "./PizzaVisualPieces";
 import { useModalEscape } from "./modalDismiss";
 import { ModalCloseButton } from "./ModalSheet";
@@ -113,7 +114,7 @@ export function PlayerReferencePreview({
                   doughShape={IDEAL_DOUGH_SHAPE}
                   {...(sauceIngredient.id === "yuzu-kosho" ? { ingredientId: sauceIngredient.id } : {})}
                   color={sauceIngredient.color}
-                  className={`player-reference-mini-pizza__sauce ${sauceIngredient.id === "olive-oil" ? "pizza-sauce-heatmap--oil" : ""}`}
+                  className={`player-reference-mini-pizza__sauce ${sauceIngredient.id === "olive-oil" ? "pizza-sauce-heatmap--oil" : ""} ${isLightSauceId(sauceIngredient.id) ? "pizza-sauce-heatmap--light" : ""}`}
                 />
               )}
               {renderPizzaVisualPieces({

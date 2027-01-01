@@ -68,6 +68,9 @@ describe("HomeScreen rank-up card", () => {
     const rows = screen.getAllByRole("listitem").filter((li) => li.hasAttribute("data-rank-up-row"));
     expect(rows.map((r) => r.getAttribute("data-rank-up-row"))).toEqual(["DINNER", "SERVED_KINDS"]);
     expect(rows[1]).toHaveTextContent("提供したピザの種類9/10 種");
+    const bar = screen.getByRole("progressbar");
+    expect(Number(bar.getAttribute("aria-valuenow"))).toBeLessThan(100);
+    expect(bar).not.toHaveClass("home-rank-up__track--met");
     expect(screen.queryByTestId("home-rank-up-button")).toBeNull();
   });
 

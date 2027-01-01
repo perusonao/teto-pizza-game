@@ -63,11 +63,12 @@ describe("homeRankUpView (§6.1)", () => {
     expect(tatsujin.button).toBeNull();
   });
 
-  it("a met row disappears; the reputation bar stops full with ✓ even when the reputation is ahead", () => {
+  it("a met row disappears; bar stays below 100% while another condition remains unmet (#1447)", () => {
     const s = status({ reputation: 128, growth: growth({ rank: 3, servedOrderRecipeIds: kinds(10) }) });
     const view = homeRankUpView(s, 3, 128, 0);
     if (view.kind !== "PROGRESS") throw new Error(view.kind);
-    expect(view.bar).toMatchObject({ current: 110, percent: 100, met: true });
+    expect(view.bar).toMatchObject({ current: 110, met: true });
+    expect(view.bar.percent).toBeLessThan(100);
     expect(view.rows.map((r) => r.kind)).toEqual(["DINNER"]);
   });
 
@@ -133,9 +134,11 @@ describe("rankUpConfirmJa (§6.3)", () => {
 describe("orderBoardRankUpView (§6.2)", () => {
   it("reputation short / reached with conditions left / ready / 匠", () => {
     expect(orderBoardRankUpView(status({ reputation: 98 }), 3, 98)).toMatchObject({ textJa: "職人の評判まで あと 12", rightJa: "一人前 → 職人" });
-    expect(orderBoardRankUpView(status({ reputation: 110 }), 3, 110)).toMatchObject({ textJa: "職人の条件 あと 2 つ（ホームで確認）", percent: 100 });
+    const left = orderBoardRankUpView(status({ reputation: 110 }), 3, 110);
+    expect(left).toMatchObject({ textJa: "職人の条件 あと 2 つ（ホームで確認）" });
+    expect(left.percent).toBeLessThan(100);
     const ready = status({ reputation: 120, growth: growth({ rank: 3, servedOrderRecipeIds: kinds(10) }), dinnerClearedMissionIds: ["dm-a"] });
-    expect(orderBoardRankUpView(ready, 3, 120).textJa).toBe("ホームで職人に昇格できます");
+    expect(orderBoardRankUpView(ready, 3, 120)).toMatchObject({ textJa: "ホームで職人に昇格できます", percent: 100 });
     expect(orderBoardRankUpView(status({ growth: growth({ rank: 6 }), reputation: 400 }), 6, 400)).toMatchObject({ textJa: "最高ランク 匠", top: true });
   });
 });

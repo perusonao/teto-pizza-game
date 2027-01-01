@@ -68,4 +68,18 @@ describe("Scoring 3.0 layout axis (draft §3, 11-26 approval 1, O-8)", () => {
     expect(axis.groups[0].overflowingPieces).toBe(0);
     expect(axis.unit).toBe(1);
   });
+
+  it("Issue #1447: pieces skewed to one half or one quadrant drop sharply even when occupying distinct cells", () => {
+    // 6 pieces in 6 distinct cells on the right half only (left half completely empty)
+    const rightHalf6 = [-75, -45, -15, 15, 45, 75].map((d, i) => polar("salami", d, i % 2 === 0 ? 20 : 38));
+    expect(groupUnit(rightHalf6, ["salami"]).unit).toBeLessThan(0.5);
+
+    // 3 pieces in 3 distinct cells in one quadrant (3/4 of pizza empty)
+    const oneQuadrant3 = [10, 40, 80].map((d, i) => polar("basil", d, i === 1 ? 38 : 22));
+    expect(groupUnit(oneQuadrant3, ["basil"]).unit).toBeLessThan(0.45);
+
+    // 2 pieces both shoved to one side of the pizza
+    const oneSidePair = [polar("ham", 0, 36), polar("ham", 70, 36)];
+    expect(groupUnit(oneSidePair, ["ham"]).unit).toBeLessThan(0.5);
+  });
 });

@@ -378,7 +378,7 @@ function HomeRankUpPanel({
       <div className="home-rank-up__bar-row">
         <span className="home-rank-up__target">{view.targetJa}</span>
         <span
-          className={`home-rank-up__track${bar.met ? " home-rank-up__track--met" : ""}`}
+          className={`home-rank-up__track${bar.met && view.rows.length === 0 ? " home-rank-up__track--met" : ""}`}
           role="progressbar"
           aria-valuemin={0}
           aria-valuemax={100}

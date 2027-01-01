@@ -1,4 +1,5 @@
 import type { CSSProperties } from "react";
+import { isLightSauceColor } from "../logic/sauceDisplay";
 import { sauceGaugeTargetZone, sauceRemainingFraction } from "../logic/sauceRemaining";
 import { t } from "../i18n";
 
@@ -58,6 +59,7 @@ export function SauceRemainingGauge({ committedTotal, pendingTotal, color, capBl
         data-in-zone={inZone ? "true" : undefined}
         data-empty={fraction === 0 ? "true" : undefined}
         data-limit={capped ? "total" : undefined}
+        data-light-sauce={isLightSauceColor(color) ? "true" : undefined}
         style={color ? ({ "--sauce-gauge-color": color } as CSSProperties) : undefined}
       >
         <div className="sauce-remaining-gauge__fill" style={{ height: `${now}%` }} />
