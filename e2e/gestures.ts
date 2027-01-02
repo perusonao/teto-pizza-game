@@ -101,6 +101,10 @@ export async function enterBakePaused(page: Page) {
   if (await confirmBakeWithoutCheese.count()) {
     await confirmBakeWithoutCheese.click();
   }
+  const confirmBakeUnseared = page.getByRole("button", { name: "このまま焼く" });
+  if (await confirmBakeUnseared.count()) {
+    await confirmBakeUnseared.click();
+  }
   await page.waitForSelector(".bake-gauge__needle");
   // A short future buffer -- pausing at an already-past instant throws; this just needs to be
   // comfortably longer than the pauseAt round trip itself, not a precise duration (see above).
@@ -189,7 +193,16 @@ export async function landNeedleAndTakeOut(page: Page, target: { start: number; 
         );
       }
       const remainingMs = Math.max(1, Math.round(((center - position) / BAKE_NEEDLE_SPEED_PCT_PER_S) * 1000));
-      await page.clock.runFor(remainingMs);
+      // Issue #1450: BakeOverlay clamps each rAF frame to BAKE_MAX_FRAME_DT_S (250ms). Stepping in <=200ms
+      // fastForward chunks advances the exact same BakeOverlay clock with ~10 frames instead of ~125 16ms
+      // rAF re-renders, cutting several seconds of WebKit main-thread overhead without changing any timing or assertion.
+      const MAX_STEP_MS = 200;
+      let leftMs = remainingMs;
+      while (leftMs > 0) {
+        const step = Math.min(leftMs, MAX_STEP_MS);
+        await page.clock.fastForward(step);
+        leftMs -= step;
+      }
       position = await read();
       trail.push(position);
     }
@@ -260,12 +273,39 @@ async function doughBox(page: Page) {
   return { cx: box.x + box.width / 2, cy: box.y + box.height / 2, r: box.width * 0.46, box };
 }
 
+/** Single-evaluate readiness + hit-test + coordinate resolution for a dough-percent tap (#1450). */
+async function resolveReadyDoughPoint(page: Page, xPercent: number, yPercent: number): Promise<{ x: number; y: number }> {
+  let resolved: { x: number; y: number } | null = null;
+  await expect
+    .poll(
+      async () => {
+        resolved = await page.evaluate(
+          ({ selector, xp, yp }) => {
+            const dough = document.querySelector(selector);
+            if (!(dough instanceof HTMLElement) || !dough.classList.contains("pizza-dough--interactive")) return null;
+            const rect = dough.getBoundingClientRect();
+            if (rect.width <= 0 || rect.height <= 0 || getComputedStyle(dough).visibility === "hidden") return null;
+            const x = rect.x + (xp / 100) * rect.width;
+            const y = rect.y + (yp / 100) * rect.height;
+            const hit = document.elementFromPoint(x, y);
+            return hit !== null && dough.contains(hit) ? { x, y } : null;
+          },
+          { selector: DOUGH_SELECTOR, xp: xPercent, yp: yPercent },
+        );
+        return resolved !== null;
+      },
+      {
+        message: `pizza dough never became ready for a press at (${xPercent}%, ${yPercent}%) (interactive, visible, hit-testable)`,
+        timeout: 0,
+      },
+    )
+    .toBe(true);
+  return resolved!;
+}
+
 export async function tapDoughPercent(page: Page, xPercent: number, yPercent: number) {
   const mouse = diagMouse(page, "tap");
-  const { box } = await doughBox(page);
-  const x = box.x + (xPercent / 100) * box.width;
-  const y = box.y + (yPercent / 100) * box.height;
-  await waitUntilDoughReady(page, { x, y });
+  const { x, y } = await resolveReadyDoughPoint(page, xPercent, yPercent);
   await mouse.move(x, y);
   await mouse.down();
   await mouse.up();
@@ -364,9 +404,21 @@ export async function completeDough2Step(page: Page) {
 }
 
 export async function paintSauceRing(page: Page, radiusPercent: number, count: number) {
+  if (count <= 0) return;
+  const mouse = diagMouse(page, "tap");
+  const { box } = await doughBox(page);
+  const firstPoint = {
+    x: box.x + ((50 + radiusPercent) / 100) * box.width,
+    y: box.y + 0.5 * box.height,
+  };
+  await waitUntilDoughReady(page, firstPoint);
   for (let i = 0; i < count; i += 1) {
     const angle = (i / count) * Math.PI * 2;
-    await tapDoughPercent(page, 50 + Math.cos(angle) * radiusPercent, 50 + Math.sin(angle) * radiusPercent);
+    const x = box.x + ((50 + Math.cos(angle) * radiusPercent) / 100) * box.width;
+    const y = box.y + ((50 + Math.sin(angle) * radiusPercent) / 100) * box.height;
+    await mouse.move(x, y);
+    await mouse.down();
+    await mouse.up();
   }
 }
 

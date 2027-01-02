@@ -41,7 +41,10 @@ test.describe("Lunch Rush RESULT: attempt/success/failure/success-rate stats (Ph
     // this task's own "not brittle" requirement: the run must reliably still be PLAYING when
     // both SERVEs land, never racing its own expiry.
     test.setTimeout(90_000);
-    await startLunchRushMission(page, 25);
+    // Issue #1450: 25s raced with two full orders on loaded WebKit runners (timer expired right
+    // as order 2's serve panel mounted, detaching 次の注文へ). 40s keeps the same real wall-clock
+    // expiry contract well within the unchanged 90s test timeout.
+    await startLunchRushMission(page, 40);
 
     // Order 1: a full, real PASS round (reuses the exact same gesture sequence
     // e2e/viewport-1screen.spec.ts's own FREE-mode regression already relies on).
@@ -59,8 +62,8 @@ test.describe("Lunch Rush RESULT: attempt/success/failure/success-rate stats (Ph
     // Let the run's real wall-clock timer actually expire (App.tsx's ~250ms TICK interval
     // detects it and flips Mission mode PLAYING -> RESULT on its own) rather than forcing it --
     // this is the "whatever is deterministic and not brittle" option the task called out,
-    // since both real serves above are already safely landed well before the 25s clock ends.
-    await page.waitForSelector(".mission-result__stats", { timeout: 40_000 });
+    // since both real serves above are already safely landed well before the 40s clock ends.
+    await page.waitForSelector(".mission-result__stats", { timeout: 45_000 });
 
     const stats = page.locator(".mission-result__stats");
     const statsText = await stats.innerText();
