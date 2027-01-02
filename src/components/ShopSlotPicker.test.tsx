@@ -161,4 +161,35 @@ describe("ShopSlotPicker（§4.9）", () => {
     expect(confirmButton().textContent).toBe("この内容で決める");
     expect(confirmButton().querySelector("[data-ui-icon]")).toBeNull();
   });
+
+  it("Issue #1458: SupplySlotScreen displays current stock per ingredient and supports sorting by low stock", () => {
+    const scale = SHOP_SCALES[0];
+    render(
+      <SupplySlotScreen
+        view={{
+          kind: "supply",
+          scale,
+          slots: 2,
+          candidateIds: ["egg", "bacon", "squid"],
+          selectedIds: ["egg", "bacon"],
+          needsSelection: false,
+        }}
+        dex={EMPTY_DEX}
+        menuIds={["bismarck"]}
+        inventory={{ egg: 12, bacon: 3, squid: 0 }}
+        onConfirm={vi.fn()}
+        onClose={vi.fn()}
+      />,
+    );
+
+    expect(card("egg").textContent).toContain("在庫 12・メニュー1品");
+    expect(card("bacon").textContent).toContain("在庫 3");
+    expect(card("squid").textContent).toContain("在庫 0");
+
+    fireEvent.change(screen.getByTestId("slot-picker-sort"), { target: { value: "lowStock" } });
+    const orderedIds = [...document.querySelectorAll<HTMLButtonElement>("[data-slot-id]")].map(
+      (el) => el.dataset.slotId,
+    );
+    expect(orderedIds).toEqual(["squid", "bacon", "egg"]);
+  });
 });
