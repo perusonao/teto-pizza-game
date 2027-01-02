@@ -323,9 +323,6 @@ export const REGULAR_PROFILES: Readonly<Record<OrderCustomerKey, RegularProfile>
 /** 「おはなし」の場面の数（はじめまして＋節目 4 つ）。 */
 export const STORY_LINE_COUNT = 5;
 
-/** 「おはなし」の場面の数（はじめまして＋節目 4 つ）。 */
-export const STORY_LINE_COUNT = 5;
-
 /** 1 人あたりのリクエスト文面の数（全員そろえる。`regularProfiles.test.ts` が固定する）。 */
 export const REQUEST_LINE_COUNT = 3;
 
