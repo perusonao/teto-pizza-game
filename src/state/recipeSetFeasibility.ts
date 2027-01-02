@@ -107,3 +107,28 @@ export function recipeSetStockShortage(
 export function isRecipeSetCookable(recipes: readonly Recipe[], inputs: RecipeSetInputs): boolean {
   return recipeSetStockShortage(recipes, inputs).length === 0;
 }
+
+/**
+ * Issue #1458: finite ingredients where the player has *exactly* the minimum stock needed
+ * (`have === need`, 0 spare). A single failed attempt or extra piece during a Special Order
+ * will immediately end the run as INFEASIBLE, so Detail warns before START.
+ */
+export function recipeSetTightStock(
+  recipes: readonly Recipe[],
+  inputs: RecipeSetInputs,
+): SetIngredientShortage[] {
+  const owned = new Set(inputs.ownedIngredientIds);
+  const tight: SetIngredientShortage[] = [];
+  const includeStarters = inputs.starterStock !== undefined;
+  for (const [ingredientId, units] of finiteNeedMap(recipes, includeStarters)) {
+    const have = usableStock(ingredientId, inputs, owned);
+    if (have !== units) continue;
+    const recipeIds: string[] = [];
+    for (const recipe of recipes) {
+      if (recipeIds.includes(recipe.id)) continue;
+      if (recipe.requiredIngredients.some((req) => req.ingredientId === ingredientId)) recipeIds.push(recipe.id);
+    }
+    tight.push({ ingredientId, need: units, have, recipeIds });
+  }
+  return tight;
+}
