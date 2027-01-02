@@ -104,4 +104,4 @@ Mac がある場合: キーチェーンアクセス → 証明書アシスタン
 - この仕組みは **macOS ランナーで一度も実行していない**（作成セッションの環境は Linux で Xcode が無い）。構文検証・静的テスト・`npm run build:app`・`npx cap sync ios` まで確認済み。初回の手動実行で問題が出たら、失敗したステップ名とログを PR / Issue に記録する。
 - ランナーは `macos-26`（既定 Xcode 26.x）。Apple の最低 SDK 要件が変わったらラベルか Xcode を見直す。
 - アップロードは `xcrun altool --upload-app`（API キー認証）。将来 altool が使えなくなった場合は ExportOptions の `destination` を `upload` にし `-authenticationKeyPath` 等で送る方式へ切り替える。
-- `CFBundleDevelopmentRegion` は `en` のまま（システムが出す文言の既定言語）。日本語のみ配信なので `ja` にするかは任意の後続作業。
+- `CFBundleDevelopmentRegion` は `ja` へ更新済み（日本語のみ配信）。プライバシーマニフェスト（`ios/App/App/PrivacyInfo.xcprivacy`、`UserDefaults` 理由 `CA92.1`・トラッキングなし）も登録済み。ストア提出全体の手順は `docs/design/TETO_STORE-SUBMISSION_PREP.md` を参照。
