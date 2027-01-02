@@ -117,6 +117,13 @@ describe("Issue #1455: メニュー開発で全材料○/✓でも未発見の�
     expect(screen.queryByTestId("result-all-positive-guidance")).toBeNull();
   });
 
+  it("hides guidance when executionAdviceJa (thin sauce) is already shown so thin-sauce trials stay oracle-neutral", () => {
+    renderPanel({
+      executionAdviceJa: "ソースが少なめかも。もう少し広く塗ってみよう。",
+    });
+    expect(screen.queryByTestId("result-all-positive-guidance")).toBeNull();
+  });
+
   it("hides guidance for targetless free-cook rounds or empty usedIngredientIds", () => {
     renderPanel({ researchLabelJa: null });
     expect(screen.queryByTestId("result-all-positive-guidance")).toBeNull();

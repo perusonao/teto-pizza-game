@@ -699,10 +699,13 @@ export function ResultPanel({
     // Phase 4 (L2, F-6): the second time on, one fixed line of the game's ways of cooking (player state only) joins L1.
     const howLayerMethods = howLayer && researchRows?.howLayer === 2 ? howLayerMethodsJa : null;
     // Issue #1455: when every used ingredient is already positive (○) or known (✓) yet the recipe is still undiscovered
-    // (and L1 how-layer is not shown), explain that either more ingredients or a different sauce/cooking method may be needed.
+    // (and neither L1 how-layer nor thin-sauce execution advice is shown), explain that either more ingredients or a
+    // different sauce/cooking method may be needed. Suppressing when executionAdviceJa is present avoids duplicate
+    // guidance and keeps thin-sauce trials byte-identical across combinations (Discovery 3.0 PR-1 oracle contract).
     const showAllPositiveGuidance = shouldShowAllPositiveGuidance({
       research,
       howLayer,
+      hasExecutionAdvice: Boolean(executionAdviceJa),
       usedIngredientIds,
       researchRows,
     });
@@ -2152,6 +2155,7 @@ export const ALL_POSITIVE_GUIDANCE_JA = t("result.research.allPositiveGuidance")
 export function shouldShowAllPositiveGuidance(input: {
   research: boolean;
   howLayer: boolean;
+  hasExecutionAdvice?: boolean;
   usedIngredientIds: readonly string[];
   researchRows: {
     rows: readonly ResearchResultRow[];
@@ -2159,7 +2163,7 @@ export function shouldShowAllPositiveGuidance(input: {
     knownIngredientIds?: readonly string[];
   } | null;
 }): boolean {
-  if (!input.research || input.howLayer || !input.researchRows) return false;
+  if (!input.research || input.howLayer || input.hasExecutionAdvice || !input.researchRows) return false;
   if (input.researchRows.toppingOverCap) return false;
   if (input.usedIngredientIds.length === 0) return false;
   const { rows, knownIngredientIds = [] } = input.researchRows;
