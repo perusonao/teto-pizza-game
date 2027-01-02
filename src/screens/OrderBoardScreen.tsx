@@ -2,6 +2,8 @@ import { useEffect, useState } from "react";
 import { t } from "../i18n";
 import { PizzaThumbnail } from "../components/PizzaThumbnail";
 import { activeShopCatalog, catalogChapterOf } from "../logic/progression/shopProgression";
+import { getCookingProfile, postBakeSteps } from "../data/cookingProfiles";
+import { resolveRequestedSliceCount } from "../logic/cut/types";
 import { REPUTATION_TABLE } from "../logic/progression/reputationTable";
 import { rankAtFloor } from "../logic/progression/shopRank";
 import type { ShopReputationStatus } from "../logic/progression/shopStatus";
@@ -132,6 +134,10 @@ function OrderCard({
   const stageTitle = rankAtFloor(REPUTATION_TABLE.chapterFloors[card.recipeStage - 1] ?? 0).title;
   const ready = feasibility.readiness === "READY";
   const customer = orderCustomerArtFor(recipe.id);
+  const cookingProfile = getCookingProfile(recipe.id);
+  const cutSlices = postBakeSteps(cookingProfile).includes("CUT")
+    ? resolveRequestedSliceCount(cookingProfile.cutConfig)
+    : null;
   return (
     <article
       className={`board-order-card${ready ? "" : " board-order-card--short"}${isRequest ? " board-order-card--request" : ""}${adv ? " board-order-card--advanced" : ""}`}
@@ -157,7 +163,14 @@ function OrderCard({
         <PizzaThumbnail recipe={recipe} />
         <div className="board-order-card__title">
           <p className="board-order-card__name">{recipe.nameJa}</p>
-          <p className="board-order-card__stage">{t("orderBoard.card.stage", { title: stageTitle })}</p>
+          <div className="board-order-card__stage-row">
+            <p className="board-order-card__stage">{t("orderBoard.card.stage", { title: stageTitle })}</p>
+            {cutSlices !== null && (
+              <span className="board-order-card__cut-badge" data-testid="order-card-cut-badge">
+                {t("orderBoard.card.cutBadge", { slices: cutSlices })}
+              </span>
+            )}
+          </div>
         </div>
         {adv && onDowngrade ? (
           // §9.1: 右上は「普通に作る」を優先する（1 枚に小さなボタンを 2 つ並べない）。「断る」は普通に戻した後のカードで使う。

@@ -115,15 +115,14 @@ function overlaps(a: SafeTopping, b: SafeTopping): boolean {
 }
 
 /**
- * Issue #1447: smooth skew multiplier. Balanced placements (`balance >= 0.55`, including every
- * hand-authored Reference) incur no extra penalty (1.0); genuinely one-sided / skewed placements
- * (`balance < 0.55`) scale down linearly toward `floor`, preventing high cellEvenness or wide pair
- * gap on one side of the pizza from masking a lopsided layout.
+ * Issue #1447 / #1452: smooth skew multiplier. Balanced placements (`balance >= 0.55`, including
+ * every hand-authored Reference) incur no extra penalty (1.0); genuinely one-sided / skewed
+ * placements (`balance < 0.55`) drop steeply toward `floor` (`^1.5` curve).
  */
 function skewGate(balance: number, floor: number): number {
-  const threshold = 0.55;
+  const threshold = 0.5;
   if (balance >= threshold) return 1;
-  return floor + (1 - floor) * (balance / threshold);
+  return floor + (1 - floor) * Math.pow(Math.max(0, balance) / threshold, 1.5);
 }
 
 function scoreGroup(
@@ -185,6 +184,6 @@ export function scoreLayoutAxisV3(toppings: readonly SafeTopping[], groupIds: re
       : scoredPieces.length === 2
         ? centering(scoredPieces, shape)
         : 0.5 * centering(scoredPieces, shape) + 0.5 * angularBalance(scoredPieces);
-  const unit = rawUnit * skewGate(overallBalance, 0.2);
+  const unit = rawUnit * skewGate(overallBalance, 0.08);
   return { available: true, groups, unit: safeUnit(unit) };
 }

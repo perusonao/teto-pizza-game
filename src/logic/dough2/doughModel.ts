@@ -803,11 +803,39 @@ export function thicknessGain(grid: ThicknessGrid, base: ThicknessGrid): Thickne
 /** The largest a round dough's drawn outline may reach: the board circle, inside the dough element's own box (0..100). */
 export const ROUND_DISPLAY_MAX_RADIUS = Math.min(DOUGH_SHAPE_TECHNICAL_MAX_RADIUS, DOUGH_CENTER);
 
+/**
+ * Issue #1452: suppresses narrow concave wedge cutouts (1–5 rays dropping sharply below both symmetric flanks)
+ * in a round dough's display outline, while leaving broad asymmetry / oval shapes untouched.
+ */
+const WEDGE_NOTCH_MIN_DEPTH = 4.0;
+const WEDGE_NOTCH_MAX_FLANK_DIFF = 12.0;
+
+export function suppressOutlineWedgeNotches(outline: readonly number[]): number[] {
+  const n = outline.length;
+  if (n < 12) return [...outline];
+  const out = [...outline];
+  for (let k = 0; k < n; k++) {
+    let lifted = outline[k];
+    for (let w = 2; w <= 5; w++) {
+      const left = outline[(k - w + n) % n];
+      const right = outline[(k + w) % n];
+      const flankMin = Math.min(left, right);
+      if (flankMin - outline[k] > WEDGE_NOTCH_MIN_DEPTH && Math.abs(left - right) <= WEDGE_NOTCH_MAX_FLANK_DIFF) {
+        const chord = (left + right) / 2;
+        if (chord > lifted) lifted = chord;
+      }
+    }
+    out[k] = lifted;
+  }
+  return out;
+}
+
 export function displayOutline(outline: readonly number[], walls: DoughWalls = "round"): number[] {
   const n = outline.length;
   const smooth = (values: readonly number[]) => values.map((r, k) => (values[(k - 1 + n) % n] + 2 * r + values[(k + 1) % n]) / 4);
-  // a square sheet's edge runs along the pan's straight walls, where the grid's steps would show as a wobble: smoothed twice
-  const smoothed = walls === "square" ? smooth(smooth(outline)) : smooth(outline);
+  // Issue #1452: heal narrow wedge cutouts on round doughs before smoothing; square sheets smooth straight walls twice.
+  const base = walls === "round" ? suppressOutlineWedgeNotches(outline) : outline;
+  const smoothed = smooth(smooth(base));
   return smoothed.map((v, k) => {
     // a round dough stays within the board's own circle; a square sheet within the pan (its corners lie past that circle).
     // Play-test fix (2026-12-11, "the dough's edge is cut off flat"): a fully stretched round dough's outline used to reach ~55 on

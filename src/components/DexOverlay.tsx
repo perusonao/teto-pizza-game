@@ -1,5 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { getRecipe, RECIPES, type Recipe, type RecipeId } from "../data/recipes";
+import { getCookingProfile, postBakeSteps } from "../data/cookingProfiles";
+import { resolveRequestedSliceCount } from "../logic/cut/types";
 import { getIngredient } from "../data/ingredients";
 import type { DexState } from "../state/dex";
 import type { InventoryState } from "../state/inventory";
@@ -404,6 +406,16 @@ export function DexOverlay({
               </span>
             );
           })}
+          {(() => {
+            const profile = getCookingProfile(recipe.id);
+            if (!postBakeSteps(profile).includes("CUT")) return null;
+            const slices = resolveRequestedSliceCount(profile.cutConfig);
+            return (
+              <span className="dex-card__cut-badge" data-testid="dex-card-cut-badge">
+                {t("dex.cutBadge", { slices })}
+              </span>
+            );
+          })()}
         </div>
         <div className="dex-card__mastery">
           {entry.unrated ? (

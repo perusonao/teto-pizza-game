@@ -79,9 +79,9 @@ function playToResult(recipeId: RecipeId, pizza: PizzaState, isMissionRound = fa
 
 const round1 = (x: number) => Math.round(x * 10) / 10;
 
-// Issue #1447: layoutAxis angularBalance + skewGate adjusts skewed layouts (1 and 6 mushroom) and balanced 3-mushroom spread; ★ and Pitz unchanged.
+// Issue #1447 / #1452: layoutAxis angularBalance + skewGate adjusts skewed layouts (1 mushroom); ★ and Pitz unchanged.
 const V3_FUNGHI_VALUES: Record<number, readonly [number, number, number]> = {
-  1: [83.9, 4, 100],
+  1: [82.6, 4, 100],
   2: [90.6, 5, 120],
   3: [96.2, 5, 120],
   4: [93.3, 5, 120],

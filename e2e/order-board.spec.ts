@@ -55,7 +55,8 @@ async function cookMargherita(page: Page, opts: { clumped?: boolean } = {}) {
   await completeDoughStep(page);
   await page.getByRole("button", { name: /次へ/ }).click();
   await page.getByRole("button", { name: /トマトソース/ }).click();
-  await paintSauceRing(page, 25, 16);
+  // Issue #1452: sparse sauce is gated harder, so the clumped ★3 fixture needs a fuller coat to stay on ★3.
+  await paintSauceRing(page, 25, opts.clumped ? 36 : 16);
   await page.getByRole("button", { name: /次へ/ }).click();
   await page.getByRole("button", { name: /モッツァレラ/ }).click();
   for (const [x, y] of opts.clumped

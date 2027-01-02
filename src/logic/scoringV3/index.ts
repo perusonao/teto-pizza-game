@@ -102,10 +102,16 @@ export function computeScoringV3(recipe: Recipe, pizza: PizzaState, options: Com
   );
   const v2Sauce = v2.components.sauce;
   const profileId = v2.weightProfile === "NO_SAUCE" ? "NO_SAUCE" : "STANDARD";
+  // Issue #1452: in Scoring 3.0, sparse sauce should not coast on free evenness/edge credit.
+  // When quantitySimilarity >= 0.7 (including every ideal/near-target pizza), the gate is 1.0 (exact 2.0 parity).
+  const sauceQuantityGate =
+    v2Sauce.available && v2Sauce.quantitySimilarity < 0.7
+      ? 0.35 + 0.65 * (v2Sauce.quantitySimilarity / 0.7)
+      : 1;
   const sauce =
     profileId === "NO_SAUCE" || !v2Sauce.available
       ? ({ available: false, reason: NO_SAUCE_REASON } as const)
-      : { available: true as const, sourceScore: v2Sauce.score, unit: v2Sauce.score / 100 };
+      : { available: true as const, sourceScore: v2Sauce.score, unit: (v2Sauce.score / 100) * sauceQuantityGate };
   const profile = SCORING_V3_WEIGHT_PROFILES[profileId];
   const combined = combineAxesV3(
     {
