@@ -9,10 +9,13 @@ import {
   dinnerLockedProgressView,
   dinnerMissionCardView,
   dinnerReadiness,
+  dinnerTightStock,
   formatDinnerClock,
   type DinnerLockedProgressView,
   type DinnerMissionCardView,
+  type DinnerShortageView,
 } from "../state/dinnerView";
+import { dinnerStartBlock } from "../mission/dinner/dinnerRun";
 import type { StarterStockMap } from "../state/starterPantry";
 import { UiIcon } from "../components/UiIcon";
 import { t } from "../i18n";
@@ -31,7 +34,7 @@ interface DinnerMissionScreenProps {
   minimumStarsFor: (mission: DinnerMissionDefinition) => QualityStars | null;
   onStart: (missionId: string, durationMs: number, minimumStars: QualityStars) => void;
   onBack: () => void;
-  onOpenShop: () => void;
+  onOpenShop: (highlightIngredientIds?: readonly string[]) => void;
   missions?: readonly DinnerMissionDefinition[];
   /** #257: the detail to open on (the screen unmounts while the Shop it links to is open). */
   initialDetailId?: string | null;
@@ -65,6 +68,13 @@ export function DinnerMissionScreen({
     setLocalDetailId(id);
     onDetailChange?.(id);
   };
+  const stockInputs = {
+    dex,
+    isOnMenu,
+    ownedIngredientIds,
+    inventory,
+    ...(starterStock !== undefined ? { starterStock } : {}),
+  };
   const cards = missions.map((m) => dinnerMissionCardView(m, dex, isOnMenu));
   const lockedProgress = dinnerLockedProgressView(cards, dex, shop, isOnMenu);
   // Detail resolves from the same list the cards came from, so `missions` controls the whole screen.
@@ -90,16 +100,11 @@ export function DinnerMissionScreen({
           card={detailCard}
           readiness={dinnerReadiness(
             detailMission,
-            {
-              dex,
-              isOnMenu,
-              ownedIngredientIds,
-              inventory,
-              ...(starterStock !== undefined ? { starterStock } : {}),
-            },
+            stockInputs,
             durationFor(detailMission),
             minimumStarsFor(detailMission),
           )}
+          tightStock={dinnerTightStock(detailMission, stockInputs)}
           onStart={onStart}
           onOpenShop={onOpenShop}
         />
@@ -107,11 +112,21 @@ export function DinnerMissionScreen({
         <div className={lockedProgress ? "dinner-screen__body dinner-screen__body--has-progress" : "dinner-screen__body"}>
           <p className="dinner-screen__lead">{t("dinnerMission.lead")}</p>
           <ul className="dinner-mission-list">
-            {cards.map((card) => (
-              <li key={card.missionId}>
-                <DinnerMissionCard card={card} onOpen={() => setDetailId(card.missionId)} />
-              </li>
-            ))}
+            {cards.map((card, index) => {
+              const mission = missions[index];
+              // Privacy boundary: stock status is computed ONLY for unlocked missions (never leaks locked targets).
+              let stockStatus: "OK" | "SHORTAGE" | "TIGHT" = "OK";
+              if (card.unlocked && mission) {
+                const block = dinnerStartBlock(mission, stockInputs);
+                if (block?.reason === "INSUFFICIENT_STOCK") stockStatus = "SHORTAGE";
+                else if (block === null && dinnerTightStock(mission, stockInputs).length > 0) stockStatus = "TIGHT";
+              }
+              return (
+                <li key={card.missionId}>
+                  <DinnerMissionCard card={card} stockStatus={stockStatus} onOpen={() => setDetailId(card.missionId)} />
+                </li>
+              );
+            })}
           </ul>
           {lockedProgress && <DinnerLockedProgressPanel progress={lockedProgress} />}
         </div>
@@ -120,7 +135,15 @@ export function DinnerMissionScreen({
   );
 }
 
-function DinnerMissionCard({ card, onOpen }: { card: DinnerMissionCardView; onOpen: () => void }) {
+function DinnerMissionCard({
+  card,
+  stockStatus,
+  onOpen,
+}: {
+  card: DinnerMissionCardView;
+  stockStatus: "OK" | "SHORTAGE" | "TIGHT";
+  onOpen: () => void;
+}) {
   if (!card.unlocked) {
     const progress = dinnerLockedCardProgress(card);
     const unit = t("dinnerMission.unit");
@@ -176,8 +199,20 @@ function DinnerMissionCard({ card, onOpen }: { card: DinnerMissionCardView; onOp
   }
   return (
     <button type="button" className="dinner-mission-card" onClick={onOpen}>
-      <span className="dinner-mission-card__title">
-        <UiIcon name="moon" size="status" /> {card.titleJa}
+      <span className="dinner-mission-card__head">
+        <span className="dinner-mission-card__title">
+          <UiIcon name="moon" size="status" /> {card.titleJa}
+        </span>
+        {stockStatus === "SHORTAGE" && (
+          <span className="dinner-mission-card__stock-badge dinner-mission-card__stock-badge--shortage" data-testid="dinner-card-shortage">
+            <UiIcon name="warning" size="text" /> {t("dinnerMission.cardShortage")}
+          </span>
+        )}
+        {stockStatus === "TIGHT" && (
+          <span className="dinner-mission-card__stock-badge dinner-mission-card__stock-badge--tight" data-testid="dinner-card-tight">
+            <UiIcon name="warning" size="text" /> {t("dinnerMission.cardTight")}
+          </span>
+        )}
       </span>
       <span className="dinner-mission-card__count">{t("dinnerMission.pizzaCount", { n: card.totalTargets })}</span>
       <span className="dinner-mission-card__targets">{card.targets.map((target) => target.nameJa).join(t("dinnerMission.targetSeparator"))}</span>
@@ -293,14 +328,16 @@ function DinnerMissionDetail({
   mission,
   card,
   readiness,
+  tightStock,
   onStart,
   onOpenShop,
 }: {
   mission: DinnerMissionDefinition;
   card: Extract<DinnerMissionCardView, { unlocked: true }>;
   readiness: ReturnType<typeof dinnerReadiness>;
+  tightStock: readonly DinnerShortageView[];
   onStart: (missionId: string, durationMs: number, minimumStars: QualityStars) => void;
-  onOpenShop: () => void;
+  onOpenShop: (highlightIngredientIds?: readonly string[]) => void;
 }) {
   return (
     <div className="dinner-detail">
@@ -326,6 +363,29 @@ function DinnerMissionDetail({
             <UiIcon name="check" size="text" /> {t("dinnerMission.ready")}
           </p>
         )}
+        {readiness.kind === "READY" && tightStock.length > 0 && (
+          <div className="dinner-detail__tight-stock" role="status" data-testid="dinner-tight-stock-warning">
+            <p className="dinner-detail__tight-stock-title">
+              <UiIcon name="warning" size="text" /> {t("dinnerMission.tightStockTitle")}
+            </p>
+            <p className="dinner-detail__tight-stock-note">{t("dinnerMission.tightStockNote")}</p>
+            <ul className="dinner-detail__shortage-list">
+              {tightStock.map((s) => (
+                <li key={s.ingredientId}>
+                  {t("dinnerMission.tightStockItem", { name: s.nameJa, need: s.need, have: s.have })}
+                </li>
+              ))}
+            </ul>
+            <button
+              type="button"
+              className="cta-button cta-button--secondary"
+              data-testid="dinner-tight-stock-refill"
+              onClick={() => onOpenShop(tightStock.map((s) => s.ingredientId))}
+            >
+              <UiIcon name="cart" size="status" /> {t("dinnerMission.refillTight")}
+            </button>
+          </div>
+        )}
         {readiness.kind === "SHORTAGE" && (
           <div className="dinner-detail__shortage" role="alert">
             <p className="dinner-detail__shortage-title"><UiIcon name="warning" size="text" /> {t("dinnerMission.shortageTitle")}</p>
@@ -336,7 +396,11 @@ function DinnerMissionDetail({
                 </li>
               ))}
             </ul>
-            <button type="button" className="cta-button cta-button--secondary" onClick={onOpenShop}>
+            <button
+              type="button"
+              className="cta-button cta-button--secondary"
+              onClick={() => onOpenShop(readiness.shortages.map((s) => s.ingredientId))}
+            >
               <UiIcon name="cart" size="status" /> {t("dinnerMission.refill")}
             </button>
           </div>

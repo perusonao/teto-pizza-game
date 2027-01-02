@@ -4,10 +4,11 @@ import type { ShopProgressState } from "../logic/progression/shopProgress";
 import { stageTitle } from "../logic/progression/shopStageView";
 import type { QualityStars } from "../logic/scoring";
 import type { CompletionFailureReason } from "../logic/completionGate";
-import { dinnerMissionUnlock, type DinnerMenuMembership, type DinnerMissionDefinition } from "../mission/dinner/dinnerMission";
+import { dinnerMissionUnlock, resolveDinnerTargets, type DinnerMenuMembership, type DinnerMissionDefinition } from "../mission/dinner/dinnerMission";
 import type { DinnerAttemptView } from "../mission/dinner/dinnerResultDetection";
 import { dinnerStartBlock, remainingTargetIds, type DinnerRunState, type DinnerStartInputs } from "../mission/dinner/dinnerRun";
 import type { DexState } from "./dex";
+import { recipeSetTightStock } from "./recipeSetFeasibility";
 import { buildRecipeChapters, type RecipeChapter, chapterProgress, menuCountableDex } from "./recipeChapters";
 import { t } from "../i18n";
 
@@ -229,6 +230,25 @@ export function dinnerReadiness(
   if (block) return { kind: "UNAVAILABLE" };
   if (durationMs === null || minimumStars === null) return { kind: "NOT_TUNED" };
   return { kind: "READY", durationMs, minimumStars };
+}
+
+/**
+ * Issue #1458: finite ingredients with zero spare stock (`have === need`) for an unlocked mission.
+ * Returns empty when the mission is locked or already has a hard shortage (never leaks locked targets).
+ */
+export function dinnerTightStock(
+  mission: DinnerMissionDefinition,
+  inputs: DinnerStartInputs,
+): DinnerShortageView[] {
+  if (dinnerStartBlock(mission, inputs) !== null) return [];
+  const targets = resolveDinnerTargets(mission);
+  if (!targets) return [];
+  return recipeSetTightStock(targets, inputs).map((s) => ({
+    ingredientId: s.ingredientId,
+    nameJa: getIngredient(s.ingredientId)?.nameJa ?? s.ingredientId,
+    need: s.need,
+    have: s.have,
+  }));
 }
 
 /**

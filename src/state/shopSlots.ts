@@ -173,6 +173,16 @@ export function supplyIdsByTimesMade(ids: readonly string[], menuIds: readonly s
   return [...ids].sort((a, b) => score.get(b)!.made - score.get(a)!.made || score.get(b)!.uses - score.get(a)!.uses);
 }
 
+/** Issue #1458: 仕入れ枠の「在庫が少ない順」。在庫0の材料を先頭にし、同数ならメニュー使用数が多い順。 */
+export function supplyIdsByLowStock(ids: readonly string[], inventory: InventoryState, menuIds: readonly string[]): string[] {
+  const stockOf = (id: string) => {
+    const raw = inventory[id];
+    return typeof raw === "number" && Number.isFinite(raw) && raw > 0 ? Math.floor(raw) : 0;
+  };
+  const uses = new Map<string, number>(ids.map((id) => [id, menuUseCount(id, menuIds)]));
+  return [...ids].sort((a, b) => stockOf(a) - stockOf(b) || uses.get(b)! - uses.get(a)!);
+}
+
 /** §4.9: 選んだメニューに要る材料が仕入れ枠の外で、在庫も 0（作れなくなる）もの。 */
 export function supplyWarningIngredientIds(
   chosenSupplyIds: readonly string[],

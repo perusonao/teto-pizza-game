@@ -698,6 +698,17 @@ export function ResultPanel({
     const howLayer = research && researchRows?.howLayer !== undefined;
     // Phase 4 (L2, F-6): the second time on, one fixed line of the game's ways of cooking (player state only) joins L1.
     const howLayerMethods = howLayer && researchRows?.howLayer === 2 ? howLayerMethodsJa : null;
+    // Issue #1455: when every used ingredient is already positive (○) or known (✓) yet the recipe is still undiscovered
+    // (and neither L1 how-layer nor thin-sauce execution advice is shown), explain that either more ingredients or a
+    // different sauce/cooking method may be needed. Suppressing when executionAdviceJa is present avoids duplicate
+    // guidance and keeps thin-sauce trials byte-identical across combinations (Discovery 3.0 PR-1 oracle contract).
+    const showAllPositiveGuidance = shouldShowAllPositiveGuidance({
+      research,
+      howLayer,
+      hasExecutionAdvice: Boolean(executionAdviceJa),
+      usedIngredientIds,
+      researchRows,
+    });
 
     // Single IngredientGlyph render site shared by both S2 (freeCook) and the non-freeCook fallback.
     const usedIngredientsList =
@@ -808,6 +819,11 @@ export function ResultPanel({
           {howLayerMethods && (
             <p className="original-pizza__advice original-pizza__how-methods" data-testid="result-how-layer-methods">
               {howLayerMethods}
+            </p>
+          )}
+          {showAllPositiveGuidance && (
+            <p className="original-pizza__all-positive-guidance" data-testid="result-all-positive-guidance">
+              {ALL_POSITIVE_GUIDANCE_JA}
             </p>
           )}
           {/* Discovery 3.0 PR-1: a static, recipe-independent line about the player's own sauce. It never depends on
@@ -2131,6 +2147,31 @@ export const RESEARCH_TOPPING_CAP_COPY = t("result.research.toppingCap");
 /** Issue #944 Phase 3 (Contract 2.2 §16, Owner F-6 2026-12-10): the L1 line. One fixed string for every target and every
  *  axis: it never names an axis, an ingredient, a count or a recipe (N-INV-6). */
 export const HOW_LAYER_LINE_JA = t("result.research.howLayer");
+
+/** Issue #1455: neutral guidance shown when every used ingredient is already positive (○) or known (✓) yet the recipe is
+ *  still undiscovered (and L1 how-layer is not shown). Depends only on already-rendered panel inputs (Anti-Oracle safe). */
+export const ALL_POSITIVE_GUIDANCE_JA = t("result.research.allPositiveGuidance");
+
+export function shouldShowAllPositiveGuidance(input: {
+  research: boolean;
+  howLayer: boolean;
+  hasExecutionAdvice?: boolean;
+  usedIngredientIds: readonly string[];
+  researchRows: {
+    rows: readonly ResearchResultRow[];
+    toppingOverCap: boolean;
+    knownIngredientIds?: readonly string[];
+  } | null;
+}): boolean {
+  if (!input.research || input.howLayer || input.hasExecutionAdvice || !input.researchRows) return false;
+  if (input.researchRows.toppingOverCap) return false;
+  if (input.usedIngredientIds.length === 0) return false;
+  const { rows, knownIngredientIds = [] } = input.researchRows;
+  if (rows.some((r) => r.verdict === "NEGATIVE")) return false;
+  const known = new Set(knownIngredientIds);
+  const positive = new Set(rows.filter((r) => r.verdict === "POSITIVE").map((r) => r.ingredientId));
+  return input.usedIngredientIds.every((id) => known.has(id) || positive.has(id));
+}
 
 const RESEARCH_ROW_CATEGORIES: readonly { category: ResearchResultCategory; labelJa: string }[] = [
   { category: "sauce", labelJa: t("result.category.sauce") },

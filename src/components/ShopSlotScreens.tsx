@@ -7,6 +7,7 @@ import type { InventoryState } from "../state/inventory";
 import {
   menuIdsByTimesMade,
   menuUseCount,
+  supplyIdsByLowStock,
   supplyIdsByTimesMade,
   supplyWarningIngredientIds,
   type ShopSlotView,
@@ -74,14 +75,19 @@ export function SupplySlotScreen({
       items={ids.map((id) => {
         const ingredient = getIngredient(id)!;
         const uses = menuUseCount(id, menuIds);
+        const rawStock = inventory[id];
+        const stock = typeof rawStock === "number" && Number.isFinite(rawStock) && rawStock > 0 ? Math.floor(rawStock) : 0;
         return {
           id,
           nameJa: ingredient.nameJa,
-          noteJa: uses > 0 ? t("shopSlots.supply.uses", { uses }) : undefined,
+          noteJa: uses > 0 ? t("shopSlots.supply.stockAndUses", { stock, uses }) : t("shopSlots.supply.stock", { stock }),
           icon: <IngredientGlyph ingredient={ingredient} />,
         };
       })}
-      sorts={[{ id: "made", labelJa: t("shopSlots.sort.mostMade"), orderedIds: supplyIdsByTimesMade(ids, menuIds, dex) }]}
+      sorts={[
+        { id: "made", labelJa: t("shopSlots.sort.mostMade"), orderedIds: supplyIdsByTimesMade(ids, menuIds, dex) },
+        { id: "lowStock", labelJa: t("shopSlots.sort.lowStock"), orderedIds: supplyIdsByLowStock(ids, inventory, menuIds) },
+      ]}
       initialIds={view.needsSelection ? undefined : view.selectedIds}
       introJa={view.needsSelection ? t("shopSlots.supply.firstOpenIntro", { slots: view.slots }) : undefined}
       introIcon={view.needsSelection ? "cart" : undefined}

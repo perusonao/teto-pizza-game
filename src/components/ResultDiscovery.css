@@ -633,10 +633,23 @@
 }
 
 .result-panel.result-panel--s2 .original-pizza__advice,
-.result-panel.result-panel--s2 .original-pizza__trial-notice {
+.result-panel.result-panel--s2 .original-pizza__trial-notice,
+.result-panel.result-panel--s2 .original-pizza__all-positive-guidance {
   max-width: none;
   font-size: 12px;
-  line-height: 1.3;
+  line-height: 1.35;
+}
+
+.result-panel.result-panel--s2 .original-pizza__all-positive-guidance {
+  margin: 0;
+  padding: 6px 10px;
+  border-radius: 10px;
+  background: #fffbeb;
+  border: 1px solid #f59e0b;
+  color: #78350f;
+  font-weight: 700;
+  text-align: left;
+  text-wrap: pretty;
 }
 
 /* §3.2 #7: 1-row chips (🔬 研究 +N + compact bake badge) */

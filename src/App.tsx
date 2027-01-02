@@ -1632,6 +1632,17 @@ function App() {
     });
   }
 
+  /** Issue #1458: Special Order refill opens the Shop with missing/tight ingredients highlighted and returns to DINNER. */
+  function openShopForDinner(ingredientIds?: readonly string[]) {
+    if (dinnerRuntime.active) return;
+    pushNav({
+      screen: "SHOP",
+      overlay: null,
+      ...(ingredientIds && ingredientIds.length > 0 ? { shopHighlightIds: ingredientIds } : {}),
+      shopReturn: { kind: "SCREEN", screen: "DINNER", label: "特別注文へ戻る" },
+    });
+  }
+
   // --- Dinner Mission (DM-3 #242 / DM-3R-2 #250) -----------------------------------------------
   function handleStartDinner(missionId: string, durationMs: number, minimumStars: QualityStars) {
     if (dinnerRuntime.active || mission.mode !== "FREE") return;
@@ -2350,7 +2361,7 @@ function App() {
           minimumStarsFor={dinnerMinimumStarsFor}
           onStart={handleStartDinner}
           onBack={() => popOrReplaceNav({ screen: "HOME", overlay: null })}
-          onOpenShop={openShop}
+          onOpenShop={openShopForDinner}
           initialDetailId={dinnerDetailId}
           onDetailChange={setDinnerDetailId}
         />

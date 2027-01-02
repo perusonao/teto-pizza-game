@@ -10,6 +10,7 @@ export const shopSlots = {
   sort: {
     mostMade: "よく作った順",
     newest: "新しい段階から",
+    lowStock: "在庫が少ない順",
   },
   home: "🏠 ホーム",
   cancel: "やめる",
@@ -17,6 +18,8 @@ export const shopSlots = {
     title: "仕入れる材料を選ぼう",
     unit: "種",
     uses: "メニュー{uses}品で使うよ",
+    stock: "在庫 {stock}",
+    stockAndUses: "在庫 {stock}・メニュー{uses}品",
     note: "はずした材料も、残っている分は使えるよ",
     firstOpenIntro: "市場を開く前に、並べる材料を{slots}種まで選んでね。決めると市場に入れるよ（あとから変更OK）",
     confirmFirst: "この内容で市場へ",
