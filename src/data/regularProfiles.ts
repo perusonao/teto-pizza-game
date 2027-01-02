@@ -8,14 +8,24 @@
  * - `requestLinesJa`: こだわり注文（リクエスト）のカードの注文文。`{pizza}` にピザ名が入る。条件（★・時間）は条件行に出るので、文面には数字を入れない。
  * - `reactionLinesJa`: 結果画面のひとこと。★1〜2 = low、★3 = mid、★4〜5 = high。
  * - `milestoneLinesJa`: 節目 1〜4 に届いたときのひとこと（添字 = 節目 − 1）。
+ * - `storyLinesJa`: 常連帳の「おはなし」の 5 場面（添字 0 = はじめまして、1〜4 = 節目 1〜4）。常連の物語案（Owner 決定 2027-01-02）。
+ * - `memoryRecipeId`: その常連の「思い出のピザ」。担当レシピ（../state/regulars.ts の `recipeIds`）の 1 枚で、`regularProfiles.test.ts` が固定する。
+ * - `memoryEpilogueJa`: 大ファンに届き、思い出のピザがメニューにあるときに読める締めのひとこと。
  */
 import type { OrderCustomerKey } from "./orderCustomers";
+import type { RecipeId } from "./recipes";
 
 export interface RegularProfile {
   readonly key: OrderCustomerKey;
   readonly requestLinesJa: readonly string[];
   readonly reactionLinesJa: { readonly low: readonly string[]; readonly mid: readonly string[]; readonly high: readonly string[] };
   readonly milestoneLinesJa: readonly [string, string, string, string];
+  /** 「おはなし」の 5 場面（0 = はじめまして、1〜4 = 節目 1〜4）。 */
+  readonly storyLinesJa: readonly [string, string, string, string, string];
+  /** 思い出のピザ（担当レシピの 1 枚）。 */
+  readonly memoryRecipeId: RecipeId;
+  /** 思い出のピザのあとの締めのひとこと。 */
+  readonly memoryEpilogueJa: string;
 }
 
 /** 結果画面のひとことの帯（★1〜2 / ★3 / ★4〜5）。 */
@@ -46,6 +56,15 @@ export const REGULAR_PROFILES: Readonly<Record<OrderCustomerKey, RegularProfile>
       "あなたのピザがあると、毎日が楽しいわ。",
       "あなたの一番のファンよ。ずっと応援しているわ。",
     ],
+    storyLinesJa: [
+      "いい匂いにつられちゃったわ。小さなお店ね、すてき。",
+      "これ、孫のハナ。遠くの町に住んでいてね、なかなか会えないの。",
+      "ハナが小さいころ、四角い天板で一緒にピザを焼いたの。にんにくのいい香りがしてね。",
+      "ハナが夏休みに来るんですって。あの四角いピザ、もう一度食べさせてあげたいわ。",
+      "あなたなら、あの味を焼けそうな気がするの。楽しみにしているわ。",
+    ],
+    memoryRecipeId: "grandma-pizza",
+    memoryEpilogueJa: "ハナとふたりで来たわ。あのころと同じ味だって、ハナが笑ったの。",
   },
   sota: {
     key: "sota",
@@ -65,6 +84,15 @@ export const REGULAR_PROFILES: Readonly<Record<OrderCustomerKey, RegularProfile>
       "おともだちにも、ここのピザを教えたんだよ。",
       "ぼく、ずっとずっと、このお店のファンだよ！",
     ],
+    storyLinesJa: [
+      "ここのピザ、いいにおい！ おこづかいで買えるかな。",
+      "きょうはひとりで来たよ！ 道、ちゃんとおぼえたんだ。",
+      "自由研究、ピザにしたんだ。コーンとハムがのってるやつ、なんて名前？",
+      "クラスで発表したよ。てっちゃんの屋台のこと、みんなに話したんだ！",
+      "ぼく、大きくなったらピザ屋さんになる。さいしょのお客さんは、てっちゃんね！",
+    ],
+    memoryRecipeId: "bambino",
+    memoryEpilogueJa: "バンビーノって「小さな子」って意味なんだって。ぼくのピザだね！",
   },
   kenji: {
     key: "kenji",
@@ -84,6 +112,15 @@ export const REGULAR_PROFILES: Readonly<Record<OrderCustomerKey, RegularProfile>
       "ここに来ると、心が整うんだ。ありがとう。",
       "このお店は、僕にとって特別な場所だよ。",
     ],
+    storyLinesJa: [
+      "走ったあとは、野菜のピザが一番だね。",
+      "実は、初めてフルマラソンに申し込んだんだ。少し緊張しているよ。",
+      "ゴールしたら食べるピザを決めているんだ。学生のころ、陸上部の仲間と食べたツナとたまねぎの一枚。",
+      "来週が大会なんだ。ここのピザで、最後の力をためていくよ。",
+      "完走したよ！ あとは、約束のピザを食べるだけだ。",
+    ],
+    memoryRecipeId: "tonno-e-cipolla",
+    memoryEpilogueJa: "これだよ、この味。陸上部の仲間にも、今度ここを教えるよ。",
   },
   takuya: {
     key: "takuya",
@@ -103,6 +140,15 @@ export const REGULAR_PROFILES: Readonly<Record<OrderCustomerKey, RegularProfile>
       "ここのピザがあるから、仕事もがんばれるよ。",
       "このお店は、僕の一番の安らぎの場所だよ。",
     ],
+    storyLinesJa: [
+      "仕事帰りに、いい匂いがしてさ。この街のお店、まだよく知らないんだ。",
+      "ひとり暮らしだと、夕飯がつい適当になっちゃってね。ここがあると助かるよ。",
+      "母さんのピザは、冷蔵庫にあるものを全部のせてたんだ。きのこもハムも。",
+      "大きな企画を任されたんだ。うまくいったら、母さんに電話しようと思って。",
+      "企画、通ったよ！ 今度、母さんがこっちに来るんだ。ここに連れてきたいな。",
+    ],
+    memoryRecipeId: "capricciosa",
+    memoryEpilogueJa: "母さんが「うちのより上手」だって。ちょっと悔しそうだったよ。",
   },
   yui: {
     key: "yui",
@@ -122,6 +168,15 @@ export const REGULAR_PROFILES: Readonly<Record<OrderCustomerKey, RegularProfile>
       "友だちにも、ここのピザをおすすめしているよ。",
       "このお店の大ファンだよ。ずっと応援するね。",
     ],
+    storyLinesJa: [
+      "新しいお店を見つけると、入らずにいられないの。チーズ、好き？",
+      "週末にチーズの教室に通ってるんだ。今度、検定を受けてみようかなって。",
+      "4種類のチーズを1枚で食べ比べられたら、最高の勉強になるのにな。",
+      "検定、来月なの。ここで食べるチーズの味、全部覚えていくね。",
+      "受かったよ！ お祝いは、やっぱりここのピザがいいな。",
+    ],
+    memoryRecipeId: "quattro-formaggi",
+    memoryEpilogueJa: "4つのチーズ、ちゃんと全部わかったよ。先生にも自慢しちゃう。",
   },
   ren: {
     key: "ren",
@@ -141,6 +196,15 @@ export const REGULAR_PROFILES: Readonly<Record<OrderCustomerKey, RegularProfile>
       "ここのピザは、僕の元気のもとです。",
       "このお店のファンとして、ずっと応援しています。",
     ],
+    storyLinesJa: [
+      "部活の帰りです。お腹がぺこぺこで、がっつり食べたいです。",
+      "今日は部の仲間を連れてきました。みんな、ここが気に入ったみたいです。",
+      "試合に負けた日でも、ここに来ると元気が出ます。次は勝ちます。",
+      "キャプテンになりました。勝ったら、ベーコンもハムもペパロニものったピザで祝う約束です。",
+      "勝ちました！ 約束どおり、みんなで来ました。",
+    ],
+    memoryRecipeId: "meat-lovers",
+    memoryEpilogueJa: "卒業しても通います。後輩たちにも、ここを教えておきます。",
   },
   mika: {
     key: "mika",
@@ -160,6 +224,15 @@ export const REGULAR_PROFILES: Readonly<Record<OrderCustomerKey, RegularProfile>
       "このお店のピザは、私の自慢のお気に入りです。",
       "このお店の大ファンです。いつまでも応援しています。",
     ],
+    storyLinesJa: [
+      "保育園のお迎えの前に、少しだけひと休みです。",
+      "うちの子、野菜をよけて食べるんです。どうしたら好きになってくれるかしら。",
+      "ほうれん草も、クリームチーズでとろっとしていたら食べてくれるかもしれません。",
+      "今日は子どもも一緒です。ピザなら食べるって、張り切っていて。",
+      "あの子、ほうれん草を「おいしい」って言ったんです。びっくりしました。",
+    ],
+    memoryRecipeId: "spinach-artichoke-pizza",
+    memoryEpilogueJa: "今度は家でも、一緒にピザを作ってみようと思います。",
   },
   akari: {
     key: "akari",
@@ -179,6 +252,15 @@ export const REGULAR_PROFILES: Readonly<Record<OrderCustomerKey, RegularProfile>
       "みんなに、ここのピザを紹介してるんだ。",
       "このお店の大ファン！ これからもずっと応援するね。",
     ],
+    storyLinesJa: [
+      "食べ歩きのブログを書いてるの。今日は取材…のつもりだったんだけど。",
+      "記事、まだ書いてないんだ。もう少し通ってから書きたくて。",
+      "旅先で食べた、あさりとにんにくの白いピザが忘れられないの。焦げ目がきれいでね。",
+      "読者に「あのお店はどこ？」って聞かれるんだ。でも、まだ内緒。",
+      "やっと記事にしたよ。「ひとりじめしたかったお店」ってタイトルで。",
+    ],
+    memoryRecipeId: "new-haven-apizza",
+    memoryEpilogueJa: "旅先のあの味より、こっちのほうが好きかも。写真、また撮らせてね。",
   },
   marco: {
     key: "marco",
@@ -198,6 +280,15 @@ export const REGULAR_PROFILES: Readonly<Record<OrderCustomerKey, RegularProfile>
       "あなたの腕前を、心から尊敬していますよ。",
       "このお店の大ファンです。ずっと見守らせてください。",
     ],
+    storyLinesJa: [
+      "旅行で来ました。日本語、少しだけ勉強しました。",
+      "本当は一週間の旅でした。でも、この街が気に入りました。",
+      "ふるさとは海の町です。漁師の父が、魚介のピザをよく焼いてくれました。",
+      "旅の予定を、もう少し延ばしました。理由は…ここのピザです。",
+      "国に帰る日が決まりました。最後に、父の味を思い出させてください。",
+    ],
+    memoryRecipeId: "pescatore",
+    memoryEpilogueJa: "父に写真を送ったら「いい店を見つけたな」と。また来年、来ます。",
   },
   gen: {
     key: "gen",
@@ -217,8 +308,23 @@ export const REGULAR_PROFILES: Readonly<Record<OrderCustomerKey, RegularProfile>
       "あなたのピザには、いつも誠実さを感じるよ。",
       "このお店は、私の一番のお気に入りだよ。",
     ],
+    storyLinesJa: [
+      "ひと口目で、作る人の丁寧さが分かるね。",
+      "私も、駅の向こうで小さな料理店をやっているんだ。同業者だよ。",
+      "若いころ、修業先で最初に任されたのが、きのことにんにくだけの一皿でね。",
+      "店を息子に任せようと思っていてね。何を伝えればいいのか、考えているんだ。",
+      "息子を連れてきたよ。あなたのピザを食べさせたくてね。",
+    ],
+    memoryRecipeId: "porcini-pizza",
+    memoryEpilogueJa: "シンプルな一枚ほど、ごまかしがきかない。息子もよく分かったようだよ。",
   },
 } satisfies Record<OrderCustomerKey, RegularProfile>);
+
+/** 「おはなし」の場面の数（はじめまして＋節目 4 つ）。 */
+export const STORY_LINE_COUNT = 5;
+
+/** 「おはなし」の場面の数（はじめまして＋節目 4 つ）。 */
+export const STORY_LINE_COUNT = 5;
 
 /** 1 人あたりのリクエスト文面の数（全員そろえる。`regularProfiles.test.ts` が固定する）。 */
 export const REQUEST_LINE_COUNT = 3;

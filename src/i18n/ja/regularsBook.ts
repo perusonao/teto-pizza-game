@@ -20,4 +20,11 @@ export const regularsBook = {
   recipeUnknownSr: "まだメニューにないレシピ",
   recipeUnknownNote: "「？」はまだメニューに入っていないピザです",
   recipeSelectedUnknown: "？：まだメニューにないピザ（メニュー開発で増えます）",
+  tabsAria: "表示の切り替え",
+  tabStatus: "ようす",
+  tabStory: "おはなし {n}/{max}",
+  storyAria: "おはなし",
+  storyLocked: "？？？",
+  storyMemory: "思い出のピザ",
+  storyMemoryNamed: "思い出のピザ：{name}",
 } as const;
