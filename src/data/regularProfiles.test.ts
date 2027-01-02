@@ -7,7 +7,9 @@ import {
   REGULAR_PROFILES,
   REQUEST_LINE_COUNT,
   requestLineFor,
+  STORY_LINE_COUNT,
 } from "./regularProfiles";
+import { regularByKey } from "../state/regulars";
 
 const KEYS = ORDER_CUSTOMERS.map((c) => c.key);
 // 荒い口調（設計の方針: すべて優しく）の簡易ガード。
@@ -37,7 +39,15 @@ describe("regularProfiles (常連 1.0 PR-3 文面)", () => {
   it("has no empty line and no harsh wording", () => {
     for (const key of KEYS) {
       const p = REGULAR_PROFILES[key];
-      const all = [...p.requestLinesJa, ...p.reactionLinesJa.low, ...p.reactionLinesJa.mid, ...p.reactionLinesJa.high, ...p.milestoneLinesJa];
+      const all = [
+        ...p.requestLinesJa,
+        ...p.reactionLinesJa.low,
+        ...p.reactionLinesJa.mid,
+        ...p.reactionLinesJa.high,
+        ...p.milestoneLinesJa,
+        ...p.storyLinesJa,
+        p.memoryEpilogueJa,
+      ];
       for (const s of all) {
         expect(s.trim().length).toBeGreaterThan(0);
         expect(s).not.toMatch(HARSH);
@@ -63,5 +73,19 @@ describe("regularProfiles (常連 1.0 PR-3 文面)", () => {
     expect(milestoneLineFor(k, 0)).toBe(REGULAR_PROFILES[k].milestoneLinesJa[0]);
     expect(milestoneLineFor(k, 9)).toBe(REGULAR_PROFILES[k].milestoneLinesJa[3]);
     expect(milestoneLineFor(k, 2)).toBe(REGULAR_PROFILES[k].milestoneLinesJa[1]);
+  });
+
+  it("おはなし: every regular has five scenes and an epilogue, with no placeholder", () => {
+    for (const key of KEYS) {
+      const p = REGULAR_PROFILES[key];
+      expect(p.storyLinesJa).toHaveLength(STORY_LINE_COUNT);
+      for (const s of [...p.storyLinesJa, p.memoryEpilogueJa]) expect(s).not.toContain("{");
+    }
+  });
+
+  it("おはなし: the 思い出のピザ is one of that regular's own recipes (breaks if RECIPE_CUSTOMER is reassigned)", () => {
+    for (const key of KEYS) {
+      expect(regularByKey(key).recipeIds).toContain(REGULAR_PROFILES[key].memoryRecipeId);
+    }
   });
 });

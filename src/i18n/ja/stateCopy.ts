@@ -47,6 +47,10 @@ export const stateCopy = {
     stageNames: ["屋台", "小さな店", "人気店", "有名店", "伝説の店"],
     notYetMet: "はじめまして",
     lockedHint: "{stage}で会える",
+    storyNeedsFirstVisit: "はじめて注文を届けると読めます",
+    storyNeedsMilestone: "「{name}」になると読めます",
+    storyNeedsRecipe: "思い出のピザがメニューに入ると読めます",
+    storyNeedsFullGame: "本編のメニューで読めます",
   },
   menuDevTarget: {
     shapeSquare: "生地：しかく型",

@@ -2137,10 +2137,12 @@ function App() {
           view={regularsBookView(state.regulars, {
             playerStage: chapterForReputation(stageShopOf(state).reputation, completeReputationTable().chapterFloors),
             menuRecipeIds: state.dex.filter((e) => e.discovered).map((e) => e.recipeId),
+            fullGame: fullGameAccess,
           })}
           pitzBalance={state.pitzBalance}
           onBack={() => navigateToTab("HOME")}
           tabBar={renderTabBar("REGULARS")}
+          onOpenPurchase={purchaseEnabled && !fullGameAccess ? handleOpenPurchase : undefined}
         />
       )}
       {screen === "HOME" && (
@@ -2433,6 +2435,7 @@ function App() {
               ? regularsBookView(state.regulars, {
                   playerStage: chapterForReputation(stageShopOf(state).reputation, completeReputationTable().chapterFloors),
                   menuRecipeIds: state.dex.filter((e) => e.discovered).map((e) => e.recipeId),
+                  fullGame: fullGameAccess,
                 })
               : null
           }

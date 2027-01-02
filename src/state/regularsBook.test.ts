@@ -5,7 +5,9 @@ import { EMPTY_REGULARS_SAVE, type RegularsSaveState } from "./save/regularsSave
 import { MILESTONES } from "./regularsTuning";
 
 const withRecords = (byCustomer: RegularsSaveState["byCustomer"]): RegularsSaveState => ({ ...EMPTY_REGULARS_SAVE, byCustomer });
-const view = (regulars: RegularsSaveState, playerStage = 1, menuRecipeIds: string[] = []) => regularsBookView(regulars, { playerStage, menuRecipeIds });
+const view = (regulars: RegularsSaveState, playerStage = 1, menuRecipeIds: string[] = [], fullGame = true) =>
+  regularsBookView(regulars, { playerStage, menuRecipeIds, fullGame });
+const fumiOf = (v: ReturnType<typeof view>) => v.entries.find((e) => e.key === "fumi")!;
 
 describe("regularsBookView (常連帳 §5.4)", () => {
   it("always lists the ten regulars in cast order", () => {
@@ -89,5 +91,53 @@ describe("regularsBookView (常連帳 §5.4)", () => {
     const before = JSON.stringify(input);
     view(input, 5, ["margherita"]);
     expect(JSON.stringify(input)).toBe(before);
+  });
+
+  describe("おはなし（常連の物語案、2027-01-02）", () => {
+    it("nothing is open before the first serve; scene 0 asks for the first visit, scenes 1–4 name their milestone", () => {
+      const story = fumiOf(view(EMPTY_REGULARS_SAVE)).story;
+      expect(story.lines.map((l) => l.open)).toEqual([false, false, false, false, false]);
+      expect(story.lines.every((l) => l.textJa === null)).toBe(true);
+      expect(story.lines[0].labelJa).toBe(NOT_YET_MET_LEVEL_JA);
+      expect(story.lines[0].hintJa).toBe("はじめて注文を届けると読めます");
+      expect(story.lines[2].labelJa).toBe("常連");
+      expect(story.lines[2].hintJa).toBe("「常連」になると読めます");
+      expect(story.epilogue.state).toBe("needsFan");
+      expect(story.epilogue.hintJa).toBeNull();
+      expect(story.openCount).toBe(0);
+    });
+
+    it("scene 0 opens on the first serve, scenes 1–4 follow the milestone ledger (not the current satisfaction)", () => {
+      const story = fumiOf(view(withRecords({ fumi: { sat: 10, served: 20, ms: [1, 2], req: 0, reqAt: 0 } }))).story;
+      expect(story.lines.map((l) => l.open)).toEqual([true, true, true, false, false]);
+      expect(story.lines[2].textJa).toContain("四角い天板");
+      expect(story.lines[3].hintJa).toBe("「お得意さま」になると読めます");
+      expect(story.openCount).toBe(3);
+    });
+
+    const fan = withRecords({ fumi: { sat: 130, served: 60, ms: [1, 2, 3, 4], req: 0, reqAt: 0 } });
+
+    it("the epilogue opens at 大ファン once the 思い出のピザ is on the menu", () => {
+      const waiting = fumiOf(view(fan, 2, ["margherita"])).story;
+      expect(waiting.lines.every((l) => l.open)).toBe(true);
+      expect(waiting.epilogue).toMatchObject({ state: "needsRecipe", recipeId: "grandma-pizza", textJa: null, hintJa: "思い出のピザがメニューに入ると読めます" });
+      const open = fumiOf(view(fan, 2, ["grandma-pizza"])).story;
+      expect(open.epilogue.state).toBe("open");
+      expect(open.epilogue.textJa).toContain("ハナ");
+      expect(open.openCount).toBe(6);
+    });
+
+    it("without the full game, a chapter 2+ 思い出のピザ waits for 本編 even if it is in the Dex", () => {
+      const story = fumiOf(view(fan, 1, ["grandma-pizza"], false)).story;
+      expect(story.epilogue).toMatchObject({ state: "needsFullGame", textJa: null, hintJa: "本編のメニューで読めます" });
+      expect(story.openCount).toBe(5);
+    });
+
+    it("ソウタ's 思い出のピザ is chapter 1, so his story finishes in the free range", () => {
+      const sota = view(withRecords({ sota: { sat: 130, served: 60, ms: [1, 2, 3, 4], req: 0, reqAt: 0 } }), 1, ["bambino"], false).entries.find(
+        (e) => e.key === "sota",
+      )!;
+      expect(sota.story.epilogue.state).toBe("open");
+    });
   });
 });

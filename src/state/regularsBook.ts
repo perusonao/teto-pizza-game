@@ -4,7 +4,10 @@
  * 画面（../screens/RegularsBookScreen.tsx）はここが返す値をそのまま描く。数値の計算は ./regulars.ts と ./regularsTuning.ts が持ち、
  * ここは「10 人をどう並べ、誰をシルエットにし、詳細シートに何を出すか」だけを決める（読み取り専用。状態は変えない）。
  */
+import { MENU_CATALOG } from "../data/menuCatalog";
 import { ORDER_CUSTOMERS, orderCustomerByKey, type OrderCustomerKey } from "../data/orderCustomers";
+import { regularProfileFor } from "../data/regularProfiles";
+import { currentFullGameAccess, isMenuChapterAllowed } from "./purchase/fullGameAccess";
 import { regularByKey, regularHeartLevel, regularRecordOf } from "./regulars";
 import { MILESTONES } from "./regularsTuning";
 import type { RegularsSaveState } from "./save/regularsSave";
@@ -25,6 +28,51 @@ export interface RegularsBookInputs {
   playerStage: number;
   /** メニューにある（発見済みの）レシピ ID。詳細シートの担当レシピを「色つき／？」に分ける。 */
   menuRecipeIds: readonly string[];
+  /**
+   * 本編を遊べるか（購入 1.0）。「おはなし」の締めの行が本編の章のレシピを待っているかを決める。省略時は
+   * `currentFullGameAccess()`（購入の機能フラグが OFF の間は常に true なので、今と同じ）。
+   */
+  fullGame?: boolean;
+}
+
+/** 「おはなし」の 1 場面（常連の物語案、Owner 決定 2027-01-02）。 */
+export interface RegularsBookStoryLine {
+  /** 0 = はじめまして、1〜4 = 節目 1〜4。 */
+  level: number;
+  /** 場面の名前（「はじめまして」または節目の名前）。 */
+  labelJa: string;
+  /** 読める。 */
+  open: boolean;
+  /** 読めるときの文。まだなら null。 */
+  textJa: string | null;
+  /** まだのときの案内（「『常連』になると読めます」）。読めるなら null。 */
+  hintJa: string | null;
+}
+
+/**
+ * 締めの行の状態。
+ * - `open`: 大ファンに届き、思い出のピザがメニューにある。
+ * - `needsFan`: まだ大ファンに届いていない。
+ * - `needsFullGame`: 大ファンに届いたが、思い出のピザが本編の章で、本編をまだ遊べない。
+ * - `needsRecipe`: 大ファンに届いたが、思い出のピザがまだメニューにない。
+ */
+export type RegularsBookEpilogueState = "open" | "needsFan" | "needsFullGame" | "needsRecipe";
+
+export interface RegularsBookEpilogue {
+  state: RegularsBookEpilogueState;
+  /** 思い出のピザ（担当レシピの 1 枚）。 */
+  recipeId: string;
+  /** 読めるときの文。まだなら null。 */
+  textJa: string | null;
+  /** まだのときの案内。`needsFan` は null（「？？？」だけを出す）。 */
+  hintJa: string | null;
+}
+
+export interface RegularsBookStory {
+  lines: readonly RegularsBookStoryLine[];
+  epilogue: RegularsBookEpilogue;
+  /** 読める場面の数（締めを含む）。 */
+  openCount: number;
 }
 
 export interface RegularsBookNext {
@@ -63,6 +111,8 @@ export interface RegularsBookEntry {
   /** 好みの傾向（詳細シートで初めて見せる）。 */
   tasteJa: string;
   recipes: readonly RegularsBookRecipe[];
+  /** 常連帳の「おはなし」。 */
+  story: RegularsBookStory;
 }
 
 export interface RegularsBookView {
@@ -75,8 +125,58 @@ export interface RegularsBookView {
 
 export const NOT_YET_MET_LEVEL_JA = t("stateCopy.regularsBook.notYetMet");
 
+const CHAPTER_BY_RECIPE: ReadonlyMap<string, number> = new Map(MENU_CATALOG.map((e) => [e.recipeId, e.chapter]));
+
+/**
+ * 「おはなし」の行を作る。場面 0 は 1 回でも提供したら、場面 1〜4 はその節目に届いたら（ハートと同じく台帳の最高。下がらない）読める。
+ * 締めは大ファンに届き、思い出のピザがメニューにあるときだけ。数値・報酬・保存には触れない（表示だけ）。
+ */
+export function regularsBookStory(
+  key: OrderCustomerKey,
+  record: { served: number },
+  hearts: number,
+  inMenu: ReadonlySet<string>,
+  fullGame: boolean,
+): RegularsBookStory {
+  const profile = regularProfileFor(key);
+  const lines = profile.storyLinesJa.map((text, level): RegularsBookStoryLine => {
+    const open = level === 0 ? record.served > 0 : hearts >= level;
+    const labelJa = level === 0 ? NOT_YET_MET_LEVEL_JA : (MILESTONES.find((m) => m.level === level)?.nameJa ?? "");
+    return {
+      level,
+      labelJa,
+      open,
+      textJa: open ? text : null,
+      hintJa: open ? null : level === 0 ? t("stateCopy.regularsBook.storyNeedsFirstVisit") : t("stateCopy.regularsBook.storyNeedsMilestone", { name: labelJa }),
+    };
+  });
+  const recipeId = profile.memoryRecipeId;
+  const lastLevel = MILESTONES[MILESTONES.length - 1].level;
+  const state: RegularsBookEpilogueState =
+    hearts < lastLevel
+      ? "needsFan"
+      : !isMenuChapterAllowed(CHAPTER_BY_RECIPE.get(recipeId) ?? null, fullGame)
+        ? "needsFullGame"
+        : inMenu.has(recipeId)
+          ? "open"
+          : "needsRecipe";
+  const epilogue: RegularsBookEpilogue = {
+    state,
+    recipeId,
+    textJa: state === "open" ? profile.memoryEpilogueJa : null,
+    hintJa:
+      state === "needsFullGame"
+        ? t("stateCopy.regularsBook.storyNeedsFullGame")
+        : state === "needsRecipe"
+          ? t("stateCopy.regularsBook.storyNeedsRecipe")
+          : null,
+  };
+  return { lines, epilogue, openCount: lines.filter((l) => l.open).length + (state === "open" ? 1 : 0) };
+}
+
 export function regularsBookView(regulars: RegularsSaveState, inputs: RegularsBookInputs): RegularsBookView {
   const inMenu = new Set(inputs.menuRecipeIds);
+  const fullGame = inputs.fullGame ?? currentFullGameAccess();
   const entries = ORDER_CUSTOMERS.map((c): RegularsBookEntry => {
     const record = regularRecordOf(regulars, c.key);
     const hearts = regularHeartLevel(record);
@@ -100,6 +200,7 @@ export function regularsBookView(regulars: RegularsSaveState, inputs: RegularsBo
       progressPercent: Math.round(progress * 100),
       tasteJa: orderCustomerByKey(c.key).tasteJa,
       recipes: regularByKey(c.key).recipeIds.map((recipeId) => ({ recipeId, inMenu: inMenu.has(recipeId) })),
+      story: regularsBookStory(c.key, record, hearts, inMenu, fullGame),
     };
   });
   return {
